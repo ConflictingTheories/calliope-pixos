@@ -32,6 +32,7 @@ import ImagePreviewTool from './image-preview/ImagePreviewTool.jsx';
 import { createDefaultRegistry } from './core/documents/registry.js';
 import SpriteEditorTool from './sprite-editor/SpriteEditorTool.jsx';
 import TileEditorTool from './tile-editor/TileEditorTool.jsx';
+import TilesetEditor from './tileset-editor/TilesetEditor.jsx';
 import ScriptEditorTool from './script-editor/ScriptEditorTool.jsx';
 import { CommandBus } from './core/commands/commandBus.js';
 import { ProjectStore } from './core/project/projectStore.js';
@@ -40,6 +41,7 @@ import ProjectSettings from './components/ProjectSettings.jsx';
 import ModeEditor from './components/ModeEditor.jsx';
 import UpdateTracker from './components/UpdateTracker.jsx';
 import ShaderEditor from './components/ShaderEditor.jsx';
+import SkyboxEditor from './components/SkyboxEditor.jsx';
 import PortalEditor from './components/PortalEditor.jsx';
 import BehaviorEditor from './components/BehaviorEditor.jsx';
 import LightEditor from './components/LightEditor.jsx';
@@ -205,6 +207,9 @@ const App = () => {
   }, []);
   // Keep track of the loaded package filesystem
   const [zip, setZip] = useState(null);
+  const refreshPackageView = useCallback(() => {
+    if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+  }, [zip]);
   const [manifestData, setManifestData] = useState(null);
   const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
   // Keep a list of image assets (name and data URI) for use in the tileset editor
@@ -389,6 +394,7 @@ const App = () => {
   // Project tools state.
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
   const [shaderEditorOpen, setShaderEditorOpen] = useState(false);
+  const [skyboxEditorOpen, setSkyboxEditorOpen] = useState(false);
   const [selectedMode, setSelectedMode] = useState(null);
   const [selectedShader, setSelectedShader] = useState(null);
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
@@ -467,6 +473,12 @@ const App = () => {
       group: 'tools',
       run: () => setMenuEditorOpen(true),
     });
+    const offSkyboxEditor = commands.register({
+      id: 'tools.skybox-editor',
+      title: 'Skybox presets…',
+      group: 'tools',
+      run: () => setSkyboxEditorOpen(true),
+    });
     // (UX Phase 2) Shortcut reference (finding A3.1).
     const offShortcuts = commands.register({
       id: 'shell.shortcuts',
@@ -503,6 +515,7 @@ const App = () => {
       offLightEditor();
       offSceneTest();
       offMenuEditor();
+      offSkyboxEditor();
       offModeEditor();
       offUpdateTracker();
       offShortcuts();
@@ -2015,12 +2028,87 @@ const App = () => {
     [getData, zip, getEntryFullPath, openTab]
   );
 
+  const renderTilesetEditor = useCallback(
+    async entry => {
+      const content = await getData(entry, true);
+      const path = getEntryFullPath(entry);
+      let images = assets;
+      try {
+        const source = JSON.parse(content).src;
+        const sourceName = String(source || '').split('/').pop();
+        let imageEntry = findEntryByPath(source);
+        if (!imageEntry && zip?.root?.children) {
+          const walk = node => {
+            for (const child of node?.children || []) {
+              if (!child.directory && child.name === sourceName) return child;
+              if (child.directory) {
+                const found = walk(child);
+                if (found) return found;
+              }
+            }
+            return null;
+          };
+          imageEntry = walk(zip.root);
+        }
+        if (imageEntry) {
+          const imagePath = getEntryFullPath(imageEntry);
+          const extension = imagePath.split('.').pop().toLowerCase();
+          const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
+          const uri = toDataUri(await getData(imageEntry, false), mime);
+          images = [...assets.filter(image => image.name !== sourceName), { name: sourceName, path: imagePath, uri }];
+        }
+      } catch (err) {
+        console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
+      }
+      openTab(path, entry.name, <TilesetEditor
+        key={path}
+        content={content}
+        images={images}
+        onSave={async next => {
+          try {
+            await writeFile(path, JSON.stringify(next, null, 2));
+            refreshPackageView();
+            reportSaveOk(path, 'Tileset saved successfully.');
+          } catch (err) {
+            reportSaveError(path, err);
+          }
+        }}
+      />);
+    },
+    [assets, findEntryByPath, getData, getEntryFullPath, openTab, refreshPackageView, toDataUri, writeFile, zip]
+  );
+
   // (P3-10) Sprite editor migrated: repository-backed asset resolution,
   // command-bus save (undoable), shell commands.  No direct ZIP path.
   const renderSpriteEditor = useCallback(
     async entry => {
       const spriteContent = await getData(entry, true);
       const fullPath = getEntryFullPath(entry);
+      const resolveSpriteImage = async src => {
+        const target = src.replace(/^\/+/, '');
+        let imageEntry = findEntryByPath(target);
+        if (!imageEntry && zip?.root?.children) {
+          const walk = (node, parentPath = '') => {
+            for (const child of node?.children || []) {
+              const path = parentPath ? `${parentPath}/${child.name}` : child.name;
+              if (!child.directory && (path === target || child.name === target.split('/').pop())) {
+                return child;
+              }
+              if (child.directory) {
+                const found = walk(child, path);
+                if (found) return found;
+              }
+            }
+            return null;
+          };
+          imageEntry = walk(zip.root);
+        }
+        if (!imageEntry) throw new Error(`Spritesheet image not found in package: ${src}`);
+        const imagePath = getEntryFullPath(imageEntry);
+        const extension = imagePath.split('.').pop().toLowerCase();
+        const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
+        return toDataUri(await getData(imageEntry, false), mime);
+      };
       openTab(
         fullPath,
         entry.name,
@@ -2029,10 +2117,11 @@ const App = () => {
           documentPath={fullPath}
           core={toolCore}
           text={spriteContent}
+          initialProps={{ resolveSpriteImage }}
         />
       );
     },
-    [getData, getEntryFullPath, toolCore, openTab]
+    [findEntryByPath, getData, getEntryFullPath, toDataUri, zip, toolCore, openTab]
   );
 
   const renderCutsceneTool = useCallback(
@@ -2343,7 +2432,7 @@ const App = () => {
               return;
             }
             if (kind === 'tileset') {
-              renderTileEditor(entry);
+              renderTilesetEditor(entry);
               return;
             }
             if (kind === 'sprite') {
@@ -2355,7 +2444,7 @@ const App = () => {
               return;
             }
             if (kind === 'geometry') {
-              renderTileEditor(entry);
+              renderGeometryEditor(entry);
               return;
             }
           }
@@ -2367,7 +2456,15 @@ const App = () => {
           renderMapEditor(entry);
           return;
         }
-        if (fullLower.includes('geometry') || fullLower.includes('tiles')) {
+        if (fullLower.includes('geometry')) {
+          renderGeometryEditor(entry);
+          return;
+        }
+        if (name.toLowerCase() === 'tileset.json') {
+          renderTilesetEditor(entry);
+          return;
+        }
+        if (fullLower.includes('tiles')) {
           renderTileEditor(entry);
           return;
         }
@@ -2402,6 +2499,7 @@ const App = () => {
       renderMapEditor,
       renderGeometryEditor,
       renderTileEditor,
+      renderTilesetEditor,
       renderCutsceneTool,
       renderImagePreview,
       renderAudioPreview,
@@ -2591,10 +2689,6 @@ const App = () => {
     [zip, writeFile, toast]
   );
 
-  const refreshPackageView = useCallback(() => {
-    if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-  }, [zip]);
-
   const handleSaveMode = useCallback(
     async (mode, originalMode) => {
       if (!zip || !manifestData) throw new Error('Open a package before editing modes.');
@@ -2716,6 +2810,22 @@ const App = () => {
       setSceneTestOpen(true);
     },
     [manifestData]
+  );
+
+  const handleApplySkybox = useCallback(
+    async ({ mapId, shader }) => {
+      const path = `maps/${mapId}/map.json`;
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
+      const current = JSON.parse(await getData(entry, true));
+      const updated = { ...current, skyboxShader: shader };
+      delete updated.skybox;
+      await writeFile(path, JSON.stringify(updated, null, 2));
+      if (activeMapPath === path) setActiveMapData(updated);
+      refreshPackageView();
+      toast(`Applied ${shader} skybox to ${mapId}`);
+    },
+    [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
   );
 
   const openOverviewTab = useCallback(() => {
@@ -3173,6 +3283,13 @@ const App = () => {
             setSelectedShader(null);
             setShaderEditorOpen(false);
           }}
+        />
+      )}
+      {skyboxEditorOpen && (
+        <SkyboxEditor
+          maps={manifestData?.maps || []}
+          onApply={handleApplySkybox}
+          onClose={() => setSkyboxEditorOpen(false)}
         />
       )}
       {portalEditorOpen && (

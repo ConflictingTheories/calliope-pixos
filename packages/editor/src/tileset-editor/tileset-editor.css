@@ -1,0 +1,19 @@
+.ps-tileset-editor { height: 100%; min-height: 0; overflow: auto; padding: 1rem; color: var(--color-text-primary); }
+.ps-tileset-editor__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.ps-tileset-editor__header h2 { margin: 0 0 .25rem; }
+.ps-tileset-editor__header p, .ps-tileset-editor__hint { margin: 0; color: var(--color-text-secondary); }
+.ps-tileset-editor__properties { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.ps-tileset-editor__properties label, .ps-tileset-editor__coordinate-fields label { display: grid; gap: .35rem; font-size: .82rem; color: var(--color-text-secondary); }
+.ps-tileset-editor__workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 1rem; min-height: 0; }
+.ps-tileset-editor__sheet-wrap { overflow: auto; max-height: calc(100vh - 300px); padding: .5rem; border: 1px solid var(--color-border-default); border-radius: 8px; background: #202936; }
+.ps-tileset-editor__sheet-wrap canvas { display: block; width: auto; max-width: 100%; max-height: calc(100vh - 320px); height: auto; margin: auto; cursor: crosshair; image-rendering: pixelated; }
+.ps-tileset-editor__textures { display: flex; min-height: 240px; max-height: calc(100vh - 300px); flex-direction: column; gap: .75rem; }
+.ps-tileset-editor__texture-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.ps-tileset-editor__texture-list { min-height: 80px; overflow: auto; border: 1px solid var(--color-border-default); border-radius: 6px; }
+.ps-tileset-editor__texture-list button { display: flex; width: 100%; justify-content: space-between; gap: .75rem; padding: .45rem .6rem; border: 0; border-bottom: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-primary); text-align: left; cursor: pointer; }
+.ps-tileset-editor__texture-list button.is-selected { background: var(--color-bg-selected); }
+.ps-tileset-editor__texture-list small { color: var(--color-text-secondary); }
+.ps-tileset-editor__coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.ps-tileset-editor__coordinate-fields label:first-child, .ps-tileset-editor__coordinate-fields button { grid-column: 1 / -1; }
+.ps-tileset-editor__footer { display: flex; justify-content: space-between; gap: .75rem; margin-top: .75rem; color: var(--color-text-tertiary); font-size: .78rem; }
+@media (max-width: 800px) { .ps-tileset-editor__workspace { grid-template-columns: 1fr; } .ps-tileset-editor__textures { max-height: none; } .ps-tileset-editor__sheet-wrap { max-height: 55vh; } }

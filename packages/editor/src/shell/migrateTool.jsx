@@ -95,8 +95,8 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
     const content = text !== undefined ? text : inspection.data;
     return (
       <View
-        {...initialProps}
         {...extra}
+        {...initialProps}
         content={content}
         onSave={handleSave}
         resolveAsset={resolveAsset}

@@ -21,46 +21,98 @@ function toWebGL2(source, stage) {
 }
 
 function makePxslPreviewFriendly(source) {
-  // PXSL examples use newline-delimited statements and `let`, while the
-  // current transpiler preserves those source statements almost verbatim.
-  // Normalize that small authoring convenience before handing it to GLSL.
-  let inMain = false;
-  return source
+  // The PXSL parser treats `let` inside main as raw GLSL text, so declarations
+  // survive as invalid GLSL and newline statement boundaries are lost. Hoist
+  // typed declarations into the PXSL block, then leave ordinary assignments
+  // in main. This keeps the package's concise `let name = value` syntax.
+  const typeOf = (expression, valueTypes) => {
+    const expr = expression.trim();
+    if (/\b(?:length|distance|dot|fresnel|pxsl_fresnel|noise|pxsl_noise|step|pulse|pxsl_pulse|sin|cos|tan|pow|exp|sqrt|abs|smoothstep)\s*\(/.test(expr)) return 'float';
+    if (/\.(?:r|g|b|a)\b/.test(expr)) return 'float';
+    if (/\.rgb\b/.test(expr)) return 'vec3';
+    if (/\.rgba\b/.test(expr)) return 'vec4';
+    if (/\b(?:sample|pxsl_sample)\s*\(/.test(expr)) return 'vec4';
+    if (/\b(?:waveUV|pxsl_waveUV)\s*\(/.test(expr)) return 'vec2';
+    if (/\bvec([234])\s*\(/.test(expr)) return `vec${expr.match(/\bvec([234])\s*\(/)[1]}`;
+    if (/\.rgba?\b/.test(expr)) return expr.match(/\.rgba?\b/)[0] === '.rgb' ? 'vec3' : 'vec4';
+    if (/\b(?:brighten|pxsl_brighten)\s*\(/.test(expr)) {
+      const arg = expr.match(/\w+\s*\(\s*([\w.]+)/)?.[1];
+      return valueTypes.get(arg) || 'vec3';
+    }
+    const normalize = expr.match(/\bnormalize\s*\(\s*([^)]*)\)/);
+    if (normalize) {
+      const inner = normalize[1].trim();
+      if (/\bvec([234])\s*\(/.test(inner)) return `vec${inner.match(/\bvec([234])\s*\(/)[1]}`;
+      return valueTypes.get(inner) || 'vec3';
+    }
+    const firstArgument = expr.match(/\bmix\s*\(\s*([^,]+)/)?.[1]?.trim();
+    if (firstArgument) {
+      if (/\.rgb\b|\bvec3\b/.test(firstArgument)) return 'vec3';
+      if (/\.rgba?\b|\bvec4\b/.test(firstArgument)) return 'vec4';
+      return valueTypes.get(firstArgument) || 'float';
+    }
+    const identifiers = expr.match(/[A-Za-z_]\w*/g) || [];
+    return identifiers.map(name => valueTypes.get(name)).find(type => type?.startsWith('vec')) || 'float';
+  };
+
+  const renamed = source
     .replace(/\btexture\b/g, 'previewTexture')
-    .split('\n')
-    .map(line => {
-      const trimmed = line.trim();
-      if (/^main\s*\{/.test(trimmed)) inMain = true;
-      if (
-        inMain &&
-        trimmed &&
-        !trimmed.startsWith('//') &&
-        !trimmed.startsWith('/*') &&
-        !trimmed.startsWith('*') &&
-        !/[{}]$/.test(trimmed) &&
-        !trimmed.endsWith(';')
-      ) {
-        line = `${line};`;
+    // `normal` is tokenized as a PXSL type, although the demo uses it as an
+    // input variable. Renaming that identifier keeps the package source
+    // intact while allowing older shaders to preview through the transpiler.
+    .replace(/\bnormal\b/g, 'previewNormal')
+    .replace(/\bcolor\b/g, 'previewColor');
+
+  const lines = renamed.split('\n');
+  const output = [];
+  let inMain = false;
+  let declarations = [];
+  let declarationIndex = -1;
+  let mainBraceDepth = 0;
+  let valueTypes = new Map();
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^main\s*\{/.test(trimmed)) {
+      valueTypes = new Map();
+      for (const [, name, type] of renamed.matchAll(/(?:input|uniform|output)\s+(\w+)\s*:\s*(\w+)/g)) {
+        valueTypes.set(name, type);
       }
-      if (inMain && trimmed === '}') inMain = false;
-      return line;
-    })
-    .join('\n');
+      declarations = [];
+      declarationIndex = output.length;
+      inMain = true;
+      mainBraceDepth = 1;
+      output.push(line);
+      continue;
+    }
+    if (inMain) {
+      mainBraceDepth += (line.match(/{/g) || []).length - (line.match(/}/g) || []).length;
+      if (mainBraceDepth === 0) {
+        output.splice(declarationIndex, 0, ...declarations);
+        inMain = false;
+        output.push(line);
+        continue;
+      }
+    }
+    const local = inMain && line.match(/^(\s*)let\s+(\w+)\s*=\s*(.*?)\s*$/);
+    if (local) {
+      const [, indent, name, expression] = local;
+      const type = typeOf(expression, valueTypes);
+      valueTypes.set(name, type);
+      declarations.push(`let ${name}: ${type}`);
+      output.push(`${indent}${name} = ${expression};`);
+      continue;
+    }
+    if (inMain && trimmed && !trimmed.startsWith('//') && !trimmed.startsWith('/*') && !trimmed.startsWith('*') && !/[{}]$/.test(trimmed) && !trimmed.endsWith(';')) {
+      output.push(`${line};`);
+    } else {
+      output.push(line);
+    }
+  }
+  return output.join('\n');
 }
 
 function repairPxslLocals(source) {
-  const repaired = source.replace(
-    /\blet\s+(\w+)\s*=\s*(.*?)(?=\s+let\s+\w+\s*=|\s+if\s*\(|\s+gl_FragColor\s*=|\s*\}|$)/g,
-    (_match, name, expression) => {
-      let type = 'float';
-      if (/^\s*dot\s*\(/.test(expression)) type = 'float';
-      else if (/\bvec4\b|pxsl_sample\s*\(/.test(expression)) type = 'vec4';
-      else if (/\bvec3\b|\.rgb\b/.test(expression)) type = 'vec3';
-      else if (/\bvec2\b/.test(expression)) type = 'vec2';
-      return `${type} ${name} = ${expression.trim()};`;
-    }
-  );
-  return repaired.replace(/([^\s;{}])\s*}/g, '$1; }');
+  return source;
 }
 
 export function transpilePxsl(source) {

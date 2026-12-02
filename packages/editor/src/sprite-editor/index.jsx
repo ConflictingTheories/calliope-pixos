@@ -45,12 +45,15 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
   const [error, setError] = useState(null);
   const [selectedDirection, setSelectedDirection] = useState('S');
   const [selectedFrame, setSelectedFrame] = useState(0);
+  const [selectedAnimation, setSelectedAnimation] = useState('');
+  const [selectedStateIndex, setSelectedStateIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [animationSpeed, setAnimationSpeed] = useState(200);
   const [loop, setLoop] = useState(true);
   const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 2 });
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
+  const didPan = useRef(false);
   const canvasRef = useRef();
   const previewCanvasRef = useRef();
   const animationFrameRef = useRef();
@@ -63,16 +66,17 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       const data = JSON.parse(content);
 
       // Initialize frames structure if missing
-      if (!data.frames) {
-        data.frames = {};
-      }
+      data.frames ||= {};
       DIRECTIONS.forEach(dir => {
-        if (!data.frames[dir]) {
-          data.frames[dir] = [];
-        }
+        if (!Array.isArray(data.frames[dir])) data.frames[dir] = [];
       });
 
       setSpriteData(data);
+      setError(null);
+      setSpriteImage(null);
+      setSelectedFrame(0);
+      setSelectedAnimation(Object.keys(data.animations || {})[0] || '');
+      setSelectedStateIndex(0);
 
       // Load the spritesheet image (P3-10: repository-backed resolver first).
       if (data.src) {
@@ -87,7 +91,7 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
     } catch (e) {
       setError('Failed to parse sprite data: ' + e.message);
     }
-  }, [content, zip, getData, toDataUri]);
+  }, [content, zip, getData, toDataUri, resolveSpriteImage]);
 
   const loadSpriteImage = async src => {
     if (!zip || !getData || !toDataUri) return;
@@ -131,6 +135,10 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
     const ctx = canvas.getContext('2d');
     const img = new Image();
     img.onload = () => {
+      const sheetWidth = spriteData.sheetSize?.[0] || img.naturalWidth;
+      const sheetHeight = spriteData.sheetSize?.[1] || img.naturalHeight;
+      if (canvas.width !== sheetWidth) canvas.width = sheetWidth;
+      if (canvas.height !== sheetHeight) canvas.height = sheetHeight;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
@@ -141,14 +149,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       ctx.drawImage(img, 0, 0);
 
       // Draw grid
-      const { tileSize, sheetSize } = spriteData;
+      const { tileSize } = spriteData;
       if (tileSize && tileSize.length >= 2) {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
         ctx.lineWidth = 1 / camera.zoom;
 
-        // Use sheetSize if available, otherwise use image dimensions
-        const gridWidth = sheetSize && sheetSize.length >= 1 ? sheetSize[0] : img.width;
-        const gridHeight = sheetSize && sheetSize.length >= 2 ? sheetSize[1] : img.height;
+        const gridWidth = sheetWidth;
+        const gridHeight = sheetHeight;
 
         for (let x = 0; x <= gridWidth; x += tileSize[0]) {
           ctx.beginPath();
@@ -168,13 +175,15 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       // Draw frame rectangles for current direction
       if (spriteData.frames && spriteData.frames[selectedDirection]) {
         const frames = spriteData.frames[selectedDirection];
+        const order = spriteData.animations?.[selectedAnimation]?.frames;
+        const previewFrame = order?.length ? order[selectedFrame] : selectedFrame;
         ctx.strokeStyle = '#00ff00';
         ctx.lineWidth = 2 / camera.zoom;
 
         frames.forEach((frame, index) => {
           if (Array.isArray(frame) && frame.length >= 2) {
             const [x, y] = frame;
-            const isSelected = index === selectedFrame;
+            const isSelected = index === previewFrame;
 
             ctx.strokeStyle = isSelected ? '#ff0000' : '#00ff00';
             ctx.strokeRect(x, y, tileSize[0], tileSize[1]);
@@ -185,7 +194,7 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       ctx.restore();
     };
     img.src = spriteImage;
-  }, [spriteData, spriteImage, camera, selectedDirection, selectedFrame]);
+  }, [spriteData, spriteImage, camera, selectedDirection, selectedFrame, selectedAnimation]);
 
   // Draw preview animation
   useEffect(() => {
@@ -199,9 +208,12 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
 
       if (spriteData.frames && spriteData.frames[selectedDirection]) {
         const frames = spriteData.frames[selectedDirection];
-        if (frames[selectedFrame] && Array.isArray(frames[selectedFrame])) {
-          const [x, y] = frames[selectedFrame];
-          const { tileSize, drawOffset } = spriteData;
+        const order = spriteData.animations?.[selectedAnimation]?.frames;
+        const previewFrame = order?.length ? order[selectedFrame] : selectedFrame;
+        if (frames[previewFrame]) {
+          const frame = frames[previewFrame];
+          const [x, y] = Array.isArray(frame) ? frame : [frame.x, frame.y];
+          const { tileSize } = spriteData;
 
           // Scale to fit preview canvas
           const scale = Math.min(canvas.width / tileSize[0], canvas.height / tileSize[1]);
@@ -209,13 +221,6 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
           const scaledHeight = tileSize[1] * scale;
           let offsetX = (canvas.width - scaledWidth) / 2;
           let offsetY = (canvas.height - scaledHeight) / 2;
-
-          // Apply drawOffset if available
-          if (drawOffset && drawOffset[selectedDirection]) {
-            const [dx, dy] = drawOffset[selectedDirection];
-            offsetX += dx * scaledWidth;
-            offsetY += dy * scaledHeight;
-          }
 
           ctx.drawImage(
             img,
@@ -232,17 +237,22 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       }
     };
     img.src = spriteImage;
-  }, [spriteData, spriteImage, selectedDirection, selectedFrame]);
+  }, [spriteData, spriteImage, selectedDirection, selectedFrame, selectedAnimation]);
 
   // Animation playback
   useEffect(() => {
     if (isPlaying && spriteData?.frames?.[selectedDirection]) {
       const frames = spriteData.frames[selectedDirection];
+      const order = spriteData.animations?.[selectedAnimation]?.frames;
+      const frameCount = order?.length || frames.length;
+      const configuredSpeed = spriteData.animations?.[selectedAnimation]?.speed;
+      const frameDelay = configuredSpeed > 0 ? 1000 / configuredSpeed : animationSpeed;
+      const shouldLoop = spriteData.animations?.[selectedAnimation]?.loop ?? loop;
       const animate = () => {
         setSelectedFrame(prev => {
           const next = prev + 1;
-          if (next >= frames.length) {
-            if (loop) {
+          if (next >= frameCount) {
+            if (shouldLoop) {
               return 0;
             } else {
               setIsPlaying(false);
@@ -251,9 +261,9 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
           }
           return next;
         });
-        animationFrameRef.current = setTimeout(animate, animationSpeed);
+        animationFrameRef.current = setTimeout(animate, frameDelay);
       };
-      animationFrameRef.current = setTimeout(animate, animationSpeed);
+      animationFrameRef.current = setTimeout(animate, frameDelay);
     } else {
       if (animationFrameRef.current) {
         clearTimeout(animationFrameRef.current);
@@ -264,22 +274,29 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
         clearTimeout(animationFrameRef.current);
       }
     };
-  }, [isPlaying, animationSpeed, spriteData, selectedDirection, loop]);
+  }, [isPlaying, animationSpeed, spriteData, selectedDirection, selectedAnimation, loop]);
 
   // Canvas interaction handlers
-  const handleMouseDown = e => {
+  const handlePointerDown = e => {
     setDragging(true);
+    didPan.current = false;
     dragStart.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
-  const handleMouseUp = () => {
+  const handlePointerUp = e => {
     setDragging(false);
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   };
 
-  const handleMouseMove = e => {
+  const handlePointerMove = e => {
     if (!dragging) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const dx = (e.clientX - dragStart.current.x) * canvasRef.current.width / rect.width;
+    const dy = (e.clientY - dragStart.current.y) * canvasRef.current.height / rect.height;
+    if (Math.abs(dx) + Math.abs(dy) > 1) didPan.current = true;
     dragStart.current = { x: e.clientX, y: e.clientY };
     setCamera(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
   };
@@ -292,25 +309,27 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
   };
 
   const handleCanvasClick = e => {
+    if (didPan.current) {
+      didPan.current = false;
+      return;
+    }
     if (!spriteData || !spriteData.tileSize) return;
 
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left - camera.x) / camera.zoom);
-    const y = Math.floor((e.clientY - rect.top - camera.y) / camera.zoom);
+    const scaleX = canvasRef.current.width / rect.width;
+    const scaleY = canvasRef.current.height / rect.height;
+    const x = Math.floor(((e.clientX - rect.left) * scaleX - camera.x) / camera.zoom);
+    const y = Math.floor(((e.clientY - rect.top) * scaleY - camera.y) / camera.zoom);
 
     const { tileSize } = spriteData;
     const gridX = Math.floor(x / tileSize[0]) * tileSize[0];
     const gridY = Math.floor(y / tileSize[1]) * tileSize[1];
 
     // Update the current frame position
-    const newData = { ...spriteData };
-    if (!newData.frames[selectedDirection]) {
-      newData.frames[selectedDirection] = [];
-    }
-    if (!newData.frames[selectedDirection][selectedFrame]) {
-      newData.frames[selectedDirection][selectedFrame] = [0, 0];
-    }
-    newData.frames[selectedDirection][selectedFrame] = [gridX, gridY];
+    const newData = { ...spriteData, frames: { ...spriteData.frames } };
+    const frameList = [...(newData.frames[selectedDirection] || [])];
+    frameList[selectedFrame] = [gridX, gridY];
+    newData.frames[selectedDirection] = frameList;
     setSpriteData(newData);
   };
 
@@ -320,15 +339,27 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
     setSpriteData(newData);
   };
 
+  const updateState = (index, key, value) => {
+    const states = [...(spriteData.states || [])];
+    states[index] = { ...states[index], [key]: value };
+    setSpriteData({ ...spriteData, states });
+  };
+
+  const updateStateAction = (stateIndex, actionIndex, key, value) => {
+    const states = [...(spriteData.states || [])];
+    const actions = [...(states[stateIndex]?.actions || [])];
+    actions[actionIndex] = { ...actions[actionIndex], [key]: value };
+    states[stateIndex] = { ...states[stateIndex], actions };
+    setSpriteData({ ...spriteData, states });
+  };
+
   const updateFrameCoordinate = (direction, frameIndex, coordIndex, value) => {
-    const newData = { ...spriteData };
-    if (!newData.frames[direction]) {
-      newData.frames[direction] = [];
-    }
-    if (!newData.frames[direction][frameIndex]) {
-      newData.frames[direction][frameIndex] = [0, 0];
-    }
-    newData.frames[direction][frameIndex][coordIndex] = value;
+    const newData = { ...spriteData, frames: { ...spriteData.frames } };
+    const frameList = [...(newData.frames[direction] || [])];
+    const frame = [...(frameList[frameIndex] || [0, 0])];
+    frame[coordIndex] = value;
+    frameList[frameIndex] = frame;
+    newData.frames[direction] = frameList;
     setSpriteData(newData);
   };
 
@@ -374,7 +405,7 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
               style={{
                 border: '1px solid var(--color-border)',
                 background: 'var(--color-bg-secondary)',
-                cursor: dragging ? 'grab' : 'crosshair',
+                cursor: dragging ? 'grabbing' : 'crosshair',
                 userSelect: 'none',
                 touchAction: 'none',
                 width: '100%',
@@ -382,9 +413,10 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 maxHeight: '600px',
                 display: 'block',
               }}
-              onMouseDown={handleMouseDown}
-              onMouseUp={handleMouseUp}
-              onMouseMove={handleMouseMove}
+              onPointerDown={handlePointerDown}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onPointerMove={handlePointerMove}
               onWheel={handleWheel}
               onClick={handleCanvasClick}
             />
@@ -400,6 +432,119 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
             </div>
           </div>
         </div>
+
+        <section className="sprite-editor-states" aria-labelledby="sprite-states-title">
+          <h3 id="sprite-states-title">Interaction states & actions</h3>
+          {(spriteData.states || []).length === 0 ? (
+            <p>This sprite has no configured interaction states.</p>
+          ) : (
+            <>
+              <SelectPicker
+                aria-label="Choose interaction state"
+                data={(spriteData.states || []).map((state, index) => ({
+                  label: state.name || `State ${index + 1}`,
+                  value: index,
+                }))}
+                value={selectedStateIndex}
+                cleanable={false}
+                onChange={setSelectedStateIndex}
+                block
+              />
+              {spriteData.states[selectedStateIndex] && (
+                <div className="sprite-editor-states__fields">
+                  <label>
+                    Name
+                    <Input
+                      value={spriteData.states[selectedStateIndex].name || ''}
+                      onChange={value => updateState(selectedStateIndex, 'name', value)}
+                    />
+                  </label>
+                  <label>
+                    Next state
+                    <Input
+                      value={spriteData.states[selectedStateIndex].next || ''}
+                      onChange={value => updateState(selectedStateIndex, 'next', value)}
+                    />
+                  </label>
+                  {(spriteData.states[selectedStateIndex].actions || []).map((action, index) => (
+                    <div className="sprite-editor-states__action" key={index}>
+                      <label>
+                        Action type
+                        <Input
+                          value={action.type || ''}
+                          onChange={value => updateStateAction(selectedStateIndex, index, 'type', value)}
+                        />
+                      </label>
+                      {Object.entries(action)
+                        .filter(([key]) => key !== 'type')
+                        .map(([key, value]) => (
+                          <label key={key}>
+                            {key}
+                            <Input
+                              value={typeof value === 'string' ? value : JSON.stringify(value)}
+                              onChange={next => updateStateAction(selectedStateIndex, index, key, next)}
+                            />
+                          </label>
+                        ))}
+                      <Button
+                        appearance="default"
+                        size="sm"
+                        onClick={() => {
+                          const states = [...spriteData.states];
+                          states[selectedStateIndex] = {
+                            ...states[selectedStateIndex],
+                            actions: states[selectedStateIndex].actions.filter((_, i) => i !== index),
+                          };
+                          setSpriteData({ ...spriteData, states });
+                        }}
+                      >
+                        Remove action
+                      </Button>
+                    </div>
+                  ))}
+                  <div className="sprite-editor-states__buttons">
+                    <Button
+                      appearance="default"
+                      size="sm"
+                      onClick={() => {
+                        const states = [...spriteData.states];
+                        states[selectedStateIndex] = {
+                          ...states[selectedStateIndex],
+                          actions: [...(states[selectedStateIndex].actions || []), { type: 'dialogue', dialogue: '' }],
+                        };
+                        setSpriteData({ ...spriteData, states });
+                      }}
+                    >
+                      Add dialogue action
+                    </Button>
+                    <Button
+                      appearance="danger"
+                      size="sm"
+                      onClick={() => {
+                        const states = spriteData.states.filter((_, i) => i !== selectedStateIndex);
+                        setSpriteData({ ...spriteData, states });
+                        setSelectedStateIndex(Math.max(0, selectedStateIndex - 1));
+                      }}
+                    >
+                      Remove state
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          <Button
+            appearance="default"
+            size="sm"
+            onClick={() => {
+              const states = [...(spriteData.states || []), { name: 'new-state', next: '', actions: [] }];
+              setSpriteData({ ...spriteData, states });
+              setSelectedStateIndex(states.length - 1);
+            }}
+          >
+            Add state
+          </Button>
+        </section>
 
         {/* Preview and Controls Row */}
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
@@ -536,12 +681,11 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                     appearance="default"
                     size="sm"
                     onClick={() => {
-                      const newData = { ...spriteData };
-                      if (!newData.frames[selectedDirection]) {
-                        newData.frames[selectedDirection] = [];
-                      }
-                      newData.frames[selectedDirection].push([0, 0]);
+                      const newData = { ...spriteData, frames: { ...spriteData.frames } };
+                      const frameList = [...(newData.frames[selectedDirection] || []), [0, 0]];
+                      newData.frames[selectedDirection] = frameList;
                       setSpriteData(newData);
+                      setSelectedFrame(frameList.length - 1);
                     }}
                   >
                     + Add Frame
@@ -551,6 +695,102 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
             </div>
           </div>
         </div>
+
+        <section className="sprite-editor-states" aria-labelledby="sprite-animation-title">
+          <h3 id="sprite-animation-title">Named animations</h3>
+          <SelectPicker
+            aria-label="Choose named animation"
+            data={[
+              { value: '', label: 'Use directional frames' },
+              ...Object.keys(spriteData.animations || {}).map(name => ({ value: name, label: name })),
+            ]}
+            value={selectedAnimation}
+            cleanable={false}
+            onChange={value => {
+              setSelectedAnimation(value);
+              setSelectedFrame(0);
+            }}
+            block
+          />
+          {selectedAnimation && spriteData.animations?.[selectedAnimation] && (
+            <div className="sprite-editor-states__fields">
+              <label>
+                Frame indices
+                <Input
+                  value={(spriteData.animations[selectedAnimation].frames || []).join(', ')}
+                  onChange={value => {
+                    const frames = value.split(',').map(item => Number(item.trim())).filter(Number.isInteger);
+                    setSpriteData({
+                      ...spriteData,
+                      animations: {
+                        ...spriteData.animations,
+                        [selectedAnimation]: { ...spriteData.animations[selectedAnimation], frames },
+                      },
+                    });
+                    setSelectedFrame(0);
+                  }}
+                />
+              </label>
+              <label>
+                Speed (frames per second)
+                <InputNumber
+                  min={0}
+                  step={1}
+                  value={spriteData.animations[selectedAnimation].speed || 5}
+                  onChange={speed => setSpriteData({
+                    ...spriteData,
+                    animations: {
+                      ...spriteData.animations,
+                      [selectedAnimation]: { ...spriteData.animations[selectedAnimation], speed },
+                    },
+                  })}
+                />
+              </label>
+              <Checkbox
+                checked={spriteData.animations[selectedAnimation].loop !== false}
+                onChange={loop => setSpriteData({
+                  ...spriteData,
+                  animations: {
+                    ...spriteData.animations,
+                    [selectedAnimation]: { ...spriteData.animations[selectedAnimation], loop },
+                  },
+                })}
+                size="sm"
+              >
+                Loop animation
+              </Checkbox>
+              <Button
+                appearance="default"
+                size="sm"
+                onClick={() => {
+                  const animations = { ...spriteData.animations };
+                  delete animations[selectedAnimation];
+                  setSpriteData({ ...spriteData, animations });
+                  setSelectedAnimation('');
+                  setSelectedFrame(0);
+                }}
+              >
+                Remove animation
+              </Button>
+            </div>
+          )}
+          <Button
+            appearance="default"
+            size="sm"
+            onClick={() => {
+              const name = `animation-${Object.keys(spriteData.animations || {}).length + 1}`;
+              const animations = {
+                ...(spriteData.animations || {}),
+                [name]: { frames: (spriteData.frames?.[selectedDirection] || []).map((_, index) => index), speed: 5, loop: true },
+              };
+              setSpriteData({ ...spriteData, animations });
+              setSelectedAnimation(name);
+              setSelectedFrame(0);
+            }}
+          >
+            Add animation
+          </Button>
+        </section>
 
         {/* Frame Coordinates */}
         <div style={{ marginBottom: '1rem' }}>
@@ -571,6 +811,7 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
               Frame Coordinates
             </div>
             {spriteData.frames?.[selectedDirection]?.[selectedFrame] ? (
+              <>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <div style={{ flex: '1' }}>
                   <div
@@ -583,6 +824,8 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                     X:
                   </div>
                   <InputNumber
+                    min={0}
+                    max={(spriteData.sheetSize?.[0] || 0) - (spriteData.tileSize?.[0] || 0)}
                     value={spriteData.frames[selectedDirection][selectedFrame][0]}
                     onChange={value =>
                       updateFrameCoordinate(selectedDirection, selectedFrame, 0, value)
@@ -601,6 +844,8 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                     Y:
                   </div>
                   <InputNumber
+                    min={0}
+                    max={(spriteData.sheetSize?.[1] || 0) - (spriteData.tileSize?.[1] || 0)}
                     value={spriteData.frames[selectedDirection][selectedFrame][1]}
                     onChange={value =>
                       updateFrameCoordinate(selectedDirection, selectedFrame, 1, value)
@@ -609,6 +854,19 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                   />
                 </div>
               </div>
+              <Button
+                appearance="default"
+                size="sm"
+                onClick={() => {
+                  const frames = { ...spriteData.frames };
+                  frames[selectedDirection] = frames[selectedDirection].filter((_, index) => index !== selectedFrame);
+                  setSpriteData({ ...spriteData, frames });
+                  setSelectedFrame(Math.max(0, selectedFrame - 1));
+                }}
+              >
+                Remove frame
+              </Button>
+              </>
             ) : (
               <div style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
                 Select a frame to edit coordinates
@@ -616,6 +874,42 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
             )}
           </div>
         </div>
+
+        <section className="sprite-editor-states" aria-labelledby="sprite-offset-title">
+          <h3 id="sprite-offset-title">Draw & interaction offsets</h3>
+          <div className="sprite-editor-states__fields">
+            {['X', 'Y', 'Z'].map((axis, index) => (
+              <label key={axis}>
+                {selectedDirection} draw offset {axis}
+                <InputNumber
+                  step={0.05}
+                  value={spriteData.drawOffset?.[selectedDirection]?.[index] || 0}
+                  onChange={value => {
+                    const offsets = { ...(spriteData.drawOffset || {}) };
+                    const current = [...(offsets[selectedDirection] || [0, 0, 0])];
+                    current[index] = value;
+                    offsets[selectedDirection] = current;
+                    setSpriteData({ ...spriteData, drawOffset: offsets });
+                  }}
+                />
+              </label>
+            ))}
+            {['X', 'Y', 'Z'].map((axis, index) => (
+              <label key={`hotspot-${axis}`}>
+                Hotspot offset {axis}
+                <InputNumber
+                  step={0.05}
+                  value={spriteData.hotspotOffset?.[index] || 0}
+                  onChange={value => {
+                    const offset = [...(spriteData.hotspotOffset || [0, 0, 0])];
+                    offset[index] = value;
+                    setSpriteData({ ...spriteData, hotspotOffset: offset });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </section>
 
         {/* Sprite Properties */}
         <div style={{ marginBottom: '1rem' }}>

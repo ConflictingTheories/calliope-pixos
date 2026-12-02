@@ -26,6 +26,8 @@ import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undo-precedence.js
 function TilePreview({ components, geometryData, size = 180 }) {
   const canvasRef = useRef(null);
   const [rotation, setRotation] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const lastPointer = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,7 +42,7 @@ function TilePreview({ components, geometryData, size = 180 }) {
     ctx.fillRect(0, 0, width, height);
 
     // Draw subtle grid
-    ctx.strokeStyle = 'var(--color-bg-secondary)';
+    ctx.strokeStyle = '#293241';
     ctx.lineWidth = 1;
     const gridSize = width / 8;
     for (let i = 1; i < 8; i++) {
@@ -66,7 +68,7 @@ function TilePreview({ components, geometryData, size = 180 }) {
     // Camera orbits around Z axis, looking down at ~30°
     const cos = Math.cos(rotation);
     const sin = Math.sin(rotation);
-    const scale = size * 0.28;
+    const scale = size * 0.28 * zoom;
     const cx = width / 2;
     const cy = height / 2 + 15;
 
@@ -82,7 +84,7 @@ function TilePreview({ components, geometryData, size = 180 }) {
     };
 
     // Draw ground plane reference
-    ctx.strokeStyle = 'var(--color-border-default)';
+    ctx.strokeStyle = '#596579';
     ctx.lineWidth = 1;
     ctx.beginPath();
     const corners = [
@@ -175,7 +177,7 @@ function TilePreview({ components, geometryData, size = 180 }) {
     const [ox, oy] = project(0, 0, 0);
 
     // X axis (red) - East
-    ctx.strokeStyle = 'var(--color-error)';
+    ctx.strokeStyle = '#f87171';
     ctx.beginPath();
     ctx.moveTo(ox, oy);
     const [ax, ay] = project(0.3, 0, 0);
@@ -205,25 +207,44 @@ function TilePreview({ components, geometryData, size = 180 }) {
     ctx.fillText(`${components.length} layer(s)`, 6, height - 6);
     ctx.textAlign = 'right';
     ctx.fillText('Z-up', width - 6, height - 6);
-  }, [components, geometryData, rotation, size]);
-
-  // Auto-rotate
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setRotation(r => r + 0.015);
-    }, 50);
-    return () => clearInterval(interval);
-  }, []);
+  }, [components, geometryData, rotation, size, zoom]);
 
   return (
     <canvas
       ref={canvasRef}
       width={size}
       height={size}
+      aria-label="Tile preview. Drag to rotate and scroll to zoom."
+      title="Drag to rotate · Scroll to zoom"
+      onPointerDown={event => {
+        lastPointer.current = { x: event.clientX, pointerId: event.pointerId };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      }}
+      onPointerMove={event => {
+        if (!lastPointer.current || lastPointer.current.pointerId !== event.pointerId) return;
+        const delta = event.clientX - lastPointer.current.x;
+        lastPointer.current.x = event.clientX;
+        setRotation(value => value + delta * 0.01);
+      }}
+      onPointerUp={event => {
+        lastPointer.current = null;
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      }}
+      onPointerCancel={() => {
+        lastPointer.current = null;
+      }}
+      onWheel={event => {
+        event.preventDefault();
+        setZoom(value => Math.max(0.65, Math.min(1.8, value * (event.deltaY > 0 ? 0.9 : 1.1))));
+      }}
       style={{
         borderRadius: '8px',
         background: 'var(--color-bg-primary)',
         border: '1px solid var(--color-border-default)',
+        cursor: 'grab',
+        touchAction: 'none',
       }}
     />
   );
