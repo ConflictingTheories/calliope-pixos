@@ -12,6 +12,7 @@
 \*                                                 */
 
 import { createMachine } from '../stateMachine.js';
+import Resources from '../../utils/resources.js';
 
 /**
  * PxcPlayer - .pxc Cutscene Player
@@ -94,6 +95,7 @@ export default class PxcPlayer {
 
     // Resource cache
     this.resourceCache = {};
+    this.hudElementId = null;
 
     // Dialogue box styling
     this.dialogueStyle = {
@@ -143,6 +145,22 @@ export default class PxcPlayer {
         continue;
       }
 
+      // Demo and authored scripts commonly put the opening triple quote on
+      // its own line after the speaker metadata. Keep the pending dialogue
+      // until that delimiter arrives, then use the same close handling above.
+      if (line.startsWith('"""') && currentDialogue) {
+        const inlineText = line.slice(3).split('"""')[0].trim();
+        if (line.slice(3).includes('"""')) {
+          currentDialogue.text = inlineText;
+          events.push(currentDialogue);
+          currentDialogue = null;
+        } else {
+          multilineMode = true;
+          multilineText = inlineText ? [inlineText] : [];
+        }
+        continue;
+      }
+
       // Commands
       if (line.startsWith('@')) {
         const event = this.parseCommand(line);
@@ -186,6 +204,17 @@ export default class PxcPlayer {
             type: 'dialogue',
             actor: speaker.trim(),
             text: '', // Will be filled when multiline ends
+            isCutin,
+            meta,
+          };
+          continue;
+        }
+
+        if (!text && lines[i + 1]?.trim().startsWith('"""')) {
+          currentDialogue = {
+            type: 'dialogue',
+            actor: speaker.trim(),
+            text: '',
             isCutin,
             meta,
           };
@@ -320,40 +349,37 @@ export default class PxcPlayer {
       return this.resourceCache[path];
     }
 
-    // Handle data: URIs - generate placeholder
-    if (path.startsWith('data:')) {
-      const name = path.replace('data:', '');
-      const placeholder = this.generatePlaceholder(name, isBackdrop);
-      this.resourceCache[path] = placeholder;
-      return placeholder;
-    }
+    if (/^(?:data|blob):/i.test(path)) return path;
 
-    // Try loading via engine's resource manager
-    if (this.engine && this.engine.resourceManager) {
-      try {
-        const url = await this.engine.resourceManager.loadResource(path);
-        if (url) {
-          this.resourceCache[path] = url;
-          return url;
-        }
-      } catch (err) {
-        console.warn(`[PxcPlayer] Failed to load asset: ${path}`, err);
+    // Package archives are JSZip instances. Older cutscene code used zip.js'
+    // getEntry API and ResourceManager.loadResource(), neither of which the
+    // game runtime provides. Resolve archive assets through JSZip directly.
+    const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
+    if (zip && typeof zip.file === 'function') {
+      const entry = zip.file(path) || zip.file(path.replace(/^\/+/, ''));
+      if (entry && typeof entry.async === 'function') {
+        const url = URL.createObjectURL(await entry.async('blob'));
+        this.resourceCache[path] = url;
+        return url;
+      }
+    } else if (zip && typeof zip.getEntry === 'function') {
+      const entry = zip.getEntry(path);
+      if (entry) {
+        const url = URL.createObjectURL(await entry.async('blob'));
+        this.resourceCache[path] = url;
+        return url;
       }
     }
 
-    // Try loading via spritz world's zip
-    if (this.engine?.spritz?.world?.zip) {
-      try {
-        const zipEntry = this.engine.spritz.world.zip.getEntry(path);
-        if (zipEntry) {
-          const blob = await zipEntry.async('blob');
-          const url = URL.createObjectURL(blob);
-          this.resourceCache[path] = url;
-          return url;
-        }
-      } catch (err) {
-        console.warn(`[PxcPlayer] Failed to load from zip: ${path}`, err);
-      }
+    // Manifest-hosted games use the package directory as Resources.basePath.
+    // Keep absolute URLs intact, and resolve package paths relative to that
+    // manifest so cutscene art/audio follows the same rules as map assets.
+    if (this.engine?.manifestUrl) {
+      const url = /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(path) || path.startsWith('/')
+        ? path
+        : new URL(path, `${Resources.basePath.replace(/\/$/, '')}/`).href;
+      this.resourceCache[path] = url;
+      return url;
     }
 
     // Fallback to placeholder
@@ -400,6 +426,10 @@ export default class PxcPlayer {
 
     this.playbackMachine.send({ type: 'PLAY' });
     this.skipRequested = false;
+    if (this.engine?.hud?.registerElement) {
+      this.hudElementId = `pxc-cutscene-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      this.engine.hud.registerElement(this.hudElementId, this);
+    }
     const events = this.parseScript(scriptText);
 
     console.log('[PxcPlayer] Playing cutscene with', events.length, 'events');
@@ -585,9 +615,13 @@ export default class PxcPlayer {
     if (event.isCutin) {
       this.cutinImage = portraitImg;
       this.portraitImage = null;
+      this.engine?.hud?.setCutouts?.([
+        { image: portraitImg, position: event.meta?.position === 'left' ? 'left' : 'right' },
+      ]);
     } else {
       this.portraitImage = portraitImg;
       this.cutinImage = null;
+      this.engine?.hud?.setCutouts?.([]);
     }
 
     // Start voice-over if specified
@@ -676,14 +710,14 @@ export default class PxcPlayer {
   renderDialogue() {
     if (!this.engine?.hud?.ctx) return;
 
-    const ctx = this.engine.hud.ctx;
-    const canvas = ctx.canvas;
     const style = this.dialogueStyle;
 
     // Use HUD's scrollText for consistent rendering
     if (this.engine.hud.scrollText) {
       const options = {
         portrait: this.portraitImage ? { image: this.portraitImage } : null,
+        speaker: this.currentSpeaker,
+        speakerColor: style.speakerColor,
         fontStyle: style.textColor,
         background: style.boxColor,
         border: {
@@ -698,20 +732,20 @@ export default class PxcPlayer {
         this.engine.hud.drawCutsceneElements();
       }
 
-      // Draw speaker name
-      ctx.font = style.speakerFont;
-      ctx.fillStyle = style.speakerColor;
-      ctx.textAlign = 'left';
-      const boxY = (2 * canvas.height) / 3;
-      ctx.fillText(
-        this.currentSpeaker,
-        style.padding + (this.portraitImage ? style.portraitSize + 10 : 0),
-        boxY - 25
-      );
-
       // Draw dialogue text with scrollbox
       this.engine.hud.scrollText(this.displayedText, false, options);
     }
+  }
+
+  /**
+   * HUD callback used to keep the cutscene visible between engine frames.
+   * The game renderer clears the HUD canvas every frame, so drawing only
+   * during the typewriter timer would otherwise leave the scene invisible.
+   */
+  render() {
+    if (!this.playbackMachine.matches('playing') || !this.engine?.hud) return;
+    if (this.currentText) this.renderDialogue();
+    else this.engine.hud.drawCutsceneElements?.();
   }
 
   /**
@@ -962,6 +996,10 @@ export default class PxcPlayer {
    */
   cleanup() {
     this.stopAll();
+    if (this.hudElementId) {
+      this.engine?.hud?.unregisterElement?.(this.hudElementId);
+      this.hudElementId = null;
+    }
     this.characters = {};
     this.currentBackdrop = null;
     this.backdropImage = null;

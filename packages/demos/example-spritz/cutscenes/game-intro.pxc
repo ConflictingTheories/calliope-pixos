@@ -1,10 +1,10 @@
 # The Elemental Trials - Game Introduction
 # A complete showcase of cutscene features: backdrops, transitions, BGM, SFX, portraits, and animations
 
-@backdrop textures/room.gif [fadeIn=1200]
-@char HERO sprite=textures/player.gif
-@char ELDER sprite=textures/witch_portrait.gif
-@char KNIGHT sprite=textures/air-knight.gif
+@backdrop textures/village-dawn.svg [fadeIn=1200]
+@char HERO sprite=textures/player.gif portrait=textures/hero_portrait.gif
+@char ELDER sprite=textures/witch_portrait.gif portrait=textures/witch_portrait.gif
+@char KNIGHT sprite=textures/air-knight.gif portrait=textures/air_portrait.gif
 
 # Start with dramatic opening music
 @do playBgm [name=audio/opening.mp3]
@@ -25,7 +25,7 @@ wait 800
 
 wait 500
 
-@backdrop textures/trees.gif [fadeIn=800]
+@backdrop textures/village-dawn.svg [fadeIn=800]
 
 HERO: [expression=smile,position=left]
 """
@@ -44,7 +44,7 @@ wait 600
 
 # Scene 2: The Elder's Warning
 
-@backdrop textures/sewer.gif [fadeIn=700]
+@backdrop textures/village-dawn.svg [fadeIn=700]
 @do playBgm [name=audio/distorted-communication.mp3]
 
 ELDER: [expression=worried,position=right]
@@ -97,7 +97,7 @@ wait 600
 
 # Scene 3: The Knight's Guidance
 
-@backdrop textures/room.gif [fadeIn=800]
+@backdrop textures/village-dawn.svg [fadeIn=800]
 @do playBgm [name=audio/brass-loop.mp3]
 
 KNIGHT: [expression=neutral,position=right]
@@ -160,7 +160,7 @@ wait 600
 
 # Scene 4: The Journey Begins
 
-@backdrop textures/sewer.gif [fadeIn=900]
+@backdrop textures/village-dawn.svg [fadeIn=900]
 
 wait 600
 
@@ -198,7 +198,7 @@ wait 1000
 
 wait 800
 
-@backdrop textures/room.gif [fadeIn=600]
+@backdrop textures/village-dawn.svg [fadeIn=600]
 
 wait 500
 

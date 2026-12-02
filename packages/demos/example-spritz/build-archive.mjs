@@ -33,7 +33,7 @@ function idsFromDirectories(directory, requiredFile) {
 }
 
 function imagePath(file) {
-  return /\.(?:bmp|gif|jpe?g|png|webp)$/i.test(file);
+  return /\.(?:bmp|gif|jpe?g|png|svg|webp)$/i.test(file);
 }
 
 function pathsWithExtension(directory, extension) {

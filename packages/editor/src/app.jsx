@@ -405,6 +405,7 @@ const App = () => {
   const [behaviorEditorOpen, setBehaviorEditorOpen] = useState(false);
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
   const [sceneTestOpen, setSceneTestOpen] = useState(false);
+  const [sceneTestScope, setSceneTestScope] = useState('scene');
   const [menuEditorOpen, setMenuEditorOpen] = useState(false);
   const [modeEditorOpen, setModeEditorOpen] = useState(false);
   const [updateTrackerOpen, setUpdateTrackerOpen] = useState(false);
@@ -469,7 +470,10 @@ const App = () => {
       title: 'Test Scene…',
       group: 'tools',
       shortcut: 'ctrl+t',
-      run: () => setSceneTestOpen(true),
+      run: () => {
+        setSceneTestScope('scene');
+        setSceneTestOpen(true);
+      },
     });
     const offMenuEditor = commands.register({
       id: 'tools.menu-editor',
@@ -2825,6 +2829,7 @@ const App = () => {
       const mapId = manifestData?.initialZones?.[0] || manifestData?.maps?.[0] || 'battle';
       setActiveSceneMapId(mapId);
       setActiveSceneModeId(modeName);
+      setSceneTestScope('scene');
       setSceneTestOpen(true);
     },
     [manifestData]
@@ -2875,6 +2880,7 @@ const App = () => {
         onTestScene={mapId => {
           setActiveSceneMapId(mapId);
           setActiveSceneModeId(null);
+          setSceneTestScope('scene');
           setSceneTestOpen(true);
         }}
         onExport={() => setExportDialogOpen(true)}
@@ -3059,6 +3065,13 @@ const App = () => {
           const mapId = activeTabId?.includes('maps/') ? activeTabId.split('/')[1] : null;
           setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
           setActiveSceneModeId(null);
+          setSceneTestScope('scene');
+          setSceneTestOpen(true);
+        }}
+        onPlayGame={() => {
+          setActiveSceneMapId(null);
+          setActiveSceneModeId(null);
+          setSceneTestScope('game');
           setSceneTestOpen(true);
         }}
         onToolChange={handleRailToolSelect}
@@ -3456,6 +3469,7 @@ const App = () => {
           mapId={activeSceneMapId || manifestData?.initialZones?.[0] || 'battle'}
           mode={activeSceneModeId}
           zip={zip}
+          scope={sceneTestScope}
           onClose={() => setSceneTestOpen(false)}
           onError={err => toast(`Scene test error: ${err.message}`)}
         />

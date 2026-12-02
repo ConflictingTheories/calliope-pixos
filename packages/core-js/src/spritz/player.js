@@ -79,13 +79,40 @@ function findZipEntry(zip, target) {
  * @returns {Promise<string>}
  */
 async function readZipEntryText(entry) {
+  return readZipEntry(entry, 'string');
+}
+
+async function readZipEntry(entry, type = 'string') {
   if (!entry || !entry.data || typeof entry.data.getData !== 'function') {
-    throw new Error('readZipEntryText: entry missing data.getData');
+    throw new Error('readZipEntry: entry missing data.getData');
   }
   const stream = new TransformStream();
-  const dataPromise = new Response(stream.readable).text();
+  const response = new Response(stream.readable);
+  let dataPromise;
+  switch (type) {
+    case 'arraybuffer':
+    case 'arrayBuffer':
+      dataPromise = response.arrayBuffer();
+      break;
+    case 'blob':
+      dataPromise = response.blob();
+      break;
+    default:
+      dataPromise = response.text();
+  }
   await entry.data.getData(stream.writable);
-  return await dataPromise;
+  return dataPromise;
+}
+
+function asPackageZip(zip) {
+  if (zip && typeof zip.file === 'function') return zip;
+  return {
+    file: path => {
+      const entry = findZipEntry(zip, path);
+      return entry ? { async: type => readZipEntry(entry, type) } : null;
+    },
+    has: async path => Boolean(findZipEntry(zip, path)),
+  };
 }
 
 export default class SpritzPlayer extends DynamicSpritz {
@@ -324,6 +351,27 @@ export default class SpritzPlayer extends DynamicSpritz {
       return;
     }
 
+    // Editor Play Game path: use the currently opened package and its initial
+    // zones so menu, cutscene, scripts, portals, and battle flow run together.
+    if (this.bundleGame?.zip && this.bundleGame?.manifest) {
+      try {
+        const zip = asPackageZip(this.bundleGame.zip);
+        const manifest = SpritzPlayer.prepareManifest(this.bundleGame.manifest).manifest;
+        this.validatedManifest = manifest;
+        this.manifest = manifest;
+        SpritzBase._instance.zip = zip;
+        if (manifest.network?.url) engine.networkManager.connect(manifest.network.url);
+        for (const zoneId of manifest.initialZones) {
+          await world.loadZoneFromZip(zoneId, zip, true, { effect: 'cross', duration: 500 });
+        }
+        world.isPaused = false;
+        SpritzBase._instance.loaded = true;
+      } catch (e) {
+        if (engine.triggerError) engine.triggerError(e);
+      }
+      return;
+    }
+
     // Bundle path: pre-loaded zip + parsed map data (used by editor SceneTest).
     // Bypasses the file-upload dialog and loads the zone directly.
     if (this.bundleZip && this.bundleMap) {
@@ -331,20 +379,10 @@ export default class SpritzPlayer extends DynamicSpritz {
         const world = SpritzBase._instance.world;
         const { id: mapId, mapJson, cellsJson } = this.bundleMap;
 
-        // Minimal zip adapter: zip.js FS -> JSZip-compatible file() API
-        // needed by Zone.loadZoneFromZip for extensions, heights, triggers.
-        const adapter = {
-          file: path => {
-            const entry = findZipEntry(this.bundleZip, path);
-            if (!entry) return null;
-            return {
-              async: type => {
-                if (type !== 'string') throw new Error('adapter: only string supported');
-                return readZipEntryText(entry);
-              },
-            };
-          },
-        };
+        // zip.js FS -> JSZip-compatible file() API. Preserve text and binary
+        // reads because maps load textures, sprites, audio and model data too.
+        const adapter = asPackageZip(this.bundleZip);
+        SpritzBase._instance.zip = adapter;
 
         const z = new Zone(mapId, world);
         await z.loadZoneFromZip(mapJson, cellsJson, adapter, true);

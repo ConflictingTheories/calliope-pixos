@@ -22,7 +22,35 @@ import { useState, useEffect, useRef } from 'react';
  * - Exit returns to editor
  */
 
-export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
+async function readPackageText(zip, path) {
+  const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
+  if (entry?.async) return entry.async('string');
+
+  const findEntry = (node, target, prefix = '') => {
+    for (const child of node?.children || []) {
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const fullPath = child.fullName?.includes('/') ? child.fullName : parentPath;
+      if (fullPath === target || fullPath.endsWith(target)) return child;
+      if (child.directory) {
+        const found = findEntry(child, target, parentPath);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const fsEntry = findEntry(zip?.root || zip, path);
+  if (!fsEntry) return null;
+  if (typeof fsEntry.getText === 'function') return fsEntry.getText();
+  if (fsEntry.data?.getData) {
+    const stream = new TransformStream();
+    const text = new Response(stream.readable).text();
+    await fsEntry.data.getData(stream.writable);
+    return text;
+  }
+  return null;
+}
+
+export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, onError }) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
   const mipmapRef = useRef(null);
@@ -71,83 +99,34 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
         engineRef.current = engine;
         engine.triggerError = err => {
           console.error('SceneTest engine error:', err);
+          if (!cancelled) {
+            setError(err.message || String(err));
+            setStatus('error');
+            onError?.(err);
+          }
         };
 
         const player = new SpritzPlayer();
 
         // If the caller supplied an already-open zip we can play the map
         // directly; otherwise fall back to the player's load-file flow.
-        if (zip && mapId) {
+        if (zip && scope === 'game') {
+          const manifestText = await readPackageText(zip, 'manifest.json');
+          if (!manifestText) throw new Error('Package has no root manifest.json');
+          const manifest = SpritzPlayer.prepareManifest(JSON.parse(manifestText)).manifest;
+          player.bundleGame = { zip, manifest };
+        } else if (zip && mapId) {
           const mapPath = `maps/${mapId}/map.json`;
           const cellsPath = `maps/${mapId}/cells.json`;
-          let mapText = null;
-          let cellsText = null;
-
-          if (typeof zip.file === 'function') {
-            const mapFile = zip.file(mapPath);
-            if (!mapFile) throw new Error(`Map not found: ${mapPath}`);
-            mapText = await mapFile.async('string');
-            const cellsFile = zip.file(cellsPath);
-            if (cellsFile) cellsText = await cellsFile.async('string');
-          } else if (zip.root || zip.children) {
-            // zip.js FileSystem
-            const findEntry = (node, target, prefix = '') => {
-              for (const child of node?.children || []) {
-                const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
-                const p = child.fullName?.includes('/') ? child.fullName : parentPath;
-                if (p === target || p.endsWith(target)) return child;
-                if (child.directory) {
-                  const res = findEntry(child, target, parentPath);
-                  if (res) return res;
-                }
-              }
-              return null;
-            };
-            const mapEntry = findEntry(zip.root || zip, mapPath);
-            if (!mapEntry) throw new Error(`Map not found: ${mapPath}`);
-            mapText = mapEntry.getText ? await mapEntry.getText() : await mapEntry.async('string');
-            const cellsEntry = findEntry(zip.root || zip, cellsPath);
-            if (cellsEntry) {
-              cellsText = cellsEntry.getText
-                ? await cellsEntry.getText()
-                : await cellsEntry.async('string');
-            }
-          }
+          const mapText = await readPackageText(zip, mapPath);
+          if (!mapText) throw new Error(`Map not found: ${mapPath}`);
+          const cellsText = await readPackageText(zip, cellsPath);
 
           const mapJson = mapText ? JSON.parse(mapText) : null;
           if (mapJson && mode) mapJson.mode = mode;
           const cellsJson = cellsText ? JSON.parse(cellsText) : null;
           player.bundleZip = zip;
           player.bundleMap = { id: mapId, mapJson, cellsJson };
-        }
-
-        // Hook up input (keyboard on window, touch/mouse on the HUD canvas)
-        // before starting the loop so controls work immediately.
-        const onKey = e => {
-          try {
-            player.onKeyEvent?.(e);
-          } catch (err) {
-            /* swallow until initialized */
-          }
-        };
-        const onTouch = e => {
-          try {
-            player.onTouchEvent?.(e);
-          } catch (err) {
-            /* swallow until initialized */
-          }
-        };
-
-        window.addEventListener('keydown', onKey);
-        window.addEventListener('keyup', onKey);
-
-        if (hudCanvas) {
-          hudCanvas.addEventListener('touchstart', onTouch, { passive: false });
-          hudCanvas.addEventListener('touchmove', onTouch, { passive: false });
-          hudCanvas.addEventListener('touchend', onTouch, { passive: false });
-          hudCanvas.addEventListener('mousedown', onTouch);
-          hudCanvas.addEventListener('mouseup', onTouch);
-          hudCanvas.addEventListener('mousemove', onTouch);
         }
 
         setStatus('starting');
@@ -168,16 +147,6 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
           if (engine.requestId) {
             cancelAnimationFrame(engine.requestId);
             engine.requestId = null;
-          }
-          window.removeEventListener('keydown', onKey);
-          window.removeEventListener('keyup', onKey);
-          if (hudCanvas) {
-            hudCanvas.removeEventListener('touchstart', onTouch);
-            hudCanvas.removeEventListener('touchmove', onTouch);
-            hudCanvas.removeEventListener('touchend', onTouch);
-            hudCanvas.removeEventListener('mousedown', onTouch);
-            hudCanvas.removeEventListener('mouseup', onTouch);
-            hudCanvas.removeEventListener('mousemove', onTouch);
           }
           engine.close?.();
         };
@@ -201,13 +170,13 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
       disposeRef.current = null;
       engineRef.current = null;
     };
-  }, [mapId, mode, zip]);
+  }, [mapId, mode, scope, zip]);
 
   return (
     <div className="ps-scene-test">
       <div className="ps-scene-test-header">
         <span className="ps-scene-test-title">
-          Testing: {mapId}
+          Testing: {scope === 'game' ? 'Full game' : mapId}
           {status === 'running' && <span className="ps-badge ps-badge-live">● LIVE</span>}
           {status === 'loading' && <span className="ps-badge">Loading…</span>}
         </span>
@@ -261,7 +230,8 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
 
       {status === 'running' && (
         <div className="ps-scene-test-hint">
-          Playing <strong>{mapId}</strong> in <strong>{mode || 'default'}</strong> mode. Press{' '}
+          Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>{' '}
+          {scope !== 'game' && <>in <strong>{mode || 'default'}</strong> mode. </>}Press{' '}
           <strong>Esc</strong> or click Stop to return to the editor.
         </div>
       )}

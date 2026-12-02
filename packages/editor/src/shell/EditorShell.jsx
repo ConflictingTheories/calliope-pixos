@@ -60,6 +60,7 @@ export default function EditorShell({
   onSave,
   onExport,
   onPlay,
+  onPlayGame,
   onToolChange,
   activeTool = 'map-editor',
   assetsOpen = true,
@@ -228,6 +229,18 @@ export default function EditorShell({
               aria-label="Play Scene"
             >
               ▶ Play
+            </Button>
+          )}
+          {onPlayGame && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={onPlayGame}
+              disabled={!zip}
+              title="Play the complete game from its manifest entry point"
+              aria-label="Play Game"
+            >
+              ▶ Play Game
             </Button>
           )}
           {onOpenGettingStarted && (
