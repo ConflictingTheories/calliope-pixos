@@ -215,7 +215,7 @@
   ],
 
   "menu": {
-    "main-menu": {
+    "start": {
       "text": "The Elemental Trials",
       "prompt": "A Hero's Journey Awaits...",
       "x": 100,

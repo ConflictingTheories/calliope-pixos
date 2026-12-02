@@ -5,7 +5,7 @@
   "supportedConsoleVersions": ">=1.0.0 <2.0.0",
   "description": "A complete showcase of the PixoSpritz engine featuring exploration, combat, puzzles, and an epic quest to save the kingdom.",
 
-  "initialZones": ["room"],
+  "initialZones": ["village-hub"],
   "modes": ["explore", "fight", "debug", "tactics"],
 
   "maps": [

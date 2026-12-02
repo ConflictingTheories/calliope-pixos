@@ -63,6 +63,18 @@ describe('PixoScript runtime integration', () => {
     expect(store.add).toHaveBeenCalledWith('score', 2);
   });
 
+  it('runs deferred cutscene actions from menu scripts', async () => {
+    const { engine } = createEngine();
+    engine.assetLoader = { load: vi.fn(async () => null) };
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.initLibrary();
+
+    await expect(
+      interpreter.run("pixos.sync({ pixos.play_pxc_cutscene('cutscenes/game-intro.pxc') })")
+    ).resolves.toBeUndefined();
+    expect(engine.assetLoader.load).toHaveBeenCalledWith('cutscenes/game-intro.pxc');
+  });
+
   it('loads named zones from the current package archive', async () => {
     const { engine, world, zip } = createEngine();
     const interpreter = new PixoScriptInterpreter(engine);

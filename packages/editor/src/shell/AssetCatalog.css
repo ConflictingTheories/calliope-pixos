@@ -59,6 +59,36 @@
   flex-shrink: 0;
 }
 
+.asset-catalog__search {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.asset-catalog__search-label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.asset-catalog__search-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font: var(--font-normal) var(--text-sm) var(--font-sans);
+}
+
+.asset-catalog__search-input:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 1px;
+}
+
 .asset-catalog__btn {
   display: inline-flex;
   align-items: center;
@@ -175,7 +205,7 @@
 
 .asset-catalog__item-main {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   width: 100%;
   padding: var(--space-1) var(--space-3);
@@ -187,6 +217,14 @@
   cursor: pointer;
 }
 
+.asset-catalog__item-main:focus-visible,
+.asset-catalog__category-header:focus-visible,
+.asset-catalog__link:focus-visible,
+.asset-catalog__close:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: -2px;
+}
+
 .asset-catalog__item-main[aria-pressed='true'] {
   color: var(--color-text-primary);
 }
@@ -196,14 +234,33 @@
   width: 18px;
   text-align: center;
   flex-shrink: 0;
+  padding-top: 1px;
+}
+
+.asset-catalog__item-label {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
 .asset-catalog__item-name {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.asset-catalog__item-path {
+  overflow-wrap: anywhere;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.asset-catalog__item.is-selected .asset-catalog__item-path {
+  color: var(--color-text-secondary);
 }
 
 .asset-catalog__links,

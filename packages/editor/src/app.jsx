@@ -65,6 +65,7 @@ import { Button, Modal } from './ui';
 import { buildAssetCatalog } from './shell/useAssetCatalog.js';
 import { readZipEntryData } from './shell/zipEntryData.js';
 import { useZipLoader } from './shell/useZipLoader.js';
+import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js';
 import { useConfirm } from './shared/hooks/useConfirm.jsx';
 import EditorShell from './shell/EditorShell.jsx';
 import { NewFileDialog } from './zip-manager/NewFileDialog.jsx';
@@ -83,6 +84,7 @@ import {
   uploadBundle,
   localDownloadTarget,
 } from './svrn-publish/index.js';
+import elementalTrialsPackageUrl from '../../demos/example-spritz/elemental-trials.pxz?url';
 
 const SUPPORT_LINKS = [
   { href: 'https://github.com/sponsors/ConflictingTheories', icon: '❤️', label: 'GitHub Sponsors' },
@@ -202,6 +204,7 @@ const App = () => {
   // Keep track of the loaded package filesystem
   const [zip, setZip] = useState(null);
   const [manifestData, setManifestData] = useState(null);
+  const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
   // Keep a list of image assets (name and data URI) for use in the tileset editor
   const [assets, setAssets] = useState([]);
   // The currently opened map's content + path, shared reactively with
@@ -2386,7 +2389,11 @@ const App = () => {
       if (!file) return;
       try {
         const fs = await loadZipFile(file);
+        setTabs([]);
+        setActiveTabId(null);
+        setDirtyPaths([]);
         setZip(fs);
+        setPendingPackageOverview(true);
         toast(`Loaded package: ${file.name}`);
       } catch (err) {
         toast(`Failed to load package: ${err.message}`);
@@ -2394,6 +2401,19 @@ const App = () => {
     },
     [loadZipFile, toast]
   );
+
+  const handleLoadBundledDemo = useCallback(async () => {
+    try {
+      const response = await fetch(elementalTrialsPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'elemental-trials.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Elemental Trials: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
 
   // Hidden file input change -> load the chosen package.
   const handlePackageFileInputChange = useCallback(
@@ -2548,6 +2568,13 @@ const App = () => {
       'tool'
     );
   }, [zip, findEntryByPath, openFile, openTab]);
+
+  usePackageLoadOrientation({
+    zip,
+    pending: pendingPackageOverview,
+    onOpenOverview: openOverviewTab,
+    onComplete: () => setPendingPackageOverview(false),
+  });
 
   const handleCreateFileFromDialog = useCallback(
     async (name, content) => {
@@ -2745,11 +2772,11 @@ const App = () => {
         </Suspense>
       ) : (
         <div className="editor-empty-state">
-          <div className="editor-empty-state__icon">🎮</div>
-          <h2 className="editor-empty-state__title">PixoSpritz Studio</h2>
+          <div className="editor-empty-state__eyebrow">PACKAGE WORKBENCH</div>
+          <h2 className="editor-empty-state__title">Start with a world.</h2>
           <p className="editor-empty-state__desc">
-            Create and explore 2D/3D retro tactical RPGs and adventure games. Combine 2D
-            sprites, 3D grids, Lua logic, and portal doorways.
+            Open a pixozine package to inspect its maps, scripts, sprites, and connected game
+            systems. Or start with a complete playable example.
           </p>
           <div className="editor-empty-state__actions">
             <Button
@@ -2757,20 +2784,15 @@ const App = () => {
               size="lg"
               onClick={() => zipFileInputRef.current?.click()}
             >
-              📂 Open Package (.zip / .pxz)
+              Open package
             </Button>
             <Button
               appearance="default"
               size="lg"
-              className="editor-empty-state__btn--tactics"
-              onClick={() => {
-                const t =
-                  templatesData.templates.find(x => x.id === 'disgaea-tactics') ||
-                  templatesData.templates[0];
-                handleLoadTemplate(t);
-              }}
+              className="editor-empty-state__btn--demo"
+              onClick={handleLoadBundledDemo}
             >
-              ⚔️ Disgaea-Style Tactics RPG
+              Try Elemental Trials
             </Button>
             <Button
               appearance="ghost"
@@ -2815,14 +2837,15 @@ const App = () => {
                 handleLoadTemplate(blank);
               }}
             >
-              📄 Blank Project
+              Create a blank project
             </Button>
           </div>
           <div className="editor-empty-state__quickstart">
-            <h3 className="editor-empty-state__quickstart-title">Quick Start Templates</h3>
+            <h3 className="editor-empty-state__quickstart-title">Or start from a template</h3>
             <div className="editor-quickstart-grid">
               {templatesData.templates.map(t => (
-                <div
+                <button
+                  type="button"
                   key={t.id}
                   className="editor-quickstart-card"
                   onClick={() => handleLoadTemplate(t)}
@@ -2834,7 +2857,7 @@ const App = () => {
                     <span>{t.name}</span>
                   </div>
                   <p className="editor-quickstart-card__desc">{t.description}</p>
-                </div>
+                </button>
               ))}
             </div>
           </div>

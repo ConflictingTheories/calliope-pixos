@@ -12,7 +12,7 @@ Long ago, the Dark Lord was sealed away by four Elemental Guardians. Now, a thou
 
 ## 🗺️ Game Zones
 
-### Existing Dungeon Room (`room`)
+### Optional Sewer Showcase (`room`)
 
 - **Tileset**: sewer
 - **Mode**: explore
@@ -21,9 +21,9 @@ Long ago, the Dark Lord was sealed away by four Elemental Guardians. Now, a thou
   - Existing sewer map cells, portals, sprites, and lighting
   - Portal to the dungeon entrance
   - Existing door route through `base` and `hallway` back to the room
-  - One-time game introduction cutscene
+  - One-time game introduction cutscene when opened directly
 
-### Optional Village Showcase (`village-hub`)
+### Starting Village Hub (`village-hub`)
 
 - **Tileset**: village
 - **Mode**: explore
@@ -35,7 +35,7 @@ Long ago, the Dark Lord was sealed away by four Elemental Guardians. Now, a thou
   - Treasure Chests with items
   - Fireplace with particle effects
   - Dynamic lighting (sun, fire)
-  - Main menu system
+  - Start menu with Begin Quest and Options
 
 ### Dungeon Entrance (`dungeon-entrance`)
 
@@ -289,18 +289,20 @@ Long ago, the Dark Lord was sealed away by four Elemental Guardians. Now, a thou
 
 ## 🚀 How to Play
 
-1. Start in the existing `room` map; the game introduction plays once
-2. Use the existing portal to reach the dungeon entrance
-3. Enter the fire, water, earth, or air chamber from its matching portal
-4. Complete all four elemental trials (any order)
-5. Return to the dungeon entrance after each trial
-6. Enter the boss chamber after the trials are complete
-7. Defeat the Dark Lord
-8. Enjoy the victory celebration!
+1. The game opens at the village hub and shows the start menu
+2. Choose **Begin Quest** to play the introduction and enter exploration
+3. Talk to the Elder and Knight, then use the village portal to reach the dungeon entrance
+4. Enter the fire, water, earth, or air chamber from its matching portal
+5. Complete all four elemental trials (any order)
+6. Return to the dungeon entrance after each trial
+7. Enter the boss chamber after the trials are complete
+8. Defeat the Dark Lord
+9. Enjoy the victory celebration!
 
 ## 🔧 Technical Notes
 
-- Initial zone: `room` (composed from the existing `dungeon-top` and `dungeon-bottom` maps)
+- Initial zone: `village-hub`; its `start` menu key matches the engine's default menu entry
+- The introduction is launched by the menu's Begin Quest action, not by zone loading
 - All assets are preloaded via manifest.json
 - Game state persists via flags
 - Portals use enhanced transition effects

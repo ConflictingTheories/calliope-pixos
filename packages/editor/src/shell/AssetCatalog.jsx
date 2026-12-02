@@ -37,11 +37,23 @@ export function AssetCatalog({
 }) {
   const [dragOver, setDragOver] = useState(false);
   const [expanded, setExpanded] = useState({});
+  const [search, setSearch] = useState('');
 
   const toggleCategory = key => {
     setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   };
-  const isExpanded = key => expanded[key] !== false; // default expanded
+  const isExpanded = key => expanded[key] === true;
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleCategories = categories
+    .map(category => ({
+      ...category,
+      items: (category.items || []).filter(
+        item =>
+          !normalizedSearch ||
+          `${item.name} ${item.path}`.toLowerCase().includes(normalizedSearch)
+      ),
+    }))
+    .filter(category => category.items.length > 0);
 
   const handleDragOver = e => {
     e.preventDefault();
@@ -112,6 +124,23 @@ export function AssetCatalog({
         )}
       </div>
 
+      {categories.length > 0 && (
+        <div className="asset-catalog__search">
+          <label className="asset-catalog__search-label" htmlFor="asset-catalog-search">
+            Find in package
+          </label>
+          <input
+            id="asset-catalog-search"
+            className="asset-catalog__search-input"
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Name or path…"
+            aria-label="Search assets by name or path"
+          />
+        </div>
+      )}
+
       <div className="asset-catalog__list">
         {categories.length === 0 ? (
           <div className="asset-catalog__empty">
@@ -122,9 +151,14 @@ export function AssetCatalog({
             or use Add and Import to begin.
           </div>
         ) : (
-          categories.map(category => {
+          visibleCategories.length === 0 ? (
+            <div className="asset-catalog__empty" role="status">
+              No assets match “{search.trim()}”.
+            </div>
+          ) : (
+          visibleCategories.map(category => {
             const items = category.items || [];
-            const open = isExpanded(category.key);
+            const open = Boolean(normalizedSearch) || isExpanded(category.key);
             return (
               <div key={category.key} className="asset-catalog__category">
                 <button
@@ -159,10 +193,13 @@ export function AssetCatalog({
                             onClick={() => onSelect?.(item.path)}
                             title={item.path}
                             aria-pressed={isSelected}
-                            aria-label={`${item.name}, ${item.sync === 'warn' ? 'modified since export' : 'in sync with export'}`}
+                            aria-label={`${item.name}, ${item.path}, ${item.sync === 'warn' ? 'modified since export' : 'in sync with export'}`}
                           >
                             <span className="asset-catalog__item-icon" aria-hidden="true">{item.icon}</span>
-                            <span className="asset-catalog__item-name">{item.name}</span>
+                            <span className="asset-catalog__item-label">
+                              <span className="asset-catalog__item-name">{item.name}</span>
+                              <code className="asset-catalog__item-path">{item.path}</code>
+                            </span>
                             <span
                               className={`asset-catalog__sync ${item.sync || 'ok'}`}
                               title={item.sync === 'warn' ? 'Modified since export' : 'In sync with export'}
@@ -213,6 +250,7 @@ export function AssetCatalog({
               </div>
             );
           })
+          )
         )}
       </div>
     </div>
