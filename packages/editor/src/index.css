@@ -222,3 +222,128 @@ textarea::placeholder {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
 }
+
+/* Shared PixoSpritz modal & form primitives (ModeEditor, ProjectSettings, PortalEditor, etc.) */
+.ps-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(5, 7, 12, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ps-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-panel, #1a1a20);
+  color: var(--color-text-primary, #ececf1);
+  border: 1px solid var(--color-border-strong, #3d3d46);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.ps-modal.ps-modal-wide {
+  width: min(760px, 100%);
+}
+
+.ps-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  background: var(--color-bg-elevated, #222229);
+}
+
+.ps-modal-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ps-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ps-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--color-border-default, #333338);
+  background: var(--color-bg-surface, #16161b);
+}
+
+.ps-btn-icon {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-secondary, #a0a0aa);
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ps-btn-icon:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-primary, #ececf1);
+}
+
+.ps-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary, #ececf1);
+}
+
+.ps-field-hint {
+  font-size: 11px;
+  color: var(--color-text-secondary, #9a9aa6);
+}
+
+.ps-required {
+  color: #f87171;
+}
+
+.ps-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: 6px;
+  color: var(--color-text-primary, #ececf1);
+  font-size: 13px;
+}
+
+.ps-input:focus {
+  outline: none;
+  border-color: var(--color-accent-primary, #7dd3fc);
+}
+
+.ps-input.ps-input-error {
+  border-color: #f87171;
+}
+
+.ps-field-error {
+  font-size: 11px;
+  color: #f87171;
+}

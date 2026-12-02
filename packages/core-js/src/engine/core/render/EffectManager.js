@@ -261,13 +261,9 @@ export default class EffectManager {
    * Prepares the engine for scene rendering by binding the scene FBO.
    */
   beginScene() {
-    console.log(
-      `EffectManager.beginScene: activeEffects=${this.activeEffects.length}, effects: ${this.activeEffects.join(', ')}`
-    );
     // Temporarily disable effects to test if FBO is causing issues
     if (this.activeEffects.length === 0) return;
     const gl = this.gl;
-    console.log(`EffectManager: Binding sceneFBO for off-screen rendering`);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   }
@@ -277,7 +273,6 @@ export default class EffectManager {
    * @param {number} timestamp - Current timestamp for animations.
    */
   endScene(timestamp) {
-    console.log(`EffectManager.endScene: activeEffects=${this.activeEffects.length}`);
     if (this.activeEffects.length === 0) return;
 
     const gl = this.gl;
@@ -290,7 +285,6 @@ export default class EffectManager {
       const effectId = this.activeEffects[i];
       const isLast = i === this.activeEffects.length - 1;
 
-      console.log(`EffectManager: Applying effect ${effectId}, isLast=${isLast}`);
       // Render to screen if last, otherwise to currentDest
       gl.bindFramebuffer(gl.FRAMEBUFFER, isLast ? null : currentDest);
       gl.viewport(0, 0, this.width, this.height);

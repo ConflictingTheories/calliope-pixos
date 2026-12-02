@@ -91,12 +91,13 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
             if (cellsFile) cellsText = await cellsFile.async('string');
           } else if (zip.root || zip.children) {
             // zip.js FileSystem
-            const findEntry = (node, target) => {
+            const findEntry = (node, target, prefix = '') => {
               for (const child of node?.children || []) {
-                const p = child.fullName || child.name;
+                const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+                const p = child.fullName?.includes('/') ? child.fullName : parentPath;
                 if (p === target || p.endsWith(target)) return child;
                 if (child.directory) {
-                  const res = findEntry(child, target);
+                  const res = findEntry(child, target, parentPath);
                   if (res) return res;
                 }
               }
@@ -114,6 +115,7 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
           }
 
           const mapJson = mapText ? JSON.parse(mapText) : null;
+          if (mapJson && mode) mapJson.mode = mode;
           const cellsJson = cellsText ? JSON.parse(cellsText) : null;
           player.bundleZip = zip;
           player.bundleMap = { id: mapId, mapJson, cellsJson };

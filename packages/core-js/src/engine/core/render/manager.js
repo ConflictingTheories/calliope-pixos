@@ -224,6 +224,11 @@ export default class RenderManager {
       // Singleton reuse: track the live engine so init()/render read the
       // current WebGL context instead of a stale canvas (StrictMode, players).
       RenderManager._instance.engine = engine;
+      // ShaderManager caches the engine reference from construction, so move
+      // it to the same live context before rebuilding GPU programs.
+      if (RenderManager._instance.shaderManager) {
+        RenderManager._instance.shaderManager.engine = engine;
+      }
     }
     return RenderManager._instance;
   }

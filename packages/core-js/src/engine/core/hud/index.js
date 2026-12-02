@@ -129,7 +129,8 @@ export default class Hud {
     ctx.fillRect(x, y, w, h / 2);
 
     // Draw the button text
-    ctx.fillStyle = colours.text;
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = colours?.text || '#ffffff';
     ctx.fillText(text, x + w / 2, y + h / 2);
 
     // Add hover effect

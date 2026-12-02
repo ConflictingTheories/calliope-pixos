@@ -83,11 +83,10 @@ export default function EditorShell({
 }) {
   const { zip, manifest, dirtyPaths = [] } = project || {};
   const toast = useToast();
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [isNarrow, setIsNarrow] = useState(
     () =>
-      typeof window !== 'undefined' &&
-      Boolean(window.matchMedia?.('(max-width: 900px)').matches)
+      typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 900px)').matches)
   );
 
   const isDirty = dirtyPaths.length > 0;
@@ -97,12 +96,12 @@ export default function EditorShell({
   const validationState = project?.validationState || 'pending';
   const hasOverflowActions = Boolean(
     onOpenCommandPalette ||
-      onOpenShortcutHelp ||
-      onOpenGettingStarted ||
-      onOpenWorld ||
-      onOpenSettings ||
-      onExport ||
-      onToggleConsole
+    onOpenShortcutHelp ||
+    onOpenGettingStarted ||
+    onOpenWorld ||
+    onOpenSettings ||
+    onExport ||
+    onToggleConsole
   );
 
   useEffect(() => {
@@ -121,6 +120,10 @@ export default function EditorShell({
   useEffect(() => {
     if (isNarrow && assetsOpen && inspectorOpen) setInspectorOpen(false);
   }, [assetsOpen, inspectorOpen, isNarrow]);
+
+  useEffect(() => {
+    if (project?.selectedAssetId) setInspectorOpen(true);
+  }, [project?.selectedAssetId]);
 
   const handleAssetsVisibility = useCallback(
     nextOpen => {
@@ -225,29 +228,6 @@ export default function EditorShell({
               ▶ Play
             </Button>
           )}
-
-          {onOpenWorld && (
-            <Button
-              className="editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenWorld}
-              title="Open world overview"
-            >
-              World
-            </Button>
-          )}
-          {onOpenSettings && (
-            <Button
-              className="editor-shell__action--secondary"
-              appearance="subtle"
-              size="sm"
-              onClick={onOpenSettings}
-              title="Project settings"
-            >
-              Settings
-            </Button>
-          )}
           {onOpenGettingStarted && (
             <Button
               className="editor-shell__action--secondary"
@@ -348,21 +328,41 @@ export default function EditorShell({
           )}
 
           {validationState === 'pending' ? (
-            <span className="editor-shell__pill editor-shell__pill--status editor-shell__validation" role="status">
+            <span
+              className="editor-shell__pill editor-shell__pill--status editor-shell__validation"
+              role="status"
+            >
               Validation not run
             </span>
           ) : errorCount > 0 || warningCount > 0 ? (
-            <span className="editor-shell__pill editor-shell__pill--alert editor-shell__validation" role="status" aria-live="polite">
+            <span
+              className="editor-shell__pill editor-shell__pill--alert editor-shell__validation"
+              role="status"
+              aria-live="polite"
+            >
               {errorCount} errors · {warningCount} warnings
             </span>
           ) : (
-            <span className="editor-shell__pill editor-shell__pill--ok editor-shell__validation" role="status" aria-live="polite">
+            <span
+              className="editor-shell__pill editor-shell__pill--ok editor-shell__validation"
+              role="status"
+              aria-live="polite"
+            >
               Project valid
             </span>
           )}
 
-          <span className="editor-shell__pill editor-shell__pill--status editor-shell__project-status" role="status" aria-live="polite">
-            {!zip ? 'No package open' : isDirty ? `${dirtyPaths.length} unsaved` : 'All changes saved'}
+          <span
+            className="editor-shell__pill editor-shell__pill--status editor-shell__project-status"
+            data-validation-state={validationState}
+            role="status"
+            aria-live="polite"
+          >
+            {!zip
+              ? 'No package open'
+              : isDirty
+                ? `${dirtyPaths.length} unsaved`
+                : 'All changes saved'}
           </span>
         </div>
       </header>
@@ -439,7 +439,12 @@ export default function EditorShell({
                 </Button>
               )}
               {!inspectorOpen && (
-                <Button appearance="subtle" size="sm" onClick={() => handleInspectorVisibility(true)} aria-expanded={false}>
+                <Button
+                  appearance="subtle"
+                  size="sm"
+                  onClick={() => handleInspectorVisibility(true)}
+                  aria-expanded={false}
+                >
                   Show inspector
                 </Button>
               )}
@@ -468,7 +473,7 @@ export default function EditorShell({
               </div>
             )}
             <div className="editor-shell__inspector__header">
-              <h3>Inspector</h3>
+              <h3>{project?.selectedAsset ? 'Asset inspector' : 'Inspector'}</h3>
               <button
                 className="editor-shell__inspector__collapse"
                 onClick={() => handleInspectorVisibility(false)}
@@ -481,30 +486,87 @@ export default function EditorShell({
             </div>
             <div className="editor-shell__inspector__body">
               {project?.selectedAsset ? (
-                <dl className="editor-shell__inspector__details">
-                  <dt>File</dt>
-                  <dd>{project.selectedAsset.name}</dd>
-                  <dt>Category</dt>
-                  <dd>{project.selectedAsset.category}</dd>
-                  <dt>Path</dt>
-                  <dd>{project.selectedAsset.path}</dd>
-                </dl>
+                <>
+                  <dl className="editor-shell__inspector__details">
+                    <dt>Package asset</dt>
+                    <dd>{project.selectedAsset.name}</dd>
+                    <dt>Type</dt>
+                    <dd>{project.selectedAsset.category}</dd>
+                    <dt>Package path</dt>
+                    <dd>
+                      <code>{project.selectedAsset.path}</code>
+                    </dd>
+                  </dl>
+                  {(project.selectedAsset.links?.length > 0 ||
+                    project.selectedAsset.referencedBy?.length > 0) && (
+                    <section
+                      className="editor-shell__inspector__related"
+                      aria-label="Related package assets"
+                    >
+                      <h4>Related assets</h4>
+                      {project.selectedAsset.links?.length > 0 && (
+                        <div className="editor-shell__inspector__link-group">
+                          <span>Uses</span>
+                          {project.selectedAsset.links.map(link => (
+                            <button
+                              key={`${link.type}:${link.target}`}
+                              type="button"
+                              onClick={() => onAssetLink?.(link.target, link.label)}
+                              title={`Open ${link.target}`}
+                            >
+                              {link.label}
+                              <small>{link.type}</small>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {project.selectedAsset.referencedBy?.length > 0 && (
+                        <div className="editor-shell__inspector__link-group">
+                          <span>Used by</span>
+                          {project.selectedAsset.referencedBy.map(link => (
+                            <button
+                              key={link.path}
+                              type="button"
+                              onClick={() => onAssetLink?.(link.path, link.label)}
+                              title={`Open ${link.path}`}
+                            >
+                              {link.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )}
+                </>
               ) : (
-                <p className="editor-shell__inspector__empty">No asset selected.</p>
+                <div className="editor-shell__inspector__empty">
+                  <p>Select a package asset to see its details and connections.</p>
+                  <p>Maps are zones; scripts and cutscenes connect them into a playable world.</p>
+                </div>
               )}
             </div>
           </aside>
         )}
         {inspectorOpen && !assetsOpen && (
           <div className="editor-shell__panel-reopen editor-shell__panel-reopen--inspector">
-            <Button appearance="subtle" size="sm" onClick={() => handleInspectorVisibility(false)} aria-expanded>
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={() => handleInspectorVisibility(false)}
+              aria-expanded
+            >
               Hide inspector
             </Button>
           </div>
         )}
         {!inspectorOpen && assetsOpen && (
           <div className="editor-shell__inspector-reopen">
-            <Button appearance="subtle" size="sm" onClick={() => handleInspectorVisibility(true)} aria-expanded={false}>
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={() => handleInspectorVisibility(true)}
+              aria-expanded={false}
+            >
               Show inspector
             </Button>
           </div>

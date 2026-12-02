@@ -23,7 +23,6 @@ const TOOLS = [
   // Specialized
   { id: 'cutscene-tool', icon: '🎬', label: 'Cutscene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
   { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'specialized', title: 'Game Mode Editor' },
-  { id: 'geometry-editor', icon: '📐', label: 'Geometry', group: 'specialized', title: '3D Geometry Editor' },
   // Viewer
   { id: 'model-preview', icon: '📦', label: 'Model', group: 'viewer', title: '3D Model Previewer' },
   // Assist
@@ -53,6 +52,7 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
             {showSeparator && <div className="icon-rail__separator" />}
             <button
               type="button"
+              data-tool={tool.id}
               className={`icon-rail__button${activeTool === tool.id ? ' is-active' : ''}`}
               onClick={() => onSelectTool(tool.id)}
               title={tool.label}

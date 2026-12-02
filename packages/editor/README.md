@@ -52,6 +52,22 @@ src/
 
 - `pixospritz-core` - Core engine
 - `pixospritz-math` - Math utilities
+- `pixospritz-specs` - Manifest & semantic package validation
 - React 18
 - Monaco Editor
-- Rsuite UI components
+
+## PixoSpritz Package Paradigm
+
+A PixoSpritz package (`.pxz` / `pixozine`) is a **World** described by `manifest.json`:
+
+- **World Overview (`world-overview`)**: Visualizes `initialZones`, map/zone linkages via doorway/portal sprites (`zones`), and semantic validation.
+- **Maps / Zones (`map-editor`)**: `maps/<id>/map.json` + `cells.json` using a `tileset`, a `mode` (`explore`, `tactics`, `fight`), placed `sprites` (NPCs, portals, chests), 3D `objects`, `lights`, and `menu`.
+- **Sprites (`sprite-editor`)**: `sprites/<id>.json` with spritesheet textures, directional frame animations, and trigger hooks.
+- **Tilesets (`tile-editor`)**: `tilesets/<id>/tileset.json`, `tiles.json`, and `geometry.json`.
+- **Scripts (`script-editor`)**: PixoScript (`.pxs`) triggers (`triggers/`), mode scripts (`modes/`), and callbacks (`callbacks/`).
+- **Cutscenes (`cutscene-tool`)**: SpritzCut DSL (`.pxc`) with live preview stage and visual/code modes.
+
+## DX & AX (Developer & Agent Experience)
+
+- **Semantic selectors**: Rail buttons expose `data-tool="<id>"`, asset rows expose `data-asset-path="<path>"`, categories expose `data-category="<key>"`, and status pills expose `data-validation-state`.
+- **Runtime inspection bridge**: `window.__PIXO_EDITOR__` exposes `getState()`, `selectTool(toolId)`, `openAsset(path)`, and `validate()` for automated testing and agent workflows.

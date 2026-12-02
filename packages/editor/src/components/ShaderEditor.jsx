@@ -1,267 +1,292 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
-
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { Button, Input, SelectPicker } from '../ui';
+import { SelectPicker } from '../ui';
+import { createPxslPreview } from './shader-preview.js';
+import './ShaderEditor.css';
 
-/**
- * ShaderEditor: write and preview custom GLSL shaders.
- *
- * - Vertex + fragment shader editors
- * - Live compile check
- * - Preview on a quad
- * - Save as preset
- *
- * When `shader` is null, a shader selector is shown so the user can
- * pick an existing shader to edit or create a new one.
- */
+const DEFAULT_SOURCE = `@shader "new_shader"
 
-const DEFAULT_VS = `attribute vec3 aPosition;
-attribute vec2 aTexCoord;
-varying vec2 vTexCoord;
-uniform mat4 uModelMat;
-uniform mat4 uViewMat;
-uniform mat4 uProjMat;
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
 
-void main() {
-  vTexCoord = aTexCoord;
-  gl_Position = uProjMat * uViewMat * uModelMat * vec4(aPosition, 1.0);
+main {
+  vUV = uv
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+uniform time: float
+output fragColor: vec4
+
+main {
+  let wave = 0.5 + 0.5 * sin(time + vUV.x * 8.0)
+  fragColor = vec4(vUV.x, vUV.y, wave, 1.0)
 }`;
 
-const DEFAULT_FS = `precision mediump float;
-varying vec2 vTexCoord;
-uniform float uTime;
-uniform vec2 uResolution;
+function normalizeShader(shader) {
+  if (typeof shader === 'string') {
+    const path = shader;
+    return {
+      path,
+      name: path
+        .split('/')
+        .pop()
+        .replace(/\.pxsl$/i, ''),
+    };
+  }
+  if (!shader) return null;
+  const path = shader.path || shader.file || null;
+  return {
+    ...shader,
+    path,
+    name:
+      shader.name ||
+      path
+        ?.split('/')
+        .pop()
+        .replace(/\.pxsl$/i, '') ||
+      'custom-shader',
+  };
+}
 
-void main() {
-  vec2 uv = vTexCoord;
-  vec3 col = vec3(uv.x, uv.y, 0.5 + 0.5 * sin(uTime));
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-export default function ShaderEditor({ shader, shaders = [], onSave, onClose, onDelete }) {
+export default function ShaderEditor({
+  shader,
+  shaders = [],
+  readShader,
+  onSave,
+  onClose,
+  onDelete,
+}) {
   const { confirm, ConfirmDialog } = useConfirm();
-  const [editing, setEditing] = useState(shader || null);
-  const [name, setName] = useState(shader?.name || 'custom-shader');
-  const [vertexSrc, setVertexSrc] = useState(shader?.vs || DEFAULT_VS);
-  const [fragmentSrc, setFragmentSrc] = useState(shader?.fs || DEFAULT_FS);
-  const [errors, setErrors] = useState([]);
-  const [compiling, setCompiling] = useState(false);
+  const [editing, setEditing] = useState(() => normalizeShader(shader));
+  const [selectedPath, setSelectedPath] = useState(() => normalizeShader(shader)?.path || '');
+  const [name, setName] = useState(() => normalizeShader(shader)?.name || 'custom-shader');
+  const [source, setSource] = useState(shader?.source || DEFAULT_SOURCE);
+  const [loading, setLoading] = useState(false);
+  const [previewStatus, setPreviewStatus] = useState({
+    state: 'pending',
+    message: 'Preparing preview…',
+  });
+  const [timing, setTiming] = useState(null);
   const canvasRef = useRef(null);
-  const glRef = useRef(null);
+  const previewRef = useRef(null);
+
+  const loadShader = useCallback(
+    async candidate => {
+      const normalized = normalizeShader(candidate);
+      setEditing(normalized);
+      setSelectedPath(normalized?.path || '');
+      setName(normalized?.name || 'custom-shader');
+      if (!normalized?.path || !readShader) {
+        setSource(normalized?.source || DEFAULT_SOURCE);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const contents = await readShader(normalized.path);
+        setSource(contents || DEFAULT_SOURCE);
+      } catch (error) {
+        setSource('');
+        setPreviewStatus({
+          state: 'error',
+          message: `Could not open ${normalized.path}: ${error.message}`,
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [readShader]
+  );
 
   useEffect(() => {
-    if (shader) {
-      setEditing(shader);
-      setName(shader.name || 'custom-shader');
-      setVertexSrc(shader.vs || DEFAULT_VS);
-      setFragmentSrc(shader.fs || DEFAULT_FS);
-    }
-  }, [shader]);
+    loadShader(shader);
+  }, [loadShader, shader]);
 
-  // Compile check
-  const compile = () => {
-    setCompiling(true);
-    setErrors([]);
-    const errs = [];
-
-    try {
-      const canvas = canvasRef.current;
-      if (!canvas) throw new Error('Canvas not ready');
-
-      let gl = glRef.current;
-      if (!gl) {
-        gl = canvas.getContext('webgl');
-        if (!gl) throw new Error('WebGL not supported');
-        glRef.current = gl;
-      }
-
-      // Compile vertex
-      const vs = gl.createShader(gl.VERTEX_SHADER);
-      gl.shaderSource(vs, vertexSrc);
-      gl.compileShader(vs);
-      if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
-        errs.push(`Vertex: ${gl.getShaderInfoLog(vs)}`);
-      }
-
-      // Compile fragment
-      const fs = gl.createShader(gl.FRAGMENT_SHADER);
-      gl.shaderSource(fs, fragmentSrc);
-      gl.compileShader(fs);
-      if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
-        errs.push(`Fragment: ${gl.getShaderInfoLog(fs)}`);
-      }
-
-      // Link
-      if (errs.length === 0) {
-        const prog = gl.createProgram();
-        gl.attachShader(prog, vs);
-        gl.attachShader(prog, fs);
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-          errs.push(`Link: ${gl.getProgramInfoLog(prog)}`);
-        } else {
-          // Success — render preview
-          renderPreview(gl, prog);
-        }
-        gl.deleteProgram(prog);
-      }
-
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-    } catch (e) {
-      errs.push(e.message);
-    }
-
-    setErrors(errs);
-    setCompiling(false);
-    return errs.length === 0;
-  };
-
-  const renderPreview = (gl, prog) => {
-    gl.useProgram(prog);
-
-    const verts = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
-
-    const aPos = gl.getAttribLocation(prog, 'aPosition');
-    const aTex = gl.getAttribLocation(prog, 'aTexCoord');
-    if (aPos >= 0) {
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 16, 0);
-    }
-    if (aTex >= 0) {
-      gl.enableVertexAttribArray(aTex);
-      gl.vertexAttribPointer(aTex, 2, gl.FLOAT, false, 16, 8);
-    }
-
-    const uTime = gl.getUniformLocation(prog, 'uTime');
-    if (uTime) gl.uniform1f(uTime, performance.now() / 1000);
-    const uRes = gl.getUniformLocation(prog, 'uResolution');
-    if (uRes) gl.uniform2f(uRes, 256, 256);
-
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.deleteBuffer(buf);
-  };
-
-  // Auto-compile on change (debounced)
   useEffect(() => {
-    const t = setTimeout(compile, 500);
-    return () => clearTimeout(t);
-  }, [vertexSrc, fragmentSrc]);
+    const timer = setTimeout(() => {
+      previewRef.current?.destroy();
+      previewRef.current = null;
+      setPreviewStatus({ state: 'compiling', message: 'Transpiling and compiling…' });
 
-  const handleShaderSelect = selectedName => {
-    const s = shaders.find(s => s.name === selectedName) || null;
-    setEditing(s);
-    if (s) {
-      setName(s.name || 'custom-shader');
-      setVertexSrc(s.vs || DEFAULT_VS);
-      setFragmentSrc(s.fs || DEFAULT_FS);
-    } else {
-      setName('custom-shader');
-      setVertexSrc(DEFAULT_VS);
-      setFragmentSrc(DEFAULT_FS);
-    }
-  };
+      try {
+        previewRef.current = createPxslPreview(canvasRef.current, source);
+        setTiming(previewRef.current);
+        setPreviewStatus({ state: 'ready', message: 'Live preview running' });
+      } catch (error) {
+        setTiming(null);
+        setPreviewStatus({ state: 'error', message: error.message });
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [source]);
+
+  useEffect(
+    () => () => {
+      previewRef.current?.destroy();
+      previewRef.current = null;
+    },
+    []
+  );
 
   const handleSave = () => {
-    if (compile()) {
-      onSave({ name, vs: vertexSrc, fs: fragmentSrc });
+    const cleanName = name.trim();
+    if (!/^[a-z0-9_-]+$/.test(cleanName)) {
+      setPreviewStatus({
+        state: 'error',
+        message: 'Shader name must use lowercase letters, numbers, hyphens, or underscores.',
+      });
+      return;
     }
+    if (previewStatus.state !== 'ready') return;
+    const currentPath = editing?.path || selectedPath;
+    const folder = currentPath?.includes('/')
+      ? currentPath.slice(0, currentPath.lastIndexOf('/'))
+      : 'shaders';
+    const path = `${folder || 'shaders'}/${cleanName}.pxsl`;
+    onSave?.({ name: cleanName, path, previousPath: currentPath || null, source });
   };
+
+  const shaderOptions = shaders.map(item => {
+    const normalized = normalizeShader(item);
+    return { value: normalized.path || normalized.name, label: normalized.path || normalized.name };
+  });
 
   return (
     <>
       <ConfirmDialog />
       <div className="ps-modal-overlay">
-        <div className="ps-modal ps-modal-wide">
-          <div className="ps-modal-header">
-            <h2>{editing ? 'Edit Shader' : 'New Shader'}</h2>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+        <section
+          className="ps-modal ps-modal-wide ps-shader-editor"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shader-editor-title"
+        >
+          <header className="ps-modal-header">
+            <div>
+              <span className="ps-shader-editor__eyebrow">MUSHU FLOW · WEBGL2</span>
+              <h2 id="shader-editor-title">{editing ? 'Edit shader asset' : 'New shader asset'}</h2>
+            </div>
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close shader editor">
               ×
             </button>
-          </div>
-          <div className="ps-modal-body">
-            {/* Shader selector when no specific shader is being edited */}
-            {!editing && (
-              <div className="ps-field">
-                <label className="ps-field-label">Select Shader</label>
-                <SelectPicker
-                  value=""
-                  onChange={e => handleShaderSelect(e.target.value)}
-                  options={shaders.map(s => ({ value: s.name, label: s.name }))}
-                  placeholder="Choose a shader to edit…"
-                />
-                <div className="ps-field-hint">
-                  Select an existing shader to edit, or fill in the form below to create a new one.
+          </header>
+
+          <div className="ps-modal-body ps-shader-editor__body">
+            <div className="ps-shader-editor__controls">
+              {!editing && shaderOptions.length > 0 && (
+                <div className="ps-field">
+                  <label className="ps-field-label" htmlFor="shader-asset-select">
+                    Open package shader
+                  </label>
+                  <SelectPicker
+                    value={selectedPath}
+                    onChange={value => {
+                      const selected = shaders.find(item => {
+                        const normalized = normalizeShader(item);
+                        return (normalized.path || normalized.name) === value;
+                      });
+                      loadShader(selected);
+                    }}
+                    data={shaderOptions}
+                    placeholder="Choose a .pxsl asset…"
+                    aria-label="Choose a shader asset"
+                  />
                 </div>
-              </div>
-            )}
-            <div className="ps-field">
-              <label className="ps-field-label">Shader Name</label>
-              <input
-                type="text"
-                className="ps-input"
-                value={name}
-                onChange={e => setName(e.target.value)}
-              />
-            </div>
+              )}
 
-            <div className="ps-shader-grid">
-              <div className="ps-shader-pane">
-                <h3>Vertex Shader</h3>
-                <textarea
-                  className="ps-input ps-code"
-                  value={vertexSrc}
-                  rows={15}
+              <div className="ps-field">
+                <label className="ps-field-label" htmlFor="shader-name">
+                  Shader name
+                </label>
+                <input
+                  id="shader-name"
+                  className="ps-input"
+                  value={name}
+                  onChange={event => setName(event.target.value)}
+                  autoComplete="off"
                   spellCheck={false}
-                  onChange={e => setVertexSrc(e.target.value)}
                 />
-              </div>
-              <div className="ps-shader-pane">
-                <h3>Fragment Shader</h3>
-                <textarea
-                  className="ps-input ps-code"
-                  value={fragmentSrc}
-                  rows={15}
-                  spellCheck={false}
-                  onChange={e => setFragmentSrc(e.target.value)}
-                />
+                <span className="ps-field-hint">
+                  Saved as <code>shaders/{name || 'name'}.pxsl</code>
+                </span>
               </div>
             </div>
 
-            <div className="ps-shader-preview">
-              <h3>Preview</h3>
-              <canvas ref={canvasRef} width={256} height={256} className="ps-shader-canvas" />
-              {compiling && <span className="ps-badge">Compiling…</span>}
-            </div>
-
-            {errors.length > 0 && (
-              <div className="ps-shader-errors">
-                <h3>Errors</h3>
-                {errors.map((e, i) => (
-                  <div key={i} className="ps-field-error">
-                    {e}
+            <div className="ps-shader-editor__workspace">
+              <section className="ps-shader-editor__source">
+                <div className="ps-shader-editor__section-heading">
+                  <div>
+                    <h3>PXSL source</h3>
+                    <p>
+                      One vertex stage and one fragment stage. The preview uses Mushu Flow’s WebGL2
+                      render loop.
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
+                  {loading && <span className="ps-badge">Loading asset…</span>}
+                </div>
+                <textarea
+                  aria-label="PXSL shader source"
+                  className="ps-input ps-code ps-shader-editor__textarea"
+                  value={source}
+                  onChange={event => setSource(event.target.value)}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  disabled={loading}
+                />
+              </section>
+
+              <section className="ps-shader-editor__preview" aria-label="Shader preview">
+                <div className="ps-shader-editor__section-heading">
+                  <div>
+                    <h3>Live preview</h3>
+                    <p>Animated preview texture, standard mesh attributes, and engine uniforms.</p>
+                  </div>
+                  <span
+                    className={`ps-shader-editor__status is-${previewStatus.state}`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <i aria-hidden="true" />
+                    {previewStatus.state === 'ready'
+                      ? 'Running'
+                      : previewStatus.state === 'error'
+                        ? 'Needs repair'
+                        : 'Compiling'}
+                  </span>
+                </div>
+                <div className="ps-shader-editor__canvas-wrap">
+                  <canvas
+                    ref={canvasRef}
+                    className="ps-shader-editor__canvas"
+                    aria-label="Animated shader output"
+                  />
+                  {previewStatus.state === 'error' && (
+                    <pre className="ps-shader-editor__error">{previewStatus.message}</pre>
+                  )}
+                </div>
+                <div className="ps-shader-editor__metrics">
+                  <span>{previewStatus.message}</span>
+                  {timing && previewStatus.state === 'ready' && (
+                    <span>
+                      PXSL {timing.transpileMs.toFixed(2)} ms · GLSL compile{' '}
+                      {timing.compileMs.toFixed(2)} ms
+                    </span>
+                  )}
+                </div>
+              </section>
+            </div>
           </div>
 
-          <div className="ps-modal-footer">
+          <footer className="ps-modal-footer">
             <div>
               {editing && onDelete && (
                 <button
@@ -271,7 +296,7 @@ export default function ShaderEditor({ shader, shaders = [], onSave, onClose, on
                       onDelete(editing);
                   }}
                 >
-                  Delete
+                  Delete shader
                 </button>
               )}
             </div>
@@ -282,13 +307,13 @@ export default function ShaderEditor({ shader, shaders = [], onSave, onClose, on
               <button
                 className="ps-btn ps-btn-primary"
                 onClick={handleSave}
-                disabled={errors.length > 0}
+                disabled={previewStatus.state !== 'ready' || loading}
               >
-                {editing ? 'Save Changes' : 'Create Shader'}
+                {editing ? 'Save shader' : 'Create shader'}
               </button>
             </div>
-          </div>
-        </div>
+          </footer>
+        </section>
       </div>
     </>
   );

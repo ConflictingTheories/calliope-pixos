@@ -91,7 +91,10 @@ describe('EditorShell interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show keyboard shortcuts' }));
     fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
-    fireEvent.click(screen.getByRole('button', { name: /Maps/ }));
+    const mapsToggle = screen.getByRole('button', { name: /Maps/ });
+    if (mapsToggle.getAttribute('aria-expanded') === 'false') {
+      fireEvent.click(mapsToggle);
+    }
     fireEvent.click(screen.getByRole('button', { name: /map.json/ }));
     fireEvent.click(screen.getByRole('button', { name: 'cells.json' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));

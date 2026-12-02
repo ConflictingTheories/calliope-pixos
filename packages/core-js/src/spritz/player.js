@@ -15,6 +15,7 @@
 import DynamicSpritz from '@Engine/dynamic/spritz.js';
 import SpritzBase from '@Engine/core/scene/spritz.js';
 import World from '@Engine/core/scene/world.js';
+import Zone from '@Engine/core/scene/zone.js';
 import JSZip from 'jszip';
 import { debug } from '@Engine/utils/debug-logger.js';
 import Resources from '@Engine/utils/resources.js';
@@ -57,12 +58,13 @@ export class PackageValidationError extends Error {
  */
 function findZipEntry(zip, target) {
   if (!zip || !zip.root) return null;
-  const walk = node => {
+  const walk = (node, prefix = '') => {
     for (const child of node?.children || []) {
-      const p = child.fullName || child.name;
-      if (p === target) return child;
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const p = child.fullName?.includes('/') ? child.fullName : parentPath;
+      if (p === target || p.endsWith(target)) return child;
       if (child.directory) {
-        const res = walk(child);
+        const res = walk(child, parentPath);
         if (res) return res;
       }
     }

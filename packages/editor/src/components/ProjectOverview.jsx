@@ -82,6 +82,18 @@ export default function ProjectOverview({
           // Extract mapId from path: maps/{mapId}/map.json
           const parts = mf.path.split('/');
           const mapId = parts.length >= 3 ? parts[1] : data.name || parts[0];
+          const sprites = Array.isArray(data.sprites) ? data.sprites : [];
+          const explicitPortals = Array.isArray(data.portals) ? data.portals : [];
+          const spritePortals = sprites
+            .filter(s => Array.isArray(s.zones) && s.zones.length > 0)
+            .map(s => ({
+              id: s.id,
+              targetMap: s.zones[0],
+              targetPortal: null,
+              type: s.type || 'portal',
+            }));
+          const combinedPortals = [...explicitPortals, ...spritePortals];
+
           parsedMaps.push({
             id: mapId,
             path: mf.path,
@@ -90,8 +102,8 @@ export default function ProjectOverview({
             tileset: data.tileset || null,
             mode: data.mode || null,
             bounds: data.bounds || [0, 0, 10, 10],
-            sprites: Array.isArray(data.sprites) ? data.sprites : [],
-            portals: Array.isArray(data.portals) ? data.portals : [],
+            sprites,
+            portals: combinedPortals,
             lights: Array.isArray(data.lights) ? data.lights : [],
             entry: mf.entry,
           });
@@ -101,6 +113,13 @@ export default function ProjectOverview({
       }
 
       if (active) {
+        const initialSet = new Set(manifestObj?.initialZones || []);
+        parsedMaps.sort((a, b) => {
+          const aInit = initialSet.has(a.id) ? 0 : 1;
+          const bInit = initialSet.has(b.id) ? 0 : 1;
+          if (aInit !== bInit) return aInit - bInit;
+          return a.id.localeCompare(b.id);
+        });
         setManifest(manifestObj || { title: 'Untitled Game', version: '1.0.0', initialZones: [] });
         setMapsData(parsedMaps);
         setAllFiles(files.map(f => f.path));

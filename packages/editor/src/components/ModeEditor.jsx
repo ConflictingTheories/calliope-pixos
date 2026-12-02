@@ -1,183 +1,310 @@
-/*                                                 *\
-** ----------------------------------------------- **
-**          Calliope - Pixos Game Engine           **
-** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
-**                                                 **
-** PixoSpritz Dual License - see LICENSE.          **
-** Free for education, non-commercial use, and     **
-** individual non-profit artists (CC-BY-NC-SA-4.0) **
-** Commercial use requires a purchased license.    **
-** ----------------------------------------------- **
-\*                                                 */
-
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { Button, Input, SelectPicker } from '../ui';
+import { SelectPicker } from '../ui';
+import './ModeEditor.css';
 
-/**
- * Mode Editor: form-based editor for game modes.
- * Each mode has a name, setup script, and update script.
- *
- * When `mode` is null, a mode selector is shown so the user can pick
- * an existing mode to edit or create a new one.
- */
+function scriptPath(value, modeName, kind) {
+  if (typeof value === 'string' && value.trim().endsWith('.pxs') && !value.includes('\n')) {
+    return value.startsWith('modes/') ? value : `modes/${modeName}/${value}`;
+  }
+  return `modes/${modeName}/${kind}.pxs`;
+}
 
-export default function ModeEditor({ mode, modes = [], onSave, onClose, onDelete }) {
+function normalizeMode(mode) {
+  if (typeof mode === 'string') {
+    return {
+      name: mode,
+      setupPath: `modes/${mode}/setup.pxs`,
+      updatePath: `modes/${mode}/update.pxs`,
+    };
+  }
+  if (!mode) return null;
+  return {
+    ...mode,
+    name: mode.name || '',
+    setupPath: mode.setupPath || scriptPath(mode.setup, mode.name, 'setup'),
+    updatePath: mode.updatePath || scriptPath(mode.update, mode.name, 'update'),
+  };
+}
+
+export default function ModeEditor({
+  mode,
+  modes = [],
+  readScript,
+  onSave,
+  onPreview,
+  onClose,
+  onDelete,
+}) {
   const { confirm, ConfirmDialog } = useConfirm();
-  const [editing, setEditing] = useState(mode || null);
-  const [name, setName] = useState('');
+  const normalizedModes = modes.map(normalizeMode).filter(Boolean);
+  const [editing, setEditing] = useState(() => normalizeMode(mode));
+  const [name, setName] = useState(() => normalizeMode(mode)?.name || '');
   const [setupScript, setSetupScript] = useState('');
   const [updateScript, setUpdateScript] = useState('');
   const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
+  const [loadError, setLoadError] = useState('');
+  const [loadingScripts, setLoadingScripts] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const loadToken = useRef(0);
+
+  const loadMode = useCallback(
+    async candidate => {
+      const normalized = normalizeMode(candidate);
+      loadToken.current += 1;
+      const token = loadToken.current;
+      setEditing(normalized);
+      setName(normalized?.name || '');
+      setErrors({});
+      setLoadError('');
+
+      if (!normalized) {
+        setSetupScript('');
+        setUpdateScript('');
+        return;
+      }
+
+      setLoadingScripts(true);
+      try {
+        const [setup, update] = await Promise.all([
+          readScript
+            ? readScript(normalized.setupPath)
+            : Promise.resolve(normalized.setupScript || ''),
+          readScript
+            ? readScript(normalized.updatePath)
+            : Promise.resolve(normalized.updateScript || ''),
+        ]);
+        if (token !== loadToken.current) return;
+        setSetupScript(setup || '');
+        setUpdateScript(update || '');
+      } catch (error) {
+        if (token === loadToken.current) {
+          setLoadError(`Could not load mode scripts: ${error.message}`);
+          setSetupScript('');
+          setUpdateScript('');
+        }
+      } finally {
+        if (token === loadToken.current) setLoadingScripts(false);
+      }
+    },
+    [readScript]
+  );
 
   useEffect(() => {
-    if (mode) {
-      setEditing(mode);
-      setName(mode.name || '');
-      setSetupScript(mode.setup || '');
-      setUpdateScript(mode.update || '');
-    }
-  }, [mode]);
+    if (mode) loadMode(mode);
+  }, [loadMode, mode]);
 
   const validate = () => {
-    const errs = {};
-    if (!name.trim()) {
-      errs.name = 'Mode name is required';
-    } else if (!/^[a-z0-9-_]+$/.test(name)) {
-      errs.name = 'Use lowercase letters, numbers, hyphens, underscores';
+    const next = {};
+    const cleanName = name.trim();
+    if (!cleanName) next.name = 'Mode name is required.';
+    else if (!/^[a-z0-9_-]+$/.test(cleanName)) {
+      next.name = 'Use lowercase letters, numbers, hyphens, or underscores.';
     }
-    return errs;
+    const duplicate = normalizedModes.find(
+      item => item.name === cleanName && item.name !== editing?.name
+    );
+    if (duplicate) next.name = `A mode named “${cleanName}” already exists.`;
+    return next;
   };
 
-  const handleSave = () => {
-    const errs = validate();
-    setErrors(errs);
-    setTouched({ name: true });
-    if (Object.keys(errs).length === 0) {
-      onSave({ name: name.trim(), setup: setupScript, update: updateScript });
+  const getValue = () => ({
+    name: name.trim(),
+    setupPath: `modes/${name.trim()}/setup.pxs`,
+    updatePath: `modes/${name.trim()}/update.pxs`,
+    setup: setupScript,
+    update: updateScript,
+  });
+
+  const handleSave = async () => {
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length || loadingScripts) return false;
+    setSaving(true);
+    try {
+      await onSave?.(getValue(), editing);
+      return true;
+    } catch (error) {
+      setLoadError(`Could not save mode: ${error.message}`);
+      return false;
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleModeSelect = selectedName => {
-    const m = modes.find(m => m.name === selectedName) || null;
-    setEditing(m);
-    if (m) {
-      setName(m.name || '');
-      setSetupScript(m.setup || '');
-      setUpdateScript(m.update || '');
-    } else {
-      setName('');
-      setSetupScript('');
-      setUpdateScript('');
-    }
+  const handlePreview = async () => {
+    const saved = await handleSave();
+    if (saved) await onPreview?.(name.trim());
   };
 
   return (
     <>
       <ConfirmDialog />
       <div className="ps-modal-overlay">
-        <div className="ps-modal ps-modal-wide">
-          <div className="ps-modal-header">
-            <h2>{editing ? 'Edit Mode' : 'New Mode'}</h2>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+        <section
+          className="ps-modal ps-modal-wide ps-mode-editor"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mode-editor-title"
+        >
+          <header className="ps-modal-header">
+            <div>
+              <span className="ps-mode-editor__eyebrow">GAMEPLAY SYSTEM</span>
+              <h2 id="mode-editor-title">
+                {editing ? `Edit ${editing.name} mode` : 'Create a game mode'}
+              </h2>
+            </div>
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close mode editor">
               ×
             </button>
-          </div>
-          <div className="ps-modal-body">
-            {/* Mode selector when no specific mode is being edited */}
-            {!editing && (
-              <div className="ps-field">
-                <label className="ps-field-label">Select Mode</label>
+          </header>
+
+          <div className="ps-modal-body ps-mode-editor__body">
+            {!editing && normalizedModes.length > 0 && (
+              <div className="ps-field ps-mode-editor__select">
+                <label className="ps-field-label" htmlFor="mode-select">
+                  Open a package mode
+                </label>
                 <SelectPicker
                   value=""
-                  onChange={e => handleModeSelect(e.target.value)}
-                  options={modes.map(m => ({ value: m.name, label: m.name }))}
+                  onChange={value => {
+                    const selected = normalizedModes.find(item => item.name === value);
+                    loadMode(selected || null);
+                  }}
+                  data={normalizedModes.map(item => ({
+                    value: item.name,
+                    label: `${item.name} · ${item.setupPath}`,
+                  }))}
                   placeholder="Choose a mode to edit…"
+                  aria-label="Choose an existing mode"
                 />
-                <div className="ps-field-hint">
-                  Select an existing mode to edit, or fill in the form below to create a new one.
-                </div>
               </div>
             )}
-            <div className="ps-field">
-              <label className="ps-field-label">
-                Mode Name <span className="ps-required">*</span>
-              </label>
-              <div className="ps-field-hint">
-                Lowercase, no spaces. e.g. explore, battle, tactics
+
+            <div className="ps-mode-editor__intro">
+              <div className="ps-field">
+                <label className="ps-field-label" htmlFor="mode-name">
+                  Mode name
+                </label>
+                <input
+                  id="mode-name"
+                  className={`ps-input ${errors.name ? 'ps-input-error' : ''}`}
+                  value={name}
+                  onChange={event => {
+                    setName(event.target.value);
+                    setErrors({});
+                  }}
+                  onBlur={() => setErrors(validate())}
+                  placeholder="explore"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {errors.name ? (
+                  <span className="ps-field-error">{errors.name}</span>
+                ) : (
+                  <span className="ps-field-hint">
+                    Referenced by maps through their <code>mode</code> field.
+                  </span>
+                )}
               </div>
-              <input
-                type="text"
-                className={`ps-input ${touched.name && errors.name ? 'ps-input-error' : ''}`}
-                value={name}
-                placeholder="explore"
-                onChange={e => setName(e.target.value)}
-                onBlur={() => {
-                  setTouched({ ...touched, name: true });
-                  setErrors(validate());
-                }}
-              />
-              {touched.name && errors.name && <div className="ps-field-error">{errors.name}</div>}
+              <div className="ps-mode-editor__path-card">
+                <span>Package files</span>
+                <code>modes/{name || 'mode'}/setup.pxs</code>
+                <code>modes/{name || 'mode'}/update.pxs</code>
+              </div>
             </div>
 
-            <div className="ps-field">
-              <label className="ps-field-label">Setup Script</label>
-              <div className="ps-field-hint">
-                Runs once when the mode starts. Initialize units, state, UI.
-              </div>
-              <textarea
-                className="ps-input ps-code"
-                value={setupScript}
-                rows={8}
-                placeholder="-- Setup code here"
-                onChange={e => setSetupScript(e.target.value)}
-              />
+            <div className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
+              <section className="ps-mode-editor__script">
+                <div className="ps-mode-editor__script-heading">
+                  <div>
+                    <h3>Setup</h3>
+                    <p>Runs when the mode starts. Register handlers and initialize state.</p>
+                  </div>
+                  <code>setup.pxs</code>
+                </div>
+                <textarea
+                  className="ps-input ps-code"
+                  aria-label="Mode setup script"
+                  value={setupScript}
+                  onChange={event => setSetupScript(event.target.value)}
+                  placeholder="-- Setup runs once when this mode becomes active."
+                  spellCheck={false}
+                  disabled={loadingScripts}
+                />
+              </section>
+              <section className="ps-mode-editor__script">
+                <div className="ps-mode-editor__script-heading">
+                  <div>
+                    <h3>Update</h3>
+                    <p>Runs during play. Handle input and mode-specific state changes.</p>
+                  </div>
+                  <code>update.pxs</code>
+                </div>
+                <textarea
+                  className="ps-input ps-code"
+                  aria-label="Mode update script"
+                  value={updateScript}
+                  onChange={event => setUpdateScript(event.target.value)}
+                  placeholder="-- Update runs repeatedly while this mode is active."
+                  spellCheck={false}
+                  disabled={loadingScripts}
+                />
+              </section>
             </div>
-
-            <div className="ps-field">
-              <label className="ps-field-label">Update Script</label>
-              <div className="ps-field-hint">
-                Runs every frame. Handle input, game logic, win/lose.
-              </div>
-              <textarea
-                className="ps-input ps-code"
-                value={updateScript}
-                rows={12}
-                placeholder="-- Update code here"
-                onChange={e => setUpdateScript(e.target.value)}
-              />
-            </div>
+            {loadingScripts && (
+              <p className="ps-mode-editor__feedback" role="status">
+                Loading the selected mode scripts…
+              </p>
+            )}
+            {loadError && (
+              <p className="ps-mode-editor__feedback is-error" role="alert">
+                {loadError}
+              </p>
+            )}
           </div>
-          <div className="ps-modal-footer">
+
+          <footer className="ps-modal-footer">
             <div>
               {editing && onDelete && (
                 <button
                   className="ps-btn ps-btn-danger"
                   onClick={async () => {
-                    if (await confirm(`Delete mode "${name}"? This cannot be undone.`))
+                    if (
+                      await confirm(
+                        `Delete mode "${editing.name}" and its scripts? This cannot be undone.`
+                      )
+                    )
                       onDelete(editing);
                   }}
                 >
-                  Delete
+                  Delete mode
                 </button>
               )}
             </div>
-            <div>
+            <div className="ps-mode-editor__footer-actions">
               <button className="ps-btn ps-btn-secondary" onClick={onClose}>
                 Cancel
               </button>
+              {editing && onPreview && (
+                <button
+                  className="ps-btn ps-btn-secondary"
+                  onClick={handlePreview}
+                  disabled={saving || loadingScripts || !!Object.keys(validate()).length}
+                >
+                  Save &amp; Preview
+                </button>
+              )}
               <button
                 className="ps-btn ps-btn-primary"
                 onClick={handleSave}
-                disabled={Object.keys(errors).length > 0}
+                disabled={saving || loadingScripts || !!Object.keys(validate()).length}
               >
-                {editing ? 'Save Changes' : 'Create Mode'}
+                {saving ? 'Saving…' : editing ? 'Save mode' : 'Create mode'}
               </button>
             </div>
-          </div>
-        </div>
+          </footer>
+        </section>
       </div>
     </>
   );

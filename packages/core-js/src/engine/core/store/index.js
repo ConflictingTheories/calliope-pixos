@@ -62,13 +62,22 @@ export default class Store {
   };
 
   /**
+   * Checks whether a key exists in the store.
+   * @param {string} key - The key to check.
+   * @returns {boolean} True if key exists.
+   */
+  has = key => {
+    return Object.prototype.hasOwnProperty.call(this.store, key);
+  };
+
+  /**
    * Fetches value from store.
    * @param {string} key - The key to retrieve.
    * @returns {any} The value associated with the key.
    * @throws {string} If the key does not exist.
    */
   get = key => {
-    if (!this.store[key]) {
+    if (!this.has(key)) {
       throw 'no key set';
     }
     return this.store[key];
@@ -82,10 +91,12 @@ export default class Store {
    * @throws {string} If the key already exists.
    */
   add = (key, value) => {
-    if (this.store[key]) {
+    if (this.has(key)) {
       throw 'key already exists';
     }
-    return (this.store[key] = { ...value });
+    const stored =
+      value && typeof value === 'object' && !Array.isArray(value) ? { ...value } : value;
+    return (this.store[key] = stored);
   };
 
   /**
@@ -95,7 +106,9 @@ export default class Store {
    * @returns {any} The stored value.
    */
   set = (key, changes) => {
-    return (this.store[key] = { ...changes });
+    const stored =
+      changes && typeof changes === 'object' && !Array.isArray(changes) ? { ...changes } : changes;
+    return (this.store[key] = stored);
   };
 
   /**

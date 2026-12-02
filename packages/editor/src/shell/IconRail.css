@@ -6,7 +6,7 @@
  */
 
 .icon-rail {
-  width: 72px;
+  width: 80px;
   background: var(--color-bg-secondary, #1e1e22);
   border-right: 1px solid var(--color-border, #333338);
   display: flex;
@@ -16,6 +16,7 @@
   gap: 2px;
   flex-shrink: 0;
   overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .icon-rail__button {
@@ -51,8 +52,12 @@
 .icon-rail__label {
   font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .icon-rail__separator {

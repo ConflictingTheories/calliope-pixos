@@ -1414,14 +1414,15 @@ const CutscenePlayer = forwardRef(
           className="dialogueBox"
           style={{
             position: 'absolute',
-            left: 200,
-            right: 20,
-            bottom: 28,
-            padding: '14px 16px',
+            left: portraitVisible && portraitSrc ? 'clamp(84px, 28%, 180px)' : 16,
+            right: 16,
+            bottom: 52,
+            padding: '12px 14px',
             background: 'linear-gradient(180deg, rgba(2,6,11,0.95), rgba(3,7,13,0.95))',
             borderRadius: 12,
             boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
             color: 'var(--color-text-primary)',
+            boxSizing: 'border-box',
           }}
         >
           <div style={{ fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 6 }}>

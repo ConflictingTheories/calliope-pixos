@@ -119,8 +119,7 @@ function categorizePath(path, manifestCategories) {
     return 'scripts';
   }
   if (IMAGE_EXTS.has(ext)) {
-    if (lower.includes('/textures/') || lower.includes('/portraits/')) return 'textures';
-    return 'sprites';
+    return 'textures';
   }
   if (MODEL_EXTS.has(ext)) return 'models';
   if (AUDIO_EXTS.has(ext)) return 'audio';

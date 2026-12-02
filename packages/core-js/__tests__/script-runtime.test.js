@@ -85,6 +85,20 @@ describe('PixoScript runtime integration', () => {
     expect(world.loadZoneFromZip).toHaveBeenCalledWith('hallway', zip, false);
   });
 
+  it('closes the active menu when a menu script requests it', async () => {
+    const { engine, world } = createEngine();
+    const menuEvent = { type: 'menu', completed: false };
+    const otherEvent = { type: 'dialogue', completed: false };
+    world.eventList = [menuEvent, otherEvent];
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.initLibrary();
+
+    await interpreter.run('pixos.close_menu()');
+
+    expect(menuEvent.completed).toBe(true);
+    expect(otherEvent.completed).toBe(false);
+  });
+
   it('locks the gameplay camera so WASD controls do not also pan it', async () => {
     const { engine, world } = createEngine();
     const target = { id: 'avatar', pos: { x: 8, y: 5, z: 0 } };

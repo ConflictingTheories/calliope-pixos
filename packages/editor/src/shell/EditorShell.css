@@ -26,8 +26,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   height: 48px;
-  padding: 0 16px;
+  padding: 0 14px;
   background: var(--color-bg-panel, #1a1a20);
   border-bottom: 1px solid var(--color-border-default, #333338);
   flex-shrink: 0;
@@ -41,16 +42,23 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: -0.02em;
+  flex-shrink: 0;
+  max-width: 220px;
+  min-width: 0;
 }
 
 .editor-shell__brand__mark {
   color: var(--color-accent-primary, #7dd3fc);
+  flex-shrink: 0;
 }
 
 .editor-shell__brand__name {
   color: var(--color-text-primary, #ececf1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editor-shell__header__center {
@@ -311,7 +319,9 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .editor-quickstart-card:hover {
@@ -430,6 +440,71 @@
   color: var(--color-text-primary);
 }
 
+.editor-shell__inspector__details code {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.editor-shell__inspector__related {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.editor-shell__inspector__related h4 {
+  margin: 0 0 12px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.editor-shell__inspector__link-group {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 14px;
+}
+
+.editor-shell__inspector__link-group > span {
+  margin-bottom: 2px;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.editor-shell__inspector__link-group button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-shell__inspector__link-group button:hover {
+  border-color: var(--color-brand-secondary);
+  background: var(--color-bg-hover);
+}
+
+.editor-shell__inspector__link-group button:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
+.editor-shell__inspector__link-group small {
+  flex: 0 0 auto;
+  color: var(--color-text-tertiary);
+}
+
 .editor-shell__panel-reopen,
 .editor-shell__inspector-reopen {
   display: flex;
@@ -507,6 +582,19 @@
 }
 
 /* Keep panel controls reachable on narrow screens without shrinking the canvas. */
+@media (min-width: 901px) and (max-width: 1280px) {
+  .editor-shell__action--secondary,
+  .editor-shell__action--compact-secondary,
+  .editor-shell__validation,
+  .editor-shell__project-status {
+    display: none !important;
+  }
+
+  .editor-shell__overflow-menu {
+    display: block;
+  }
+}
+
 @media (max-width: 900px) {
   .editor-shell__assets {
     position: absolute;

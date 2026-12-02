@@ -62,7 +62,26 @@ export default class PixoScriptLibrary {
   getLibrary = (engine, envScope) => {
     debug('PixoScriptLibrary', 'creating library', { envScope });
 
-    return new this.pixoscript.Table({
+    const loadPackageText = async filePath => {
+      if (engine.assetLoader && typeof engine.assetLoader.load === 'function') {
+        return engine.assetLoader.load(filePath);
+      }
+      const zip = engine.spritz?.zip || engine.world?.spritz?.zip || engine.spritz?.bundleZip;
+      if (zip && typeof zip.file === 'function') {
+        const entry = zip.file(filePath);
+        if (entry && typeof entry.async === 'function') {
+          return entry.async('string');
+        }
+      }
+      if (engine.manifestUrl && typeof fetch === 'function') {
+        const base = engine.manifestUrl.replace(/[^/]+$/, '');
+        const res = await fetch(`${base}${filePath}`);
+        if (res.ok) return res.text();
+      }
+      return null;
+    };
+
+    const lib = {
       // passed in scope
       ...envScope,
       // core functions
@@ -100,7 +119,18 @@ export default class PixoScriptLibrary {
       },
       has_flag: (key, action = false) => {
         debug('PixoScript', 'checking flag via lua', key, action);
-        const hasFlag = Boolean(engine.store.get(key));
+        let hasFlag = false;
+        if (engine.store?.has) {
+          hasFlag = engine.store.has(key) ? Boolean(engine.store.get(key)) : false;
+        } else if (engine.store?.store) {
+          hasFlag = Boolean(engine.store.store[key]);
+        } else if (engine.store?.get) {
+          try {
+            hasFlag = Boolean(engine.store.get(key));
+          } catch {
+            hasFlag = false;
+          }
+        }
         if (action) return () => Promise.resolve(hasFlag);
         return hasFlag;
       },
@@ -120,11 +150,26 @@ export default class PixoScriptLibrary {
       },
       get_flag: (key, action = false) => {
         debug('PixoScript', 'getting flag via lua', key, action);
-        const flag = engine.store.get(key);
+        let flag;
+        if (engine.store?.has) {
+          flag = engine.store.has(key) ? engine.store.get(key) : undefined;
+        } else if (engine.store?.get) {
+          try {
+            flag = engine.store.get(key);
+          } catch {
+            flag = undefined;
+          }
+        }
         if (action) return () => Promise.resolve(flag);
         return flag;
       },
       // world functions
+      close_menu: () => {
+        const menuEvent = engine.spritz?.world?.eventList?.find(
+          event => event.type === 'menu' && !event.completed
+        );
+        if (menuEvent) menuEvent.completed = true;
+      },
       remove_all_zones: () => {
         debug('PixoScript', 'removing all zones via lua');
         return engine.spritz.world.removeAllZones();
@@ -259,7 +304,7 @@ export default class PixoScriptLibrary {
               // Check if this is a file path (ends with .pxc) or a registered cutscene name
               if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
                 // Load and play .pxc file
-                const scriptText = await engine.assetLoader.load(cutscene);
+                const scriptText = await loadPackageText(cutscene);
                 if (scriptText) {
                   const player = new PxcPlayer(engine, {
                     onEnd: () => resolve(),
@@ -454,8 +499,8 @@ export default class PixoScriptLibrary {
         return () =>
           new Promise(async resolve => {
             try {
-              // Load the .pxc file from asset loader
-              const scriptText = await engine.assetLoader.load(filePath);
+              // Load the .pxc file from package zip / manifest
+              const scriptText = await loadPackageText(filePath);
 
               if (!scriptText) {
                 console.error('[PixoScript] Failed to load cutscene:', filePath);
@@ -881,8 +926,10 @@ export default class PixoScriptLibrary {
 
       // misc utils & functions
       sync: async p => {
-        for (const a of p.toObject()) {
-          await a();
+        const items = p && typeof p.toObject === 'function' ? p.toObject() : p;
+        const list = Array.isArray(items) ? items : Object.values(items || {});
+        for (const a of list) {
+          if (typeof a === 'function') await a();
         }
       },
       as_obj: tbl => {
@@ -1415,6 +1462,84 @@ export default class PixoScriptLibrary {
           }
         });
       },
-    });
+    };
+
+    // Aliases and compatibility helpers used by demo scripts
+    lib.play_bgm = src => lib.play_music(src);
+    lib.stop_bgm = () => lib.stop_music();
+    lib.play_sfx = (src, loop = false) => lib.play_sound(src, loop);
+    lib.get_current_zone = () => lib.get_zone();
+    lib.get_avatar = () => {
+      const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
+      return zone?.avatar || zone?.spriteList?.find(s => s.id === 'avatar' || s.bindCamera) || null;
+    };
+    lib.get_sprite = id => {
+      const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
+      return zone?.spriteList?.find(s => s.id === id) || null;
+    };
+    lib.highlight_tile = (x, y, color) => lib.highlight_tiles([{ x, y }], color);
+    lib.clear_tile_highlights = () => lib.clear_highlight();
+    lib.wait = ms => new Promise(resolve => setTimeout(resolve, Number(ms) || 0));
+    lib.delay = ms => lib.wait(ms);
+    lib.set_interval = (fn, ms) => setInterval(fn, Number(ms) || 1000);
+    lib.get_state = key => lib.get_flag(key);
+    lib.set_state = (key, val) => lib.set_flag(key, val);
+    lib.set = (key, val) => lib.set_flag(key, val);
+    lib.add_inventory = item => {
+      const world = engine.world || engine.spritz?.world;
+      if (world?.inventory?.add) return world.inventory.add(item);
+      if (engine.store) {
+        const cur = lib.get_flag('inventory') || [];
+        return lib.set_flag('inventory', [...(Array.isArray(cur) ? cur : []), item]);
+      }
+      return true;
+    };
+    lib.add_to_inventory = item => lib.add_inventory(item);
+    lib.open_menu = menuId => {
+      const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
+      if (zone?.openMenu) zone.openMenu(menuId);
+    };
+    lib.show_dialogue = (speaker, text) => lib.sprite_dialogue(speaker, text);
+    lib.hide_dialogue = () => {
+      const world = engine.world || engine.spritz?.world;
+      if (world) world._pendingDialogue = null;
+    };
+    lib.hide_hud = () => engine.hud?.clearHud?.();
+    lib.show_notification = msg => lib.show_message(String(msg || ''));
+    lib.show_interaction_prompt = msg => debug('HUD', 'interaction_prompt', msg);
+    lib.hide_interaction_prompt = () => {};
+    lib.show_action_menu = () => {};
+    lib.hide_action_menu = () => {};
+    lib.show_damage_number = (x, y, dmg) => debug('Combat', 'damage', x, y, dmg);
+    lib.show_combo = count => debug('Combat', 'combo', count);
+    lib.show_battle_results = results => debug('Combat', 'results', results);
+    lib.update_health_bar = () => {};
+    lib.update_mp_bar = () => {};
+    lib.update_stamina_bar = () => {};
+    lib.update_turn_order = () => {};
+    lib.screen_shake = (intensity = 4, duration = 200) => {
+      debug('Camera', 'screen_shake', intensity, duration);
+    };
+    lib.run_scene = sceneActions => {
+      const raw = sceneActions && typeof sceneActions.toObject === 'function' ? sceneActions.toObject() : sceneActions;
+      const list = Array.isArray(raw) ? raw : Object.values(raw || {});
+      for (const act of list) {
+        const a = act && typeof act.toObject === 'function' ? act.toObject() : act;
+        if (!a) continue;
+        if (a.action === 'dialogue' && Array.isArray(a.args)) {
+          const lines = a.args[0];
+          const text = Array.isArray(lines) ? lines.join('\n') : Object.values(lines || {}).join('\n');
+          if (text) lib.show_message(text);
+        }
+      }
+    };
+    lib.run_trigger = (triggerPath, ...args) => {
+      debug('PixoScript', 'run_trigger', triggerPath, args);
+    };
+    lib.run_callback = (cbName, ...args) => {
+      debug('PixoScript', 'run_callback', cbName, args);
+    };
+
+    return new this.pixoscript.Table(lib);
   };
 }
