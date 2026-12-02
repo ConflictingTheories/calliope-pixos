@@ -314,6 +314,16 @@ export default class SpritzPlayer extends DynamicSpritz {
       return;
     }
 
+    // Console/editor supplied package file: validate and mount it directly.
+    if (engine.gameFile) {
+      try {
+        await this.loadValidatedZip(engine.gameFile, null);
+      } catch (e) {
+        if (engine.triggerError) engine.triggerError(e);
+      }
+      return;
+    }
+
     // Bundle path: pre-loaded zip + parsed map data (used by editor SceneTest).
     // Bypasses the file-upload dialog and loads the zone directly.
     if (this.bundleZip && this.bundleMap) {

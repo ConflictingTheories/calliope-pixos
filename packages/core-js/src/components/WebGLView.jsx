@@ -228,6 +228,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
 
         // Pass manifest
         engine.manifestUrl = manifest;
+        engine.gameFile = zipData || null;
 
         // Connect error handler
         engine.triggerError = err => {
@@ -469,7 +470,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
         />
       </div>
       <div>
-        <input type="file" ref={fileRef} src={zipData ?? null} hidden />
+        <input type="file" ref={fileRef} accept=".pxz,.zip" hidden />
       </div>
     </div>
   );

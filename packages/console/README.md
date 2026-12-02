@@ -48,13 +48,10 @@ public/
 
 ## Game Loading Modes
 
-The console supports two ways to load games:
+The console opens to a game chooser and supports two ways to load games:
 
-1. **Manifest Mode (Default)**: Loads a specific game configuration from a URL.
-   - Configure via URL parameter: `?network=true` (loads `manifest.network.json`) or default (loads `manifest.local.json`).
-   - The manifest JSON specifies the initial zones and assets to load.
-   - Core engine fetches assets relative to the manifest URL.
+1. **Game package**: Select a `.pxz` or `.zip` file. The console inspects its root `manifest.json`, validates package references, and then opens it in the player.
 
-2. **Zip Mode (Legacy/Development)**: Allows uploading a single `.zip` file containing all game assets.
-   - Used when no manifest is provided or when triggering "Load Game File" from the internal menu.
-   - The zip must contain a `manifest.json` at root.
+2. **Manifest URL**: Enter a hosted manifest URL in the chooser. Manifest-relative assets are loaded from the same package location.
+
+For direct links, pass an explicit manifest query parameter, for example `?manifest=https%3A%2F%2Fexample.com%2Fgame%2Fmanifest.json`. With no manifest parameter, the console does not select or start a bundled example game.

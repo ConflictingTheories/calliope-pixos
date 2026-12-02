@@ -27,14 +27,21 @@ class Pixos extends Component {
       spritz: new SpritzProvider(),
       updated: Date.now(),
       zipData: props.zipData,
+      manifest: props.manifest,
     };
   }
 
   // Update world on Edit - convert to static lifecycle method
   static getDerivedStateFromProps(nextProps, prevState) {
-    if (JSON.stringify(prevState.networkString) !== JSON.stringify(nextProps.networkString)) {
+    if (
+      JSON.stringify(prevState.networkString) !== JSON.stringify(nextProps.networkString) ||
+      prevState.zipData !== nextProps.zipData ||
+      prevState.manifest !== nextProps.manifest
+    ) {
       return {
         networkString: nextProps.networkString,
+        zipData: nextProps.zipData,
+        manifest: nextProps.manifest,
         updated: Date.now(),
       };
     }
@@ -53,7 +60,7 @@ class Pixos extends Component {
           height={640}
           SpritzProvider={spritz}
           zipData={zipData ?? ''}
-          manifest={this.props.manifest}
+          manifest={this.state.manifest}
         />
       </div>
     );
