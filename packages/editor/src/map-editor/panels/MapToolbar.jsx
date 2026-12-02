@@ -70,6 +70,10 @@ export function MapToolbar({
           <span className="map-toolbar__header-hint">(Tile mode only)</span>
         )}
       </div>
+      <p className="map-toolbar__controls" aria-label="Canvas controls">
+        Click to use the selected tool · Left drag rotates 3D or pans 2D · Right or middle drag
+        pans · Scroll zooms
+      </p>
       <div
         className={`map-toolbar__body${editorMode === 'tiles' ? '' : ' map-toolbar__body--dimmed'}`}
       >
@@ -84,7 +88,7 @@ export function MapToolbar({
           >
             🖌️ Paint Tool
             <div className="map-toolbar__tool-hint">
-              Click to paint • Shift+Drag to paint multiple
+            Click to paint • Shift+Drag to paint a stroke
             </div>
           </Button>
           <Button
@@ -96,7 +100,7 @@ export function MapToolbar({
             onClick={() => editorMode === 'tiles' && setCurrentTool('erase')}
           >
             🗑️ Erase Tool
-            <div className="map-toolbar__tool-hint">Click to erase • Right-click also erases</div>
+            <div className="map-toolbar__tool-hint">Click or right-click to erase</div>
           </Button>
           <Button
             block

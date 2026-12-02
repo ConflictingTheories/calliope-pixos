@@ -334,7 +334,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
     up: [0, 1, 0],
     position: [0, 0, 5],
   });
-  const draggingRef = useRef(false);
+  const dragButtonRef = useRef(null);
   const lastMouseRef = useRef({ x: 0, y: 0 });
 
   // Initialize WebGL context
@@ -599,16 +599,25 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
     return () => cancelAnimationFrame(animationFrameId);
   }, [meshes]);
 
-  function onMouseDown(e) {
+  function onPointerDown(e) {
+    if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
     e.preventDefault();
-    draggingRef.current = true;
+    dragButtonRef.current = e.button;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
   }
-  function onMouseMove(e) {
-    if (!draggingRef.current) return;
+  function onPointerMove(e) {
+    if (dragButtonRef.current === null) return;
     const dx = e.clientX - lastMouseRef.current.x;
     const dy = e.clientY - lastMouseRef.current.y;
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
+    if (dragButtonRef.current === 1 || dragButtonRef.current === 2) {
+      const camera = cameraRef.current;
+      const panScale = camera.distance * 0.002;
+      camera.center[0] -= dx * panScale;
+      camera.center[1] += dy * panScale;
+      return;
+    }
     cameraRef.current.theta -= dx * 0.005;
     cameraRef.current.phi -= dy * 0.005;
     cameraRef.current.phi = Math.max(
@@ -616,13 +625,17 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
       Math.min(Math.PI / 2 - 0.01, cameraRef.current.phi)
     );
   }
-  function onMouseUp() {
-    draggingRef.current = false;
+  function onPointerUp(e) {
+    dragButtonRef.current = null;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   }
   function onWheel(e) {
     e.preventDefault();
     const camera = cameraRef.current;
-    camera.distance += e.deltaY * 0.001 * camera.distance;
+    const wheelSteps = Math.sign(e.deltaY);
+    camera.distance *= wheelSteps > 0 ? 1.1 : wheelSteps < 0 ? 0.9 : 1;
     camera.distance = Math.max(0.1, Math.min(1000, camera.distance));
   }
 
@@ -666,7 +679,9 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
             {Object.keys(loadedTextures).length > 0 &&
               ` • ${Object.keys(loadedTextures).length} texture(s)`}
           </span>
-          <span style={{ fontSize: '11px', color: '#666' }}>Drag to rotate • Scroll to zoom</span>
+          <span style={{ fontSize: '11px', color: '#666' }}>
+            Left drag rotates · Right or middle drag pans · Scroll zooms
+          </span>
         </div>
         <canvas
           ref={canvasRef}
@@ -682,10 +697,11 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
           }}
           width={800}
           height={600}
-          onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          onMouseLeave={onMouseUp}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onContextMenu={e => e.preventDefault()}
           onWheel={onWheel}
         />
         {isLoading && (

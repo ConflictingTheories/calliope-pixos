@@ -389,6 +389,8 @@ const App = () => {
   // Project tools state.
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
   const [shaderEditorOpen, setShaderEditorOpen] = useState(false);
+  const [selectedMode, setSelectedMode] = useState(null);
+  const [selectedShader, setSelectedShader] = useState(null);
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
   const [behaviorEditorOpen, setBehaviorEditorOpen] = useState(false);
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
@@ -1845,6 +1847,7 @@ const App = () => {
               const cellsPath = fullPath.replace('map.json', 'cells.json');
               const cellsJsonData = JSON.stringify(cells, null, 2);
               await writeFile(cellsPath, cellsJsonData);
+              setActiveMapData(obj);
               debug('App', '[MapEditor] Saved cells.json:', cellsPath);
 
               // Save heights.json if it exists
@@ -2492,16 +2495,37 @@ const App = () => {
     [handleAssetsDropFiles]
   );
 
-  // Open an asset from the panel in a tab.
+  // Open assets in the package tool that owns their domain. Mode scripts and
+  // shader sources are edited through their package-aware tools, while other
+  // files continue to open as document tabs.
+  const openPackageAsset = useCallback(
+    (path, entry) => {
+      const modeMatch = path.match(/^modes\/([^/]+)\/(?:setup|update|teardown)\.pxs$/i);
+      if (modeMatch) {
+        setSelectedMode(modeMatch[1]);
+        setModeEditorOpen(true);
+        return;
+      }
+      if (/^shaders\/.*\.pxsl$/i.test(path)) {
+        setSelectedShader(path);
+        setShaderEditorOpen(true);
+        return;
+      }
+      const tool = resolveToolForFile(path);
+      if (tool) setActiveTool(tool.id);
+      openFile(entry);
+    },
+    [openFile]
+  );
+
+  // Open an asset from the panel in its owning editor.
   const handleAssetSelect = useCallback(
     id => {
       const entry = findEntryByPath(id);
       if (!entry) return;
-      const tool = resolveToolForFile(id);
-      if (tool) setActiveTool(tool.id);
-      openFile(entry);
+      openPackageAsset(id, entry);
     },
-    [findEntryByPath, openFile]
+    [findEntryByPath, openPackageAsset]
   );
 
   // Open a linked asset (cross-asset reference) in its registered editor.
@@ -2509,14 +2533,12 @@ const App = () => {
     (path, label) => {
       const entry = findEntryByPath(path);
       if (entry) {
-        const tool = resolveToolForFile(path);
-        if (tool) setActiveTool(tool.id);
-        openFile(entry);
+        openPackageAsset(path, entry);
       } else {
         toast(`Linked asset not found: ${label || path}`);
       }
     },
-    [findEntryByPath, openFile, toast]
+    [findEntryByPath, openPackageAsset, toast]
   );
 
   const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
@@ -2524,8 +2546,6 @@ const App = () => {
   const [activeSceneMapId, setActiveSceneMapId] = useState(null);
   const [activeSceneModeId, setActiveSceneModeId] = useState(null);
   // Selected mode/shader for editing (null = create new).
-  const [selectedMode, setSelectedMode] = useState(null);
-  const [selectedShader, setSelectedShader] = useState(null);
   // Persistent update log (changelog) for the project.
   const [updateLog, setUpdateLog] = useState([]);
   const openFileRef = useRef(null);

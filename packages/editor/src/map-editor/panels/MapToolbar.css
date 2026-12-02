@@ -28,6 +28,15 @@
   font-weight: normal;
 }
 
+.map-toolbar__controls {
+  margin: 0;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
 .map-toolbar__body {
   padding: var(--spacing-sm);
 }

@@ -44,6 +44,7 @@ export default function WebGL3DCanvas({
   const canvasRef = useRef(null);
   const glRef = useRef(null);
   const animationFrameRef = useRef(null);
+  const dragMovedRef = useRef(false);
 
   // Camera state
   const [camera, setCamera] = useState({
@@ -160,21 +161,11 @@ export default function WebGL3DCanvas({
   // Mouse event handlers
   const handleMouseDown = useCallback(
     e => {
-      // Call onCellClick for shift+mousedown (painting)
-      if (e.shiftKey && onCellClick) {
-        const rect = canvasRef.current.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const mouseEvent = new MouseEvent('mousedown', e);
-        Object.defineProperty(mouseEvent, 'button', { value: e.button });
-        Object.defineProperty(mouseEvent, 'shiftKey', { value: true });
-        onCellClick(x, y, camera, mouseEvent);
-        return;
-      }
-
+      dragMovedRef.current = false;
       setIsDragging(true);
-      setIsPanning(e.button === 1); // Middle mouse for panning
+      setIsPanning(e.button === 1 || e.button === 2); // Middle or right mouse pans
       setLastMousePos({ x: e.clientX, y: e.clientY });
+      e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     [camera, onCellClick]
   );
@@ -193,6 +184,7 @@ export default function WebGL3DCanvas({
 
       const deltaX = e.clientX - lastMousePos.x;
       const deltaY = e.clientY - lastMousePos.y;
+      if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) dragMovedRef.current = true;
       setLastMousePos({ x: e.clientX, y: e.clientY });
 
       if (isPanning || viewMode === '2D') {
@@ -228,9 +220,12 @@ export default function WebGL3DCanvas({
     [isDragging, isPanning, lastMousePos, camera, onCellHover]
   );
 
-  const handleMouseUp = useCallback(() => {
+  const handleMouseUp = useCallback(e => {
     setIsDragging(false);
     setIsPanning(false);
+    if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   }, []);
 
   const handleWheel = useCallback(e => {
@@ -246,13 +241,8 @@ export default function WebGL3DCanvas({
 
   const handleClick = useCallback(
     e => {
-      // Only trigger click if not dragging and not shift-clicking
-      if (Math.abs(e.clientX - lastMousePos.x) > 5 || Math.abs(e.clientY - lastMousePos.y) > 5) {
-        return;
-      }
-
-      // Don't handle regular clicks - painting is done via Shift+Click
-      if (!e.shiftKey) {
+      if (dragMovedRef.current) {
+        dragMovedRef.current = false;
         return;
       }
 
@@ -263,7 +253,7 @@ export default function WebGL3DCanvas({
         onCellClick(x, y, camera, e);
       }
     },
-    [lastMousePos, onCellClick, camera]
+    [onCellClick, camera]
   );
 
   const resetCamera = useCallback(() => {
@@ -289,23 +279,27 @@ export default function WebGL3DCanvas({
           width: '100%',
           height: '100%',
           display: 'block',
+          touchAction: 'none',
           cursor: isDragging ? (isPanning ? 'grabbing' : 'grab') : 'default',
         }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        onPointerDown={handleMouseDown}
+        onPointerMove={handleMouseMove}
+        onPointerUp={handleMouseUp}
+        onPointerCancel={handleMouseUp}
         onWheel={handleWheel}
         onClick={handleClick}
         onContextMenu={e => {
-          if (e.shiftKey) {
-            e.preventDefault(); // Prevent context menu for Shift+Right-Click (erase)
-            if (onCellClick) {
-              const rect = canvasRef.current.getBoundingClientRect();
-              const x = e.clientX - rect.left;
-              const y = e.clientY - rect.top;
-              onCellClick(x, y, camera, e);
-            }
+          if (dragMovedRef.current) {
+            dragMovedRef.current = false;
+            e.preventDefault();
+            return;
+          }
+          if (onCellClick) {
+            e.preventDefault();
+            const rect = canvasRef.current.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            onCellClick(x, y, camera, e);
           }
         }}
       />
