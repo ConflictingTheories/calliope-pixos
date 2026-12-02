@@ -72,6 +72,7 @@ export default function EditorShell({
   onAssetsDropFiles,
   onOpenPackage,
   onOpenCommandPalette,
+  onOpenSkyboxEditor,
   onOpenShortcutHelp,
   onOpenGettingStarted,
   onOpenWorld,
@@ -96,6 +97,7 @@ export default function EditorShell({
   const validationState = project?.validationState || 'pending';
   const hasOverflowActions = Boolean(
     onOpenCommandPalette ||
+    onOpenSkyboxEditor ||
     onOpenShortcutHelp ||
     onOpenGettingStarted ||
     onOpenWorld ||
@@ -301,6 +303,11 @@ export default function EditorShell({
                 {onOpenWorld && (
                   <Button appearance="subtle" size="sm" onClick={onOpenWorld}>
                     World overview
+                  </Button>
+                )}
+                {onOpenSkyboxEditor && (
+                  <Button appearance="subtle" size="sm" onClick={onOpenSkyboxEditor}>
+                    Skybox editor
                   </Button>
                 )}
                 {onOpenSettings && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, SelectPicker } from '../ui';
 import './SkyboxEditor.css';
 
@@ -20,17 +20,37 @@ const PREVIEW = {
   neon: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
 };
 
-export default function SkyboxEditor({ maps = [], onApply, onClose }) {
+export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybox }) {
   const [mapId, setMapId] = useState(maps[0] || '');
   const [shader, setShader] = useState('cosmic');
+  const [currentSkybox, setCurrentSkybox] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setCurrentSkybox('');
+    if (!mapId || !readMapSkybox) return undefined;
+    readMapSkybox(mapId)
+      .then(value => {
+        if (cancelled) return;
+        setCurrentSkybox(value || '');
+        if (PREVIEW[value]) setShader(value);
+      })
+      .catch(() => {
+        if (!cancelled) setCurrentSkybox('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mapId, readMapSkybox]);
 
   const apply = async () => {
     setSaving(true);
     setError('');
     try {
       await onApply?.({ mapId, shader });
+      setCurrentSkybox(shader);
     } catch (err) {
       setError(err.message || 'Could not apply skybox.');
     } finally {
@@ -40,33 +60,79 @@ export default function SkyboxEditor({ maps = [], onApply, onClose }) {
 
   return (
     <div className="ps-modal-overlay">
-      <section className="ps-modal ps-modal-wide ps-skybox-editor" role="dialog" aria-modal="true" aria-labelledby="skybox-title">
+      <section
+        className="ps-modal ps-modal-wide ps-skybox-editor"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="skybox-title"
+      >
         <header className="ps-modal-header">
           <div>
             <span className="ps-skybox-editor__eyebrow">WORLD PRESENTATION</span>
             <h2 id="skybox-title">Skybox presets</h2>
           </div>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close skybox editor">×</button>
+          <button className="ps-btn-icon" onClick={onClose} aria-label="Close skybox editor">
+            ×
+          </button>
         </header>
         <div className="ps-modal-body ps-skybox-editor__body">
-          <div className="ps-skybox-editor__preview" style={{ background: PREVIEW[shader] }} role="img" aria-label={`${shader} skybox preview`}>
+          {maps.length === 0 && (
+            <p className="ps-skybox-editor__empty" role="status">
+              Open or create a package with at least one map to apply a skybox.
+            </p>
+          )}
+          <div
+            className="ps-skybox-editor__preview"
+            style={{ background: PREVIEW[shader] }}
+            role="img"
+            aria-label={`${shader} skybox preview`}
+          >
             <span>{shader}</span>
           </div>
           <div className="ps-skybox-editor__fields">
+            <p className="ps-skybox-editor__current" aria-live="polite">
+              Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
+            </p>
             <div className="ps-field">
-              <label className="ps-field-label" htmlFor="skybox-preset">Built-in skybox</label>
-              <SelectPicker id="skybox-preset" data={PRESETS} value={shader} cleanable={false} block onChange={setShader} />
+              <label className="ps-field-label" htmlFor="skybox-preset">
+                Built-in skybox
+              </label>
+              <SelectPicker
+                id="skybox-preset"
+                data={PRESETS}
+                value={shader}
+                cleanable={false}
+                block
+                onChange={setShader}
+              />
             </div>
             <div className="ps-field">
-              <label className="ps-field-label" htmlFor="skybox-map">Apply to map</label>
-              <SelectPicker id="skybox-map" data={maps.map(id => ({ value: id, label: id }))} value={mapId} cleanable={false} block onChange={setMapId} />
+              <label className="ps-field-label" htmlFor="skybox-map">
+                Apply to map
+              </label>
+              <SelectPicker
+                id="skybox-map"
+                data={maps.map(id => ({ value: id, label: id }))}
+                value={mapId}
+                cleanable={false}
+                block
+                onChange={setMapId}
+              />
             </div>
           </div>
-          {error && <p className="ps-skybox-editor__error" role="alert">{error}</p>}
+          {error && (
+            <p className="ps-skybox-editor__error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <footer className="ps-modal-footer">
-          <Button appearance="default" onClick={onClose}>Cancel</Button>
-          <Button appearance="primary" disabled={!mapId || saving} onClick={apply}>{saving ? 'Applying…' : 'Apply to map'}</Button>
+          <Button appearance="default" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button appearance="primary" disabled={!mapId || saving} onClick={apply}>
+            {saving ? 'Applying…' : 'Apply to map'}
+          </Button>
         </footer>
       </section>
     </div>

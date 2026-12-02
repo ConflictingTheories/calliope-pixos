@@ -28,8 +28,30 @@
   gap: 1rem;
 }
 
-.ps-skybox-editor__error { color: var(--color-error); grid-column: 1 / -1; }
+.ps-skybox-editor__current {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+}
+
+.ps-skybox-editor__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+}
+
+.ps-skybox-editor__error {
+  color: var(--color-error);
+  grid-column: 1 / -1;
+}
 
 @media (max-width: 650px) {
-  .ps-skybox-editor__body { grid-template-columns: 1fr; }
+  .ps-skybox-editor__body {
+    grid-template-columns: 1fr;
+  }
 }

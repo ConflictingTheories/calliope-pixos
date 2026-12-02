@@ -23,6 +23,7 @@ const TOOLS = [
   // Specialized
   { id: 'cutscene-tool', icon: '🎬', label: 'Cutscene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
   { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'specialized', title: 'Game Mode Editor' },
+  { id: 'skybox-editor', icon: '🌌', label: 'Skybox', group: 'specialized', title: 'Skybox Editor' },
   // Viewer
   { id: 'model-preview', icon: '📦', label: 'Model', group: 'viewer', title: '3D Model Previewer' },
   // Assist

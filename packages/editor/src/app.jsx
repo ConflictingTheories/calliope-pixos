@@ -244,6 +244,10 @@ const App = () => {
         setModeEditorOpen(true);
         return;
       }
+      if (toolId === 'skybox-editor') {
+        setSkyboxEditorOpen(true);
+        return;
+      }
       // Find the most recent tab whose file resolves to this tool
       const matchingTabs = tabsRef.current.filter(tab => {
         try {
@@ -369,7 +373,7 @@ const App = () => {
             else out.push(p);
           }
         };
-        walk(zip, '');
+        walk(zip?.root || zip, '');
         return dir ? out.filter(e => e.startsWith(dir + '/')) : out;
       },
       exists: async path => !!findEntryByPath(path),
@@ -942,7 +946,7 @@ const App = () => {
           if (found) return;
         }
       };
-      walk(zip);
+      walk(zip?.root || zip);
       return found;
     },
     [zip, getEntryFullPath]
@@ -1914,20 +1918,15 @@ const App = () => {
       let textureList = [];
       try {
         const parentPath = entryPath.substring(0, entryPath.lastIndexOf('/'));
-        const entries = await toolCore.repository.list('');
-        const inSameDir = name =>
-          entries.find(e => {
-            const dir = e.includes('/') ? e.substring(0, e.lastIndexOf('/')) : '';
-            return dir === parentPath && e.toLowerCase().endsWith('/' + name.toLowerCase());
-          });
-        const geoPath = inSameDir('geometry.json');
-        if (geoPath) {
-          geometryContent = await toolCore.repository.read(geoPath);
+        const geometryPath = `${parentPath}/geometry.json`;
+        const geometryEntry = findEntryByPath(geometryPath);
+        if (geometryEntry) {
+          geometryContent = await getData(geometryEntry, true);
           debug('App', '[TileEditor] Loaded geometry context');
         }
-        const tilesetPath = inSameDir('tileset.json');
-        if (tilesetPath) {
-          const tileset = JSON.parse(await toolCore.repository.read(tilesetPath));
+        const tilesetEntry = findEntryByPath(`${parentPath}/tileset.json`);
+        if (tilesetEntry) {
+          const tileset = JSON.parse(await getData(tilesetEntry, true));
           if (tileset.textures) {
             textureList = Object.keys(tileset.textures);
             debug('App', '[TileEditor] Loaded texture list:', textureList);
@@ -1949,7 +1948,7 @@ const App = () => {
         />
       );
     },
-    [getData, getEntryFullPath, toolCore, openTab]
+    [findEntryByPath, getData, getEntryFullPath, openTab, toolCore]
   );
 
   const renderGeometryEditor = useCallback(
@@ -2035,7 +2034,9 @@ const App = () => {
       let images = assets;
       try {
         const source = JSON.parse(content).src;
-        const sourceName = String(source || '').split('/').pop();
+        const sourceName = String(source || '')
+          .split('/')
+          .pop();
         let imageEntry = findEntryByPath(source);
         if (!imageEntry && zip?.root?.children) {
           const walk = node => {
@@ -2055,27 +2056,44 @@ const App = () => {
           const extension = imagePath.split('.').pop().toLowerCase();
           const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
           const uri = toDataUri(await getData(imageEntry, false), mime);
-          images = [...assets.filter(image => image.name !== sourceName), { name: sourceName, path: imagePath, uri }];
+          images = [
+            ...assets.filter(image => image.name !== sourceName),
+            { name: sourceName, path: imagePath, uri },
+          ];
         }
       } catch (err) {
         console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
       }
-      openTab(path, entry.name, <TilesetEditor
-        key={path}
-        content={content}
-        images={images}
-        onSave={async next => {
-          try {
-            await writeFile(path, JSON.stringify(next, null, 2));
-            refreshPackageView();
-            reportSaveOk(path, 'Tileset saved successfully.');
-          } catch (err) {
-            reportSaveError(path, err);
-          }
-        }}
-      />);
+      openTab(
+        path,
+        entry.name,
+        <TilesetEditor
+          key={path}
+          content={content}
+          images={images}
+          onSave={async next => {
+            try {
+              await writeFile(path, JSON.stringify(next, null, 2));
+              refreshPackageView();
+              reportSaveOk(path, 'Tileset saved successfully.');
+            } catch (err) {
+              reportSaveError(path, err);
+            }
+          }}
+        />
+      );
     },
-    [assets, findEntryByPath, getData, getEntryFullPath, openTab, refreshPackageView, toDataUri, writeFile, zip]
+    [
+      assets,
+      findEntryByPath,
+      getData,
+      getEntryFullPath,
+      openTab,
+      refreshPackageView,
+      toDataUri,
+      writeFile,
+      zip,
+    ]
   );
 
   // (P3-10) Sprite editor migrated: repository-backed asset resolution,
@@ -2812,6 +2830,16 @@ const App = () => {
     [manifestData]
   );
 
+  const readMapSkybox = useCallback(
+    async mapId => {
+      const entry = findEntryByPath(`maps/${mapId}/map.json`);
+      if (!entry) return '';
+      const map = JSON.parse(await getData(entry, true));
+      return map.skyboxShader || map.skybox || '';
+    },
+    [findEntryByPath, getData]
+  );
+
   const handleApplySkybox = useCallback(
     async ({ mapId, shader }) => {
       const path = `maps/${mapId}/map.json`;
@@ -3019,6 +3047,10 @@ const App = () => {
         onExport={() => setExportDialogOpen(true)}
         onOpenPackage={() => zipFileInputRef.current?.click()}
         onOpenCommandPalette={() => setPaletteOpen(true)}
+        onOpenSkyboxEditor={() => {
+          setActiveTool('skybox-editor');
+          setSkyboxEditorOpen(true);
+        }}
         onOpenShortcutHelp={() => setShortcutsOpen(true)}
         onOpenGettingStarted={() => setShowWizard(true)}
         onOpenWorld={openOverviewTab}
@@ -3288,6 +3320,7 @@ const App = () => {
       {skyboxEditorOpen && (
         <SkyboxEditor
           maps={manifestData?.maps || []}
+          readMapSkybox={readMapSkybox}
           onApply={handleApplySkybox}
           onClose={() => setSkyboxEditorOpen(false)}
         />
