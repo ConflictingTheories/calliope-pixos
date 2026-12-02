@@ -51,7 +51,9 @@ export class TimelineClock {
       return slot;
     });
     // Fix indices (schedule was empty on first pass).
-    this.schedule.forEach((s, i) => { s.index = i; });
+    this.schedule.forEach((s, i) => {
+      s.index = i;
+    });
     this.totalDuration = t;
     this.reset();
   }
@@ -114,7 +116,11 @@ export class TimelineClock {
         this.emit('exit', { node: this.schedule[prevSlot]?.node, index: prevSlot });
       }
       if (this.slotIndex !== -1 && prevSlot !== this.slotIndex) {
-        this.emit('enter', { node: this.schedule[this.slotIndex].node, index: this.slotIndex, time: this.time });
+        this.emit('enter', {
+          node: this.schedule[this.slotIndex].node,
+          index: this.slotIndex,
+          time: this.time,
+        });
       }
     }
     if (clamped >= this.totalDuration) {

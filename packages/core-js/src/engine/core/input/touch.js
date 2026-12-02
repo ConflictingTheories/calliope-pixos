@@ -44,6 +44,9 @@ export default class Touch {
       /** @type {{x: number, y: number}} */
       this.startPos = { x: 0, y: 0 };
       Touch._instance = this;
+    } else if (engine) {
+      // Singleton reuse: track the live engine (StrictMode remounts, players).
+      Touch._instance.engine = engine;
     }
     return Touch._instance;
   }

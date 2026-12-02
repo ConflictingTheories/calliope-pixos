@@ -50,7 +50,12 @@ export const CAPABILITIES = Object.freeze({
 });
 
 /** Capabilities bound even when a manifest declares none. */
-export const DEFAULT_CAPABILITIES = Object.freeze(['lib:math', 'lib:table', 'lib:string', 'lib:coroutine']);
+export const DEFAULT_CAPABILITIES = Object.freeze([
+  'lib:math',
+  'lib:table',
+  'lib:string',
+  'lib:coroutine',
+]);
 
 /** All known capability names (for validation / diagnostics). */
 export function knownCapabilities() {
@@ -82,7 +87,17 @@ export function createApiAdapter(env, Table, declared = [], hostHandlers = {}) {
   const denied = [];
 
   // Default-deny: empty every non-default lib first.
-  const allLibs = ['math', 'table', 'string', 'coroutine', 'os', 'io', 'debug', 'package', 'sourcemap'];
+  const allLibs = [
+    'math',
+    'table',
+    'string',
+    'coroutine',
+    'os',
+    'io',
+    'debug',
+    'package',
+    'sourcemap',
+  ];
   const keepLibs = new Set();
   for (const cap of granted) {
     for (const lib of CAPABILITIES[cap]?.libs || []) keepLibs.add(lib);
@@ -125,7 +140,6 @@ export function createApiAdapter(env, Table, declared = [], hostHandlers = {}) {
 
   return { granted, denied };
 }
-
 
 /**
  * Static forbidden-pattern scan for published scripts — P4-07.

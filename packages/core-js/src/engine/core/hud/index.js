@@ -39,6 +39,11 @@ export default class Hud {
       /** @type {Map<string, Object>} - Track active HUD elements */
       this.activeElements = new Map();
       Hud._instance = this;
+    } else if (engine) {
+      // Singleton reuse: re-point at the live engine so the HUD never draws
+      // with a stale 2D context (StrictMode remounts, isolated players).
+      Hud._instance.engine = engine;
+      if (Hud._instance.inventoryUI) Hud._instance.inventoryUI.engine = engine;
     }
     return Hud._instance;
   }

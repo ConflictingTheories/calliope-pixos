@@ -153,7 +153,8 @@ export function registerBuiltins(registry) {
       },
       validate(data) {
         const issues = [];
-        if (!data || typeof data.source !== 'string') issues.push(issuesError('script has no source text', 'source'));
+        if (!data || typeof data.source !== 'string')
+          issues.push(issuesError('script has no source text', 'source'));
         return issues;
       },
       serialize(data) {
@@ -201,7 +202,8 @@ export function registerBuiltins(registry) {
       migrate: d => ({ tiles: [], ...d }),
       validate(data) {
         const issues = [];
-        if (!Array.isArray(data?.tiles)) issues.push(issuesError('tileset has no tiles array', 'tiles'));
+        if (!Array.isArray(data?.tiles))
+          issues.push(issuesError('tileset has no tiles array', 'tiles'));
         return issues;
       },
     },
@@ -215,7 +217,8 @@ export function registerBuiltins(registry) {
       migrate: d => ({ frames: [], ...d }),
       validate(data) {
         const issues = [];
-        if (!Array.isArray(data?.frames)) issues.push(issuesError('sprite has no frames array', 'frames'));
+        if (!Array.isArray(data?.frames))
+          issues.push(issuesError('sprite has no frames array', 'frames'));
         return issues;
       },
     },
@@ -229,7 +232,8 @@ export function registerBuiltins(registry) {
       migrate: d => ({ events: [], ...d }),
       validate(data) {
         const issues = [];
-        if (!Array.isArray(data?.events)) issues.push(issuesError('cutscene has no events array', 'events'));
+        if (!Array.isArray(data?.events))
+          issues.push(issuesError('cutscene has no events array', 'events'));
         return issues;
       },
     },

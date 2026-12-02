@@ -306,7 +306,11 @@ export default class NetworkManager {
   emitSessionEvent(event, payload) {
     const listeners = (this._sessionListeners || {})[event] || [];
     for (const cb of listeners) {
-      try { cb(payload); } catch (e) { console.warn('Session listener error:', e); }
+      try {
+        cb(payload);
+      } catch (e) {
+        console.warn('Session listener error:', e);
+      }
     }
   }
 

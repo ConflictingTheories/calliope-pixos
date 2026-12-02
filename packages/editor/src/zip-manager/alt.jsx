@@ -147,11 +147,7 @@ function ZipManager({ openFile, onZipLoaded }) {
           <Button appearance="primary" onClick={() => setExportOpen(true)}>
             Export…
           </Button>
-          <ExportDialog
-            open={exportOpen}
-            onClose={() => setExportOpen(false)}
-            zip={zip}
-          />
+          <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} zip={zip} />
         </div>
       )}
       {/* Project actions */}
@@ -167,7 +163,11 @@ function ZipManager({ openFile, onZipLoaded }) {
         >
           <Button appearance="default">Add Files</Button>
         </Uploader>
-        <Button appearance="default" style={{ marginLeft: '0.5rem' }} onClick={() => setNewFileOpen(true)}>
+        <Button
+          appearance="default"
+          style={{ marginLeft: '0.5rem' }}
+          onClick={() => setNewFileOpen(true)}
+        >
           New File…
         </Button>
         <NewFileDialog

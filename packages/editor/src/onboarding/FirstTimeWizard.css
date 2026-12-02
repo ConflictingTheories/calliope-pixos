@@ -18,6 +18,7 @@
   font-weight: bold;
   margin-bottom: 1rem;
   color: #fff;
+  text-align: center;
 }
 
 .onboarding-content {
@@ -35,21 +36,33 @@
 }
 
 .onboarding-step-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.onboarding-step-dot::before {
+  content: '';
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: #444;
   border: 2px solid #888;
-  cursor: pointer;
   transition: background 0.2s, border 0.2s;
 }
 
-.onboarding-step-dot.active {
+.onboarding-step-dot.active::before {
   background: #fff;
   border-color: #fff;
 }
 
-.onboarding-step-dot.completed {
+.onboarding-step-dot.completed::before {
   background: #4caf50;
   border-color: #4caf50;
 }
@@ -73,4 +86,28 @@
 .onboarding-actions button:hover {
   background: #4caf50;
   color: #fff;
+}
+
+.onboarding-modal :focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .onboarding-modal {
+    padding: 1rem;
+  }
+
+  .onboarding-title {
+    font-size: 1.5rem;
+  }
+
+  .onboarding-content {
+    font-size: 1rem;
+  }
+
+  .onboarding-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }

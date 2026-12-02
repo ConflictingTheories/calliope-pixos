@@ -12,6 +12,7 @@
 \*                                                 */
 
 import { debug } from '../debug-logger.js';
+import Resources from '../resources.js';
 import { RealTimeBPMAnalyzer } from 'realtime-bpm-analyzer';
 
 // Loads Audio
@@ -24,16 +25,17 @@ export class AudioLoader {
 
   // Load Audio Track
   load(src, loop = false) {
-    if (this.instances[src]) {
-      return this.instances[src];
+    const audioUrl = Resources.audioRequestUrl(src);
+    if (this.instances[audioUrl]) {
+      return this.instances[audioUrl];
     }
-    let instance = new AudioTrack(src, loop);
-    this.instances[src] = instance;
+    let instance = new AudioTrack(audioUrl, loop);
+    this.instances[audioUrl] = instance;
     // Stop other loops
     let loader = this;
     if (loop) {
       Object.keys(loader.instances)
-        .filter(instance => src !== instance)
+        .filter(instance => audioUrl !== instance)
         .forEach(function (instance) {
           if (loader.instances[instance]) {
             loader.instances[instance].pauseAudio();

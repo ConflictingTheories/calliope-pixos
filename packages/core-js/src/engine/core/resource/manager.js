@@ -21,6 +21,7 @@ import Speech from '../scene/speech.js';
 // ObjHelper - modern OBJ/MTL loader
 import ObjHelper from '../../utils/ObjHelper.js';
 import GLEngine from '../index.js';
+import Resources from '../../utils/resources.js';
 
 /**
  * ResourceManager - Manages loading and caching of game resources like textures, audio, models, etc.
@@ -57,6 +58,14 @@ export default class ResourceManager {
       // This centralization will improve resource lifecycle management and reduce duplication.
 
       ResourceManager._instance = this;
+    } else if (engine) {
+      // Singleton reuse: rebind to the live engine and rebuild the
+      // gl-bound helper (its WebGL context belongs to the old canvas).
+      const inst = ResourceManager._instance;
+      inst.engine = engine;
+      if (engine.gl) {
+        inst.objHelper = new ObjHelper(engine.gl);
+      }
     }
 
     return ResourceManager._instance;
@@ -100,9 +109,10 @@ export default class ResourceManager {
    * @returns {Texture} The loaded texture.
    */
   loadTexture = src => {
-    if (this.textures[src]) return this.textures[src];
-    this.textures[src] = new Texture(src, this.engine);
-    return this.textures[src];
+    const textureUrl = Resources.textureRequestUrl(src);
+    if (this.textures[textureUrl]) return this.textures[textureUrl];
+    this.textures[textureUrl] = new Texture(textureUrl, this.engine);
+    return this.textures[textureUrl];
   };
 
   /**

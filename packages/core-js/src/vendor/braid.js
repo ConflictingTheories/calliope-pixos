@@ -42,21 +42,21 @@ export const Tension = Object.freeze({
    * The Braid advances only when *all* strands have yielded a
    * new value in the current round.
    */
-  Tight: "Tight",
+  Tight: 'Tight',
 
   /**
    * LOOSE — Fluid / non-blocking.
    * Fast strands use the *last known* value of slow strands.
    * The Braid emits every time *any* strand produces a value.
    */
-  Loose: "Loose",
+  Loose: 'Loose',
 
   /**
    * FRAYED — Strict fault intolerance.
    * If *any* strand throws or exhausts before the others, the
    * entire Braid immediately throws (or stops, respectively).
    */
-  Frayed: "Frayed",
+  Frayed: 'Frayed',
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -74,8 +74,7 @@ export class Fiber {
    * @param {{name?: string}} [options]
    */
   constructor(gen, options = {}) {
-    this._factory =
-      typeof gen === "function" ? gen : () => gen;
+    this._factory = typeof gen === 'function' ? gen : () => gen;
     this.name = options.name ?? `fiber-${Math.random().toString(36).slice(2, 7)}`;
   }
 
@@ -185,7 +184,7 @@ export class Braid {
   /** Stop the Braid and return the last-known value of each strand. */
   fray() {
     this._running = false;
-    return this._states.map((s) => s.lastValue);
+    return this._states.map(s => s.lastValue);
   }
 
   /**
@@ -223,7 +222,7 @@ export class Braid {
   async *_tightWeave() {
     while (this._running) {
       const results = await Promise.all(
-        this._states.map((s) => (s.done ? Promise.resolve(null) : s.gen.next()))
+        this._states.map(s => (s.done ? Promise.resolve(null) : s.gen.next()))
       );
       let anyDone = false;
       for (let i = 0; i < this._states.length; i++) {
@@ -237,25 +236,22 @@ export class Braid {
         }
       }
       if (anyDone) return;
-      yield this._states.map((s) => s.lastValue);
+      yield this._states.map(s => s.lastValue);
     }
   }
 
   /** LOOSE: emit whenever *any* strand produces; others use last value. */
   async *_looseWeave() {
-    const bootstraps = await Promise.all(
-      this._states.map((s) => s.gen.next())
-    );
+    const bootstraps = await Promise.all(this._states.map(s => s.gen.next()));
     for (let i = 0; i < this._states.length; i++) {
       const r = bootstraps[i];
       if (!r.done) this._states[i].lastValue = r.value;
       else this._states[i].done = true;
     }
-    if (this._states.every((s) => s.lastValue !== undefined || s.done)) {
-      yield this._states.map((s) => s.lastValue);
+    if (this._states.every(s => s.lastValue !== undefined || s.done)) {
+      yield this._states.map(s => s.lastValue);
     }
-    const makeRace = (s, idx) =>
-      s.gen.next().then((r) => ({ r, idx }));
+    const makeRace = (s, idx) => s.gen.next().then(r => ({ r, idx }));
     const pending = new Map();
     for (let i = 0; i < this._states.length; i++) {
       if (!this._states[i].done) {
@@ -270,7 +266,7 @@ export class Braid {
       } else {
         this._states[idx].lastValue = r.value;
         pending.set(idx, makeRace(this._states[idx], idx));
-        yield this._states.map((s) => s.lastValue);
+        yield this._states.map(s => s.lastValue);
       }
     }
   }
@@ -279,7 +275,7 @@ export class Braid {
   async *_frayedWeave() {
     while (this._running) {
       const advancing = this._states.map((s, idx) => {
-        const base = s.gen.next().then((r) => ({ r, idx }));
+        const base = s.gen.next().then(r => ({ r, idx }));
         if (this._options.timeout > 0) {
           const timeoutPromise = new Promise((_, reject) =>
             setTimeout(
@@ -296,7 +292,7 @@ export class Braid {
         if (r.done) return;
         this._states[idx].lastValue = r.value;
       }
-      yield this._states.map((s) => s.lastValue);
+      yield this._states.map(s => s.lastValue);
     }
   }
 }
@@ -333,7 +329,13 @@ export class Loom {
   /** Collect all emitted values into an array (finite Braids / tests). */
   static async collect(source, options = {}) {
     const results = [];
-    await Loom.run(source, (v) => { results.push(v); }, options);
+    await Loom.run(
+      source,
+      v => {
+        results.push(v);
+      },
+      options
+    );
     return results;
   }
 
@@ -358,9 +360,8 @@ export async function* chain(...sources) {
 export function merge(...fibers) {
   return new Fiber(
     async function* () {
-      const gens = fibers.map((f) => f.spawn());
-      const advance = (gen, idx) =>
-        gen.next().then((r) => ({ value: r.value, done: !!r.done, idx }));
+      const gens = fibers.map(f => f.spawn());
+      const advance = (gen, idx) => gen.next().then(r => ({ value: r.value, done: !!r.done, idx }));
       const pending = new Map(gens.map((g, i) => [i, advance(g, i)]));
       while (pending.size > 0) {
         const { value, done, idx } = await Promise.race(pending.values());
@@ -371,13 +372,13 @@ export function merge(...fibers) {
         }
       }
     },
-    { name: "merge" }
+    { name: 'merge' }
   );
 }
 
 /** Zip two Fibers into a Fiber of pairs. */
 export function zip(a, b) {
-  return new Braid([a, b]).bind((t) => t);
+  return new Braid([a, b]).bind(t => t);
 }
 
 /**
@@ -395,15 +396,15 @@ export function partition(fiber, pred) {
     for await (const v of fiber.spawn()) {
       if (pred(v)) trueQueue.push(v);
       else falseQueue.push(v);
-      resolvers.forEach((r) => r());
+      resolvers.forEach(r => r());
       resolvers.length = 0;
     }
     sourceDone = true;
-    resolvers.forEach((r) => r());
+    resolvers.forEach(r => r());
   }
   pump();
 
-  const makeReader = (queue) =>
+  const makeReader = queue =>
     new Fiber(async function* () {
       while (true) {
         if (queue.length > 0) {
@@ -411,7 +412,7 @@ export function partition(fiber, pred) {
         } else if (sourceDone) {
           return;
         } else {
-          await new Promise((res) => resolvers.push(res));
+          await new Promise(res => resolvers.push(res));
         }
       }
     });
@@ -426,14 +427,14 @@ export function partition(fiber, pred) {
 export class BraidError extends Error {
   constructor(message) {
     super(message);
-    this.name = "BraidError";
+    this.name = 'BraidError';
   }
 }
 
 export class BraidTimeoutError extends BraidError {
   constructor(message) {
     super(message);
-    this.name = "BraidTimeoutError";
+    this.name = 'BraidTimeoutError';
   }
 }
 
@@ -447,7 +448,7 @@ export function fromArray(values, name) {
     async function* () {
       for (const v of values) yield v;
     },
-    { name: name ?? "fromArray" }
+    { name: name ?? 'fromArray' }
   );
 }
 
@@ -458,11 +459,10 @@ export function counter(start = 0, intervalMs = 0, name) {
       let n = start;
       while (true) {
         yield n++;
-        if (intervalMs > 0)
-          await new Promise((r) => setTimeout(r, intervalMs));
+        if (intervalMs > 0) await new Promise(r => setTimeout(r, intervalMs));
       }
     },
-    { name: name ?? "counter" }
+    { name: name ?? 'counter' }
   );
 }
 
@@ -471,11 +471,11 @@ export function interval(value, intervalMs, name) {
   return new Fiber(
     async function* () {
       while (true) {
-        await new Promise((r) => setTimeout(r, intervalMs));
-        yield typeof value === "function" ? value() : value;
+        await new Promise(r => setTimeout(r, intervalMs));
+        yield typeof value === 'function' ? value() : value;
       }
     },
-    { name: name ?? "interval" }
+    { name: name ?? 'interval' }
   );
 }
 
@@ -485,6 +485,6 @@ export function just(value, name) {
     async function* () {
       yield value;
     },
-    { name: name ?? "just" }
+    { name: name ?? 'just' }
   );
 }

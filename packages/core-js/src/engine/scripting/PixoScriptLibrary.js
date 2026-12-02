@@ -100,19 +100,21 @@ export default class PixoScriptLibrary {
       },
       has_flag: (key, action = false) => {
         debug('PixoScript', 'checking flag via lua', key, action);
-        const hasFlag = engine.store.keys().includes(key);
+        const hasFlag = Boolean(engine.store.get(key));
         if (action) return () => Promise.resolve(hasFlag);
         return hasFlag;
       },
       set_flag: (key, value, action = false) => {
         debug('PixoScript', 'setting flag via lua', key, action);
-        const flag = engine.store.set(key, value.toObject());
+        const flagValue = value && typeof value.toObject === 'function' ? value.toObject() : value;
+        const flag = engine.store.set(key, flagValue);
         if (action) return () => Promise.resolve(flag);
         return flag;
       },
       add_flag: (key, value, action = false) => {
         debug('PixoScript', 'adding flag via lua', key, action);
-        engine.store.add(key, value.toObject());
+        const flagValue = value && typeof value.toObject === 'function' ? value.toObject() : value;
+        engine.store.add(key, flagValue);
         if (action) return () => Promise.resolve(true);
         return true;
       },
@@ -142,6 +144,14 @@ export default class PixoScriptLibrary {
         // against overlapping transitions via the renderManager.isTransitioning
         // flag and skips transitions if the zone is already cached.
         return engine.spritz.world.loadZoneFromZip(z, zip, false);
+      },
+      load_zone: zone => {
+        const requested = zone && typeof zone.toObject === 'function' ? zone.toObject() : zone;
+        const zoneId = Array.isArray(requested) ? requested[0] : requested;
+        if (typeof zoneId !== 'string' || !zoneId) {
+          throw new TypeError('pixos.load_zone expects a zone ID or a non-empty list of zone IDs');
+        }
+        return engine.spritz.world.loadZoneFromZip(zoneId, engine.spritz.zip, false);
       },
 
       /**
@@ -388,10 +398,12 @@ export default class PixoScriptLibrary {
           if (!sprite || !sprite.pos) return;
           const p = sprite.pos;
           if (Array.isArray(p)) {
-            p[0] = x; p[1] = y;
+            p[0] = x;
+            p[1] = y;
             if (z !== undefined) p[2] = z;
           } else {
-            p.x = x; p.y = y;
+            p.x = x;
+            p.y = y;
             if (z !== undefined) p.z = z;
           }
         } catch (e) {
@@ -743,6 +755,22 @@ export default class PixoScriptLibrary {
           return false;
         }
       },
+      is_action_held: action => {
+        try {
+          return engine.inputManager ? engine.inputManager.isActionActive(action) : false;
+        } catch (e) {
+          console.warn('is_action_held failed', e);
+          return false;
+        }
+      },
+      is_action_pressed: action => {
+        try {
+          return engine.inputManager ? engine.inputManager.isActionPressed(action) : false;
+        } catch (e) {
+          console.warn('is_action_pressed failed', e);
+          return false;
+        }
+      },
       get_action_input: action => {
         try {
           return engine.inputManager ? engine.inputManager.getActionInput(action) : null;
@@ -929,8 +957,9 @@ export default class PixoScriptLibrary {
           if (asObj.setup) h.setup = asObj.setup;
           if (asObj.update) h.update = asObj.update;
           if (asObj.teardown) h.teardown = asObj.teardown;
-          if (asObj.check_input) h.check_input = asObj.check_input;
-          if (asObj.on_select) h.on_select = asObj.on_select;
+          if (asObj.checkInput || asObj.check_input)
+            h.checkInput = asObj.checkInput || asObj.check_input;
+          if (asObj.onSelect || asObj.on_select) h.onSelect = asObj.onSelect || asObj.on_select;
           if (asObj.picker !== undefined) h.picker = asObj.picker;
           world.modeManager.register(name, h);
         } catch (e) {
@@ -1238,14 +1267,13 @@ export default class PixoScriptLibrary {
             console.warn('load_map: no world');
             return;
           }
-          const zip = world.spritz?.zip || 
-                      engine.spritz?.zip ||
-                      world.spritz?.bundleZip;
+          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
           if (zip && world.loadZoneFromZip) {
             // Pass null transitionParams: transitions await the render loop,
             // which deadlocks when load_map is called from a script update
             // handler (which runs inside that same loop).
-            world.loadZoneFromZip(mapId, zip, false, null)
+            world
+              .loadZoneFromZip(mapId, zip, false, null)
               .catch(e => console.warn('load_map failed', e));
           } else if (world.loadZone) {
             world.loadZone(mapId).catch(e => console.warn('load_map failed', e));
@@ -1285,7 +1313,7 @@ export default class PixoScriptLibrary {
               resolve: () => {
                 world._pendingMessage = null;
                 resolve();
-              }
+              },
             };
             console.log(`[Message] ${msg}`);
             // If no UI layer, resolve immediately
@@ -1346,6 +1374,8 @@ export default class PixoScriptLibrary {
           const targetId = typeof target === 'string' ? target : target?.id;
           if (targetId) {
             world._cameraTarget = targetId;
+            const camera = engine.renderManager?.camera;
+            if (camera) camera.setMode('fixed');
           }
         } catch (e) {
           console.warn('bind_camera failed', e);
@@ -1368,10 +1398,10 @@ export default class PixoScriptLibrary {
             world._pendingChoice = {
               prompt,
               options,
-              resolve: (index) => {
+              resolve: index => {
                 world._pendingChoice = null;
                 resolve(index);
-              }
+              },
             };
             console.log(`[Choice] ${prompt}`, options);
             // If no UI layer, resolve with first option

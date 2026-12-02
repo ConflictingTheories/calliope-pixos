@@ -21,8 +21,8 @@ export default class LineTool extends BaseTool {
     this.startPoint = null;
   }
 
-  onStart(x, y) {
-    this.isDrawing = true;
+  onStart(x, y, imageData, options) {
+    super.onStart(x, y, imageData, options);
     this.startPoint = { x, y };
     return [];
   }

@@ -12,7 +12,10 @@ import { describe, it, expect } from 'vitest';
 import { BridgedProjectRepository } from '../repository.js';
 
 function makeBridge() {
-  const files = new Map([['a.txt', 'hello'], ['dir/b.json', '{"x":1}']]);
+  const files = new Map([
+    ['a.txt', 'hello'],
+    ['dir/b.json', '{"x":1}'],
+  ]);
   return new BridgedProjectRepository({
     list: async (prefix = '') =>
       [...files.keys()].filter(p => !prefix || p === prefix || p.startsWith(prefix + '/')).sort(),

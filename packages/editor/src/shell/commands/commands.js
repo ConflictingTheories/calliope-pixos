@@ -32,15 +32,11 @@ export class CommandRegistry {
     }
     this.commands.set(def.id, { group: 'general', ...def });
     if (def.shortcut) {
-      const off = keymap.register(
-        `cmd:${def.id}`,
-        def.shortcut,
-        event => {
-          if (def.when && !def.when(event)) return false;
-          def.run({ event, via: 'shortcut' });
-          return true;
-        }
-      );
+      const off = keymap.register(`cmd:${def.id}`, def.shortcut, event => {
+        if (def.when && !def.when(event)) return false;
+        def.run({ event, via: 'shortcut' });
+        return true;
+      });
       this.keyBindings.set(def.id, off);
     }
     return () => this.unregister(def.id);

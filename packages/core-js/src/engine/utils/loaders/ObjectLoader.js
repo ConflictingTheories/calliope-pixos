@@ -11,9 +11,9 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import Resources from '../resources.js';
 import ModelObject from '@Engine/core/resource/object.js';
 import { loadGLTFFromZip } from './gltf.js';
+import RemotePackage from '../RemotePackage.js';
 
 //helps load models
 export class ObjectLoader {
@@ -23,10 +23,26 @@ export class ObjectLoader {
     this.instances = {};
   }
 
+  async load(model, afterLoad, runConfigure) {
+    return this.loadFromZip(RemotePackage, model, afterLoad, runConfigure);
+  }
+
   // Load 3d model
   async loadFromZip(zip, model) {
     let afterLoad = arguments[2];
     let runConfigure = arguments[3];
+    if (typeof zip.has === 'function') {
+      const modelPaths = [
+        `models/${model.type}.glb`,
+        `models/${model.type}.gltf`,
+        `models/${model.type}.obj`,
+      ];
+      const available = await Promise.all(modelPaths.map(path => zip.has(path)));
+      if (!available.some(Boolean)) {
+        console.warn(`Skipping model object "${model.id}": no model asset found for "${model.type}"`);
+        return null;
+      }
+    }
     console.log(`ObjectLoader: Loading model ${model.id} from zip`);
     if (!this.instances[model.id]) {
       this.instances[model.id] = [];

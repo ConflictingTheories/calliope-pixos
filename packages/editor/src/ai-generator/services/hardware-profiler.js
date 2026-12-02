@@ -70,8 +70,7 @@ function detectRamGB(env = {}) {
     }
 
     // Browser fallback: JS heap limit is a rough proxy for device class
-    const perf =
-      env.performance ?? (typeof performance !== 'undefined' ? performance : null);
+    const perf = env.performance ?? (typeof performance !== 'undefined' ? performance : null);
     const heapLimit = perf?.memory?.jsHeapSizeLimit;
     if (typeof heapLimit === 'number' && heapLimit > 0) {
       // Heuristic: heap limit ~1/4 to ~1/2 of device RAM on desktop Chrome.
@@ -153,9 +152,18 @@ export async function profileHardware(env = {}) {
   const notes = [];
 
   // Resolve node:os dynamically when running under Node/Electron and no
-  // injected override was provided.
+  // injected override was provided. Skip this in a browser-like environment
+  // (a real `navigator` is present) so browser bundles never pull in node:os
+  // and detection degrades to the documented conservative default instead.
+  const hasNavigator = typeof navigator !== 'undefined' && navigator != null;
   let nodeOs = env.nodeOs ?? null;
-  if (!nodeOs && typeof process !== 'undefined' && process.versions?.node) {
+  if (
+    !nodeOs &&
+    !env.navigator &&
+    !hasNavigator &&
+    typeof process !== 'undefined' &&
+    process.versions?.node
+  ) {
     try {
       const mod = await import('node:os');
       nodeOs = mod.default ?? mod;

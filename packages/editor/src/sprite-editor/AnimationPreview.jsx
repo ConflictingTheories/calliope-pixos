@@ -204,11 +204,28 @@ function AnimationPreview({
       {/* Playback Controls */}
       <div className="animation-preview-controls">
         <IconButton icon="⏮" onClick={goToFirst} title="First Frame" className="animation-btn" />
-        <IconButton icon="⏪" onClick={stepBackward} title="Previous Frame" className="animation-btn" />
+        <IconButton
+          icon="⏪"
+          onClick={stepBackward}
+          title="Previous Frame"
+          className="animation-btn"
+        />
         {isPlaying ? (
-          <IconButton icon="⏸" appearance="primary" onClick={pause} title="Pause" className="animation-btn animation-btn-primary" />
+          <IconButton
+            icon="⏸"
+            appearance="primary"
+            onClick={pause}
+            title="Pause"
+            className="animation-btn animation-btn-primary"
+          />
         ) : (
-          <IconButton icon="▶" appearance="primary" onClick={play} title="Play" className="animation-btn animation-btn-primary" />
+          <IconButton
+            icon="▶"
+            appearance="primary"
+            onClick={play}
+            title="Play"
+            className="animation-btn animation-btn-primary"
+          />
         )}
         <IconButton icon="⏹" onClick={stop} title="Stop" className="animation-btn" />
         <IconButton icon="⏩" onClick={stepForward} title="Next Frame" className="animation-btn" />

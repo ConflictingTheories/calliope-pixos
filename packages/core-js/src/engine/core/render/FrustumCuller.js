@@ -247,10 +247,7 @@ export default class FrustumCuller {
 
     const [x, y, w, h] = zone.bounds;
     // Create AABB from zone bounds (z from 0 to max height)
-    const aabb = new AABB(
-      new Vector(x, y, 0),
-      new Vector(x + w, y + h, 100)
-    );
+    const aabb = new AABB(new Vector(x, y, 0), new Vector(x + w, y + h, 100));
 
     const result = this.frustum.testAABB(aabb);
     return result !== 'outside';

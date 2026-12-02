@@ -100,7 +100,13 @@ function AssetCard({ asset, onSave, saving }) {
  * Local-first: works with Ollama / llama.cpp / LM Studio out of the box —
  * no API key, no account, no subscription. Cloud providers are opt-in.
  */
-function AIGenerator({ writeFile, onFileGenerated, refreshFolder, projectRepository, currentDocument }) {
+function AIGenerator({
+  writeFile,
+  onFileGenerated,
+  refreshFolder,
+  projectRepository,
+  currentDocument,
+}) {
   // State
   const [prompt, setPrompt] = useState('');
   const [modality, setModality] = useState('auto');
@@ -413,8 +419,8 @@ function AIGenerator({ writeFile, onFileGenerated, refreshFolder, projectReposit
         {!isConfigured && (
           <Message type="warning" showIcon className="ai-warning">
             <span>
-              No usable provider. Start a local model server (Ollama, llama.cpp, or LM
-              Studio) or add a cloud API key in the Setup tab.
+              No usable provider. Start a local model server (Ollama, llama.cpp, or LM Studio) or
+              add a cloud API key in the Setup tab.
             </span>
           </Message>
         )}

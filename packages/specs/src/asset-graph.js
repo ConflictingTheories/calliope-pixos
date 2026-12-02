@@ -91,7 +91,8 @@ export function buildAssetGraph(manifest, files = []) {
     list.forEach((p, i) => addPath(p, kind, `manifest:${field}`, field, i));
   }
   for (const [field, kind] of Object.entries(SINGLETON_PATHS)) {
-    if (manifest[field] !== undefined) addPath(manifest[field], kind, `manifest:${field}`, field, 0);
+    if (manifest[field] !== undefined)
+      addPath(manifest[field], kind, `manifest:${field}`, field, 0);
   }
 
   // Attach file metadata from the archive listing (deterministic order).
@@ -132,7 +133,8 @@ export function buildAssetGraph(manifest, files = []) {
 export function simulateRename(graph, fromId, toId) {
   const node = graph.byId[fromId];
   if (!node) return { ok: false, reason: `unknown asset ID: ${fromId}`, affected: [] };
-  if (graph.byId[toId]) return { ok: false, reason: `target ID already exists: ${toId}`, affected: [] };
+  if (graph.byId[toId])
+    return { ok: false, reason: `target ID already exists: ${toId}`, affected: [] };
   return { ok: true, affected: node.inbound.map(r => ({ ...r, rewriteTo: toId })) };
 }
 

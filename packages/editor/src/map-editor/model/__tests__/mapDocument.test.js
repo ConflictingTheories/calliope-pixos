@@ -38,7 +38,12 @@ describe('mapDocument', () => {
     const doc = parseMapDocument(JSON.stringify(GOLDEN));
     expect(validateMapDocument(doc)).toEqual([]);
     const files = serializeMapDocument(doc);
-    expect(Object.keys(files).sort()).toEqual(['attributes', 'cells.json', 'heights.json', 'map.json']);
+    expect(Object.keys(files).sort()).toEqual([
+      'attributes',
+      'cells.json',
+      'heights.json',
+      'map.json',
+    ]);
 
     // Reassemble as the app shell does and compare.
     const reassembled = attachSidecars(parseMapDocument(files['map.json']), {
@@ -52,8 +57,14 @@ describe('mapDocument', () => {
   });
 
   it('accepts the legacy bare-array form', () => {
-    const doc = parseMapDocument([[1, 2], [3, 4]]);
-    expect(doc.cells).toEqual([[1, 2], [3, 4]]);
+    const doc = parseMapDocument([
+      [1, 2],
+      [3, 4],
+    ]);
+    expect(doc.cells).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
     expect(doc.meta.width).toBe(2);
   });
 
@@ -84,7 +95,10 @@ describe('mapDocument', () => {
   });
 
   it('attaches sidecars and reports corrupt ones', () => {
-    const doc = attachSidecars(parseMapDocument('{"tileset":"t"}'), { cellsJson: '[[9]]', heightsJson: 'nope' });
+    const doc = attachSidecars(parseMapDocument('{"tileset":"t"}'), {
+      cellsJson: '[[9]]',
+      heightsJson: 'nope',
+    });
     expect(doc.cells).toEqual([[9]]);
     expect(validateMapDocument(doc).every(i => i.severity !== 'error')).toBe(true);
     expect(doc.meta.heightsParseError).toBe('invalid heights.json');

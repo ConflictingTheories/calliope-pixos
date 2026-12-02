@@ -21,13 +21,19 @@ export function prettyChord(chord) {
   return chord
     .split('+')
     .map(p =>
-      p === 'ctrl' ? 'Ctrl'
-      : p === 'meta' ? '⌘'
-      : p === 'alt' ? 'Alt'
-      : p === 'shift' ? 'Shift'
-      : p === 'space' ? 'Space'
-      : p.length === 1 ? p.toUpperCase()
-      : p.charAt(0).toUpperCase() + p.slice(1)
+      p === 'ctrl'
+        ? 'Ctrl'
+        : p === 'meta'
+          ? '⌘'
+          : p === 'alt'
+            ? 'Alt'
+            : p === 'shift'
+              ? 'Shift'
+              : p === 'space'
+                ? 'Space'
+                : p.length === 1
+                  ? p.toUpperCase()
+                  : p.charAt(0).toUpperCase() + p.slice(1)
     )
     .join(' + ');
 }
@@ -81,8 +87,8 @@ export function ShortcutHelp({ open, onClose }) {
             ))
           )}
           <p className="shortcut-help__hint">
-            Tip: press <kbd className="shortcut-help__keys">Ctrl + K</kbd> anywhere
-            to open the command palette.
+            Tip: press <kbd className="shortcut-help__keys">Ctrl + K</kbd> anywhere to open the
+            command palette.
           </p>
         </div>
       </Modal.Body>

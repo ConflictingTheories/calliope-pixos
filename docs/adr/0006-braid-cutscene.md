@@ -21,22 +21,22 @@ forcing a metaphor?
 - Editor `cutsceneGraph.js`: normalizes linear events **and** branching dialogue
   nodes into one graph (`next: string[]`; choice nodes expose one id per option).
 
-The multi-track model (dialogue / animation / audio in parallel) is the *desired*
+The multi-track model (dialogue / animation / audio in parallel) is the _desired_
 direction, not the current implementation. The spike validates braid against that
 desired model.
 
 ## Mapping: braid concepts → cutscene needs
 
-| Braid concept | Cutscene need | Verdict |
-|---|---|---|
-| `Fiber` (async strand) | A track: dialogue lines, animation clip, audio cues — each an async generator yielding timed events | **Direct fit** |
-| `Tension.Tight` (lock-step) | Sync points: dialogue line + character animation + SFX land on the same beat; advance only when all tracks complete the beat | **Direct fit** — the core multi-track semantic |
-| `Tension.Loose` (last-known) | Ambient tracks: BGM, particle ambience, idle loops that must not block narrative progress | **Direct fit** |
-| `Tension.Frayed` (fail-fast) | Critical tracks: missing sprite/audio should halt, not play broken | **Direct fit** |
-| `plait()` (dynamic fiber) | Mid-cutscene track joins (character enters → their dialogue track joins the running braid) | **Direct fit** |
-| `bind()` (braid → fiber) | Cutscene-in-cutscene; a whole cutscene as one track of a larger sequence | **Direct fit** |
-| `Loom.run` / `Loom.collect` | Executor; `collect` gives deterministic test capture | **Direct fit** |
-| `partition()` | Choice branching primitive | **Partial** — partition splits by predicate, but story choices need *player selection* of the continuing strand. A `fork()` helper is built on Fiber primitives instead. |
+| Braid concept                | Cutscene need                                                                                                                | Verdict                                                                                                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Fiber` (async strand)       | A track: dialogue lines, animation clip, audio cues — each an async generator yielding timed events                          | **Direct fit**                                                                                                                                                           |
+| `Tension.Tight` (lock-step)  | Sync points: dialogue line + character animation + SFX land on the same beat; advance only when all tracks complete the beat | **Direct fit** — the core multi-track semantic                                                                                                                           |
+| `Tension.Loose` (last-known) | Ambient tracks: BGM, particle ambience, idle loops that must not block narrative progress                                    | **Direct fit**                                                                                                                                                           |
+| `Tension.Frayed` (fail-fast) | Critical tracks: missing sprite/audio should halt, not play broken                                                           | **Direct fit**                                                                                                                                                           |
+| `plait()` (dynamic fiber)    | Mid-cutscene track joins (character enters → their dialogue track joins the running braid)                                   | **Direct fit**                                                                                                                                                           |
+| `bind()` (braid → fiber)     | Cutscene-in-cutscene; a whole cutscene as one track of a larger sequence                                                     | **Direct fit**                                                                                                                                                           |
+| `Loom.run` / `Loom.collect`  | Executor; `collect` gives deterministic test capture                                                                         | **Direct fit**                                                                                                                                                           |
+| `partition()`                | Choice branching primitive                                                                                                   | **Partial** — partition splits by predicate, but story choices need _player selection_ of the continuing strand. A `fork()` helper is built on Fiber primitives instead. |
 
 ## Caveats (real, not hand-waved)
 
@@ -49,7 +49,7 @@ desired model.
    deterministic. Rule: `Tight` for the narrative spine (deterministic preview
    per the TimelineClock contract), `Loose` only for ambient/non-critical tracks.
 3. **No 1:1 replacement.** The sequential `CutsceneManager` stays for backward
-   compatibility. Braid powers a *new* multi-track player; the old manager is not
+   compatibility. Braid powers a _new_ multi-track player; the old manager is not
    rewritten.
 
 ## Decision

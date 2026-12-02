@@ -24,11 +24,11 @@ not archived). Consequences:
 
 **Required platforms and presets** (`packages/core-c/CMakePresets.json`):
 
-| Preset | Target | Toggles |
-|--------|--------|---------|
-| `linux-desktop` | Linux desktop (dev + perf) | audio ON, Lua ON, network ON |
-| `linux-desktop-minimal` | Constrained/offline desktop | audio OFF, Lua OFF, network OFF |
-| `arm-linux` | ARM Linux console (RG353V-class, EGL/GBM) | audio ON, Lua ON, network OFF |
+| Preset                  | Target                                    | Toggles                         |
+| ----------------------- | ----------------------------------------- | ------------------------------- |
+| `linux-desktop`         | Linux desktop (dev + perf)                | audio ON, Lua ON, network ON    |
+| `linux-desktop-minimal` | Constrained/offline desktop               | audio OFF, Lua OFF, network OFF |
+| `arm-linux`             | ARM Linux console (RG353V-class, EGL/GBM) | audio ON, Lua ON, network OFF   |
 
 macOS/Windows hooks exist in the top-level `CMakeLists.txt` but have no
 presets and no CI — explicitly out of scope for v1.
@@ -44,7 +44,7 @@ golden fixtures. Anything outside this subset is best-effort.
 
 - The conformance suite is a merge gate for native changes: new native
   behavior needs a CTest case or a documented tolerance.
-- Scripting parity is at the *binding* level (Lua executes, sandbox flags
+- Scripting parity is at the _binding_ level (Lua executes, sandbox flags
   respected), not language level: pixoscript (JS) and Lua 5.4 are different
   languages, so script conformance asserts binding behavior, not identical
   script semantics. This is a documented tolerance, not a gap.

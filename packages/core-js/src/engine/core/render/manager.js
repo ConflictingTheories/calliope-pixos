@@ -35,6 +35,7 @@ import { RenderStats } from './stats.js';
 import EffectManager from './EffectManager.js';
 import TransitionManager from './TransitionManager.js';
 import ShaderManager from './ShaderManager.js';
+import { createMachine } from '../stateMachine.js';
 
 // Shader imports
 import particlesVs from '../../shaders/particles/vs.js';
@@ -101,6 +102,43 @@ export default class RenderManager {
       this.scale = new Vector(1, 1, 1);
       /** @type {boolean} */
       this.initializedWebGl = false;
+
+      // Explicit WebGL context lifecycle state machine.
+      // uninitialized -> initialized -> contextLost <-> contextRestored -> disposed
+      /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
+      this.contextLifecycle = createMachine({
+        initial: 'uninitialized',
+        states: {
+          uninitialized: {
+            on: { INIT_OK: { target: 'initialized' } },
+          },
+          initialized: {
+            on: {
+              CONTEXT_LOST: { target: 'contextLost' },
+              DISPOSE: { target: 'disposed' },
+            },
+          },
+          contextLost: {
+            on: {
+              CONTEXT_RESTORED: { target: 'contextRestored' },
+              DISPOSE: { target: 'disposed' },
+            },
+          },
+          contextRestored: {
+            entry: () => {
+              // After context restore, all WebGL resources (shaders, FBOs,
+              // textures, programs) are invalid and must be re-created.
+              // Mark as uninitialized so the next init() call rebuilds them.
+              this.initializedWebGl = false;
+            },
+            on: {
+              INIT_OK: { target: 'initialized' },
+              DISPOSE: { target: 'disposed' },
+            },
+          },
+          disposed: {},
+        },
+      });
 
       // Effects
       /** @type {string[]} */
@@ -182,6 +220,10 @@ export default class RenderManager {
       // Effect Manager for post-processing
       /** @type {EffectManager} */
       this.effectManager = new EffectManager(this);
+    } else if (engine) {
+      // Singleton reuse: track the live engine so init()/render read the
+      // current WebGL context instead of a stale canvas (StrictMode, players).
+      RenderManager._instance.engine = engine;
     }
     return RenderManager._instance;
   }
@@ -200,9 +242,11 @@ export default class RenderManager {
       gl.canvas.addEventListener('webglcontextlost', e => {
         e.preventDefault();
         this.stats.trackContextLost();
+        this.contextLifecycle.send({ type: 'CONTEXT_LOST' });
       });
       gl.canvas.addEventListener('webglcontextrestored', () => {
         this.stats.trackContextRestored();
+        this.contextLifecycle.send({ type: 'CONTEXT_RESTORED' });
       });
     }
 
@@ -263,6 +307,7 @@ export default class RenderManager {
     this.effectManager.init();
 
     this.initializedWebGl = true;
+    this.contextLifecycle.send({ type: 'INIT_OK' });
   };
 
   /**

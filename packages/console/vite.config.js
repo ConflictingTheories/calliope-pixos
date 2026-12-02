@@ -39,8 +39,15 @@ export default defineConfig({
       name: 'serve-spritz-assets',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          if (req.url.startsWith('/spritz/')) {
-            const filePath = path.resolve(__dirname, '..', req.url.substring(1));
+          const requestPath = new URL(req.url, 'http://localhost').pathname;
+          if (requestPath.startsWith('/spritz/')) {
+            const relativePath = decodeURIComponent(requestPath.substring(8));
+            const packageRoot = path.resolve(__dirname, '..');
+            const filePath = path.resolve(packageRoot, relativePath);
+            if (!filePath.startsWith(`${packageRoot}${path.sep}`)) {
+              next();
+              return;
+            }
             if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
               res.setHeader('Content-Type', getContentType(filePath));
               res.end(fs.readFileSync(filePath));

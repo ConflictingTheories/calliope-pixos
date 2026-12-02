@@ -41,7 +41,8 @@ class KeyboardManagerClass {
   init() {
     if (this._initialized) return;
 
-    window.addEventListener('keydown', this._handleKeyDown.bind(this), true);
+    this._handleKeyDownBound = this._handleKeyDown.bind(this);
+    window.addEventListener('keydown', this._handleKeyDownBound, true);
     this._initialized = true;
 
     // Load custom shortcuts from localStorage
@@ -54,7 +55,8 @@ class KeyboardManagerClass {
   destroy() {
     if (!this._initialized) return;
 
-    window.removeEventListener('keydown', this._handleKeyDown.bind(this), true);
+    window.removeEventListener('keydown', this._handleKeyDownBound, true);
+    this._handleKeyDownBound = null;
     this.contexts.clear();
     this.activeContexts.clear();
     this._initialized = false;

@@ -48,7 +48,13 @@ registerPXSLLanguage(monaco);
  *   when event.detail.tabId matches it (supplied by ScriptEditorTool)
  * @returns {JSX.Element}
  */
-function ScriptEditor({ content: initialContent, lang: initialLang, type: initialType, onSave, tabId }) {
+function ScriptEditor({
+  content: initialContent,
+  lang: initialLang,
+  type: initialType,
+  onSave,
+  tabId,
+}) {
   // Empty string = clean empty document. The placeholder text is display-only
   // (rendered as an overlay below), never editor state, so saving an untouched
   // empty file writes '' instead of the placeholder string.
@@ -109,9 +115,12 @@ function ScriptEditor({ content: initialContent, lang: initialLang, type: initia
     [runLint]
   );
 
-  useEffect(() => () => {
-    if (lintTimer.current) clearTimeout(lintTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (lintTimer.current) clearTimeout(lintTimer.current);
+    },
+    []
+  );
 
   // Update content when props change
   useEffect(() => {

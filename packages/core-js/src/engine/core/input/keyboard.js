@@ -36,6 +36,10 @@ export default class Keyboard {
       this.activeKeys = []; // Stores lowercase character codes of currently pressed keys
       /** @type {string[]} */
       this.activeCodes = []; // Stores `event.key` values of currently pressed keys
+      /** @type {string[]} */
+      this.justPressedKeys = []; // Keys that went down since the last per-frame snapshot
+      /** @type {string[]} */
+      this.justPressedCodes = []; // `event.key` values that went down since the last snapshot
       /** @type {KeyboardHookCallback[]} */
       this.hooks = []; // Registered callbacks for raw key events
       /** @type {boolean} */
@@ -43,6 +47,9 @@ export default class Keyboard {
       /** @type {GLEngine} */
       this.engine = engine;
       Keyboard._instance = this;
+    } else if (engine) {
+      // Singleton reuse: track the live engine (StrictMode remounts, players).
+      Keyboard._instance.engine = engine;
     }
     return Keyboard._instance;
   }
@@ -68,6 +75,16 @@ export default class Keyboard {
     }
     if (Keyboard._instance.activeCodes.indexOf(e.key) < 0) {
       Keyboard._instance.activeCodes.push(e.key);
+    }
+    // Record pressed-this-frame keys (consumed by ModeManager once per frame).
+    // Only record the initial press, not OS key-repeat while held.
+    if (!Keyboard._instance.justPressedKeys) Keyboard._instance.justPressedKeys = [];
+    if (!Keyboard._instance.justPressedCodes) Keyboard._instance.justPressedCodes = [];
+    if (Keyboard._instance.justPressedKeys.indexOf(c) < 0) {
+      Keyboard._instance.justPressedKeys.push(c);
+    }
+    if (Keyboard._instance.justPressedCodes.indexOf(e.key) < 0) {
+      Keyboard._instance.justPressedCodes.push(e.key);
     }
     Keyboard._instance.shift = e.shiftKey;
     // Notify hooks (debug / custom controls) about raw key event
@@ -132,6 +149,19 @@ export default class Keyboard {
    * @param {string} key - The character of the key to check (e.g., 'w').
    * @returns {boolean} True if the key is currently pressed.
    */
+  wasKeyPressed(key) {
+    return !!this.justPressedKeys && this.justPressedKeys.includes(String(key).toLowerCase());
+  }
+
+  /**
+   * Checks if a key (by `event.key` value) was pressed during this frame.
+   * @param {string} code - The `event.key` value (e.g. 'ArrowUp').
+   * @returns {boolean} True if the key went down this frame.
+   */
+  wasCodePressed(code) {
+    return !!this.justPressedCodes && this.justPressedCodes.includes(code);
+  }
+
   isKeyPressed(key) {
     return this.activeKeys.includes(key.toLowerCase());
   }

@@ -19,6 +19,7 @@ Providers are grouped:
   anywhere but the local config.
 
 New capabilities:
+
 - `PROVIDER_META` — per-provider label, group, key requirement, default
   endpoint, chat/health paths, description.
 - `getLocalBaseUrl()` — per-provider endpoint resolution with user override.
@@ -35,6 +36,7 @@ New capabilities:
 ## Hardware profiler + model catalog
 
 `services/hardware-profiler.js`:
+
 - `profileHardware(env)` — never throws. Node: `os.totalmem()` / `os.cpus()`
   (via injectable `env.nodeOs` for tests); browser:
   `navigator.hardwareConcurrency`, `navigator.deviceMemory`,
@@ -44,6 +46,7 @@ New capabilities:
   large (32 GB+ or discrete GPU).
 
 `services/model-catalog.js`:
+
 - `MODEL_CATALOG` — curated text/image/audio models with `why` notes and
   per-tier membership (e.g. qwen2.5:3b → small, llama3.1:8b → medium,
   qwen2.5:14b → large).
@@ -75,6 +78,7 @@ orchestrator; model interaction goes through the tool registry.
 `assembleContext({ includeCurrentFile, includeProject, includeAssets,
 currentDocument, projectRepository, manifest, selection })` builds a budgeted
 structured context:
+
 - file content capped at 8k chars, asset listings at 120 entries, manifest at
   4k, total summary at 12k chars — each truncation is noted in the output.
 - `describeInclusion()` renders a human-readable line ("current file + assets")

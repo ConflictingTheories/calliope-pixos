@@ -60,6 +60,8 @@ export function useClipboard(options = {}) {
   const hasClipboardAPI = typeof navigator !== 'undefined' && navigator.clipboard;
 
   // Update hasContent when internal clipboard changes
+  // Note: copy()/cut() call setHasContent(true) directly; this effect
+  // covers the initial mount case.
   useEffect(() => {
     setHasContent(internalClipboard !== null);
   }, []);

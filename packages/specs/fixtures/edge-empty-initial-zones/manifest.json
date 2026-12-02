@@ -4,13 +4,7 @@
   "title": "Tiny Pixozine",
   "version": "1.0.0",
   "initialZones": [],
-  "maps": [
-    "zone-1"
-  ],
-  "sprites": [
-    "hero"
-  ],
-  "scripts": [
-    "scripts/main.pxs"
-  ]
+  "maps": ["zone-1"],
+  "sprites": ["hero"],
+  "scripts": ["scripts/main.pxs"]
 }

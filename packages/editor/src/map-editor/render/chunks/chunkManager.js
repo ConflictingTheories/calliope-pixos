@@ -76,8 +76,14 @@ export class ChunkManager {
    * @returns {{visible: string[], built: string[], uploaded: string[]}}
    */
   update(visible, tileSize) {
-    const a = this.chunkOfCell(Math.floor(visible.x0 / tileSize), Math.floor(visible.y0 / tileSize));
-    const b = this.chunkOfCell(Math.floor(visible.x1 / tileSize), Math.floor(visible.y1 / tileSize));
+    const a = this.chunkOfCell(
+      Math.floor(visible.x0 / tileSize),
+      Math.floor(visible.y0 / tileSize)
+    );
+    const b = this.chunkOfCell(
+      Math.floor(visible.x1 / tileSize),
+      Math.floor(visible.y1 / tileSize)
+    );
     const visibleKeys = new Set();
     const built = [];
     const uploaded = [];

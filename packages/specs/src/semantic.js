@@ -24,13 +24,7 @@ export const SEMANTIC_CODES = {
 };
 
 /** Asset-list fields that declare content IDs. */
-const ID_LIST_FIELDS = [
-  'maps',
-  'tilesets',
-  'sprites',
-  'models',
-  'shaders',
-];
+const ID_LIST_FIELDS = ['maps', 'tilesets', 'sprites', 'models', 'shaders'];
 
 /** Fields that declare file paths inside the archive. */
 const PATH_LIST_FIELDS = ['textures', 'audio', 'scripts', 'cutscenes', 'callbacks', 'triggers'];
@@ -178,14 +172,7 @@ export function validateSemantics(manifest, opts = {}) {
   const res = manifest.settings?.resolution;
   if (Array.isArray(res) && res.length === 2) {
     const [w, h] = res;
-    if (
-      !Number.isInteger(w) ||
-      !Number.isInteger(h) ||
-      w <= 0 ||
-      h <= 0 ||
-      w > 7680 ||
-      h > 4320
-    ) {
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0 || w > 7680 || h > 4320) {
       push(
         SEMANTIC_CODES.SUSPICIOUS_BOUNDS,
         'settings.resolution',

@@ -7,6 +7,7 @@ Build your first game in 10 minutes.
 Open the PixoSpritz editor. You'll see the command palette (Ctrl+K).
 
 Type "Project Settings" and hit Enter. Fill in:
+
 - **Title:** My First Game
 - **Version:** 1.0.0
 - **Starting Maps:** village
@@ -19,6 +20,7 @@ Click Save.
 In the command palette, type "New Map" (or use the Map Editor tool).
 
 You'll see a grid. Click tiles to paint:
+
 - **Brush (B):** Paint tiles
 - **Eraser (E):** Remove tiles
 - **Fill (F):** Fill an area
@@ -40,6 +42,7 @@ Maps need a spawn point. In the map JSON (toggle with Ctrl+J), add:
 Click "Add Sprite" in the map editor. Choose a character. Place them on the map.
 
 Select the NPC, open the Behavior Editor (Ctrl+K → "Behavior Editor"). Add:
+
 - **Dialog** behavior: Set greeting to "Hello, traveler!"
 - **Wander** behavior: Set radius to 3
 
@@ -58,6 +61,7 @@ Press **Ctrl+T** (or Ctrl+K → "Test Scene"). Your map loads in a playable wind
 Create another map called "dungeon". In the first map, open the Portal Editor (Ctrl+K → "Portal Editor").
 
 Add a portal:
+
 - **ID:** village-exit
 - **Position:** Where the door is (e.g., X: 10, Y: 0)
 - **Target Map:** dungeon

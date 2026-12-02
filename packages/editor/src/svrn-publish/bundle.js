@@ -48,8 +48,7 @@ export const PINNED_PLAYER_VERSION = '1.0.0';
  * @returns {string} 8 lowercase hex chars
  */
 export function fnv1aHex(input) {
-  const bytes =
-    typeof input === 'string' ? new TextEncoder().encode(input) : input;
+  const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
   let hash = 0x811c9dc5;
   for (let i = 0; i < bytes.length; i++) {
     hash ^= bytes[i];
@@ -134,7 +133,11 @@ export function slugify(title) {
  * @returns {Promise<{ bytes: Uint8Array, manifest: object, filename: string }>}
  */
 export async function buildSvrnBundle({ repository, meta, zipImpl = defaultZipImpl }) {
-  if (!repository || typeof repository.list !== 'function' || typeof repository.read !== 'function') {
+  if (
+    !repository ||
+    typeof repository.list !== 'function' ||
+    typeof repository.read !== 'function'
+  ) {
     throw new Error('buildSvrnBundle: repository with list()/read() is required');
   }
   const title = meta && typeof meta.title === 'string' ? meta.title.trim() : '';
@@ -176,6 +179,8 @@ export async function buildSvrnBundle({ repository, meta, zipImpl = defaultZipIm
   });
   zip.file('manifest.json', `${stableStringify(manifest)}\n`);
 
-  const bytes = new Uint8Array(await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }));
+  const bytes = new Uint8Array(
+    await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  );
   return { bytes, manifest, filename: `${slugify(title)}${BUNDLE_EXTENSION}` };
 }

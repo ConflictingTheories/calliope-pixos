@@ -436,7 +436,9 @@ export default class World {
         if (world) {
           world._pendingMessage = {
             text: msg,
-            resolve: () => { world._pendingMessage = null; },
+            resolve: () => {
+              world._pendingMessage = null;
+            },
           };
           if (typeof window !== 'undefined') {
             window.__pixosWorld = world;
@@ -452,7 +454,9 @@ export default class World {
           world._pendingChoice = {
             prompt,
             options,
-            resolve: (idx) => { world._pendingChoice = null; },
+            resolve: idx => {
+              world._pendingChoice = null;
+            },
           };
           if (typeof window !== 'undefined') {
             window.__pixosWorld = world;
@@ -600,19 +604,22 @@ export default class World {
    * @param {string[]} [defaultMenus=['start']] - Default menus.
    */
   startMenu = (menuConfig, defaultMenus = ['start']) => {
-    this.addEvent(
-      new EventLoader(
-        this.engine,
-        'menu',
-        [
-          menuConfig ?? this.menuConfig,
-          defaultMenus,
-          false,
-          { autoclose: false, closeOnEnter: true },
-        ],
-        this
-      )
-    );
+    return new EventLoader(
+      this.engine,
+      'menu',
+      [
+        menuConfig ?? this.menuConfig,
+        defaultMenus,
+        false,
+        { autoclose: false, closeOnEnter: true },
+      ],
+      this
+    )
+      .then(event => this.addEvent(event))
+      .catch(error => {
+        console.error('World: failed to load menu event', error);
+        if (this.engine?.triggerError) this.engine.triggerError(error);
+      });
   };
 
   /**

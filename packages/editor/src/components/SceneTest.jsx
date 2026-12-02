@@ -24,9 +24,14 @@ import { useState, useEffect, useRef } from 'react';
 
 export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
   const canvasRef = useRef(null);
+  const hudRef = useRef(null);
+  const mipmapRef = useRef(null);
+  const gamepadRef = useRef(null);
+  const fileRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const engineRef = useRef(null);
+  const disposeRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,51 +40,145 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
       try {
         setStatus('loading');
 
-        // Dynamic import to avoid bundling engine in editor chunk
-        const { createEngine } = await import('pixospritz-core/engine/index.js');
-
-        if (cancelled) return;
-
         const canvas = canvasRef.current;
         if (!canvas) throw new Error('Canvas not available');
 
-        // Create isolated engine instance
-        const engine = createEngine({ canvas });
+        // Engine + player are imported dynamically so they stay out of the
+        // core editor bundle (matches SpritzPlayer.mountBundle).
+        const [{ default: GLEngine }, { default: SpritzPlayer }] = await Promise.all([
+          import('pixospritz-core/engine/core/index.js'),
+          import('pixospritz-core/spritz/player.js'),
+        ]);
+
+        if (cancelled) return;
+
+        const width = canvas.width;
+        const height = canvas.height;
+        const hudCanvas = hudRef.current;
+        const gamepadCanvas = gamepadRef.current;
+        const fileInput = fileRef.current;
+
+        // Isolated engine instance bound to the preview canvases.
+        const engine = new GLEngine(
+          canvas,
+          hudCanvas,
+          mipmapRef.current,
+          gamepadCanvas,
+          fileInput,
+          width,
+          height
+        );
         engineRef.current = engine;
+        engine.triggerError = err => {
+          console.error('SceneTest engine error:', err);
+        };
 
-        // Load the map from zip
-        const mapPath = `maps/${mapId}/map.json`;
-        const mapFile = zip.file(mapPath);
-        if (!mapFile) throw new Error(`Map not found: ${mapPath}`);
+        const player = new SpritzPlayer();
 
-        const mapJson = JSON.parse(await mapFile.async('string'));
+        // If the caller supplied an already-open zip we can play the map
+        // directly; otherwise fall back to the player's load-file flow.
+        if (zip && mapId) {
+          const mapPath = `maps/${mapId}/map.json`;
+          const cellsPath = `maps/${mapId}/cells.json`;
+          let mapText = null;
+          let cellsText = null;
 
-        // Load cells
-        const cellsPath = `maps/${mapId}/cells.json`;
-        const cellsFile = zip.file(cellsPath);
-        const cellsJson = cellsFile ? JSON.parse(await cellsFile.async('string')) : null;
+          if (typeof zip.file === 'function') {
+            const mapFile = zip.file(mapPath);
+            if (!mapFile) throw new Error(`Map not found: ${mapPath}`);
+            mapText = await mapFile.async('string');
+            const cellsFile = zip.file(cellsPath);
+            if (cellsFile) cellsText = await cellsFile.async('string');
+          } else if (zip.root || zip.children) {
+            // zip.js FileSystem
+            const findEntry = (node, target) => {
+              for (const child of node?.children || []) {
+                const p = child.fullName || child.name;
+                if (p === target || p.endsWith(target)) return child;
+                if (child.directory) {
+                  const res = findEntry(child, target);
+                  if (res) return res;
+                }
+              }
+              return null;
+            };
+            const mapEntry = findEntry(zip.root || zip, mapPath);
+            if (!mapEntry) throw new Error(`Map not found: ${mapPath}`);
+            mapText = mapEntry.getText ? await mapEntry.getText() : await mapEntry.async('string');
+            const cellsEntry = findEntry(zip.root || zip, cellsPath);
+            if (cellsEntry) {
+              cellsText = cellsEntry.getText
+                ? await cellsEntry.getText()
+                : await cellsEntry.async('string');
+            }
+          }
+
+          const mapJson = mapText ? JSON.parse(mapText) : null;
+          const cellsJson = cellsText ? JSON.parse(cellsText) : null;
+          player.bundleZip = zip;
+          player.bundleMap = { id: mapId, mapJson, cellsJson };
+        }
+
+        // Hook up input (keyboard on window, touch/mouse on the HUD canvas)
+        // before starting the loop so controls work immediately.
+        const onKey = e => {
+          try {
+            player.onKeyEvent?.(e);
+          } catch (err) {
+            /* swallow until initialized */
+          }
+        };
+        const onTouch = e => {
+          try {
+            player.onTouchEvent?.(e);
+          } catch (err) {
+            /* swallow until initialized */
+          }
+        };
+
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('keyup', onKey);
+
+        if (hudCanvas) {
+          hudCanvas.addEventListener('touchstart', onTouch, { passive: false });
+          hudCanvas.addEventListener('touchmove', onTouch, { passive: false });
+          hudCanvas.addEventListener('touchend', onTouch, { passive: false });
+          hudCanvas.addEventListener('mousedown', onTouch);
+          hudCanvas.addEventListener('mouseup', onTouch);
+          hudCanvas.addEventListener('mousemove', onTouch);
+        }
 
         setStatus('starting');
 
-        // Initialize world with this map
-        await engine.world.loadZoneFromZip(mapJson, cellsJson, zip);
-
-        // Set mode if specified
-        const targetMode = mode || mapJson.mode || 'explore';
-        await engine.world.modeManager.setMode(targetMode);
-
-        // Create avatar
-        engine.world.avatarManager.createAvatar();
-        engine.world.avatarManager.placeInMap(mapId);
+        // Initialize the engine with the player. This runs the game loop
+        // setup (SpritzBase.init -> world creation -> render loop).
+        await engine.init(player);
 
         if (cancelled) {
-          engine.destroy();
+          if (engine.requestId) cancelAnimationFrame(engine.requestId);
+          engine.close?.();
           return;
         }
 
         setStatus('running');
-        engine.start();
 
+        disposeRef.current = () => {
+          if (engine.requestId) {
+            cancelAnimationFrame(engine.requestId);
+            engine.requestId = null;
+          }
+          window.removeEventListener('keydown', onKey);
+          window.removeEventListener('keyup', onKey);
+          if (hudCanvas) {
+            hudCanvas.removeEventListener('touchstart', onTouch);
+            hudCanvas.removeEventListener('touchmove', onTouch);
+            hudCanvas.removeEventListener('touchend', onTouch);
+            hudCanvas.removeEventListener('mousedown', onTouch);
+            hudCanvas.removeEventListener('mouseup', onTouch);
+            hudCanvas.removeEventListener('mousemove', onTouch);
+          }
+          engine.close?.();
+        };
       } catch (e) {
         console.error('SceneTest failed:', e);
         setError(e.message);
@@ -92,14 +191,13 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
 
     return () => {
       cancelled = true;
-      if (engineRef.current) {
-        try {
-          engineRef.current.destroy();
-        } catch (e) {
-          console.warn('SceneTest cleanup failed:', e);
-        }
-        engineRef.current = null;
+      try {
+        disposeRef.current?.();
+      } catch (e) {
+        console.warn('SceneTest cleanup failed:', e);
       }
+      disposeRef.current = null;
+      engineRef.current = null;
     };
   }, [mapId, mode, zip]);
 
@@ -126,19 +224,43 @@ export default function SceneTest({ mapId, mode, zip, onClose, onError }) {
             </button>
           </div>
         ) : (
-          <canvas
-            ref={canvasRef}
-            className="ps-scene-test-canvas"
-            width={960}
-            height={600}
-          />
+          <div
+            className="ps-scene-test-stage"
+            style={{ position: 'relative', width: 960, height: 600, margin: '0 auto' }}
+          >
+            <canvas
+              ref={canvasRef}
+              className="ps-scene-test-canvas"
+              width={960}
+              height={600}
+              style={{ position: 'absolute', top: 0, left: 0 }}
+            />
+            {/* HUD overlay canvas for dialogue/menus/input */}
+            <canvas
+              ref={hudRef}
+              className="ps-scene-test-canvas ps-scene-test-hud"
+              width={960}
+              height={600}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                touchAction: 'none',
+                cursor: 'pointer',
+              }}
+            />
+            {/* Hidden helpers required by the engine */}
+            <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
+            <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
+            <input ref={fileRef} type="file" hidden />
+          </div>
         )}
       </div>
 
       {status === 'running' && (
         <div className="ps-scene-test-hint">
-          Playing <strong>{mapId}</strong> in <strong>{mode || 'default'}</strong> mode.
-          Press <strong>Esc</strong> or click Stop to return to the editor.
+          Playing <strong>{mapId}</strong> in <strong>{mode || 'default'}</strong> mode. Press{' '}
+          <strong>Esc</strong> or click Stop to return to the editor.
         </div>
       )}
     </div>

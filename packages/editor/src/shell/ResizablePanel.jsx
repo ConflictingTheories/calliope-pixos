@@ -79,10 +79,7 @@ export function ResizablePanel({
     const syncWidth = e => {
       const dx = e.clientX - dragState.current.startX;
       const delta = handleSide === 'right' ? dx : -dx;
-      const next = Math.min(
-        Math.max(dragState.current.startWidth + delta, minWidth),
-        maxWidth
-      );
+      const next = Math.min(Math.max(dragState.current.startWidth + delta, minWidth), maxWidth);
       dragState.currentWidth = next;
       setWidth(next);
     };

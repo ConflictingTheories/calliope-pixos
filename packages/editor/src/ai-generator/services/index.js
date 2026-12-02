@@ -12,7 +12,12 @@
 export { AIService, aiService, AI_PROVIDERS, PROVIDER_META } from './ai-service.js';
 
 // Hardware profiler + local model catalog
-export { profileHardware, tierForHardware, HARDWARE_TIERS, TIER_LABELS } from './hardware-profiler.js';
+export {
+  profileHardware,
+  tierForHardware,
+  HARDWARE_TIERS,
+  TIER_LABELS,
+} from './hardware-profiler.js';
 export { MODEL_CATALOG, modelsForTier, recommendModels, getModelById } from './model-catalog.js';
 
 // MCP-style tool layer

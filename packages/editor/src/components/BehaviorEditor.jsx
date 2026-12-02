@@ -37,9 +37,7 @@ const BUILT_IN_BEHAVIORS = [
     label: 'Dialog',
     icon: '💬',
     description: 'Talk with greeting and options',
-    params: [
-      { key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello!' },
-    ],
+    params: [{ key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello!' }],
   },
   {
     id: 'chest',
@@ -66,9 +64,7 @@ const BUILT_IN_BEHAVIORS = [
     label: 'Door',
     icon: '🚪',
     description: 'Open/close, optionally linked to portal',
-    params: [
-      { key: 'portalId', label: 'Linked Portal ID', type: 'text', default: '' },
-    ],
+    params: [{ key: 'portalId', label: 'Linked Portal ID', type: 'text', default: '' }],
   },
 ];
 
@@ -115,7 +111,10 @@ export default function BehaviorEditor({ object, onSave, onClose }) {
     // Parse comma-separated items for chest
     const processed = { ...behaviors };
     if (processed.chest?.items && typeof processed.chest.items === 'string') {
-      processed.chest.items = processed.chest.items.split(',').map(s => s.trim()).filter(Boolean);
+      processed.chest.items = processed.chest.items
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
     }
     onSave({ behaviors: processed, scripts });
   };
@@ -144,11 +143,13 @@ export default function BehaviorEditor({ object, onSave, onClose }) {
           min={param.min}
           max={param.max}
           step={param.step}
-          onChange={e => updateParam(
-            behaviorId,
-            param.key,
-            param.type === 'number' ? parseFloat(e.target.value) : e.target.value
-          )}
+          onChange={e =>
+            updateParam(
+              behaviorId,
+              param.key,
+              param.type === 'number' ? parseFloat(e.target.value) : e.target.value
+            )
+          }
         />
       </div>
     );
@@ -159,7 +160,9 @@ export default function BehaviorEditor({ object, onSave, onClose }) {
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Behaviors: {object?.id || 'Object'}</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
+          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </div>
 
         <div className="ps-modal-body">
@@ -173,7 +176,9 @@ export default function BehaviorEditor({ object, onSave, onClose }) {
             return (
               <div key={id} className="ps-behavior-card">
                 <div className="ps-behavior-header">
-                  <span>{def.icon} {def.label}</span>
+                  <span>
+                    {def.icon} {def.label}
+                  </span>
                   <button
                     className="ps-btn-icon"
                     onClick={() => removeBehavior(id)}

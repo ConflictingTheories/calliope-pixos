@@ -24,9 +24,9 @@ modes/story/mode.json + setup.pxs + update.pxs
 
 ## Contrast with Nether Squad
 
-| | Nether Squad | Starlight Inn |
-|---|---|---|
-| Genre | Tactical RPG | Visual novel |
-| Maps | 2 (hub + arena) | 1 (inn) |
-| Modes | 2 (explore + battle) | 1 (story) |
-| Focus | Combat, portals | Dialogue, atmosphere |
+|       | Nether Squad         | Starlight Inn        |
+| ----- | -------------------- | -------------------- |
+| Genre | Tactical RPG         | Visual novel         |
+| Maps  | 2 (hub + arena)      | 1 (inn)              |
+| Modes | 2 (explore + battle) | 1 (story)            |
+| Focus | Combat, portals      | Dialogue, atmosphere |

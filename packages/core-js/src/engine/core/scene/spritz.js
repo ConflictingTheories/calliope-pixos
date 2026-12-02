@@ -160,21 +160,23 @@ export default class Spritz {
       throw new Error('exportAvatar: world not initialized. Call init() first.');
     }
 
-    const avatar = world.avatarManager && world.avatarManager.getAvatar
-      ? world.avatarManager.getAvatar()
-      : world.playerAvatar || null;
+    const avatar =
+      world.avatarManager && world.avatarManager.getAvatar
+        ? world.avatarManager.getAvatar()
+        : world.playerAvatar || null;
 
     if (!avatar) {
       throw new Error('exportAvatar: no avatar to export');
     }
 
-    const avatarData = typeof avatar.serialize === 'function'
-      ? avatar.serialize()
-      : {
-          id: avatar.id,
-          position: avatar.position,
-          sprite: avatar.spriteId || avatar.sprite,
-        };
+    const avatarData =
+      typeof avatar.serialize === 'function'
+        ? avatar.serialize()
+        : {
+            id: avatar.id,
+            position: avatar.position,
+            sprite: avatar.spriteId || avatar.sprite,
+          };
 
     const zip = new JSZip();
     zip.folder('pixos').file('avatar.json', JSON.stringify(avatarData, null, 2));

@@ -17,7 +17,11 @@ describe('pickCell', () => {
     v.setDpr(1);
     // Cell (2,3): world x in [64,96), y in [96,128).
     expect(pickCell(v, 64, 96, { width: 16, height: 16 })).toEqual({ x: 2, y: 3, inside: true });
-    expect(pickCell(v, 95.999, 127.999, { width: 16, height: 16 })).toEqual({ x: 2, y: 3, inside: true });
+    expect(pickCell(v, 95.999, 127.999, { width: 16, height: 16 })).toEqual({
+      x: 2,
+      y: 3,
+      inside: true,
+    });
     expect(pickCell(v, 96, 96, { width: 16, height: 16 })).toEqual({ x: 3, y: 3, inside: true });
   });
 

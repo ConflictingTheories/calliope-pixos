@@ -6,12 +6,7 @@
  * configured provider). The editor ships without provider config.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  getTool,
-  isToolAvailable,
-  isAiGeneratorEnabled,
-  TOOLS,
-} from '../toolRegistry.js';
+import { getTool, isToolAvailable, isAiGeneratorEnabled, TOOLS } from '../toolRegistry.js';
 
 describe('ai-generator isolation (P6-10)', () => {
   it('registers the ai-generator as optional with a provider requirement', () => {

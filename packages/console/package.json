@@ -13,16 +13,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
-  "files": [
-    "build",
-    "README.md"
-  ],
-  "keywords": [
-    "pixospritz",
-    "console",
-    "game-player",
-    "webgl"
-  ],
+  "files": ["build", "README.md"],
+  "keywords": ["pixospritz", "console", "game-player", "webgl"],
   "homepage": "https://pixospritz.com",
   "repository": {
     "url": "https://github.com/ConflictingTheories/calliope-pixos.git",
@@ -47,20 +39,10 @@
     "vite": "^5.3.5"
   },
   "eslintConfig": {
-    "extends": [
-      "eslint:recommended"
-    ]
+    "extends": ["eslint:recommended"]
   },
   "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "production": [">0.2%", "not dead", "not op_mini all"],
+    "development": ["last 1 chrome version", "last 1 firefox version", "last 1 safari version"]
   }
 }

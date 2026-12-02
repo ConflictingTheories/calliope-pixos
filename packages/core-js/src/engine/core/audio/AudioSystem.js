@@ -16,6 +16,8 @@
  * Provides professional-quality audio experience for games.
  */
 
+import { createMachine } from '../stateMachine.js';
+
 /**
  * @typedef {object} AudioChannel
  * @property {string} name - Channel name
@@ -68,6 +70,45 @@ export default class AudioSystem {
     /** @type {boolean} */
     this.initialized = false;
 
+    // Explicit audio context lifecycle state machine.
+    // uninitialized -> initializing -> suspended <-> running -> disposed
+    /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
+    this.lifecycle = createMachine({
+      initial: 'uninitialized',
+      states: {
+        uninitialized: {
+          on: {
+            INIT_START: { target: 'initializing' },
+          },
+        },
+        initializing: {
+          on: {
+            INIT_OK: { target: 'suspended' },
+            INIT_FAIL: { target: 'disposed' },
+          },
+        },
+        suspended: {
+          entry: ctx => {
+            ctx.contextState = this.context?.state || null;
+          },
+          on: {
+            RESUME: { target: 'running' },
+            DISPOSE: { target: 'disposed' },
+          },
+        },
+        running: {
+          entry: ctx => {
+            ctx.contextState = this.context?.state || null;
+          },
+          on: {
+            SUSPEND: { target: 'suspended' },
+            DISPOSE: { target: 'disposed' },
+          },
+        },
+        disposed: {},
+      },
+    });
+
     /** @type {SpatialAudioConfig} */
     this.spatialConfig = {
       maxDistance: 100,
@@ -90,6 +131,8 @@ export default class AudioSystem {
    */
   async init() {
     if (this.initialized) return;
+
+    this.lifecycle.send({ type: 'INIT_START' });
 
     try {
       this.context = new (window.AudioContext || window.webkitAudioContext)();
@@ -122,8 +165,10 @@ export default class AudioSystem {
       this.createChannel('ambient', 0.5);
 
       this.initialized = true;
+      this.lifecycle.send({ type: 'INIT_OK' });
     } catch (e) {
       console.error('Failed to initialize AudioSystem:', e);
+      this.lifecycle.send({ type: 'INIT_FAIL' });
     }
   }
 
@@ -503,9 +548,11 @@ export default class AudioSystem {
    * @returns {Promise<void>}
    */
   async resume() {
+    if (!this.lifecycle.canSend('RESUME')) return;
     if (this.context && this.context.state === 'suspended') {
       await this.context.resume();
     }
+    this.lifecycle.send({ type: 'RESUME' });
   }
 
   /**
@@ -513,9 +560,11 @@ export default class AudioSystem {
    * @returns {Promise<void>}
    */
   async suspend() {
+    if (!this.lifecycle.canSend('SUSPEND')) return;
     if (this.context && this.context.state === 'running') {
       await this.context.suspend();
     }
+    this.lifecycle.send({ type: 'SUSPEND' });
   }
 
   /**
@@ -533,5 +582,6 @@ export default class AudioSystem {
     }
 
     this.initialized = false;
+    this.lifecycle.send({ type: 'DISPOSE' });
   }
 }

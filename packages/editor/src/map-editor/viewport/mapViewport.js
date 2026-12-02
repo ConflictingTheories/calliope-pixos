@@ -87,7 +87,13 @@ export class MapViewport {
   }
 
   snapshot() {
-    return { cameraX: this.cameraX, cameraY: this.cameraY, zoom: this.zoom, dpr: this.dpr, tileSize: this.tileSize };
+    return {
+      cameraX: this.cameraX,
+      cameraY: this.cameraY,
+      zoom: this.zoom,
+      dpr: this.dpr,
+      tileSize: this.tileSize,
+    };
   }
 
   restore(s) {
@@ -156,7 +162,10 @@ export class MapSelection {
   /** Bounding box or null when empty. */
   bounds() {
     if (this.cells.size === 0) return null;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const { x, y } of this.toList()) {
       if (x < x0) x0 = x;
       if (y < y0) y0 = y;

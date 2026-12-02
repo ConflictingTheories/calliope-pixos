@@ -6,18 +6,18 @@ A WebGL-based game engine and editor ecosystem for creating pixel-art games. Par
 
 This monorepo contains the following packages:
 
-| Package | Description |
-| ------- | ----------- |
-| [`@pixospritz/core-js`](./packages/core-js) | Core WebGL game engine |
-| [`pixoscript`](./packages/script) | Lua-inspired scripting language |
-| [`pixospritz-math`](./packages/math) | Math utilities (vectors, matrices) |
-| [`pixospritz-editor`](./packages/editor) | Visual development tools |
-| [`pixospritz-console`](./packages/console) | Web game player |
-| [`pixospritz-player-desktop`](./packages/player-desktop) | Desktop game player (Electron) |
-| [`@pixospritz/ui`](./packages/ui) | Shared UI components |
-| [`pixospritz-server`](./packages/server) | WebSocket multiplayer server |
-| [`pixospritz-website`](./packages/website) | Documentation website |
-| [`pixospritz-demos`](./packages/demos) | Sample games |
+| Package                                                  | Description                        |
+| -------------------------------------------------------- | ---------------------------------- |
+| [`@pixospritz/core-js`](./packages/core-js)              | Core WebGL game engine             |
+| [`pixoscript`](./packages/script)                        | Lua-inspired scripting language    |
+| [`pixospritz-math`](./packages/math)                     | Math utilities (vectors, matrices) |
+| [`pixospritz-editor`](./packages/editor)                 | Visual development tools           |
+| [`pixospritz-console`](./packages/console)               | Web game player                    |
+| [`pixospritz-player-desktop`](./packages/player-desktop) | Desktop game player (Electron)     |
+| [`@pixospritz/ui`](./packages/ui)                        | Shared UI components               |
+| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer server       |
+| [`pixospritz-website`](./packages/website)               | Documentation website              |
+| [`pixospritz-demos`](./packages/demos)                   | Sample games                       |
 
 ## 🚀 Quick Start
 

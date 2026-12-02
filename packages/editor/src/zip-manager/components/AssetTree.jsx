@@ -62,9 +62,7 @@ function TreeNode({ node, depth, query, onOpen, expanded, toggle }) {
   const folders = [...node.children.values()].sort((a, b) => a.name.localeCompare(b.name));
   const files = [...node.files].sort((a, b) => a.name.localeCompare(b.name.name || b.name));
 
-  const visibleFiles = q
-    ? files.filter(f => f.name.toLowerCase().includes(q))
-    : files;
+  const visibleFiles = q ? files.filter(f => f.name.toLowerCase().includes(q)) : files;
   const visibleFolders = folders.filter(f => {
     if (!q) return true;
     // Show folder if it or any descendant matches.
@@ -104,7 +102,9 @@ function TreeNode({ node, depth, query, onOpen, expanded, toggle }) {
               <span className="asset-tree__chevron" aria-hidden="true">
                 {isOpen ? '▾' : '▸'}
               </span>
-              <span className="asset-tree__folder-icon" aria-hidden="true">📁</span>
+              <span className="asset-tree__folder-icon" aria-hidden="true">
+                📁
+              </span>
               <span className="asset-tree__name">{folder.name}</span>
             </div>
             {isOpen && (
@@ -139,7 +139,9 @@ function TreeNode({ node, depth, query, onOpen, expanded, toggle }) {
             role="treeitem"
             title={entry.name}
           >
-            <span className="asset-tree__type" aria-hidden="true">{t.label}</span>
+            <span className="asset-tree__type" aria-hidden="true">
+              {t.label}
+            </span>
             <span className="asset-tree__name">{base}</span>
           </div>
         );
@@ -188,11 +190,7 @@ export function AssetTree({ entries, onOpen }) {
           </span>
         )}
       </div>
-      <div
-        className="asset-tree__list"
-        role="tree"
-        aria-label="Project assets"
-      >
+      <div className="asset-tree__list" role="tree" aria-label="Project assets">
         {entries.length === 0 ? (
           <div className="asset-tree__empty">
             <Placeholder.Paragraph rows={3} active={false} />

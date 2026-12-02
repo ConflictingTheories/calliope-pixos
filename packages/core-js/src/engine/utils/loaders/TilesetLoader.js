@@ -14,12 +14,32 @@
 import { debug } from '../debug-logger.js';
 import Tileset from '@Engine/core/resource/tileset.js';
 import { mergeDeep } from '@Engine/utils/enums.js';
+import Resources from '../resources.js';
+import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Tileset Instance
 export class TilesetLoader {
   constructor(engine) {
     this.engine = engine;
     this.tilesets = {};
+  }
+
+  async load(type) {
+    const cached = this.tilesets[type];
+    if (cached) return cached;
+
+    const response = await fetch(Resources.tilesetRequestUrl(type));
+    if (!response.ok) {
+      throw new Error(`Failed to load tileset "${type}": ${response.status}`);
+    }
+
+    const tilesetJson = await response.json();
+    const tilesetData = await this.loadTilesetData(tilesetJson, RemotePackage);
+    const instance = new Tileset(this.engine);
+    instance.name = type;
+    this.tilesets[type] = instance;
+    instance.onJsonLoaded(tilesetData);
+    return instance;
   }
 
   // load from zip

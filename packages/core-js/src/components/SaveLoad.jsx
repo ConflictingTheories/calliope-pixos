@@ -73,9 +73,14 @@ export default function SaveLoad({ mode = 'save', avatarManager, onClose, onLoad
   const formatDate = iso => {
     if (!iso) return '';
     const d = new Date(iso);
-    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {
-      hour: '2-digit', minute: '2-digit'
-    });
+    return (
+      d.toLocaleDateString() +
+      ' ' +
+      d.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    );
   };
 
   return (
@@ -83,7 +88,9 @@ export default function SaveLoad({ mode = 'save', avatarManager, onClose, onLoad
       <div className="ps-modal">
         <div className="ps-modal-header">
           <h2>{mode === 'save' ? 'Save Game' : 'Load Game'}</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
+          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </div>
         <div className="ps-modal-body">
           {SLOTS.map(slot => {

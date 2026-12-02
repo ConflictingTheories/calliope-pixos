@@ -127,27 +127,57 @@ export function validateMapDocument(doc) {
   const { width, height } = doc.meta;
   doc.cells.forEach((row, y) => {
     if (!Array.isArray(row)) {
-      issues.push({ severity: 'error', code: 'malformed-row', message: `row ${y} is not an array`, at: `cells[${y}]` });
+      issues.push({
+        severity: 'error',
+        code: 'malformed-row',
+        message: `row ${y} is not an array`,
+        at: `cells[${y}]`,
+      });
       return;
     }
     if (row.length !== width) {
-      issues.push({ severity: 'warning', code: 'ragged-row', message: `row ${y} has ${row.length} cells, expected ${width}`, at: `cells[${y}]` });
+      issues.push({
+        severity: 'warning',
+        code: 'ragged-row',
+        message: `row ${y} has ${row.length} cells, expected ${width}`,
+        at: `cells[${y}]`,
+      });
     }
     row.forEach((cell, x) => {
-      if (cell !== null && typeof cell !== 'number' && typeof cell !== 'string' && typeof cell !== 'object') {
-        issues.push({ severity: 'error', code: 'malformed-cell', message: `cell (${x},${y}) has unsupported type`, at: `cells[${y}][${x}]` });
+      if (
+        cell !== null &&
+        typeof cell !== 'number' &&
+        typeof cell !== 'string' &&
+        typeof cell !== 'object'
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'malformed-cell',
+          message: `cell (${x},${y}) has unsupported type`,
+          at: `cells[${y}][${x}]`,
+        });
       }
     });
   });
-  if (doc.heights.length && (doc.heights.length !== height || doc.heights.some(r => r.length !== width))) {
-    issues.push({ severity: 'warning', code: 'heights-mismatch', message: 'heights grid dimensions differ from cells' });
+  if (
+    doc.heights.length &&
+    (doc.heights.length !== height || doc.heights.some(r => r.length !== width))
+  ) {
+    issues.push({
+      severity: 'warning',
+      code: 'heights-mismatch',
+      message: 'heights grid dimensions differ from cells',
+    });
   }
   return issues;
 }
 
 /** Split into the three-file save layout used by the app shell. */
 export function serializeMapDocument(doc) {
-  const { cells, heights, attributes, meta } = normalizeMapDocument({ ...doc, meta: { ...doc.meta } });
+  const { cells, heights, attributes, meta } = normalizeMapDocument({
+    ...doc,
+    meta: { ...doc.meta },
+  });
   const metaOut = { ...meta };
   delete metaOut.parseError;
   delete metaOut.cellsParseError;

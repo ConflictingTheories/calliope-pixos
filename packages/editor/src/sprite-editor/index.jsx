@@ -351,8 +351,20 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
       <div style={{ padding: '0.5rem', display: 'flex', flexDirection: 'column' }}>
         {/* Spritesheet View - Top */}
         <div style={{ marginBottom: '1rem' }}>
-          <div style={{ border: '1px solid var(--color-border)', padding: '0.5rem', background: 'var(--color-bg-primary)' }}>
-            <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--color-text-primary)' }}>
+          <div
+            style={{
+              border: '1px solid var(--color-border)',
+              padding: '0.5rem',
+              background: 'var(--color-bg-primary)',
+            }}
+          >
+            <div
+              style={{
+                fontWeight: 'bold',
+                marginBottom: '0.5rem',
+                color: 'var(--color-text-primary)',
+              }}
+            >
               Spritesheet View
             </div>
             <canvas
@@ -377,7 +389,12 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
               onClick={handleCanvasClick}
             />
             <div
-              style={{ marginTop: '0.5rem', fontSize: '0.8em', color: 'var(--color-text-secondary)', textAlign: 'center' }}
+              style={{
+                marginTop: '0.5rem',
+                fontSize: '0.8em',
+                color: 'var(--color-text-secondary)',
+                textAlign: 'center',
+              }}
             >
               Zoom: {camera.zoom.toFixed(1)}x | Click grid cells to set frame positions
             </div>
@@ -388,8 +405,20 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
           {/* Preview */}
           <div style={{ flex: '1' }}>
-            <div style={{ border: '1px solid var(--color-border)', padding: '0.5rem', background: 'var(--color-bg-primary)' }}>
-              <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--color-text-primary)' }}>
+            <div
+              style={{
+                border: '1px solid var(--color-border)',
+                padding: '0.5rem',
+                background: 'var(--color-bg-primary)',
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 'bold',
+                  marginBottom: '0.5rem',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
                 Preview
               </div>
               <canvas
@@ -425,7 +454,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 </Checkbox>
               </div>
               <div style={{ marginTop: '0.5rem' }}>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Speed: {animationSpeed}ms
                 </div>
                 <Slider
@@ -442,12 +477,30 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
 
           {/* Direction & Frame Selection */}
           <div style={{ flex: '1' }}>
-            <div style={{ border: '1px solid var(--color-border)', padding: '0.5rem', background: 'var(--color-bg-primary)' }}>
-              <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--color-text-primary)' }}>
+            <div
+              style={{
+                border: '1px solid var(--color-border)',
+                padding: '0.5rem',
+                background: 'var(--color-bg-primary)',
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 'bold',
+                  marginBottom: '0.5rem',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
                 Direction & Frame
               </div>
               <div style={{ marginBottom: '1rem' }}>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Direction:
                 </div>
                 <SelectPicker
@@ -459,7 +512,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Frame:
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }}>
@@ -495,14 +554,32 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
 
         {/* Frame Coordinates */}
         <div style={{ marginBottom: '1rem' }}>
-          <div style={{ border: '1px solid var(--color-border)', padding: '0.5rem', background: 'var(--color-bg-primary)' }}>
-            <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--color-text-primary)' }}>
+          <div
+            style={{
+              border: '1px solid var(--color-border)',
+              padding: '0.5rem',
+              background: 'var(--color-bg-primary)',
+            }}
+          >
+            <div
+              style={{
+                fontWeight: 'bold',
+                marginBottom: '0.5rem',
+                color: 'var(--color-text-primary)',
+              }}
+            >
               Frame Coordinates
             </div>
             {spriteData.frames?.[selectedDirection]?.[selectedFrame] ? (
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <div style={{ flex: '1' }}>
-                  <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                  <div
+                    style={{
+                      fontSize: '0.8em',
+                      marginBottom: '0.25rem',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
                     X:
                   </div>
                   <InputNumber
@@ -514,7 +591,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                   />
                 </div>
                 <div style={{ flex: '1' }}>
-                  <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                  <div
+                    style={{
+                      fontSize: '0.8em',
+                      marginBottom: '0.25rem',
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
                     Y:
                   </div>
                   <InputNumber
@@ -536,8 +619,20 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
 
         {/* Sprite Properties */}
         <div style={{ marginBottom: '1rem' }}>
-          <div style={{ border: '1px solid var(--color-border)', padding: '0.5rem', background: 'var(--color-bg-primary)' }}>
-            <div style={{ fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--color-text-primary)' }}>
+          <div
+            style={{
+              border: '1px solid var(--color-border)',
+              padding: '0.5rem',
+              background: 'var(--color-bg-primary)',
+            }}
+          >
+            <div
+              style={{
+                fontWeight: 'bold',
+                marginBottom: '0.5rem',
+                color: 'var(--color-text-primary)',
+              }}
+            >
               Sprite Properties
             </div>
             <div
@@ -548,7 +643,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
               }}
             >
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Type:
                 </div>
                 <Input
@@ -558,7 +659,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Source:
                 </div>
                 <Input
@@ -568,7 +675,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Sheet W:
                 </div>
                 <InputNumber
@@ -580,7 +693,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Sheet H:
                 </div>
                 <InputNumber
@@ -592,7 +711,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Tile W:
                 </div>
                 <InputNumber
@@ -604,7 +729,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Tile H:
                 </div>
                 <InputNumber
@@ -616,7 +747,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   State:
                 </div>
                 <Input
@@ -626,7 +763,13 @@ function SpriteEditor({ content, zip, getData, toDataUri, onSave, resolveSpriteI
                 />
               </div>
               <div>
-                <div style={{ fontSize: '0.8em', marginBottom: '0.25rem', color: 'var(--color-text-secondary)' }}>
+                <div
+                  style={{
+                    fontSize: '0.8em',
+                    marginBottom: '0.25rem',
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Gender:
                 </div>
                 <Input

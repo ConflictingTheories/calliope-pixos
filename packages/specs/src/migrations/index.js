@@ -16,16 +16,19 @@ import * as v1ToV1_1 from './v1-to-v1-1.js';
 /** Ordered migration chain. New migrations append here. */
 export const MIGRATIONS = [
   { from: v0ToV1.from, to: v0ToV1.to, description: v0ToV1.description, migrate: v0ToV1.migrate },
-  { from: v1ToV1_1.from, to: v1ToV1_1.to, description: v1ToV1_1.description, migrate: v1ToV1_1.migrate },
+  {
+    from: v1ToV1_1.from,
+    to: v1ToV1_1.to,
+    description: v1ToV1_1.description,
+    migrate: v1ToV1_1.migrate,
+  },
 ];
 
 /** Highest format version this runner knows how to produce. */
 export const LATEST_FORMAT_VERSION = MIGRATIONS[MIGRATIONS.length - 1].to;
 
 function currentVersion(manifest) {
-  return manifest && typeof manifest.formatVersion === 'string'
-    ? manifest.formatVersion
-    : '0.0.0';
+  return manifest && typeof manifest.formatVersion === 'string' ? manifest.formatVersion : '0.0.0';
 }
 
 function compareSemver(a, b) {
@@ -64,9 +67,7 @@ export function migrateManifest(manifest, opts = {}) {
       throw new Error(`No migration registered from format version ${cursor} (target ${target})`);
     }
     if (compareSemver(step.to, target) > 0) {
-      throw new Error(
-        `Migration ${step.from} -> ${step.to} overshoots requested target ${target}`
-      );
+      throw new Error(`Migration ${step.from} -> ${step.to} overshoots requested target ${target}`);
     }
     doc = step.migrate(doc);
     applied.push(`${step.from} -> ${step.to}`);

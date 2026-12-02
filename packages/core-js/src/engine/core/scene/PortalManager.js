@@ -57,9 +57,11 @@ export default class PortalManager {
    * Find which portal the avatar is standing on (if any).
    */
   getPortalAt(mapId, x, y) {
-    return this.getPortals(mapId).find(
-      p => Math.round(p.x) === Math.round(x) && Math.round(p.y) === Math.round(y)
-    ) || null;
+    return (
+      this.getPortals(mapId).find(
+        p => Math.round(p.x) === Math.round(x) && Math.round(p.y) === Math.round(y)
+      ) || null
+    );
   }
 
   /**

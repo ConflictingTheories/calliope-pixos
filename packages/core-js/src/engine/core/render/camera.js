@@ -127,14 +127,32 @@ export class Camera {
     let moved = false;
 
     // WASD/arrows: pan
-    if (has('w', 'arrowup')) { this.translateCam('UP'); moved = true; }
-    if (has('s', 'arrowdown')) { this.translateCam('DOWN'); moved = true; }
-    if (has('a', 'arrowleft')) { this.translateCam('LEFT'); moved = true; }
-    if (has('d', 'arrowright')) { this.translateCam('RIGHT'); moved = true; }
+    if (has('w', 'arrowup')) {
+      this.translateCam('UP');
+      moved = true;
+    }
+    if (has('s', 'arrowdown')) {
+      this.translateCam('DOWN');
+      moved = true;
+    }
+    if (has('a', 'arrowleft')) {
+      this.translateCam('LEFT');
+      moved = true;
+    }
+    if (has('d', 'arrowright')) {
+      this.translateCam('RIGHT');
+      moved = true;
+    }
 
     // QE: yaw
-    if (has('q')) { this.yaw -= 0.03; moved = true; }
-    if (has('e')) { this.yaw += 0.03; moved = true; }
+    if (has('q')) {
+      this.yaw -= 0.03;
+      moved = true;
+    }
+    if (has('e')) {
+      this.yaw += 0.03;
+      moved = true;
+    }
 
     // RF: pitch
     if (has('r')) {
@@ -147,8 +165,14 @@ export class Camera {
     }
 
     // +/-: zoom
-    if (has('=', '+')) { this.cameraDistance = Math.max(1, this.cameraDistance - 0.5); moved = true; }
-    if (has('-', '_')) { this.cameraDistance = Math.min(100, this.cameraDistance + 0.5); moved = true; }
+    if (has('=', '+')) {
+      this.cameraDistance = Math.max(1, this.cameraDistance - 0.5);
+      moved = true;
+    }
+    if (has('-', '_')) {
+      this.cameraDistance = Math.min(100, this.cameraDistance + 0.5);
+      moved = true;
+    }
 
     if (moved && typeof this.updateViewFromAngles === 'function') {
       this.updateViewFromAngles();

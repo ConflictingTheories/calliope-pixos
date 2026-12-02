@@ -22,7 +22,12 @@ import {
 } from './services/index.js';
 
 const LOCAL_PROVIDERS = [AI_PROVIDERS.OLLAMA, AI_PROVIDERS.LLAMACPP, AI_PROVIDERS.LMSTUDIO];
-const CLOUD_PROVIDERS = [AI_PROVIDERS.OPENAI, AI_PROVIDERS.ANTHROPIC, AI_PROVIDERS.GOOGLE, AI_PROVIDERS.CUSTOM];
+const CLOUD_PROVIDERS = [
+  AI_PROVIDERS.OPENAI,
+  AI_PROVIDERS.ANTHROPIC,
+  AI_PROVIDERS.GOOGLE,
+  AI_PROVIDERS.CUSTOM,
+];
 
 function providerOptions() {
   const local = LOCAL_PROVIDERS.map(id => ({
@@ -60,13 +65,10 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
     };
   }, []);
 
-  const update = useCallback(
-    patch => {
-      aiService.updateConfig(patch);
-      setConfig(aiService.getConfig());
-    },
-    []
-  );
+  const update = useCallback(patch => {
+    aiService.updateConfig(patch);
+    setConfig(aiService.getConfig());
+  }, []);
 
   const checkHealth = useCallback(async () => {
     setChecking(true);
@@ -97,7 +99,9 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
           searchable={false}
           style={{ width: '100%' }}
           renderMenuGroup={label => (
-            <span>{label === 'local' ? 'Local — no key, no account' : 'Cloud — your own key (advanced)'}</span>
+            <span>
+              {label === 'local' ? 'Local — no key, no account' : 'Cloud — your own key (advanced)'}
+            </span>
           )}
         />
         <p className="ai-setup-hint">{meta.description}</p>
@@ -215,8 +219,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
               );
             })}
             <p className="ai-setup-hint">
-              Recommendations follow your hardware tier; any model tag works. Image/audio
-              need their local endpoints above (or a cloud provider).
+              Recommendations follow your hardware tier; any model tag works. Image/audio need their
+              local endpoints above (or a cloud provider).
             </p>
           </>
         )}
@@ -228,8 +232,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
       <section className="ai-setup-section">
         <h4>What the model sees</h4>
         <p className="ai-setup-hint">
-          You control exactly what project context is sent with each generation. Nothing
-          is included silently.
+          You control exactly what project context is sent with each generation. Nothing is included
+          silently.
         </p>
         <div className="ai-context-toggles">
           <Toggle
@@ -255,8 +259,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
 
       {!isLocal && (
         <Message type="info" showIcon>
-          Cloud providers use your own API key and are billed by the provider. PixoSpritz
-          has no subscription and never sees your key.
+          Cloud providers use your own API key and are billed by the provider. PixoSpritz has no
+          subscription and never sees your key.
         </Message>
       )}
     </div>

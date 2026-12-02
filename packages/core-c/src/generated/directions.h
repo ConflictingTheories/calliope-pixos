@@ -7,7 +7,7 @@
  * 
  * Direction constants for 8-directional movement
  * 
- * Generated: 2026-01-09T23:04:58.067Z
+ * Generated: 2026-11-27T04:20:38.112Z
  * ---------------------------------------------------------------
  */
 

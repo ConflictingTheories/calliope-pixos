@@ -17,7 +17,12 @@
  * the model-facing contract.
  */
 
-import { generateSpriteConfig, generateCutscene, generateScript, generateManifest } from './text-generator.js';
+import {
+  generateSpriteConfig,
+  generateCutscene,
+  generateScript,
+  generateManifest,
+} from './text-generator.js';
 import { generateSpritesheet, generateTileset, generatePortrait } from './image-generator.js';
 import { generateSpeech } from './audio-generator.js';
 import aiService from './ai-service.js';
@@ -168,7 +173,11 @@ export const AI_TOOLS = [
       },
     },
     async (args, ctx) => {
-      const config = { tileSize: args.tileSize ?? 32, columns: args.columns ?? 8, rows: args.rows ?? 8 };
+      const config = {
+        tileSize: args.tileSize ?? 32,
+        columns: args.columns ?? 8,
+        rows: args.rows ?? 8,
+      };
       // generateTileset reads `cols`, not `columns` — map explicitly.
       const image = await generateTileset(args.description, {
         tileSize: config.tileSize,
@@ -193,7 +202,11 @@ export const AI_TOOLS = [
       },
     },
     async (args, ctx) => {
-      const audio = await generateSpeech(args.text, { voice: args.voice, format: args.format, onRetry: ctx?.onRetry });
+      const audio = await generateSpeech(args.text, {
+        voice: args.voice,
+        format: args.format,
+        onRetry: ctx?.onRetry,
+      });
       return { audio, format: args.format ?? 'mp3' };
     }
   ),
@@ -412,7 +425,8 @@ RESPOND WITH ONLY VALID JSON, NO MARKDOWN, NO EXPLANATION.`;
     },
     async (args, ctx) => {
       const repo = ctx?.projectRepository;
-      if (!repo || typeof repo.list !== 'function') throw new Error('No project repository in context');
+      if (!repo || typeof repo.list !== 'function')
+        throw new Error('No project repository in context');
       const assets = await repo.list(args.kind);
       return { assets };
     }

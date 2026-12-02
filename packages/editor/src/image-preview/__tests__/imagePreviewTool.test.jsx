@@ -21,8 +21,7 @@ import { CommandRegistry } from '../../shell/commands/commands.js';
 // 1x1 transparent PNG.
 const FIXTURE_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-const fixtureBytes = () =>
-  Uint8Array.from(atob(FIXTURE_B64), c => c.charCodeAt(0));
+const fixtureBytes = () => Uint8Array.from(atob(FIXTURE_B64), c => c.charCodeAt(0));
 
 vi.mock('../../shared/blobUrls.js', () => ({
   createPreviewUrl: (bytes, mime) => `blob:mock/${bytes.length}/${mime}`,

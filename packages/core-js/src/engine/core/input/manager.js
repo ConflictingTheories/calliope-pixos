@@ -66,6 +66,15 @@ export default class InputManager {
       /** @type {Object.<string, boolean>} */
       this.actionPressed = {}; // True on the frame the action was first pressed
       InputManager._instance = this;
+    } else if (engine) {
+      // Singleton reuse: a new engine (e.g. React StrictMode remount or a
+      // fresh isolated player) must not inherit stale canvas/context refs.
+      // Re-point this manager and its sub-handlers at the live engine.
+      InputManager._instance.engine = engine;
+      if (InputManager._instance.keyboard) InputManager._instance.keyboard.engine = engine;
+      if (InputManager._instance.mouse) InputManager._instance.mouse.engine = engine;
+      if (InputManager._instance.gamepad) InputManager._instance.gamepad.engine = engine;
+      if (InputManager._instance.touch) InputManager._instance.touch.engine = engine;
     }
     return InputManager._instance;
   }
@@ -242,7 +251,7 @@ export default class InputManager {
    * @param {string} mode - The mode to switch to.
    */
   setMode(mode) {
-    if (this.mappings[mode] || mode === 'default') {
+    if (this.mappings[mode] || mode === 'default' || this.engine?.modeManager?.registered?.[mode]) {
       this.currentMode = mode;
       // Notify engine to update mode manager
       if (this.engine && this.engine.modeManager) {

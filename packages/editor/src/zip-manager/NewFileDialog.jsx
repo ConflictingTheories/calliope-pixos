@@ -18,7 +18,8 @@ const TEMPLATES = [
     value: 'pxs',
     label: 'PixoScript (.pxs)',
     placeholder: 'myscript.pxs',
-    content: '-- New pixoscript\n-- Describe what this script does\n\nfunction onStart()\n  -- runs when the scene starts\nend\n',
+    content:
+      '-- New pixoscript\n-- Describe what this script does\n\nfunction onStart()\n  -- runs when the scene starts\nend\n',
   },
   {
     value: 'map',
@@ -54,8 +55,8 @@ export function NewFileDialog({ open, onClose, onCreate }) {
       return;
     }
     // Ensure the extension matches the template.
-    const ext = template === 'map' || template === 'json' ? '.json'
-      : template === 'txt' ? '.txt' : '.pxs';
+    const ext =
+      template === 'map' || template === 'json' ? '.json' : template === 'txt' ? '.txt' : '.pxs';
     const finalName = trimmed.toLowerCase().endsWith(ext) ? trimmed : trimmed + ext;
     setError(null);
     onCreate(finalName, selected.content);
@@ -91,17 +92,24 @@ export function NewFileDialog({ open, onClose, onCreate }) {
               onPressEnter={handleCreate}
             />
           </div>
-          {error && <p className="new-file-dialog__error" role="alert">{error}</p>}
+          {error && (
+            <p className="new-file-dialog__error" role="alert">
+              {error}
+            </p>
+          )}
           <p className="new-file-dialog__hint">
-            Tip: use folders (e.g. <code>maps/village.json</code>) to keep
-            the asset tree organized.
+            Tip: use folders (e.g. <code>maps/village.json</code>) to keep the asset tree organized.
           </p>
         </div>
       </Modal.Body>
       <Modal.Footer>
         <div className="new-file-dialog__footer">
-          <Button appearance="ghost" onClick={onClose}>Cancel</Button>
-          <Button appearance="primary" onClick={handleCreate}>Create file</Button>
+          <Button appearance="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button appearance="primary" onClick={handleCreate}>
+            Create file
+          </Button>
         </div>
       </Modal.Footer>
     </Modal>

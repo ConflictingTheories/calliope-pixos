@@ -71,10 +71,16 @@ export async function assembleContext(opts = {}) {
     });
   }
 
-  if ((includeProject || includeAssets) && projectRepository && typeof projectRepository.list === 'function') {
+  if (
+    (includeProject || includeAssets) &&
+    projectRepository &&
+    typeof projectRepository.list === 'function'
+  ) {
     try {
       const entries = await projectRepository.list('');
-      const names = Array.isArray(entries) ? entries.map(e => (typeof e === 'string' ? e : e.path ?? e.name ?? String(e))) : [];
+      const names = Array.isArray(entries)
+        ? entries.map(e => (typeof e === 'string' ? e : (e.path ?? e.name ?? String(e))))
+        : [];
       if (includeProject) {
         included.push('project');
         files.push({
@@ -93,14 +99,17 @@ export async function assembleContext(opts = {}) {
   }
 
   if (manifest) {
-    manifestText = truncate(JSON.stringify(manifest, null, 2), CONTEXT_BUDGETS.maxManifestChars, 'manifest');
+    manifestText = truncate(
+      JSON.stringify(manifest, null, 2),
+      CONTEXT_BUDGETS.maxManifestChars,
+      'manifest'
+    );
   }
 
   const parts = [];
   if (files.length > 0) {
     parts.push(
-      'FILES:\n' +
-        files.map(f => `--- ${f.path} (${f.kind}) ---\n${f.content}`).join('\n')
+      'FILES:\n' + files.map(f => `--- ${f.path} (${f.kind}) ---\n${f.content}`).join('\n')
     );
   }
   if (assets.length > 0) {

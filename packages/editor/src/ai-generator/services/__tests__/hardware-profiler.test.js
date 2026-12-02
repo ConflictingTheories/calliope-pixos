@@ -6,11 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  profileHardware,
-  tierForHardware,
-  HARDWARE_TIERS,
-} from '../hardware-profiler.js';
+import { profileHardware, tierForHardware, HARDWARE_TIERS } from '../hardware-profiler.js';
 
 describe('tierForHardware', () => {
   it('maps <=8GB to small', () => {

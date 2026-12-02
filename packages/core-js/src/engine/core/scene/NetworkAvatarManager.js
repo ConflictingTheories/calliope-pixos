@@ -242,7 +242,9 @@ export default class NetworkAvatarManager {
       if (typeof avatar.performAction === 'function') {
         avatar.performAction(action, params);
       } else {
-        console.warn(`[NetworkAvatar] performAction not implemented for ${clientId}, action: ${action}`);
+        console.warn(
+          `[NetworkAvatar] performAction not implemented for ${clientId}, action: ${action}`
+        );
       }
     }
   }

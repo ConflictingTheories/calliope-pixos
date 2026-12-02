@@ -1,0 +1,474 @@
+/*
+ * ---------------------------------------------------------------
+ *             PixoSpritz – Editor – EditorShell Layout
+ * ---------------------------------------------------------------
+ * Canonical PixoSpritz editor workspace layout. Defines the shared
+ * chrome (rail, header, tabs, inspector, console, assets) and
+ * coordinates cross-tool communication.
+ */
+
+/* Root shell container */
+.editor-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--color-bg-surface, #121216);
+  color: var(--color-text-primary, #ececf1);
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  overflow: hidden;
+}
+
+/* Top header bar */
+.editor-shell__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--color-bg-panel, #1a1a20);
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  flex-shrink: 0;
+  z-index: 10;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.editor-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.editor-shell__brand__mark {
+  color: var(--color-accent-primary, #7dd3fc);
+}
+
+.editor-shell__brand__name {
+  color: var(--color-text-primary, #ececf1);
+}
+
+.editor-shell__header__center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-shell__header__label {
+  font-size: 13px;
+  color: var(--color-text-secondary, #888890);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-shell__header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+.editor-shell__overflow-menu {
+  display: none;
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.editor-shell__overflow-menu summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: 6px;
+  color: var(--color-text-primary, #ececf1);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.editor-shell__overflow-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-shell__overflow-menu summary:focus-visible {
+  outline: 2px solid var(--color-brand-secondary, #7dd3fc);
+  outline-offset: 2px;
+}
+
+.editor-shell__overflow-menu__items {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: 8px;
+  background: var(--color-bg-panel, #1a1a20);
+  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.4));
+}
+
+.editor-shell__overflow-menu__items button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.editor-shell__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.editor-shell__pill--ok {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.editor-shell__pill--alert {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.editor-shell__pill--status {
+  background: rgba(125, 211, 252, 0.15);
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, 0.35);
+}
+
+/* Main workspace area */
+.editor-shell__workspace {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  position: relative;
+}
+
+.editor-shell__drawer-scrim {
+  display: none;
+}
+
+.editor-shell__drawer-switch {
+  display: flex;
+  justify-content: flex-end;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  flex-shrink: 0;
+}
+
+/* Left rail (tools) */
+.editor-shell__rail {
+  width: 64px;
+  background: var(--color-bg-panel, #1a1a20);
+  border-right: 1px solid var(--color-border-default, #333338);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 8px 4px;
+  gap: 2px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+/* Left collapsible assets panel */
+.editor-shell__assets {
+  width: 260px;
+  background: var(--color-bg-surface, #121216);
+  border-right: 1px solid var(--color-border-default, #333338);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+/* Center: main workspace */
+.editor-shell__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-bg-surface, #121216);
+}
+
+.editor-shell__tool-stage {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Right inspector panel */
+.editor-shell__inspector {
+  width: 300px;
+  background: var(--color-bg-panel, #1a1a20);
+  border-left: 1px solid var(--color-border-default, #333338);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.editor-shell__inspector__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  flex-shrink: 0;
+}
+
+.editor-shell__inspector__header h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-primary, #ececf1);
+}
+
+.editor-shell__inspector__collapse {
+  background: transparent;
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: 4px;
+  color: var(--color-text-secondary, #888890);
+  cursor: pointer;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.editor-shell__inspector__collapse:hover {
+  background: var(--color-bg-tertiary, #2d2d33);
+  color: var(--color-text-primary, #ececf1);
+}
+
+.editor-shell__inspector__collapse:focus-visible,
+.editor-shell__console__close:focus-visible,
+.editor-shell__drawer-switch button:focus-visible,
+.editor-shell__drawer-scrim:focus-visible,
+.editor-shell__panel-reopen button:focus-visible,
+.editor-shell__inspector-reopen button:focus-visible,
+.editor-shell__header button:focus-visible,
+.editor-shell__rail button:focus-visible,
+.asset-catalog button:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
+.editor-shell__inspector__body {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  color: var(--color-text-secondary, #888890);
+  font-size: 13px;
+}
+
+.editor-shell__inspector__empty {
+  margin: 0;
+  text-align: center;
+  padding-top: 40px;
+  opacity: 0.6;
+}
+
+.editor-shell__inspector__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.editor-shell__inspector__details dt {
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.editor-shell__inspector__details dd {
+  margin: 0 0 8px;
+  color: var(--color-text-primary);
+}
+
+.editor-shell__panel-reopen,
+.editor-shell__inspector-reopen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-panel, #1a1a20);
+}
+
+.editor-shell__panel-reopen--inspector {
+  border-bottom: 0;
+  border-left: 1px solid var(--color-border-default);
+}
+
+.editor-shell__inspector-reopen {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Console panel (bottom) */
+.editor-shell__console {
+  height: 200px;
+  background: #0d0d10;
+  border-top: 1px solid var(--color-border-default, #333338);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-shell__console__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  flex-shrink: 0;
+  background: #16161d;
+}
+
+.editor-shell__console__header span {
+  font-size: 12px;
+  color: var(--color-text-secondary, #888890);
+  font-weight: 600;
+}
+
+.editor-shell__console__close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary, #888890);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+
+.editor-shell__console__close:hover {
+  color: var(--color-text-primary, #ececf1);
+}
+
+/* Icon rail button overrides for shell consistency */
+.icon-rail__button {
+  min-height: 56px;
+  padding: 10px 4px 8px;
+}
+
+.icon-rail__label {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Keep panel controls reachable on narrow screens without shrinking the canvas. */
+@media (max-width: 900px) {
+  .editor-shell__assets {
+    position: absolute;
+    z-index: 12;
+    top: 0;
+    bottom: 0;
+    left: 64px;
+    width: min(82vw, 260px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .editor-shell__inspector {
+    position: absolute;
+    z-index: 12;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(76vw, 280px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .editor-shell__header {
+    gap: 8px;
+    padding: 0 8px;
+    justify-content: flex-start;
+  }
+
+  .editor-shell__brand {
+    flex: 0 0 auto;
+  }
+
+  .editor-shell__brand__name {
+    display: none;
+  }
+
+  .editor-shell__header__actions {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .editor-shell__action--secondary,
+  .editor-shell__action--compact-secondary,
+  .editor-shell__validation,
+  .editor-shell__project-status {
+    display: none !important;
+  }
+
+  .editor-shell__overflow-menu {
+    display: block;
+  }
+
+  .editor-shell__drawer-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.55);
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-shell__header__center {
+    display: none;
+  }
+
+  .editor-shell__tool-stage {
+    padding: 8px;
+  }
+
+  .editor-shell__assets {
+    left: 64px;
+    width: min(82vw, 300px);
+  }
+
+  .editor-shell__inspector {
+    width: min(82vw, 300px);
+  }
+}

@@ -1,0 +1,8 @@
+-- Explore mode per-frame update (Lua). This can be minimal. The ModeManager will
+-- call a registered update function (if any) each frame.
+
+return function(time, params)
+    if ExploreMode.state.pendingZoneTransition then
+        ExploreMode.executeZoneTransition()
+    end
+end

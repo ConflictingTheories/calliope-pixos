@@ -7,6 +7,7 @@ A tactical RPG mini in the Disgaea spirit: a hub area leading to a grid-based ba
 **Hub:** You start in a small village. Walk around with WASD/arrows. Find the recruiter (the knight). Press E to talk. Choose "To battle!" → you're transported to the arena.
 
 **Battle:** 8×8 grid. Your team (Hero + Knight) vs 2 goblins. Turn-based:
+
 - Your turn: unit auto-moves toward nearest enemy, attacks if in range
 - Enemy turn: simple AI moves toward you, attacks if adjacent
 - Win: defeat both goblins. Lose: your team falls.

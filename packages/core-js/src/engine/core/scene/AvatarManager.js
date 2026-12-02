@@ -48,8 +48,12 @@ export default class AvatarManager {
       facing: 'Down',
       isAvatar: true,
       // Reference persistent state
-      get inventory() { return this._manager.state.inventory; },
-      get stats() { return this._manager.state.stats; },
+      get inventory() {
+        return this._manager.state.inventory;
+      },
+      get stats() {
+        return this._manager.state.stats;
+      },
       _manager: this,
     };
     return this.avatar;

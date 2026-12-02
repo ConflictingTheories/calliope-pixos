@@ -17,7 +17,9 @@ function mockGL() {
     created: [],
     deleted: [],
     createBuffer: vi.fn(() => ({ id: next++ })),
-    deleteBuffer: vi.fn(function (h) { this.deleted.push(h); }),
+    deleteBuffer: vi.fn(function (h) {
+      this.deleted.push(h);
+    }),
   };
 }
 

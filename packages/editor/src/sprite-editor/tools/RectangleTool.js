@@ -22,8 +22,8 @@ export default class RectangleTool extends BaseTool {
     this.filled = options.filled ?? true;
   }
 
-  onStart(x, y) {
-    this.isDrawing = true;
+  onStart(x, y, imageData, options) {
+    super.onStart(x, y, imageData, options);
     this.startPoint = { x, y };
     return [];
   }

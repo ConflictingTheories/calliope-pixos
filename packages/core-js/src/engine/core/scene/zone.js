@@ -31,6 +31,33 @@ import { loadMap, dynamicCells } from '@Engine/dynamic/map.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
+import RemotePackage from '@Engine/utils/RemotePackage.js';
+
+export async function resolveZoneExtensions(zoneJson, cellJson, zip) {
+  if (zoneJson.extends?.length) {
+    const extensions = await Promise.all(
+      zoneJson.extends.map(async file => {
+        const str = await zip.file(`maps/${file}/map.json`).async('string');
+        return JSON.parse(str);
+      })
+    );
+    const extension = extensions.reduce((result, source) => mergeDeep(result, source), {});
+    zoneJson = Object.assign(extension, { ...zoneJson, extends: null });
+  }
+
+  if (cellJson.extends?.length) {
+    const extensions = await Promise.all(
+      cellJson.extends.map(async file => {
+        const str = await zip.file(`maps/${file}/cells.json`).async('string');
+        return JSON.parse(str);
+      })
+    );
+    const cells = extensions.flatMap(parsed => (parsed.cells ? parsed.cells : parsed));
+    cellJson = cells.concat(cellJson.cells || []);
+  }
+
+  return { zoneJson, cellJson };
+}
 
 /**
  * @typedef {object} ZoneData
@@ -157,48 +184,18 @@ export default class Zone extends Loadable {
    */
   loadRemote = async () => {
     const res = await fetch(Resources.zoneRequestUrl(this.id));
-    if (!res.ok) return;
+    if (!res.ok) {
+      throw new Error(`Failed to load zone "${this.id}": ${res.status}`);
+    }
     const cellRes = await fetch(Resources.cellsRequestUrl(this.id));
-    if (!cellRes.ok) return;
+    if (!cellRes.ok) {
+      throw new Error(`Failed to load cells for zone "${this.id}": ${cellRes.status}`);
+    }
 
     try {
       const data = await res.json();
       const cellData = await cellRes.json();
-      this.bounds = data.bounds;
-      this.size = [data.bounds[2] - data.bounds[0], data.bounds[3] - data.bounds[1]];
-
-      // Cells can be an array directly or a function (old format)
-      const rawCells = cellData.cells ? cellData.cells : cellData;
-      this.cells = typeof rawCells === 'function' ? rawCells(this.bounds, this) : rawCells;
-
-      this.sprites =
-        typeof data.sprites === 'function' ? data.sprites(this.bounds, this) : data.sprites || [];
-      this.objects =
-        typeof data.objects === 'function' ? data.objects(this.bounds, this) : data.objects || [];
-
-      this.tileset = await this.tsLoader.load(data.tileset, this.spritzName);
-      this.attachTilesetListeners();
-
-      if (this.audioSrc)
-        this.audio = this.engine.resourceManager.audioLoader.load(this.audioSrc, true);
-
-      await Promise.all([
-        Promise.all(this.sprites.map(this.loadSprite)),
-        Promise.all(this.objects.map(this.loadObject)),
-      ]);
-
-      // If zone specifies a skyboxShader, set it
-      if (data.skyboxShader && this.engine.renderManager?.skyboxManager?.setSkyboxShader) {
-        await this.engine.renderManager.skyboxManager.setSkyboxShader(data.skyboxShader);
-      }
-
-      await this.finalize();
-      // If the zone JSON declares a mode, load mode scripts from the spritz package
-      try {
-        if (data.mode) await this.loadMode(data.mode);
-      } catch (e) {
-        console.warn('zone mode load failed', e);
-      }
+      await this.loadZoneFromZip(data, cellData, RemotePackage);
     } catch (e) {
       console.error('Error parsing zone ' + this.id, e);
     }
@@ -255,7 +252,7 @@ export default class Zone extends Loadable {
       try {
         this.engine.networkManager.joinZone(this.id);
       } catch (e) {
-        console.warn('Network Error :: could not send zone commend to server');
+        console.warn('Network Error :: could not send zone command to server');
       }
     } catch (e) {
       console.error('Error parsing zone ' + this.id, e);
@@ -304,11 +301,13 @@ export default class Zone extends Loadable {
     // SANDBOX-BY-DEFAULT: No JS fallback. Only sandboxed interpreters (Lua, PixoScript)
     // are allowed. Host-realm JS execution via new Function is blocked.
     // If a .js trigger is present, it is rejected.
-    const jsFile = await zip.file(`triggers/${trigger}.js`);
-    if (jsFile) {
+    const jsTriggerPath = `triggers/${trigger}.js`;
+    const hasJsTrigger =
+      typeof zip.has === 'function' ? await zip.has(jsTriggerPath) : Boolean(await zip.file(jsTriggerPath));
+    if (hasJsTrigger) {
       throw new Error(
         `Blocked trigger '${trigger}': .js triggers are not allowed (sandbox-by-default). ` +
-        `Use .lua or .pxs (sandboxed interpreters) instead.`
+          `Use .lua or .pxs (sandboxed interpreters) instead.`
       );
     }
 
@@ -324,9 +323,13 @@ export default class Zone extends Loadable {
     try {
       debug('Zone', 'Loading Game Mode From Zip');
 
-      const setupFile = zip.file(`modes/${modeName}/setup.pxs`);
-      const updateFile = zip.file(`modes/${modeName}/update.pxs`);
-      const teardownFile = zip.file(`modes/${modeName}/teardown.pxs`);
+      const getOptionalFile = async path => {
+        if (typeof zip.has === 'function' && !(await zip.has(path))) return null;
+        return zip.file(path);
+      };
+      const setupFile = await getOptionalFile(`modes/${modeName}/setup.pxs`);
+      const updateFile = await getOptionalFile(`modes/${modeName}/update.pxs`);
+      const teardownFile = await getOptionalFile(`modes/${modeName}/teardown.pxs`);
       const world = this.world;
 
       const interpreter = new PixoScriptInterpreter(this.engine);
@@ -418,7 +421,7 @@ export default class Zone extends Loadable {
         // Always (re-)register: a zone reload must get fresh handlers with a
         // fresh _G. Reusing stale handlers would resurrect old mode state
         // (e.g. hub's _G.enteringBattle staying true after battle→hub).
-        mm.register(modeName, handlers);
+        mm.register(modeName, { ...(mm.registered?.[modeName] || {}), ...handlers });
         // Activate the mode so its update handler runs each frame
         await mm.set(modeName, {});
       }
@@ -449,35 +452,15 @@ export default class Zone extends Loadable {
    */
   loadZoneFromZip = async (zoneJson, cellJson, zip, skipCache = false) => {
     try {
-      // Zone extensions
-      if (zoneJson.extends?.length) {
-        let extension = {};
-        await Promise.all(
-          zoneJson.extends.map(async file => {
-            const str = await zip.file('maps/' + file + '/map.json').async('string');
-            extension = mergeDeep(extension, JSON.parse(str));
-          })
-        );
-        zoneJson = Object.assign(extension, { ...zoneJson, extends: null });
-      }
-
-      // Cell extensions
-      if (cellJson.extends?.length) {
-        let cells = [];
-        await Promise.all(
-          cellJson.extends.map(async file => {
-            const str = await zip.file('maps/' + file + '/cells.json').async('string');
-            const parsed = JSON.parse(str);
-            cells = cells.concat(parsed.cells ? parsed.cells : parsed);
-          })
-        );
-        cellJson = cells.concat(cellJson.cells || []);
-      }
+      ({ zoneJson, cellJson } = await resolveZoneExtensions(zoneJson, cellJson, zip));
 
       // Load heights.json if it exists
       let heightsJson = null;
       try {
-        const heightsFile = zip.file('maps/' + this.id + '/heights.json');
+        const heightsPath = 'maps/' + this.id + '/heights.json';
+        const heightsExists =
+          typeof zip.has === 'function' ? await zip.has(heightsPath) : zip.file(heightsPath);
+        const heightsFile = heightsExists ? zip.file(heightsPath) : null;
         if (heightsFile) {
           const heightsStr = await heightsFile.async('string');
           heightsJson = JSON.parse(heightsStr);
@@ -520,7 +503,7 @@ export default class Zone extends Loadable {
         try {
           throw new Error(
             'Blocked cells generator: string code generators are not allowed (sandbox-by-default). ' +
-            'Cells must be provided as data arrays, not code strings.'
+              'Cells must be provided as data arrays, not code strings.'
           );
         } catch (e) {
           console.error('error loading cell function', e);
@@ -578,7 +561,7 @@ export default class Zone extends Loadable {
         try {
           throw new Error(
             'Blocked sprites generator: string code generators are not allowed (sandbox-by-default). ' +
-            'Sprites must be provided as data, not code strings.'
+              'Sprites must be provided as data, not code strings.'
           );
           this.sprites = fn.call(this, this.bounds, this);
         } catch (e) {
@@ -741,6 +724,7 @@ export default class Zone extends Loadable {
     data.zone = this;
     if (!this.objectDict[data.id]) {
       const obj = await this.objectLoader.load(data, o => o.onLoad(o));
+      if (!obj) return;
       this.world.objectDict[data.id] = this.objectDict[data.id] = obj;
       this.objectList.push(obj);
       this.world.objectList.push(obj);
@@ -759,6 +743,7 @@ export default class Zone extends Loadable {
       const obj = await this.objectLoader.loadFromZip(zip, data, async o =>
         o.onLoadFromZip(o, zip)
       );
+      if (!obj) return;
       console.log(`Zone: Object ${data.id} loaded successfully, loaded=${obj.loaded}`);
       this.world.objectDict[data.id] = this.objectDict[data.id] = obj;
       this.objectList.push(obj);
@@ -1195,8 +1180,7 @@ export default class Zone extends Loadable {
 
     // Lua trigger from spritz zip
     try {
-      let file = this.engine.spritz.zip.file(`triggers/${this.selectTrigger}.pxs`);
-      if (!file) file = this.engine.spritz.zip.file(`triggers/${this.selectTrigger}.pxs`);
+      const file = this.engine.spritz.zip.file(`triggers/${this.selectTrigger}.pxs`);
       if (!file) throw new Error('No Lua Script Found');
       const luaScript = await file.async('string');
       const interpreter = new PixoScriptInterpreter(this.engine);

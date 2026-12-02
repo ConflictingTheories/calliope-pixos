@@ -6,6 +6,11 @@
 import { expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
+// This setup file is shared by both jsdom (component/UI) and node
+// (validator/repository/perf) test files. Guard all DOM-only shims so a
+// node-environment test file can still run without a `window`.
+const hasDom = typeof window !== 'undefined';
+
 // Mock localStorage
 const localStorageMock = (() => {
   let store = {};
@@ -27,56 +32,60 @@ const localStorageMock = (() => {
   };
 })();
 
-Object.defineProperty(window, 'localStorage', {
-  value: localStorageMock,
-});
+if (hasDom) {
+  Object.defineProperty(window, 'localStorage', {
+    value: localStorageMock,
+  });
 
-// Mock sessionStorage
-Object.defineProperty(window, 'sessionStorage', {
-  value: localStorageMock,
-});
+  // Mock sessionStorage
+  Object.defineProperty(window, 'sessionStorage', {
+    value: localStorageMock,
+  });
 
-// Mock matchMedia
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation(query => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
-
-// Mock ResizeObserver
-class ResizeObserverMock {
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
+  // Mock matchMedia
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation(query => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
 }
-window.ResizeObserver = ResizeObserverMock;
 
-// Mock IntersectionObserver
-class IntersectionObserverMock {
-  constructor(callback) {
-    this.callback = callback;
+if (hasDom) {
+  // Mock ResizeObserver
+  class ResizeObserverMock {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
   }
-  observe = vi.fn();
-  unobserve = vi.fn();
-  disconnect = vi.fn();
+  window.ResizeObserver = ResizeObserverMock;
+
+  // Mock IntersectionObserver
+  class IntersectionObserverMock {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+  window.IntersectionObserver = IntersectionObserverMock;
+
+  // Mock requestAnimationFrame
+  window.requestAnimationFrame = vi.fn(cb => setTimeout(cb, 16));
+  window.cancelAnimationFrame = vi.fn(id => clearTimeout(id));
 }
-window.IntersectionObserver = IntersectionObserverMock;
 
-// Mock requestAnimationFrame
-window.requestAnimationFrame = vi.fn(cb => setTimeout(cb, 16));
-window.cancelAnimationFrame = vi.fn(id => clearTimeout(id));
-
-// Mock WebGL context
+// Mock WebGL context (DOM-only: `document` is absent in node test files).
 const mockWebGLContext = {
-  canvas: document.createElement('canvas'),
+  canvas: hasDom ? document.createElement('canvas') : null,
   createShader: vi.fn(() => ({})),
   shaderSource: vi.fn(),
   compileShader: vi.fn(),
@@ -158,77 +167,81 @@ const mockWebGLContext = {
   COLOR_ATTACHMENT0: 36064,
 };
 
-HTMLCanvasElement.prototype.getContext = vi.fn(type => {
-  if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
-    return mockWebGLContext;
-  }
-  if (type === '2d') {
-    return {
-      fillRect: vi.fn(),
-      clearRect: vi.fn(),
-      getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
-      putImageData: vi.fn(),
-      createImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
-      setTransform: vi.fn(),
-      drawImage: vi.fn(),
-      save: vi.fn(),
-      restore: vi.fn(),
-      fillText: vi.fn(),
-      measureText: vi.fn(() => ({ width: 0 })),
-      translate: vi.fn(),
-      rotate: vi.fn(),
-      scale: vi.fn(),
-      beginPath: vi.fn(),
-      closePath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      arc: vi.fn(),
-      fill: vi.fn(),
-      stroke: vi.fn(),
-      clip: vi.fn(),
-      rect: vi.fn(),
-      canvas: document.createElement('canvas'),
-    };
-  }
-  return null;
-});
+if (hasDom) {
+  HTMLCanvasElement.prototype.getContext = vi.fn(type => {
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+      return mockWebGLContext;
+    }
+    if (type === '2d') {
+      return {
+        fillRect: vi.fn(),
+        clearRect: vi.fn(),
+        getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
+        putImageData: vi.fn(),
+        createImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
+        setTransform: vi.fn(),
+        drawImage: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        fillText: vi.fn(),
+        measureText: vi.fn(() => ({ width: 0 })),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        scale: vi.fn(),
+        beginPath: vi.fn(),
+        closePath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        arc: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        clip: vi.fn(),
+        rect: vi.fn(),
+        canvas: document.createElement('canvas'),
+      };
+    }
+    return null;
+  });
+}
 
 // Mock AudioContext
-window.AudioContext = vi.fn().mockImplementation(() => ({
-  createGain: vi.fn(() => ({
-    connect: vi.fn(),
-    gain: { value: 1 },
-  })),
-  createBufferSource: vi.fn(() => ({
-    connect: vi.fn(),
-    start: vi.fn(),
-    stop: vi.fn(),
-    buffer: null,
-  })),
-  createAnalyser: vi.fn(() => ({
-    connect: vi.fn(),
-    fftSize: 2048,
-    getByteFrequencyData: vi.fn(),
-  })),
-  createPanner: vi.fn(() => ({
-    connect: vi.fn(),
-    setPosition: vi.fn(),
-  })),
-  createDynamicsCompressor: vi.fn(() => ({
-    connect: vi.fn(),
-  })),
-  createConvolver: vi.fn(() => ({
-    connect: vi.fn(),
-  })),
-  decodeAudioData: vi.fn(),
-  destination: {},
-  currentTime: 0,
-  state: 'running',
-  resume: vi.fn(),
-  suspend: vi.fn(),
-  close: vi.fn(),
-}));
-window.webkitAudioContext = window.AudioContext;
+if (hasDom) {
+  window.AudioContext = vi.fn().mockImplementation(() => ({
+    createGain: vi.fn(() => ({
+      connect: vi.fn(),
+      gain: { value: 1 },
+    })),
+    createBufferSource: vi.fn(() => ({
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      buffer: null,
+    })),
+    createAnalyser: vi.fn(() => ({
+      connect: vi.fn(),
+      fftSize: 2048,
+      getByteFrequencyData: vi.fn(),
+    })),
+    createPanner: vi.fn(() => ({
+      connect: vi.fn(),
+      setPosition: vi.fn(),
+    })),
+    createDynamicsCompressor: vi.fn(() => ({
+      connect: vi.fn(),
+    })),
+    createConvolver: vi.fn(() => ({
+      connect: vi.fn(),
+    })),
+    decodeAudioData: vi.fn(),
+    destination: {},
+    currentTime: 0,
+    state: 'running',
+    resume: vi.fn(),
+    suspend: vi.fn(),
+    close: vi.fn(),
+  }));
+  window.webkitAudioContext = window.AudioContext;
+}
 
 // Mock fetch
 global.fetch = vi.fn(() =>
@@ -241,9 +254,11 @@ global.fetch = vi.fn(() =>
   })
 );
 
-// Mock URL.createObjectURL
-URL.createObjectURL = vi.fn(() => 'blob:mock-url');
-URL.revokeObjectURL = vi.fn();
+// Mock URL.createObjectURL (browser-only API)
+if (hasDom) {
+  URL.createObjectURL = vi.fn(() => 'blob:mock-url');
+  URL.revokeObjectURL = vi.fn();
+}
 
 // Clean up after each test
 afterEach(() => {

@@ -35,13 +35,9 @@ export default function UpdateTracker({ entries = [], onAdd, onClose }) {
   const [newSummary, setNewSummary] = useState('');
   const [newDetails, setNewDetails] = useState('');
 
-  const filtered = filter === 'all'
-    ? entries
-    : entries.filter(e => e.type === filter);
+  const filtered = filter === 'all' ? entries : entries.filter(e => e.type === filter);
 
-  const sorted = [...filtered].sort((a, b) =>
-    new Date(b.timestamp) - new Date(a.timestamp)
-  );
+  const sorted = [...filtered].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
   const handleAdd = () => {
     if (!newSummary.trim()) return;
@@ -58,10 +54,14 @@ export default function UpdateTracker({ entries = [], onAdd, onClose }) {
 
   const formatDate = iso => {
     const d = new Date(iso);
-    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return (
+      d.toLocaleDateString() +
+      ' ' +
+      d.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    );
   };
 
   const getTypeInfo = id => CHANGE_TYPES.find(t => t.id === id) || CHANGE_TYPES[6];
@@ -71,7 +71,9 @@ export default function UpdateTracker({ entries = [], onAdd, onClose }) {
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Update History</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
+          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </div>
 
         <div className="ps-toolbar">
@@ -166,9 +168,7 @@ export default function UpdateTracker({ entries = [], onAdd, onClose }) {
                       <span className="ps-timeline-date">{formatDate(entry.timestamp)}</span>
                     </div>
                     <div className="ps-timeline-summary">{entry.summary}</div>
-                    {entry.details && (
-                      <div className="ps-timeline-details">{entry.details}</div>
-                    )}
+                    {entry.details && <div className="ps-timeline-details">{entry.details}</div>}
                   </div>
                 </div>
               );

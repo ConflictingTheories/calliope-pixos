@@ -1,3 +1,4 @@
+// @vitest-environment node
 /*
  * ---------------------------------------------------------------
  *     PixoSpritz – Editor – ProjectRepository contract tests
@@ -11,7 +12,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { InMemoryProjectRepository, ZipProjectRepository, stableStringify, normalizeText } from '../repository.js';
+import {
+  InMemoryProjectRepository,
+  ZipProjectRepository,
+  stableStringify,
+  normalizeText,
+} from '../repository.js';
 
 /**
  * Register the full repository contract against a factory.
@@ -27,7 +33,9 @@ export function defineRepositoryContract(name, create) {
       expect(await repo.exists('maps/level1.json')).toBe(true);
       expect(await repo.exists('nope.json')).toBe(false);
       expect((await repo.read('maps/level1.json')).includes('"w"')).toBe(true);
-      expect(await repo.read('tiles/grass.png', { as: 'bytes' })).toEqual(new Uint8Array([1, 2, 3]));
+      expect(await repo.read('tiles/grass.png', { as: 'bytes' })).toEqual(
+        new Uint8Array([1, 2, 3])
+      );
       expect(await repo.list()).toEqual(['maps/level1.json', 'tiles/grass.png']);
       expect(await repo.list('maps')).toEqual(['maps/level1.json']);
       await repo.delete('tiles/grass.png');

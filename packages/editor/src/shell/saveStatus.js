@@ -8,51 +8,149 @@
  * `alert()`.  The shell renders the latest status; the
  * SaveCoordinator (core/project/saveCoordinator.js) is the
  * programmatic counterpart for tools migrated to the new core.
+ *
+ * The status lifecycle is an explicit finite state machine
+ * (see shared/state-machine.js).  States: idle, validating,
+ * writing, retrying, saved, error.  Any event can fire from any
+ * state, preserving the previous permissive behavior while making
+ * the state graph explicit for UX, DX, and AX.
+ *
+ * All public exports keep their exact signatures so existing
+ * callers (app.jsx etc.) continue to work unchanged.
  */
 
 import { useState, useEffect } from 'react';
+import { createMachine } from '../shared/state-machine.js';
+
+const SAVE_PROGRESS = 'SAVE_PROGRESS';
+const SAVE_OK = 'SAVE_OK';
+const SAVE_ERROR = 'SAVE_ERROR';
+
+/** Build the save status machine.  Each instance owns its own state. */
+function createSaveStatusMachine() {
+  return createMachine({
+    initial: 'idle',
+    context: { path: null, message: '', at: 0 },
+    states: {
+      idle: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+      validating: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+      writing: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+      retrying: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+      saved: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+      error: {
+        on: {
+          [SAVE_PROGRESS]: { target: (ctx, payload) => payload.stage },
+          [SAVE_OK]: { target: 'saved' },
+          [SAVE_ERROR]: { target: 'error' },
+        },
+      },
+    },
+  });
+}
+
+// Module-level singleton so all callers and hooks share one status bus.
+const machine = createSaveStatusMachine();
 
 const listeners = new Set();
-let lastStatus = { kind: 'idle', path: null, message: '', at: 0 };
 
 function emit(status) {
-  lastStatus = { ...status, at: Date.now() };
   for (const fn of [...listeners]) {
     try {
-      fn(lastStatus);
+      fn(status);
     } catch (err) {
       console.error('[saveStatus] listener threw:', err);
     }
   }
 }
 
-/** Report a successful save (replaces alert('...saved successfully!')). */
-export function reportSaveOk(path, message) {
-  emit({ kind: 'saved', path, message: message || `Saved ${path}` });
+/** Build a status payload with a timestamp. */
+function payload(kind, path, message) {
+  const now = Date.now();
+  machine.setContext({ path: path || null, message, at: now });
+  return { kind, path, message, at: now };
 }
 
-/** Report a failed save (replaces alert('Failed to save...')). The document stays dirty. */
+/**
+ * Report a successful save (replaces alert('...saved successfully!')).
+ * Transitions the machine to 'saved'.
+ */
+export function reportSaveOk(path, message) {
+  const msg = message || `Saved ${path}`;
+  const status = payload('saved', path, msg);
+  machine.send(SAVE_OK); // fires listeners after context is set
+  emit(status);
+}
+
+/**
+ * Report a failed save (replaces alert('Failed to save...')). The document stays dirty.
+ * Transitions the machine to 'error'.
+ */
 export function reportSaveError(path, error) {
   const message = error && error.message ? error.message : String(error);
   console.error(`[saveStatus] Save failed for ${path}:`, error);
-  emit({ kind: 'error', path, message: `Save failed: ${message}` });
+  const status = payload('error', path, `Save failed: ${message}`);
+  machine.send(SAVE_ERROR);
+  emit(status);
 }
 
-/** Report transient save progress (validating / writing / retrying). */
+/**
+ * Report transient save progress (validating / writing / retrying).
+ * Transitions the machine to the reported stage.
+ */
 export function reportSaveProgress(path, stage, message) {
-  emit({ kind: stage, path, message: message || `${stage}: ${path}` });
+  const msg = message || `${stage}: ${path}`;
+  const status = payload(stage, path, msg);
+  machine.send(SAVE_PROGRESS, { stage });
+  emit(status);
 }
 
 /** React hook: the latest save status for shell chrome. */
 export function useSaveStatus() {
-  const [status, setStatus] = useState(lastStatus);
+  const [status, setStatus] = useState(() => {
+    const { path, message, at } = machine.context;
+    return { kind: machine.state, path, message, at };
+  });
   useEffect(() => {
-    listeners.add(setStatus);
-    return () => listeners.delete(setStatus);
+    const unsub = machine.on(notification => {
+      const { path, message, at } = machine.context;
+      setStatus({ kind: notification.state, path, message, at });
+    });
+    return unsub;
   }, []);
   return status;
 }
 
 export function getLastSaveStatus() {
-  return lastStatus;
+  const { path, message, at } = machine.context;
+  return { kind: machine.state, path, message, at };
 }

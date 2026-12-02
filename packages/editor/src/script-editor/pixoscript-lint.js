@@ -66,7 +66,10 @@ export function lintPixoScript(source) {
         if (top && pairs[top.ch] === ch) stack.pop();
         else {
           diagnostics.push({
-            line: i + 1, column: c + 1, endLine: i + 1, endColumn: c + 2,
+            line: i + 1,
+            column: c + 1,
+            endLine: i + 1,
+            endColumn: c + 2,
             severity: 'error',
             message: `Unmatched closing '${ch}' — no opening '${closers[ch]}'`,
             code: 'pxs/unmatched-closer',
@@ -77,8 +80,10 @@ export function lintPixoScript(source) {
   });
   for (const unclosed of stack) {
     diagnostics.push({
-      line: unclosed.line, column: unclosed.column,
-      endLine: unclosed.line, endColumn: unclosed.column + 1,
+      line: unclosed.line,
+      column: unclosed.column,
+      endLine: unclosed.line,
+      endColumn: unclosed.column + 1,
       severity: 'error',
       message: `Unclosed '${unclosed.ch}' — missing '${pairs[unclosed.ch]}'`,
       code: 'pxs/unclosed-bracket',
@@ -98,14 +103,20 @@ export function lintPixoScript(source) {
     }
     if (opens > closes) {
       diagnostics.push({
-        line: lines.length, column: 1, endLine: lines.length, endColumn: 2,
+        line: lines.length,
+        column: 1,
+        endLine: lines.length,
+        endColumn: 2,
         severity: 'error',
         message: `Missing ${opens - closes} 'end'${opens - closes === 1 ? '' : 's'} for block opener(s)`,
         code: 'pxs/missing-end',
       });
     } else if (closes > opens) {
       diagnostics.push({
-        line: lines.length, column: 1, endLine: lines.length, endColumn: 2,
+        line: lines.length,
+        column: 1,
+        endLine: lines.length,
+        endColumn: 2,
         severity: 'error',
         message: `Extra 'end' — no matching block opener`,
         code: 'pxs/extra-end',
@@ -123,8 +134,10 @@ export function lintPixoScript(source) {
         // Suggest close matches (cheap edit-distance-free prefix check).
         const suggestion = [...KNOWN_APIS].find(k => k === full || k.startsWith(full + '_'));
         diagnostics.push({
-          line: i + 1, column: m.index + 1,
-          endLine: i + 1, endColumn: m.index + 1 + full.length,
+          line: i + 1,
+          column: m.index + 1,
+          endLine: i + 1,
+          endColumn: m.index + 1 + full.length,
           severity: 'warning',
           message: suggestion
             ? `Unknown API '${full}' — did you mean '${suggestion}'?`

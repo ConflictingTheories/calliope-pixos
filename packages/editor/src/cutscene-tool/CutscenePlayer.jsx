@@ -1424,7 +1424,9 @@ const CutscenePlayer = forwardRef(
             color: 'var(--color-text-primary)',
           }}
         >
-          <div style={{ fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 6 }}>{speaker}</div>
+          <div style={{ fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 6 }}>
+            {speaker}
+          </div>
           <div
             style={{
               whiteSpace: 'pre-wrap',
@@ -1446,27 +1448,13 @@ const CutscenePlayer = forwardRef(
             gap: 8,
           }}
         >
-          <Button
-            appearance="ghost"
-            size="sm"
-            onClick={() => internalPlay()}
-            disabled={playing}
-          >
+          <Button appearance="ghost" size="sm" onClick={() => internalPlay()} disabled={playing}>
             Play
           </Button>
-          <Button
-            appearance="ghost"
-            size="sm"
-            onClick={() => internalStop()}
-            disabled={!playing}
-          >
+          <Button appearance="ghost" size="sm" onClick={() => internalStop()} disabled={!playing}>
             Stop
           </Button>
-          <Button
-            appearance="ghost"
-            size="sm"
-            onClick={() => internalSkip()}
-          >
+          <Button appearance="ghost" size="sm" onClick={() => internalSkip()}>
             Skip
           </Button>
         </div>

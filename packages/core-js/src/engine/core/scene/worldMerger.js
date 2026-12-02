@@ -62,7 +62,7 @@ export default class WorldMerger {
     if (!this.permissionEvaluator.canMerge(manifest)) {
       throw new Error(
         `Merge denied: package "${manifest.title || manifest.id}" does not allow merging ` +
-        `(permissions.merge = "${manifest.permissions?.merge || 'private'}")`
+          `(permissions.merge = "${manifest.permissions?.merge || 'private'}")`
       );
     }
 

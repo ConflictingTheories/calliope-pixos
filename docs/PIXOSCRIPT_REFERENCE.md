@@ -144,6 +144,7 @@ end
 ## Sandbox Restrictions
 
 PixoScript cannot:
+
 - Access the network
 - Read/write arbitrary files
 - Execute shell commands

@@ -15,8 +15,30 @@ describe('CommandHistory', () => {
   it('undoes via operation inverses, not snapshots', () => {
     const h = new CommandHistory();
     let value = 0;
-    h.push({ label: 'inc', redo: () => { value += 1; }, undo: () => { value -= 1; } }, { apply: true });
-    h.push({ label: 'add10', redo: () => { value += 10; }, undo: () => { value -= 10; } }, { apply: true });
+    h.push(
+      {
+        label: 'inc',
+        redo: () => {
+          value += 1;
+        },
+        undo: () => {
+          value -= 1;
+        },
+      },
+      { apply: true }
+    );
+    h.push(
+      {
+        label: 'add10',
+        redo: () => {
+          value += 10;
+        },
+        undo: () => {
+          value -= 10;
+        },
+      },
+      { apply: true }
+    );
     expect(value).toBe(11);
     h.undo();
     expect(value).toBe(1);
@@ -31,12 +53,29 @@ describe('CommandHistory', () => {
       label: 'stroke',
       coalesceKey: 'brush-stroke-1',
       coalesce: (a, b) => ({ ...b, undo: a.undo }),
-      redo: () => { value = n; },
+      redo: () => {
+        value = n;
+      },
       undo: prev,
     });
-    h.push(stroke(1, () => { value = 0; }), { apply: true });
-    h.push(stroke(2, () => { value = 0; }), { apply: true });
-    h.push(stroke(3, () => { value = 0; }), { apply: true });
+    h.push(
+      stroke(1, () => {
+        value = 0;
+      }),
+      { apply: true }
+    );
+    h.push(
+      stroke(2, () => {
+        value = 0;
+      }),
+      { apply: true }
+    );
+    h.push(
+      stroke(3, () => {
+        value = 0;
+      }),
+      { apply: true }
+    );
     expect(h.depth).toBe(1);
     expect(value).toBe(3);
     h.undo();
@@ -56,7 +95,15 @@ describe('CommandHistory', () => {
   it('clears redo on new push', () => {
     const h = new CommandHistory();
     let v = 0;
-    const inc = { label: 'i', redo: () => { v++; }, undo: () => { v--; } };
+    const inc = {
+      label: 'i',
+      redo: () => {
+        v++;
+      },
+      undo: () => {
+        v--;
+      },
+    };
     h.push(inc, { apply: true });
     h.undo();
     h.push(inc, { apply: true });
@@ -71,7 +118,8 @@ describe('createStrokeAccumulator', () => {
     const grid = new Map(); // "x,y" -> tile
     const acc = createStrokeAccumulator();
     for (let i = 0; i < 200; i++) {
-      const x = i % 16, y = Math.floor(i / 16) % 16;
+      const x = i % 16,
+        y = Math.floor(i / 16) % 16;
       acc.add([{ x, y, layer: 0, before: grid.get(`${x},${y}`) ?? 0, after: 5 }]);
     }
     expect(acc.size).toBeLessThanOrEqual(200);
@@ -95,7 +143,15 @@ describe('createStrokeAccumulator', () => {
     acc.add([{ x: 1, y: 1, layer: 0, before: 5, after: 9 }]);
     expect(acc.size).toBe(1);
     let v = -1;
-    const cmd = acc.toCommand('s', cells => { v = cells[0].after; }, cells => { v = cells[0].before; });
+    const cmd = acc.toCommand(
+      's',
+      cells => {
+        v = cells[0].after;
+      },
+      cells => {
+        v = cells[0].before;
+      }
+    );
     cmd.redo();
     expect(v).toBe(9);
     cmd.undo();

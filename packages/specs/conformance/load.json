@@ -20,9 +20,7 @@
       "manifest": "../fixtures/invalid-missing-required/manifest.json",
       "expect": {
         "valid": false,
-        "codes": [
-          "missing-required"
-        ]
+        "codes": ["missing-required"]
       }
     },
     {
@@ -30,12 +28,7 @@
       "manifest": "../fixtures/invalid-bad-values/manifest.json",
       "expect": {
         "valid": false,
-        "codes": [
-          "array-length",
-          "out-of-range",
-          "pattern-mismatch",
-          "wrong-type"
-        ]
+        "codes": ["array-length", "out-of-range", "pattern-mismatch", "wrong-type"]
       }
     },
     {

@@ -11,6 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+import { createMachine } from '../stateMachine.js';
+
 /**
  * PxcPlayer - .pxc Cutscene Player
  * Plays SpritzCut DSL format cutscenes with audio, backdrops, and dialogue
@@ -43,9 +45,42 @@ export default class PxcPlayer {
     this.isTyping = false;
 
     // Playback state
-    this.isPlaying = false;
-    this.isPaused = false;
     this.skipRequested = false;
+
+    // Explicit playback state machine: stopped <-> playing <-> paused
+    /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
+    this.playbackMachine = createMachine({
+      initial: 'stopped',
+      context: { pauseStartTime: null },
+      states: {
+        stopped: {
+          entry: ctx => {
+            ctx.pauseStartTime = null;
+          },
+          on: {
+            PLAY: { target: 'playing' },
+          },
+        },
+        playing: {
+          on: {
+            PAUSE: { target: 'paused' },
+            STOP: { target: 'stopped' },
+          },
+        },
+        paused: {
+          entry: ctx => {
+            ctx.pauseStartTime = Date.now();
+          },
+          exit: ctx => {
+            ctx.pauseStartTime = null;
+          },
+          on: {
+            RESUME: { target: 'playing' },
+            STOP: { target: 'stopped' },
+          },
+        },
+      },
+    });
 
     // Configuration
     this.typewriterSpeed = 40; // ms per character
@@ -358,12 +393,12 @@ export default class PxcPlayer {
    * Play cutscene from script text
    */
   async playCutscene(scriptText) {
-    if (this.isPlaying) {
+    if (this.playbackMachine.matches('playing')) {
       console.warn('[PxcPlayer] Cutscene already playing');
       return;
     }
 
-    this.isPlaying = true;
+    this.playbackMachine.send({ type: 'PLAY' });
     this.skipRequested = false;
     const events = this.parseScript(scriptText);
 
@@ -375,12 +410,20 @@ export default class PxcPlayer {
     }
 
     for (const event of events) {
-      if (!this.isPlaying) break;
+      if (!this.playbackMachine.matches('playing')) break;
       if (this.skipRequested) break;
+
+      // Wait while paused
+      while (this.playbackMachine.matches('paused')) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        if (this.skipRequested) break;
+      }
+      if (this.skipRequested) break;
+
       await this.handleEvent(event);
     }
 
-    this.isPlaying = false;
+    this.playbackMachine.send({ type: 'STOP' });
     this.cleanup();
 
     if (this.callbacks.onCutsceneEnd) {
@@ -457,7 +500,7 @@ export default class PxcPlayer {
         break;
 
       case 'end':
-        this.isPlaying = false;
+        this.playbackMachine.send({ type: 'STOP' });
         break;
 
       default:
@@ -597,10 +640,17 @@ export default class PxcPlayer {
     this.displayedText = '';
 
     for (let i = 0; i < chars.length; i++) {
-      if (!this.isPlaying || this.skipRequested) {
+      if (!this.playbackMachine.matches('playing') || this.skipRequested) {
         this.displayedText = text; // Show full text on skip
         break;
       }
+
+      // Wait while paused
+      while (this.playbackMachine.matches('paused')) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+      }
+      if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
 
       this.displayedText += chars[i];
 
@@ -893,14 +943,18 @@ export default class PxcPlayer {
    * Pause playback
    */
   pause() {
-    this.isPaused = true;
+    if (this.playbackMachine.matches('playing')) {
+      this.playbackMachine.send({ type: 'PAUSE' });
+    }
   }
 
   /**
    * Resume playback
    */
   resume() {
-    this.isPaused = false;
+    if (this.playbackMachine.matches('paused')) {
+      this.playbackMachine.send({ type: 'RESUME' });
+    }
   }
 
   /**
@@ -936,7 +990,7 @@ export default class PxcPlayer {
    * Stop playback
    */
   stop() {
-    this.isPlaying = false;
+    this.playbackMachine.send({ type: 'STOP' });
     this.cleanup();
   }
 

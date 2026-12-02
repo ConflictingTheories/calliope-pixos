@@ -55,8 +55,10 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
         const req = indexedDB.open(dbName, 1);
         req.onupgradeneeded = () => {
           const d = req.result;
-          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
-          if (!d.objectStoreNames.contains(META)) d.createObjectStore(META, { keyPath: 'projectId' });
+          if (!d.objectStoreNames.contains(STORE))
+            d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+          if (!d.objectStoreNames.contains(META))
+            d.createObjectStore(META, { keyPath: 'projectId' });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -90,7 +92,9 @@ export function createIndexedDBBackend(dbName = 'pixospritz-recovery') {
     async clear(projectId) {
       const all = await tx(STORE, 'readonly', s => s.getAll());
       await Promise.all(
-        (all || []).filter(e => e.projectId === projectId).map(e => tx(STORE, 'readwrite', s => s.delete(e.id)))
+        (all || [])
+          .filter(e => e.projectId === projectId)
+          .map(e => tx(STORE, 'readwrite', s => s.delete(e.id)))
       );
     },
     async getMeta(projectId) {
@@ -149,7 +153,13 @@ export class RecoveryJournal {
       this.backend.getMeta(projectId),
     ]);
     const unsaved = entries.filter(e => (e.baseRevision ?? 0) >= (meta.savedRevision ?? 0));
-    if (unsaved.length === 0) return { hasRecovery: false, forkId: null, batches: [], savedRevision: meta.savedRevision ?? 0 };
+    if (unsaved.length === 0)
+      return {
+        hasRecovery: false,
+        forkId: null,
+        batches: [],
+        savedRevision: meta.savedRevision ?? 0,
+      };
     return {
       hasRecovery: true,
       // Recovery ALWAYS forks — the last saved/exported project is preserved.

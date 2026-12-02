@@ -30,7 +30,10 @@ describe('ProjectStore', () => {
     store.touchDocument('maps/a.json', { w: 2 });
     expect(doc.dirty).toBe(true);
     expect(doc.editCount).toBe(1);
-    expect(events).toEqual([['open', 'maps/a.json'], ['change', 'maps/a.json']]);
+    expect(events).toEqual([
+      ['open', 'maps/a.json'],
+      ['change', 'maps/a.json'],
+    ]);
   });
 
   it('tracks the dirty set and clears it on save', () => {
@@ -97,7 +100,9 @@ describe('ProjectStore', () => {
 
   it('isolates listener errors from store integrity', () => {
     const store = makeStore();
-    store.on('open', () => { throw new Error('boom'); });
+    store.on('open', () => {
+      throw new Error('boom');
+    });
     const seen = vi.fn();
     store.on('open', seen);
     expect(() => store.openDocument('x.json')).not.toThrow();

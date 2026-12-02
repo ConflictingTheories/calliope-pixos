@@ -19,8 +19,8 @@ import { Modal, Button } from '../../ui';
 export function useConfirm() {
   const [state, setState] = useState(null);
 
-  const confirm = useCallback((message) => {
-    return new Promise((resolve) => {
+  const confirm = useCallback(message => {
+    return new Promise(resolve => {
       setState({ message, resolve });
     });
   }, []);

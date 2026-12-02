@@ -38,7 +38,13 @@ const FORMATS = [
  *   defaultFileName?: string
  * }} props
  */
-export function ExportDialog({ open, onClose, zip, repository, defaultFileName = 'pixospritz-package' }) {
+export function ExportDialog({
+  open,
+  onClose,
+  zip,
+  repository,
+  defaultFileName = 'pixospritz-package',
+}) {
   const toast = useToast();
   const [format, setFormat] = useState('pxz');
   const [fileName, setFileName] = useState(defaultFileName);
@@ -60,15 +66,12 @@ export function ExportDialog({ open, onClose, zip, repository, defaultFileName =
         blob = new Blob([bytes], { type: 'application/zip' });
       } else if (zip) {
         setProgress({ percent: 30, label: 'Compressing…' });
-        blob = await zip.generateAsync(
-          { type: 'blob', compression: 'DEFLATE' },
-          metadata => {
-            setProgress({
-              percent: 30 + Math.round(metadata.percent * 0.5),
-              label: `Compressing… ${Math.round(metadata.percent)}%`,
-            });
-          }
-        );
+        blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }, metadata => {
+          setProgress({
+            percent: 30 + Math.round(metadata.percent * 0.5),
+            label: `Compressing… ${Math.round(metadata.percent)}%`,
+          });
+        });
       } else {
         throw new Error('No package loaded to export.');
       }
@@ -98,53 +101,53 @@ export function ExportDialog({ open, onClose, zip, repository, defaultFileName =
         <Modal.Title>Export package</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-      <div className="export-dialog">
-        <div className="export-dialog__field">
-          <label className="export-dialog__label" htmlFor="export-filename">
-            File name
-          </label>
-          <Input
-            id="export-filename"
-            value={fileName}
-            onChange={setFileName}
-            disabled={busy}
-            placeholder={defaultFileName}
-          />
-        </div>
-        <div className="export-dialog__field">
-          <span className="export-dialog__label">Format</span>
-          <RadioGroup value={format} onChange={setFormat}>
-            {FORMATS.map(f => (
-              <Radio key={f.value} value={f.value} disabled={busy}>
-                <span className="export-dialog__format-label">{f.label}</span>
-                <span className="export-dialog__format-desc">{f.description}</span>
-              </Radio>
-            ))}
-          </RadioGroup>
-        </div>
-        {progress && (
-          <div className="export-dialog__progress">
-            <Progress percent={progress.percent} />
-            <span className="export-dialog__progress-label">{progress.label}</span>
+        <div className="export-dialog">
+          <div className="export-dialog__field">
+            <label className="export-dialog__label" htmlFor="export-filename">
+              File name
+            </label>
+            <Input
+              id="export-filename"
+              value={fileName}
+              onChange={setFileName}
+              disabled={busy}
+              placeholder={defaultFileName}
+            />
           </div>
-        )}
-        {!repository && (
-          <p className="export-dialog__note">
-            Note: exporting from the raw archive. Deterministic export is
-            available when the project repository is connected.
-          </p>
-        )}
-      </div>
+          <div className="export-dialog__field">
+            <span className="export-dialog__label">Format</span>
+            <RadioGroup value={format} onChange={setFormat}>
+              {FORMATS.map(f => (
+                <Radio key={f.value} value={f.value} disabled={busy}>
+                  <span className="export-dialog__format-label">{f.label}</span>
+                  <span className="export-dialog__format-desc">{f.description}</span>
+                </Radio>
+              ))}
+            </RadioGroup>
+          </div>
+          {progress && (
+            <div className="export-dialog__progress">
+              <Progress percent={progress.percent} />
+              <span className="export-dialog__progress-label">{progress.label}</span>
+            </div>
+          )}
+          {!repository && (
+            <p className="export-dialog__note">
+              Note: exporting from the raw archive. Deterministic export is available when the
+              project repository is connected.
+            </p>
+          )}
+        </div>
       </Modal.Body>
       <Modal.Footer>
-      <div className="export-dialog__footer">
-        <Button appearance="ghost" onClick={onClose} disabled={busy}>
-          Cancel
-        </Button>
-        <Button appearance="primary" onClick={doExport} disabled={busy} loading={busy}>
-          {busy ? 'Exporting…' : 'Export'}
-        </Button>
-      </div>
+        <div className="export-dialog__footer">
+          <Button appearance="ghost" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button appearance="primary" onClick={doExport} disabled={busy} loading={busy}>
+            {busy ? 'Exporting…' : 'Export'}
+          </Button>
+        </div>
       </Modal.Footer>
     </Modal>
   );

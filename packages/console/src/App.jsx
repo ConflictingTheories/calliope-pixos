@@ -4,6 +4,7 @@ import PixosClient from 'pixospritz-core';
 import { validateManifest } from 'pixospritz-specs/validator';
 import ErrorBoundary from './components/ErrorBoundary';
 import DialogUI from './components/DialogUI';
+import { resolveManifestUrl, resolvePackageAssetUrl } from './manifest-url.js';
 import './components/DialogUI.css';
 
 /**
@@ -25,17 +26,6 @@ const PHASE = {
   READY: 'ready',
   ERROR: 'error',
 };
-
-function resolveManifestUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const manifestParam = params.get('manifest');
-  const networkParam = params.get('network');
-  // Explicit manifest URL wins; otherwise the legacy network shortcuts.
-  if (manifestParam) return manifestParam;
-  if (networkParam === 'true') return 'manifest.network.json';
-  if (networkParam === 'local') return 'manifest.local.json';
-  return null;
-}
 
 async function fetchWithProgress(url, onProgress) {
   const res = await fetch(url);
@@ -89,7 +79,7 @@ function App() {
       setProgress(null);
       let text;
       try {
-        ({ text } = await fetchWithProgress(url, p => {
+        ({ text } = await fetchWithProgress(resolvePackageAssetUrl(url), p => {
           if (!cancelled.current) setProgress(p);
         }));
       } catch (e) {
@@ -205,7 +195,9 @@ function App() {
           <div className="screen-container">
             <ErrorBoundary>
               {manifestOk && (
-                <PixosClient manifest={manifestUrl ? `/spritz/${manifestUrl}` : null} />
+                <PixosClient
+                  manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
+                />
               )}
             </ErrorBoundary>
           </div>

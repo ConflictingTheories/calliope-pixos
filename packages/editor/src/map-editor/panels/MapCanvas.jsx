@@ -31,38 +31,31 @@ function propsEqual(prev, next) {
   );
 }
 
-export const MapCanvas = React.memo(
-  function MapCanvas({
-    onRender,
-    onInit,
-    onCellClick,
-    onCellHover,
-    viewMode,
-    error,
-    cells,
-    heights,
-    cameraSeed,
-  }) {
-    return (
-      <div className="map-canvas">
-        {error && (
-          <div className="map-canvas__error">
-            {error}
-          </div>
-        )}
-        <WebGL3DCanvas
-          onRender={onRender}
-          onInit={onInit}
-          onCellClick={onCellClick}
-          onCellHover={onCellHover}
-          viewMode={viewMode}
-          showControls={false}
-          initialCamera={cameraSeed}
-        />
-      </div>
-    );
-  },
-  propsEqual
-);
+export const MapCanvas = React.memo(function MapCanvas({
+  onRender,
+  onInit,
+  onCellClick,
+  onCellHover,
+  viewMode,
+  error,
+  cells,
+  heights,
+  cameraSeed,
+}) {
+  return (
+    <div className="map-canvas">
+      {error && <div className="map-canvas__error">{error}</div>}
+      <WebGL3DCanvas
+        onRender={onRender}
+        onInit={onInit}
+        onCellClick={onCellClick}
+        onCellHover={onCellHover}
+        viewMode={viewMode}
+        showControls={false}
+        initialCamera={cameraSeed}
+      />
+    </div>
+  );
+}, propsEqual);
 
 export default MapCanvas;

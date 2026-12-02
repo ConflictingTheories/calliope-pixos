@@ -76,7 +76,7 @@ const BUILT_IN_BEHAVIORS = {
     onInteract(obj, config, ctx) {
       const cfg = { ...this.defaults, ...config, ...obj._chestState };
       if (cfg.locked) {
-        return ctx.showMessage('It\'s locked.');
+        return ctx.showMessage("It's locked.");
       }
       if (cfg.opened) {
         return ctx.showMessage('Empty.');

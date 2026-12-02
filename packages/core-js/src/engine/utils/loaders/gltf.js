@@ -25,22 +25,22 @@
  */
 
 const COMPONENT_TYPES = {
-  5120: Int8Array,    // BYTE
-  5121: Uint8Array,   // UNSIGNED_BYTE
-  5122: Int16Array,   // SHORT
-  5123: Uint16Array,  // UNSIGNED_SHORT
-  5125: Uint32Array,  // UNSIGNED_INT
+  5120: Int8Array, // BYTE
+  5121: Uint8Array, // UNSIGNED_BYTE
+  5122: Int16Array, // SHORT
+  5123: Uint16Array, // UNSIGNED_SHORT
+  5125: Uint32Array, // UNSIGNED_INT
   5126: Float32Array, // FLOAT
 };
 
 const TYPE_SIZES = {
-  'SCALAR': 1,
-  'VEC2': 2,
-  'VEC3': 3,
-  'VEC4': 4,
-  'MAT2': 4,
-  'MAT3': 9,
-  'MAT4': 16,
+  SCALAR: 1,
+  VEC2: 2,
+  VEC3: 3,
+  VEC4: 4,
+  MAT2: 4,
+  MAT3: 9,
+  MAT4: 16,
 };
 
 /**
@@ -50,7 +50,8 @@ const TYPE_SIZES = {
 export function parseGLB(data) {
   const view = new DataView(data);
   const magic = view.getUint32(0, true);
-  if (magic !== 0x46546C67) { // 'glTF'
+  if (magic !== 0x46546c67) {
+    // 'glTF'
     throw new Error('Not a GLB file (bad magic)');
   }
   const version = view.getUint32(4, true);
@@ -67,10 +68,12 @@ export function parseGLB(data) {
     const chunkType = view.getUint32(offset + 4, true);
     const chunkData = data.slice(offset + 8, offset + 8 + chunkLength);
 
-    if (chunkType === 0x4E4F534A) { // 'JSON'
+    if (chunkType === 0x4e4f534a) {
+      // 'JSON'
       const text = new TextDecoder().decode(chunkData);
       json = JSON.parse(text);
-    } else if (chunkType === 0x004E4942) { // 'BIN'
+    } else if (chunkType === 0x004e4942) {
+      // 'BIN'
       buffers.push(chunkData);
     }
     offset += 8 + chunkLength;
@@ -117,16 +120,21 @@ function getAccessorData(gltf, buffers, accessorIndex) {
  */
 export async function loadGLTFFromZip(zip, basePath) {
   // Try .glb first, then .gltf
-  let gltf, buffers = [];
+  let gltf,
+    buffers = [];
 
-  const glbFile = zip.file(`${basePath}.glb`);
+  const glbPath = `${basePath}.glb`;
+  const glbExists = typeof zip.has === 'function' ? await zip.has(glbPath) : zip.file(glbPath);
+  const glbFile = glbExists ? zip.file(glbPath) : null;
   if (glbFile) {
     const data = await glbFile.async('arraybuffer');
     const parsed = parseGLB(data);
     gltf = parsed.json;
     buffers = parsed.buffers;
   } else {
-    const gltfFile = zip.file(`${basePath}.gltf`);
+    const gltfPath = `${basePath}.gltf`;
+    const gltfExists = typeof zip.has === 'function' ? await zip.has(gltfPath) : zip.file(gltfPath);
+    const gltfFile = gltfExists ? zip.file(gltfPath) : null;
     if (!gltfFile) throw new Error(`No GLTF file found: ${basePath}.glb or .gltf`);
     const text = await gltfFile.async('string');
     gltf = JSON.parse(text);
@@ -136,7 +144,9 @@ export async function loadGLTFFromZip(zip, basePath) {
       if (buf.uri.startsWith('data:')) {
         buffers.push(decodeDataURI(buf.uri));
       } else {
-        const binFile = zip.file(`models/${buf.uri}`);
+        const binPath = `models/${buf.uri}`;
+        const binExists = typeof zip.has === 'function' ? await zip.has(binPath) : zip.file(binPath);
+        const binFile = binExists ? zip.file(binPath) : null;
         if (!binFile) throw new Error(`Missing buffer: ${buf.uri}`);
         buffers.push(await binFile.async('arraybuffer'));
       }
@@ -211,7 +221,7 @@ export function parseGLTF(gltf, buffers) {
   for (const skin of gltf.skins || []) {
     const skinData = {
       name: skin.name || `skin_${skins.length}`,
-      joints: skin.joints || [],  // node indices
+      joints: skin.joints || [], // node indices
       inverseBindMatrices: null,
       skeleton: skin.skeleton,
     };
@@ -240,8 +250,8 @@ export function parseGLTF(gltf, buffers) {
       const input = Array.from(getAccessorData(gltf, buffers, sampler.input));
       const output = Array.from(getAccessorData(gltf, buffers, sampler.output));
       animData.samplers.push({
-        input,   // keyframe times
-        output,  // keyframe values (flat)
+        input, // keyframe times
+        output, // keyframe values (flat)
         interpolation: sampler.interpolation || 'LINEAR',
       });
       // Track duration

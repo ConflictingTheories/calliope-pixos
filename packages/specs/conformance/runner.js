@@ -18,13 +18,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const { validateManifest, validateSave } = await import('../src/validator.js');
 const { migrateManifest } = await import('../src/migrations/index.js');
-const { scanScriptForForbidden, SCRIPT_API_VERSION } = await import(
-  '../../core-js/src/engine/scripting/script-api.js'
-);
+const { scanScriptForForbidden, SCRIPT_API_VERSION } =
+  await import('../../core-js/src/engine/scripting/script-api.js');
 const FixedStep = await import('../../core-js/src/engine/core/physics/FixedStep.js');
-const { default: PhysicsManager } = await import(
-  '../../core-js/src/engine/core/physics/PhysicsManager.js'
-);
+const { default: PhysicsManager } =
+  await import('../../core-js/src/engine/core/physics/PhysicsManager.js');
 const { Vector } = await import('../../core-js/src/engine/utils/math/vector.js');
 const { AABB } = await import('../../core-js/src/engine/utils/math/collision.js');
 
@@ -74,7 +72,11 @@ async function runLoad(dir) {
 
 async function runScript(dir) {
   const corpus = loadJson(join(dir, 'script.json'));
-  check('script:apiVersion', corpus.apiVersion === SCRIPT_API_VERSION, `fixture declares ${corpus.apiVersion}`);
+  check(
+    'script:apiVersion',
+    corpus.apiVersion === SCRIPT_API_VERSION,
+    `fixture declares ${corpus.apiVersion}`
+  );
   for (const c of corpus.cases) {
     const scan = scanScriptForForbidden(c.source);
     check(
@@ -135,7 +137,11 @@ async function runPhysics(dir) {
   }
   const hash = hashState(bodies);
   check('physics:hash', hash === corpus.expect.hash, `expected ${corpus.expect.hash}, got ${hash}`);
-  check('physics:tick', stepper.tick === corpus.expect.tick, `expected ${corpus.expect.tick}, got ${stepper.tick}`);
+  check(
+    'physics:tick',
+    stepper.tick === corpus.expect.tick,
+    `expected ${corpus.expect.tick}, got ${stepper.tick}`
+  );
 }
 
 const dir = process.argv.includes('--dir')

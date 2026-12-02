@@ -26,7 +26,7 @@ export default defineConfig(() => {
           // third-party payloads out of the initial shell bundle.
           manualChunks: {
             'monaco-editor': ['monaco-editor'],
-            'html2canvas': ['html2canvas'],
+            html2canvas: ['html2canvas'],
           },
         },
       },

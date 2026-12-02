@@ -1,6 +1,6 @@
 /*                                                 *\
 ** ----------------------------------------------- **
-**             Calliope - Site Generator   	       **
+**             Calliope - Pixos Game Engine   	       **
 ** ----------------------------------------------- **
 **  Copyright (c) 2020-2021 - Kyle Derby MacInnis  **
 **                                                 **

@@ -69,7 +69,15 @@ function isMTLOnly(content, fileName) {
  *    .gltf that could not be found in the package; shown as per-file warnings
  *    above the preview instead of blocking it
  */
-function ModelPreview({ content, mtlContent, textureBasePath, textures, fileName, error, missingRefs }) {
+function ModelPreview({
+  content,
+  mtlContent,
+  textureBasePath,
+  textures,
+  fileName,
+  error,
+  missingRefs,
+}) {
   // Caller-reported failure (e.g. a .gltf's external files missing from the
   // package) takes precedence over everything else.
   if (error) {
@@ -174,9 +182,7 @@ function ModelPreview({ content, mtlContent, textureBasePath, textures, fileName
         </div>
         <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
           {missingList.map(name => (
-            <li key={name}>
-              Missing: {name} &mdash; preview may show untextured/missing geometry
-            </li>
+            <li key={name}>Missing: {name} &mdash; preview may show untextured/missing geometry</li>
           ))}
         </ul>
       </div>

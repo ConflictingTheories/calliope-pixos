@@ -57,10 +57,13 @@ const EPSILON_MS = 1;
 
 function tensionFor(name) {
   switch (name) {
-    case 'loose': return Tension.Loose;
-    case 'frayed': return Tension.Frayed;
+    case 'loose':
+      return Tension.Loose;
+    case 'frayed':
+      return Tension.Frayed;
     case 'tight':
-    default: return Tension.Tight;
+    default:
+      return Tension.Tight;
   }
 }
 
@@ -137,23 +140,24 @@ export class BraidCutscenePlayer {
     for (const t of tracks) {
       const fiber = t.fiber ?? trackFromEvents(t.events, t.id);
       // Tag every yielded value with its track id.
-      const tagged = fiber.map((v) => ({ ...v, track: t.id }));
+      const tagged = fiber.map(v => ({ ...v, track: t.id }));
       (t.tension === 'loose' ? loose : tight).push({ def: t, fiber: tagged });
     }
 
     // Loose tracks run independently on the virtual clock — never block.
-    const looseRunners = loose.map(({ def, fiber }) =>
-      this._runLooseTrack(def, fiber)
-    );
+    const looseRunners = loose.map(({ def, fiber }) => this._runLooseTrack(def, fiber));
 
     // Tight (+frayed) tracks weave in lock-step: each round is a beat;
     // the beat's sync time is the max `at` in the round.
     if (tight.length > 0) {
       const braid = new Braid(
-        tight.map((t) => t.fiber),
+        tight.map(t => t.fiber),
         { tension: Tension.Tight }
       );
-      await this._runTightBraid(braid, tight.map((t) => t.def.id));
+      await this._runTightBraid(
+        braid,
+        tight.map(t => t.def.id)
+      );
     }
 
     await Promise.all(looseRunners);
@@ -174,7 +178,7 @@ export class BraidCutscenePlayer {
     for await (const tuple of braid) {
       if (this._stopped) break;
       // tuple: one {at, event, track} per tight track (this beat).
-      const syncAt = Math.max(...tuple.map((v) => v.at));
+      const syncAt = Math.max(...tuple.map(v => v.at));
       if (syncAt > clock) {
         await this._advanceClock(syncAt - clock);
         clock = syncAt;
@@ -203,7 +207,7 @@ export class BraidCutscenePlayer {
 
   async _advanceClock(ms) {
     if (!this.realtime || ms <= 0) return;
-    await new Promise((r) => setTimeout(r, ms));
+    await new Promise(r => setTimeout(r, ms));
   }
 }
 

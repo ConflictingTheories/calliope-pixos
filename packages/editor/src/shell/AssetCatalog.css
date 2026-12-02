@@ -1,0 +1,287 @@
+/*
+ * ---------------------------------------------------------------
+ *             PixoSpritz – Editor – AssetCatalog
+ * ---------------------------------------------------------------
+ */
+
+.asset-catalog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.asset-catalog.is-drag-over {
+  border-color: var(--color-brand-secondary);
+  background: var(--color-brand-secondary-muted);
+}
+
+.asset-catalog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-elevated);
+  flex-shrink: 0;
+}
+
+.asset-catalog__title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.asset-catalog__close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-base);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.asset-catalog__close:hover {
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.asset-catalog__actions {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  flex-shrink: 0;
+}
+
+.asset-catalog__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.asset-catalog__btn:hover {
+  border-color: var(--color-border-focus);
+  background: var(--color-bg-hover);
+}
+
+.asset-catalog__btn--danger {
+  color: var(--color-error);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.asset-catalog__btn--danger:hover {
+  background: var(--color-error-quiet);
+  border-color: var(--color-error);
+}
+
+.asset-catalog__list {
+  overflow: auto;
+  flex: 1;
+}
+
+.asset-catalog__empty {
+  padding: var(--space-6);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.asset-catalog__category {
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.asset-catalog__category-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-secondary);
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  user-select: none;
+}
+
+.asset-catalog__category-header:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-primary);
+}
+
+.asset-catalog__category-toggle {
+  font-size: var(--text-xs);
+  line-height: 1;
+  transition: transform var(--transition-fast);
+}
+
+.asset-catalog__category-toggle.is-open {
+  transform: rotate(90deg);
+}
+
+.asset-catalog__category-icon {
+  font-size: var(--text-base);
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.asset-catalog__category-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.asset-catalog__category-count {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.asset-catalog__category-items {
+  padding-left: 26px; /* align items under the icon column */
+}
+
+.asset-catalog__item {
+  border-left: 2px solid transparent;
+}
+
+.asset-catalog__item:hover {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-primary);
+}
+
+.asset-catalog__item.is-selected {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-text-primary);
+  border-left-color: var(--color-brand-secondary);
+}
+
+.asset-catalog__item-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.asset-catalog__item-main[aria-pressed='true'] {
+  color: var(--color-text-primary);
+}
+
+.asset-catalog__item-icon {
+  font-size: var(--text-base);
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.asset-catalog__item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-catalog__links,
+.asset-catalog__usedby {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.asset-catalog__links__label,
+.asset-catalog__usedby__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.asset-catalog__link {
+  font-size: var(--text-xs);
+  color: var(--color-brand-secondary);
+  text-decoration: underline;
+  text-decoration-color: rgba(78, 205, 196, 0.4);
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+}
+
+.asset-catalog__link:hover {
+  color: var(--color-brand-secondary-hover);
+  background: var(--color-brand-secondary-muted);
+}
+
+.asset-catalog__link--usedby {
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+  font-style: italic;
+}
+
+.asset-catalog__link--usedby:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  background: transparent;
+}
+
+.asset-catalog__sync {
+  font-size: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.asset-catalog__sync.ok {
+  background: var(--color-success);
+  box-shadow: 0 0 0 1px var(--color-bg-surface);
+}
+
+.asset-catalog__sync.warn {
+  background: var(--color-warning);
+  box-shadow: 0 0 0 1px var(--color-bg-surface);
+}
+
+.asset-catalog__sync.error {
+  background: var(--color-error);
+  box-shadow: 0 0 0 1px var(--color-bg-surface);
+}
+
+/* Compact scrollbars */
+.asset-catalog__list::-webkit-scrollbar {
+  width: 6px;
+}
+.asset-catalog__list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}

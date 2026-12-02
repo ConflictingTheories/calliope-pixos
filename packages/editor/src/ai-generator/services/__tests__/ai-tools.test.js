@@ -6,13 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  AI_TOOLS,
-  getTool,
-  listTools,
-  runTool,
-  validateToolArgs,
-} from '../ai-tools.js';
+import { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from '../ai-tools.js';
 
 describe('validateToolArgs', () => {
   const schema = {
@@ -142,9 +136,9 @@ describe('game-package tool extensions', () => {
         length: 'short',
       }).valid
     ).toBe(true);
-    expect(
-      validateToolArgs(cutscene.inputSchema, { description: 'x', length: 'epic' }).valid
-    ).toBe(false);
+    expect(validateToolArgs(cutscene.inputSchema, { description: 'x', length: 'epic' }).valid).toBe(
+      false
+    );
 
     const portrait = getTool('generate_portrait');
     expect(

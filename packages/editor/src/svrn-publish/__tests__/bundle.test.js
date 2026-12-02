@@ -132,7 +132,11 @@ describe('buildSvrnBundle', () => {
 
   it('requires meta.title', async () => {
     await expect(
-      buildSvrnBundle({ repository: fakeRepository({}), meta: { title: '' }, zipImpl: fakeZipImpl({}) })
+      buildSvrnBundle({
+        repository: fakeRepository({}),
+        meta: { title: '' },
+        zipImpl: fakeZipImpl({}),
+      })
     ).rejects.toThrow(/meta.title is required/);
   });
 });

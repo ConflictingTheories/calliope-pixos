@@ -37,7 +37,14 @@ describe('cutsceneGraph', () => {
   it('normalizes branching nodes with choice targets', () => {
     const g = normalizeCutsceneGraph({
       nodes: [
-        { id: 'start', type: 'choice', options: [{ text: 'a', targetId: 'a' }, { text: 'b', targetId: 'b' }] },
+        {
+          id: 'start',
+          type: 'choice',
+          options: [
+            { text: 'a', targetId: 'a' },
+            { text: 'b', targetId: 'b' },
+          ],
+        },
         { id: 'a', type: 'dialogue', nextId: null },
         { id: 'b', type: 'dialogue', nextId: null },
       ],

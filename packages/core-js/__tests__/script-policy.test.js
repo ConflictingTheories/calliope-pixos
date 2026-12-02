@@ -116,9 +116,7 @@ describe('resolvePolicy (P4-06 acceptance)', () => {
       'host:mind-control': { allowlist: ['*'] },
     });
     expect(r.granted).not.toContain('host:mind-control');
-    expect(r.denied).toEqual([
-      { capability: 'host:mind-control', reason: 'unknown-capability' },
-    ]);
+    expect(r.denied).toEqual([{ capability: 'host:mind-control', reason: 'unknown-capability' }]);
   });
 
   it('dedupes repeated declarations', () => {
@@ -130,9 +128,7 @@ describe('resolvePolicy (P4-06 acceptance)', () => {
     expect(wouldGrant('lib:math').granted).toBe(true);
     expect(wouldGrant('host:fetch').granted).toBe(false);
     expect(wouldGrant('host:fetch').reason).toBe('grant-required');
-    expect(
-      wouldGrant('host:fetch', { 'host:fetch': { allowlist: [] } }).granted
-    ).toBe(true);
+    expect(wouldGrant('host:fetch', { 'host:fetch': { allowlist: [] } }).granted).toBe(true);
     expect(wouldGrant('host:nope').reason).toBe('unknown-capability');
   });
 });

@@ -43,7 +43,15 @@ export const IdentityModes = {
 /** Which modes unlock which capability gates. */
 const MODE_CAPABILITIES = {
   [IdentityModes.CONSUMER]: ['play', 'spectate', 'save'],
-  [IdentityModes.CREATOR]: ['play', 'spectate', 'save', 'build', 'host-session', 'commentate', 'merge'],
+  [IdentityModes.CREATOR]: [
+    'play',
+    'spectate',
+    'save',
+    'build',
+    'host-session',
+    'commentate',
+    'merge',
+  ],
   [IdentityModes.COLLABORATOR]: ['play', 'spectate', 'save', 'build'],
   [IdentityModes.PERFORMER]: ['play', 'spectate', 'save', 'live-art', 'commentate'],
   [IdentityModes.HOST]: ['play', 'spectate', 'save', 'host-session', 'commentate', 'cue'],
@@ -77,7 +85,9 @@ export default class IdentityContext {
 
   getDisplayName() {
     if (!this.identity) return 'Guest';
-    return typeof this.identity === 'string' ? this.identity : (this.identity.displayName || this.identity.id || 'Guest');
+    return typeof this.identity === 'string'
+      ? this.identity
+      : this.identity.displayName || this.identity.id || 'Guest';
   }
 
   isAnonymous() {
@@ -96,7 +106,11 @@ export default class IdentityContext {
     this.mode = mode;
     if (!silent && prev !== mode) {
       for (const cb of this.modeListeners) {
-        try { cb({ prev, mode, identity: this.identity }); } catch (e) { console.warn('Mode listener error:', e); }
+        try {
+          cb({ prev, mode, identity: this.identity });
+        } catch (e) {
+          console.warn('Mode listener error:', e);
+        }
       }
     }
     return this.mode;

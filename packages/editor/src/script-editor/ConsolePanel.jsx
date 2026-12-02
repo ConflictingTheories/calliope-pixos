@@ -43,6 +43,7 @@ export default function ConsolePanel({
   isRunning = false,
   onClear,
   onStop,
+  readOnly = false,
 }) {
   const [inputValue, setInputValue] = useState('');
   const [commandHistory, setCommandHistory] = useState([]);
@@ -175,7 +176,7 @@ export default function ConsolePanel({
       {/* Toolbar */}
       <div className="console-toolbar">
         <div className="console-toolbar-left">
-          <span className="console-title">Console</span>
+          <span className="console-title">{readOnly ? 'Console output' : 'Console'}</span>
           {isRunning && (
             <span className="console-running">
               <span className="spinner" /> Running...
@@ -231,7 +232,9 @@ export default function ConsolePanel({
           <div className="console-empty">
             <span className="console-empty-icon">📝</span>
             <span>No console output yet.</span>
-            <span className="console-hint">Run a script or enter a command below.</span>
+            <span className="console-hint">
+              {readOnly ? 'Run a script to see output here.' : 'Run a script or enter a command below.'}
+            </span>
           </div>
         ) : (
           filteredMessages.map((msg, idx) => (
@@ -248,29 +251,30 @@ export default function ConsolePanel({
         )}
       </div>
 
-      {/* Input */}
-      <div className="console-input-container">
-        <span className="console-prompt">{'>'}</span>
-        <Input
-          ref={inputRef}
-          className="console-input"
-          value={inputValue}
-          onChange={e => setInputValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Enter command or Lua expression..."
-          disabled={isRunning}
-        />
-        <Button
-          appearance="primary"
-          size="sm"
-          className="console-run-btn"
-          onClick={executeCommand}
-          disabled={isRunning || !inputValue.trim()}
-          title="Execute (Enter)"
-        >
-          ▶
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="console-input-container">
+          <span className="console-prompt">{'>'}</span>
+          <Input
+            ref={inputRef}
+            className="console-input"
+            value={inputValue}
+            onChange={e => setInputValue(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Enter command or Lua expression..."
+            disabled={isRunning}
+          />
+          <Button
+            appearance="primary"
+            size="sm"
+            className="console-run-btn"
+            onClick={executeCommand}
+            disabled={isRunning || !inputValue.trim()}
+            title="Execute (Enter)"
+          >
+            ▶
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

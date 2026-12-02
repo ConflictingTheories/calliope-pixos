@@ -13,6 +13,7 @@
 
 import SaveSlot from './SaveSlot';
 import SaveMigration from './SaveMigration';
+import { Vector } from '@Engine/utils/math/vector.js';
 
 /**
  * SaveManager handles persisting and loading game state.
@@ -116,9 +117,10 @@ export default class SaveManager {
   async saveGame(slotId, name = null, options = {}) {
     // Branching options: namespace scopes the save (e.g. "universe:midgard"),
     // parentId links to the save this branched from, branch names the timeline.
-    const world = this.engine.world;
-    const avatar = world.avatar;
-    const manifest = this.engine.manifest || {};
+    const spritz = this.engine.spritz;
+    const world = spritz ? spritz.world : null;
+    const avatar = world ? world.avatarManager?.avatar : null;
+    const manifest = spritz?.manifest || {};
 
     if (!world || !avatar) {
       console.error('Cannot save: world or avatar not initialized');
@@ -140,12 +142,12 @@ export default class SaveManager {
       label: options.label || null,
       player: {
         zone: world.currentZoneId || 'unknown',
-        position: [avatar.x || 0, avatar.y || 0, avatar.z || 0],
-        facing: avatar.direction || 0,
-        sprite: avatar.id || null,
+        position: [avatar.pos?.x ?? 0, avatar.pos?.y ?? 0, avatar.pos?.z ?? 0],
+        facing: avatar.facing || 0,
+        sprite: avatar.objId || null,
         state: avatar.state || 'idle',
       },
-      flags: world.flags || {},
+      flags: {},
       zones: this.collectZoneStates(world),
     };
 
@@ -211,17 +213,16 @@ export default class SaveManager {
   collectZoneStates(world) {
     const zones = {};
 
-    // Collect state from all loaded zones
-    if (world.zones && typeof world.zones === 'object') {
-      for (const [zoneId, zone] of Object.entries(world.zones)) {
-        if (zone && typeof zone === 'object') {
-          zones[zoneId] = {
-            visited: true,
-            cleared: zone.cleared || false,
-            entities: zone.entityStates || {},
-            triggers: zone.triggeredEvents || [],
-          };
-        }
+    // Collect state from all loaded zones (World uses zoneDict)
+    const zoneDict = world.zoneDict || {};
+    for (const [zoneId, zone] of Object.entries(zoneDict)) {
+      if (zone && typeof zone === 'object') {
+        zones[zoneId] = {
+          visited: true,
+          cleared: zone.cleared || false,
+          entities: zone.entityStates || {},
+          triggers: zone.triggeredEvents || [],
+        };
       }
     }
 
@@ -275,7 +276,8 @@ export default class SaveManager {
       }
 
       // 5. Apply state to engine
-      const world = this.engine.world;
+      const spritz = this.engine.spritz;
+      const world = spritz ? spritz.world : null;
       if (!world) {
         console.error('Cannot load: world not initialized');
         return false;
@@ -285,18 +287,20 @@ export default class SaveManager {
       await world.loadZone(saveData.player.zone);
 
       // Restore player position and state
-      const avatar = world.avatar;
+      const avatar = world.avatarManager?.avatar;
       if (avatar) {
-        avatar.x = saveData.player.position[0];
-        avatar.y = saveData.player.position[1];
-        avatar.z = saveData.player.position[2];
-        avatar.direction = saveData.player.facing || saveData.player.direction || 0;
-        if (saveData.player.sprite) avatar.id = saveData.player.sprite;
+        avatar.pos = new Vector(
+          saveData.player.position[0],
+          saveData.player.position[1],
+          saveData.player.position[2]
+        );
+        avatar.facing = saveData.player.facing || saveData.player.direction || 0;
+        if (saveData.player.sprite) avatar.objId = saveData.player.sprite;
         if (saveData.player.state) avatar.state = saveData.player.state;
       }
 
       // Restore flags
-      world.flags = saveData.flags || {};
+      // (World does not have a flags property; flags are stored per-game via settings)
 
       // Restore zone states
       if (saveData.zones) {
@@ -316,8 +320,9 @@ export default class SaveManager {
    * @param {Object} zoneStates - Saved zone states.
    */
   applyZoneStates(world, zoneStates) {
+    const zoneDict = world.zoneDict || {};
     for (const [zoneId, state] of Object.entries(zoneStates)) {
-      const zone = world.zones?.[zoneId];
+      const zone = zoneDict[zoneId];
       if (zone) {
         if (state.cleared !== undefined) zone.cleared = state.cleared;
         if (state.entities) zone.entityStates = state.entities;

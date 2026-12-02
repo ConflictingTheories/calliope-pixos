@@ -38,23 +38,23 @@ the archive root (`..` segments are rejected by the validator, P1-03).
 
 Validated by `packages/specs/formats/manifest.schema.json`.
 
-| Field | Required | Meaning |
-|---|---|---|
-| `format` | no (default `"pixozine"`) | Package kind identifier. Reserved for future kinds. |
-| `formatVersion` | no (default `"1.0.0"`) | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it. |
-| `title` | yes | User-facing title. |
-| `version` | yes | Content version (semver). Independent of `formatVersion`. |
-| `initialZones` | yes (≥1) | Entry-point zone IDs for a new game. |
-| `author`, `description`, `website`, `license` | no | Provenance metadata. |
-| `maps`, `sprites`, `tilesets`, `models`, `textures`, `audio`, `shaders`, `scripts`, `cutscenes`, `callbacks`, `triggers` | no | Declared asset ID lists (see §4 semantic checks). |
-| `thumbnail`, `icon`, `splash` | no | Media paths (must be declared in the archive). |
-| `settings` | no | Default settings (`resolution`, `fullscreen`, volumes, `language`). |
-| `saveConfig` | no | Save slots / autosave configuration. |
-| `requirements` | no | `webgl` (1|2), `audio`, `localStorage`, `indexedDB` flags. |
-| `scriptApiVersion` | no | Host scripting API version the package targets (see §5). |
-| `capabilities` | no | Capability names the package's scripts require (see §5). |
-| `playables` | no (default `[]`) | Playable embed blocks: PixoSpritz game bundles playable inside this pixozine (added in v1.1.0, see §8). |
-| `data` | no | Namespaced custom data (`additionalProperties: true`). |
+| Field                                                                                                                    | Required                  | Meaning                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `format`                                                                                                                 | no (default `"pixozine"`) | Package kind identifier. Reserved for future kinds.                                                     |
+| `formatVersion`                                                                                                          | no (default `"1.0.0"`)    | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it. |
+| `title`                                                                                                                  | yes                       | User-facing title.                                                                                      |
+| `version`                                                                                                                | yes                       | Content version (semver). Independent of `formatVersion`.                                               |
+| `initialZones`                                                                                                           | yes (≥1)                  | Entry-point zone IDs for a new game.                                                                    |
+| `author`, `description`, `website`, `license`                                                                            | no                        | Provenance metadata.                                                                                    |
+| `maps`, `sprites`, `tilesets`, `models`, `textures`, `audio`, `shaders`, `scripts`, `cutscenes`, `callbacks`, `triggers` | no                        | Declared asset ID lists (see §4 semantic checks).                                                       |
+| `thumbnail`, `icon`, `splash`                                                                                            | no                        | Media paths (must be declared in the archive).                                                          |
+| `settings`                                                                                                               | no                        | Default settings (`resolution`, `fullscreen`, volumes, `language`).                                     |
+| `saveConfig`                                                                                                             | no                        | Save slots / autosave configuration.                                                                    |
+| `requirements`                                                                                                           | no                        | `webgl` (1                                                                                              | 2), `audio`, `localStorage`, `indexedDB` flags. |
+| `scriptApiVersion`                                                                                                       | no                        | Host scripting API version the package targets (see §5).                                                |
+| `capabilities`                                                                                                           | no                        | Capability names the package's scripts require (see §5).                                                |
+| `playables`                                                                                                              | no (default `[]`)         | Playable embed blocks: PixoSpritz game bundles playable inside this pixozine (added in v1.1.0, see §8). |
+| `data`                                                                                                                   | no                        | Namespaced custom data (`additionalProperties: true`).                                                  |
 
 ### 2.1 Versioning
 
@@ -89,7 +89,7 @@ with `compatPolicy: null`.
 
 P1-02 originally called for an inventory of package formats in the wild
 before locking the policy. With zero pixozine packages in existence, a deep
-inventory would be speculative: there is nothing to be compatible *with*
+inventory would be speculative: there is nothing to be compatible _with_
 yet. The inventory is deferred until real-world packages exist; the
 migrate-on-load default above is designed to absorb whatever the inventory
 finds.
@@ -145,18 +145,18 @@ produces the bundle; the zine references it here.
 
 Each entry of the `playables` array is a block with:
 
-| Field | Required | Meaning |
-|---|---|---|
-| `id` | yes | Unique playable ID within this package. |
-| `title` | yes | User-facing title. |
-| `description` | no | Short description shown alongside the embed. |
-| `poster` | no | Archive-relative image path shown before the player loads. |
-| `playerVersion` | yes | **Pinned** PixoSpritz player version (semver, e.g. `"1.0.0"`) the bundle was built for. The runtime loads exactly this player version for the embed — no "it worked on my machine". |
-| `bundle.uri` | yes | Game bundle location: an archive-relative path (checked against the archive like other media) or an absolute `https:` URL for remote bundles. |
-| `bundle.manifestHash` | yes | Integrity hash of the bundle manifest: FNV-1a (8 lowercase hex chars, matching the asset graph) or SHA-256 (64 lowercase hex chars). The runtime verifies before executing. |
-| `dimensions.width` / `dimensions.height` | no | Embed viewport in CSS pixels. |
-| `dimensions.aspect` | no | Aspect-ratio hint (`"16:9"`) used when width/height are absent. |
-| `fallback.title` / `fallback.body` / `fallback.image` | no | Content shown when the player cannot load (unsupported platform, blocked scripts, failed integrity check). A playable without a fallback renders a generic "content unavailable" notice. |
+| Field                                                 | Required | Meaning                                                                                                                                                                                  |
+| ----------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                  | yes      | Unique playable ID within this package.                                                                                                                                                  |
+| `title`                                               | yes      | User-facing title.                                                                                                                                                                       |
+| `description`                                         | no       | Short description shown alongside the embed.                                                                                                                                             |
+| `poster`                                              | no       | Archive-relative image path shown before the player loads.                                                                                                                               |
+| `playerVersion`                                       | yes      | **Pinned** PixoSpritz player version (semver, e.g. `"1.0.0"`) the bundle was built for. The runtime loads exactly this player version for the embed — no "it worked on my machine".      |
+| `bundle.uri`                                          | yes      | Game bundle location: an archive-relative path (checked against the archive like other media) or an absolute `https:` URL for remote bundles.                                            |
+| `bundle.manifestHash`                                 | yes      | Integrity hash of the bundle manifest: FNV-1a (8 lowercase hex chars, matching the asset graph) or SHA-256 (64 lowercase hex chars). The runtime verifies before executing.              |
+| `dimensions.width` / `dimensions.height`              | no       | Embed viewport in CSS pixels.                                                                                                                                                            |
+| `dimensions.aspect`                                   | no       | Aspect-ratio hint (`"16:9"`) used when width/height are absent.                                                                                                                          |
+| `fallback.title` / `fallback.body` / `fallback.image` | no       | Content shown when the player cannot load (unsupported platform, blocked scripts, failed integrity check). A playable without a fallback renders a generic "content unavailable" notice. |
 
 Rules:
 
@@ -189,14 +189,15 @@ Portals link doorways between maps. Each portal specifies where it leads and whe
 }
 ```
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `id` | yes | Unique within the map. |
-| `x`, `y` | yes | Tile position. |
-| `targetMap` | yes | Map ID to travel to. |
-| `targetPortal` | no | Portal ID to arrive at. If omitted, uses map's `defaultSpawn`. |
+| Field          | Required | Description                                                    |
+| -------------- | -------- | -------------------------------------------------------------- |
+| `id`           | yes      | Unique within the map.                                         |
+| `x`, `y`       | yes      | Tile position.                                                 |
+| `targetMap`    | yes      | Map ID to travel to.                                           |
+| `targetPortal` | no       | Portal ID to arrive at. If omitted, uses map's `defaultSpawn`. |
 
 Rules:
+
 - Portal IDs share the map's ID-uniqueness namespace.
 - If `targetPortal` is specified but not found, logs warning and uses `defaultSpawn`.
 - Avatar is placed 1 tile away from target portal, facing it (prevents instant re-trigger).
@@ -223,22 +224,22 @@ Behaviors attach declarative or scripted logic to scene objects.
 
 ### Built-in behaviors
 
-| Behavior | Params | Description |
-|----------|--------|-------------|
-| `wander` | `radius`, `speed` | NPC moves randomly within radius. |
-| `dialog` | `greeting`, `options` | Talk interaction with choices. |
-| `chest` | `items[]`, `locked` | Openable container. |
-| `trigger` | `once`, `radius` | Fires on player enter. |
-| `door` | `portalId` | Open/close, links to portal. |
+| Behavior  | Params                | Description                       |
+| --------- | --------------------- | --------------------------------- |
+| `wander`  | `radius`, `speed`     | NPC moves randomly within radius. |
+| `dialog`  | `greeting`, `options` | Talk interaction with choices.    |
+| `chest`   | `items[]`, `locked`   | Openable container.               |
+| `trigger` | `once`, `radius`      | Fires on player enter.            |
+| `door`    | `portalId`            | Open/close, links to portal.      |
 
 ### Script hooks
 
-| Hook | When |
-|------|------|
+| Hook         | When                                     |
+| ------------ | ---------------------------------------- |
 | `onInteract` | Player presses interact key near object. |
-| `onEnter` | Player enters object's tile/area. |
-| `onExit` | Player leaves object's tile/area. |
-| `onUpdate` | Every frame. |
+| `onEnter`    | Player enters object's tile/area.        |
+| `onExit`     | Player leaves object's tile/area.        |
+| `onUpdate`   | Every frame.                             |
 
 Declarative behaviors run before scripts. Both can coexist.
 
@@ -257,6 +258,7 @@ Maps can reference GLTF 2.0 models (`.gltf` or `.glb`) in `models/`.
 The loader checks for `models/{type}.glb`, then `models/{type}.gltf`, then falls back to `.obj`.
 
 Supported:
+
 - Meshes: POSITION, NORMAL, TEXCOORD_0, indices
 - Materials: PBR metallic-roughness (baseColor, metallic, roughness)
 - Skins: joints, weights, inverse bind matrices

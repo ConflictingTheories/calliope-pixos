@@ -24,7 +24,7 @@ const FIELD_DEFS = [
     label: 'Game Title',
     type: 'text',
     required: true,
-    validate: v => v && v.trim().length > 0 ? null : 'Title is required',
+    validate: v => (v && v.trim().length > 0 ? null : 'Title is required'),
   },
   {
     key: 'version',
@@ -32,7 +32,7 @@ const FIELD_DEFS = [
     type: 'text',
     required: true,
     placeholder: '1.0.0',
-    validate: v => /^\d+\.\d+\.\d+$/.test(v || '') ? null : 'Use format like 1.0.0',
+    validate: v => (/^\d+\.\d+\.\d+$/.test(v || '') ? null : 'Use format like 1.0.0'),
   },
   {
     key: 'description',
@@ -45,14 +45,14 @@ const FIELD_DEFS = [
     label: 'Starting Maps',
     type: 'list',
     hint: 'Maps the player starts in',
-    validate: v => v && v.length > 0 ? null : 'Need at least one starting map',
+    validate: v => (v && v.length > 0 ? null : 'Need at least one starting map'),
   },
   {
     key: 'modes',
     label: 'Game Modes',
     type: 'list',
     hint: 'e.g. explore, battle, tactics',
-    validate: v => v && v.length > 0 ? null : 'Need at least one mode',
+    validate: v => (v && v.length > 0 ? null : 'Need at least one mode'),
   },
 ];
 
@@ -156,11 +156,11 @@ export default function ProjectSettings({ manifest, onSave, onClose }) {
       <div className="ps-modal">
         <div className="ps-modal-header">
           <h2>Project Settings</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
+          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+            ×
+          </button>
         </div>
-        <div className="ps-modal-body">
-          {FIELD_DEFS.map(renderField)}
-        </div>
+        <div className="ps-modal-body">{FIELD_DEFS.map(renderField)}</div>
         <div className="ps-modal-footer">
           <button className="ps-btn ps-btn-secondary" onClick={onClose}>
             Cancel
@@ -195,7 +195,9 @@ function ListEditor({ items, onChange, onBlur, hasError }) {
         {items.map((item, i) => (
           <span key={i} className="ps-chip">
             {item}
-            <button onClick={() => remove(i)} aria-label={`Remove ${item}`}>×</button>
+            <button onClick={() => remove(i)} aria-label={`Remove ${item}`}>
+              ×
+            </button>
           </span>
         ))}
       </div>

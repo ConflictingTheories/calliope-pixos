@@ -36,7 +36,10 @@ export function useHistory(initialState, options = {}) {
   const currentRef = useRef(initialState);
   const [, force] = useState(0);
 
-  useEffect(() => history.onChange(() => force(n => n + 1)), [history]);
+  useEffect(() => {
+    const off = history.onChange(() => force(n => n + 1));
+    return () => off?.();
+  }, [history]);
 
   const push = useCallback(
     (newState, pushOptions = {}) => {

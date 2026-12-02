@@ -28,7 +28,11 @@ describe('TimelineClock', () => {
   it('builds a deterministic schedule', () => {
     const c = new TimelineClock(NODES);
     expect(c.totalDuration).toBe(6);
-    expect(c.schedule.map(s => [s.start, s.end])).toEqual([[0, 2], [2, 3], [3, 6]]);
+    expect(c.schedule.map(s => [s.start, s.end])).toEqual([
+      [0, 2],
+      [2, 3],
+      [3, 6],
+    ]);
   });
 
   it('seek emits enter/exit in order', () => {
@@ -39,8 +43,10 @@ describe('TimelineClock', () => {
     c.seek(4);
     expect(events).toEqual([
       ['enter', 'a'],
-      ['exit', 'a'], ['enter', 'b'],
-      ['exit', 'b'], ['enter', 'c'],
+      ['exit', 'a'],
+      ['enter', 'b'],
+      ['exit', 'b'],
+      ['enter', 'c'],
     ]);
     expect(c.frame().node.id).toBe('c');
   });

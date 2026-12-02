@@ -8,6 +8,11 @@
  * Provides fallback to in-memory storage when Redis is unavailable.
  */
 
+// NOTE: `redis` is an optional dependency. Keep the specifier opaque to
+// bundlers (Vite) so a missing package is a runtime fallback, not a
+// transform-time resolution error.
+const REDIS_SPECIFIER = 'redis';
+
 /**
  * Redis Store for persistent state management
  *
@@ -55,7 +60,7 @@ export class RedisStore {
 
     try {
       // Dynamic import to make redis an optional dependency
-      const { createClient } = await import('redis');
+      const { createClient } = await import(/* @vite-ignore */ REDIS_SPECIFIER);
 
       this.client = createClient({ url: this.url });
 

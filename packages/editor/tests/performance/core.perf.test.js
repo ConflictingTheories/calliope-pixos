@@ -1,3 +1,4 @@
+// @vitest-environment node
 /*
  * ---------------------------------------------------------------
  *      PixoSpritz – Editor – core perf tests (P3-11)
@@ -19,13 +20,19 @@ import { expectWithinBudget } from './budgets.js';
 describe('core performance', () => {
   it('executes 10k commands with undo/redo within budget', () => {
     expectWithinBudget('commands.10k', () => {
-      const bus = new CommandBus({ /* minimal ProjectStore mock */ });
+      const bus = new CommandBus({
+        /* minimal ProjectStore mock */
+      });
       let counter = 0;
       for (let i = 0; i < 10000; i++) {
         bus.execute({
           name: `perf.paint.${i}`,
-          do: () => { counter += 1; },
-          undo: () => { counter -= 1; },
+          do: () => {
+            counter += 1;
+          },
+          undo: () => {
+            counter -= 1;
+          },
         });
       }
       for (let i = 0; i < 100; i++) bus.undo();

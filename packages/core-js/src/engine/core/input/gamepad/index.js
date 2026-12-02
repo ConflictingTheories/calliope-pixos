@@ -75,6 +75,10 @@ export class GamePad {
         },
       };
       GamePad._instance = this;
+    } else if (engine) {
+      // Singleton reuse: track the live engine so init() reads a valid
+      // gamepad 2D context instead of a stale engine's null `gp`.
+      GamePad._instance.engine = engine;
     }
     return GamePad._instance;
   }

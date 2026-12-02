@@ -38,10 +38,10 @@
 
 // ═══════════════════════════════════════════════════════════════════════════
 // mushu/glsl — GLSL Shader Utilities & Snippets
-// 
+//
 // Import shader code snippets to compose complex effects:
 //   import { noise, fbm, voronoi } from 'mushu/glsl';
-//   
+//
 //   shader(`
 //     ${noise}
 //     ${fbm}
@@ -56,30 +56,30 @@
 // Hash Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const hash1 = /* glsl */`
+export const hash1 = /* glsl */ `
 float hash1(float p) {
   return fract(sin(p * 127.1) * 43758.5453);
 }`;
 
-export const hash2 = /* glsl */`
+export const hash2 = /* glsl */ `
 float hash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }`;
 
-export const hash3 = /* glsl */`
+export const hash3 = /* glsl */ `
 float hash3(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
   return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }`;
 
-export const hash2to2 = /* glsl */`
+export const hash2to2 = /* glsl */ `
 vec2 hash2to2(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(p) * 43758.5453);
 }`;
 
-export const hash = /* glsl */`
+export const hash = /* glsl */ `
 ${hash1}
 ${hash2}
 ${hash3}
@@ -89,7 +89,7 @@ ${hash2to2}`;
 // Noise Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const noise2D = /* glsl */`
+export const noise2D = /* glsl */ `
 float noise2D(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -103,7 +103,7 @@ float noise2D(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }`;
 
-export const noise3D = /* glsl */`
+export const noise3D = /* glsl */ `
 float hash3_internal(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -122,7 +122,7 @@ float noise3D(vec3 p) {
         mix(hash3_internal(i + vec3(0,1,1)), hash3_internal(i + vec3(1,1,1)), f.x), f.y), f.z);
 }`;
 
-export const noise = /* glsl */`
+export const noise = /* glsl */ `
 ${noise2D}
 ${noise3D}`;
 
@@ -130,7 +130,7 @@ ${noise3D}`;
 // Simplex Noise
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const simplex2D = /* glsl */`
+export const simplex2D = /* glsl */ `
 vec3 permute_simplex(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
 
 float simplex2D(vec2 v) {
@@ -161,7 +161,7 @@ float simplex2D(vec2 v) {
 // Fractal Brownian Motion
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const fbm2D = /* glsl */`
+export const fbm2D = /* glsl */ `
 ${noise2D}
 
 float fbm2D(vec2 p) {
@@ -176,7 +176,7 @@ float fbm2D(vec2 p) {
   return f;
 }`;
 
-export const fbm3D = /* glsl */`
+export const fbm3D = /* glsl */ `
 ${noise3D}
 
 float fbm3D(vec3 p) {
@@ -191,7 +191,7 @@ float fbm3D(vec3 p) {
   return f;
 }`;
 
-export const fbm = /* glsl */`
+export const fbm = /* glsl */ `
 ${fbm2D}
 ${fbm3D}`;
 
@@ -199,7 +199,7 @@ ${fbm3D}`;
 // Voronoi / Cellular Noise
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const voronoi = /* glsl */`
+export const voronoi = /* glsl */ `
 vec2 hash2to2_voronoi(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(p) * 43758.5453);
@@ -236,7 +236,7 @@ vec3 voronoi(vec2 p) {
 // Domain Warping
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const warp = /* glsl */`
+export const warp = /* glsl */ `
 ${fbm2D}
 
 float warpedNoise(vec2 p, float t) {
@@ -257,7 +257,7 @@ float warpedNoise(vec2 p, float t) {
 // 3D Lighting — Blinn-Phong and PBR
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const lighting = /* glsl */`
+export const lighting = /* glsl */ `
 // Blinn-Phong lighting model
 vec3 blinnPhong(
   vec3 N, vec3 V, vec3 L,
@@ -305,7 +305,7 @@ vec3 hemisphereLight(vec3 N, vec3 skyColor, vec3 groundColor, vec3 upDir) {
 }
 `;
 
-export const pbr = /* glsl */`
+export const pbr = /* glsl */ `
 #define PI 3.14159265359
 
 // Fresnel-Schlick approximation
@@ -382,7 +382,7 @@ vec3 pbrLighting(
 // 3D Math Utilities
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const math3d = /* glsl */`
+export const math3d = /* glsl */ `
 // Rotation matrices
 mat3 rotateX(float angle) {
   float c = cos(angle), s = sin(angle);
@@ -433,7 +433,7 @@ vec3 getCameraRay(vec2 uv, vec3 camPos, vec3 target, float fov) {
 // Normal Mapping
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const normalMapping = /* glsl */`
+export const normalMapping = /* glsl */ `
 // TBN matrix for normal mapping (requires tangent attribute)
 mat3 getTBN(vec3 N, vec3 T, vec3 B) {
   return mat3(normalize(T), normalize(B), normalize(N));
@@ -467,7 +467,7 @@ vec3 applyNormalMap(sampler2D normalMap, vec2 uv, vec3 N, vec3 V, vec3 worldPos)
 // SDF Primitives
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const sdf = /* glsl */`
+export const sdf = /* glsl */ `
 // 2D SDFs
 float sdCircle(vec2 p, float r) { return length(p) - r; }
 float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
@@ -493,7 +493,7 @@ float opSmoothSubtract(float d1, float d2, float k) { float h = clamp(0.5 - 0.5 
 // Color Utilities
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const color = /* glsl */`
+export const color = /* glsl */ `
 vec3 rgb2hsv(vec3 c) {
   vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
   vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -524,7 +524,7 @@ vec3 fire(float t) { return palette(t, vec3(0.5, 0.2, 0.1), vec3(0.5, 0.3, 0.2),
 // Tone Mapping & Post Processing
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const tonemapping = /* glsl */`
+export const tonemapping = /* glsl */ `
 vec3 aces(vec3 x) {
   const float a = 2.51;
   const float b = 0.03;
@@ -544,7 +544,7 @@ vec3 vignette(vec3 c, vec2 uv, float amount) { float v = 1.0 - amount * length(u
 // Raymarching Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const raymarching = /* glsl */`
+export const raymarching = /* glsl */ `
 ${sdf}
 
 vec3 calcNormal(vec3 p, float epsilon) {
@@ -597,7 +597,7 @@ float ambientOcclusion(vec3 p, vec3 n) {
 // All Utilities Combined
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const all = /* glsl */`
+export const all = /* glsl */ `
 ${hash}
 ${noise}
 ${fbm}
@@ -627,7 +627,7 @@ export const GLSL = {
   color,
   tonemapping,
   raymarching,
-  all
+  all,
 };
 
 export default GLSL;

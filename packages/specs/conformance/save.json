@@ -20,9 +20,7 @@
       "kind": "save",
       "expect": {
         "valid": false,
-        "codes": [
-          "missing-required"
-        ]
+        "codes": ["missing-required"]
       }
     }
   ]

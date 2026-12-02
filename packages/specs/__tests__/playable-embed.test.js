@@ -36,11 +36,7 @@ function validPlayable(overrides = {}) {
   };
 }
 
-const ARCHIVE = [
-  'assets/poster.png',
-  'assets/fallback.png',
-  'playables/demo-game.pxz',
-];
+const ARCHIVE = ['assets/poster.png', 'assets/fallback.png', 'playables/demo-game.pxz'];
 
 function codes(result) {
   return result.issues.map(i => i.code);
@@ -106,9 +102,7 @@ describe('playable embeds (format v1.1.0)', () => {
   });
 
   it('semantic: duplicate playable IDs are an error', () => {
-    const r = validateSemantics(
-      minimalManifest({ playables: [validPlayable(), validPlayable()] })
-    );
+    const r = validateSemantics(minimalManifest({ playables: [validPlayable(), validPlayable()] }));
     expect(r.valid).toBe(false);
     expect(codes(r)).toContain(SEMANTIC_CODES.DUPLICATE_ID);
   });

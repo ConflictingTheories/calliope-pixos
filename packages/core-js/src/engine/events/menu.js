@@ -51,7 +51,7 @@ export default {
     this.listenerId = this.engine.gamepad.attachListener(this.hookListener());
     this.speechOutput = true;
     // load voices and then play
-    window.speechSynthesis.onvoiceschanged = () => { };
+    window.speechSynthesis.onvoiceschanged = () => {};
 
     // Register this menu as an active HUD element so it gets re-rendered each frame
     this.hudElementId = `menu-${Date.now()}`;

@@ -39,11 +39,7 @@
     "generate-c-headers.cjs",
     "PIXOZINE_FORMAT.md"
   ],
-  "keywords": [
-    "pixospritz",
-    "game-engine",
-    "specifications"
-  ],
+  "keywords": ["pixospritz", "game-engine", "specifications"],
   "author": "ConflictingTheories",
   "license": "SEE LICENSE IN LICENSE"
 }

@@ -95,7 +95,10 @@ export default class SessionHandler {
     const { sessionId, role } = payload || {};
     const session = this.sessions.get(sessionId);
     if (!session || !session.live) {
-      client.sendMessage('error', { code: 'SESSION_NOT_FOUND', message: 'Session not found or ended' });
+      client.sendMessage('error', {
+        code: 'SESSION_NOT_FOUND',
+        message: 'Session not found or ended',
+      });
       return;
     }
 
@@ -116,10 +119,14 @@ export default class SessionHandler {
     });
 
     // Notify everyone in the session
-    this.broadcastToSession(sessionId, {
-      type: 'session-participant-joined',
-      payload: { sessionId, clientId, role: assignedRole },
-    }, clientId);
+    this.broadcastToSession(
+      sessionId,
+      {
+        type: 'session-participant-joined',
+        payload: { sessionId, clientId, role: assignedRole },
+      },
+      clientId
+    );
     console.log(`[Session] ${clientId} joined ${sessionId} as ${assignedRole}`);
   }
 
@@ -187,14 +194,23 @@ export default class SessionHandler {
     if (!session || !session.live) return;
     if (session.hostId !== clientId) {
       const client = this.clientManager.getClient(clientId);
-      if (client) client.sendMessage('error', { code: 'NOT_HOST', message: 'Only the host can send commentary' });
+      if (client)
+        client.sendMessage('error', {
+          code: 'NOT_HOST',
+          message: 'Only the host can send commentary',
+        });
       return;
     }
     const { text } = payload || {};
     if (!text || typeof text !== 'string') return;
     this.broadcastToSession(sessionIdOf(session), {
       type: 'session-commentary',
-      payload: { sessionId: session.id, hostId: clientId, text: text.slice(0, 2000), at: Date.now() },
+      payload: {
+        sessionId: session.id,
+        hostId: clientId,
+        text: text.slice(0, 2000),
+        at: Date.now(),
+      },
     });
   }
 
@@ -208,7 +224,11 @@ export default class SessionHandler {
     if (!session || !session.live) return;
     if (session.hostId !== clientId) {
       const client = this.clientManager.getClient(clientId);
-      if (client) client.sendMessage('error', { code: 'NOT_HOST', message: 'Only the host can trigger cues' });
+      if (client)
+        client.sendMessage('error', {
+          code: 'NOT_HOST',
+          message: 'Only the host can trigger cues',
+        });
       return;
     }
     const { cue } = payload || {};

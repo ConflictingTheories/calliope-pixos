@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
@@ -134,8 +135,9 @@ describe('migrations (P1-04)', () => {
   });
 
   it('rejects targets newer than latest known', () => {
-    expect(() => migrateManifest(fixture('valid-minimal/manifest.json'), { targetVersion: '99.0.0' }))
-      .toThrow(/latest known/);
+    expect(() =>
+      migrateManifest(fixture('valid-minimal/manifest.json'), { targetVersion: '99.0.0' })
+    ).toThrow(/latest known/);
   });
 
   it('lists registered migrations', () => {

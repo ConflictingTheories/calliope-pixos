@@ -24,9 +24,11 @@ import InputManager from './input/manager.js'; // Import InputManager
 import NetworkManager from './net/manager.js';
 import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
+import AudioSystem from './audio/AudioSystem.js';
 import IdentityContext from './identity/context.js';
 import PermissionEvaluator from './permissions/evaluator.js';
 import WorldMerger from './scene/worldMerger.js';
+import { createMachine } from './stateMachine.js';
 import {
   attachFlagDebugInfo,
   attachWebglDebugInfo,
@@ -121,6 +123,9 @@ export default class GLEngine {
     /** @type {TrophyManager} */
     this.trophyManager = new TrophyManager(this);
 
+    /** @type {AudioSystem} */
+    this.audioSystem = new AudioSystem(this);
+
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);
     /** @type {PermissionEvaluator} - package access control */
@@ -157,6 +162,37 @@ export default class GLEngine {
     /** @type {number|null} */
     this.requestId = null; // For requestAnimationFrame
 
+    // Explicit engine lifecycle state machine.
+    // constructed -> initializing -> running -> stopped -> destroyed
+    /** @type {import('./stateMachine.js').ReturnType<typeof createMachine>} */
+    this.lifecycle = createMachine({
+      initial: 'constructed',
+      states: {
+        constructed: {
+          on: { INIT_START: { target: 'initializing' } },
+        },
+        initializing: {
+          on: {
+            INIT_OK: { target: 'running' },
+            INIT_FAIL: { target: 'destroyed' },
+          },
+        },
+        running: {
+          on: {
+            STOP: { target: 'stopped' },
+            DESTROY: { target: 'destroyed' },
+          },
+        },
+        stopped: {
+          on: {
+            INIT_START: { target: 'initializing' },
+            DESTROY: { target: 'destroyed' },
+          },
+        },
+        destroyed: {},
+      },
+    });
+
     // Bind methods to the instance
     this.screenSize = this.screenSize.bind(this);
     this.render = this.render.bind(this);
@@ -182,99 +218,117 @@ export default class GLEngine {
    * @throws {Error} If WebGL, HUD canvas, or Gamepad canvas cannot be initialized.
    */
   async init(spritz) {
-    /** @type {CanvasRenderingContext2D|null} */
-    const ctx = this.hudCanvas.getContext('2d');
-    /** @type {WebGL2RenderingContext|null} */
-    const gl = this.canvas.getContext('webgl2', {
-      antialias: true,
-      depth: true,
-      preserveDrawingBuffer: false,
-    });
-    /** @type {CanvasRenderingContext2D|null} */
-    const gp = this.gamepadCanvas.getContext('2d');
-
-    if (!gl) {
-      throw new Error('WebGL: unable to initialize');
-    }
-    if (!ctx) {
-      throw new Error('Canvas: unable to initialize HUD');
-    }
-    if (!gp) {
-      throw new Error('Gamepad: unable to initialize Mobile Canvas');
+    if (!this.lifecycle.matches('constructed') && !this.lifecycle.matches('stopped')) {
+      throw new Error(`GLEngine: cannot init from lifecycle state "${this.lifecycle.state}"`);
     }
 
-    // Make HUD same size as canvas
-    ctx.canvas.width = gl.canvas.clientWidth;
-    ctx.canvas.height = gl.canvas.clientHeight;
+    this.lifecycle.send({ type: 'INIT_START' });
 
-    /** @type {WebGL2RenderingContext} */
-    this.gl = gl;
-    /** @type {CanvasRenderingContext2D} */
-    this.ctx = ctx;
-    /** @type {CanvasRenderingContext2D} */
-    this.gp = gp;
-    this.frameCount = 0;
+    try {
+      /** @type {CanvasRenderingContext2D|null} */
+      const ctx = this.hudCanvas.getContext('2d');
+      /** @type {WebGL2RenderingContext|null} */
+      const gl = this.canvas.getContext('webgl2', {
+        antialias: true,
+        depth: true,
+        preserveDrawingBuffer: false,
+      });
+      /** @type {CanvasRenderingContext2D|null} */
+      const gp = this.gamepadCanvas.getContext('2d');
 
-    this.spritz = spritz;
-    this.fullscreen = false;
-
-    // Register trophy definitions from the game manifest (no-op if none).
-    if (spritz.manifest) {
-      this.trophyManager.loadFromManifest(spritz.manifest);
-    }
-
-    // Initial time (monotonic clock, P1-09)
-    this.time = performance.now();
-
-    // Init Input Manager
-    this.inputManager.init();
-
-    // Initialize HUD
-    this.hud.init();
-
-    // Initialize render manager and resource manager now that `this.gl` exists
-    if (!this.resourceManager) {
-      this.resourceManager = new ResourceManager(this);
-    }
-
-    if (!this.renderManager) {
-      this.renderManager = new RenderManager(this);
-    }
-
-    this.renderManager.init();
-
-    // Configure Gamepad & touch - now handled through InputManager
-    // Direct access deprecated, use inputManager instead
-    /** @deprecated Use inputManager.gamepad instead. */
-    this.gamepad = this.inputManager.gamepad;
-    /** @deprecated Use inputManager.keyboard instead. */
-    this.keyboard = this.inputManager.keyboard;
-    /** @deprecated Use inputManager.mouse instead. */
-    this.mouse = this.inputManager.mouse;
-    /** @deprecated Use inputManager.touch instead. */
-    this.touch = this.inputManager.touch;
-
-    /** @deprecated Eventually move this into inputManager.touch instead. */
-    this.touchHandler = this.gamepad.listen.bind(this.gamepad);
-
-    // Initialize network if enabled
-    if (spritz.manifest?.network?.enabled) {
-      await this.networkManager.connect(spritz.manifest.network.url);
-      if (spritz.manifest.network.authority) {
-        this.networkManager.setAuthority(spritz.manifest.network.authority);
+      if (!gl) {
+        throw new Error('WebGL: unable to initialize');
       }
+      if (!ctx) {
+        throw new Error('Canvas: unable to initialize HUD');
+      }
+      if (!gp) {
+        throw new Error('Gamepad: unable to initialize Mobile Canvas');
+      }
+
+      // Make HUD same size as canvas
+      ctx.canvas.width = gl.canvas.clientWidth;
+      ctx.canvas.height = gl.canvas.clientHeight;
+
+      /** @type {WebGL2RenderingContext} */
+      this.gl = gl;
+      /** @type {CanvasRenderingContext2D} */
+      this.ctx = ctx;
+      /** @type {CanvasRenderingContext2D} */
+      this.gp = gp;
+      this.frameCount = 0;
+
+      this.spritz = spritz;
+      this.fullscreen = false;
+
+      // Register trophy definitions from the game manifest (no-op if none).
+      if (spritz.manifest) {
+        this.trophyManager.loadFromManifest(spritz.manifest);
+      }
+
+      // Initial time (monotonic clock, P1-09)
+      this.time = performance.now();
+
+      // Init Input Manager
+      this.inputManager.init();
+
+      // Initialize AudioSystem (needs user gesture for AudioContext)
+      this.audioSystem.init().catch(() => {
+        // AudioContext may be suspended until user interaction; that's OK.
+      });
+
+      // Initialize HUD
+      this.hud.init();
+
+      // Initialize render manager and resource manager now that `this.gl` exists
+      if (!this.resourceManager) {
+        this.resourceManager = new ResourceManager(this);
+      }
+
+      if (!this.renderManager) {
+        this.renderManager = new RenderManager(this);
+      }
+
+      this.renderManager.init();
+
+      // Configure Gamepad & touch - now handled through InputManager
+      // Direct access deprecated, use inputManager instead
+      /** @deprecated Use inputManager.gamepad instead. */
+      this.gamepad = this.inputManager.gamepad;
+      /** @deprecated Use inputManager.keyboard instead. */
+      this.keyboard = this.inputManager.keyboard;
+      /** @deprecated Use inputManager.mouse instead. */
+      this.mouse = this.inputManager.mouse;
+      /** @deprecated Use inputManager.touch instead. */
+      this.touch = this.inputManager.touch;
+
+      /** @deprecated Eventually move this into inputManager.touch instead. */
+      this.touchHandler = this.gamepad.listen.bind(this.gamepad);
+
+      // Initialize network if enabled
+      if (spritz.manifest?.network?.enabled) {
+        await this.networkManager.connect(spritz.manifest.network.url);
+        if (spritz.manifest.network.authority) {
+          this.networkManager.setAuthority(spritz.manifest.network.authority);
+        }
+      }
+
+      // Initialize Spritz game
+      await spritz.init(this);
+
+      // Create and configure debug overlays. These overlays display
+      // performance information such as FPS and draw counts (toggled by F3)
+      // and flag information (toggled by F4). They are appended to the document body
+      // once the engine has been initialized and the DOM is available. The overlays
+      // remain hidden until toggled.
+      attachWebglDebugInfo(this);
+      attachFlagDebugInfo(this);
+
+      this.lifecycle.send({ type: 'INIT_OK' });
+    } catch (err) {
+      this.lifecycle.send({ type: 'INIT_FAIL' });
+      throw err;
     }
-
-    // Initialize Spritz game
-    await spritz.init(this);
-
-    // Create and configure debug overlays. These overlays display
-    // performance information such as FPS and draw counts (toggled by F3)
-    // and flag information (toggled by F4). They are appended to the document body
-    // once the engine has been initialized and the DOM is available. The overlays
-    // remain hidden until toggled.
-    attachWebglDebugInfo(this);
-    attachFlagDebugInfo(this);
   }
 
   /**
@@ -283,6 +337,9 @@ export default class GLEngine {
    * Handles debug counters, clears canvases, updates game state, renders the scene, and manages transitions.
    */
   render() {
+    // Only render when the engine is in the running state.
+    if (!this.lifecycle.matches('running')) return;
+
     this.frameCount++;
     // Reset debug counters at the start of each frame so that metrics
     // reflect only the current frame's draw calls.
@@ -410,6 +467,7 @@ export default class GLEngine {
       cancelAnimationFrame(this.requestId);
       this.requestId = null;
     }
+    this.lifecycle.send({ type: 'STOP' });
   }
 
   /**

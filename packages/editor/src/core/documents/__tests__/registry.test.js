@@ -51,7 +51,9 @@ describe('DocumentRegistry', () => {
     const reg = createDefaultRegistry();
     const a = reg.loadDocument('print("hi")', { path: 's.pxs' });
     expect(a.data.source).toBe('print("hi")');
-    const b = reg.loadDocument(JSON.stringify({ source: 'x', language: 'pxsl' }), { path: 's.pxs' });
+    const b = reg.loadDocument(JSON.stringify({ source: 'x', language: 'pxsl' }), {
+      path: 's.pxs',
+    });
     expect(b.data.language).toBe('pxsl');
     expect(reg.validateDocument('script', {}).some(i => i.severity === 'error')).toBe(true);
   });

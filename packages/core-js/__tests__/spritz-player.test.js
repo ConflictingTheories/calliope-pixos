@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * SpritzPlayer tests — P1-09.
  *
@@ -13,9 +14,7 @@ import { readFileSync } from 'node:fs';
 import SpritzPlayer, { PackageValidationError } from '../src/spritz/player.js';
 
 function fixture(path) {
-  return JSON.parse(
-    readFileSync(new URL(`../../specs/fixtures/${path}`, import.meta.url), 'utf8')
-  );
+  return JSON.parse(readFileSync(new URL(`../../specs/fixtures/${path}`, import.meta.url), 'utf8'));
 }
 
 describe('SpritzPlayer.prepareManifest', () => {

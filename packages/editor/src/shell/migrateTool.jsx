@@ -90,9 +90,7 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
       return urlRef.current;
     }, [bytes, mime]);
 
-    const extra = mapProps
-      ? mapProps({ inspection, resolveAsset, previewUrl, documentPath })
-      : {};
+    const extra = mapProps ? mapProps({ inspection, resolveAsset, previewUrl, documentPath }) : {};
 
     const content = text !== undefined ? text : inspection.data;
     return (

@@ -83,7 +83,7 @@ export function Modal({
         prevActiveRef.current.focus();
       }
     };
-  }, [open ]);
+  }, [open]);
 
   if (!open) return null;
 

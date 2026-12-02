@@ -21,11 +21,7 @@
 
 /* global self */
 import { createEnv, Table } from 'pixoscript';
-import {
-  createApiAdapter,
-  scanScriptForForbidden,
-  validateCapabilities,
-} from './script-api.js';
+import { createApiAdapter, scanScriptForForbidden, validateCapabilities } from './script-api.js';
 
 const pendingCapabilities = new Map();
 let capSeq = 0;
@@ -33,9 +29,7 @@ const CAPABILITY_TIMEOUT_MS = 10000;
 
 function serialize(value) {
   try {
-    return JSON.parse(
-      JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? String(v) : v))
-    );
+    return JSON.parse(JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? String(v) : v)));
   } catch {
     return String(value);
   }

@@ -25,10 +25,7 @@ function formatChord(chord) {
 function formatId(id) {
   return id
     .split('.')
-    .map(part => part
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, c => c.toUpperCase())
-    )
+    .map(part => part.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()))
     .join(' → ');
 }
 
@@ -57,20 +54,20 @@ export default function ShortcutHelp({ onClose }) {
           </button>
         </div>
         <div className="shortcut-help-body">
-          {Object.keys(groups).sort().map(category => (
-            <div key={category} className="shortcut-group">
-              <h3>{category.charAt(0).toUpperCase() + category.slice(1)}</h3>
-              {groups[category].map(s => (
-                <div key={s.id} className="shortcut-row">
-                  <span className="shortcut-id">{formatId(s.id)}</span>
-                  <kbd className="shortcut-chord">{formatChord(s.chord)}</kbd>
-                </div>
-              ))}
-            </div>
-          ))}
-          {shortcuts.length === 0 && (
-            <div className="empty-state">No shortcuts registered.</div>
-          )}
+          {Object.keys(groups)
+            .sort()
+            .map(category => (
+              <div key={category} className="shortcut-group">
+                <h3>{category.charAt(0).toUpperCase() + category.slice(1)}</h3>
+                {groups[category].map(s => (
+                  <div key={s.id} className="shortcut-row">
+                    <span className="shortcut-id">{formatId(s.id)}</span>
+                    <kbd className="shortcut-chord">{formatChord(s.chord)}</kbd>
+                  </div>
+                ))}
+              </div>
+            ))}
+          {shortcuts.length === 0 && <div className="empty-state">No shortcuts registered.</div>}
         </div>
       </div>
     </div>

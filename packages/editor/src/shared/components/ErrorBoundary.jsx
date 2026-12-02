@@ -55,11 +55,13 @@ export class ErrorBoundary extends React.Component {
     return (
       <div className="error-boundary" role="alert" aria-live="assertive">
         <div className="error-boundary__card">
-          <div className="error-boundary__icon" aria-hidden="true">⚠</div>
+          <div className="error-boundary__icon" aria-hidden="true">
+            ⚠
+          </div>
           <h3 className="error-boundary__title">{toolName} ran into a problem</h3>
           <p className="error-boundary__message">
-            The tool crashed, but the rest of the editor is fine and your
-            open documents are untouched.
+            The tool crashed, but the rest of the editor is fine and your open documents are
+            untouched.
           </p>
           <div className="error-boundary__actions">
             <Button appearance="primary" onClick={this.handleReset}>

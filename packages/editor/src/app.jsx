@@ -62,14 +62,17 @@ import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/
 // (UX Phase 1) Multi-document tabs + toast feedback.
 import { useToast } from './shared/components/Toast.jsx';
 import { Button, Modal } from './ui';
-import { IconRail } from './shell/IconRail.jsx';
-import { AssetsPanel } from './shell/AssetsPanel.jsx';
+import { buildAssetCatalog } from './shell/useAssetCatalog.js';
+import { readZipEntryData } from './shell/zipEntryData.js';
 import { useZipLoader } from './shell/useZipLoader.js';
 import { useConfirm } from './shared/hooks/useConfirm.jsx';
-import { ResizablePanel } from './shell/ResizablePanel.jsx';
-import './shell/IconRail.css';
-import './shell/AssetsPanel.css';
-import './shell/ResizablePanel.css';
+import EditorShell from './shell/EditorShell.jsx';
+import { NewFileDialog } from './zip-manager/NewFileDialog.jsx';
+import { ExportDialog } from './zip-manager/ExportDialog.jsx';
+import ProjectOverview from './components/ProjectOverview.jsx';
+import templatesData from './data/templates.json';
+import { zipService } from './zip-manager/services/index.js';
+import './shell/EditorShell.css';
 // (UX Phase 2) Per-tool crash containment — a tool crash shows a
 // crash card instead of white-screening the app (finding A1.2).
 import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
@@ -106,16 +109,14 @@ const App = () => {
   const { confirm, ConfirmDialog } = useConfirm();
   const { loadZipFile, loading: zipLoading, error: zipError } = useZipLoader();
   const zipFileInputRef = useRef(null);
+  const assetFileInputRef = useRef(null);
 
   // The index.html sets <html app-loading> to hide the UI until boot.
   // The legacy ZipManager used to clear it; now the shell owns it.
   useEffect(() => {
     document.documentElement.removeAttribute('app-loading');
   }, []);
-  // (UX Phase 1) Multi-document tabs. Each tab keeps its tool element
-  // mounted (inactive tabs are hidden, not unmounted), so switching
-  // documents no longer destroys tool state. Tab ids are stable
-  // document paths — reopening a file focuses its tab.
+  // (UX Phase 1) Multi-document tabs
   const [tabs, setTabs] = useState([]);
   const [activeTabId, setActiveTabId] = useState(null);
   const tabsRef = useRef([]);
@@ -142,57 +143,71 @@ const App = () => {
 
   const openTab = useCallback((id, label, element, kind = 'document') => {
     setTabs(prev => {
-      if (prev.some(t => t.id === id)) return prev;
-      return [...prev, { id, label, kind, element }];
+      const idx = prev.findIndex(t => t.id === id);
+      if (idx >= 0) {
+        const updated = [...prev];
+        updated[idx] = { ...updated[idx], label, element: element || updated[idx].element, kind };
+        return updated;
+      }
+      return [...prev, { id, label, element, kind }];
     });
     setActiveTabId(id);
   }, []);
 
-  const [pendingCloseTab, setPendingCloseTab] = useState(null);
-
   const doCloseTab = useCallback(id => {
-    setPendingCloseTab(null);
+    setTabs(prev => {
+      const remaining = prev.filter(t => t.id !== id);
+      setActiveTabId(curr => {
+        if (curr === id) {
+          return remaining.length > 0 ? remaining[remaining.length - 1].id : null;
+        }
+        return curr;
+      });
+      return remaining;
+    });
     const url = previewUrlsRef.current.get(id);
     if (url) {
       revokePreviewUrl(url);
       previewUrlsRef.current.delete(id);
     }
-    const prev = tabsRef.current;
-    const idx = prev.findIndex(t => t.id === id);
-    if (idx === -1) return;
-    const next = prev.filter(t => t.id !== id);
-    setTabs(next);
-    setActiveTabId(current => {
-      if (current !== id) return current;
-      if (next.length === 0) return null;
-      return next[Math.min(idx, next.length - 1)].id;
-    });
   }, []);
 
-  const closeTab = useCallback(id => {
-    // (UX Phase 2) Forgiveness: dirty tabs route through an in-app
-    // confirmation — never window.confirm(), never silent loss.
-    const isDirty = dirtyPathsRef.current.includes(id);
-    if (isDirty) {
-      setPendingCloseTab(id);
-      return;
-    }
-    doCloseTab(id);
-  }, [doCloseTab]);
+  // Pending close confirmation (dirty tab forgiveness)
+  const [pendingCloseTab, setPendingCloseTab] = useState(null);
+
+  const closeTab = useCallback(
+    id => {
+      const isDirty = dirtyPathsRef.current.includes(id);
+      if (isDirty) {
+        setPendingCloseTab(id);
+        return;
+      }
+      doCloseTab(id);
+    },
+    [doCloseTab]
+  );
 
   const cycleTab = useCallback(direction => {
-    const list = tabsRef.current;
-    if (list.length < 2) return;
-    setActiveTabId(current => {
-      const idx = list.findIndex(t => t.id === current);
-      const from = idx === -1 ? 0 : idx;
-      return list[(from + direction + list.length) % list.length].id;
+    setTabs(currentTabs => {
+      if (currentTabs.length <= 1) return currentTabs;
+      setActiveTabId(currentActive => {
+        const idx = currentTabs.findIndex(t => t.id === currentActive);
+        if (idx === -1) return currentTabs[0].id;
+        const nextIdx = (idx + direction + currentTabs.length) % currentTabs.length;
+        return currentTabs[nextIdx].id;
+      });
+      return currentTabs;
     });
   }, []);
   // Keep track of the loaded package filesystem
   const [zip, setZip] = useState(null);
+  const [manifestData, setManifestData] = useState(null);
   // Keep a list of image assets (name and data URI) for use in the tileset editor
   const [assets, setAssets] = useState([]);
+  // The currently opened map's content + path, shared reactively with
+  // project tools (portals, lights, menu, behavior, scene test).
+  const [activeMapData, setActiveMapData] = useState(null);
+  const [activeMapPath, setActiveMapPath] = useState(null);
 
   // Godot-style layout: active tool in rail, assets panel visibility.
   const [activeTool, setActiveTool] = useState('map-editor');
@@ -200,76 +215,70 @@ const App = () => {
 
   // When rail tool is clicked: switch to the most recent tab using that tool,
   // or just highlight the rail button if no such tab is open.
-  const handleRailToolSelect = useCallback((toolId) => {
-    setActiveTool(toolId);
-    // Find the most recent tab whose file resolves to this tool
-    const matchingTabs = tabs.filter(tab => {
-      try {
-        const tool = resolveToolForFile(tab.id);
-        return tool && tool.id === toolId;
-      } catch {
-        return false;
+  const handleRailToolSelect = useCallback(
+    toolId => {
+      setActiveTool(toolId);
+      if (toolId === 'settings') {
+        setProjectSettingsOpen(true);
+        return;
       }
-    });
-    if (matchingTabs.length > 0) {
-      // Switch to the most recently opened matching tab (last in array)
-      setActiveTabId(matchingTabs[matchingTabs.length - 1].id);
-    }
-    // If no matching tab, the rail button just highlights —
-    // user can open a file from the sidebar or create new
-  }, [tabs]);
-
-  // Build asset groups for the AssetsPanel from the loaded zip.
-  // Groups: Maps, Sprites, Tiles, Scripts, Audio, Models, Other.
-  const assetGroups = useMemo(() => {
-    if (!zip || !zip.root) return [];
-    const groups = {
-      'Maps': [],
-      'Sprites': [],
-      'Tiles': [],
-      'Scripts': [],
-      'Audio': [],
-      'Models': [],
-      'Other': [],
-    };
-    const walk = (node, path = '') => {
-      if (!node.children) return;
-      node.children.forEach(child => {
-        const fullPath = path ? `${path}/${child.name}` : child.name;
-        if (fullPath.includes('__MACOSX') || child.name.startsWith('._')) return;
-        if (child.directory) {
-          walk(child, fullPath);
-        } else {
-          const name = child.name.toLowerCase();
-          let group = 'Other';
-          let icon = '📄';
-          if (name.endsWith('.json') && (fullPath.includes('map') || fullPath.includes('maps'))) {
-            group = 'Maps'; icon = '🗺️';
-          } else if (name.match(/\.(png|jpg|jpeg|gif|webp)$/)) {
-            group = 'Sprites'; icon = '🎨';
-          } else if (name.endsWith('.json') && fullPath.includes('tile')) {
-            group = 'Tiles'; icon = '🧱';
-          } else if (name.match(/\.(pxs|lua|js)$/)) {
-            group = 'Scripts'; icon = '📝';
-          } else if (name.match(/\.(mp3|wav|ogg|m4a)$/)) {
-            group = 'Audio'; icon = '🔊';
-          } else if (name.match(/\.(glb|gltf|obj)$/)) {
-            group = 'Models'; icon = '📦';
-          }
-          groups[group].push({
-            id: fullPath,
-            name: child.name,
-            icon,
-            sync: dirtyPaths.includes(fullPath) ? 'warn' : 'ok',
-          });
+      if (toolId === 'world-overview' || toolId === 'project-overview') {
+        openOverviewTab();
+        return;
+      }
+      if (toolId === 'ai-generator') {
+        renderAIGenerator();
+        return;
+      }
+      // Find the most recent tab whose file resolves to this tool
+      const matchingTabs = tabsRef.current.filter(tab => {
+        try {
+          const tool = resolveToolForFile(tab.id);
+          return tool && tool.id === toolId;
+        } catch {
+          return false;
         }
       });
-    };
-    walk(zip.root);
-    return Object.entries(groups)
-      .filter(([_, items]) => items.length > 0)
-      .map(([title, items]) => ({ title, items }));
-  }, [zip, dirtyPaths]);
+      if (matchingTabs.length > 0) {
+        setActiveTabId(matchingTabs[matchingTabs.length - 1].id);
+        return;
+      }
+      // If no matching tab, check if zip has a matching file to open
+      if (zip) {
+        const toolDef = getTool(toolId);
+        if (toolDef && toolDef.matches) {
+          let found = null;
+          const walk = node => {
+            if (found || !node?.children) return;
+            for (const child of node.children) {
+              if (found) break;
+              if (child.directory) {
+                walk(child);
+              } else if (toolDef.matches(child.name)) {
+                found = child;
+                break;
+              }
+            }
+          };
+          walk(zip.root || zip);
+          if (found && openFileRef.current) {
+            openFileRef.current(found);
+          }
+        }
+      }
+    },
+    [zip]
+  );
+
+  useEffect(() => {
+    if (activeTabId === 'project-overview') {
+      setActiveTool('world-overview');
+      return;
+    }
+    if (!activeTabId) return;
+    const tool = resolveToolForFile(activeTabId);
+    if (tool) setActiveTool(tool.id);
+  }, [activeTabId]);
 
   // Validation report state.  When set, contains an object with `errors` and `warnings`
   const [validationReport, setValidationReport] = useState(null);
@@ -447,9 +456,11 @@ const App = () => {
       group: 'shell',
       shortcut: 'ctrl+s',
       run: () => {
-        document.dispatchEvent(new CustomEvent('px:shell-save', {
-          detail: { tabId: activeTabIdRef.current }
-        }));
+        document.dispatchEvent(
+          new CustomEvent('px:shell-save', {
+            detail: { tabId: activeTabIdRef.current },
+          })
+        );
       },
     });
     const onKeyDown = e => keymap.handleKeyDown(e);
@@ -633,11 +644,7 @@ const App = () => {
 
     if (Object.prototype.hasOwnProperty.call(options, 'showSupportPanel')) {
       const allowSupportPanel = Boolean(options.showSupportPanel);
-      setSupportPreference(allowSupportPanel);
-      if (allowSupportPanel) {
-        setSupportPanelPinned(false);
-        setSupportMenuOpen(false);
-      }
+      setSupportPanelPinned(allowSupportPanel);
     }
 
     if (Object.prototype.hasOwnProperty.call(options, 'hideTitleBar')) {
@@ -646,7 +653,7 @@ const App = () => {
   }, []);
 
   const handleSupportFabClick = useCallback(() => {
-    setSupportMenuOpen(prev => !prev);
+    setSupportMenuOpen(v => !v);
   }, []);
 
   const handleSupportLinkClick = useCallback(() => {
@@ -654,7 +661,7 @@ const App = () => {
   }, []);
 
   const handleSupportPanelToggle = useCallback(() => {
-    setSupportPanelPinned(prev => !prev);
+    setSupportPanelPinned(v => !v);
     setSupportMenuOpen(false);
   }, []);
 
@@ -662,15 +669,6 @@ const App = () => {
     setShowWizard(false);
     try {
       localStorage.setItem('pixospritz_wizard_seen', '1');
-    } catch {}
-  }, []);
-
-  // Show the welcome wizard on first launch (unless the user has seen it).
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem('pixospritz_wizard_seen')) {
-        setShowWizard(true);
-      }
     } catch {}
   }, []);
 
@@ -711,37 +709,34 @@ const App = () => {
    */
   const getData = useCallback(async (entry, asText = false) => {
     if (!entry) return null;
-
-    // Handle newly created files that have Blob data directly
-    if (entry.data instanceof Blob) {
+    if (typeof Blob !== 'undefined' && entry.data instanceof Blob) {
       debug('App', '[getData] Entry has Blob data directly, reading...');
-      if (asText) {
-        return await entry.data.text();
-      } else {
-        const arrayBuffer = await entry.data.arrayBuffer();
-        return new Uint8Array(arrayBuffer);
-      }
     }
-
-    // Check if entry has the data.getData method (zip.js filesystem structure for original files)
-    if (!entry.data || typeof entry.data.getData !== 'function') {
+    const data = await readZipEntryData(entry, asText);
+    if (data === null) {
       console.error('[getData] Entry missing data.getData and is not a Blob:', entry);
-      return null;
     }
-
-    if (asText) {
-      let stream = new TransformStream();
-      let dataPromise = new Response(stream.readable).text();
-      await entry.data.getData(stream.writable);
-      return await dataPromise;
-    }
-    // For binary data
-    let stream = new TransformStream();
-    let dataPromise = new Response(stream.readable).arrayBuffer();
-    await entry.data.getData(stream.writable);
-    const arrayBuffer = await dataPromise;
-    return new Uint8Array(arrayBuffer);
+    return data;
   }, []);
+
+  // Build the asset catalog only after its manifest and data readers exist.
+  const assetCatalog = useMemo(() => {
+    if (!zip || !zip.root) return { categories: [], byPath: new Map(), total: 0 };
+    return buildAssetCatalog(zip, manifestData || null, getData);
+  }, [zip, manifestData, getData]);
+
+  const catalogWithSync = useMemo(() => {
+    const byPath = new Map(assetCatalog.byPath);
+    for (const path of dirtyPaths) {
+      const item = byPath.get(path);
+      if (item) byPath.set(path, { ...item, sync: 'warn' });
+    }
+    const categories = assetCatalog.categories.map(cat => ({
+      ...cat,
+      items: cat.items.map(item => byPath.get(item.path) || item),
+    }));
+    return { categories, byPath, total: assetCatalog.total };
+  }, [assetCatalog, dirtyPaths]);
 
   /**
    * Convert binary bytes to a base64 data URI with the provided MIME type.
@@ -1060,7 +1055,9 @@ const App = () => {
     async (entry, lang) => {
       const script = await getData(entry, true);
       const fullPath = getEntryFullPath(entry);
-      openTab(fullPath, entry.name, (
+      openTab(
+        fullPath,
+        entry.name,
         <ScriptEditorTool
           key={fullPath}
           documentPath={fullPath}
@@ -1068,11 +1065,10 @@ const App = () => {
           text={script}
           initialProps={{ lang, type: 'script-only' }}
         />
-      ));
+      );
     },
     [getData, getEntryFullPath, toolCore]
   );
-
 
   // (P2-10) Image preview migrated onto the new core: document access
   // via the registry, zoom via shell commands.  No direct ZIP path.
@@ -1082,15 +1078,18 @@ const App = () => {
       const extension = entry.name.split('.').pop().toLowerCase();
       const mime = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
       const fullPath = getEntryFullPath(entry);
-      openTab(fullPath, entry.name, (
+      openTab(
+        fullPath,
+        entry.name,
         <ImagePreviewTool
           key={fullPath}
           documentPath={fullPath}
           core={toolCore}
           imageBytes={imageBytes}
           mime={mime}
-        />
-      ), 'preview');
+        />,
+        'preview'
+      );
     },
     [getData, getEntryFullPath, toolCore]
   );
@@ -1209,15 +1208,18 @@ const App = () => {
           }
         }
 
-        openTab(getEntryFullPath(entry), entry.name, (
+        openTab(
+          getEntryFullPath(entry),
+          entry.name,
           <ModelPreview
             key={getEntryFullPath(entry)}
             content={objText}
             mtlContent={mtlContent}
             textures={textures}
             textureBasePath={modelDir}
-          />
-        ), 'preview');
+          />,
+          'preview'
+        );
       } else if (extension === 'gltf') {
         // A .gltf may reference external buffers/textures by relative path.
         // A data-URI src has no base URL for those to resolve against, so
@@ -1281,11 +1283,7 @@ const App = () => {
           return allEntries.find(e => (e.fullName || e.name) === resolved) || null;
         };
         const guessImageMime = ref => {
-          const ext = ref
-            .split('?')[0]
-            .split('.')
-            .pop()
-            .toLowerCase();
+          const ext = ref.split('?')[0].split('.').pop().toLowerCase();
           const lookup = {
             png: 'image/png',
             jpg: 'image/jpeg',
@@ -1776,7 +1774,13 @@ const App = () => {
       });
 
       const mapTabId = getEntryFullPath(entry);
-      openTab(mapTabId, entry.name, (
+      // Share the opened map's data reactively with project tools (portals,
+      // lights, menu, behavior, scene test).
+      setActiveMapData(combinedContent);
+      setActiveMapPath(mapTabId);
+      openTab(
+        mapTabId,
+        entry.name,
         <UnifiedMapEditor
           key={mapTabId}
           content={combinedContent}
@@ -1817,7 +1821,7 @@ const App = () => {
                 heights
               );
               if (heights && heights.length > 0) {
-                const heightsPath = fullPath.replace('map.json', 'heights.json');
+                const heightsPath = entryFullPath.replace('map.json', 'heights.json');
                 const heightsJsonData = JSON.stringify(heights, null, 2);
                 await writeFile(heightsPath, heightsJsonData);
                 debug(
@@ -1834,16 +1838,16 @@ const App = () => {
 
               debug('App', '[MapEditor] All map files saved successfully');
               reportSaveOk(
-                fullPath,
+                entryFullPath,
                 'Map saved successfully! Note: You may need to close and reopen the map to see the changes reflected in the editor.'
               );
             } catch (err) {
               console.error('[MapEditor] Save failed:', err);
-              reportSaveError(fullPath, err);
+              reportSaveError(entryFullPath, err);
             }
           }}
         />
-      ));
+      );
     },
     [getData, zip, toDataUri, getEntryFullPath, openTab]
   );
@@ -1883,7 +1887,9 @@ const App = () => {
         console.warn('[TileEditor] Could not load sibling files:', err);
       }
 
-      openTab(entryPath, entry.name, (
+      openTab(
+        entryPath,
+        entry.name,
         <TileEditorTool
           key={entryPath}
           documentPath={entryPath}
@@ -1891,7 +1897,7 @@ const App = () => {
           text={tileContent}
           initialProps={{ geometryContent, textureList }}
         />
-      ));
+      );
     },
     [getData, getEntryFullPath, toolCore, openTab]
   );
@@ -1913,8 +1919,12 @@ const App = () => {
         // other entries.
         let unwrapped = null;
         if (
-          parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
-          parsed.geometry && typeof parsed.geometry === 'object' && !Array.isArray(parsed.geometry) &&
+          parsed &&
+          typeof parsed === 'object' &&
+          !Array.isArray(parsed) &&
+          parsed.geometry &&
+          typeof parsed.geometry === 'object' &&
+          !Array.isArray(parsed.geometry) &&
           Object.keys(parsed).length === 1
         ) {
           unwrapped = parsed.geometry;
@@ -1945,7 +1955,9 @@ const App = () => {
       const EditorComponent = useEnhanced ? GeometryEditor3D : GeometryEditor;
       const geoTabId = getEntryFullPath(entry);
 
-      openTab(geoTabId, entry.name, (
+      openTab(
+        geoTabId,
+        entry.name,
         <EditorComponent
           key={geoTabId}
           content={editorContent}
@@ -1957,11 +1969,11 @@ const App = () => {
               debug('App', '[GeometryEditor] Saved:', fullPath);
               reportSaveOk(fullPath, 'Geometry saved successfully!');
             } catch (err) {
-              reportSaveError(fullPath, err);
+              reportSaveError(geoTabId, err);
             }
           }}
         />
-      ));
+      );
     },
     [getData, zip, getEntryFullPath, openTab]
   );
@@ -1972,14 +1984,16 @@ const App = () => {
     async entry => {
       const spriteContent = await getData(entry, true);
       const fullPath = getEntryFullPath(entry);
-      openTab(fullPath, entry.name, (
+      openTab(
+        fullPath,
+        entry.name,
         <SpriteEditorTool
           key={fullPath}
           documentPath={fullPath}
           core={toolCore}
           text={spriteContent}
         />
-      ));
+      );
     },
     [getData, getEntryFullPath, toolCore, openTab]
   );
@@ -2128,7 +2142,9 @@ const App = () => {
       };
 
       const cutsceneTabId = getEntryFullPath(entry);
-      openTab(cutsceneTabId, entry.name, (
+      openTab(
+        cutsceneTabId,
+        entry.name,
         <CutsceneTool
           key={cutsceneTabId}
           content={cutsceneContent}
@@ -2144,12 +2160,12 @@ const App = () => {
               debug('App', '[CutsceneTool] Saved:', fullPath);
               reportSaveOk(fullPath, 'Cutscene saved successfully!');
             } catch (err) {
-              reportSaveError(fullPath, err);
+              reportSaveError(cutsceneTabId, err);
             }
           }}
           assets={assets}
         />
-      ));
+      );
     },
     [getData, zip, assets, toDataUri, getEntryFullPath, openTab]
   );
@@ -2158,7 +2174,9 @@ const App = () => {
    * Render the AI Generator panel for creating game assets with AI.
    */
   const renderAIGenerator = useCallback(() => {
-    openTab('ai-generator', 'AI Generator', (
+    openTab(
+      'ai-generator',
+      'AI Generator',
       <AIGenerator
         key="ai-generator"
         writeFile={writeFile}
@@ -2167,8 +2185,9 @@ const App = () => {
           // Rebuild asset list when new file is generated
           buildAssetList(zip);
         }}
-      />
-    ), 'tool');
+      />,
+      'tool'
+    );
   }, [writeFile, zip, buildAssetList, openTab]);
 
   // Open file and route to correct editor/viewer
@@ -2242,14 +2261,18 @@ const App = () => {
         // Content-aware routing: read the JSON and sniff its structure to
         // determine the asset type. Falls back to filename heuristics if
         // the content can't be read or doesn't match a known shape.
-        const routeByContent = (obj) => {
+        const routeByContent = obj => {
           if (!obj || typeof obj !== 'object') return null;
           // Map: bounds + tileset + sprites array
           if (Array.isArray(obj.bounds) && typeof obj.tileset === 'string') {
             return 'map';
           }
           // Tileset: tileSize + sheetSize + textures map
-          if (typeof obj.tileSize === 'number' && obj.sheetSize && typeof obj.textures === 'object') {
+          if (
+            typeof obj.tileSize === 'number' &&
+            obj.sheetSize &&
+            typeof obj.textures === 'object'
+          ) {
             return 'tileset';
           }
           // Sprite: frames object (direction -> coordinates)
@@ -2262,10 +2285,13 @@ const App = () => {
           }
           // Geometry: named shapes with vertex arrays
           const keys = Object.keys(obj);
-          if (keys.length > 0 && keys.every(k => {
-            const v = obj[k];
-            return v && typeof v === 'object' && Array.isArray(v.vertices);
-          })) {
+          if (
+            keys.length > 0 &&
+            keys.every(k => {
+              const v = obj[k];
+              return v && typeof v === 'object' && Array.isArray(v.vertices);
+            })
+          ) {
             return 'geometry';
           }
           return null;
@@ -2275,11 +2301,26 @@ const App = () => {
           if (text) {
             const obj = JSON.parse(text);
             const kind = routeByContent(obj);
-            if (kind === 'map') { renderMapEditor(entry); return; }
-            if (kind === 'tileset') { renderTileEditor(entry); return; }
-            if (kind === 'sprite') { renderSpriteEditor(entry); return; }
-            if (kind === 'cutscene') { renderCutsceneTool(entry); return; }
-            if (kind === 'geometry') { renderGeometryEditor(entry); return; }
+            if (kind === 'map') {
+              renderMapEditor(entry);
+              return;
+            }
+            if (kind === 'tileset') {
+              renderTileEditor(entry);
+              return;
+            }
+            if (kind === 'sprite') {
+              renderSpriteEditor(entry);
+              return;
+            }
+            if (kind === 'cutscene') {
+              renderCutsceneTool(entry);
+              return;
+            }
+            if (kind === 'geometry') {
+              renderGeometryEditor(entry);
+              return;
+            }
           }
         } catch {
           // Fall through to filename heuristics
@@ -2337,7 +2378,6 @@ const App = () => {
     ]
   );
 
-
   // --- AssetsPanel wiring (replaces legacy ZipManager sidebar) ---
 
   // Load a .zip/.spritz package file into the editor.
@@ -2371,8 +2411,8 @@ const App = () => {
     async files => {
       const fileList = Array.from(files);
       if (fileList.length === 0) return;
-      const [first, ...rest] = fileList;
-      const isPackage = /\.(zip|spritz)$/i.test(first.name);
+      const [first] = fileList;
+      const isPackage = /\.(zip|pxz|spritz)$/i.test(first.name);
       if (isPackage && fileList.length === 1) {
         await handleLoadPackageFile(first);
         return;
@@ -2395,36 +2435,176 @@ const App = () => {
     [zip, handleLoadPackageFile, toast]
   );
 
+  const handleAssetFileInputChange = useCallback(
+    event => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (files.length) handleAssetsDropFiles(files);
+    },
+    [handleAssetsDropFiles]
+  );
+
   // Open an asset from the panel in a tab.
   const handleAssetSelect = useCallback(
     id => {
       const entry = findEntryByPath(id);
-      if (entry) openFile(entry);
+      if (!entry) return;
+      const tool = resolveToolForFile(id);
+      if (tool) setActiveTool(tool.id);
+      openFile(entry);
     },
     [findEntryByPath, openFile]
   );
 
-  // Create a new empty file at the package root.
-  const handleAssetAdd = useCallback(async () => {
+  // Open a linked asset (cross-asset reference) in its registered editor.
+  const handleAssetLink = useCallback(
+    (path, label) => {
+      const entry = findEntryByPath(path);
+      if (entry) {
+        const tool = resolveToolForFile(path);
+        if (tool) setActiveTool(tool.id);
+        openFile(entry);
+      } else {
+        toast(`Linked asset not found: ${label || path}`);
+      }
+    },
+    [findEntryByPath, openFile, toast]
+  );
+
+  const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [activeSceneMapId, setActiveSceneMapId] = useState(null);
+  // Selected mode/shader for editing (null = create new).
+  const [selectedMode, setSelectedMode] = useState(null);
+  const [selectedShader, setSelectedShader] = useState(null);
+  // Persistent update log (changelog) for the project.
+  const [updateLog, setUpdateLog] = useState([]);
+  const openFileRef = useRef(null);
+
+  useEffect(() => {
+    openFileRef.current = openFile;
+  }, [openFile]);
+
+  // Load manifest.json into manifestData whenever zip changes
+  useEffect(() => {
     if (!zip) {
-      toast('Load a package first, then add files.');
+      setManifestData(null);
       return;
     }
-    const name = window.prompt('New file name (e.g. notes.txt):');
-    if (!name || !name.trim()) return;
-    const clean = name.trim().replace(/^\/+/, '');
-    try {
-      if (findEntryByPath(clean)) {
-        toast(`A file named "${clean}" already exists.`);
-        return;
-      }
-      zip.root.addText(clean, '');
-      setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
-      toast(`Created ${clean}`);
-    } catch (err) {
-      toast(`Failed to create file: ${err.message}`);
+    const manifestEntry = findEntryByPath('manifest.json');
+    if (manifestEntry) {
+      (async () => {
+        try {
+          const txt = manifestEntry.getText
+            ? await manifestEntry.getText()
+            : await manifestEntry.async('string');
+          setManifestData(JSON.parse(txt));
+        } catch (e) {
+          console.warn('Failed to parse manifest.json:', e);
+        }
+      })();
     }
-  }, [zip, findEntryByPath, toast]);
+  }, [zip, findEntryByPath]);
+
+  const handleSaveManifest = useCallback(
+    async newManifest => {
+      if (!zip) return;
+      try {
+        const jsonStr = JSON.stringify(newManifest, null, 2);
+        await writeFile('manifest.json', jsonStr);
+        setManifestData(newManifest);
+        toast('Project settings saved');
+        setProjectSettingsOpen(false);
+      } catch (err) {
+        toast(`Failed to save settings: ${err.message}`);
+      }
+    },
+    [zip, writeFile, toast]
+  );
+
+  const openOverviewTab = useCallback(() => {
+    openTab(
+      'project-overview',
+      'World Overview',
+      <ProjectOverview
+        key="project-overview"
+        zip={zip}
+        onOpenMap={entryOrPath => {
+          if (typeof entryOrPath === 'string') {
+            const entry = findEntryByPath(entryOrPath);
+            if (entry) openFile(entry);
+          } else if (entryOrPath) {
+            openFile(entryOrPath);
+          }
+        }}
+        onOpenSettings={() => setProjectSettingsOpen(true)}
+        onTestScene={mapId => {
+          setActiveSceneMapId(mapId);
+          setSceneTestOpen(true);
+        }}
+        onExport={() => setExportDialogOpen(true)}
+        onAddAsset={() => setNewFileDialogOpen(true)}
+      />,
+      'tool'
+    );
+  }, [zip, findEntryByPath, openFile, openTab]);
+
+  const handleCreateFileFromDialog = useCallback(
+    async (name, content) => {
+      if (!zip) return;
+      const clean = name.trim().replace(/^\/+/, '');
+      try {
+        if (findEntryByPath(clean)) {
+          toast(`A file named "${clean}" already exists.`);
+          return;
+        }
+        zip.root.addText(clean, content || '');
+        setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+        toast(`Created ${clean}`);
+        const entry = findEntryByPath(clean);
+        if (entry) openFile(entry);
+      } catch (err) {
+        toast(`Failed to create file: ${err.message}`);
+      }
+    },
+    [zip, findEntryByPath, openFile, toast]
+  );
+
+  // Create a new file using the in-app NewFileDialog.
+  const handleAssetAdd = useCallback(() => {
+    if (!zip) {
+      toast('Load or create a package first, then add files.');
+      return;
+    }
+    setNewFileDialogOpen(true);
+  }, [zip, toast]);
+
+  const handleLoadTemplate = useCallback(
+    async template => {
+      try {
+        const fs = zipService.createZipFileSystem();
+        const files = template.files || {};
+        for (const [path, content] of Object.entries(files)) {
+          const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+          fs.root.addText(path, text);
+        }
+        setZip(fs);
+        toast(`Loaded template: ${template.name}`);
+        setTimeout(() => {
+          const firstMap = Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
+          if (firstMap) {
+            const entry = fs.root.children.find(
+              c => c.name === firstMap || firstMap.endsWith(c.name)
+            );
+            if (entry && openFileRef.current) openFileRef.current(entry);
+          }
+        }, 150);
+      } catch (err) {
+        toast(`Failed to load template: ${err.message}`);
+      }
+    },
+    [toast]
+  );
 
   // Delete the currently selected asset (active tab) with confirmation.
   const handleAssetDelete = useCallback(async () => {
@@ -2441,7 +2621,7 @@ const App = () => {
     const ok = await confirm(`Delete "${entry.name}"? This cannot be undone.`);
     if (!ok) return;
     try {
-      zip.remove(entry);
+      await zip.remove(entry);
       setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
       // Close the tab if it was open
       setTabs(prev => prev.filter(t => t.id !== targetId));
@@ -2462,6 +2642,23 @@ const App = () => {
   const errorCount = validationReport?.errors?.length ?? 0;
   const warningCount = validationReport?.warnings?.length ?? 0;
   const activeTabLabel = activeTab?.label || 'Choose an asset from the sidebar';
+
+  // Data derived from the currently opened map tab, shared with project tools.
+  const mapData = activeMapData || {};
+  const mapPortals = (mapData.sprites || [])
+    .filter(s => s.zones && Array.isArray(s.zones) && s.zones.length > 0)
+    .map(s => ({
+      id: s.id,
+      x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+      y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
+      z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
+      targetMap: s.zones[0] || null,
+      targetPortal: null,
+    }));
+  const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
+  const mapMenu = mapData.menu || null;
+  const mapObjects = Array.isArray(mapData.objects) ? mapData.objects : [];
+
   const shellClassName = [
     hasContent ? 'editor-shell has-active-content' : 'editor-shell',
     hideTitleBar ? 'editor-shell--compact' : '',
@@ -2477,425 +2674,258 @@ const App = () => {
     .filter(Boolean)
     .join(' ');
   const supportFabTitle = supportMenuOpen ? 'Close support menu' : 'Open support menu';
+  const selectedAsset = catalogWithSync.byPath.get(activeTabId);
 
   return (
-    <div className={shellClassName}>
-      <ConfirmDialog />
-      <div className="editor-stage">
-        {/* Godot-style icon rail — tool switching */}
-        <IconRail
-          activeTool={activeTool}
-          onSelectTool={handleRailToolSelect}
-          assetsOpen={assetsOpen}
-          onToggleAssets={() => setAssetsOpen(v => !v)}
-        />
-        {/* Assets panel — grouped file browser replacing the legacy ZipManager */}
-        {assetsOpen && (
-          <>
-            <input
-              ref={zipFileInputRef}
-              type="file"
-              accept=".zip,.spritz"
-              style={{ display: 'none' }}
-              onChange={handlePackageFileInputChange}
-            />
-            <ResizablePanel
-              id="assets"
-              initialWidth={220}
-              minWidth={160}
-              maxWidth={400}
-              handleSide="right"
-            >
-              <AssetsPanel
-                groups={assetGroups}
-                selectedId={activeTabId}
-                onSelect={handleAssetSelect}
-                onAdd={handleAssetAdd}
-                onImport={() => zipFileInputRef.current?.click()}
-                onDelete={handleAssetDelete}
-                onClose={() => setAssetsOpen(false)}
-                onDropFiles={handleAssetsDropFiles}
-              />
-            </ResizablePanel>
-          </>
-        )}
-        <section
-          className="editor-main"
-          style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}
-        >
-          {!hideTitleBar && (
-            <header className="editor-main-header">
-              <div className="editor-main-title">
-                <span>Active file</span>
-                <strong>{activeTabLabel}</strong>
-              </div>
-              <div className="editor-main-actions">
-                {/* (UX Phase 2) Shell undo/redo — wired to the CommandBus (finding A3.2). */}
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  disabled={!canUndo}
-                  onClick={() => commands.execute('shell.undo')}
-                  title="Undo (Ctrl+Z)"
-                  aria-label="Undo"
-                >
-                  ↩ Undo
-                </Button>
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  disabled={!canRedo}
-                  onClick={() => commands.execute('shell.redo')}
-                  title="Redo (Ctrl+Shift+Z)"
-                  aria-label="Redo"
-                  style={{ marginLeft: '4px' }}
-                >
-                  ↪ Redo
-                </Button>
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  active={activeTabId === 'ai-generator'}
-                  onClick={renderAIGenerator}
-                  title={
-                    zip
-                      ? 'Open AI Asset Generator'
-                      : 'Open AI Asset Generator (load a package to save files)'
-                  }
-                >
-                  AI Generate
-                </Button>
-                {/* Export status indicator */}
-                <span
-                  className={`export-status${dirtyPaths.length > 0 ? ' is-dirty' : ' is-clean'}`}
-                  title={dirtyPaths.length > 0 ? `${dirtyPaths.length} file(s) modified since last export` : 'All files in sync with export'}
-                  style={{
-                    fontSize: '11px',
-                    padding: '3px 8px',
-                    borderRadius: '3px',
-                    marginLeft: '8px',
-                    background: dirtyPaths.length > 0 ? '#3a2a1a' : '#1a3a2a',
-                    color: dirtyPaths.length > 0 ? '#fbbf24' : '#4ade80',
-                    border: `1px solid ${dirtyPaths.length > 0 ? '#5a3a2a' : '#2a5a3a'}`,
-                  }}
-                >
-                  {dirtyPaths.length > 0 ? `⚠ ${dirtyPaths.length} modified` : '✓ Export ready'}
-                </span>
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  active={showConsole}
-                  onClick={() => setShowConsole(!showConsole)}
-                  title="Toggle Console Panel"
-                  style={{ marginLeft: '8px' }}
-                >
-                  Console
-                </Button>
-                {validationReport && (
-                  <div className="editor-pill">
-                    <span>{errorCount} errors</span>
-                    <span>{warningCount} warnings</span>
-                  </div>
-                )}
-              </div>
-            </header>
-          )}
-          {hasContent && (
-            <div className="editor-tabbar" role="tablist" aria-label="Open documents">
-              {tabs.map(tab => {
-                const isActive = tab.id === activeTabId;
-                const isDirty = dirtyPaths.includes(tab.id);
-                return (
-                  <div
-                    key={tab.id}
-                    role="tab"
-                    aria-selected={isActive}
-                    tabIndex={0}
-                    title={tab.id}
-                    className={`editor-tab${isActive ? ' is-active' : ''}${isDirty ? ' is-dirty' : ''}`}
-                    onClick={() => setActiveTabId(tab.id)}
-                    onAuxClick={e => {
-                      if (e.button === 1) closeTab(tab.id);
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setActiveTabId(tab.id);
-                      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-                        e.preventDefault();
-                        closeTab(tab.id);
-                      }
-                    }}
-                  >
-                    <span className="editor-tab__label">{tab.label}</span>
-                    {isDirty && (
-                      <span className="editor-tab__dirty" title="Unsaved changes" aria-label="Unsaved changes" />
-                    )}
-                    <button
-                      type="button"
-                      className="editor-tab__close"
-                      aria-label={`Close ${tab.label}`}
-                      onClick={e => {
-                        e.stopPropagation();
-                        closeTab(tab.id);
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-                );
-              })}
+    <>
+    <EditorShell
+      project={{
+        zip,
+        manifest: manifestData,
+        dirtyPaths,
+        errorCount,
+        warningCount,
+        validationState: validationReport ? 'complete' : 'pending',
+        selectedAssetId: selectedAsset?.path || null,
+        selectedAsset,
+        assetCategories: catalogWithSync.categories,
+      }}
+      onSave={() => {
+        const active = tabs.find(t => t.id === activeTabId);
+        if (!active) {
+          toast.info('No file open to save');
+          return;
+        }
+        document.dispatchEvent(
+          new CustomEvent('px:shell-save', {
+            detail: { tabId: activeTabId },
+          })
+        );
+      }}
+      onExport={() => setExportDialogOpen(true)}
+      onOpenPackage={() => zipFileInputRef.current?.click()}
+      onOpenCommandPalette={() => setPaletteOpen(true)}
+      onOpenShortcutHelp={() => setShortcutsOpen(true)}
+      onOpenGettingStarted={() => setShowWizard(true)}
+      onOpenWorld={openOverviewTab}
+      onOpenSettings={() => setProjectSettingsOpen(true)}
+      onPlay={() => {
+        const mapId = activeTabId?.includes('maps/') ? activeTabId.split('/')[1] : null;
+        setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
+        setSceneTestOpen(true);
+      }}
+      onToolChange={handleRailToolSelect}
+      activeTool={activeTool}
+      assetsOpen={assetsOpen}
+      onToggleAssets={nextOpen =>
+        setAssetsOpen(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
+      }
+      onAssetSelect={handleAssetSelect}
+      onAssetLink={handleAssetLink}
+      onAssetAdd={handleAssetAdd}
+      onAssetImport={() => assetFileInputRef.current?.click()}
+      onAssetDelete={handleAssetDelete}
+      onAssetsDropFiles={handleAssetsDropFiles}
+      consoleState={consoleState}
+      activeTabLabel={activeTabLabel}
+      showConsole={showConsole}
+      onToggleConsole={nextOpen =>
+        setShowConsole(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
+      }
+    >
+      {hasContent ? (
+        <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
+          {tabs.map(tab => (
+            <div key={tab.id} className="editor-tabpanel" hidden={tab.id !== activeTabId}>
+              <ErrorBoundary toolName={tab.label} onReset={() => closeTab(tab.id)}>
+                {tab.element}
+              </ErrorBoundary>
             </div>
-          )}
-          <div
-            className="editor-main-content"
-            style={{ flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}
-          >
-            {hasContent ? (
-              <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
-                {tabs.map(tab => (
-                  <div
-                    key={tab.id}
-                    className="editor-tabpanel"
-                    hidden={tab.id !== activeTabId}
-                  >
-                    <ErrorBoundary
-                      toolName={tab.label}
-                      onReset={() => closeTab(tab.id)}
-                    >
-                      {tab.element}
-                    </ErrorBoundary>
-                  </div>
-                ))}
-              </Suspense>
-            ) : (
-              <div className="editor-empty-state">
-                <h3>Welcome to Pixospritz IDE</h3>
-                <p>Load a project or drop a .zip file into the sidebar to begin.</p>
-              </div>
-            )}
-          </div>
-          {showConsole && (
-            <div
-              className="editor-console-pane"
-              style={{
-                height: consoleHeight,
-                borderTop: '1px solid #333',
-                background: '#111',
-                flexShrink: 0,
-                display: 'flex',
-                flexDirection: 'column',
+          ))}
+        </Suspense>
+      ) : (
+        <div className="editor-empty-state">
+          <div className="editor-empty-state__icon">🎮</div>
+          <h2 className="editor-empty-state__title">PixoSpritz Studio</h2>
+          <p className="editor-empty-state__desc">
+            Create and explore 2D/3D retro tactical RPGs and adventure games. Combine 2D
+            sprites, 3D grids, Lua logic, and portal doorways.
+          </p>
+          <div className="editor-empty-state__actions">
+            <Button
+              appearance="primary"
+              size="lg"
+              onClick={() => zipFileInputRef.current?.click()}
+            >
+              📂 Open Package (.zip / .pxz)
+            </Button>
+            <Button
+              appearance="default"
+              size="lg"
+              className="editor-empty-state__btn--tactics"
+              onClick={() => {
+                const t =
+                  templatesData.templates.find(x => x.id === 'disgaea-tactics') ||
+                  templatesData.templates[0];
+                handleLoadTemplate(t);
               }}
             >
-              <ConsolePanel
-                messages={consoleState.messages}
-                onClear={consoleState.clear}
-              />
+              ⚔️ Disgaea-Style Tactics RPG
+            </Button>
+            <Button
+              appearance="ghost"
+              size="lg"
+              onClick={() => {
+                const blank = {
+                  name: 'Blank Project',
+                  files: {
+                    'manifest.json': {
+                      title: 'New Pixos Game',
+                      version: '1.0.0',
+                      description: 'A new PixoSpritz game',
+                      author: '',
+                      initialZones: ['main'],
+                      maps: ['main'],
+                      modes: ['explore'],
+                    },
+                    'maps/main/map.json': {
+                      name: 'Main Map',
+                      bounds: [0, 0, 10, 10],
+                      mode: 'explore',
+                      tileset: 'default',
+                      sprites: [],
+                      portals: [],
+                    },
+                    'maps/main/cells.json': [
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    ],
+                    'scripts/main.pxs':
+                      '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
+                  },
+                };
+                handleLoadTemplate(blank);
+              }}
+            >
+              📄 Blank Project
+            </Button>
+          </div>
+          <div className="editor-empty-state__quickstart">
+            <h3 className="editor-empty-state__quickstart-title">Quick Start Templates</h3>
+            <div className="editor-quickstart-grid">
+              {templatesData.templates.map(t => (
+                <div
+                  key={t.id}
+                  className="editor-quickstart-card"
+                  onClick={() => handleLoadTemplate(t)}
+                >
+                  <div className="editor-quickstart-card__title">
+                    <span className="editor-quickstart-card__icon" aria-hidden="true">
+                      {t.icon || '📄'}
+                    </span>
+                    <span>{t.name}</span>
+                  </div>
+                  <p className="editor-quickstart-card__desc">{t.description}</p>
+                </div>
+              ))}
             </div>
-          )}
-        </section>
-      </div>
-      {false && ( // Support panel removed — was wasting 150px of vertical space
-        <section className="editor-support-panel">
-          <div className="support-copy">
-            <p className="eyebrow">Support Pixospritz</p>
-            <h3>Keep the retro tools alive ♥</h3>
-            <p>
-              These utilities stay free thanks to community backing. Every badge, bug report, and
-              donation helps us ship new toys faster.
-            </p>
           </div>
-          <div className="support-links">
-            {SUPPORT_LINKS.map(link => (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="support-link"
-              >
-                <span className="support-icon" aria-hidden="true">
-                  {link.icon}
-                </span>
-                <span>{link.label}</span>
-              </a>
-            ))}
-          </div>
-          <ul className="support-other">
-            {COMMUNITY_ACTIONS.map(action => (
-              <li key={action}>{action}</li>
-            ))}
-          </ul>
-          {!supportPreference && (
-            <button
-              type="button"
-              className="support-panel__dismiss"
-              onClick={() => setSupportPanelPinned(false)}
-              aria-label="Hide support panel"
-            >
-              ×
-            </button>
-          )}
-        </section>
-      )}
-      <div ref={supportFabRef} className={`support-fab-shell ${supportMenuOpen ? 'is-open' : ''}`}>
-        <div className="support-menu" role="menu" aria-hidden={!supportMenuOpen}>
-          <p className="support-menu__eyebrow">Pick a portal</p>
-          <div className="support-menu__links">
-            {SUPPORT_LINKS.map(link => (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="support-menu__link"
-                onClick={handleSupportLinkClick}
-              >
-                <span className="support-icon" aria-hidden="true">
-                  {link.icon}
-                </span>
-                <span>{link.label}</span>
-              </a>
-            ))}
-          </div>
-          {!supportPreference && (
-            <button
-              type="button"
-              className="support-menu__panel-toggle"
-              onClick={handleSupportPanelToggle}
-            >
-              {supportPanelPinned ? 'Hide support panel' : 'Show support panel'}
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className={supportFabClassName}
-          aria-haspopup="true"
-          aria-expanded={supportMenuOpen}
-          aria-pressed={!supportPreference && supportPanelPinned}
-          onClick={handleSupportFabClick}
-          title={supportFabTitle}
-        >
-          <span className="support-fab__icon" aria-hidden="true">
-            ♥
-          </span>
-          <span>Support Pixospritz</span>
-        </button>
-      </div>
-      {showWizard && <FirstTimeWizard onClose={handleWizardClose} />}
-      {/* (P2-09) Command palette */}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-      <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      {/* (UX Phase 2) Dirty-tab close confirmation (forgiveness). */}
-      <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">
-        <Modal.Header onClose={() => setPendingCloseTab(null)}>
-          <Modal.Title>Unsaved changes</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-            “{tabs.find(t => t.id === pendingCloseTab)?.label || pendingCloseTab}” has
-            unsaved changes. Closing now will lose them.
-          </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <Button appearance="ghost" onClick={() => setPendingCloseTab(null)}>
-              Keep editing
-            </Button>
-            <Button appearance="primary" color="red" onClick={() => doCloseTab(pendingCloseTab)}>
-              Close without saving
-            </Button>
-          </div>
-        </Modal.Footer>
-      </Modal>
-      {/* (Publishing vertical) Publish to SVRN dialog */}
-      <PublishToSvrnDialog
-        open={svrnPublishOpen}
-        busy={svrnPublishBusy}
-        onClose={() => setSvrnPublishOpen(false)}
-        onPublish={handlePublishToSvrn}
-      />
-      {/* Project tools */}
-      {projectSettingsOpen && (
-        <ProjectSettings
-          manifest={{}}
-          onSave={() => setProjectSettingsOpen(false)}
-          onClose={() => setProjectSettingsOpen(false)}
-        />
-      )}
-      {modeEditorOpen && (
-        <ModeEditor
-          mode={null}
-          onSave={() => setModeEditorOpen(false)}
-          onClose={() => setModeEditorOpen(false)}
-        />
-      )}
-      {updateTrackerOpen && (
-        <UpdateTracker
-          entries={[]}
-          onAdd={() => {}}
-          onClose={() => setUpdateTrackerOpen(false)}
-        />
-      )}
-      {shaderEditorOpen && (
-        <ShaderEditor
-          shader={null}
-          onSave={() => setShaderEditorOpen(false)}
-          onClose={() => setShaderEditorOpen(false)}
-        />
-      )}
-      {portalEditorOpen && (
-        <PortalEditor
-          portals={[]}
-          availableMaps={[]}
-          portalsByMap={{}}
-          onAdd={() => {}}
-          onUpdate={() => {}}
-          onDelete={() => {}}
-          onClose={() => setPortalEditorOpen(false)}
-        />
-      )}
-      {behaviorEditorOpen && (
-        <BehaviorEditor
-          object={null}
-          onSave={() => setBehaviorEditorOpen(false)}
-          onClose={() => setBehaviorEditorOpen(false)}
-        />
-      )}
-      {lightEditorOpen && (
-        <LightEditor
-          lights={[]}
-          onAdd={() => {}}
-          onUpdate={() => {}}
-          onDelete={() => {}}
-          onClose={() => setLightEditorOpen(false)}
-        />
-      )}
-      {sceneTestOpen && (
-        <SceneTest
-          mapId={null}
-          onClose={() => setSceneTestOpen(false)}
-          onError={() => {}}
-        />
-      )}
-      {menuEditorOpen && (
-        <MenuEditor
-          menu={null}
-          onSave={() => setMenuEditorOpen(false)}
-        />
-      )}
-      {/* (P2-07) Save status replaces alert() dialogs in save paths */}
-      {saveStatus.kind !== 'idle' && (
-        <div
-          className={`editor-save-status editor-save-status--${saveStatus.kind}`}
-          role="status"
-          aria-live="polite"
-        >
-          {saveStatus.message}
         </div>
       )}
-    </div>
+    </EditorShell>
+    <input
+      ref={zipFileInputRef}
+      type="file"
+      accept=".zip,.pxz,.spritz"
+      hidden
+      tabIndex={-1}
+      aria-label="Open a PixoSpritz package"
+      onChange={handlePackageFileInputChange}
+    />
+    <input
+      ref={assetFileInputRef}
+      type="file"
+      multiple
+      hidden
+      tabIndex={-1}
+      aria-label="Import package assets"
+      onChange={handleAssetFileInputChange}
+    />
+    <ConfirmDialog />
+    {showWizard && <FirstTimeWizard onClose={handleWizardClose} />}
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+    <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+    <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">
+      <Modal.Header onClose={() => setPendingCloseTab(null)}>
+        <Modal.Title>Unsaved changes</Modal.Title>
+      </Modal.Header>
+      <Modal.Body>
+        <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+          “{tabs.find(t => t.id === pendingCloseTab)?.label || pendingCloseTab}” has unsaved
+          changes. Closing now will lose them.
+        </p>
+      </Modal.Body>
+      <Modal.Footer>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+          <Button appearance="ghost" onClick={() => setPendingCloseTab(null)}>
+            Keep editing
+          </Button>
+          <Button
+            appearance="primary"
+            color="red"
+            onClick={() => {
+              const target = pendingCloseTab;
+              setPendingCloseTab(null);
+              doCloseTab(target);
+            }}
+          >
+            Close without saving
+          </Button>
+        </div>
+      </Modal.Footer>
+    </Modal>
+    <NewFileDialog open={newFileDialogOpen} onClose={() => setNewFileDialogOpen(false)} onCreate={handleCreateFileFromDialog} />
+    <ExportDialog open={exportDialogOpen} onClose={() => setExportDialogOpen(false)} zip={zip} repository={toolCore?.repository} defaultFileName={manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'} />
+    <PublishToSvrnDialog open={svrnPublishOpen} busy={svrnPublishBusy} onClose={() => setSvrnPublishOpen(false)} onPublish={handlePublishToSvrn} />
+    {projectSettingsOpen && (
+      <ProjectSettings manifest={manifestData || { title: 'Untitled Game', version: '1.0.0', initialZones: ['battle'], maps: ['battle'], modes: ['battle'] }} onSave={handleSaveManifest} onClose={() => setProjectSettingsOpen(false)} />
+    )}
+    {modeEditorOpen && (
+      <ModeEditor mode={selectedMode || null} modes={manifestData?.modes || []} onSave={mode => { if (!zip) return; const modes = manifestData?.modes || []; const idx = modes.findIndex(m => m.name === mode.name); const next = idx >= 0 ? [...modes.slice(0, idx), mode, ...modes.slice(idx + 1)] : [...modes, mode]; return handleSaveManifest({ ...manifestData, modes: next }).then(() => { setSelectedMode(null); setModeEditorOpen(false); toast('Mode saved'); }); }} onDelete={mode => { if (!zip) return; const modes = (manifestData?.modes || []).filter(m => m.name !== mode.name); return handleSaveManifest({ ...manifestData, modes }).then(() => { setSelectedMode(null); setModeEditorOpen(false); toast('Mode deleted'); }); }} onClose={() => { setSelectedMode(null); setModeEditorOpen(false); }} />
+    )}
+    {updateTrackerOpen && (
+      <UpdateTracker entries={updateLog} onAdd={entry => { const next = [...updateLog, entry]; setUpdateLog(next); if (zip) { writeFile('project-log.json', JSON.stringify(next, null, 2)).catch(() => {}); } }} onClose={() => setUpdateTrackerOpen(false)} />
+    )}
+    {shaderEditorOpen && (
+      <ShaderEditor shader={selectedShader || null} shaders={manifestData?.shaders || []} onSave={shader => { if (!zip) return; const shaders = manifestData?.shaders || []; const idx = shaders.findIndex(s => s.name === shader.name); const next = idx >= 0 ? [...shaders.slice(0, idx), shader, ...shaders.slice(idx + 1)] : [...shaders, shader]; return handleSaveManifest({ ...manifestData, shaders: next }).then(() => { setSelectedShader(null); setShaderEditorOpen(false); toast('Shader saved'); }); }} onDelete={shader => { if (!zip) return; const shaders = (manifestData?.shaders || []).filter(s => s.name !== shader.name); return handleSaveManifest({ ...manifestData, shaders }).then(() => { setSelectedShader(null); setShaderEditorOpen(false); toast('Shader deleted'); }); }} onClose={() => { setSelectedShader(null); setShaderEditorOpen(false); }} />
+    )}
+    {portalEditorOpen && (
+      <PortalEditor portals={mapPortals} availableMaps={manifestData?.maps || []} portalsByMap={{}} onAdd={portal => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, sprites: [...(mapData.sprites || []), { id: portal.id, type: 'furniture/portal', pos: [portal.x, portal.y, portal.z], zones: portal.targetMap ? [portal.targetMap] : [], facing: 'Down' }] }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); setPortalEditorOpen(false); toast('Portal added'); }); }} onUpdate={(portalId, updates) => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, sprites: (mapData.sprites || []).map(s => { if (s.id !== portalId) return s; return { ...s, ...updates, zones: updates.targetMap ? [updates.targetMap] : s.zones }; }) }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); toast('Portal updated'); }); }} onDelete={portalId => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, sprites: (mapData.sprites || []).filter(s => s.id !== portalId) }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); toast('Portal deleted'); }); }} onClose={() => setPortalEditorOpen(false)} />
+    )}
+    {behaviorEditorOpen && (
+      <BehaviorEditor object={mapObjects[0] || null} onSave={data => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const obj = mapObjects[0]; if (!obj) return; const next = { ...mapData, objects: (mapData.objects || []).map(o => o.id === obj.id ? { ...o, behaviors: data.behaviors, scripts: data.scripts } : o) }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); setBehaviorEditorOpen(false); toast('Behavior saved'); }); }} onClose={() => setBehaviorEditorOpen(false)} />
+    )}
+    {lightEditorOpen && (
+      <LightEditor lights={mapLights} onAdd={light => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, lights: [...(mapData.lights || []), light] }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); setLightEditorOpen(false); toast('Light added'); }); }} onUpdate={(lightId, updates) => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, lights: (mapData.lights || []).map(l => l.id === lightId ? { ...l, ...updates } : l) }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); toast('Light updated'); }); }} onDelete={lightId => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, lights: (mapData.lights || []).filter(l => l.id !== lightId) }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); toast('Light deleted'); }); }} onClose={() => setLightEditorOpen(false)} />
+    )}
+    {sceneTestOpen && (
+      <SceneTest mapId={activeSceneMapId || manifestData?.initialZones?.[0] || 'battle'} zip={zip} onClose={() => setSceneTestOpen(false)} onError={err => toast(`Scene test error: ${err.message}`)} />
+    )}
+    {menuEditorOpen && (
+      <MenuEditor menu={mapMenu} onSave={menu => { if (!zip || !activeMapPath) return; const mapData = activeMapData || {}; const next = { ...mapData, menu }; return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => { setActiveMapData(next); setMenuEditorOpen(false); toast('Menu saved'); }); }} onClose={() => setMenuEditorOpen(false)} />
+    )}
+    {saveStatus.kind !== 'idle' && (
+      <div className={`editor-save-status editor-save-status--${saveStatus.kind}`} role="status" aria-live="polite">{saveStatus.message}</div>
+    )}
+</>
   );
 };
 

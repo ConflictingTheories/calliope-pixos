@@ -12,6 +12,8 @@
 \*                                                 */
 
 import { useState, useEffect, useRef } from 'react';
+import { useConfirm } from '../shared/hooks/useConfirm.jsx';
+import { Button, Input, SelectPicker } from '../ui';
 
 /**
  * ShaderEditor: write and preview custom GLSL shaders.
@@ -20,6 +22,9 @@ import { useState, useEffect, useRef } from 'react';
  * - Live compile check
  * - Preview on a quad
  * - Save as preset
+ *
+ * When `shader` is null, a shader selector is shown so the user can
+ * pick an existing shader to edit or create a new one.
  */
 
 const DEFAULT_VS = `attribute vec3 aPosition;
@@ -45,7 +50,9 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export default function ShaderEditor({ shader, onSave, onClose }) {
+export default function ShaderEditor({ shader, shaders = [], onSave, onClose, onDelete }) {
+  const { confirm, ConfirmDialog } = useConfirm();
+  const [editing, setEditing] = useState(shader || null);
   const [name, setName] = useState(shader?.name || 'custom-shader');
   const [vertexSrc, setVertexSrc] = useState(shader?.vs || DEFAULT_VS);
   const [fragmentSrc, setFragmentSrc] = useState(shader?.fs || DEFAULT_FS);
@@ -53,6 +60,15 @@ export default function ShaderEditor({ shader, onSave, onClose }) {
   const [compiling, setCompiling] = useState(false);
   const canvasRef = useRef(null);
   const glRef = useRef(null);
+
+  useEffect(() => {
+    if (shader) {
+      setEditing(shader);
+      setName(shader.name || 'custom-shader');
+      setVertexSrc(shader.vs || DEFAULT_VS);
+      setFragmentSrc(shader.fs || DEFAULT_FS);
+    }
+  }, [shader]);
 
   // Compile check
   const compile = () => {
@@ -116,7 +132,6 @@ export default function ShaderEditor({ shader, onSave, onClose }) {
   const renderPreview = (gl, prog) => {
     gl.useProgram(prog);
 
-    // Fullscreen quad
     const verts = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -133,7 +148,6 @@ export default function ShaderEditor({ shader, onSave, onClose }) {
       gl.vertexAttribPointer(aTex, 2, gl.FLOAT, false, 16, 8);
     }
 
-    // Uniforms
     const uTime = gl.getUniformLocation(prog, 'uTime');
     if (uTime) gl.uniform1f(uTime, performance.now() / 1000);
     const uRes = gl.getUniformLocation(prog, 'uResolution');
@@ -149,6 +163,20 @@ export default function ShaderEditor({ shader, onSave, onClose }) {
     return () => clearTimeout(t);
   }, [vertexSrc, fragmentSrc]);
 
+  const handleShaderSelect = selectedName => {
+    const s = shaders.find(s => s.name === selectedName) || null;
+    setEditing(s);
+    if (s) {
+      setName(s.name || 'custom-shader');
+      setVertexSrc(s.vs || DEFAULT_VS);
+      setFragmentSrc(s.fs || DEFAULT_FS);
+    } else {
+      setName('custom-shader');
+      setVertexSrc(DEFAULT_VS);
+      setFragmentSrc(DEFAULT_FS);
+    }
+  };
+
   const handleSave = () => {
     if (compile()) {
       onSave({ name, vs: vertexSrc, fs: fragmentSrc });
@@ -156,76 +184,112 @@ export default function ShaderEditor({ shader, onSave, onClose }) {
   };
 
   return (
-    <div className="ps-modal-overlay">
-      <div className="ps-modal ps-modal-wide">
-        <div className="ps-modal-header">
-          <h2>Shader Editor</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
-        </div>
-
-        <div className="ps-modal-body">
-          <div className="ps-field">
-            <label className="ps-field-label">Shader Name</label>
-            <input
-              type="text"
-              className="ps-input"
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
+    <>
+      <ConfirmDialog />
+      <div className="ps-modal-overlay">
+        <div className="ps-modal ps-modal-wide">
+          <div className="ps-modal-header">
+            <h2>{editing ? 'Edit Shader' : 'New Shader'}</h2>
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+              ×
+            </button>
           </div>
-
-          <div className="ps-shader-grid">
-            <div className="ps-shader-pane">
-              <h3>Vertex Shader</h3>
-              <textarea
-                className="ps-input ps-code"
-                value={vertexSrc}
-                rows={15}
-                spellCheck={false}
-                onChange={e => setVertexSrc(e.target.value)}
+          <div className="ps-modal-body">
+            {/* Shader selector when no specific shader is being edited */}
+            {!editing && (
+              <div className="ps-field">
+                <label className="ps-field-label">Select Shader</label>
+                <SelectPicker
+                  value=""
+                  onChange={e => handleShaderSelect(e.target.value)}
+                  options={shaders.map(s => ({ value: s.name, label: s.name }))}
+                  placeholder="Choose a shader to edit…"
+                />
+                <div className="ps-field-hint">
+                  Select an existing shader to edit, or fill in the form below to create a new one.
+                </div>
+              </div>
+            )}
+            <div className="ps-field">
+              <label className="ps-field-label">Shader Name</label>
+              <input
+                type="text"
+                className="ps-input"
+                value={name}
+                onChange={e => setName(e.target.value)}
               />
             </div>
-            <div className="ps-shader-pane">
-              <h3>Fragment Shader</h3>
-              <textarea
-                className="ps-input ps-code"
-                value={fragmentSrc}
-                rows={15}
-                spellCheck={false}
-                onChange={e => setFragmentSrc(e.target.value)}
-              />
+
+            <div className="ps-shader-grid">
+              <div className="ps-shader-pane">
+                <h3>Vertex Shader</h3>
+                <textarea
+                  className="ps-input ps-code"
+                  value={vertexSrc}
+                  rows={15}
+                  spellCheck={false}
+                  onChange={e => setVertexSrc(e.target.value)}
+                />
+              </div>
+              <div className="ps-shader-pane">
+                <h3>Fragment Shader</h3>
+                <textarea
+                  className="ps-input ps-code"
+                  value={fragmentSrc}
+                  rows={15}
+                  spellCheck={false}
+                  onChange={e => setFragmentSrc(e.target.value)}
+                />
+              </div>
             </div>
+
+            <div className="ps-shader-preview">
+              <h3>Preview</h3>
+              <canvas ref={canvasRef} width={256} height={256} className="ps-shader-canvas" />
+              {compiling && <span className="ps-badge">Compiling…</span>}
+            </div>
+
+            {errors.length > 0 && (
+              <div className="ps-shader-errors">
+                <h3>Errors</h3>
+                {errors.map((e, i) => (
+                  <div key={i} className="ps-field-error">
+                    {e}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="ps-shader-preview">
-            <h3>Preview</h3>
-            <canvas ref={canvasRef} width={256} height={256} className="ps-shader-canvas" />
-            {compiling && <span className="ps-badge">Compiling…</span>}
-          </div>
-
-          {errors.length > 0 && (
-            <div className="ps-shader-errors">
-              <h3>Errors</h3>
-              {errors.map((e, i) => (
-                <div key={i} className="ps-field-error">{e}</div>
-              ))}
+          <div className="ps-modal-footer">
+            <div>
+              {editing && onDelete && (
+                <button
+                  className="ps-btn ps-btn-danger"
+                  onClick={async () => {
+                    if (await confirm(`Delete shader "${name}"? This cannot be undone.`))
+                      onDelete(editing);
+                  }}
+                >
+                  Delete
+                </button>
+              )}
             </div>
-          )}
-        </div>
-
-        <div className="ps-modal-footer">
-          <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="ps-btn ps-btn-primary"
-            onClick={handleSave}
-            disabled={errors.length > 0}
-          >
-            Save Shader
-          </button>
+            <div>
+              <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                className="ps-btn ps-btn-primary"
+                onClick={handleSave}
+                disabled={errors.length > 0}
+              >
+                {editing ? 'Save Changes' : 'Create Shader'}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

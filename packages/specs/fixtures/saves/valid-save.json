@@ -9,11 +9,7 @@
   "slotName": "First adventure",
   "player": {
     "zone": "zone-1",
-    "position": [
-      100,
-      200,
-      0
-    ],
+    "position": [100, 200, 0],
     "name": "Hero"
   },
   "flags": {

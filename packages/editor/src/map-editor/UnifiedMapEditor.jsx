@@ -18,10 +18,23 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Button, Input, InputNumber, SelectPicker } from '../ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { useToast } from '../shared/components/Toast.jsx';
+import { useMachine } from '../shared/hooks/useMachine.js';
 import { MapToolbar } from './panels/MapToolbar.jsx';
 import { MapModeTabs } from './panels/MapModeTabs.jsx';
 import { MapCanvas } from './panels/MapCanvas.jsx';
 import { ResizablePanel } from '../shell/ResizablePanel.jsx';
+import {
+  createEditorModeMachine,
+  setEditorMode,
+  createToolMachine,
+  setTool,
+  createPaintingMachine,
+  paintStart,
+  paintMove,
+  paintEnd,
+  paintToolChange,
+  paintModeChange,
+} from './mapEditorMachines.js';
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 import { collect } from 'react-recollect';
@@ -73,18 +86,26 @@ function UnifiedMapEditor({
 
   // UI state
   const [selectedTile, setSelectedTile] = useState('FLOOR');
-  const [currentTool, setCurrentTool] = useState('paint'); // 'paint', 'erase', 'pick', 'sprite', 'object', 'animatedTile'
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState(null);
-  const [editorMode, setEditorMode] = useState('tiles'); // 'tiles', 'sprites', 'objects', 'triggers', 'lights', 'animatedTiles', 'attributes'
   const [viewMode, setViewMode] = useState('3D'); // '2D' or '3D'
   const [attributes, setAttributes] = useState([]);
   const [selectedCell, setSelectedCell] = useState(null);
 
-  // Painting state
-  const [isPainting, setIsPainting] = useState(false);
-  const [lastPaintedCell, setLastPaintedCell] = useState(null);
+  // Explicit state machines (replacing scattered booleans/string enums)
+  const editorModeMachine = useMemo(() => createEditorModeMachine(), []);
+  const editorModeState = useMachine(editorModeMachine);
+  const editorMode = editorModeState.state;
+
+  const toolMachine = useMemo(() => createToolMachine(), []);
+  const toolState = useMachine(toolMachine);
+  const currentTool = toolState.state;
+
+  const paintingMachine = useMemo(() => createPaintingMachine(), []);
+  const paintingState = useMachine(paintingMachine);
+  const isPainting = paintingState.matches('painting');
+  const lastPaintedCell = paintingState.context.lastCell;
 
   // Sprite/Object editing state
   const [selectedSprite, setSelectedSprite] = useState(null);
@@ -347,13 +368,16 @@ function UnifiedMapEditor({
 
       switch (e.key.toLowerCase()) {
         case 'p':
-          setCurrentTool('paint');
+          setTool(toolMachine, 'paint');
+          paintToolChange(paintingMachine);
           break;
         case 'e':
-          setCurrentTool('erase');
+          setTool(toolMachine, 'erase');
+          paintToolChange(paintingMachine);
           break;
         case 'i':
-          setCurrentTool('pick');
+          setTool(toolMachine, 'pick');
+          paintToolChange(paintingMachine);
           break;
         case 'r':
           // Reset camera - would need to expose this from WebGL3DCanvas
@@ -364,15 +388,23 @@ function UnifiedMapEditor({
     };
 
     const handleMouseUp = () => {
-      setIsPainting(false);
-      setLastPaintedCell(null);
+      paintEnd(paintingMachine);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('mouseup', handleMouseUp);
+
+    // End any active painting stroke when leaving tiles mode
+    const modeUnsub = editorModeMachine.on(() => {
+      if (!editorModeMachine.matches('tiles')) {
+        paintEnd(paintingMachine);
+      }
+    });
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('mouseup', handleMouseUp);
+      modeUnsub();
     };
   }, []);
 
@@ -459,7 +491,12 @@ function UnifiedMapEditor({
           const color = Array.isArray(light.color) ? light.color : [255, 255, 255];
           gl.uniform1f(loc.enabled, light.enabled !== false ? 1 : 0);
           gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
-          gl.uniform3f(loc.color, (color[0] ?? 255) / 255, (color[1] ?? 255) / 255, (color[2] ?? 255) / 255);
+          gl.uniform3f(
+            loc.color,
+            (color[0] ?? 255) / 255,
+            (color[1] ?? 255) / 255,
+            (color[2] ?? 255) / 255
+          );
           gl.uniform1f(loc.density, typeof light.density === 'number' ? light.density : 1);
         } else {
           // No light in this slot: must stay disabled (uniforms persist across frames)
@@ -964,7 +1001,12 @@ function UnifiedMapEditor({
       setHoveredCell(cellCoords);
 
       // Drag painting: only works in tile mode with shift key held and mouse down
-      if (editorMode === 'tiles' && event?.shiftKey && isPainting && cellCoords) {
+      if (
+        editorModeMachine.matches('tiles') &&
+        event?.shiftKey &&
+        paintingMachine.matches('painting') &&
+        cellCoords
+      ) {
         const { x, y } = cellCoords;
         // Only paint if we moved to a different cell
         if (!lastPaintedCell || lastPaintedCell.x !== x || lastPaintedCell.y !== y) {
@@ -975,16 +1017,24 @@ function UnifiedMapEditor({
             } else {
               paintCell(x, y);
             }
-            setLastPaintedCell({ x, y });
+            paintMove(paintingMachine, { x, y });
           } else if (event.buttons === 2 || (event.buttons === 1 && currentTool === 'erase')) {
             // Right button or left button with erase tool - erase
             eraseCell(x, y);
-            setLastPaintedCell({ x, y });
+            paintMove(paintingMachine, { x, y });
           }
         }
       }
     },
-    [cells, isPainting, lastPaintedCell, selectedTile, currentHeight, editorMode, currentTool]
+    [
+      cells,
+      paintingMachine,
+      lastPaintedCell,
+      selectedTile,
+      currentHeight,
+      editorModeMachine,
+      toolMachine,
+    ]
   );
 
   // Handle cell click for editing
@@ -1019,7 +1069,7 @@ function UnifiedMapEditor({
       );
 
       // Handle different editor modes - each mode is completely separate
-      if (editorMode === 'sprites') {
+      if (editorModeMachine.matches('sprites')) {
         if (event.type === 'click' && event.button === 0) {
           debug('MapEditor3D', ' Placing sprite at:', x, y);
           addSprite(x, y);
@@ -1027,7 +1077,7 @@ function UnifiedMapEditor({
         return; // Don't process any other actions in sprite mode
       }
 
-      if (editorMode === 'objects') {
+      if (editorModeMachine.matches('objects')) {
         if (event.type === 'click' && event.button === 0) {
           debug('MapEditor3D', ' Placing object at:', x, y);
           addObject(x, y);
@@ -1035,7 +1085,7 @@ function UnifiedMapEditor({
         return; // Don't process any other actions in object mode
       }
 
-      if (editorMode === 'animatedTiles') {
+      if (editorModeMachine.matches('animatedTiles')) {
         if (event.type === 'click' && event.button === 0) {
           debug('MapEditor3D', ' Placing animated tile at:', x, y);
           addAnimatedTile(x, y);
@@ -1045,7 +1095,7 @@ function UnifiedMapEditor({
 
       // Attributes mode - select the clicked cell so its attributes can be
       // edited in the Cell Attributes panel
-      if (editorMode === 'attributes') {
+      if (editorModeMachine.matches('attributes')) {
         if (event.type === 'click' && event.button === 0) {
           debug('MapEditor3D', ' Selecting cell for attributes:', x, y);
           setSelectedCell({ x, y });
@@ -1054,7 +1104,7 @@ function UnifiedMapEditor({
       }
 
       // Lights mode - place a new light at the clicked cell
-      if (editorMode === 'lights') {
+      if (editorModeMachine.matches('lights')) {
         if (event.type === 'click' && event.button === 0) {
           debug('MapEditor3D', ' Placing light at:', x, y);
           addLight(x, y);
@@ -1063,22 +1113,20 @@ function UnifiedMapEditor({
       }
 
       // Tile mode - handle paint/erase/pick tools
-      if (editorMode === 'tiles') {
+      if (editorModeMachine.matches('tiles')) {
         if (currentTool === 'paint') {
           // Left-Click or Shift+Left-Click: Paint
           if ((event.type === 'click' || event.type === 'mousedown') && event.button === 0) {
             debug('MapEditor3D', ' Painting cell:', x, y, 'with', selectedTile);
             paintCell(x, y);
-            setIsPainting(true);
-            setLastPaintedCell({ x, y });
+            paintStart(paintingMachine, { x, y });
           }
         } else if (currentTool === 'erase') {
           // Left-Click or Right-Click: Erase
           if ((event.type === 'click' && event.button === 0) || event.type === 'contextmenu') {
             debug('MapEditor3D', ' Erasing cell:', x, y);
             eraseCell(x, y);
-            setIsPainting(true);
-            setLastPaintedCell({ x, y });
+            paintStart(paintingMachine, { x, y });
           }
         } else if (currentTool === 'pick') {
           // Click: Pick tile
@@ -1094,10 +1142,12 @@ function UnifiedMapEditor({
       currentTool,
       selectedTile,
       currentHeight,
-      editorMode,
+      editorModeMachine,
       spriteTypeInput,
       spriteIdInput,
       spriteFacing,
+      toolMachine,
+      paintingMachine,
     ]
   );
 
@@ -1200,13 +1250,20 @@ function UnifiedMapEditor({
     const sx = x0 < x1 ? 1 : -1;
     const sy = y0 < y1 ? 1 : -1;
     let err = dx - dy;
-    let x = x0, y = y0;
+    let x = x0,
+      y = y0;
     while (true) {
       cellsToPaint.push([x, y]);
       if (x === x1 && y === y1) break;
       const e2 = 2 * err;
-      if (e2 > -dy) { err -= dy; x += sx; }
-      if (e2 < dx) { err += dx; y += sy; }
+      if (e2 > -dy) {
+        err -= dy;
+        x += sx;
+      }
+      if (e2 < dx) {
+        err += dx;
+        y += sy;
+      }
     }
     // Batch paint all cells in the line
     const newCells = cells.map(row => [...row]);
@@ -1498,10 +1555,7 @@ function UnifiedMapEditor({
   function rgbToHex(rgb) {
     const clamp = v => Math.max(0, Math.min(255, Math.round(v ?? 0)));
     const [r = 255, g = 255, b = 255] = Array.isArray(rgb) ? rgb : [];
-    return (
-      '#' +
-      [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('')
-    );
+    return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
   }
 
   function hexToRgb(hex) {
@@ -1676,181 +1730,280 @@ function UnifiedMapEditor({
         maxWidth={560}
         handleSide="right"
       >
-      <div className="map-editor__sidebar">
-        {/* Tools Section (P3-07: extracted panel) */}
-        <MapToolbar
-          editorMode={editorMode}
-          currentTool={currentTool}
-          onSelectTool={setCurrentTool}
-          selectedTile={selectedTile}
-          onSelectTile={setSelectedTile}
-          tileOptions={tileOptions}
-          currentHeight={currentHeight}
-          onHeightChange={setCurrentHeight}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={historyIndex > 0}
-          canRedo={historyIndex < history.length - 1}
-          historyIndex={historyIndex}
-          historyLength={history.length}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          onSave={handleSave}
-        />
-        {/* Mode Selector (P3-07: extracted panel) */}
-        <MapModeTabs
-          editorMode={editorMode}
-          onSelectMode={setEditorMode}
-          cells={cells}
-          sprites={sprites}
-          objects={objects}
-          animatedTiles={animatedTiles}
-          lights={lights}
-        />
-        {/* Sprites/Objects Editor */}
-        {(editorMode === 'sprites' || editorMode === 'objects') && (
-          <div className="map-editor__panel">
-            <div className="map-editor__panel-header">
-              {editorMode === 'sprites' ? '🎭 Sprite Placement' : '📦 Object Placement'}
-            </div>
-            <div className="map-editor__panel-body">
-              <div className="map-editor__info-banner">
-                <strong>
-                  ➤ Click on map to place {editorMode === 'sprites' ? 'sprite' : 'object'}
-                </strong>
-                <br />
-                <span className="map-editor__info-banner-hint">
-                  • Select type and facing below, then click on any tile
-                </span>
+        <div className="map-editor__sidebar">
+          {/* Tools Section (P3-07: extracted panel) */}
+          <MapToolbar
+            editorMode={editorMode}
+            currentTool={currentTool}
+            onSelectTool={tool => setTool(toolMachine, tool)}
+            selectedTile={selectedTile}
+            onSelectTile={setSelectedTile}
+            tileOptions={tileOptions}
+            currentHeight={currentHeight}
+            onHeightChange={setCurrentHeight}
+            onUndo={undo}
+            onRedo={redo}
+            canUndo={historyIndex > 0}
+            canRedo={historyIndex < history.length - 1}
+            historyIndex={historyIndex}
+            historyLength={history.length}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            onSave={handleSave}
+          />
+          {/* Mode Selector (P3-07: extracted panel) */}
+          <MapModeTabs
+            editorMode={editorMode}
+            onSelectMode={mode => setEditorMode(editorModeMachine, mode)}
+            cells={cells}
+            sprites={sprites}
+            objects={objects}
+            animatedTiles={animatedTiles}
+            lights={lights}
+          />
+          {/* Sprites/Objects Editor */}
+          {(editorMode === 'sprites' || editorMode === 'objects') && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">
+                {editorMode === 'sprites' ? '🎭 Sprite Placement' : '📦 Object Placement'}
               </div>
+              <div className="map-editor__panel-body">
+                <div className="map-editor__info-banner">
+                  <strong>
+                    ➤ Click on map to place {editorMode === 'sprites' ? 'sprite' : 'object'}
+                  </strong>
+                  <br />
+                  <span className="map-editor__info-banner-hint">
+                    • Select type and facing below, then click on any tile
+                  </span>
+                </div>
 
-              <div className="map-editor__field">
-                <label className="map-editor__label">
-                  ID:
-                </label>
-                <Input
-                  value={spriteIdInput}
-                  onChange={e => setSpriteIdInput(e.target.value)}
-                  placeholder="e.g., avatar, chest1"
+                <div className="map-editor__field">
+                  <label className="map-editor__label">ID:</label>
+                  <Input
+                    value={spriteIdInput}
+                    onChange={e => setSpriteIdInput(e.target.value)}
+                    placeholder="e.g., avatar, chest1"
+                  />
+                </div>
 
-                />
-              </div>
+                <div className="map-editor__field">
+                  <label className="map-editor__label">Type:</label>
+                  {availableSprites.length > 0 ||
+                  (editorMode === 'objects' && availableObjects.length > 0) ? (
+                    <SelectPicker
+                      data={[
+                        { value: '', label: '-- Select Type --' },
+                        ...(editorMode === 'sprites' ? availableSprites : availableObjects).map(
+                          type => ({ value: type, label: type })
+                        ),
+                      ]}
+                      value={spriteTypeInput}
+                      onChange={v => setSpriteTypeInput(v)}
+                      cleanable={false}
+                      block
+                    />
+                  ) : (
+                    <>
+                      <Input
+                        value={spriteTypeInput}
+                        onChange={e => setSpriteTypeInput(e.target.value)}
+                        placeholder="e.g., characters/male, furniture/chest"
+                        style={{
+                          width: '100%',
+                          background: '#3c3c3c',
+                          color: '#d4d4d4',
+                          border: '1px solid #3e3e42',
+                          padding: '6px 8px',
+                          borderRadius: '3px',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <div className="map-editor__hint">
+                        No {editorMode === 'sprites' ? 'sprites' : 'objects'} found in package.
+                        Enter manually.
+                      </div>
+                    </>
+                  )}
+                </div>
 
-              <div className="map-editor__field">
-                <label className="map-editor__label">
-                  Type:
-                </label>
-                {availableSprites.length > 0 ||
-                (editorMode === 'objects' && availableObjects.length > 0) ? (
+                <div className="map-editor__field">
+                  <label className="map-editor__label">Facing:</label>
                   <SelectPicker
                     data={[
-                      { value: '', label: '-- Select Type --' },
-                      ...(editorMode === 'sprites' ? availableSprites : availableObjects).map(
-                        type => ({ value: type, label: type })
-                      ),
+                      { value: 'Down', label: 'Down' },
+                      { value: 'Up', label: 'Up' },
+                      { value: 'Left', label: 'Left' },
+                      { value: 'Right', label: 'Right' },
                     ]}
-                    value={spriteTypeInput}
-                    onChange={v => setSpriteTypeInput(v)}
+                    value={spriteFacing}
+                    onChange={v => setSpriteFacing(v)}
                     cleanable={false}
                     block
                   />
-                ) : (
-                  <>
-                    <Input
-                      value={spriteTypeInput}
-                      onChange={e => setSpriteTypeInput(e.target.value)}
-                      placeholder="e.g., characters/male, furniture/chest"
-                      style={{
-                        width: '100%',
-                        background: '#3c3c3c',
-                        color: '#d4d4d4',
-                        border: '1px solid #3e3e42',
-                        padding: '6px 8px',
-                        borderRadius: '3px',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <div className="map-editor__hint">
-                      No {editorMode === 'sprites' ? 'sprites' : 'objects'} found in package. Enter
-                      manually.
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="map-editor__field">
-                <label className="map-editor__label">
-                  Facing:
-                </label>
-                <SelectPicker
-                  data={[
-                    { value: 'Down', label: 'Down' },
-                    { value: 'Up', label: 'Up' },
-                    { value: 'Left', label: 'Left' },
-                    { value: 'Right', label: 'Right' },
-                  ]}
-                  value={spriteFacing}
-                  onChange={v => setSpriteFacing(v)}
-                  cleanable={false}
-                  block
-                />
-              </div>
-
-              <div
-                className="map-editor__divider"
-              >
-                <div className="map-editor__section-title">
-                  Placed {editorMode === 'sprites' ? 'Sprites' : 'Objects'}:
                 </div>
-                <div className="map-editor__scroll-list">
-                  {(editorMode === 'sprites' ? sprites : objects).map((item, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        background: '#1e1e1e',
-                        padding: '8px',
-                        marginBottom: '5px',
-                        borderRadius: '3px',
-                        fontSize: '11px',
-                      }}
-                    >
-                      <div className="map-editor__list-item-title">{item.id}</div>
-                      <div className="map-editor__list-item-meta">Type: {item.type}</div>
-                      <div className="map-editor__list-item-meta">Pos: [{item.pos.join(', ')}]</div>
-                      <div className="map-editor__list-item-meta">Facing: {item.facing}</div>
-                      <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
-                        <Button
-                          size="sm"
-                          appearance="default"
-                          onClick={() => {
-                            if (editorMode === 'sprites') {
-                              setSelectedSprite(selectedSprite === idx ? null : idx);
-                            } else {
-                              setSelectedObject(selectedObject === idx ? null : idx);
+
+                <div className="map-editor__divider">
+                  <div className="map-editor__section-title">
+                    Placed {editorMode === 'sprites' ? 'Sprites' : 'Objects'}:
+                  </div>
+                  <div className="map-editor__scroll-list">
+                    {(editorMode === 'sprites' ? sprites : objects).map((item, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          background: '#1e1e1e',
+                          padding: '8px',
+                          marginBottom: '5px',
+                          borderRadius: '3px',
+                          fontSize: '11px',
+                        }}
+                      >
+                        <div className="map-editor__list-item-title">{item.id}</div>
+                        <div className="map-editor__list-item-meta">Type: {item.type}</div>
+                        <div className="map-editor__list-item-meta">
+                          Pos: [{item.pos.join(', ')}]
+                        </div>
+                        <div className="map-editor__list-item-meta">Facing: {item.facing}</div>
+                        <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
+                          <Button
+                            size="sm"
+                            appearance="default"
+                            onClick={() => {
+                              if (editorMode === 'sprites') {
+                                setSelectedSprite(selectedSprite === idx ? null : idx);
+                              } else {
+                                setSelectedObject(selectedObject === idx ? null : idx);
+                              }
+                            }}
+                            style={{
+                              background: '#0e639c',
+                              color: 'white',
+                              border: 'none',
+                              padding: '4px 8px',
+                              borderRadius: '2px',
+                              cursor: 'pointer',
+                              fontSize: '10px',
+                            }}
+                          >
+                            {(editorMode === 'sprites' ? selectedSprite : selectedObject) === idx
+                              ? '✕ Close'
+                              : '✏️ Edit'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            appearance="default"
+                            color="red"
+                            onClick={() =>
+                              editorMode === 'sprites' ? removeSprite(idx) : removeObject(idx)
                             }
-                          }}
-                          style={{
-                            background: '#0e639c',
-                            color: 'white',
-                            border: 'none',
-                            padding: '4px 8px',
-                            borderRadius: '2px',
-                            cursor: 'pointer',
-                            fontSize: '10px',
-                          }}
-                        >
-                          {(editorMode === 'sprites' ? selectedSprite : selectedObject) === idx
-                            ? '✕ Close'
-                            : '✏️ Edit'}
-                        </Button>
+                            style={{
+                              background: '#5a1d1d',
+                              color: '#f48771',
+                              border: 'none',
+                              padding: '4px 8px',
+                              borderRadius: '2px',
+                              cursor: 'pointer',
+                              fontSize: '10px',
+                            }}
+                          >
+                            🗑️ Remove
+                          </Button>
+                        </div>
+                        {(editorMode === 'sprites' ? selectedSprite : selectedObject) === idx &&
+                          renderPlacementEditor(
+                            item,
+                            idx,
+                            editorMode === 'sprites' ? updateSprite : updateObject
+                          )}
+                      </div>
+                    ))}
+                    {(editorMode === 'sprites' ? sprites : objects).length === 0 && (
+                      <div className="map-editor__list-item-meta">
+                        No {editorMode === 'sprites' ? 'sprites' : 'objects'} placed yet
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Animated Tiles Editor */}
+          {editorMode === 'animatedTiles' && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">✨ Animated Tile Placement</div>
+              <div className="map-editor__panel-body">
+                <div className="map-editor__warning-banner">
+                  <strong>➤ Click on map to place animated tile</strong>
+                  <br />
+                  <span className="map-editor__info-banner-hint">
+                    • Select sprite type below, then click on any tile
+                  </span>
+                </div>
+
+                <div className="map-editor__field">
+                  <label className="map-editor__label">Sprite Type:</label>
+                  {availableSprites.length > 0 ? (
+                    <SelectPicker
+                      data={[
+                        { value: '', label: '-- Select Sprite Type --' },
+                        ...availableSprites.map(type => ({ value: type, label: type })),
+                      ]}
+                      value={spriteTypeInput}
+                      onChange={v => setSpriteTypeInput(v)}
+                      cleanable={false}
+                      block
+                    />
+                  ) : (
+                    <>
+                      <Input
+                        value={spriteTypeInput}
+                        onChange={e => setSpriteTypeInput(e.target.value)}
+                        placeholder="e.g., effects/spurt, effects/fire"
+                        style={{
+                          width: '100%',
+                          background: '#3c3c3c',
+                          color: '#d4d4d4',
+                          border: '1px solid #3e3e42',
+                          padding: '6px 8px',
+                          borderRadius: '3px',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <div className="map-editor__hint">
+                        No sprites found in package. Enter manually.
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="map-editor__divider">
+                  <div className="map-editor__section-title">Placed Animated Tiles:</div>
+                  <div className="map-editor__scroll-list">
+                    {animatedTiles.map((tile, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          background: '#1e1e1e',
+                          padding: '8px',
+                          marginBottom: '5px',
+                          borderRadius: '3px',
+                          fontSize: '11px',
+                        }}
+                      >
+                        <div className="map-editor__list-item-title">Tile #{idx + 1}</div>
+                        <div className="map-editor__list-item-meta">Type: {tile.type}</div>
+                        <div className="map-editor__list-item-meta">
+                          Pos: [{tile.pos.join(', ')}]
+                        </div>
                         <Button
                           size="sm"
                           appearance="default"
                           color="red"
-                          onClick={() =>
-                            editorMode === 'sprites' ? removeSprite(idx) : removeObject(idx)
-                          }
+                          onClick={() => removeAnimatedTile(idx)}
                           style={{
+                            marginTop: '5px',
                             background: '#5a1d1d',
                             color: '#f48771',
                             border: 'none',
@@ -1863,172 +2016,70 @@ function UnifiedMapEditor({
                           🗑️ Remove
                         </Button>
                       </div>
-                      {(editorMode === 'sprites' ? selectedSprite : selectedObject) === idx &&
-                        renderPlacementEditor(
-                          item,
-                          idx,
-                          editorMode === 'sprites' ? updateSprite : updateObject
-                        )}
-                    </div>
-                  ))}
-                  {(editorMode === 'sprites' ? sprites : objects).length === 0 && (
-                    <div className="map-editor__list-item-meta">
-                      No {editorMode === 'sprites' ? 'sprites' : 'objects'} placed yet
-                    </div>
-                  )}
+                    ))}
+                    {animatedTiles.length === 0 && (
+                      <div className="map-editor__list-item-meta">No animated tiles placed yet</div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Animated Tiles Editor */}
-        {editorMode === 'animatedTiles' && (
-          <div
-            className="map-editor__panel"
-          >
-            <div
-              className="map-editor__panel-header"
-            >
-              ✨ Animated Tile Placement
-            </div>
-            <div className="map-editor__panel-body">
-              <div className="map-editor__warning-banner">
-                <strong>➤ Click on map to place animated tile</strong>
-                <br />
-                <span className="map-editor__info-banner-hint">
-                  • Select sprite type below, then click on any tile
-                </span>
-              </div>
-
-              <div className="map-editor__field">
-                <label className="map-editor__label">
-                  Sprite Type:
-                </label>
-                {availableSprites.length > 0 ? (
-                  <SelectPicker
-                    data={[
-                      { value: '', label: '-- Select Sprite Type --' },
-                      ...availableSprites.map(type => ({ value: type, label: type })),
-                    ]}
-                    value={spriteTypeInput}
-                    onChange={v => setSpriteTypeInput(v)}
-                    cleanable={false}
-                    block
-                  />
+          {/* Attribute Editor */}
+          {editorMode === 'attributes' && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">📝 Cell Attributes</div>
+              <div className="map-editor__panel-body">
+                {!selectedCell ? (
+                  <div style={{ fontSize: '11px', color: '#888', fontStyle: 'italic' }}>
+                    Click a cell on the map to edit its attributes.
+                  </div>
                 ) : (
                   <>
-                    <Input
-                      value={spriteTypeInput}
-                      onChange={e => setSpriteTypeInput(e.target.value)}
-                      placeholder="e.g., effects/spurt, effects/fire"
-                      style={{
-                        width: '100%',
-                        background: '#3c3c3c',
-                        color: '#d4d4d4',
-                        border: '1px solid #3e3e42',
-                        padding: '6px 8px',
-                        borderRadius: '3px',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <div className="map-editor__hint">
-                      No sprites found in package. Enter manually.
+                    <div style={{ marginBottom: '10px', fontSize: '11px', color: '#4ec9b0' }}>
+                      <strong>Selected:</strong> x:{selectedCell.x}, y:{selectedCell.y}
                     </div>
-                  </>
-                )}
-              </div>
 
-              <div
-                className="map-editor__divider"
-              >
-                <div className="map-editor__section-title">
-                  Placed Animated Tiles:
-                </div>
-                <div className="map-editor__scroll-list">
-                  {animatedTiles.map((tile, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        background: '#1e1e1e',
-                        padding: '8px',
-                        marginBottom: '5px',
-                        borderRadius: '3px',
-                        fontSize: '11px',
-                      }}
-                    >
-                      <div className="map-editor__list-item-title">Tile #{idx + 1}</div>
-                      <div className="map-editor__list-item-meta">Type: {tile.type}</div>
-                      <div className="map-editor__list-item-meta">Pos: [{tile.pos.join(', ')}]</div>
-                      <Button
-                        size="sm"
-                        appearance="default"
-                        color="red"
-                        onClick={() => removeAnimatedTile(idx)}
+                    <div className="map-editor__field">
+                      <label
                         style={{
-                          marginTop: '5px',
-                          background: '#5a1d1d',
-                          color: '#f48771',
-                          border: 'none',
-                          padding: '4px 8px',
-                          borderRadius: '2px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
                           cursor: 'pointer',
-                          fontSize: '10px',
                         }}
                       >
-                        🗑️ Remove
-                      </Button>
+                        <input
+                          type="checkbox"
+                          checked={!!attributes[selectedCell.y]?.[selectedCell.x]?.walkable}
+                          onChange={e => {
+                            const next = attributes.map((row, j) =>
+                              row.map((attr, i) => {
+                                if (j === selectedCell.y && i === selectedCell.x) {
+                                  return { ...attr, walkable: e.target.checked };
+                                }
+                                return attr;
+                              })
+                            );
+                            setAttributes(next);
+                            pushHistory(cells, heights, next);
+                          }}
+                        />
+                        <span style={{ fontSize: '12px' }}>Walkable</span>
+                      </label>
                     </div>
-                  ))}
-                  {animatedTiles.length === 0 && (
-                    <div className="map-editor__list-item-meta">
-                      No animated tiles placed yet
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* Attribute Editor */}
-        {editorMode === 'attributes' && (
-          <div
-            className="map-editor__panel"
-          >
-            <div
-              className="map-editor__panel-header"
-            >
-              📝 Cell Attributes
-            </div>
-            <div className="map-editor__panel-body">
-              {!selectedCell ? (
-                <div style={{ fontSize: '11px', color: '#888', fontStyle: 'italic' }}>
-                  Click a cell on the map to edit its attributes.
-                </div>
-              ) : (
-                <>
-                  <div style={{ marginBottom: '10px', fontSize: '11px', color: '#4ec9b0' }}>
-                    <strong>Selected:</strong> x:{selectedCell.x}, y:{selectedCell.y}
-                  </div>
-
-                  <div className="map-editor__field">
-                    <label
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={!!attributes[selectedCell.y]?.[selectedCell.x]?.walkable}
+                    <div style={{ marginBottom: '15px' }}>
+                      <label className="map-editor__label">Event / Script:</label>
+                      <Input
+                        value={attributes[selectedCell.y]?.[selectedCell.x]?.event || ''}
                         onChange={e => {
+                          const val = e.target.value;
                           const next = attributes.map((row, j) =>
                             row.map((attr, i) => {
                               if (j === selectedCell.y && i === selectedCell.x) {
-                                return { ...attr, walkable: e.target.checked };
+                                return { ...attr, event: val };
                               }
                               return attr;
                             })
@@ -2036,336 +2087,157 @@ function UnifiedMapEditor({
                           setAttributes(next);
                           pushHistory(cells, heights, next);
                         }}
+                        placeholder="e.g., door_open, trigger_cutscene"
+                        style={{
+                          width: '100%',
+                          background: '#3c3c3c',
+                          color: '#d4d4d4',
+                          border: '1px solid #3e3e42',
+                          padding: '6px 8px',
+                          borderRadius: '3px',
+                          fontSize: '12px',
+                        }}
                       />
-                      <span style={{ fontSize: '12px' }}>Walkable</span>
-                    </label>
-                  </div>
+                      <div className="map-editor__hint">
+                        Triggered when player enters or interacts
+                      </div>
+                    </div>
 
-                  <div style={{ marginBottom: '15px' }}>
-                    <label className="map-editor__label">
-                      Event / Script:
-                    </label>
-                    <Input
-                      value={attributes[selectedCell.y]?.[selectedCell.x]?.event || ''}
-                      onChange={e => {
-                        const val = e.target.value;
-                        const next = attributes.map((row, j) =>
-                          row.map((attr, i) => {
-                            if (j === selectedCell.y && i === selectedCell.x) {
-                              return { ...attr, event: val };
-                            }
-                            return attr;
-                          })
-                        );
-                        setAttributes(next);
-                        pushHistory(cells, heights, next);
-                      }}
-                      placeholder="e.g., door_open, trigger_cutscene"
+                    <Button
+                      block
+                      size="sm"
+                      appearance="default"
+                      onClick={() => setSelectedCell(null)}
                       style={{
                         width: '100%',
-                        background: '#3c3c3c',
-                        color: '#d4d4d4',
-                        border: '1px solid #3e3e42',
-                        padding: '6px 8px',
-                        borderRadius: '3px',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <div className="map-editor__hint">
-                      Triggered when player enters or interacts
-                    </div>
-                  </div>
-
-                  <Button
-                    block
-                    size="sm"
-                    appearance="default"
-                    onClick={() => setSelectedCell(null)}
-                    style={{
-                      width: '100%',
-                      background: '#3e3e42',
-                      color: 'white',
-                      border: 'none',
-                      padding: '8px',
-                      borderRadius: '3px',
-                      cursor: 'pointer',
-                      fontSize: '11px',
-                    }}
-                  >
-                    Done
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Triggers Editor */}
-        {editorMode === 'triggers' && (
-          <div
-            className="map-editor__panel"
-          >
-            <div
-              className="map-editor__panel-header"
-            >
-              ⚡ Triggers & Scripts
-            </div>
-            <div className="map-editor__panel-body">
-              <div style={{ marginBottom: '15px' }}>
-                <label className="map-editor__label">
-                  Select Trigger (tile click):
-                </label>
-                <Input
-                  value={triggers.selectTrigger}
-                  onChange={e => setTriggers({ ...triggers, selectTrigger: e.target.value })}
-                  placeholder="e.g., tile/select_test"
-
-                />
-                <div className="map-editor__hint">
-                  Lua script path (relative to triggers/)
-                </div>
-              </div>
-
-              <div
-                className="map-editor__divider"
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '8px',
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '12px' }}>Scripts (on load):</div>
-                  <Button
-                    size="sm"
-                    appearance="primary"
-                    onClick={() => {
-                      const newScript = { id: `script-${Date.now()}`, trigger: '' };
-                      const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
-                      setTriggers(next);
-                      pushHistory(cells, heights, attributes, { triggers: next });
-                    }}
-                    style={{
-                      background: '#0e639c',
-                      color: 'white',
-                      border: 'none',
-                      padding: '4px 8px',
-                      borderRadius: '2px',
-                      cursor: 'pointer',
-                      fontSize: '10px',
-                    }}
-                  >
-                    + Add
-                  </Button>
-                </div>
-                <div className="map-editor__scroll-list">
-                  {triggers.scripts.map((script, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        background: '#1e1e1e',
+                        background: '#3e3e42',
+                        color: 'white',
+                        border: 'none',
                         padding: '8px',
-                        marginBottom: '5px',
                         borderRadius: '3px',
-                      }}
-                    >
-                      <div style={{ marginBottom: '5px' }}>
-                        <label style={{ fontSize: '10px', color: '#888' }}>ID:</label>
-                        <Input
-                          value={script.id}
-                          onChange={e => {
-                            const newScripts = [...triggers.scripts];
-                            newScripts[idx].id = e.target.value;
-                            setTriggers({ ...triggers, scripts: newScripts });
-                          }}
-                          style={{
-                            width: '100%',
-                            background: '#3c3c3c',
-                            color: '#d4d4d4',
-                            border: '1px solid #3e3e42',
-                            padding: '4px 6px',
-                            borderRadius: '2px',
-                            fontSize: '11px',
-                            marginTop: '2px',
-                          }}
-                        />
-                      </div>
-                      <div style={{ marginBottom: '5px' }}>
-                        <label style={{ fontSize: '10px', color: '#888' }}>Trigger:</label>
-                        <Input
-                          value={script.trigger}
-                          onChange={e => {
-                            const newScripts = [...triggers.scripts];
-                            newScripts[idx].trigger = e.target.value;
-                            setTriggers({ ...triggers, scripts: newScripts });
-                          }}
-                          placeholder="e.g., zone/room_clear_path"
-                          style={{
-                            width: '100%',
-                            background: '#3c3c3c',
-                            color: '#d4d4d4',
-                            border: '1px solid #3e3e42',
-                            padding: '4px 6px',
-                            borderRadius: '2px',
-                            fontSize: '11px',
-                            marginTop: '2px',
-                          }}
-                        />
-                      </div>
-                      <Button
-                        size="sm"
-                        appearance="default"
-                        color="red"
-                        onClick={() => {
-                          const newScripts = triggers.scripts.filter((_, i) => i !== idx);
-                          const next = { ...triggers, scripts: newScripts };
-                          setTriggers(next);
-                          pushHistory(cells, heights, attributes, { triggers: next });
-                        }}
-                        style={{
-                          background: '#5a1d1d',
-                          color: '#f48771',
-                          border: 'none',
-                          padding: '4px 8px',
-                          borderRadius: '2px',
-                          cursor: 'pointer',
-                          fontSize: '10px',
-                        }}
-                      >
-                        🗑️ Remove
-                      </Button>
-                    </div>
-                  ))}
-                  {triggers.scripts.length === 0 && (
-                    <div className="map-editor__list-item-meta">
-                      No scripts configured
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Lights Editor */}
-        {editorMode === 'lights' && (
-          <div className="map-editor__panel">
-            <div className="map-editor__panel-header">
-              💡 Lights Editor
-            </div>
-            <div className="map-editor__panel-body">
-              <div className="map-editor__info-banner">
-                <strong>
-                  ➤ Click on map to place a light
-                </strong>
-                <br />
-                <span className="map-editor__info-banner-hint">
-                  • Edit position, color and intensity below
-                </span>
-              </div>
-              <Button
-                size="sm"
-                appearance="primary"
-                block
-                onClick={() => {
-                  const cx = cells[0]?.length ? Math.floor(cells[0].length / 2) : 0;
-                  const cy = cells.length ? Math.floor(cells.length / 2) : 0;
-                  addLight(cx, cy);
-                }}
-                style={{
-                  background: '#0e639c',
-                  color: 'white',
-                  border: 'none',
-                  padding: '6px 12px',
-                  borderRadius: '3px',
-                  cursor: 'pointer',
-                  fontSize: '11px',
-                }}
-              >
-                ➕ Add Light at Map Center
-              </Button>
-
-              <div
-                className="map-editor__divider"
-              >
-                <div className="map-editor__section-title">
-                  Lights ({lights.length}):
-                </div>
-                <div className="map-editor__scroll-list">
-                  {lights.map((light, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        background: '#1e1e1e',
-                        padding: '8px',
-                        marginBottom: '5px',
-                        borderRadius: '3px',
+                        cursor: 'pointer',
                         fontSize: '11px',
                       }}
                     >
-                      <div className="map-editor__list-item-title">{light.id}</div>
-                      <div className="map-editor__list-item-meta">
-                        Pos: [{light.pos.join(', ')}] • Intensity: {light.density ?? 1}
-                      </div>
+                      Done
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Triggers Editor */}
+          {editorMode === 'triggers' && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">⚡ Triggers & Scripts</div>
+              <div className="map-editor__panel-body">
+                <div style={{ marginBottom: '15px' }}>
+                  <label className="map-editor__label">Select Trigger (tile click):</label>
+                  <Input
+                    value={triggers.selectTrigger}
+                    onChange={e => setTriggers({ ...triggers, selectTrigger: e.target.value })}
+                    placeholder="e.g., tile/select_test"
+                  />
+                  <div className="map-editor__hint">Lua script path (relative to triggers/)</div>
+                </div>
+
+                <div className="map-editor__divider">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    <div style={{ fontWeight: 'bold', fontSize: '12px' }}>Scripts (on load):</div>
+                    <Button
+                      size="sm"
+                      appearance="primary"
+                      onClick={() => {
+                        const newScript = { id: `script-${Date.now()}`, trigger: '' };
+                        const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
+                        setTriggers(next);
+                        pushHistory(cells, heights, attributes, { triggers: next });
+                      }}
+                      style={{
+                        background: '#0e639c',
+                        color: 'white',
+                        border: 'none',
+                        padding: '4px 8px',
+                        borderRadius: '2px',
+                        cursor: 'pointer',
+                        fontSize: '10px',
+                      }}
+                    >
+                      + Add
+                    </Button>
+                  </div>
+                  <div className="map-editor__scroll-list">
+                    {triggers.scripts.map((script, idx) => (
                       <div
+                        key={idx}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          margin: '4px 0',
+                          background: '#1e1e1e',
+                          padding: '8px',
+                          marginBottom: '5px',
+                          borderRadius: '3px',
                         }}
                       >
-                        <span
-                          title="Light color"
-                          style={{
-                            width: '16px',
-                            height: '16px',
-                            borderRadius: '3px',
-                            background: rgbToHex(light.color),
-                            border: '1px solid #3e3e42',
-                            display: 'inline-block',
-                          }}
-                        />
-                        <label
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={light.enabled !== false}
-                            onChange={e => updateLight(idx, { enabled: e.target.checked })}
+                        <div style={{ marginBottom: '5px' }}>
+                          <label style={{ fontSize: '10px', color: '#888' }}>ID:</label>
+                          <Input
+                            value={script.id}
+                            onChange={e => {
+                              const newScripts = [...triggers.scripts];
+                              newScripts[idx].id = e.target.value;
+                              setTriggers({ ...triggers, scripts: newScripts });
+                            }}
+                            style={{
+                              width: '100%',
+                              background: '#3c3c3c',
+                              color: '#d4d4d4',
+                              border: '1px solid #3e3e42',
+                              padding: '4px 6px',
+                              borderRadius: '2px',
+                              fontSize: '11px',
+                              marginTop: '2px',
+                            }}
                           />
-                          <span style={{ fontSize: '11px' }}>Enabled</span>
-                        </label>
-                      </div>
-                      <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
-                        <Button
-                          size="sm"
-                          appearance="default"
-                          onClick={() => setSelectedLight(selectedLight === idx ? null : idx)}
-                          style={{
-                            background: '#0e639c',
-                            color: 'white',
-                            border: 'none',
-                            padding: '4px 8px',
-                            borderRadius: '2px',
-                            cursor: 'pointer',
-                            fontSize: '10px',
-                          }}
-                        >
-                          {selectedLight === idx ? '✕ Close' : '✏️ Edit'}
-                        </Button>
+                        </div>
+                        <div style={{ marginBottom: '5px' }}>
+                          <label style={{ fontSize: '10px', color: '#888' }}>Trigger:</label>
+                          <Input
+                            value={script.trigger}
+                            onChange={e => {
+                              const newScripts = [...triggers.scripts];
+                              newScripts[idx].trigger = e.target.value;
+                              setTriggers({ ...triggers, scripts: newScripts });
+                            }}
+                            placeholder="e.g., zone/room_clear_path"
+                            style={{
+                              width: '100%',
+                              background: '#3c3c3c',
+                              color: '#d4d4d4',
+                              border: '1px solid #3e3e42',
+                              padding: '4px 6px',
+                              borderRadius: '2px',
+                              fontSize: '11px',
+                              marginTop: '2px',
+                            }}
+                          />
+                        </div>
                         <Button
                           size="sm"
                           appearance="default"
                           color="red"
-                          onClick={() => removeLight(idx)}
+                          onClick={() => {
+                            const newScripts = triggers.scripts.filter((_, i) => i !== idx);
+                            const next = { ...triggers, scripts: newScripts };
+                            setTriggers(next);
+                            pushHistory(cells, heights, attributes, { triggers: next });
+                          }}
                           style={{
                             background: '#5a1d1d',
                             color: '#f48771',
@@ -2379,634 +2251,744 @@ function UnifiedMapEditor({
                           🗑️ Remove
                         </Button>
                       </div>
-                      {selectedLight === idx && (
-                        <div
-                          style={{
-                            marginTop: '8px',
-                            paddingTop: '8px',
-                            borderTop: '1px solid #3e3e42',
-                          }}
-                        >
-                          <div className="map-editor__field">
-                            <label className="map-editor__label">ID:</label>
-                            <Input
-                              value={light.id}
-                              onChange={e => updateLight(idx, { id: e.target.value })}
-                              style={{
-                                width: '100%',
-                                background: '#3c3c3c',
-                                color: '#d4d4d4',
-                                border: '1px solid #3e3e42',
-                                padding: '4px 6px',
-                                borderRadius: '2px',
-                                fontSize: '11px',
-                                marginTop: '2px',
-                              }}
-                            />
-                          </div>
-                          <div className="map-editor__field">
-                            <label className="map-editor__label">Position (X / Y / Z):</label>
-                            <div style={{ display: 'flex', gap: '6px' }}>
-                              {[0, 1, 2].map(axis => (
-                                <InputNumber
-                                  key={axis}
-                                  value={light.pos[axis] ?? 0}
-                                  onChange={v => {
-                                    const nextPos = [...light.pos];
-                                    nextPos[axis] = v;
-                                    updateLight(idx, { pos: nextPos });
-                                  }}
-                                  style={{ width: '100%' }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                          <div className="map-editor__field">
-                            <label className="map-editor__label">Color:</label>
-                            <input
-                              type="color"
-                              value={rgbToHex(light.color)}
-                              onChange={e => updateLight(idx, { color: hexToRgb(e.target.value) })}
-                              style={{
-                                width: '100%',
-                                height: '32px',
-                                background: '#3c3c3c',
-                                border: '1px solid #3e3e42',
-                                borderRadius: '2px',
-                                cursor: 'pointer',
-                                marginTop: '2px',
-                              }}
-                            />
-                          </div>
-                          <div className="map-editor__field">
-                            <label className="map-editor__label">Intensity:</label>
-                            <InputNumber
-                              min={0}
-                              step={0.1}
-                              value={light.density ?? 1}
-                              onChange={v => updateLight(idx, { density: v })}
-                              style={{ width: '100%' }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                  {lights.length === 0 && (
-                    <div className="map-editor__list-item-meta">
-                      No lights placed yet
-                    </div>
-                  )}
+                    ))}
+                    {triggers.scripts.length === 0 && (
+                      <div className="map-editor__list-item-meta">No scripts configured</div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Tiles Section */}
-        <div
-          className="map-editor__panel"
-        >
-          <div
-            style={{
-              background: '#37373d',
-              padding: '10px',
-              fontWeight: 'bold',
-              borderBottom: '1px solid #3e3e42',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>🎨 Tiles ({Object.keys(tiles || {}).length})</span>
-            <Button
-              size="sm"
-              appearance="default"
-              active={showTileEditor}
-              onClick={() => setShowTileEditor(!showTileEditor)}
-              style={{
-                background: showTileEditor ? '#0e639c' : '#505050',
-                border: 'none',
-                color: 'white',
-                padding: '4px 8px',
-                borderRadius: '3px',
-                cursor: 'pointer',
-                fontSize: '10px',
-              }}
-              title="Toggle inline tile editor"
-            >
-              {showTileEditor ? '✕ Close' : '✏️ Edit'}
-            </Button>
-          </div>
-          <div className="map-editor__panel-body">
-            {/* Inline Tile Editor Panel */}
-            {showTileEditor && editingTileName && tiles[editingTileName] && (
-              <div
-                style={{
-                  background: '#252526',
-                  border: '1px solid #0e639c',
-                  borderRadius: '4px',
-                  padding: '10px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
+          {/* Lights Editor */}
+          {editorMode === 'lights' && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">💡 Lights Editor</div>
+              <div className="map-editor__panel-body">
+                <div className="map-editor__info-banner">
+                  <strong>➤ Click on map to place a light</strong>
+                  <br />
+                  <span className="map-editor__info-banner-hint">
+                    • Edit position, color and intensity below
+                  </span>
+                </div>
+                <Button
+                  size="sm"
+                  appearance="primary"
+                  block
+                  onClick={() => {
+                    const cx = cells[0]?.length ? Math.floor(cells[0].length / 2) : 0;
+                    const cy = cells.length ? Math.floor(cells.length / 2) : 0;
+                    addLight(cx, cy);
+                  }}
                   style={{
-                    fontWeight: 'bold',
-                    color: '#7dd3fc',
-                    marginBottom: '8px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
+                    background: '#0e639c',
+                    color: 'white',
+                    border: 'none',
+                    padding: '6px 12px',
+                    borderRadius: '3px',
+                    cursor: 'pointer',
+                    fontSize: '11px',
                   }}
                 >
-                  <span>Editing: {editingTileName}</span>
-                  <Button
-                    size="sm"
-                    appearance="ghost"
-                    onClick={() => setEditingTileName(null)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#888',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                    }}
-                  >
-                    ✕
-                  </Button>
-                </div>
-                <div style={{ fontSize: '10px', color: '#888', marginBottom: '8px' }}>
-                  Layers: {Math.floor(tiles[editingTileName].length / 3)}
-                </div>
-                <div style={{ maxHeight: '120px', overflowY: 'auto' }}>
-                  {(() => {
-                    const arr = tiles[editingTileName];
-                    const layers = [];
-                    for (let i = 0; i < arr.length; i += 3) {
-                      layers.push({ geom: arr[i], tex: arr[i + 1], z: arr[i + 2] });
-                    }
-                    return layers.map((layer, idx) => (
+                  ➕ Add Light at Map Center
+                </Button>
+
+                <div className="map-editor__divider">
+                  <div className="map-editor__section-title">Lights ({lights.length}):</div>
+                  <div className="map-editor__scroll-list">
+                    {lights.map((light, idx) => (
                       <div
                         key={idx}
                         style={{
-                          display: 'grid',
-                          gridTemplateColumns: '60px 60px 40px',
-                          gap: '4px',
-                          marginBottom: '4px',
-                          fontSize: '9px',
-                          background: '#2d2d30',
-                          padding: '4px',
-                          borderRadius: '2px',
+                          background: '#1e1e1e',
+                          padding: '8px',
+                          marginBottom: '5px',
+                          borderRadius: '3px',
+                          fontSize: '11px',
                         }}
                       >
-                        <span
-                          title="Geometry"
-                          style={{ color: '#a78bfa', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                        <div className="map-editor__list-item-title">{light.id}</div>
+                        <div className="map-editor__list-item-meta">
+                          Pos: [{light.pos.join(', ')}] • Intensity: {light.density ?? 1}
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '4px 0',
+                          }}
                         >
-                          {layer.geom}
-                        </span>
-                        <span
-                          title="Texture"
-                          style={{ color: '#7dd3fc', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                        >
-                          {layer.tex}
-                        </span>
-                        <span title="Z-Offset" style={{ color: '#fbbf24' }}>
-                          z:{layer.z}
-                        </span>
-                      </div>
-                    ));
-                  })()}
-                </div>
-                <div style={{ fontSize: '9px', color: '#ce9178', marginTop: '6px' }}>
-                  💡 For full editing, open tiles.json in the sidebar
-                </div>
-              </div>
-            )}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))',
-                gap: '8px',
-                maxHeight: '200px',
-                overflowY: 'auto',
-                marginBottom: '10px',
-              }}
-            >
-              {Object.keys(tiles || {})
-                .sort()
-                .map(tileName => (
-                  <div
-                    key={tileName}
-                    onClick={() => setSelectedTile(tileName)}
-                    onDoubleClick={() => {
-                      setShowTileEditor(true);
-                      setEditingTileName(tileName);
-                    }}
-                    style={{
-                      background: selectedTile === tileName ? '#0e639c' : '#3c3c3c',
-                      border: `2px solid ${selectedTile === tileName ? '#1177bb' : editingTileName === tileName ? '#a78bfa' : '#3e3e42'}`,
-                      padding: '6px',
-                      textAlign: 'center',
-                      cursor: 'pointer',
-                      borderRadius: '3px',
-                      fontSize: '9px',
-                      wordWrap: 'break-word',
-                      transition: 'all 0.2s',
-                      position: 'relative',
-                    }}
-                    onMouseOver={e => {
-                      if (selectedTile !== tileName) {
-                        e.currentTarget.style.borderColor = '#0e639c';
-                      }
-                    }}
-                    onMouseOut={e => {
-                      if (selectedTile !== tileName) {
-                        e.currentTarget.style.borderColor =
-                          editingTileName === tileName ? '#a78bfa' : '#3e3e42';
-                      }
-                    }}
-                  >
-                    <div>{tileName}</div>
-                    <div
-                      style={{
-                        fontSize: '8px',
-                        color: '#888',
-                        marginTop: '2px',
-                      }}
-                    >
-                      {Math.floor(tiles[tileName].length / 3)} parts
-                    </div>
-                  </div>
-                ))}
-            </div>
-            <div style={{ fontSize: '11px', color: '#888', marginBottom: '10px' }}>
-              Click to select • Double-click to inspect layers
-            </div>
-          </div>
-        </div>
-
-        {/* Geometry Section */}
-        <div
-          className="map-editor__panel"
-        >
-          <div
-            style={{
-              background: '#37373d',
-              padding: '10px',
-              fontWeight: 'bold',
-              borderBottom: '1px solid #3e3e42',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>📐 Geometry ({Object.keys(geometry || {}).length})</span>
-          </div>
-          <div className="map-editor__panel-body">
-            {/* Inline Geometry Inspector */}
-            {editingGeometryName && geometry[editingGeometryName] && (
-              <div
-                style={{
-                  background: '#1e1e2e',
-                  border: '1px solid #a78bfa',
-                  borderRadius: '4px',
-                  padding: '10px',
-                  marginBottom: '10px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '10px',
-                    borderBottom: '1px solid #3e3e42',
-                    paddingBottom: '8px',
-                  }}
-                >
-                  <span style={{ fontWeight: 'bold', color: '#a78bfa' }}>
-                    🔍 {editingGeometryName}
-                  </span>
-                  <Button
-                    size="sm"
-                    appearance="ghost"
-                    onClick={() => setEditingGeometryName(null)}
-                    style={{
-                      background: '#333',
-                      border: '1px solid #555',
-                      color: '#fff',
-                      padding: '2px 8px',
-                      borderRadius: '3px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    ×
-                  </Button>
-                </div>
-                <div style={{ fontSize: '11px', color: '#aaa' }}>
-                  Vertices: {geometry[editingGeometryName]?.vertices?.length || 0} | Surfaces:{' '}
-                  {geometry[editingGeometryName]?.surfaces?.length || 0} | Type:{' '}
-                  {geometry[editingGeometryName]?.type_bitmask || 0}
-                </div>
-                {geometry[editingGeometryName]?.vertices && (
-                  <div style={{ marginTop: '8px', fontSize: '10px', color: '#888' }}>
-                    {geometry[editingGeometryName].vertices.slice(0, 6).map((v, i) => (
-                      <div key={i} style={{ fontFamily: 'monospace' }}>
-                        v{i}: [{v.map(n => n.toFixed(2)).join(', ')}]
+                          <span
+                            title="Light color"
+                            style={{
+                              width: '16px',
+                              height: '16px',
+                              borderRadius: '3px',
+                              background: rgbToHex(light.color),
+                              border: '1px solid #3e3e42',
+                              display: 'inline-block',
+                            }}
+                          />
+                          <label
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={light.enabled !== false}
+                              onChange={e => updateLight(idx, { enabled: e.target.checked })}
+                            />
+                            <span style={{ fontSize: '11px' }}>Enabled</span>
+                          </label>
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', marginTop: '5px' }}>
+                          <Button
+                            size="sm"
+                            appearance="default"
+                            onClick={() => setSelectedLight(selectedLight === idx ? null : idx)}
+                            style={{
+                              background: '#0e639c',
+                              color: 'white',
+                              border: 'none',
+                              padding: '4px 8px',
+                              borderRadius: '2px',
+                              cursor: 'pointer',
+                              fontSize: '10px',
+                            }}
+                          >
+                            {selectedLight === idx ? '✕ Close' : '✏️ Edit'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            appearance="default"
+                            color="red"
+                            onClick={() => removeLight(idx)}
+                            style={{
+                              background: '#5a1d1d',
+                              color: '#f48771',
+                              border: 'none',
+                              padding: '4px 8px',
+                              borderRadius: '2px',
+                              cursor: 'pointer',
+                              fontSize: '10px',
+                            }}
+                          >
+                            🗑️ Remove
+                          </Button>
+                        </div>
+                        {selectedLight === idx && (
+                          <div
+                            style={{
+                              marginTop: '8px',
+                              paddingTop: '8px',
+                              borderTop: '1px solid #3e3e42',
+                            }}
+                          >
+                            <div className="map-editor__field">
+                              <label className="map-editor__label">ID:</label>
+                              <Input
+                                value={light.id}
+                                onChange={e => updateLight(idx, { id: e.target.value })}
+                                style={{
+                                  width: '100%',
+                                  background: '#3c3c3c',
+                                  color: '#d4d4d4',
+                                  border: '1px solid #3e3e42',
+                                  padding: '4px 6px',
+                                  borderRadius: '2px',
+                                  fontSize: '11px',
+                                  marginTop: '2px',
+                                }}
+                              />
+                            </div>
+                            <div className="map-editor__field">
+                              <label className="map-editor__label">Position (X / Y / Z):</label>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                {[0, 1, 2].map(axis => (
+                                  <InputNumber
+                                    key={axis}
+                                    value={light.pos[axis] ?? 0}
+                                    onChange={v => {
+                                      const nextPos = [...light.pos];
+                                      nextPos[axis] = v;
+                                      updateLight(idx, { pos: nextPos });
+                                    }}
+                                    style={{ width: '100%' }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            <div className="map-editor__field">
+                              <label className="map-editor__label">Color:</label>
+                              <input
+                                type="color"
+                                value={rgbToHex(light.color)}
+                                onChange={e =>
+                                  updateLight(idx, { color: hexToRgb(e.target.value) })
+                                }
+                                style={{
+                                  width: '100%',
+                                  height: '32px',
+                                  background: '#3c3c3c',
+                                  border: '1px solid #3e3e42',
+                                  borderRadius: '2px',
+                                  cursor: 'pointer',
+                                  marginTop: '2px',
+                                }}
+                              />
+                            </div>
+                            <div className="map-editor__field">
+                              <label className="map-editor__label">Intensity:</label>
+                              <InputNumber
+                                min={0}
+                                step={0.1}
+                                value={light.density ?? 1}
+                                onChange={v => updateLight(idx, { density: v })}
+                                style={{ width: '100%' }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
-                    {geometry[editingGeometryName].vertices.length > 6 && (
-                      <div style={{ fontStyle: 'italic' }}>
-                        ... {geometry[editingGeometryName].vertices.length - 6} more
-                      </div>
+                    {lights.length === 0 && (
+                      <div className="map-editor__list-item-meta">No lights placed yet</div>
                     )}
                   </div>
-                )}
+                </div>
               </div>
-            )}
-            <div style={{ maxHeight: '150px', overflowY: 'auto', marginBottom: '10px' }}>
-              {Object.keys(geometry || {})
-                .sort()
-                .map(geomName => (
-                  <div
-                    key={geomName}
-                    onClick={() => setEditingGeometryName(geomName)}
-                    style={{
-                      background: '#3c3c3c',
-                      padding: '6px 8px',
-                      marginBottom: '5px',
-                      borderRadius: '3px',
-                      fontSize: '11px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      border: `2px solid ${editingGeometryName === geomName ? '#a78bfa' : '#3e3e42'}`,
-                    }}
-                    onMouseOver={e => {
-                      if (editingGeometryName !== geomName) {
-                        e.currentTarget.style.borderColor = '#0e639c';
-                      }
-                    }}
-                    onMouseOut={e => {
-                      e.currentTarget.style.borderColor =
-                        editingGeometryName === geomName ? '#a78bfa' : '#3e3e42';
-                    }}
-                  >
-                    <span>{geomName}</span>
-                    <span style={{ color: '#888', fontSize: '10px' }}>
-                      {geometry[geomName]?.vertices?.length || 0} △
-                    </span>
-                  </div>
-                ))}
             </div>
-            <div style={{ fontSize: '11px', color: '#888' }}>Click to inspect geometry details</div>
-          </div>
-        </div>
+          )}
 
-        {/* Texture Preview Section */}
-        {textureAtlas && (
-          <div
-            className="map-editor__panel"
-          >
+          {/* Tiles Section */}
+          <div className="map-editor__panel">
             <div
-              className="map-editor__panel-header"
+              style={{
+                background: '#37373d',
+                padding: '10px',
+                fontWeight: 'bold',
+                borderBottom: '1px solid #3e3e42',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
             >
-              🖼️ Texture Atlas
-            </div>
-            <div className="map-editor__panel-body">
-              <div
-                style={{
-                  width: '100%',
-                  height: '150px',
-                  background: '#1e1e1e',
-                  border: '1px solid #3e3e42',
-                  borderRadius: '3px',
-                  overflow: 'hidden',
-                  position: 'relative',
-                }}
-              >
-                <img
-                  src={textureAtlas}
-                  alt="Texture Atlas"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    imageRendering: 'pixelated',
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: '10px', color: '#888', marginTop: '5px' }}>
-                Tile size: {tileset?.tileSize || 16}px | Sheet: {tileset?.sheetSize?.[0] || 512}×
-                {tileset?.sheetSize?.[1] || 512}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Map Settings Section */}
-        <div
-          className="map-editor__panel"
-        >
-          <div
-            className="map-editor__panel-header"
-          >
-            ⚙️ Map Settings
-          </div>
-          <div className="map-editor__panel-body">
-            <div className="map-editor__field">
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '5px',
-                  fontSize: '12px',
-                  color: '#cccccc',
-                }}
-              >
-                Expected Tileset:
-              </label>
-              <div
-                style={{
-                  background: '#3c3c3c',
-                  padding: '6px 8px',
-                  borderRadius: '3px',
-                  fontSize: '11px',
-                  border: '1px solid #3e3e42',
-                }}
-              >
-                {map?.tileset || 'unknown'}
-              </div>
-            </div>
-            <div className="map-editor__field">
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '5px',
-                  fontSize: '12px',
-                  color: '#cccccc',
-                }}
-              >
-                Current Size:
-              </label>
-              <div
-                style={{
-                  background: '#3c3c3c',
-                  padding: '6px 8px',
-                  borderRadius: '3px',
-                  fontSize: '11px',
-                  border: '1px solid #3e3e42',
-                }}
-              >
-                {cells[0]?.length || 0} × {cells.length} cells
-              </div>
-            </div>
-            <div className="map-editor__field">
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '5px',
-                  fontSize: '12px',
-                  color: '#cccccc',
-                }}
-              >
-                Map Width:
-              </label>
-              <InputNumber
-                min={1}
-                value={newMapWidth}
-                onChange={v => setNewMapWidth(v)}
-              />
-            </div>
-            <div className="map-editor__field">
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '5px',
-                  fontSize: '12px',
-                  color: '#cccccc',
-                }}
-              >
-                Map Height:
-              </label>
-              <InputNumber
-                min={1}
-                value={newMapHeight}
-                onChange={v => setNewMapHeight(v)}
-              />
-            </div>
-            <div className="map-editor__row">
-              <Button
-                size="sm"
-                appearance="primary"
-                onClick={() => resizeMap(newMapWidth, newMapHeight)}
-                style={{
-                  flex: 1,
-                  background: '#0e639c',
-                  color: 'white',
-                  border: 'none',
-                  padding: '8px 12px',
-                  borderRadius: '3px',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                }}
-                onMouseOver={e => (e.target.style.background = '#1177bb')}
-                onMouseOut={e => (e.target.style.background = '#0e639c')}
-              >
-                Resize
-              </Button>
+              <span>🎨 Tiles ({Object.keys(tiles || {}).length})</span>
               <Button
                 size="sm"
                 appearance="default"
-                color="red"
-                onClick={async () => {
-                  if (await confirm('Clear entire map? This cannot be undone.')) {
-                    clearMap();
-                  }
-                }}
+                active={showTileEditor}
+                onClick={() => setShowTileEditor(!showTileEditor)}
                 style={{
-                  flex: 1,
-                  background: '#3e3e42',
-                  color: 'white',
+                  background: showTileEditor ? '#0e639c' : '#505050',
                   border: 'none',
-                  padding: '8px 12px',
+                  color: 'white',
+                  padding: '4px 8px',
                   borderRadius: '3px',
                   cursor: 'pointer',
-                  fontSize: '12px',
+                  fontSize: '10px',
                 }}
-                onMouseOver={e => (e.target.style.background = '#4e4e52')}
-                onMouseOut={e => (e.target.style.background = '#3e3e42')}
+                title="Toggle inline tile editor"
               >
-                Clear
+                {showTileEditor ? '✕ Close' : '✏️ Edit'}
               </Button>
+            </div>
+            <div className="map-editor__panel-body">
+              {/* Inline Tile Editor Panel */}
+              {showTileEditor && editingTileName && tiles[editingTileName] && (
+                <div
+                  style={{
+                    background: '#252526',
+                    border: '1px solid #0e639c',
+                    borderRadius: '4px',
+                    padding: '10px',
+                    marginBottom: '10px',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: 'bold',
+                      color: '#7dd3fc',
+                      marginBottom: '8px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <span>Editing: {editingTileName}</span>
+                    <Button
+                      size="sm"
+                      appearance="ghost"
+                      onClick={() => setEditingTileName(null)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#888',
+                        cursor: 'pointer',
+                        fontSize: '14px',
+                      }}
+                    >
+                      ✕
+                    </Button>
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#888', marginBottom: '8px' }}>
+                    Layers: {Math.floor(tiles[editingTileName].length / 3)}
+                  </div>
+                  <div style={{ maxHeight: '120px', overflowY: 'auto' }}>
+                    {(() => {
+                      const arr = tiles[editingTileName];
+                      const layers = [];
+                      for (let i = 0; i < arr.length; i += 3) {
+                        layers.push({ geom: arr[i], tex: arr[i + 1], z: arr[i + 2] });
+                      }
+                      return layers.map((layer, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '60px 60px 40px',
+                            gap: '4px',
+                            marginBottom: '4px',
+                            fontSize: '9px',
+                            background: '#2d2d30',
+                            padding: '4px',
+                            borderRadius: '2px',
+                          }}
+                        >
+                          <span
+                            title="Geometry"
+                            style={{
+                              color: '#a78bfa',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            {layer.geom}
+                          </span>
+                          <span
+                            title="Texture"
+                            style={{
+                              color: '#7dd3fc',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            {layer.tex}
+                          </span>
+                          <span title="Z-Offset" style={{ color: '#fbbf24' }}>
+                            z:{layer.z}
+                          </span>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                  <div style={{ fontSize: '9px', color: '#ce9178', marginTop: '6px' }}>
+                    💡 For full editing, open tiles.json in the sidebar
+                  </div>
+                </div>
+              )}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))',
+                  gap: '8px',
+                  maxHeight: '200px',
+                  overflowY: 'auto',
+                  marginBottom: '10px',
+                }}
+              >
+                {Object.keys(tiles || {})
+                  .sort()
+                  .map(tileName => (
+                    <div
+                      key={tileName}
+                      onClick={() => setSelectedTile(tileName)}
+                      onDoubleClick={() => {
+                        setShowTileEditor(true);
+                        setEditingTileName(tileName);
+                      }}
+                      style={{
+                        background: selectedTile === tileName ? '#0e639c' : '#3c3c3c',
+                        border: `2px solid ${selectedTile === tileName ? '#1177bb' : editingTileName === tileName ? '#a78bfa' : '#3e3e42'}`,
+                        padding: '6px',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        borderRadius: '3px',
+                        fontSize: '9px',
+                        wordWrap: 'break-word',
+                        transition: 'all 0.2s',
+                        position: 'relative',
+                      }}
+                      onMouseOver={e => {
+                        if (selectedTile !== tileName) {
+                          e.currentTarget.style.borderColor = '#0e639c';
+                        }
+                      }}
+                      onMouseOut={e => {
+                        if (selectedTile !== tileName) {
+                          e.currentTarget.style.borderColor =
+                            editingTileName === tileName ? '#a78bfa' : '#3e3e42';
+                        }
+                      }}
+                    >
+                      <div>{tileName}</div>
+                      <div
+                        style={{
+                          fontSize: '8px',
+                          color: '#888',
+                          marginTop: '2px',
+                        }}
+                      >
+                        {Math.floor(tiles[tileName].length / 3)} parts
+                      </div>
+                    </div>
+                  ))}
+              </div>
+              <div style={{ fontSize: '11px', color: '#888', marginBottom: '10px' }}>
+                Click to select • Double-click to inspect layers
+              </div>
+            </div>
+          </div>
+
+          {/* Geometry Section */}
+          <div className="map-editor__panel">
+            <div
+              style={{
+                background: '#37373d',
+                padding: '10px',
+                fontWeight: 'bold',
+                borderBottom: '1px solid #3e3e42',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <span>📐 Geometry ({Object.keys(geometry || {}).length})</span>
+            </div>
+            <div className="map-editor__panel-body">
+              {/* Inline Geometry Inspector */}
+              {editingGeometryName && geometry[editingGeometryName] && (
+                <div
+                  style={{
+                    background: '#1e1e2e',
+                    border: '1px solid #a78bfa',
+                    borderRadius: '4px',
+                    padding: '10px',
+                    marginBottom: '10px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '10px',
+                      borderBottom: '1px solid #3e3e42',
+                      paddingBottom: '8px',
+                    }}
+                  >
+                    <span style={{ fontWeight: 'bold', color: '#a78bfa' }}>
+                      🔍 {editingGeometryName}
+                    </span>
+                    <Button
+                      size="sm"
+                      appearance="ghost"
+                      onClick={() => setEditingGeometryName(null)}
+                      style={{
+                        background: '#333',
+                        border: '1px solid #555',
+                        color: '#fff',
+                        padding: '2px 8px',
+                        borderRadius: '3px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ×
+                    </Button>
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#aaa' }}>
+                    Vertices: {geometry[editingGeometryName]?.vertices?.length || 0} | Surfaces:{' '}
+                    {geometry[editingGeometryName]?.surfaces?.length || 0} | Type:{' '}
+                    {geometry[editingGeometryName]?.type_bitmask || 0}
+                  </div>
+                  {geometry[editingGeometryName]?.vertices && (
+                    <div style={{ marginTop: '8px', fontSize: '10px', color: '#888' }}>
+                      {geometry[editingGeometryName].vertices.slice(0, 6).map((v, i) => (
+                        <div key={i} style={{ fontFamily: 'monospace' }}>
+                          v{i}: [{v.map(n => n.toFixed(2)).join(', ')}]
+                        </div>
+                      ))}
+                      {geometry[editingGeometryName].vertices.length > 6 && (
+                        <div style={{ fontStyle: 'italic' }}>
+                          ... {geometry[editingGeometryName].vertices.length - 6} more
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              <div style={{ maxHeight: '150px', overflowY: 'auto', marginBottom: '10px' }}>
+                {Object.keys(geometry || {})
+                  .sort()
+                  .map(geomName => (
+                    <div
+                      key={geomName}
+                      onClick={() => setEditingGeometryName(geomName)}
+                      style={{
+                        background: '#3c3c3c',
+                        padding: '6px 8px',
+                        marginBottom: '5px',
+                        borderRadius: '3px',
+                        fontSize: '11px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        cursor: 'pointer',
+                        border: `2px solid ${editingGeometryName === geomName ? '#a78bfa' : '#3e3e42'}`,
+                      }}
+                      onMouseOver={e => {
+                        if (editingGeometryName !== geomName) {
+                          e.currentTarget.style.borderColor = '#0e639c';
+                        }
+                      }}
+                      onMouseOut={e => {
+                        e.currentTarget.style.borderColor =
+                          editingGeometryName === geomName ? '#a78bfa' : '#3e3e42';
+                      }}
+                    >
+                      <span>{geomName}</span>
+                      <span style={{ color: '#888', fontSize: '10px' }}>
+                        {geometry[geomName]?.vertices?.length || 0} △
+                      </span>
+                    </div>
+                  ))}
+              </div>
+              <div style={{ fontSize: '11px', color: '#888' }}>
+                Click to inspect geometry details
+              </div>
+            </div>
+          </div>
+
+          {/* Texture Preview Section */}
+          {textureAtlas && (
+            <div className="map-editor__panel">
+              <div className="map-editor__panel-header">🖼️ Texture Atlas</div>
+              <div className="map-editor__panel-body">
+                <div
+                  style={{
+                    width: '100%',
+                    height: '150px',
+                    background: '#1e1e1e',
+                    border: '1px solid #3e3e42',
+                    borderRadius: '3px',
+                    overflow: 'hidden',
+                    position: 'relative',
+                  }}
+                >
+                  <img
+                    src={textureAtlas}
+                    alt="Texture Atlas"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      imageRendering: 'pixelated',
+                    }}
+                  />
+                </div>
+                <div style={{ fontSize: '10px', color: '#888', marginTop: '5px' }}>
+                  Tile size: {tileset?.tileSize || 16}px | Sheet: {tileset?.sheetSize?.[0] || 512}×
+                  {tileset?.sheetSize?.[1] || 512}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Map Settings Section */}
+          <div className="map-editor__panel">
+            <div className="map-editor__panel-header">⚙️ Map Settings</div>
+            <div className="map-editor__panel-body">
+              <div className="map-editor__field">
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: '5px',
+                    fontSize: '12px',
+                    color: '#cccccc',
+                  }}
+                >
+                  Expected Tileset:
+                </label>
+                <div
+                  style={{
+                    background: '#3c3c3c',
+                    padding: '6px 8px',
+                    borderRadius: '3px',
+                    fontSize: '11px',
+                    border: '1px solid #3e3e42',
+                  }}
+                >
+                  {map?.tileset || 'unknown'}
+                </div>
+              </div>
+              <div className="map-editor__field">
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: '5px',
+                    fontSize: '12px',
+                    color: '#cccccc',
+                  }}
+                >
+                  Current Size:
+                </label>
+                <div
+                  style={{
+                    background: '#3c3c3c',
+                    padding: '6px 8px',
+                    borderRadius: '3px',
+                    fontSize: '11px',
+                    border: '1px solid #3e3e42',
+                  }}
+                >
+                  {cells[0]?.length || 0} × {cells.length} cells
+                </div>
+              </div>
+              <div className="map-editor__field">
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: '5px',
+                    fontSize: '12px',
+                    color: '#cccccc',
+                  }}
+                >
+                  Map Width:
+                </label>
+                <InputNumber min={1} value={newMapWidth} onChange={v => setNewMapWidth(v)} />
+              </div>
+              <div className="map-editor__field">
+                <label
+                  style={{
+                    display: 'block',
+                    marginBottom: '5px',
+                    fontSize: '12px',
+                    color: '#cccccc',
+                  }}
+                >
+                  Map Height:
+                </label>
+                <InputNumber min={1} value={newMapHeight} onChange={v => setNewMapHeight(v)} />
+              </div>
+              <div className="map-editor__row">
+                <Button
+                  size="sm"
+                  appearance="primary"
+                  onClick={() => resizeMap(newMapWidth, newMapHeight)}
+                  style={{
+                    flex: 1,
+                    background: '#0e639c',
+                    color: 'white',
+                    border: 'none',
+                    padding: '8px 12px',
+                    borderRadius: '3px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                  }}
+                  onMouseOver={e => (e.target.style.background = '#1177bb')}
+                  onMouseOut={e => (e.target.style.background = '#0e639c')}
+                >
+                  Resize
+                </Button>
+                <Button
+                  size="sm"
+                  appearance="default"
+                  color="red"
+                  onClick={async () => {
+                    if (await confirm('Clear entire map? This cannot be undone.')) {
+                      clearMap();
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    background: '#3e3e42',
+                    color: 'white',
+                    border: 'none',
+                    padding: '8px 12px',
+                    borderRadius: '3px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                  }}
+                  onMouseOver={e => (e.target.style.background = '#4e4e52')}
+                  onMouseOut={e => (e.target.style.background = '#3e3e42')}
+                >
+                  Clear
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Help Section */}
+          <div className="map-editor__panel">
+            <div className="map-editor__panel-header">❓ Help</div>
+            <div style={{ padding: '10px', fontSize: '11px', lineHeight: '1.6' }}>
+              <strong>Keyboard Shortcuts:</strong>
+              <br />
+              <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
+                P
+              </code>{' '}
+              - Paint tool
+              <br />
+              <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
+                E
+              </code>{' '}
+              - Erase tool
+              <br />
+              <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
+                I
+              </code>{' '}
+              - Pick tool
+              <br />
+              <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
+                R
+              </code>{' '}
+              - Reset camera
+              <br />
+              <br />
+              <strong>Visual Markers:</strong>
+              <br />
+              <span style={{ color: '#4fc14f' }}>🟢 Green cube</span> - Sprite
+              <br />
+              <span style={{ color: '#4f9fcf' }}>🔵 Blue cube</span> - Object
+              <br />
+              <span style={{ color: '#e5c14f' }}>🟡 Yellow cube</span> - Animated Tile
+              <br />
+              <br />
+              <strong>Editing:</strong>
+              <br />• <strong>Shift+Click</strong> - Paint
+              <br />• <strong>Shift+Right-Click</strong> - Erase
+              <br />
+              • Regular drag rotates camera
+              <br />
+              • Middle mouse pans
+              <br />• Scroll wheel zooms
             </div>
           </div>
         </div>
-
-        {/* Help Section */}
-        <div
-          className="map-editor__panel"
-        >
-          <div
-            className="map-editor__panel-header"
-          >
-            ❓ Help
-          </div>
-          <div style={{ padding: '10px', fontSize: '11px', lineHeight: '1.6' }}>
-            <strong>Keyboard Shortcuts:</strong>
-            <br />
-            <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
-              P
-            </code>{' '}
-            - Paint tool
-            <br />
-            <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
-              E
-            </code>{' '}
-            - Erase tool
-            <br />
-            <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
-              I
-            </code>{' '}
-            - Pick tool
-            <br />
-            <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
-              R
-            </code>{' '}
-            - Reset camera
-            <br />
-            <br />
-            <strong>Visual Markers:</strong>
-            <br />
-            <span style={{ color: '#4fc14f' }}>🟢 Green cube</span> - Sprite
-            <br />
-            <span style={{ color: '#4f9fcf' }}>🔵 Blue cube</span> - Object
-            <br />
-            <span style={{ color: '#e5c14f' }}>🟡 Yellow cube</span> - Animated Tile
-            <br />
-            <br />
-            <strong>Editing:</strong>
-            <br />• <strong>Shift+Click</strong> - Paint
-            <br />• <strong>Shift+Right-Click</strong> - Erase
-            <br />
-            • Regular drag rotates camera
-            <br />
-            • Middle mouse pans
-            <br />• Scroll wheel zooms
-          </div>
-        </div>
-      </div>
       </ResizablePanel>
 
       {/* Main content */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* Toolbar */}
         <div className="map-editor__toolbar-strip">
-          <span>
-            Drag to rotate • Middle mouse to pan • Scroll to zoom
-          </span>
+          <span>Drag to rotate • Middle mouse to pan • Scroll to zoom</span>
           <label
             className="map-editor__toolbar-toggle"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '12px' }}
@@ -3047,7 +3029,7 @@ function UnifiedMapEditor({
         >
           <span>
             Mode: {editorMode} | Tool: {currentTool} | Tile: {selectedTile} | Height:{' '}
-            {currentHeight.toFixed(1)}
+            {currentHeight.toFixed(1)} | {isPainting ? 'PAINTING' : 'Ready'}
           </span>
           <span>
             {hoveredCell ? `Cell: ${hoveredCell.x}, ${hoveredCell.y}` : 'Ready'} | Sprites:{' '}

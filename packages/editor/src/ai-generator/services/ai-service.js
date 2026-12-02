@@ -45,7 +45,8 @@ export const PROVIDER_META = {
     defaultEndpoint: 'http://localhost:11434',
     chatPath: '/v1/chat/completions',
     healthPath: '/api/tags',
-    description: 'Local models via Ollama. No account, no API key. Install from ollama.com, then `ollama pull <model>`.',
+    description:
+      'Local models via Ollama. No account, no API key. Install from ollama.com, then `ollama pull <model>`.',
   },
   [AI_PROVIDERS.LLAMACPP]: {
     label: 'llama.cpp server (local)',
@@ -63,7 +64,8 @@ export const PROVIDER_META = {
     defaultEndpoint: 'http://localhost:1234',
     chatPath: '/v1/chat/completions',
     healthPath: '/v1/models',
-    description: 'Local models via LM Studio with its local server enabled. No account, no API key.',
+    description:
+      'Local models via LM Studio with its local server enabled. No account, no API key.',
   },
   [AI_PROVIDERS.OPENAI]: {
     label: 'OpenAI (cloud)',
@@ -299,9 +301,7 @@ export class AIService {
       }
       const data = await res.json().catch(() => ({}));
       // Ollama: { models: [{ name }] }; OpenAI-compat: { data: [{ id }] }
-      const models = (data.models ?? data.data ?? [])
-        .map(m => m.name ?? m.id)
-        .filter(Boolean);
+      const models = (data.models ?? data.data ?? []).map(m => m.name ?? m.id).filter(Boolean);
       return { ok: true, models };
     } catch (err) {
       return {
@@ -831,7 +831,11 @@ export class AIService {
         response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voice: options.voice ?? 'default', format: options.format ?? 'mp3' }),
+          body: JSON.stringify({
+            text,
+            voice: options.voice ?? 'default',
+            format: options.format ?? 'mp3',
+          }),
         });
       } catch (err) {
         throw new Error(

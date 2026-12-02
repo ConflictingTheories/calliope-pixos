@@ -31,10 +31,7 @@ export function createAssetLoader(zip, getData, toDataUri) {
   const findAsset = (node, targetName) => {
     if (node.children) {
       for (const child of node.children) {
-        if (
-          !child.directory &&
-          (child.name === targetName || child.name.includes(targetName))
-        ) {
+        if (!child.directory && (child.name === targetName || child.name.includes(targetName))) {
           return child;
         }
         if (child.directory) {
@@ -72,12 +69,8 @@ export function createAssetLoader(zip, getData, toDataUri) {
           // Try image formats FIRST (cutscene needs pixels, not JSON)
           // Then fall back to JSON definition
           const trialPaths = [
-            cleanPath.startsWith('sprites/')
-              ? cleanPath + '.png'
-              : 'sprites/' + cleanPath + '.png',
-            cleanPath.startsWith('sprites/')
-              ? cleanPath + '.gif'
-              : 'sprites/' + cleanPath + '.gif',
+            cleanPath.startsWith('sprites/') ? cleanPath + '.png' : 'sprites/' + cleanPath + '.png',
+            cleanPath.startsWith('sprites/') ? cleanPath + '.gif' : 'sprites/' + cleanPath + '.gif',
             cleanPath.startsWith('sprites/') ? cleanPath : 'sprites/' + cleanPath,
             cleanPath + '.png',
             cleanPath + '.gif',

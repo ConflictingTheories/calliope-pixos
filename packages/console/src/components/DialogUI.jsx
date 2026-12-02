@@ -1,6 +1,6 @@
 /**
  * DialogUI — Message and choice dialogs for the game player.
- * 
+ *
  * Polls the engine world for _pendingMessage and _pendingChoice,
  * renders dialogs, and resolves the promises when user responds.
  * Supports keyboard: Enter/Escape to dismiss messages, arrows+Enter for choices.
@@ -62,7 +62,7 @@ export default function DialogUI() {
 
   // Keyboard handling
   useEffect(() => {
-    const handleKey = (e) => {
+    const handleKey = e => {
       if (message) {
         if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') {
           e.preventDefault();
@@ -103,7 +103,7 @@ export default function DialogUI() {
     setMessage(null);
   };
 
-  const handleChoiceSelect = (index) => {
+  const handleChoiceSelect = index => {
     if (choice && choice.resolve) {
       choice.resolve(index);
     }

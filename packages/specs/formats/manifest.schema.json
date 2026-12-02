@@ -4,11 +4,7 @@
   "title": "PixoSpritz Game Manifest",
   "description": "Schema for .pxz game package manifest files",
   "type": "object",
-  "required": [
-    "title",
-    "version",
-    "initialZones"
-  ],
+  "required": ["title", "version", "initialZones"],
   "properties": {
     "format": {
       "type": "string",
@@ -53,9 +49,7 @@
     "supportedConsoleVersions": {
       "type": "string",
       "description": "Semver range of supported console versions",
-      "examples": [
-        ">=1.0.0 <2.0.0"
-      ]
+      "examples": [">=1.0.0 <2.0.0"]
     },
     "initialZones": {
       "type": "array",
@@ -167,12 +161,7 @@
       "description": "Playable embeds: PixoSpritz game bundles playable inside this pixozine (added in format v1.1.0). Each entry is a playable block: metadata, pinned player version, bundle reference, and fallback content.",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "title",
-          "playerVersion",
-          "bundle"
-        ],
+        "required": ["id", "title", "playerVersion", "bundle"],
         "properties": {
           "id": {
             "type": "string",
@@ -197,10 +186,7 @@
           },
           "bundle": {
             "type": "object",
-            "required": [
-              "uri",
-              "manifestHash"
-            ],
+            "required": ["uri", "manifestHash"],
             "properties": {
               "uri": {
                 "type": "string",
@@ -264,10 +250,7 @@
       "description": "Achievement/trophy definitions for this game. Unlocked trophies sync to the player's SVRN identity when a sync provider is configured.",
       "items": {
         "type": "object",
-        "required": [
-          "id",
-          "title"
-        ],
+        "required": ["id", "title"],
         "properties": {
           "id": {
             "type": "string",
@@ -287,12 +270,7 @@
           },
           "rarity": {
             "type": "string",
-            "enum": [
-              "common",
-              "rare",
-              "epic",
-              "legendary"
-            ],
+            "enum": ["common", "rare", "epic", "legendary"],
             "description": "Trophy rarity tier"
           },
           "criteria": {
@@ -418,10 +396,7 @@
       "properties": {
         "webgl": {
           "type": "integer",
-          "enum": [
-            1,
-            2
-          ]
+          "enum": [1, 2]
         },
         "audio": {
           "type": "boolean"
@@ -445,41 +420,25 @@
       "properties": {
         "visibility": {
           "type": "string",
-          "enum": [
-            "public",
-            "unlisted",
-            "private"
-          ],
+          "enum": ["public", "unlisted", "private"],
           "default": "public",
           "description": "Who can discover and load this package."
         },
         "merge": {
           "type": "string",
-          "enum": [
-            "public",
-            "allowlist",
-            "private"
-          ],
+          "enum": ["public", "allowlist", "private"],
           "default": "public",
           "description": "Who can merge this world's content into another spritz."
         },
         "fork": {
           "type": "string",
-          "enum": [
-            "public",
-            "allowlist",
-            "private"
-          ],
+          "enum": ["public", "allowlist", "private"],
           "default": "public",
           "description": "Who can fork/branch this package into a derivative."
         },
         "liveSession": {
           "type": "string",
-          "enum": [
-            "public",
-            "invite",
-            "private"
-          ],
+          "enum": ["public", "invite", "private"],
           "default": "public",
           "description": "Who can join live sessions hosted in this package's zones."
         },

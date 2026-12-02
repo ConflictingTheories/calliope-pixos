@@ -111,7 +111,8 @@ function assertPath(path) {
 }
 
 async function toBytes(data) {
-  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  if (ArrayBuffer.isView(data))
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   if (typeof data === 'string') return new TextEncoder().encode(data);
   if (data instanceof Blob) return new Uint8Array(await data.arrayBuffer());
   if (data instanceof ArrayBuffer) return new Uint8Array(data);
@@ -193,7 +194,12 @@ export class InMemoryProjectRepository extends ProjectRepository {
       const bytes = this.files.get(name);
       const len = new Uint8Array(4);
       new DataView(len.buffer).setUint32(0, name.length, true);
-      parts.push(new TextEncoder().encode(`entry:${name.length}:`), len, new TextEncoder().encode(name), bytes);
+      parts.push(
+        new TextEncoder().encode(`entry:${name.length}:`),
+        len,
+        new TextEncoder().encode(name),
+        bytes
+      );
     }
     const total = parts.reduce((n, p) => n + p.length, 0);
     const out = new Uint8Array(total);
@@ -213,7 +219,8 @@ export class InMemoryProjectRepository extends ProjectRepository {
     while (o < data.length) {
       const marker = 'entry:';
       for (let i = 0; i < marker.length; i++) {
-        if (data[o + i] !== marker.charCodeAt(i)) throw new Error('ProjectRepository: corrupt export stream');
+        if (data[o + i] !== marker.charCodeAt(i))
+          throw new Error('ProjectRepository: corrupt export stream');
       }
       o += marker.length;
       let colon = o;
@@ -332,7 +339,9 @@ export class ZipProjectRepository extends ProjectRepository {
       const bytes = new Uint8Array(await this.zip.file(p).async('uint8array'));
       fresh.file(p, bytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
     }
-    const bytes = new Uint8Array(await fresh.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }));
+    const bytes = new Uint8Array(
+      await fresh.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    );
     return { bytes, hash: await sha256Hex(bytes) };
   }
 
@@ -405,6 +414,10 @@ export class BridgedProjectRepository extends ProjectRepository {
   }
 
   async getInfo() {
-    return { adapter: 'bridged(session)', deterministic: false, ...(this.delegates.getInfo?.() || {}) };
+    return {
+      adapter: 'bridged(session)',
+      deterministic: false,
+      ...(this.delegates.getInfo?.() || {}),
+    };
   }
 }

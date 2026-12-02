@@ -43,13 +43,13 @@ function permsOf(manifest) {
 
 function identityId(identity) {
   if (!identity) return null;
-  return typeof identity === 'string' ? identity : (identity.id || null);
+  return typeof identity === 'string' ? identity : identity.id || null;
 }
 
 function authorId(manifest) {
   const a = manifest?.author;
   if (!a) return null;
-  return typeof a === 'string' ? a : (a.id || null);
+  return typeof a === 'string' ? a : a.id || null;
 }
 
 export default class PermissionEvaluator {

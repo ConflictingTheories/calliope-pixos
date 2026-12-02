@@ -15,7 +15,11 @@
  * @fileoverview Trophy/achievement system public surface.
  */
 
-export { default as TrophyManager, TROPHY_STORAGE_PREFIX, TROPHY_RARITIES } from './TrophyManager.js';
+export {
+  default as TrophyManager,
+  TROPHY_STORAGE_PREFIX,
+  TROPHY_RARITIES,
+} from './TrophyManager.js';
 export {
   TrophySyncProvider,
   LocalTrophySyncProvider,

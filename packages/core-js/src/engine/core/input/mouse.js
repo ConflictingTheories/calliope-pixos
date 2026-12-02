@@ -55,6 +55,9 @@ export default class Mouse {
       /** @type {MouseHookCallback[]} */
       this._hooks = []; // raw mouse event hooks
       Mouse._instance = this;
+    } else if (engine) {
+      // Singleton reuse: track the live engine (StrictMode remounts, players).
+      Mouse._instance.engine = engine;
     }
     return Mouse._instance;
   }

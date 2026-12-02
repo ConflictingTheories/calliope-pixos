@@ -271,6 +271,45 @@
   margin-bottom: 8px;
 }
 
+.error-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.error-btn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.error-btn--menu {
+  background: #151520;
+  color: #a0a0b0;
+  border: 1px solid #333;
+}
+
+.error-btn--menu:hover {
+  background: #1a1a28;
+  color: #f0f0f5;
+  border-color: #555;
+}
+
+.error-btn--reboot {
+  background: #ef4444;
+  color: white;
+  border: none;
+}
+
+.error-btn--reboot:hover {
+  background: #dc2626;
+}
+
 .error-box button {
   background: #ef4444;
   color: white;
@@ -317,4 +356,9 @@
 }
 .error-issues code {
   color: #ffd27f;
+}
+.error-hint {
+  font-size: 11px;
+  color: #ffb3b3;
+  font-style: italic;
 }

@@ -29,10 +29,6 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
 
   const [error, setError] = useState(null);
 
-  if (error) {
-    throw error;
-  }
-
   // keyboard & touch - use wrapper functions to guard against uninitialized engine
   const onKeyEvent = e => {
     try {
@@ -181,119 +177,137 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
     document.fonts.add(minecraftia);
   }
 
+  // Track touch-scroll prevention handlers so they can be removed on cleanup.
+  const touchHandlers = useRef([]);
+
   function stopTouchScrolling(canvas) {
     // Prevent scrolling when touching the canvas
-    document.body.addEventListener(
-      'touchstart',
-      function (e) {
-        if (e.target == canvas) {
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
-    document.body.addEventListener(
-      'touchend',
-      function (e) {
-        if (e.target == canvas) {
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
-    document.body.addEventListener(
-      'touchmove',
-      function (e) {
-        if (e.target == canvas) {
-          e.preventDefault();
-        }
-      },
-      { passive: false }
-    );
+    const handler = function (e) {
+      if (e.target == canvas) {
+        e.preventDefault();
+      }
+    };
+    document.body.addEventListener('touchstart', handler, { passive: false });
+    document.body.addEventListener('touchend', handler, { passive: false });
+    document.body.addEventListener('touchmove', handler, { passive: false });
+    touchHandlers.current.push({ canvas, handler });
   }
 
-  useEffect(async () => {
-    try {
-      // handle resize
-      window.addEventListener('resize', setDimension);
+  function removeTouchScrolling() {
+    for (const { canvas, handler } of touchHandlers.current) {
+      document.body.removeEventListener('touchstart', handler);
+      document.body.removeEventListener('touchend', handler);
+      document.body.removeEventListener('touchmove', handler);
+    }
+    touchHandlers.current = [];
+  }
 
-      // setup canvases
-      const canvas = ref.current;
-      const hud = hudRef.current;
-      const mipmap = mmRef.current;
-      const gamepad = gamepadRef.current;
-      const fileUpload = fileRef.current;
+  useEffect(() => {
+    // NOTE: React effects must be synchronous. The engine bootstrap is async,
+    // so it lives in an inner function; the effect returns the real cleanup.
+    // Returning a Promise here (useEffect(async () => ...)) makes React treat
+    // the Promise as the destroy function and throws "destroy is not a function".
+    let cancelled = false;
+    let engine = null;
+    let resizeObserver = null;
 
-      // Webgl Engine
-      engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
+    const boot = async () => {
+      try {
+        // handle resize
+        window.addEventListener('resize', setDimension);
 
-      // Pass manifest
-      engine.manifestUrl = manifest;
+        // setup canvases
+        const canvas = ref.current;
+        const hud = hudRef.current;
+        const mipmap = mmRef.current;
+        const gamepad = gamepadRef.current;
+        const fileUpload = fileRef.current;
 
-      // Connect error handler
-      engine.triggerError = err => {
-        console.error('Engine Triggered Error:', err);
-        setError(err);
-      };
+        // Webgl Engine
+        engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
 
-      // load fonts
-      await loadFonts();
+        // Pass manifest
+        engine.manifestUrl = manifest;
 
-      // Initialize Spritz
-      await engine.init(SpritzProvider);
+        // Connect error handler
+        engine.triggerError = err => {
+          console.error('Engine Triggered Error:', err);
+          setError(err);
+        };
 
-      // Create ResizeObserver for proper canvas resize handling
-      let resizeObserver = null;
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(entries => {
-          for (const entry of entries) {
-            if (entry.target === canvas || entry.target === hud) {
-              // Notify engine of resize
-              if (engine && engine.handleResize) {
-                engine.handleResize();
+        // load fonts
+        await loadFonts();
+
+        // If the effect was torn down while awaiting, don't start the engine.
+        if (cancelled) {
+          if (engine) engine.close();
+          return;
+        }
+
+        // Initialize Spritz
+        await engine.init(SpritzProvider);
+
+        if (cancelled) {
+          if (engine) engine.close();
+          return;
+        }
+
+        // Create ResizeObserver for proper canvas resize handling
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(entries => {
+            for (const entry of entries) {
+              if (entry.target === canvas || entry.target === hud) {
+                // Notify engine of resize
+                if (engine && engine.handleResize) {
+                  engine.handleResize();
+                }
               }
             }
-          }
-        });
-        resizeObserver.observe(canvas);
-        resizeObserver.observe(hud);
-      }
+          });
+          resizeObserver.observe(canvas);
+          resizeObserver.observe(hud);
+        }
 
-      // Add native event listeners with { passive: false } to allow preventDefault
-      // These must be native listeners, not React synthetic events
-      if (hud) {
-        hud.addEventListener('touchstart', onTouchEvent, { passive: false });
-        hud.addEventListener('touchmove', onTouchEvent, { passive: false });
-        hud.addEventListener('touchend', onTouchEvent, { passive: false });
-        hud.addEventListener('touchcancel', onTouchEvent, { passive: false });
-        hud.addEventListener('mousedown', onTouchEvent, { passive: false });
-        hud.addEventListener('mouseup', onTouchEvent, { passive: false });
-        hud.addEventListener('mousemove', onTouchEvent, { passive: false });
-      }
+        // Add native event listeners with { passive: false } to allow preventDefault
+        // These must be native listeners, not React synthetic events
+        if (hud) {
+          hud.addEventListener('touchstart', onTouchEvent, { passive: false });
+          hud.addEventListener('touchmove', onTouchEvent, { passive: false });
+          hud.addEventListener('touchend', onTouchEvent, { passive: false });
+          hud.addEventListener('touchcancel', onTouchEvent, { passive: false });
+          hud.addEventListener('mousedown', onTouchEvent, { passive: false });
+          hud.addEventListener('mouseup', onTouchEvent, { passive: false });
+          hud.addEventListener('mousemove', onTouchEvent, { passive: false });
+        }
 
-      if (gamepad) {
-        gamepad.addEventListener('touchstart', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('touchmove', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('touchend', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('touchcancel', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('mousedown', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('mouseup', onGamepadTouchEvent, { passive: false });
-        gamepad.addEventListener('mousemove', onGamepadTouchEvent, { passive: false });
-      }
+        if (gamepad) {
+          gamepad.addEventListener('touchstart', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('touchmove', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('touchend', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('touchcancel', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('mousedown', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('mouseup', onGamepadTouchEvent, { passive: false });
+          gamepad.addEventListener('mousemove', onGamepadTouchEvent, { passive: false });
+        }
 
-      // render loop
-      engine.render();
-    } catch (e) {
-      console.error('WebGLView initialization error:', e);
-      setError(e);
-    }
+        // render loop
+        engine.render();
+      } catch (e) {
+        console.error('WebGLView initialization error:', e);
+        setError(e);
+      }
+    };
+
+    boot();
 
     // cleanup
     return () => {
-      stopTouchScrolling(ref.current);
-      stopTouchScrolling(gamepadRef.current);
-      stopTouchScrolling(hudRef.current);
+      cancelled = true;
+      removeTouchScrolling();
       window.removeEventListener('resize', setDimension);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
 
       // Remove native event listeners
       if (hudRef.current) {
@@ -316,12 +330,56 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
         gamepadRef.current.removeEventListener('mousemove', onGamepadTouchEvent);
       }
 
-      // if (resizeObserver) {
-      //   resizeObserver.disconnect();
-      // }
       if (engine) engine.close();
     };
-  }, [SpritzProvider]);
+  }, [SpritzProvider, manifest]);
+
+  // Keep the error panel after all hooks so changing error state never changes
+  // the number or order of hooks rendered by this component.
+  if (error) {
+    return (
+      <div
+        role="alert"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: '#0a0a12',
+          color: '#f0f0f5',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 16,
+          padding: 24,
+          textAlign: 'center',
+          zIndex: 1000,
+        }}
+      >
+        <div>
+          <h3 style={{ margin: '0 0 8px 0', color: '#ef4444' }}>Engine Error</h3>
+          <p style={{ margin: 0, color: '#a0a0b0', fontSize: 14 }}>{error.message}</p>
+        </div>
+        <button
+          onClick={() => setError(null)}
+          style={{
+            padding: '8px 16px',
+            background: '#ececf1',
+            color: '#0a0a12',
+            border: 'none',
+            borderRadius: 4,
+            cursor: 'pointer',
+            fontWeight: 600,
+          }}
+          aria-label="Dismiss error"
+        >
+          Dismiss
+        </button>
+      </div>
+    );
+  }
 
   let wrapperHeight = (screenSize.dynamicWidth * 3) / 4 > 1080 ? 1080 : screenSize.dynamicHeight;
   let canvasHeight = (screenSize.dynamicWidth * 3) / 4 > 1080 ? wrapperHeight : wrapperHeight - 200;

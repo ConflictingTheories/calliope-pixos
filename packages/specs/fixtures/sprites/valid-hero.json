@@ -1,21 +1,12 @@
 {
-  "type": "character",
+  "type": "sprite",
   "src": "sprites/hero.png",
-  "sheetSize": [
-    256,
-    256
-  ],
-  "tileSize": [
-    16,
-    16
-  ],
+  "sheetSize": [256, 256],
+  "tileSize": [16, 16],
   "animations": {
     "idle": {
-      "frames": [
-        0,
-        1
-      ],
-      "fps": 8
+      "frames": [0, 1],
+      "speed": 8
     }
   }
 }

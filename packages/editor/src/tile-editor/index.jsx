@@ -449,7 +449,11 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
       }));
 
     apply(after);
-    pushHistory(`Add layer to ${selectedTileName}`, () => apply(before), () => apply(after));
+    pushHistory(
+      `Add layer to ${selectedTileName}`,
+      () => apply(before),
+      () => apply(after)
+    );
   }, [selectedTileName, tiles, geometryNames, pushHistory]);
 
   // Remove a component (undoable)
@@ -629,25 +633,46 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
 
   // Register keyboard shortcuts with the central keymap
   useEffect(() => {
-    const offDelete = keymap.register('tile.delete', 'Delete', () => {
-      deleteSelected();
-      return true;
-    }, {
-      when: e => {
-        const t = e.target;
-        return !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable);
+    const offDelete = keymap.register(
+      'tile.delete',
+      'Delete',
+      () => {
+        deleteSelected();
+        return true;
+      },
+      {
+        when: e => {
+          const t = e.target;
+          return !(
+            t instanceof HTMLInputElement ||
+            t instanceof HTMLTextAreaElement ||
+            t.isContentEditable
+          );
+        },
       }
-    });
-    const offBackspace = keymap.register('tile.delete2', 'Backspace', () => {
-      deleteSelected();
-      return true;
-    }, {
-      when: e => {
-        const t = e.target;
-        return !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable);
+    );
+    const offBackspace = keymap.register(
+      'tile.delete2',
+      'Backspace',
+      () => {
+        deleteSelected();
+        return true;
+      },
+      {
+        when: e => {
+          const t = e.target;
+          return !(
+            t instanceof HTMLInputElement ||
+            t instanceof HTMLTextAreaElement ||
+            t.isContentEditable
+          );
+        },
       }
-    });
-    return () => { offDelete(); offBackspace(); };
+    );
+    return () => {
+      offDelete();
+      offBackspace();
+    };
   }, [deleteSelected]);
 
   // Undo/redo shortcuts. These carry a higher keymap priority than the
@@ -661,7 +686,11 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
     const offUndo = keymap.register('tile.undo', 'ctrl+z', () => undo(), opts);
     const offRedo = keymap.register('tile.redo', 'ctrl+shift+z', () => redo(), opts);
     const offRedoAlt = keymap.register('tile.redo-alt', 'ctrl+y', () => redo(), opts);
-    return () => { offUndo(); offRedo(); offRedoAlt(); };
+    return () => {
+      offUndo();
+      offRedo();
+      offRedoAlt();
+    };
   }, [undo, redo]);
 
   // Rename a tile (undoable). The multi-selection is remapped to the new
@@ -797,7 +826,14 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
             borderBottom: '1px solid var(--color-border-subtle)',
           }}
         >
-          <h4 style={{ margin: '0 0 10px 0', color: 'var(--color-text-primary)', fontSize: '14px', fontWeight: 600 }}>
+          <h4
+            style={{
+              margin: '0 0 10px 0',
+              color: 'var(--color-text-primary)',
+              fontSize: '14px',
+              fontWeight: 600,
+            }}
+          >
             🧩 Tiles ({Object.keys(tiles).length})
           </h4>
           {/* Search */}
@@ -880,7 +916,13 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
                         }}
                         style={{ flex: 1 }}
                       >
-                        <div style={{ color: 'var(--color-text-primary)', fontSize: '12px', fontWeight: 500 }}>
+                        <div
+                          style={{
+                            color: 'var(--color-text-primary)',
+                            fontSize: '12px',
+                            fontWeight: 500,
+                          }}
+                        >
                           {name}
                         </div>
                         <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>
@@ -993,10 +1035,22 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
 
               {/* Info */}
               <div style={{ flex: 1 }}>
-                <h4 style={{ margin: '0 0 8px 0', color: 'var(--color-text-primary)', fontSize: '18px' }}>
+                <h4
+                  style={{
+                    margin: '0 0 8px 0',
+                    color: 'var(--color-text-primary)',
+                    fontSize: '18px',
+                  }}
+                >
                   {selectedTileName}
                   {selectedTileNames.length > 1 && (
-                    <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginLeft: '8px' }}>
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--color-text-secondary)',
+                        marginLeft: '8px',
+                      }}
+                    >
                       +{selectedTileNames.length - 1} more
                     </span>
                   )}
@@ -1004,7 +1058,9 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
                     size="xs"
                     onClick={() => {
                       if (!showJson) {
-                        setJsonText(JSON.stringify({ [selectedTileName]: tiles[selectedTileName] }, null, 2));
+                        setJsonText(
+                          JSON.stringify({ [selectedTileName]: tiles[selectedTileName] }, null, 2)
+                        );
                         setJsonError(null);
                       }
                       setShowJson(!showJson);
@@ -1028,12 +1084,17 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
                   appearance="ghost"
                   size="sm"
                   onClick={addComponent}
-                  style={{ color: 'var(--color-text-secondary)', borderColor: 'var(--color-border-default)' }}
+                  style={{
+                    color: 'var(--color-text-secondary)',
+                    borderColor: 'var(--color-border-default)',
+                  }}
                 >
                   + Add Layer
                 </Button>
                 {!geometryContent && (
-                  <div style={{ color: 'var(--color-warning)', fontSize: '10px', marginTop: '10px' }}>
+                  <div
+                    style={{ color: 'var(--color-warning)', fontSize: '10px', marginTop: '10px' }}
+                  >
                     ⚠ Load geometry.json from same folder for better preview & dropdowns
                   </div>
                 )}
@@ -1043,7 +1104,9 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
             {/* Layers section */}
             <div style={{ flex: 1, overflow: 'auto', padding: '16px', minHeight: 0 }}>
               {showJson ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', height: '100%' }}>
+                <div
+                  style={{ display: 'flex', flexDirection: 'column', gap: '8px', height: '100%' }}
+                >
                   <textarea
                     value={jsonText}
                     onChange={e => {
@@ -1127,183 +1190,183 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
                   </Button>
                 </div>
               ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {components.map((comp, compIdx) => (
-                  <div
-                    key={compIdx}
-                    style={{
-                      background: 'var(--color-bg-secondary)',
-                      border: '1px solid var(--color-border-subtle)',
-                      borderRadius: '8px',
-                      padding: '14px',
-                    }}
-                  >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {components.map((comp, compIdx) => (
                     <div
+                      key={compIdx}
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '12px',
+                        background: 'var(--color-bg-secondary)',
+                        border: '1px solid var(--color-border-subtle)',
+                        borderRadius: '8px',
+                        padding: '14px',
                       }}
                     >
-                      <span
+                      <div
                         style={{
-                          color: 'var(--color-text-secondary)',
-                          fontSize: '12px',
-                          fontWeight: 600,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginBottom: '12px',
                         }}
                       >
-                        Layer {compIdx + 1}
-                      </span>
-                      <Button
-                        size="xs"
-                        appearance="danger"
-                        onClick={() => removeComponent(compIdx)}
-                      >
-                        Remove
-                      </Button>
-                    </div>
+                        <span
+                          style={{
+                            color: 'var(--color-text-secondary)',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Layer {compIdx + 1}
+                        </span>
+                        <Button
+                          size="xs"
+                          appearance="danger"
+                          onClick={() => removeComponent(compIdx)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
 
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                          gap: '12px',
+                        }}
+                      >
+                        {/* Geometry selector */}
+                        <div>
+                          <label
+                            style={{
+                              display: 'block',
+                              color: 'rgba(255,255,255,0.6)',
+                              fontSize: '11px',
+                              marginBottom: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            Geometry
+                          </label>
+                          {geometryNames.length > 0 ? (
+                            <SelectPicker
+                              data={geometryOptions}
+                              value={comp.geometry}
+                              onChange={val => updateComponent(compIdx, 'geometry', val)}
+                              size="sm"
+                              block
+                              placeholder="Select geometry..."
+                              cleanable={false}
+                              searchable
+                            />
+                          ) : (
+                            <Input
+                              value={comp.geometry || ''}
+                              onChange={val => updateComponent(compIdx, 'geometry', val)}
+                              size="sm"
+                              placeholder="FLAT_ALL"
+                            />
+                          )}
+                        </div>
+
+                        {/* Texture input */}
+                        <div>
+                          <label
+                            style={{
+                              display: 'block',
+                              color: 'rgba(255,255,255,0.6)',
+                              fontSize: '11px',
+                              marginBottom: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            Texture
+                          </label>
+                          {textureList.length > 0 ? (
+                            <SelectPicker
+                              data={textureOptions}
+                              value={comp.texture}
+                              onChange={val => updateComponent(compIdx, 'texture', val)}
+                              size="sm"
+                              block
+                              placeholder="Select texture..."
+                              searchable
+                            />
+                          ) : (
+                            <Input
+                              value={comp.texture || ''}
+                              onChange={val => updateComponent(compIdx, 'texture', val)}
+                              size="sm"
+                              placeholder="FLOOR"
+                            />
+                          )}
+                        </div>
+
+                        {/* Z Offset */}
+                        <div>
+                          <label
+                            style={{
+                              display: 'block',
+                              color: 'rgba(255,255,255,0.6)',
+                              fontSize: '11px',
+                              marginBottom: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            Z Offset
+                          </label>
+                          <InputNumber
+                            value={comp.zOffset ?? 0}
+                            onChange={val => updateComponent(compIdx, 'zOffset', val)}
+                            size="sm"
+                            step={0.5}
+                            style={{ width: '100%' }}
+                          />
+                        </div>
+
+                        {/* Flags (optional) */}
+                        <div>
+                          <label
+                            style={{
+                              display: 'block',
+                              color: 'rgba(255,255,255,0.6)',
+                              fontSize: '11px',
+                              marginBottom: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            Flags (optional)
+                          </label>
+                          <InputNumber
+                            value={comp.flags ?? ''}
+                            onChange={val =>
+                              updateComponent(compIdx, 'flags', val === '' ? null : val)
+                            }
+                            size="sm"
+                            style={{ width: '100%' }}
+                            placeholder="—"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {components.length === 0 && (
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                        gap: '12px',
+                        textAlign: 'center',
+                        padding: '50px 20px',
+                        color: 'rgba(255,255,255,0.4)',
+                        fontSize: '12px',
+                        background: 'var(--color-bg-secondary)',
+                        borderRadius: '8px',
                       }}
                     >
-                      {/* Geometry selector */}
-                      <div>
-                        <label
-                          style={{
-                            display: 'block',
-                            color: 'rgba(255,255,255,0.6)',
-                            fontSize: '11px',
-                            marginBottom: '4px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          Geometry
-                        </label>
-                        {geometryNames.length > 0 ? (
-                          <SelectPicker
-                            data={geometryOptions}
-                            value={comp.geometry}
-                            onChange={val => updateComponent(compIdx, 'geometry', val)}
-                            size="sm"
-                            block
-                            placeholder="Select geometry..."
-                            cleanable={false}
-                            searchable
-                          />
-                        ) : (
-                          <Input
-                            value={comp.geometry || ''}
-                            onChange={val => updateComponent(compIdx, 'geometry', val)}
-                            size="sm"
-                            placeholder="FLAT_ALL"
-                          />
-                        )}
-                      </div>
-
-                      {/* Texture input */}
-                      <div>
-                        <label
-                          style={{
-                            display: 'block',
-                            color: 'rgba(255,255,255,0.6)',
-                            fontSize: '11px',
-                            marginBottom: '4px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          Texture
-                        </label>
-                        {textureList.length > 0 ? (
-                          <SelectPicker
-                            data={textureOptions}
-                            value={comp.texture}
-                            onChange={val => updateComponent(compIdx, 'texture', val)}
-                            size="sm"
-                            block
-                            placeholder="Select texture..."
-                            searchable
-                          />
-                        ) : (
-                          <Input
-                            value={comp.texture || ''}
-                            onChange={val => updateComponent(compIdx, 'texture', val)}
-                            size="sm"
-                            placeholder="FLOOR"
-                          />
-                        )}
-                      </div>
-
-                      {/* Z Offset */}
-                      <div>
-                        <label
-                          style={{
-                            display: 'block',
-                            color: 'rgba(255,255,255,0.6)',
-                            fontSize: '11px',
-                            marginBottom: '4px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          Z Offset
-                        </label>
-                        <InputNumber
-                          value={comp.zOffset ?? 0}
-                          onChange={val => updateComponent(compIdx, 'zOffset', val)}
-                          size="sm"
-                          step={0.5}
-                          style={{ width: '100%' }}
-                        />
-                      </div>
-
-                      {/* Flags (optional) */}
-                      <div>
-                        <label
-                          style={{
-                            display: 'block',
-                            color: 'rgba(255,255,255,0.6)',
-                            fontSize: '11px',
-                            marginBottom: '4px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          Flags (optional)
-                        </label>
-                        <InputNumber
-                          value={comp.flags ?? ''}
-                          onChange={val =>
-                            updateComponent(compIdx, 'flags', val === '' ? null : val)
-                          }
-                          size="sm"
-                          style={{ width: '100%' }}
-                          placeholder="—"
-                        />
-                      </div>
+                      No layers defined for this tile.
+                      <br />
+                      Click "+ Add Layer" to add geometry components.
                     </div>
-                  </div>
-                ))}
-
-                {components.length === 0 && (
-                  <div
-                    style={{
-                      textAlign: 'center',
-                      padding: '50px 20px',
-                      color: 'rgba(255,255,255,0.4)',
-                      fontSize: '12px',
-                      background: 'var(--color-bg-secondary)',
-                      borderRadius: '8px',
-                    }}
-                  >
-                    No layers defined for this tile.
-                    <br />
-                    Click "+ Add Layer" to add geometry components.
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
               )}
             </div>
           </>

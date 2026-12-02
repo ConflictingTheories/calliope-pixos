@@ -58,10 +58,18 @@ const AI_GENERATOR_ENABLED = (() => {
 
 export const TOOLS = [
   defineTool({
+    id: 'project-overview',
+    title: 'World Overview',
+    load: () => import('../components/ProjectOverview.jsx'),
+    matches: () => false,
+    chunk: 'tool-overview',
+  }),
+  defineTool({
     id: 'script-editor',
     title: 'Script Editor',
     load: () => import('../script-editor/index.jsx'),
-    matches: n => n.endsWith('.pxs') || n.endsWith('.pxsl') || n.endsWith('.txt') || n.endsWith('.js'),
+    matches: n =>
+      n.endsWith('.pxs') || n.endsWith('.pxsl') || n.endsWith('.txt') || n.endsWith('.js'),
     chunk: 'tool-script',
   }),
   defineTool({

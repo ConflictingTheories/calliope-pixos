@@ -64,17 +64,17 @@ export function AssetsPanel({
     >
       <div className="assets-panel__header">
         <span>Assets</span>
-        <button
-          className="assets-panel__close"
-          onClick={onClose}
-          title="Close panel"
-        >
+        <button className="assets-panel__close" onClick={onClose} title="Close panel">
           ✕
         </button>
       </div>
       <div className="assets-panel__actions">
-        <button onClick={onAdd} title="Add new asset">+ Add</button>
-        <button onClick={onImport} title="Import files">⤵ Import</button>
+        <button onClick={onAdd} title="Add new asset">
+          + Add
+        </button>
+        <button onClick={onImport} title="Import files">
+          ⤵ Import
+        </button>
         <button onClick={onDelete} title="Delete selected" className="is-danger">
           🗑 Del
         </button>
@@ -107,7 +107,8 @@ export function AssetsPanel({
         ))}
         {groups.length === 0 && (
           <div className="assets-panel__empty">
-            No assets yet.<br />
+            No assets yet.
+            <br />
             Drop a .zip/.spritz file here,
             <br />
             or click + Add or Import to begin.

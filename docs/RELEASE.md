@@ -4,7 +4,7 @@
 **Status:** process definition (no release has been cut from this doc yet)
 **Owner:** Kyle Derby MacInnis — nothing below happens without his explicit sign-off.
 
-This document defines *how* a v1 readiness release is cut. It does not cut one.
+This document defines _how_ a v1 readiness release is cut. It does not cut one.
 Cutting a release, tagging, or publishing anything is a separate, explicitly
 authorized act (see §3).
 
@@ -76,28 +76,34 @@ adapted):
 ## [1.0.0] - YYYY-MM-DD
 
 ### Added
+
 - ...
 
 ### Changed
+
 - ...
 
 ### Fixed
+
 - ...
 
 ### Security
+
 - ...
 
 ### Removed
+
 - ...
 
 ### Known limitations
+
 - ...
 ```
 
 Rules:
 
 - Every user-facing change lands under `[Unreleased]` in the same PR that
-  makes the change. The release process *moves* entries, never *writes* them
+  makes the change. The release process _moves_ entries, never _writes_ them
   from memory.
 - `Security` covers trust-boundary changes (script sandbox, capabilities,
   encryption, native conformance scope).
@@ -123,8 +129,8 @@ authorize v1.1. The approver confirms:
 
 1. All §1 gates passed (with evidence — test output, verify log).
 2. The changelog is accurate and the known-limitations section is honest.
-3. The public scope is correct: *what* is being published, *where*, under
-   *which license tier* (dual-license: confirm which artifacts fall under
+3. The public scope is correct: _what_ is being published, _where_, under
+   _which license tier_ (dual-license: confirm which artifacts fall under
    which tier).
 
 Record the approval (who, when, what scope) in the release notes.
@@ -152,12 +158,12 @@ per ADR-0005; breaking changes wait for v2.
 
 ## 5. Rollback drill procedure
 
-The rollback drill verifies we can *unpublish* cleanly, not just publish.
+The rollback drill verifies we can _unpublish_ cleanly, not just publish.
 Run it against a staging target before every release, and record the result.
 
 1. **Deploy** the release candidate to the staging target.
 2. **Publish** a test pixozine through the full golden path (§1.4).
-3. **Break it on purpose:** deploy the *previous* release over it
+3. **Break it on purpose:** deploy the _previous_ release over it
    (simulating a bad release that must be rolled back).
 4. **Verify the previous release still works:**
    - Previously published pixozines load (migrate-on-load handles the
@@ -180,6 +186,7 @@ must survive our mistakes.
 ## Release vX.Y.Z — checklist
 
 ### Gates
+
 - [ ] All critical tickets implemented and approved
 - [ ] No open DECISION tickets on the release branch
 - [ ] npm install (clean) + npm test + CTest + npm run verify + lint — all green
@@ -189,15 +196,18 @@ must survive our mistakes.
 - [ ] ADRs current
 
 ### Verify gate (clean machine)
-- [ ] Machine/OS/Node recorded: ___
+
+- [ ] Machine/OS/Node recorded: \_\_\_
 - [ ] Creator golden path passes
 - [ ] Publisher golden path passes
 - [ ] Rollback drill passes (drill log attached)
 
 ### Approval
+
 - [ ] Kyle's explicit sign-off recorded (date, scope, license tiers)
 
 ### Tagging
+
 - [ ] Annotated git tag pushed (immutable)
 - [ ] SBOM attached to release
 - [ ] Native artifact checksums recorded
@@ -206,5 +216,5 @@ must survive our mistakes.
 
 ---
 
-*Process version: 2026-10-06. Amend by PR like any other doc — the process
-itself is versioned, because the process is part of the product.*
+_Process version: 2026-10-06. Amend by PR like any other doc — the process
+itself is versioned, because the process is part of the product._

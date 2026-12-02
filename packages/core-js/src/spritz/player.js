@@ -22,6 +22,7 @@ import { validateManifest } from 'pixospritz-specs/validator';
 import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { buildAssetGraph } from 'pixospritz-specs/asset-graph';
+import RemotePackage from '../engine/utils/RemotePackage.js';
 
 /**
  * Typed error for package validation failures — P1-09.
@@ -48,6 +49,43 @@ export class PackageValidationError extends Error {
  * User-facing naming uses "pixozine"; internal identifiers (manifest.json,
  * .pxz, initialZones) are unchanged (PIXOZINE_FORMAT.md).
  */
+/**
+ * Find a zip.js FS entry by archive-relative path.
+ * @param {Object} zip - zip.js FS instance (has .root with .children tree)
+ * @param {string} target - archive-relative path, e.g. "maps/base/map.json"
+ * @returns {Object|null} the matching entry or null
+ */
+function findZipEntry(zip, target) {
+  if (!zip || !zip.root) return null;
+  const walk = node => {
+    for (const child of node?.children || []) {
+      const p = child.fullName || child.name;
+      if (p === target) return child;
+      if (child.directory) {
+        const res = walk(child);
+        if (res) return res;
+      }
+    }
+    return null;
+  };
+  return walk(zip.root);
+}
+
+/**
+ * Read text content from a zip.js FS entry.
+ * @param {Object} entry - zip.js FS entry (has .data.getData)
+ * @returns {Promise<string>}
+ */
+async function readZipEntryText(entry) {
+  if (!entry || !entry.data || typeof entry.data.getData !== 'function') {
+    throw new Error('readZipEntryText: entry missing data.getData');
+  }
+  const stream = new TransformStream();
+  const dataPromise = new Response(stream.readable).text();
+  await entry.data.getData(stream.writable);
+  return await dataPromise;
+}
+
 export default class SpritzPlayer extends DynamicSpritz {
   /** The validated + migrated manifest for the loaded package (null until loaded). */
   validatedManifest = null;
@@ -165,9 +203,17 @@ export default class SpritzPlayer extends DynamicSpritz {
     debug('PixozinePlayer', 'Loading from manifest URL:', url);
     const response = await fetch(url);
     if (!response.ok) {
-      throw new PackageValidationError(`Failed to fetch manifest: ${response.status} ${response.statusText}`, [
-        { code: 'fetch-failed', path: '', severity: 'error', message: `${response.status} ${response.statusText}` },
-      ]);
+      throw new PackageValidationError(
+        `Failed to fetch manifest: ${response.status} ${response.statusText}`,
+        [
+          {
+            code: 'fetch-failed',
+            path: '',
+            severity: 'error',
+            message: `${response.status} ${response.statusText}`,
+          },
+        ]
+      );
     }
     const raw = await response.json();
     const prepared = SpritzPlayer.prepareManifest(raw);
@@ -176,6 +222,7 @@ export default class SpritzPlayer extends DynamicSpritz {
 
     const basePath = url.substring(0, url.lastIndexOf('/'));
     Resources.setBasePath(basePath);
+    SpritzBase._instance.zip = RemotePackage;
     const manifest = prepared.manifest;
 
     if (manifest.network && manifest.network.url) {
@@ -216,7 +263,12 @@ export default class SpritzPlayer extends DynamicSpritz {
     const entry = zip.file('manifest.json');
     if (!entry) {
       throw new PackageValidationError('Archive has no manifest.json', [
-        { code: 'missing-manifest', path: '', severity: 'error', message: 'Archive has no manifest.json' },
+        {
+          code: 'missing-manifest',
+          path: '',
+          severity: 'error',
+          message: 'Archive has no manifest.json',
+        },
       ]);
     }
     const prepared = SpritzPlayer.prepareManifest(JSON.parse(await entry.async('string')));
@@ -233,7 +285,10 @@ export default class SpritzPlayer extends DynamicSpritz {
       await world.loadZoneFromZip(zone, zip, true, { effect: 'cross', duration: 500 });
     }
     world.isPaused = false;
-    if (menu) menu.completed = true;
+    if (menu) {
+      menu.completed = true;
+      menu.unhookListener?.();
+    }
     SpritzBase._instance.loaded = true;
   };
 
@@ -244,10 +299,51 @@ export default class SpritzPlayer extends DynamicSpritz {
     const world = SpritzBase._instance.world;
 
     // Manifest-URL path: validated load.
-    if (engine.manifestUrl && !engine.manifestUrl.endsWith('/null')) {
+    if (
+      engine.manifestUrl &&
+      engine.manifestUrl !== 'null' &&
+      !engine.manifestUrl.endsWith('/null')
+    ) {
       try {
         await this.loadValidatedFromManifest(engine.manifestUrl);
       } catch (e) {
+        if (engine.triggerError) engine.triggerError(e);
+      }
+      return;
+    }
+
+    // Bundle path: pre-loaded zip + parsed map data (used by editor SceneTest).
+    // Bypasses the file-upload dialog and loads the zone directly.
+    if (this.bundleZip && this.bundleMap) {
+      try {
+        const world = SpritzBase._instance.world;
+        const { id: mapId, mapJson, cellsJson } = this.bundleMap;
+
+        // Minimal zip adapter: zip.js FS -> JSZip-compatible file() API
+        // needed by Zone.loadZoneFromZip for extensions, heights, triggers.
+        const adapter = {
+          file: path => {
+            const entry = findZipEntry(this.bundleZip, path);
+            if (!entry) return null;
+            return {
+              async: type => {
+                if (type !== 'string') throw new Error('adapter: only string supported');
+                return readZipEntryText(entry);
+              },
+            };
+          },
+        };
+
+        const z = new Zone(mapId, world);
+        await z.loadZoneFromZip(mapJson, cellsJson, adapter, true);
+        world.zoneDict[mapId] = z;
+        world.zoneList.push(z);
+        // Play any zone audio
+        if (z.audio) z.audio.playAudio();
+        world.isPaused = false;
+        SpritzBase._instance.loaded = true;
+      } catch (e) {
+        debug('PixozinePlayer', 'Bundle load failed:', e.message);
         if (engine.triggerError) engine.triggerError(e);
       }
       return;
@@ -374,7 +470,15 @@ export default class SpritzPlayer extends DynamicSpritz {
     const { default: GLEngine } = await import('@Engine/core/index.js');
 
     // Create engine
-    const engine = new GLEngine(canvas, hudCanvas, mipmapCanvas, gamepadCanvas, fileInput, width, height);
+    const engine = new GLEngine(
+      canvas,
+      hudCanvas,
+      mipmapCanvas,
+      gamepadCanvas,
+      fileInput,
+      width,
+      height
+    );
     engine.manifestUrl = null; // Bundle is provided directly, not via URL
 
     // Create player (SpritzProvider)

@@ -89,7 +89,12 @@ export class CommandBus {
    * @param {EditorCommand} command
    */
   execute(command) {
-    if (!command || typeof command.name !== 'string' || typeof command.do !== 'function' || typeof command.undo !== 'function') {
+    if (
+      !command ||
+      typeof command.name !== 'string' ||
+      typeof command.do !== 'function' ||
+      typeof command.undo !== 'function'
+    ) {
       throw new Error('CommandBus: command must define name/do/undo');
     }
     const blocked = this.checkPreconditions(command);
@@ -166,7 +171,8 @@ export class CommandBus {
       label: name,
       do: c => done.map(e => e.command.do(c)),
       undo: (c, results) => {
-        for (let i = done.length - 1; i >= 0; i--) done[i].command.undo(c, results ? results[i] : done[i].doResult);
+        for (let i = done.length - 1; i >= 0; i--)
+          done[i].command.undo(c, results ? results[i] : done[i].doResult);
       },
     };
     this.undoStack.push({ command: combo, doResult: null });

@@ -16,6 +16,7 @@ import DynamicAvatar from '@Engine/dynamic/avatar.js';
 import DynamicSprite from '@Engine/dynamic/sprite.js';
 import DynamicAnimatedSprite from '@Engine/dynamic/animatedSprite.js';
 import DynamicAnimatedTile from '@Engine/dynamic/animatedTile.js';
+import RemotePackage from '../RemotePackage.js';
 
 // Helps Loads New Sprite Instance
 export class SpriteLoader {
@@ -23,6 +24,36 @@ export class SpriteLoader {
     this.engine = engine;
     this.definitions = [];
     this.instances = {};
+  }
+
+  async load(type, _spritzName, afterLoad, runConfigure) {
+    debug('Loader', 'loading sprite from package: ' + type);
+    const response = await RemotePackage.file(`sprites/${type}.json`).async('string');
+    const json = JSON.parse(response);
+    const instances = (this.instances[type] ||= []);
+
+    let instance;
+    switch (json.type) {
+      case 'animated-sprite':
+        instance = new DynamicAnimatedSprite(this.engine, json, RemotePackage);
+        break;
+      case 'animated-tile':
+        instance = new DynamicAnimatedTile(this.engine, json, RemotePackage);
+        break;
+      case 'avatar':
+        instance = new DynamicAvatar(this.engine, json, RemotePackage);
+        break;
+      default:
+        instance = new DynamicSprite(this.engine, json, RemotePackage);
+        break;
+    }
+
+    await instance.loadJson();
+    instance.templateLoaded = true;
+    if (runConfigure) await runConfigure(instance);
+    if (afterLoad) await afterLoad(instance);
+    instances.push(instance);
+    return instance;
   }
 
   // Load Sprite

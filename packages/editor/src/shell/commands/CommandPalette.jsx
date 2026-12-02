@@ -28,7 +28,7 @@ export function CommandPalette({ open, onClose, registry = commands }) {
       const t = setTimeout(() => inputRef.current && inputRef.current.focus(), 30);
       return () => clearTimeout(t);
     }
-  }, [open ]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -56,7 +56,12 @@ export function CommandPalette({ open, onClose, registry = commands }) {
   };
 
   return (
-    <div className="px-command-palette-overlay" onMouseDown={onClose} role="dialog" aria-label="Command palette">
+    <div
+      className="px-command-palette-overlay"
+      onMouseDown={onClose}
+      role="dialog"
+      aria-label="Command palette"
+    >
       <div className="px-command-palette" onMouseDown={e => e.stopPropagation()}>
         <Input
           ref={inputRef}

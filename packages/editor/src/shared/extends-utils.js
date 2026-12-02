@@ -49,6 +49,54 @@ function isObject(item) {
   return item && typeof item === 'object' && !Array.isArray(item);
 }
 
+function findZipEntry(zip, paths) {
+  if (zip.files) {
+    for (const path of paths) {
+      if (zip.files[path]) return zip.files[path];
+    }
+    return null;
+  }
+
+  const entries = [];
+  if (zip.root) {
+    const buildEntryList = (node, path = '') => {
+      for (const child of node.children || []) {
+        const fullPath = path ? `${path}/${child.name}` : child.name;
+        if (!child.directory) entries.push({ entry: child, fullPath });
+        buildEntryList(child, fullPath);
+      }
+    };
+    buildEntryList(zip.root);
+  } else if (Array.isArray(zip.entries)) {
+    for (const entry of zip.entries) {
+      const fullPath = entry.fullName || entry.name;
+      if (fullPath) entries.push({ entry, fullPath });
+    }
+  }
+
+  for (const path of paths) {
+    const found = entries.find(item => item.fullPath === path);
+    if (found) return found.entry;
+  }
+  return null;
+}
+
+async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getData) {
+  const findComponent = name =>
+    findZipEntry(zip, [`tilesets/${name}/${fileName}`, `${name}/${fileName}`]);
+  const entry = findComponent(tilesetName);
+  if (!entry) return null;
+
+  const component = JSON.parse(await getData(entry, true));
+  return resolveExtends(component, async extendName => {
+    const extendEntry = findComponent(extendName);
+    if (!extendEntry) {
+      throw new Error(`Extended tileset component not found: ${extendName}/${fileName}`);
+    }
+    return JSON.parse(await getData(extendEntry, true));
+  });
+}
+
 /**
  * Resolve extends for a configuration object
  * @param {Object} config - Configuration with potential extends property
@@ -260,7 +308,16 @@ export async function loadTilesetWithExtends(zip, tilesetName, getData) {
     return JSON.parse(await getData(extendEntry, true));
   };
 
-  return await resolveExtends(tilesetJson, loader);
+  const resolvedTileset = await resolveExtends(tilesetJson, loader);
+  const [tiles, geometry] = await Promise.all([
+    loadTilesetComponentWithExtends(zip, tilesetName, 'tiles.json', getData),
+    loadTilesetComponentWithExtends(zip, tilesetName, 'geometry.json', getData),
+  ]);
+
+  if (tiles) resolvedTileset.tiles = mergeDeep(tiles, resolvedTileset.tiles || {});
+  if (geometry) resolvedTileset.geometry = mergeDeep(geometry, resolvedTileset.geometry || {});
+
+  return resolvedTileset;
 }
 
 /**
@@ -307,7 +364,7 @@ export async function loadSpriteWithExtends(zip, spritePath, getData) {
     throw new Error(`Sprite not found: ${fullPath}`);
   }
 
-  const spriteJson = JSON.parse(await getData(spriteEntry, true));
+  const spriteJson = JSON.parse(await getData(spriteEntry, false));
 
   // Loader function for extends
   const loader = async extendPath => {

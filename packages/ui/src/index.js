@@ -8,7 +8,11 @@
 // Button
 export function Button({ variant = 'primary', size = 'medium', children, ...props }) {
   const cls = `ps-btn ps-btn-${variant} ps-btn-${size}`;
-  return <button className={cls} {...props}>{children}</button>;
+  return (
+    <button className={cls} {...props}>
+      {children}
+    </button>
+  );
 }
 
 // Input
@@ -20,14 +24,19 @@ export function Input({ error, ...props }) {
 // Modal
 export function Modal({ title, onClose, children, footer, wide }) {
   return (
-    <div className="ps-modal-overlay" onClick={e => {
-      if (e.target === e.currentTarget) onClose?.();
-    }}>
+    <div
+      className="ps-modal-overlay"
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
       <div className={`ps-modal ${wide ? 'ps-modal-wide' : ''}`}>
         <div className="ps-modal-header">
           <h2>{title}</h2>
           {onClose && (
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">×</button>
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+              ×
+            </button>
           )}
         </div>
         <div className="ps-modal-body">{children}</div>

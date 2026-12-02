@@ -87,8 +87,7 @@ function parseDSLToEvents(text) {
       let content = tail;
       let consumedMultiline = false;
       const opensHere = tail.startsWith('"""');
-      const opensNext =
-        !opensHere && lines[i + 1] != null && lines[i + 1].trim().startsWith('"""');
+      const opensNext = !opensHere && lines[i + 1] != null && lines[i + 1].trim().startsWith('"""');
       if (opensHere || opensNext) {
         // Move i onto the opening delimiter line, then step past it so the
         // opening line is never evaluated as a potential closing line.
@@ -738,7 +737,9 @@ function StoryboardEditor({
                     ? '1px solid rgba(251,191,36,0.4)'
                     : '1px solid transparent',
                   borderRadius: '6px',
-                  color: !ev.command?.includes('waitInput') ? 'var(--color-warning)' : 'var(--color-text-secondary)',
+                  color: !ev.command?.includes('waitInput')
+                    ? 'var(--color-warning)'
+                    : 'var(--color-text-secondary)',
                   cursor: 'pointer',
                   fontSize: '12px',
                   fontWeight: 600,
@@ -760,7 +761,9 @@ function StoryboardEditor({
                     ? '1px solid rgba(251,191,36,0.4)'
                     : '1px solid transparent',
                   borderRadius: '6px',
-                  color: ev.command?.includes('waitInput') ? 'var(--color-warning)' : 'var(--color-text-secondary)',
+                  color: ev.command?.includes('waitInput')
+                    ? 'var(--color-warning)'
+                    : 'var(--color-text-secondary)',
                   cursor: 'pointer',
                   fontSize: '12px',
                   fontWeight: 600,
@@ -1303,7 +1306,14 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
               flexShrink: 0,
             }}
           >
-            <h4 style={{ margin: 0, color: 'var(--color-text-primary)', fontSize: '13px', fontWeight: 600 }}>
+            <h4
+              style={{
+                margin: 0,
+                color: 'var(--color-text-primary)',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
               Preview Stage
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1450,7 +1460,9 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
                       ? 'Export Complete!'
                       : 'Exporting Video...'}
                   </span>
-                  <span style={{ color: 'var(--color-warning)', fontSize: '12px', fontWeight: 700 }}>
+                  <span
+                    style={{ color: 'var(--color-warning)', fontSize: '12px', fontWeight: 700 }}
+                  >
                     {exportProgress.progress || 0}%
                   </span>
                 </div>
@@ -1569,7 +1581,14 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
               flexShrink: 0,
             }}
           >
-            <h4 style={{ margin: 0, color: 'var(--color-text-primary)', fontSize: '13px', fontWeight: 600 }}>
+            <h4
+              style={{
+                margin: 0,
+                color: 'var(--color-text-primary)',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
               SpritzCut DSL Editor
             </h4>
             <Nav
@@ -1678,7 +1697,11 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
                       console.warn('Parse error:', err);
                     }
                   }}
-                  loading={<div style={{ padding: '1rem', color: 'var(--color-text-secondary)' }}>Loading editor...</div>}
+                  loading={
+                    <div style={{ padding: '1rem', color: 'var(--color-text-secondary)' }}>
+                      Loading editor...
+                    </div>
+                  }
                   options={{
                     minimap: { enabled: false },
                     fontSize: 12,

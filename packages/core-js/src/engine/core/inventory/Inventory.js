@@ -225,10 +225,10 @@ export default class Inventory {
       try {
         const { ScriptBoundary } = await import('../../scripting/ScriptBoundary.js');
         const boundary = new ScriptBoundary({
-          createWorker: () => new Worker(
-            new URL('../../scripting/script-worker.js', import.meta.url),
-            { type: 'module' }
-          ),
+          createWorker: () =>
+            new Worker(new URL('../../scripting/script-worker.js', import.meta.url), {
+              type: 'module',
+            }),
           timeoutMs: 2000,
           hostHandlers: {},
         });

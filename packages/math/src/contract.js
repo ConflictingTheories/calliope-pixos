@@ -40,7 +40,19 @@
 
 export const VECTOR_CONTRACT = {
   version: '1.0.0',
-  methods: ['add', 'sub', 'mul', 'dot', 'cross', 'length', 'normalize', 'distance', 'negate', 'toArray', 'toString'],
+  methods: [
+    'add',
+    'sub',
+    'mul',
+    'dot',
+    'cross',
+    'length',
+    'normalize',
+    'distance',
+    'negate',
+    'toArray',
+    'toString',
+  ],
   mutability: {
     classMethods: 'immutable — return new instances',
     V3: 'immutable — take and return plain arrays',

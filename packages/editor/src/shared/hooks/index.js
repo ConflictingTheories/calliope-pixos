@@ -47,3 +47,7 @@ export {
   SettingCategories,
   DEFAULT_SETTINGS,
 } from './useSettings.js';
+
+// Finite state machine
+export { createMachine, createBooleanMachine } from '../state-machine.js';
+export { useMachine } from './useMachine.js';

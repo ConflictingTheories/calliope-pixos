@@ -146,7 +146,9 @@ export default class TrophyManager {
       throw new Error(`TrophyManager: duplicate trophy id "${def.id}"`);
     }
     if (def.rarity && !TROPHY_RARITIES.includes(def.rarity)) {
-      throw new Error(`TrophyManager: unknown rarity "${def.rarity}" (expected one of ${TROPHY_RARITIES.join(', ')})`);
+      throw new Error(
+        `TrophyManager: unknown rarity "${def.rarity}" (expected one of ${TROPHY_RARITIES.join(', ')})`
+      );
     }
   }
 
@@ -198,12 +200,12 @@ export default class TrophyManager {
 
   /** @returns {TrophyState[]} all definitions with unlocked state. */
   list() {
-    return [...this.definitions.values()].map((def) => this._stateFor(def));
+    return [...this.definitions.values()].map(def => this._stateFor(def));
   }
 
   /** @returns {TrophyState[]} only unlocked trophies. */
   unlockedList() {
-    return this.list().filter((t) => t.unlocked);
+    return this.list().filter(t => t.unlocked);
   }
 
   /**
@@ -283,7 +285,7 @@ export default class TrophyManager {
     if (this._syncTimer) clearTimeout(this._syncTimer);
     this._syncTimer = setTimeout(() => {
       this._syncTimer = null;
-      this.sync().catch((e) => debug('TrophyManager', `sync failed: ${e.message}`));
+      this.sync().catch(e => debug('TrophyManager', `sync failed: ${e.message}`));
     }, this.syncDebounceMs);
     // Don't hold the process open for a background sync.
     if (this._syncTimer.unref) this._syncTimer.unref();

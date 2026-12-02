@@ -94,7 +94,15 @@ const POSTFX_LABELS = {
 
 /** Standard progress/direction params every transition accepts. */
 const TRANSITION_PARAMS = [
-  { name: 'duration', label: 'Duration (ms)', type: 'number', default: 500, min: 50, max: 5000, step: 50 },
+  {
+    name: 'duration',
+    label: 'Duration (ms)',
+    type: 'number',
+    default: 500,
+    min: 50,
+    max: 5000,
+    step: 50,
+  },
   { name: 'direction', label: 'Direction', type: 'number', default: 0, min: 0, max: 1, step: 1 },
 ];
 
@@ -177,7 +185,15 @@ export function listPresets() {
       kind: 'postfx',
       description,
       params: [
-        { name: 'intensity', label: 'Intensity', type: 'number', default: 0.5, min: 0, max: 1, step: 0.05 },
+        {
+          name: 'intensity',
+          label: 'Intensity',
+          type: 'number',
+          default: 0.5,
+          min: 0,
+          max: 1,
+          step: 0.05,
+        },
       ],
       load: async () => ({ vs: fx.vs, fs: fx.fs }),
     });
@@ -188,7 +204,7 @@ export function listPresets() {
 
 /** @returns {EffectPreset|undefined} */
 export function getPreset(id) {
-  return listPresets().find((p) => p.id === id);
+  return listPresets().find(p => p.id === id);
 }
 
 // Re-export mushu snippets for effect authors.

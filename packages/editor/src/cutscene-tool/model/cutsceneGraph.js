@@ -89,7 +89,12 @@ export function validateCutsceneGraph(graph) {
   const byId = new Map();
   for (const n of graph.nodes) {
     if (byId.has(n.id)) {
-      issues.push({ severity: 'error', code: 'duplicate-id', message: `duplicate node id "${n.id}"`, nodeId: n.id });
+      issues.push({
+        severity: 'error',
+        code: 'duplicate-id',
+        message: `duplicate node id "${n.id}"`,
+        nodeId: n.id,
+      });
     } else {
       byId.set(n.id, n);
     }
