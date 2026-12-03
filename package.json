@@ -2,7 +2,9 @@
   "name": "pixospritz-monorepo",
   "version": "1.0.0",
   "description": "PixoSpritz - A WebGL-based game engine and editor ecosystem",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "private": true,
   "scripts": {
     "clean": "rimraf packages/*/dist packages/*/build",
@@ -53,6 +55,7 @@
   "author": "Kyle Derby MacInnis",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
+    "lucide-react": "^1.86.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

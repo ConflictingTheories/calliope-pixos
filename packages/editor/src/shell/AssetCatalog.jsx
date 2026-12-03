@@ -23,7 +23,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './AssetCatalog.css';
 import { Button } from '../ui';
-import { FileText, ChevronDown, ChevronRight, Plus, Upload, Trash2, Search, X, ExternalLink, FolderOpen, File, Layers, Image, Box, Music, Code, Zap, Film, Cube } from 'lucide-react';
+import { FileText, ChevronDown, ChevronRight, Plus, Upload, Trash2, Search, X, ExternalLink, FolderOpen, File, Layers, Image, Box, Music, Code, Zap, Film } from 'lucide-react';
 
 const DEFAULT_EXPANDED_CATEGORIES = new Set(['maps']);
 
@@ -32,9 +32,9 @@ function CategoryIcon({ category, size = 16 }) {
     maps: <Map size={size} />,
     tilesets: <Box size={size} />,
     sprites: <Image size={size} />,
-    objects: <Cube size={size} />,
+    objects: <Box size={size} />,
     textures: <Image size={size} />,
-    models: <Cube size={size} />,
+    models: <Box size={size} />,
     cutscenes: <Film size={size} />,
     audio: <Music size={size} />,
     shaders: <Zap size={size} />,
@@ -238,7 +238,7 @@ export function AssetCatalog({
                     const isParentDoc = item.isParentDoc;
                     const hasManagedBy = item.managedBy && item.managedBy.length > 0;
                     const isExpanded = item.isExpanded;
-                    
+
                     return (
                       <div
                         key={item.path}
