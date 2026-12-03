@@ -221,7 +221,11 @@ export default function WebGL3DCanvas({
       const mode = viewModeRef.current;
       const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.006;
       if (mode === '2D') {
-        // Screen up is -Y; dragging down must scroll the map up under the cursor.
+        // 2D is a top-down grab pan: the content must follow the pointer.
+        // Screen +Y runs DOWN the map (y-down view), so both axes move the
+        // camera centre opposite to the drag. Getting the Y sign wrong made
+        // the map slide the other way under the cursor, so the cell you
+        // aimed at was never the cell you hit.
         return {
           ...prev,
           centerX: prev.centerX - dxPixels * speed,

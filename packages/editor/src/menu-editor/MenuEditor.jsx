@@ -43,7 +43,11 @@ export function normalizeMenusDocument(raw) {
   if (raw.menus && !Array.isArray(raw.menus) && typeof raw.menus === 'object') {
     const menus = {};
     for (const [id, menu] of Object.entries(raw.menus)) {
-      menus[id] = { title: menu?.title || id, items: sanitizeItems(menu?.items) };
+      menus[id] = {
+        title: menu?.title || id,
+        items: sanitizeItems(menu?.items),
+        ...sanitizeMenuMeta(menu),
+      };
     }
     return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
   }
@@ -52,16 +56,35 @@ export function normalizeMenusDocument(raw) {
     const menus = {};
     raw.menus.forEach((menu, index) => {
       const id = menu?.id || `menu-${index + 1}`;
-      menus[id] = { title: menu?.title || id, items: sanitizeItems(menu?.items) };
+      menus[id] = {
+        title: menu?.title || id,
+        items: sanitizeItems(menu?.items),
+        ...sanitizeMenuMeta(menu),
+      };
     });
     return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
   }
-  // Single menu object (legacy MenuEditor format).
+  // Single menu object (legacy MenuEditor format). Accept `items`, or a
+  // nested `menus`-less `{ id, title, items }` (the /components/MenuEditor
+  // save shape) — both mean the same thing.
   if (Array.isArray(raw.items)) {
     const id = raw.id || 'main-menu';
-    return { menus: { [id]: { title: raw.title || id, items: sanitizeItems(raw.items) } } };
+    return {
+      menus: {
+        [id]: { title: raw.title || id, items: sanitizeItems(raw.items), ...sanitizeMenuMeta(raw) },
+      },
+    };
   }
   return { menus: { 'main-menu': BLANK_MENU() } };
+}
+
+/** Preserve menu-level metadata the engine understands (never drop fields). */
+function sanitizeMenuMeta(menu) {
+  const meta = {};
+  if (menu?.id && typeof menu.id === 'string') meta.id = menu.id;
+  if (menu && typeof menu.transparent === 'boolean') meta.transparent = menu.transparent;
+  if (menu && Number.isFinite(menu.z)) meta.z = menu.z;
+  return meta;
 }
 
 function sanitizeItems(items) {
@@ -88,7 +111,9 @@ export default function MenuEditor({ content, onSave }) {
       const parsed = content ? JSON.parse(content) : null;
       const doc = normalizeMenusDocument(parsed);
       setMenus(doc.menus);
-      setSelectedMenuId(Object.keys(doc.menus)[0] || '');
+      setSelectedMenuId(previous =>
+        previous && doc.menus[previous] ? previous : Object.keys(doc.menus)[0] || ''
+      );
       setSelectedItem(0);
       setPreviewSelection(0);
       setDirty(false);
@@ -114,11 +139,13 @@ export default function MenuEditor({ content, onSave }) {
     const id = uniqueItemId(menu.items, 'item');
     updateMenu({ items: [...menu.items, { id, label: 'New Item', action: '' }] });
     setSelectedItem(menu.items.length);
+    setPreviewSelection(menu.items.length);
   };
 
   const removeItem = index => {
     updateMenu({ items: menu.items.filter((_, i) => i !== index) });
     setSelectedItem(Math.max(0, index - 1));
+    setPreviewSelection(Math.max(0, index - 1));
   };
 
   const moveItem = (index, dir) => {
@@ -128,6 +155,7 @@ export default function MenuEditor({ content, onSave }) {
     [items[index], items[next]] = [items[next], items[index]];
     updateMenu({ items });
     setSelectedItem(next);
+    setPreviewSelection(next);
   };
 
   const addMenu = () => {
@@ -139,15 +167,24 @@ export default function MenuEditor({ content, onSave }) {
     setSelectedItem(0);
   };
 
-  const renameMenu = raw => {
+  // The menu id is a *key*, so renaming happens once (on blur / Enter) —
+  // slugging on every keystroke made typing a new id impossible ("main-m"
+  // collapsed to "m" as each character was stripped).
+  const commitRename = raw => {
     const clean = SLUG(raw);
-    if (!clean || clean === selectedMenuId || menus[clean]) return;
+    if (!clean || clean === selectedMenuId) return;
+    if (menus[clean]) {
+      setError(`Menu "${clean}" already exists`);
+      return;
+    }
     mut(current => {
       const next = {};
-      for (const [id, value] of Object.entries(current)) next[id === selectedMenuId ? clean : id] = value;
+      for (const [id, value] of Object.entries(current))
+        next[id === selectedMenuId ? clean : id] = value;
       return next;
     });
     setSelectedMenuId(clean);
+    setError('');
   };
 
   const removeMenu = () => {
@@ -188,6 +225,15 @@ export default function MenuEditor({ content, onSave }) {
   };
 
   const menuIds = useMemo(() => Object.keys(menus || {}), [menus]);
+
+  // Keep the preview cursor inside the current menu when items shrink or
+  // the menu changes; a stale index would show "Selected: undefined".
+  useEffect(() => {
+    if (!menu) return;
+    const max = Math.max(0, menu.items.length - 1);
+    setPreviewSelection(s => Math.min(s, max));
+    setSelectedItem(s => Math.min(s, max));
+  }, [menu]);
 
   if (!menus) {
     return (
@@ -345,12 +391,16 @@ export default function MenuEditor({ content, onSave }) {
             <div className="ps-menu-editor__settings">
               <label>
                 <span>Menu ID</span>
-                <Input value={selectedMenuId} onChange={renameMenu} />
+                <MenuIdField value={selectedMenuId} onCommit={commitRename} />
                 <small>Lower-case slug; referenced from scripts via MenuManager.show(id).</small>
               </label>
               <label>
                 <span>Title</span>
-                <Input value={menu.title} onChange={value => updateMenu({ title: value })} />
+                <Input
+                  value={menu?.title ?? ''}
+                  onChange={value => updateMenu({ title: value })}
+                  placeholder="Main Menu"
+                />
               </label>
               <Button appearance="danger" size="sm" onClick={removeMenu} disabled={menuIds.length <= 1}>
                 Delete this menu
@@ -403,4 +453,29 @@ function uniqueItemId(items, base) {
   const ids = new Set(items.map(item => item.id));
   while (ids.has(id)) id = `${base}-${++n}`;
   return id;
+}
+
+/**
+ * A menu-id field that keeps its own draft while typing and only commits
+ * (slugs + renames) on blur / Enter. Binding straight to the slugged key
+ * made the field erase itself on every keystroke.
+ */
+function MenuIdField({ value, onCommit }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => onCommit(draft);
+  return (
+    <Input
+      value={draft}
+      onChange={setDraft}
+      onBlur={commit}
+      onKeyDown={event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commit();
+        }
+      }}
+      placeholder="main-menu"
+    />
+  );
 }

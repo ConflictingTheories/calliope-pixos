@@ -175,7 +175,11 @@ if (hasDom) {
     if (type === '2d') {
       return {
         fillRect: vi.fn(),
+        strokeRect: vi.fn(),
         clearRect: vi.fn(),
+        setLineDash: vi.fn(),
+        getLineDash: vi.fn(() => []),
+        createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
         getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),
         putImageData: vi.fn(),
         createImageData: vi.fn(() => ({ data: new Uint8ClampedArray(4) })),

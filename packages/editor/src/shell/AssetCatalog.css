@@ -278,6 +278,8 @@
   flex-shrink: 0;
 }
 
+
+
 .asset-catalog__link {
   font-size: var(--text-xs);
   color: var(--color-brand-secondary);
@@ -334,11 +336,4 @@
   box-shadow: 0 0 0 1px var(--color-bg-surface);
 }
 
-/* Compact scrollbars */
-.asset-catalog__list::-webkit-scrollbar {
-  width: 6px;
-}
-.asset-catalog__list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 3px;
-}
+

@@ -26,6 +26,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber, Tabs } from '../ui';
+import { buildTileTriangles, trianglesBounds, makeIsoCamera, paintTileTriangles } from './tileGeometry.js';
 import './tileset-editor.css';
 
 const clamp = (value, min, max) => {
@@ -33,6 +34,15 @@ const clamp = (value, min, max) => {
   if (!Number.isFinite(n)) return min;
   return Math.max(min, Math.min(max, Math.trunc(n)));
 };
+
+/** "3 layers · FLOOR, WALL" — a compact summary of a tile's geometry stack. */
+function tileLayersLabel(tileDef) {
+  if (!Array.isArray(tileDef)) return '';
+  const names = [];
+  for (let i = 0; i < tileDef.length; i += 3) if (tileDef[i]) names.push(tileDef[i]);
+  const n = names.length;
+  return `${n} layer${n === 1 ? '' : 's'} \u00b7 ${names.join(', ')}`;
+}
 
 const CHECKER_DARK = '#1b1f2a';
 const CHECKER_LIGHT = '#232a38';
@@ -47,7 +57,14 @@ function paintChecker(ctx, width, height, cell = 8) {
   }
 }
 
-export default function TilesetEditor({ content, images = [], onSave }) {
+export default function TilesetEditor({
+  content,
+  images = [],
+  onSave,
+  tiles = null,
+  geometry = null,
+  textureUsage = null,
+}) {
   const [data, setData] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -62,6 +79,14 @@ export default function TilesetEditor({ content, images = [], onSave }) {
   const [showLabels, setShowLabels] = useState(true);
   const [placing, setPlacing] = useState(false);
   const [pip, setPip] = useState(false); // zoom-to-cursor magnifier
+  // Which tile's real geometry the 3D preview shows (a texture may be used by
+  // several tiles); reset per texture selection.
+  const [tileSelection, setTileSelection] = useState('');
+
+  // A different texture selects a different tile; clear any manual pick.
+  useEffect(() => {
+    setTileSelection('');
+  }, [selectedTexture]);
   const canvasRef = useRef(null);
   const imageRef = useRef(null); // decoded HTMLImageElement
   const dragRef = useRef(null);
@@ -136,6 +161,18 @@ export default function TilesetEditor({ content, images = [], onSave }) {
 
   const textures = data?.textures || {};
   const textureNames = useMemo(() => Object.keys(textures), [textures]);
+
+  // Which tiles.json entries reference the selected texture (a texture is
+  // often shared by many tiles, so the 3D preview offers a picker).
+  const tilesUsingTexture = useMemo(() => {
+    if (!tiles) return [];
+    return Object.keys(tiles).filter(name => {
+      const def = tiles[name];
+      if (!Array.isArray(def)) return false;
+      for (let i = 1; i < def.length; i += 3) if (def[i] === selectedTexture) return true;
+      return false;
+    });
+  }, [tiles, selectedTexture]);
 
   // Validation computed once per change: duplicates + out-of-range + malformed.
   const diagnostics = useMemo(() => {
@@ -423,6 +460,14 @@ export default function TilesetEditor({ content, images = [], onSave }) {
     );
 
   const coordinate = textures[selectedTexture] || [0, 0];
+
+  const previewTileName =
+    tileSelection && tilesUsingTexture.includes(tileSelection)
+      ? tileSelection
+      : tilesUsingTexture[0] || textureUsage?.[selectedTexture] || null;
+  const activeTileName = previewTileName;
+  const activeTileDef = activeTileName && tiles ? tiles[activeTileName] : null;
+
   const filteredNames = textureNames.filter(n =>
     !filter || n.toLowerCase().includes(filter.toLowerCase())
   );
@@ -588,6 +633,49 @@ export default function TilesetEditor({ content, images = [], onSave }) {
               </span>
             )}
           </div>
+
+          {/* Tiles are 3D geometry stacks; render the selected tile exactly as
+              the engine draws it — textured per-face from the atlas. */}
+          {selectedTexture && (
+            <div className="ps-tileset-editor__sheet-3d" aria-label="Selected tile geometry in 3D">
+              <Tile3DPreview
+                image={imageRef.current}
+                tileset={data}
+                geometry={geometry}
+                tileDef={activeTileDef}
+                size={168}
+              />
+              <div className="ps-tileset-editor__3d-meta">
+                {activeTileDef ? (
+                  <>
+                    {tilesUsingTexture.length > 1 ? (
+                      <select
+                        className="ps-tileset-editor__select"
+                        value={previewTileName || ''}
+                        aria-label="Tile to preview"
+                        onChange={event => setTileSelection(event.target.value)}
+                      >
+                        {tilesUsingTexture.map(name => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <strong>{activeTileName}</strong>
+                    )}
+                    <span className="ps-tileset-editor__hint">
+                      {tileLayersLabel(activeTileDef)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="ps-tileset-editor__hint">
+                    {tiles ? 'No tile uses this texture yet.' : 'Load tiles.json for a 3D preview.'}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -681,10 +769,18 @@ export default function TilesetEditor({ content, images = [], onSave }) {
                       large
                     />
                   </div>
+                  <Tile3DPreview
+                    image={imageRef.current}
+                    tileset={data}
+                    geometry={geometry}
+                    tileDef={activeTileDef}
+                    size={132}
+                  />
                   <div className="ps-tileset-editor__detail-meta">
                     <span className="ps-tileset-editor__detail-name">{selectedTexture}</span>
                     <span className="ps-tileset-editor__hint">
                       Cell {coordinate[0]}, {coordinate[1]}
+                      {activeTileName ? ` · tile ${activeTileName}` : ''}
                     </span>
                   </div>
                 </div>
@@ -892,9 +988,31 @@ export default function TilesetEditor({ content, images = [], onSave }) {
                     <Button
                       size="sm"
                       appearance="ghost"
-                      onClick={() => setTextureCoordinate(name, 0, 0)}
+                      onClick={() => {
+                        // Place on the first free cell so the move actually
+                        // clears the issue instead of re-colliding at 0,0.
+                        const used = new Set(
+                          Object.entries(textures)
+                            .filter(([key]) => key !== name)
+                            .map(([, pos]) => (Array.isArray(pos) ? pos.join(',') : ''))
+                        );
+                        let target = [0, 0];
+                        outer: for (let r = 0; r < rows; r++) {
+                          for (let c = 0; c < cols; c++) {
+                            if (!used.has(`${c},${r}`)) {
+                              target = [c, r];
+                              break outer;
+                            }
+                          }
+                        }
+                        setData(current => ({
+                          ...current,
+                          textures: { ...current.textures, [name]: target },
+                        }));
+                        setDirty(true);
+                      }}
                     >
-                      Move to 0,0
+                      Place on free cell
                     </Button>
                   </li>
                 );
@@ -925,4 +1043,128 @@ function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) {
     ctx.drawImage(image, c * tileSize, r * tileSize, tileSize, tileSize, 0, 0, size, size);
   }, [image, tileSize, pos, cols, rows, large]);
   return <canvas ref={ref} className={large ? 'is-large' : ''} aria-hidden="true" />;
+}
+
+/**
+ * Faithful 3D tile preview.
+ *
+ * Tiles are `[geometry, texture, zOffset, …]` stacks in tiles.json; each
+ * geometry's triangles carry UVs in cell units (geometry.json `surfaces`).
+ * We rebuild the exact triangles the engine draws and project them with the
+ * same Z-up orthographic camera scheme as WebGL3DCanvas, sampling the atlas
+ * per pixel — so this preview shows the real textured geometry, not a cube.
+ *
+ * View layers (which entry of tiles.json is shown) is optional: pass `layer`
+ * to isolate one geometry component, or omit for the whole stacked tile.
+ */
+function Tile3DPreview({ image, tileset, geometry, tileDef, size = 168 }) {
+  const ref = useRef(null);
+  const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
+  const dragRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const dpr = 2; // render 2× for crisp texels, CSS scales down
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    paintChecker(ctx, size, size, 11);
+
+    const tiles = Array.isArray(tileDef) ? tileDef : [];
+    const all = buildTileTriangles(tiles, geometry, tileset, {
+      imageSize: image ? [image.naturalWidth, image.naturalHeight] : undefined,
+    });
+    if (all.length === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('no tile geometry', size / 2, size / 2);
+      return;
+    }
+
+    // Bounds → frame the camera on the tile's real extent (stacked height
+    // included). Flat tiles (height 0) are still 1 cell wide.
+    const b = trianglesBounds(all);
+    const center = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2];
+    // A low distance keeps the orthographic-style view tight; the hit of a
+    // huge distance was that every tile became a dot. 4 units of a 1-unit
+    // tile fills the frame.
+    const { project } = makeIsoCamera({ ...camera, distance: camera.distance });
+    const centered = p => project([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
+
+    // Fit exactly: project every vertex, then scale so the projected bounds
+    // fill the canvas (with margin) and centre it there. No guessing.
+    let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+    for (const { tri } of all) {
+      for (const v of tri) {
+        const [sx, sy] = centered(v);
+        if (sx < pMinX) pMinX = sx;
+        if (sx > pMaxX) pMaxX = sx;
+        if (sy < pMinY) pMinY = sy;
+        if (sy > pMaxY) pMaxY = sy;
+      }
+    }
+    const projW = Math.max(1e-3, pMaxX - pMinX);
+    const projH = Math.max(1e-3, pMaxY - pMinY);
+    const margin = 0.72; // leave room for rotation handles / label
+    const scale = (size * margin) / Math.max(projW, projH);
+    const midX = (pMinX + pMaxX) / 2;
+    const midY = (pMinY + pMaxY) / 2;
+
+    paintTileTriangles(ctx, all, {
+      image,
+      project: p => centered(p),
+      cx: size / 2 - midX * scale,
+      cy: size / 2 + midY * scale,
+      scale,
+    });
+
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = '9px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Z-up | ${all.length} tri`, 6, size - 6);
+  }, [image, tileset, geometry, tileDef, camera, size]);
+
+  return (
+    <div className="ps-tileset-editor__3d">
+      <canvas
+        ref={ref}
+        style={{ width: size, height: size }}
+        aria-label="Selected tile geometry, textured from the atlas, Z-up 3D"
+        onPointerDown={event => {
+          dragRef.current = { x: event.clientX, y: event.clientY };
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={event => {
+          if (!dragRef.current) return;
+          const dx = event.clientX - dragRef.current.x;
+          const dy = event.clientY - dragRef.current.y;
+          dragRef.current = { x: event.clientX, y: event.clientY };
+          setCamera(c => ({
+            ...c,
+            angleY: c.angleY - dx * 0.01,
+            angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX - dy * 0.01)),
+          }));
+        }}
+        onPointerUp={event => {
+          dragRef.current = null;
+          if (event.currentTarget.hasPointerCapture?.(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }}
+        onWheel={event => {
+          event.preventDefault();
+          setCamera(c => ({
+            ...c,
+            distance: Math.max(1.5, Math.min(14, c.distance * (event.deltaY > 0 ? 1.1 : 0.9))),
+          }));
+        }}
+        onContextMenu={event => event.preventDefault()}
+      />
+      <span className="ps-tileset-editor__3d-hint">{'Drag to orbit \u00b7 scroll to zoom'}</span>
+    </div>
+  );
 }

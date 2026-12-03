@@ -78,7 +78,7 @@ describe('shared Input contract', () => {
 });
 
 describe('asset catalog links', () => {
-  it('links map sidecars to the map document without self-links', () => {
+  it('folds map sidecars into the map document (no standalone cells/heights rows)', () => {
     const zip = {
       children: [
         {
@@ -102,9 +102,20 @@ describe('asset catalog links', () => {
     const catalog = buildAssetCatalog(zip, null, vi.fn());
 
     const map = catalog.byPath.get('maps/village/map.json');
-    const cells = catalog.byPath.get('maps/village/cells.json');
-    expect(map.links.map(l => l.target)).toContain('maps/village/cells.json');
-    expect(cells.links.map(l => l.target)).toContain('maps/village/map.json');
+    expect(map).toBeTruthy();
+    expect(map.hidden).toBeFalsy();
+    // The GUI owns the sidecars; they are attached to the map, not navigable.
+    expect(map.managedBy.map(m => m.path).sort()).toEqual([
+      'maps/village/cells.json',
+      'maps/village/heights.json',
+    ]);
+    expect(catalog.byPath.get('maps/village/cells.json').hidden).toBe(true);
+
+    const mapItems = catalog.categories.find(c => c.key === 'maps').items;
+    expect(mapItems.map(item => item.path)).toEqual(['maps/village/map.json']);
+    // A map document is labelled by its folder, not the shared filename.
+    expect(mapItems[0].displayName).toBe('village');
+
     for (const item of catalog.byPath.values()) {
       expect(item.links.every(link => link.target !== item.path)).toBe(true);
       expect(item.referencedBy.every(link => link.path !== item.path)).toBe(true);

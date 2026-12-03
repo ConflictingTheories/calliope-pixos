@@ -66,7 +66,7 @@ import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/
 // (UX Phase 1) Multi-document tabs + toast feedback.
 import { useToast } from './shared/components/Toast.jsx';
 import { Button, Modal } from './ui';
-import { buildAssetCatalog } from './shell/useAssetCatalog.js';
+import { buildAssetCatalog, SIDECARS } from './shell/useAssetCatalog.js';
 import { readZipEntryData } from './shell/zipEntryData.js';
 import { useZipLoader } from './shell/useZipLoader.js';
 import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js';
@@ -258,33 +258,6 @@ const App = () => {
       }
       if (toolId === 'skybox-editor') {
         setSkyboxEditorOpen(true);
-        return;
-      }
-      if (toolId === 'menu-editor') {
-        // Open the package's menus document, or an in-memory editor when the
-        // package has none yet (so the tool is always reachable).
-        const existingMenuTab = tabsRef.current.find(tab => /(^|\/)menus?\.json$/i.test(tab.id));
-        if (existingMenuTab) {
-          setActiveTabId(existingMenuTab.id);
-          return;
-        }
-        openTab(
-          'menus.json',
-          'menus.json',
-          <MenuEditor
-            key="menus.json"
-            content={'{"menus":{}}'}
-            onSave={async data => {
-              try {
-                await writeFile('menus.json', JSON.stringify(data, null, 2));
-                toast.success('Menus saved');
-              } catch (err) {
-                toast.error(`Save failed: ${err.message}`);
-              }
-            }}
-          />,
-          'tool'
-        );
         return;
       }
       // Find the most recent tab whose file resolves to this tool
@@ -1049,6 +1022,17 @@ const App = () => {
         setAssets([]);
         return;
       }
+      // Build full package paths so tools can resolve an asset by exact path.
+      const pathOf = entry => {
+        if (entry.fullName) return entry.fullName;
+        const parts = [];
+        let current = entry;
+        while (current && current.name) {
+          parts.unshift(current.name);
+          current = current.parent;
+        }
+        return parts.join('/');
+      };
       const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'bmp'];
       const list = [];
       const promises = [];
@@ -1060,7 +1044,7 @@ const App = () => {
             getData(entry, false).then(bin => {
               const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
               const uri = toDataUri(bin, mime);
-              list.push({ name: entry.name, uri });
+              list.push({ name: entry.name, path: pathOf(entry), uri });
             })
           );
         }
@@ -2037,6 +2021,32 @@ const App = () => {
       const content = await getData(entry, true);
       const path = getEntryFullPath(entry);
       let images = assets;
+
+      // Tiles are 3D geometry stacks, not atlas cells. Load the tileset's
+      // sibling tiles.json + geometry.json so the preview can render the
+      // actual tile that consumes each texture (matching the engine).
+      let tiles = null;
+      let geometry = null;
+      const textureUsage = {};
+      try {
+        const parentPath = path.substring(0, path.lastIndexOf('/'));
+        const tilesEntry = findEntryByPath(`${parentPath}/tiles.json`);
+        const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
+        if (tilesEntry) tiles = JSON.parse(await getData(tilesEntry, true));
+        if (geometryEntry) geometry = JSON.parse(await getData(geometryEntry, true));
+        // Map texture → the first tile name that references it, so selecting a
+        // texture in the atlas shows that tile's real geometry.
+        for (const [tileName, tileDef] of Object.entries(tiles || {})) {
+          if (!Array.isArray(tileDef)) continue;
+          for (let i = 1; i < tileDef.length; i += 3) {
+            const tex = tileDef[i];
+            if (tex && !(tex in textureUsage)) textureUsage[tex] = tileName;
+          }
+        }
+      } catch (err) {
+        console.warn('[TilesetEditor] Could not load tiles/geometry siblings:', err);
+      }
+
       try {
         const source = JSON.parse(content).src;
         const sourceName = String(source || '')
@@ -2073,6 +2083,9 @@ const App = () => {
           key={path}
           content={content}
           images={images}
+          tiles={tiles}
+          geometry={geometry}
+          textureUsage={textureUsage}
           onSave={async next => {
             try {
               await writeFile(path, JSON.stringify(next, null, 2));
@@ -2336,10 +2349,35 @@ const App = () => {
     );
   }, [writeFile, zip, buildAssetList, openTab]);
 
+  // Map a data sidecar path to the document that owns it, when present.
+  // Declared before openFile because both reference it in dependency arrays.
+  const resolveSidecarParent = useCallback(
+    entry => {
+      if (!entry || entry.directory) return null;
+      const path = getEntryFullPath(entry);
+      if (!path) return null;
+      const base = path.split('/').pop().toLowerCase();
+      if (!SIDECARS.has(base)) return null;
+      const dir = path.slice(0, path.lastIndexOf('/') + 1);
+      for (const parent of ['map.json', 'tileset.json']) {
+        const candidate = findEntryByPath(`${dir}${parent}`);
+        if (candidate) return candidate;
+      }
+      return null;
+    },
+    [getEntryFullPath, findEntryByPath]
+  );
+
   // Open file and route to correct editor/viewer
   const openFile = useCallback(
     async entry => {
       if (!entry) return;
+
+      // Data sidecars are owned by their parent document. Redirect to the
+      // parent so "open the map" always lands on the map editor, never a raw
+      // text view of the cells the GUI paints.
+      const parentEntry = resolveSidecarParent(entry);
+      if (parentEntry) entry = parentEntry;
 
       // (UX Phase 1) If this document already has a tab, focus it instead of
       // reloading — this is what preserves tool state across switches.
@@ -2537,6 +2575,7 @@ const App = () => {
       getEntryFullPath,
       toast,
       zip,
+      resolveSidecarParent,
     ]
   );
 
@@ -2639,11 +2678,14 @@ const App = () => {
         setShaderEditorOpen(true);
         return;
       }
-      const tool = resolveToolForFile(path);
+      // Resolve sidecars to the document that owns them before choosing a
+      // tool, matching what openFile eventually opens.
+      const target = resolveSidecarParent(entry) || entry;
+      const tool = target ? resolveToolForFile(getEntryFullPath(target) || path) : null;
       if (tool) setActiveTool(tool.id);
-      openFile(entry);
+      openFile(target);
     },
-    [openFile]
+    [openFile, resolveSidecarParent, getEntryFullPath]
   );
 
   // Open an asset from the panel in its owning editor.

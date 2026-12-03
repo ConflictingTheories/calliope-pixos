@@ -326,11 +326,15 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
   const [loadedTextures, setLoadedTextures] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
+  // Camera uses the SAME spherical convention as the 3D map editor
+  // (WebGL3DCanvas): Y-up, `angleY` is yaw around Y, `angleX` is pitch.
+  // Keeping the axes identical means rotations feel the same in every
+  // 3D tool — drag right orbits the model the same way it orbits a map.
   const cameraRef = useRef({
-    theta: 0,
-    phi: 0.2,
+    angleY: Math.PI / 2, // yaw (around +Y)
+    angleX: 0.35, // pitch (elevation, + looks down)
     distance: 5,
-    center: [0, 0, 0],
+    target: [0, 0, 0],
     up: [0, 1, 0],
     position: [0, 0, 5],
   });
@@ -502,7 +506,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
           const centerY = (minY + maxY) / 2;
           const centerZ = (minZ + maxZ) / 2;
           const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
-          cameraRef.current.center = [centerX, centerY, centerZ];
+          cameraRef.current.target = [centerX, centerY, centerZ];
           cameraRef.current.distance = size * 2;
         }
 
@@ -520,10 +524,10 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
 
   function updateCamera() {
     const camera = cameraRef.current;
-    const cosPhi = Math.cos(camera.phi);
-    camera.position[0] = camera.center[0] + camera.distance * Math.sin(camera.theta) * cosPhi;
-    camera.position[1] = camera.center[1] + camera.distance * Math.sin(camera.phi);
-    camera.position[2] = camera.center[2] + camera.distance * Math.cos(camera.theta) * cosPhi;
+    const cosPitch = Math.cos(camera.angleX);
+    camera.position[0] = camera.target[0] + camera.distance * cosPitch * Math.cos(camera.angleY);
+    camera.position[1] = camera.target[1] + camera.distance * Math.sin(camera.angleX);
+    camera.position[2] = camera.target[2] + camera.distance * cosPitch * Math.sin(camera.angleY);
   }
 
   // Render loop
@@ -565,7 +569,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
 
       updateCamera();
       const camera = cameraRef.current;
-      const viewMatrix = lookAt(camera.position, camera.center, upVec);
+      const viewMatrix = lookAt(camera.position, camera.target, upVec);
 
       gl.uniformMatrix4fv(loc.proj, false, projectionMatrix);
       gl.uniformMatrix4fv(loc.view, false, viewMatrix);
@@ -611,18 +615,29 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
     const dx = e.clientX - lastMouseRef.current.x;
     const dy = e.clientY - lastMouseRef.current.y;
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
+    const camera = cameraRef.current;
     if (dragButtonRef.current === 1 || dragButtonRef.current === 2) {
-      const camera = cameraRef.current;
-      const panScale = camera.distance * 0.002;
-      camera.center[0] -= dx * panScale;
-      camera.center[1] += dy * panScale;
+      // Pan in the camera plane: right vector from yaw, forward vector that
+      // respects the current pitch so vertical drags never skew the target.
+      const panScale = camera.distance * 0.0018;
+      const rightX = Math.cos(camera.angleY + Math.PI / 2);
+      const rightZ = Math.sin(camera.angleY + Math.PI / 2);
+      const cosPitch = Math.cos(camera.angleX);
+      const forwardX = -Math.cos(camera.angleY) * cosPitch;
+      const forwardY = Math.sin(camera.angleX);
+      const forwardZ = -Math.sin(camera.angleY) * cosPitch;
+      camera.target[0] -= (rightX * dx + forwardX * dy) * panScale;
+      camera.target[1] -= forwardY * dy * panScale;
+      camera.target[2] -= (rightZ * dx + forwardZ * dy) * panScale;
       return;
     }
-    cameraRef.current.theta -= dx * 0.005;
-    cameraRef.current.phi -= dy * 0.005;
-    cameraRef.current.phi = Math.max(
-      -Math.PI / 2 + 0.01,
-      Math.min(Math.PI / 2 - 0.01, cameraRef.current.phi)
+    // Match the 3D map editor: drag right orbits right, drag down orbits
+    // under (pitch decreases as the pointer moves down).
+    camera.angleY -= dx * 0.005;
+    camera.angleX -= dy * 0.005;
+    camera.angleX = Math.max(
+      -Math.PI / 2 + 0.08,
+      Math.min(Math.PI / 2 - 0.08, camera.angleX)
     );
   }
   function onPointerUp(e) {

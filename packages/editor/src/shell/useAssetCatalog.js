@@ -74,6 +74,23 @@ const JSON_EXTS = new Set(['json']);
 const LUA_EXTS = new Set(['pxs', 'pxsl', 'lua', 'js']);
 const CUTSCENE_EXTS = new Set(['pxc']);
 
+/** Files that act as the document for a directory of sidecars. */
+const PARENT_DOCUMENTS = ['map.json', 'tileset.json'];
+
+/** Sidecar file names that should be grouped with their parent document. */
+const SIDECAR_FILES = ['cells.json', 'heights.json', 'tiles.json', 'geometry.json'];
+
+/** Sidecar file names (for quick lookup). */
+export const SIDECARS = new Set(['cells.json', 'heights.json', 'tiles.json', 'geometry.json']);
+
+/** Human labels for a managed sidecar, shown in the inspector. */
+export const SIDECAR_LABELS = {
+  'cells.json': 'Cell grid',
+  'heights.json': 'Height grid',
+  'tiles.json': 'Tile map',
+  'geometry.json': 'Geometry',
+};
+
 function extOf(name) {
   const i = name.lastIndexOf('.');
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
@@ -98,6 +115,7 @@ function dirOf(path) {
  */
 function categorizePath(path, manifestCategories) {
   const lower = path.toLowerCase();
+  const basename = basenameOf(lower);
 
   // Exact manifest membership wins (designer intent).
   for (const cat of CATEGORY_ORDER) {
@@ -112,7 +130,7 @@ function categorizePath(path, manifestCategories) {
   if (JSON_EXTS.has(ext)) {
     // Anchor to a path segment: a leading-slash-only check misses the
     // common `maps/<id>/cells.json` layout and mislabels sidecars as scripts.
-    if (/(^|\/)maps?\//.test(lower) || basenameOf(lower) === 'map.json') return 'maps';
+    if (/(^|\/)maps?\//.test(lower) || basename === 'map.json') return 'maps';
     if (lower.includes('tileset') || lower.includes('/tiles/')) return 'tilesets';
     if (lower.includes('sprite')) return 'sprites';
     if (lower.includes('object')) return 'objects';
@@ -170,6 +188,8 @@ export function buildAssetCatalog(zip, manifest, getData) {
   for (const e of entries) {
     const cat = categorizePath(e.fullPath, manifestCategories);
     const links = [];
+    const basename = basenameOf(e.fullPath).toLowerCase();
+    const isSidecar = SIDECARS.has(basename);
 
     // Derive linkages by category + content heuristics.
     if (cat === 'maps') {
@@ -230,12 +250,42 @@ export function buildAssetCatalog(zip, manifest, getData) {
         link.target !== e.fullPath && links.findIndex(other => other.target === link.target) === index
     );
 
+    // Determine if this is a parent document (map.json, tileset.json)
+    const isParentDoc = PARENT_DOCUMENTS.includes(basename);
+    
+    // Find parent document for sidecars
+    let parentPath = null;
+    if (isSidecar) {
+      const dir = dirOf(e.fullPath);
+      parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p));
+    }
+
     items.set(e.fullPath, {
       path: e.fullPath,
       name: e.name,
       category: cat,
       icon: CATEGORY_ICONS[cat] || '📄',
       links: safeLinks,
+      // Sidecars are NOT hidden anymore - they will be grouped with parent
+      hidden: false,
+      displayName: e.name,
+      managedBy: null,
+      isSidecar,
+      isParentDoc,
+      parentPath,
+    });
+  }
+
+  // For sidecars, set their parent reference for grouping in the UI
+  for (const [path, item] of items) {
+    if (!item.isSidecar) continue;
+    if (!item.parentPath) continue;
+    const parent = items.get(item.parentPath);
+    if (!parent) continue;
+    parent.managedBy ||= [];
+    parent.managedBy.push({
+      path,
+      label: SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
     });
   }
 
@@ -256,16 +306,33 @@ export function buildAssetCatalog(zip, manifest, getData) {
     }));
   }
 
-  // Group into categories.
+  // Group into categories. 
   const grouped = {};
   for (const cat of CATEGORY_ORDER) grouped[cat] = [];
   for (const item of items.values()) {
+    // Only hide sidecars from the category listing if they have a parent
+    // (they'll be shown grouped under the parent)
+    if (item.isSidecar && item.parentPath) continue;
     grouped[item.category].push(item);
   }
 
-  // Sort within category by name.
+  // A map/tileset document reads better by its folder ("village") than by
+  // its shared filename ("map.json").
+  const displayNameOf = item => {
+    const base = item.name.toLowerCase();
+    if (PARENT_DOCUMENTS.includes(base)) {
+      const dir = dirOf(item.path).replace(/\/$/, '');
+      const folder = dir.split('/').pop();
+      if (folder) return folder;
+    }
+    return item.name;
+  };
+
+  for (const item of items.values()) item.displayName = displayNameOf(item);
+
+  // Sort within category by display name.
   for (const cat of CATEGORY_ORDER) {
-    grouped[cat].sort((a, b) => a.name.localeCompare(b.name));
+    grouped[cat].sort((a, b) => displayNameOf(a).localeCompare(displayNameOf(b)));
   }
 
   const categories = CATEGORY_ORDER.map(cat => ({
@@ -278,7 +345,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
   return {
     categories,
     byPath: items,
-    total: items.length,
+    total: [...items.values()].filter(item => !item.hidden).length,
   };
 }
 
