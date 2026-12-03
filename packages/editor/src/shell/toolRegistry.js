@@ -136,6 +136,13 @@ export const TOOLS = [
     chunk: 'tool-sprite',
   }),
   defineTool({
+    id: 'menu-editor',
+    title: 'Menu Editor',
+    load: () => import('../menu-editor/MenuEditorTool.jsx'),
+    matches: n => n.endsWith('.json') && (n.includes('menu') || n.endsWith('menus.json')),
+    chunk: 'tool-menu',
+  }),
+  defineTool({
     id: 'ai-generator',
     title: 'AI Generator',
     load: () => import('../ai-generator/index.jsx'),

@@ -42,6 +42,7 @@ export { Progress } from './display/Progress';
 
 // Navigation
 export { Nav } from './navigation/Nav';
+export { Tabs } from './navigation/Tabs';
 export { Steps } from './navigation/Steps';
 
 // Data Display

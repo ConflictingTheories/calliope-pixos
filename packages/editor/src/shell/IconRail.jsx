@@ -20,6 +20,7 @@ const TOOLS = [
   { id: 'sprite-editor', icon: '🎨', label: 'Sprite', group: 'core', title: 'Sprite & Animation Editor' },
   { id: 'tile-editor', icon: '🧱', label: 'Tile', group: 'core', title: 'Tileset Editor' },
   { id: 'script-editor', icon: '📝', label: 'Script', group: 'core', title: 'PixoScript Editor' },
+  { id: 'menu-editor', icon: '📋', label: 'Menu', group: 'core', title: 'Menu Editor' },
   // Specialized
   { id: 'cutscene-tool', icon: '🎬', label: 'Scene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
   { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'specialized', title: 'Game Mode Editor' },

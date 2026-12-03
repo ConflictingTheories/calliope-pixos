@@ -1,0 +1,406 @@
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Editor – Menu Editor
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ *
+ * A first-class, package-backed Menu editor (the engine's
+ * `core/ui/MenuManager.js` renders menus from
+ * `{ id, title, items: [{ id, label, action }] }`). This tool edits a
+ * whole menus document — `{ menus: { [id]: menu } }` — instead of a
+ * single transient object, so it fits the editor's save pipeline.
+ *
+ * Layout: a menu list rail, a structured item editor, and a close-to-
+ * truth live preview (selection state, keyboard navigation). Tabs split
+ * the item list from menu-level settings so small screens stay usable.
+ * Existing data is migrated on load: a bare `{ id, title, items }` or a
+ * `{ menus: [...] }` array is normalised into the canonical shape.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Input, Tabs } from '../ui';
+import './menu-editor.css';
+
+const BLANK_MENU = () => ({
+  title: 'Main Menu',
+  items: [
+    { id: 'new-game', label: 'New Game', action: 'new_game' },
+    { id: 'continue', label: 'Continue', action: 'continue' },
+    { id: 'settings', label: 'Settings', action: 'open_settings' },
+  ],
+});
+
+const SLUG = value =>
+  String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'item';
+
+/** Normalise any accepted menu document into `{ menus: { [id]: menu } }`. */
+export function normalizeMenusDocument(raw) {
+  if (!raw || typeof raw !== 'object') return { menus: { 'main-menu': BLANK_MENU() } };
+  // Canonical shape.
+  if (raw.menus && !Array.isArray(raw.menus) && typeof raw.menus === 'object') {
+    const menus = {};
+    for (const [id, menu] of Object.entries(raw.menus)) {
+      menus[id] = { title: menu?.title || id, items: sanitizeItems(menu?.items) };
+    }
+    return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
+  }
+  // Array of menus.
+  if (Array.isArray(raw.menus)) {
+    const menus = {};
+    raw.menus.forEach((menu, index) => {
+      const id = menu?.id || `menu-${index + 1}`;
+      menus[id] = { title: menu?.title || id, items: sanitizeItems(menu?.items) };
+    });
+    return { menus: Object.keys(menus).length ? menus : { 'main-menu': BLANK_MENU() } };
+  }
+  // Single menu object (legacy MenuEditor format).
+  if (Array.isArray(raw.items)) {
+    const id = raw.id || 'main-menu';
+    return { menus: { [id]: { title: raw.title || id, items: sanitizeItems(raw.items) } } };
+  }
+  return { menus: { 'main-menu': BLANK_MENU() } };
+}
+
+function sanitizeItems(items) {
+  if (!Array.isArray(items)) return [];
+  return items.map((item, index) => ({
+    id: item?.id || `item-${index + 1}`,
+    label: item?.label || '',
+    action: item?.action || '',
+    ...(item?.enabled === false ? { enabled: false } : {}),
+  }));
+}
+
+export default function MenuEditor({ content, onSave }) {
+  const [menus, setMenus] = useState(null);
+  const [selectedMenuId, setSelectedMenuId] = useState('');
+  const [selectedItem, setSelectedItem] = useState(0);
+  const [tab, setTab] = useState('items');
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState('');
+  const [previewSelection, setPreviewSelection] = useState(0);
+
+  useEffect(() => {
+    try {
+      const parsed = content ? JSON.parse(content) : null;
+      const doc = normalizeMenusDocument(parsed);
+      setMenus(doc.menus);
+      setSelectedMenuId(Object.keys(doc.menus)[0] || '');
+      setSelectedItem(0);
+      setPreviewSelection(0);
+      setDirty(false);
+      setError('');
+    } catch (cause) {
+      setError(`Invalid menu JSON: ${cause.message}`);
+    }
+  }, [content]);
+
+  const menu = menus?.[selectedMenuId];
+
+  const mut = updater => {
+    setMenus(current => (current ? updater(current) : current));
+    setDirty(true);
+  };
+
+  const updateMenu = patch => mut(current => ({ ...current, [selectedMenuId]: { ...menu, ...patch } }));
+
+  const updateItem = (index, patch) =>
+    updateMenu({ items: menu.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+
+  const addItem = () => {
+    const id = uniqueItemId(menu.items, 'item');
+    updateMenu({ items: [...menu.items, { id, label: 'New Item', action: '' }] });
+    setSelectedItem(menu.items.length);
+  };
+
+  const removeItem = index => {
+    updateMenu({ items: menu.items.filter((_, i) => i !== index) });
+    setSelectedItem(Math.max(0, index - 1));
+  };
+
+  const moveItem = (index, dir) => {
+    const next = index + dir;
+    if (next < 0 || next >= menu.items.length) return;
+    const items = [...menu.items];
+    [items[index], items[next]] = [items[next], items[index]];
+    updateMenu({ items });
+    setSelectedItem(next);
+  };
+
+  const addMenu = () => {
+    let id = 'menu-2';
+    let n = 2;
+    while (menus[id]) id = `menu-${++n}`;
+    mut(current => ({ ...current, [id]: { title: 'New Menu', items: [] } }));
+    setSelectedMenuId(id);
+    setSelectedItem(0);
+  };
+
+  const renameMenu = raw => {
+    const clean = SLUG(raw);
+    if (!clean || clean === selectedMenuId || menus[clean]) return;
+    mut(current => {
+      const next = {};
+      for (const [id, value] of Object.entries(current)) next[id === selectedMenuId ? clean : id] = value;
+      return next;
+    });
+    setSelectedMenuId(clean);
+  };
+
+  const removeMenu = () => {
+    if (Object.keys(menus).length <= 1) return;
+    mut(current => {
+      const next = { ...current };
+      delete next[selectedMenuId];
+      return next;
+    });
+    const remaining = Object.keys(menus).filter(id => id !== selectedMenuId);
+    setSelectedMenuId(remaining[0] || '');
+    setSelectedItem(0);
+  };
+
+  const handleSave = () => {
+    if (!onSave) return;
+    onSave({ menus });
+    setDirty(false);
+  };
+
+  useEffect(() => {
+    const onShellSave = () => dirty && handleSave();
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, menus, selectedMenuId]);
+
+  // Keyboard navigation in the live preview mirrors MenuManager.moveSelection.
+  const onPreviewKeyDown = event => {
+    if (!menu) return;
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setPreviewSelection(s => (s - 1 + menu.items.length) % menu.items.length);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setPreviewSelection(s => (s + 1) % menu.items.length);
+    }
+  };
+
+  const menuIds = useMemo(() => Object.keys(menus || {}), [menus]);
+
+  if (!menus) {
+    return (
+      <div className="ps-menu-editor__fatal" role="alert">
+        {error || 'Loading menus…'}
+      </div>
+    );
+  }
+
+  const item = menu?.items[selectedItem];
+
+  const tabs = [
+    { key: 'items', label: 'Items', icon: '📋', badge: menu?.items.length || 0 },
+    { key: 'settings', label: 'Menu', icon: '⚙️' },
+  ];
+
+  return (
+    <div className="ps-menu-editor">
+      <header className="ps-menu-editor__header">
+        <div>
+          <h2>Menus</h2>
+          <p>Define title, pause, inventory and dialog menus. Each item maps to an engine action.</p>
+        </div>
+        <div className="ps-menu-editor__header-actions">
+          <span className={`ps-menu-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
+            {dirty ? '● Unsaved' : '✓ Saved'}
+          </span>
+          <Button appearance="primary" disabled={!dirty} onClick={handleSave}>
+            Save menus
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <p role="alert" className="ps-menu-editor__error">
+          {error}
+        </p>
+      )}
+
+      <div className="ps-menu-editor__body">
+        {/* Menu list rail */}
+        <nav className="ps-menu-editor__rail" aria-label="Menus">
+          {menuIds.map(id => (
+            <button
+              key={id}
+              type="button"
+              className={`ps-menu-editor__rail-item${id === selectedMenuId ? ' is-active' : ''}`}
+              onClick={() => {
+                setSelectedMenuId(id);
+                setSelectedItem(0);
+                setPreviewSelection(0);
+              }}
+            >
+              <span className="ps-menu-editor__rail-title">{menus[id].title || id}</span>
+              <small>{menus[id].items.length} items</small>
+            </button>
+          ))}
+          <Button size="sm" appearance="ghost" onClick={addMenu}>
+            + Add menu
+          </Button>
+        </nav>
+
+        {/* Editor */}
+        <section className="ps-menu-editor__editor" aria-label="Menu editor">
+          <Tabs tabs={tabs} activeKey={tab} onChange={setTab} ariaLabel="Menu sections" />
+
+          {tab === 'items' && (
+            <>
+              <div className="ps-menu-editor__toolbar">
+                <strong>Items</strong>
+                <Button size="sm" appearance="primary" onClick={addItem}>
+                  + Add item
+                </Button>
+              </div>
+              <ol className="ps-menu-editor__item-list">
+                {menu.items.map((row, index) => (
+                  <li
+                    key={index}
+                    className={`ps-menu-editor__item${index === selectedItem ? ' is-selected' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="ps-menu-editor__item-main"
+                      onClick={() => setSelectedItem(index)}
+                    >
+                      <span className="ps-menu-editor__item-label">{row.label || '(untitled)'}</span>
+                      <span className="ps-menu-editor__item-meta">
+                        {row.action || 'no action'} · {row.id}
+                      </span>
+                    </button>
+                    <div className="ps-menu-editor__item-actions">
+                      <Button size="xs" appearance="ghost" onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label="Move up">
+                        ↑
+                      </Button>
+                      <Button
+                        size="xs"
+                        appearance="ghost"
+                        onClick={() => moveItem(index, 1)}
+                        disabled={index === menu.items.length - 1}
+                        aria-label="Move down"
+                      >
+                        ↓
+                      </Button>
+                      <Button size="xs" appearance="danger" onClick={() => removeItem(index)} aria-label="Remove item">
+                        ✕
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+                {menu.items.length === 0 && (
+                  <li className="ps-menu-editor__empty">No items yet — add one to build this menu.</li>
+                )}
+              </ol>
+
+              {item && (
+                <div className="ps-menu-editor__item-editor" aria-label="Item properties">
+                  <label>
+                    <span>Label</span>
+                    <Input value={item.label} onChange={value => updateItem(selectedItem, { label: value })} />
+                  </label>
+                  <label>
+                    <span>ID</span>
+                    <Input
+                      value={item.id}
+                      onChange={value => updateItem(selectedItem, { id: SLUG(value) })}
+                    />
+                    {menu.items.some((other, i) => i !== selectedItem && other.id === item.id) && (
+                      <small className="ps-menu-editor__warn">Duplicate item ID</small>
+                    )}
+                  </label>
+                  <label>
+                    <span>Action</span>
+                    <Input
+                      value={item.action}
+                      onChange={value => updateItem(selectedItem, { action: value })}
+                      placeholder="e.g. new_game, open_settings"
+                    />
+                  </label>
+                  <label className="ps-menu-editor__inline-check">
+                    <input
+                      type="checkbox"
+                      checked={item.enabled !== false}
+                      onChange={event =>
+                        updateItem(selectedItem, event.target.checked ? { enabled: true } : { enabled: false })
+                      }
+                    />
+                    Enabled
+                  </label>
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === 'settings' && (
+            <div className="ps-menu-editor__settings">
+              <label>
+                <span>Menu ID</span>
+                <Input value={selectedMenuId} onChange={renameMenu} />
+                <small>Lower-case slug; referenced from scripts via MenuManager.show(id).</small>
+              </label>
+              <label>
+                <span>Title</span>
+                <Input value={menu.title} onChange={value => updateMenu({ title: value })} />
+              </label>
+              <Button appearance="danger" size="sm" onClick={removeMenu} disabled={menuIds.length <= 1}>
+                Delete this menu
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {/* Live preview */}
+        <aside className="ps-menu-editor__preview" aria-label="Menu preview">
+          <div className="ps-menu-editor__preview-head">Preview</div>
+          <div
+            className="ps-menu-editor__preview-box"
+            tabIndex={0}
+            onKeyDown={onPreviewKeyDown}
+            aria-label={`${menu.title} preview — use arrow keys to move selection`}
+          >
+            <div className="ps-menu-editor__preview-title">{menu.title || '(no title)'}</div>
+            <ul>
+              {menu.items.map((row, index) => (
+                <li
+                  key={index}
+                  className={`ps-menu-editor__preview-item${index === previewSelection ? ' is-selected' : ''}${row.enabled === false ? ' is-disabled' : ''
+                    }`}
+                  onMouseEnter={() => setPreviewSelection(index)}
+                  onClick={() => setSelectedItem(index)}
+                >
+                  {row.label || '(untitled)'}
+                </li>
+              ))}
+              {menu.items.length === 0 && (
+                <li className="ps-menu-editor__preview-empty">Empty menu</li>
+              )}
+            </ul>
+          </div>
+          <p className="ps-menu-editor__hint">
+            {menu.items[previewSelection]
+              ? `Selected: ${menu.items[previewSelection].label} → ${menu.items[previewSelection].action || '(no action)'}`
+              : 'Add items to preview navigation.'}
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function uniqueItemId(items, base) {
+  let id = base;
+  let n = 1;
+  const ids = new Set(items.map(item => item.id));
+  while (ids.has(id)) id = `${base}-${++n}`;
+  return id;
+}

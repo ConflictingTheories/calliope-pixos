@@ -260,6 +260,33 @@ const App = () => {
         setSkyboxEditorOpen(true);
         return;
       }
+      if (toolId === 'menu-editor') {
+        // Open the package's menus document, or an in-memory editor when the
+        // package has none yet (so the tool is always reachable).
+        const existingMenuTab = tabsRef.current.find(tab => /(^|\/)menus?\.json$/i.test(tab.id));
+        if (existingMenuTab) {
+          setActiveTabId(existingMenuTab.id);
+          return;
+        }
+        openTab(
+          'menus.json',
+          'menus.json',
+          <MenuEditor
+            key="menus.json"
+            content={'{"menus":{}}'}
+            onSave={async data => {
+              try {
+                await writeFile('menus.json', JSON.stringify(data, null, 2));
+                toast.success('Menus saved');
+              } catch (err) {
+                toast.error(`Save failed: ${err.message}`);
+              }
+            }}
+          />,
+          'tool'
+        );
+        return;
+      }
       // Find the most recent tab whose file resolves to this tool
       const matchingTabs = tabsRef.current.filter(tab => {
         try {
