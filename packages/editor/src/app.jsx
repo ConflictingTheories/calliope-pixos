@@ -55,6 +55,7 @@ const CutsceneTool = getTool('cutscene-tool').component;
 const GeometryEditor3D = getTool('geometry-editor-3d').component;
 const AIGenerator = getTool('ai-generator').component;
 import { loadTilesetWithExtends, mergeDeep, resolveExtends } from './shared/extends-utils.js';
+import { resolveAssetPath } from './map-editor/model/mapDocument.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import FirstTimeWizard from './onboarding/FirstTimeWizard.jsx';
@@ -1775,26 +1776,20 @@ const App = () => {
               Object.keys(tiles).length
             );
 
-            // Load texture atlas
+            // Load texture atlas. Resolve exact-first against real package
+            // paths: the old `endsWith(src)` match could select a same-named
+            // image from an unrelated folder (e.g. tiles/floor.png instead of
+            // tilesets/atlas.png), which silently mistextured whole maps.
             if (resolvedTileset.src) {
               debug('App', 'Loading texture:', resolvedTileset.src);
               const textureName = resolvedTileset.src;
-
-              // Search for texture file - check multiple locations
-              let textureFile = allEntries.find(e => {
-                const fullPath = e.fullName || e.name;
-                // Try exact match first
-                return fullPath.endsWith(textureName);
+              const packagePaths = allEntries.map(e => e.fullName || e.name);
+              const resolved = resolveAssetPath(textureName, packagePaths, {
+                fromPath: entryFullPath,
               });
-
-              // If not found, try broader search
-              if (!textureFile) {
-                const baseName = textureName.split('/').pop(); // Get just the filename
-                textureFile = allEntries.find(e => {
-                  const fullPath = e.fullName || e.name;
-                  return fullPath.endsWith(baseName) && fullPath.match(/\.(png|jpg|jpeg|gif)$/i);
-                });
-              }
+              const textureFile = resolved
+                ? allEntries.find(e => (e.fullName || e.name) === resolved)
+                : null;
 
               if (textureFile) {
                 debug('App', 'Found texture at:', textureFile.fullName || textureFile.name);
@@ -1819,15 +1814,9 @@ const App = () => {
                 }
               } else {
                 console.warn('Texture not found:', textureName);
-                console.warn('Searched for basename:', textureName.split('/').pop());
                 console.warn(
-                  'Available texture files:',
-                  allEntries
-                    .filter(e => {
-                      const fullPath = e.fullName || e.name;
-                      return fullPath.match(/\.(png|jpg|jpeg|gif)$/i);
-                    })
-                    .map(e => e.fullName || e.name)
+                  'Available image files:',
+                  packagePaths.filter(p => /\.(png|jpg|jpeg|gif|bmp|webp)$/i.test(p))
                 );
               }
             }
@@ -1888,6 +1877,7 @@ const App = () => {
         <UnifiedMapEditor
           key={mapTabId}
           content={combinedContent}
+          documentPath={mapTabId}
           tileset={tileset}
           geometry={geometry}
           tiles={tiles}
@@ -1895,66 +1885,43 @@ const App = () => {
           zip={zip}
           entryName={entry.name}
           onSave={async obj => {
+            // Full path of the map.json entry. Derived here (not from an
+            // outer-scope name) and used for every sidecar + status report.
+            const fullPath = mapTabId;
+            const siblingPath = suffix => fullPath.replace(/(^|\/)map\.json$/i, `$1${suffix}`);
             try {
               debug('App', '[MapEditor] Saving map data:', obj);
-              debug('App', '[MapEditor] Entry:', entry);
-
-              // Get full path of the entry
-              const fullPath = getEntryFullPath(entry);
-              debug('App', '[MapEditor] Full path:', fullPath);
-
-              // Extract cells and heights from the saved data
-              const { cells, heights, ...mapOnlyData } = obj;
-
-              // Save map.json (metadata only, no cells/heights)
-              const mapJsonData = JSON.stringify(mapOnlyData, null, 2);
-              await writeFile(fullPath, mapJsonData);
-              debug('App', '[MapEditor] Saved map.json:', fullPath);
-
-              // Save cells.json
-              const cellsPath = fullPath.replace('map.json', 'cells.json');
-              const cellsJsonData = JSON.stringify(cells, null, 2);
-              await writeFile(cellsPath, cellsJsonData);
-              setActiveMapData(obj);
-              debug('App', '[MapEditor] Saved cells.json:', cellsPath);
-
-              // Save heights.json if it exists
-              debug(
-                'App',
-                '[MapEditor] Heights data:',
-                heights ? `${heights.length} rows` : 'null',
-                heights
-              );
-              if (heights && heights.length > 0) {
-                const heightsPath = entryFullPath.replace('map.json', 'heights.json');
-                const heightsJsonData = JSON.stringify(heights, null, 2);
-                await writeFile(heightsPath, heightsJsonData);
-                debug(
-                  'App',
-                  '[MapEditor] Saved heights.json:',
-                  heightsPath,
-                  'with',
-                  heights.length,
-                  'rows'
-                );
-              } else {
-                console.warn('[MapEditor] No heights data to save');
+              // Split the three-file layout. `cells`/`heights` must never land
+              // in map.json — otherwise the next load sees a single blob and
+              // the sidecars silently disappear.
+              const { cells, heights, attributes, ...mapOnlyData } = obj;
+              if (Array.isArray(attributes) && attributes.length > 0) {
+                mapOnlyData.attributes = attributes;
               }
 
-              debug('App', '[MapEditor] All map files saved successfully');
-              reportSaveOk(
-                entryFullPath,
-                'Map saved successfully! Note: You may need to close and reopen the map to see the changes reflected in the editor.'
-              );
+              await writeFile(fullPath, JSON.stringify(mapOnlyData, null, 2));
+
+              if (Array.isArray(cells)) {
+                await writeFile(siblingPath('cells.json'), JSON.stringify(cells));
+              }
+              if (Array.isArray(heights) && heights.length > 0) {
+                await writeFile(siblingPath('heights.json'), JSON.stringify(heights));
+              }
+
+              setActiveMapData(obj);
+              refreshPackageView();
+              reportSaveOk(fullPath, `Saved map: ${entry.name}`);
             } catch (err) {
               console.error('[MapEditor] Save failed:', err);
-              reportSaveError(entryFullPath, err);
+              reportSaveError(fullPath, err);
+              // Propagate so the editor keeps its unsaved-changes indicator.
+              throw err;
             }
           }}
         />
       );
     },
-    [getData, zip, toDataUri, getEntryFullPath, openTab]
+    [getData, zip, toDataUri, getEntryFullPath, openTab, refreshPackageView, writeFile]
   );
 
   // (P3-10) Tile editor migrated: sibling-file discovery goes through
@@ -2048,20 +2015,17 @@ const App = () => {
         const sourceName = String(source || '')
           .split('/')
           .pop();
-        let imageEntry = findEntryByPath(source);
-        if (!imageEntry && zip?.root?.children) {
-          const walk = node => {
-            for (const child of node?.children || []) {
-              if (!child.directory && child.name === sourceName) return child;
-              if (child.directory) {
-                const found = walk(child);
-                if (found) return found;
-              }
-            }
-            return null;
-          };
-          imageEntry = walk(zip.root);
-        }
+        const packagePaths = [];
+        const collect = node => {
+          for (const child of node?.children || []) {
+            const p = getEntryFullPath(child);
+            if (!child.directory) packagePaths.push(p);
+            else collect(child);
+          }
+        };
+        collect(zip?.root);
+        const resolvedPath = resolveAssetPath(source, packagePaths, { fromPath: path });
+        let imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
         if (imageEntry) {
           const imagePath = getEntryFullPath(imageEntry);
           const extension = imagePath.split('.').pop().toLowerCase();
@@ -2481,21 +2445,29 @@ const App = () => {
           // Fall through to filename heuristics
         }
         const fullLower = (getEntryFullPath(entry) || name).toLowerCase();
+        const base = name.split('/').pop();
         // Only the map document opens the map editor. Sidecars such as
         // cells.json/heights.json are data, not map documents.
-        if (name.toLowerCase() === 'map.json' || fullLower.endsWith('/map.json')) {
+        if (base === 'map.json' || fullLower.endsWith('/map.json')) {
           renderMapEditor(entry);
           return;
         }
-        if (fullLower.includes('geometry')) {
+        if (base === 'geometry.json' || fullLower.includes('geometry')) {
           renderGeometryEditor(entry);
           return;
         }
-        if (name.toLowerCase() === 'tileset.json') {
+        if (base === 'tileset.json') {
           renderTilesetEditor(entry);
           return;
         }
-        if (fullLower.includes('tiles')) {
+        // `cells.json`/`heights.json` are sidecars consumed by the map editor —
+        // opening them in the tile editor was wrong and confusing. Show them
+        // as JSON text so they are still inspectable.
+        if (base === 'cells.json' || base === 'heights.json') {
+          renderScriptEditor(entry, 'json');
+          return;
+        }
+        if (base === 'tiles.json' || base === 'tiles.tile' || fullLower.includes('/tiles')) {
           renderTileEditor(entry);
           return;
         }
@@ -3433,6 +3405,7 @@ const App = () => {
                   ...s,
                   ...updates,
                   zones: updates.targetMap ? [updates.targetMap] : s.zones,
+                  targetPortal: updates.targetPortal || null,
                 };
               }),
             };

@@ -1,19 +1,289 @@
-.ps-tileset-editor { height: 100%; min-height: 0; overflow: auto; padding: 1rem; color: var(--color-text-primary); }
-.ps-tileset-editor__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.ps-tileset-editor__header h2 { margin: 0 0 .25rem; }
-.ps-tileset-editor__header p, .ps-tileset-editor__hint { margin: 0; color: var(--color-text-secondary); }
-.ps-tileset-editor__properties { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
-.ps-tileset-editor__properties label, .ps-tileset-editor__coordinate-fields label { display: grid; gap: .35rem; font-size: .82rem; color: var(--color-text-secondary); }
-.ps-tileset-editor__workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 1rem; min-height: 0; }
-.ps-tileset-editor__sheet-wrap { overflow: auto; max-height: calc(100vh - 300px); padding: .5rem; border: 1px solid var(--color-border-default); border-radius: 8px; background: #202936; }
-.ps-tileset-editor__sheet-wrap canvas { display: block; width: auto; max-width: 100%; max-height: calc(100vh - 320px); height: auto; margin: auto; cursor: crosshair; image-rendering: pixelated; }
-.ps-tileset-editor__textures { display: flex; min-height: 240px; max-height: calc(100vh - 300px); flex-direction: column; gap: .75rem; }
-.ps-tileset-editor__texture-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.ps-tileset-editor__texture-list { min-height: 80px; overflow: auto; border: 1px solid var(--color-border-default); border-radius: 6px; }
-.ps-tileset-editor__texture-list button { display: flex; width: 100%; justify-content: space-between; gap: .75rem; padding: .45rem .6rem; border: 0; border-bottom: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-primary); text-align: left; cursor: pointer; }
-.ps-tileset-editor__texture-list button.is-selected { background: var(--color-bg-selected); }
-.ps-tileset-editor__texture-list small { color: var(--color-text-secondary); }
-.ps-tileset-editor__coordinate-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.ps-tileset-editor__coordinate-fields label:first-child, .ps-tileset-editor__coordinate-fields button { grid-column: 1 / -1; }
-.ps-tileset-editor__footer { display: flex; justify-content: space-between; gap: .75rem; margin-top: .75rem; color: var(--color-text-tertiary); font-size: .78rem; }
-@media (max-width: 800px) { .ps-tileset-editor__workspace { grid-template-columns: 1fr; } .ps-tileset-editor__textures { max-height: none; } .ps-tileset-editor__sheet-wrap { max-height: 55vh; } }
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Editor – Tileset Editor styles
+ * ---------------------------------------------------------------
+ * Forge design-system tokens only.
+ */
+
+.ps-tileset-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  gap: var(--space-3);
+  color: var(--color-text-primary);
+  background: var(--color-bg-base);
+  overflow: hidden;
+}
+
+.ps-tileset-editor__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ps-tileset-editor__header h2 {
+  margin: 0 0 2px;
+  font-size: 16px;
+}
+
+.ps-tileset-editor__header p,
+.ps-tileset-editor__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ps-tileset-editor__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.ps-tileset-editor__dirty {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.ps-tileset-editor__error {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-brand-warm-muted);
+  border: 1px solid color-mix(in srgb, var(--color-brand-warm) 40%, transparent);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 12px;
+}
+
+.ps-tileset-editor__notice {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ps-tileset-editor__notice code {
+  background: var(--color-bg-base);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+}
+
+.ps-tileset-editor__properties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.ps-tileset-editor__properties label,
+.ps-tileset-editor__coordinate-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.ps-tileset-editor__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: var(--space-3);
+  min-height: 0;
+  flex: 1;
+}
+
+.ps-tileset-editor__sheet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  min-width: 0;
+}
+
+.ps-tileset-editor__sheet-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+
+.ps-tileset-editor__sheet-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-tileset-editor__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.ps-tileset-editor__zoom .rs-btn,
+.ps-tileset-editor__zoom button {
+  min-width: 26px;
+  padding: 2px 6px;
+}
+
+.ps-tileset-editor__zoom-level {
+  min-width: 34px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ps-tileset-editor__sheet-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.ps-tileset-editor__sheet-canvas {
+  display: block;
+  margin: auto;
+  cursor: crosshair;
+  image-rendering: pixelated;
+  border-radius: 2px;
+  touch-action: none;
+}
+
+.ps-tileset-editor__textures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ps-tileset-editor__texture-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 12px;
+}
+
+.ps-tileset-editor__texture-list {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.ps-tileset-editor__texture-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ps-tileset-editor__texture-list button:hover {
+  background: var(--color-bg-hover);
+}
+
+.ps-tileset-editor__texture-list button.is-selected {
+  background: var(--color-brand-secondary-muted);
+  box-shadow: inset 2px 0 0 var(--color-brand-secondary);
+}
+
+.ps-tileset-editor__texture-list button.is-invalid {
+  color: var(--color-brand-warm);
+}
+
+.ps-tileset-editor__texture-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ps-tileset-editor__texture-list small {
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.ps-tileset-editor__badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+}
+
+.ps-tileset-editor__badge--warn {
+  background: var(--color-brand-warm-muted);
+  color: var(--color-brand-warm);
+}
+
+.ps-tileset-editor__empty {
+  padding: var(--space-3);
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.ps-tileset-editor__coordinate-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ps-tileset-editor__coordinate-fields label:first-child,
+.ps-tileset-editor__coordinate-fields button {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 860px) {
+  .ps-tileset-editor__workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .ps-tileset-editor__sheet-wrap {
+    max-height: 52vh;
+  }
+  .ps-tileset-editor__textures {
+    overflow: visible;
+  }
+}

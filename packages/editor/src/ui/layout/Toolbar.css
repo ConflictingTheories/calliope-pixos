@@ -1,0 +1,362 @@
+/*
+ * ---------------------------------------------------------------
+ *            PixoSpritz – Editor – Unified Toolbar Styles
+ * ---------------------------------------------------------------
+ * Professional toolbar styling using design-system tokens.
+ * Consistent across all editors (Map, Sprite, Script, etc.).
+ */
+
+/* ============================================================
+ * TOOLBAR CONTAINER
+ * ============================================================ */
+.rs-toolbar {
+  background: var(--color-bg-panel, #1a1a20);
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+  box-shadow: var(--elevation-1);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rs-toolbar--collapsed .rs-toolbar__body {
+  display: none;
+}
+
+/* ============================================================
+ * TOOLBAR HEADER
+ * ============================================================ */
+.rs-toolbar__header {
+  background: linear-gradient(90deg, var(--color-bg-elevated, #222228), var(--color-bg-panel, #1a1a20));
+  padding: var(--space-3) var(--space-4);
+  font-weight: 700;
+  font-size: var(--text-sm, 13px);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-primary, #ececf1);
+  border-bottom: 1px solid var(--color-border-default, #333338);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+  user-select: none;
+}
+
+.rs-toolbar__header[role="button"] {
+  cursor: pointer;
+}
+
+.rs-toolbar__header[role="button"]:hover {
+  background: linear-gradient(90deg, var(--color-bg-hover, #2a2a34), var(--color-bg-panel, #1a1a20));
+}
+
+.rs-toolbar__title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-toolbar__chevron {
+  font-size: 8px;
+  color: var(--color-text-tertiary, #55555c);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+}
+
+.rs-toolbar__chevron--open {
+  transform: rotate(180deg);
+}
+
+/* ============================================================
+ * TOOLBAR BODY
+ * ============================================================ */
+.rs-toolbar__body {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-y: auto;
+  max-height: calc(100vh - 200px);
+}
+
+/* ============================================================
+ * TOOLBAR SECTIONS
+ * ============================================================ */
+.rs-toolbar__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rs-toolbar__section--divided {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-default, #333338);
+}
+
+.rs-toolbar__section-label {
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-secondary, #888890);
+}
+
+.rs-toolbar__section-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ============================================================
+ * TOOLBAR TOOL GROUP (Radio-style tool selection)
+ * ============================================================ */
+.rs-toolbar__tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rs-toolbar__tool-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm, 13px);
+  font-weight: 500;
+  color: var(--color-text-primary, #ececf1);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+  transition: all 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+}
+
+.rs-toolbar__tool-btn:hover:not(.rs-toolbar__tool-btn--disabled) {
+  background: var(--color-bg-hover, #2a2a34);
+  border-color: var(--color-border-hover, #44444c);
+  transform: translateX(2px);
+}
+
+.rs-toolbar__tool-btn:focus-visible {
+  outline: 2px solid var(--color-brand-secondary, #4fc3f7);
+  outline-offset: 2px;
+}
+
+.rs-toolbar__tool-btn--active {
+  background: linear-gradient(135deg, var(--color-brand-primary, #0d47a1), var(--color-brand-secondary, #4fc3f7)) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: var(--elevation-2);
+}
+
+.rs-toolbar__tool-btn--active:hover {
+  transform: none;
+}
+
+.rs-toolbar__tool-btn--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rs-toolbar__tool-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.rs-toolbar__tool-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-toolbar__tool-shortcut {
+  font-size: 10px;
+  color: var(--color-text-tertiary, #55555c);
+  font-family: var(--font-mono, monospace);
+  padding: 1px 4px;
+  background: var(--color-bg-surface, #121216);
+  border-radius: var(--radius-xs, 2px);
+}
+
+/* ============================================================
+ * TOOLBAR FIELDS (Form inputs)
+ * ============================================================ */
+.rs-toolbar__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rs-toolbar__field-label {
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-secondary, #888890);
+}
+
+.rs-toolbar__field-input {
+  width: 100%;
+}
+
+.rs-toolbar__field-hint {
+  font-size: 10px;
+  color: var(--color-text-tertiary, #55555c);
+  line-height: 1.4;
+}
+
+.rs-toolbar__field-error {
+  font-size: 10px;
+  color: var(--color-error, #ef5350);
+}
+
+/* ============================================================
+ * TOOLBAR ROWS (Horizontal layouts)
+ * ============================================================ */
+.rs-toolbar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.rs-toolbar__row--align-start { justify-content: flex-start; }
+.rs-toolbar__row--align-center { justify-content: center; }
+.rs-toolbar__row--align-end { justify-content: flex-end; }
+.rs-toolbar__row--align-stretch { align-items: stretch; }
+
+.rs-toolbar__row--gap-sm { gap: var(--space-1); }
+.rs-toolbar__row--gap-md { gap: var(--space-2); }
+.rs-toolbar__row--gap-lg { gap: var(--space-3); }
+
+/* ============================================================
+ * TOOLBAR ACTIONS
+ * ============================================================ */
+.rs-toolbar__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rs-toolbar__actions--horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.rs-toolbar__actions .rs-btn {
+  font-weight: 500;
+  transition: all 120ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rs-toolbar__actions .rs-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+ * TOOLBAR VIEW TOGGLE
+ * ============================================================ */
+.rs-toolbar__view-toggle {
+  display: flex;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-bg-surface, #121216);
+  padding: 2px;
+}
+
+.rs-toolbar__view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm, 13px);
+  font-weight: 500;
+  color: var(--color-text-secondary, #888890);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs, 2px);
+  cursor: pointer;
+  transition: all 120ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.rs-toolbar__view-btn:hover {
+  color: var(--color-text-primary, #ececf1);
+  background: var(--color-bg-hover, #2a2a34);
+}
+
+.rs-toolbar__view-btn--active {
+  color: var(--color-text-primary, #ececf1);
+  background: var(--color-brand-primary, #0d47a1);
+  box-shadow: var(--elevation-1);
+}
+
+.rs-toolbar__view-icon {
+  display: flex;
+  width: 16px;
+  height: 16px;
+}
+
+.rs-toolbar__view-label {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .rs-toolbar__view-label {
+    display: inline;
+  }
+}
+
+/* ============================================================
+ * SCROLLBAR STYLING
+ * ============================================================ */
+.rs-toolbar__body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rs-toolbar__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rs-toolbar__body::-webkit-scrollbar-thumb {
+  background: var(--color-border-default, #333338);
+  border-radius: 3px;
+}
+
+.rs-toolbar__body::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-tertiary, #55555c);
+}
+
+/* Firefox */
+.rs-toolbar__body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-default, #333338) transparent;
+}
+
+/* ============================================================
+ * RESPONSIVE
+ * ============================================================ */
+@media (max-width: 600px) {
+  .rs-toolbar {
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+  
+  .rs-toolbar__header {
+    padding: var(--space-2) var(--space-3);
+  }
+  
+  .rs-toolbar__body {
+    padding: var(--space-3);
+  }
+}

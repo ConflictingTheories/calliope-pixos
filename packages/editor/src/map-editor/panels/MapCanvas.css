@@ -7,8 +7,10 @@
 
 .map-canvas {
   flex: 1;
+  min-height: 0;
   position: relative;
   background: var(--color-bg-base);
+  overflow: hidden;
 }
 
 .map-canvas__error {
@@ -16,11 +18,76 @@
   top: 10px;
   left: 10px;
   right: 10px;
-  background: rgba(190, 17, 0, 0.15);
-  border: 1px solid var(--color-error, #be1100);
-  border-radius: var(--radius-sm);
-  padding: var(--spacing-sm);
+  background: var(--color-brand-warm-muted);
+  border: 1px solid var(--color-brand-warm);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm) var(--spacing-md);
   z-index: 100;
   font-size: 13px;
   color: var(--color-text-primary);
+}
+
+/* Floating viewport HUD shared by every WebGL tool. */
+.webgl-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.webgl-canvas:focus-within {
+  outline: none;
+}
+
+.webgl-canvas__hud {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.webgl-canvas__hud-hint {
+  background: color-mix(in srgb, var(--color-bg-base) 82%, transparent);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  backdrop-filter: blur(6px);
+}
+
+.webgl-canvas__hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.webgl-canvas__hud-btn {
+  appearance: none;
+  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.webgl-canvas__hud-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.webgl-canvas__hud-btn.is-active {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
 }

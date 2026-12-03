@@ -8,28 +8,83 @@
  * Provides pan, rotate, and zoom functionality for 3D viewing.
  */
 
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { Button } from '../ui';
+import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import {
   initWebGL2,
   resizeCanvas,
   createMat4,
-  identity,
   perspective,
   ortho,
   lookAt,
-  multiply,
-  translate,
 } from '../shared/webgl-utils.js';
+
+const MIN_DISTANCE = 3;
+const MAX_DISTANCE = 160;
+const MIN_PERSPECTIVE_TILT = -Math.PI / 2 + 0.08;
+const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
+
+/**
+ * Build the camera position and matrices for a given camera + projection.
+ * Exported (pure) so other tools and tests can share the exact convention
+ * the canvas uses — this is what keeps 2D/3D picking in sync with rendering.
+ *
+ * Conventions (shared by every Pixospritz 2D tool):
+ *  - maps are row-major: cells[y][x], row 0 is the TOP of the map
+ *  - the 2D view uses a y-down up-vector so +Y runs down the screen
+ *  - the 3D view is a perspective camera with Z up (no inversion)
+ */
+export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
+  const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;
+  const projectionMatrix = createMat4();
+  if (viewMode === '2D') {
+    const size = camera.distance * 0.5;
+    ortho(projectionMatrix, -size * aspect, size * aspect, -size, size, 0.1, 1000.0);
+  } else {
+    perspective(projectionMatrix, Math.PI / 4, aspect, 0.1, 1000.0);
+  }
+
+  let camX, camY, camZ;
+  if (viewMode === '2D') {
+    camX = camera.centerX;
+    camY = camera.centerY;
+    camZ = camera.distance;
+  } else {
+    camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
+    camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
+    camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
+  }
+
+  const viewMatrix = createMat4();
+  if (viewMode === '2D') {
+    lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, -1, 0]);
+  } else {
+    lookAt(
+      viewMatrix,
+      [camX, camY, camZ],
+      [camera.centerX, camera.centerY, camera.centerZ],
+      [0, 0, 1]
+    );
+  }
+
+  return {
+    projectionMatrix,
+    viewMatrix,
+    cameraPos: [camX, camY, camZ],
+    aspect,
+  };
+}
 
 /**
  * WebGL3DCanvas - A reusable 3D canvas with camera controls
  *
- * @param {Function} onRender - Callback to render scene. Receives (gl, projectionMatrix, viewMatrix, camera)
+ * @param {Function} onRender - Render callback (gl, projectionMatrix, viewMatrix, camera, showGrid, cameraPos)
  * @param {Function} onInit - Optional callback when WebGL initializes. Receives (gl)
- * @param {Object} initialCamera - Initial camera settings
- * @param {Function} onCellClick - Optional callback when a cell is clicked (for map editing)
+ * @param {Object} initialCamera - Initial camera settings (persisted per tool)
+ * @param {Function} onCellClick - Optional callback when a cell is clicked (map editing)
+ * @param {Function} onCellHover - Optional callback for pointer hover (cell highlighting / drag paint)
  * @param {Object} style - Additional canvas container styles
+ * @param {boolean} showControls - Render the floating control popover
+ * @param {'2D'|'3D'} viewMode - Projection mode
  */
 export default function WebGL3DCanvas({
   onRender,
@@ -39,213 +94,225 @@ export default function WebGL3DCanvas({
   onCellHover,
   style = {},
   showControls = true,
-  viewMode = '3D', // '2D' or '3D'
+  viewMode = '3D',
+  interactive = true,
 }) {
   const canvasRef = useRef(null);
   const glRef = useRef(null);
   const animationFrameRef = useRef(null);
   const dragMovedRef = useRef(false);
+  const pointerDownRef = useRef(false);
 
-  // Camera state
-  const defaultCamera = {
-    distance: initialCamera.distance ?? 25,
-    angleX: initialCamera.angleX ?? -0.6,
-    angleY: initialCamera.angleY ?? 0.5,
-    centerX: initialCamera.centerX ?? 8.5,
-    centerY: initialCamera.centerY ?? 9.5,
-    centerZ: initialCamera.centerZ ?? 0,
-  };
+  // Seed only from the initial camera; later reseeds are keyed on map dims
+  // (see the ``defaultCamera`` effect below).
+  const defaultCamera = useMemo(
+    () => ({
+      distance: initialCamera.distance ?? 25,
+      angleX: initialCamera.angleX ?? -0.6,
+      angleY: initialCamera.angleY ?? 0.5,
+      centerX: initialCamera.centerX ?? 8.5,
+      centerY: initialCamera.centerY ?? 9.5,
+      centerZ: initialCamera.centerZ ?? 0,
+    }),
+    [
+      initialCamera.distance,
+      initialCamera.angleX,
+      initialCamera.angleY,
+      initialCamera.centerX,
+      initialCamera.centerY,
+      initialCamera.centerZ,
+    ]
+  );
 
   const [camera, setCamera] = useState(defaultCamera);
+  // Keep camera state in a ref so the render loop and pointer handlers read
+  // the latest value (no stale closures, no re-registering rAF every move).
+  const cameraRef = useRef(camera);
+  useEffect(() => {
+    cameraRef.current = camera;
+  }, [camera]);
 
-  // Interaction state
+  const viewModeRef = useRef(viewMode);
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  // When the host swaps maps the camera seed changes — reseed.
+  useEffect(() => {
+    setCamera(defaultCamera);
+  }, [defaultCamera]);
+
   const [isDragging, setIsDragging] = useState(false);
-  const [isPanning, setIsPanning] = useState(false);
-  const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
+  const interactStateRef = useRef({ lastX: 0, lastY: 0, pointerIsPan: false });
   const [showGrid, setShowGrid] = useState(true);
 
-  // Initialize WebGL
+  // Initialize WebGL (once)
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
 
     const gl = initWebGL2(canvas);
     if (!gl) {
       console.error('Failed to initialize WebGL 2.0');
-      return;
+      return undefined;
     }
-
     glRef.current = gl;
+    if (onInit) onInit(gl);
 
-    // Call initialization callback
-    if (onInit) {
-      onInit(gl);
-    }
-
-    // Handle resize
-    const handleResize = () => {
+    // DPR-aware resize driven by the container box, not window resize:
+    // tool panels resize when sidebars drag, drawers open, or the tab is
+    // shown again — window 'resize' alone leaves a scaled/blurry canvas.
+    const observe = () => {
       resizeCanvas(canvas, gl);
     };
-    window.addEventListener('resize', handleResize);
-    handleResize();
+    observe();
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => observe())
+        : null;
+    observer?.observe(canvas);
+    window.addEventListener('resize', observe);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      observer?.disconnect();
+      window.removeEventListener('resize', observe);
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
   }, [onInit]);
 
-  // Render loop
-  const render = useCallback(() => {
+  // Render loop — reads camera/viewMode from refs so it can be registered
+  // once and never go stale when the user switches 2D/3D or pans.
+  const renderRef = useRef(null);
+  renderRef.current = () => {
     const gl = glRef.current;
     const canvas = canvasRef.current;
     if (!gl || !canvas) return;
 
-    // Clear
-    gl.clearColor(0.12, 0.12, 0.12, 1.0);
+    gl.clearColor(0.047, 0.047, 0.07, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
 
-    // Calculate matrices
-    const projectionMatrix = createMat4();
-    const aspect = canvas.width / canvas.height;
+    const cam = cameraRef.current;
+    const mode = viewModeRef.current;
+    const { projectionMatrix, viewMatrix, cameraPos } = buildCameraMatrices(
+      cam,
+      mode,
+      canvas.width,
+      canvas.height
+    );
 
-    if (viewMode === '2D') {
-      const size = camera.distance * 0.5;
-      ortho(projectionMatrix, -size * aspect, size * aspect, -size, size, 0.1, 1000.0);
-    } else {
-      perspective(projectionMatrix, Math.PI / 4, aspect, 0.1, 1000.0);
-    }
+    if (onRender) onRender(gl, projectionMatrix, viewMatrix, cam, showGrid, cameraPos);
+  };
 
-    // Calculate camera position
-    let camX, camY, camZ;
-    if (viewMode === '2D') {
-      camX = camera.centerX;
-      camY = camera.centerY;
-      camZ = camera.distance;
-    } else {
-      camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
-      camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
-      camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
-    }
-
-    const viewMatrix = createMat4();
-    if (viewMode === '2D') {
-      // 2D maps are row-major with row 0 at the TOP (cells[y][x]), just like
-      // the sprite/tile/tileset editors. A y-down up vector keeps +Y pointing
-      // down the screen so grid rows never invert between tools.
-      lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, -1, 0]);
-    } else {
-      lookAt(
-        viewMatrix,
-        [camX, camY, camZ],
-        [camera.centerX, camera.centerY, camera.centerZ],
-        [0, 0, 1]
-      );
-    }
-
-    // Call render callback (cameraPos appended for lighting-aware renderers)
-    if (onRender) {
-      onRender(gl, projectionMatrix, viewMatrix, camera, showGrid, [camX, camY, camZ]);
-    }
-
-    animationFrameRef.current = requestAnimationFrame(render);
-  }, [camera, onRender, showGrid]);
-
-  // Start render loop
   useEffect(() => {
-    render();
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+    const tick = () => {
+      renderRef.current?.();
+      animationFrameRef.current = requestAnimationFrame(tick);
     };
-  }, [render]);
+    tick();
+    return () => {
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    };
+  }, [onRender, showGrid]);
 
-  // Mouse event handlers
-  const handleMouseDown = useCallback(
+  // Mutation / camera helpers
+  const panBy = useCallback((dxPixels, dyPixels) => {
+    setCamera(prev => {
+      const mode = viewModeRef.current;
+      const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.006;
+      if (mode === '2D') {
+        // Screen up is -Y; dragging down must scroll the map up under the cursor.
+        return {
+          ...prev,
+          centerX: prev.centerX - dxPixels * speed,
+          centerY: prev.centerY - dyPixels * speed,
+        };
+      }
+      const rightX = Math.cos(prev.angleY + Math.PI / 2);
+      const rightY = Math.sin(prev.angleY + Math.PI / 2);
+      const forwardX = -Math.cos(prev.angleY);
+      const forwardY = -Math.sin(prev.angleY);
+      return {
+        ...prev,
+        centerX: prev.centerX - rightX * dxPixels * speed - forwardX * dyPixels * speed,
+        centerY: prev.centerY - rightY * dxPixels * speed - forwardY * dyPixels * speed,
+      };
+    });
+  }, []);
+
+  const zoomBy = useCallback(factor => {
+    setCamera(prev => ({
+      ...prev,
+      distance: clamp(prev.distance * factor, MIN_DISTANCE, MAX_DISTANCE),
+    }));
+  }, []);
+
+  const handlePointerDown = useCallback(
     e => {
+      if (!interactive) return;
       dragMovedRef.current = false;
+      pointerDownRef.current = true;
+      const wantsPan = e.button === 1 || e.button === 2 || e.altKey || e.shiftKey;
       setIsDragging(true);
-      setIsPanning(e.button === 1 || e.button === 2); // Middle or right mouse pans
-      setLastMousePos({ x: e.clientX, y: e.clientY });
+      interactStateRef.current = {
+        lastX: e.clientX,
+        lastY: e.clientY,
+        pointerIsPan: wantsPan,
+      };
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
-    [camera, onCellClick]
+    [interactive]
   );
 
-  const handleMouseMove = useCallback(
+  const handlePointerMove = useCallback(
     e => {
-      // Always notify hover for cell highlighting and drag painting
-      if (onCellHover) {
-        const rect = canvasRef.current.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        onCellHover(x, y, camera, e);
-      }
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const localX = e.clientX - rect.left;
+      const localY = e.clientY - rect.top;
 
-      if (!isDragging) return;
+      if (onCellHover) onCellHover(localX, localY, cameraRef.current, e);
+      if (!pointerDownRef.current) return;
 
-      const deltaX = e.clientX - lastMousePos.x;
-      const deltaY = e.clientY - lastMousePos.y;
-      if (Math.abs(deltaX) > 2 || Math.abs(deltaY) > 2) dragMovedRef.current = true;
-      setLastMousePos({ x: e.clientX, y: e.clientY });
+      const state = interactStateRef.current;
+      const dx = e.clientX - state.lastX;
+      const dy = e.clientY - state.lastY;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) dragMovedRef.current = true;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
 
-      if (isPanning || viewMode === '2D') {
-        // Pan camera
-        const panSpeed = viewMode === '2D' ? camera.distance * 0.002 : camera.distance * 0.01;
-
-        let right, forward;
-        if (viewMode === '2D') {
-          right = 1;
-          forward = 0;
-        } else {
-          right = Math.cos(camera.angleY + Math.PI / 2);
-          forward = Math.sin(camera.angleY + Math.PI / 2);
-        }
-
-        setCamera(prev => ({
-          ...prev,
-          centerX: prev.centerX - right * deltaX * panSpeed,
-          // In 2D the screen up vector is -Y, so dragging down must move the
-          // camera up in world Y (hence the minus) to keep the map under the
-          // cursor. 3D keeps the camera-basis pan.
-          centerY: prev.centerY - (viewMode === '2D' ? deltaY : -forward * deltaY) * panSpeed,
-        }));
+      const mode = viewModeRef.current;
+      // 2D always pans; 3D pans with alt/shift/right/middle, rotates otherwise.
+      if (state.pointerIsPan || mode === '2D') {
+        panBy(dx, dy);
       } else {
-        // Rotate camera
         setCamera(prev => ({
           ...prev,
-          angleY: prev.angleY - deltaX * 0.005,
-          angleX: Math.max(
-            -Math.PI / 2 + 0.1,
-            Math.min(Math.PI / 2 - 0.1, prev.angleX + deltaY * 0.005)
-          ),
+          angleY: prev.angleY - dx * 0.005,
+          angleX: clamp(prev.angleX + dy * 0.005, MIN_PERSPECTIVE_TILT, MAX_PERSPECTIVE_TILT),
         }));
       }
     },
-    [isDragging, isPanning, lastMousePos, camera, onCellHover]
+    [onCellHover, panBy]
   );
 
-  const handleMouseUp = useCallback(e => {
+  const endPointer = useCallback(e => {
+    pointerDownRef.current = false;
     setIsDragging(false);
-    setIsPanning(false);
     if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
   }, []);
 
-  const handleWheel = useCallback(e => {
-    e.preventDefault();
-    const zoomSpeed = 0.1;
-    const delta = e.deltaY > 0 ? 1 + zoomSpeed : 1 - zoomSpeed;
-
-    setCamera(prev => ({
-      ...prev,
-      distance: Math.max(5, Math.min(100, prev.distance * delta)),
-    }));
-  }, []);
+  const handleWheel = useCallback(
+    e => {
+      if (!interactive) return;
+      e.preventDefault();
+      zoomBy(e.deltaY > 0 ? 1.1 : 1 / 1.1);
+    },
+    [interactive, zoomBy]
+  );
 
   const handleClick = useCallback(
     e => {
@@ -253,112 +320,108 @@ export default function WebGL3DCanvas({
         dragMovedRef.current = false;
         return;
       }
-
-      if (onCellClick) {
+      if (onCellClick && canvasRef.current) {
         const rect = canvasRef.current.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        onCellClick(x, y, camera, e);
+        onCellClick(e.clientX - rect.left, e.clientY - rect.top, cameraRef.current, e);
       }
     },
-    [onCellClick, camera]
+    [onCellClick]
+  );
+
+  // Right-click is a first-class tool input (erase / secondary action):
+  // never show the browser menu, and only forward it when it wasn't a pan-drag.
+  const handleContextMenu = useCallback(
+    e => {
+      e.preventDefault();
+      if (dragMovedRef.current) {
+        dragMovedRef.current = false;
+        return;
+      }
+      if (onCellClick && canvasRef.current) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        onCellClick(e.clientX - rect.left, e.clientY - rect.top, cameraRef.current, e);
+      }
+    },
+    [onCellClick]
+  );
+
+  // Keyboard camera controls while the canvas is focused (WASD/arrows pan,
+  // +/- zoom). Keeps tool switching (P/E/I …) on the tool level.
+  const onKeyDown = useCallback(
+    e => {
+      if (!interactive) return;
+      const step = 0.6;
+      const map = {
+        arrowleft: () => panBy(step * 20, 0),
+        arrowright: () => panBy(-step * 20, 0),
+        arrowup: () => panBy(0, step * 20),
+        arrowdown: () => panBy(0, -step * 20),
+        '+': () => zoomBy(1 / 1.15),
+        '=': () => zoomBy(1 / 1.15),
+        '-': () => zoomBy(1.15),
+      };
+      const action = map[e.key.toLowerCase()];
+      if (action) {
+        e.preventDefault();
+        action();
+      }
+    },
+    [interactive, panBy, zoomBy]
   );
 
   const resetCamera = useCallback(() => setCamera(defaultCamera), [defaultCamera]);
 
-  const toggleGrid = useCallback(() => {
-    setShowGrid(prev => !prev);
-  }, []);
+  const cursor = isDragging ? 'grabbing' : 'crosshair';
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', ...style }}>
+    <div className="webgl-canvas" style={{ position: 'relative', ...style }}>
       <canvas
         ref={canvasRef}
+        tabIndex={0}
+        role="application"
+        aria-label={`Map viewport (${viewMode})`}
         style={{
           width: '100%',
           height: '100%',
           display: 'block',
           touchAction: 'none',
-          cursor: isDragging ? (isPanning ? 'grabbing' : 'grab') : 'default',
+          cursor,
+          outline: 'none',
         }}
-        onPointerDown={handleMouseDown}
-        onPointerMove={handleMouseMove}
-        onPointerUp={handleMouseUp}
-        onPointerCancel={handleMouseUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
         onWheel={handleWheel}
         onClick={handleClick}
-        onContextMenu={e => {
-          if (dragMovedRef.current) {
-            dragMovedRef.current = false;
-            e.preventDefault();
-            return;
-          }
-          if (onCellClick) {
-            e.preventDefault();
-            const rect = canvasRef.current.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            onCellClick(x, y, camera, e);
-          }
-        }}
+        onContextMenu={handleContextMenu}
+        onKeyDown={onKeyDown}
       />
       {showControls && (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 10,
-            left: 10,
-            background: 'rgba(0, 0, 0, 0.7)',
-            padding: '8px 12px',
-            borderRadius: '4px',
-            fontSize: '11px',
-            color: '#d4d4d4',
-            userSelect: 'none',
-          }}
-        >
-          <div>
+        <div className="webgl-canvas__hud" aria-hidden="true">
+          <div className="webgl-canvas__hud-hint">
             {viewMode === '2D'
-              ? 'Drag or right-drag to pan · Scroll to zoom'
-              : 'Left-drag to rotate · Right/middle-drag to pan · Scroll to zoom'}
+              ? 'Drag to pan · Scroll to zoom'
+              : 'Left-drag rotate · Alt/right-drag pan · Scroll zoom'}
           </div>
-          <div style={{ marginTop: '4px' }}>
-            <Button
-              size="sm"
-              appearance="default"
-              onClick={resetCamera}
-              style={{
-                background: '#0e639c',
-                border: 'none',
-                color: 'white',
-                padding: '4px 8px',
-                marginRight: '4px',
-                borderRadius: '3px',
-                cursor: 'pointer',
-                fontSize: '11px',
-              }}
+          <div className="webgl-canvas__hud-actions">
+            <button type="button" className="webgl-canvas__hud-btn" onClick={resetCamera}>
+              Recenter
+            </button>
+            <button
+              type="button"
+              className={`webgl-canvas__hud-btn${showGrid ? ' is-active' : ''}`}
+              onClick={() => setShowGrid(v => !v)}
             >
-              📷 Reset Camera
-            </Button>
-            <Button
-              size="sm"
-              appearance="default"
-              active={showGrid}
-              onClick={toggleGrid}
-              style={{
-                background: showGrid ? '#0e639c' : '#3e3e42',
-                border: 'none',
-                color: 'white',
-                padding: '4px 8px',
-                borderRadius: '3px',
-                cursor: 'pointer',
-                fontSize: '11px',
-              }}
-            >
-              ⊞ Grid
-            </Button>
+              Grid
+            </button>
           </div>
         </div>
       )}
     </div>
   );
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
 }

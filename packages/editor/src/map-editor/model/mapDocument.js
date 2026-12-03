@@ -198,3 +198,217 @@ export const mapDocumentAdapter = {
   validate: validateMapDocument,
   serialize: doc => serializeMapDocument(doc)['map.json'],
 };
+/*
+ * ------------------------------------------------------------------
+ * Editor support helpers (extracted from UnifiedMapEditor / app.jsx)
+ * ------------------------------------------------------------------
+ * The editor had these rules inline — each one was a known bug source:
+ *  - map.json got written with `cells`/`heights` still attached, so the
+ *    three-file layout silently collapsed back into one blob on every save;
+ *  - the texture atlas was located with `endsWith()` over every file in the
+ *    package, so `tiles/floor.png` could win over `tilesets/overworld.png`;
+ *  - UV math was repeated inside the render loop and drifted from the
+ *    tileset editor's coordinate model.
+ * Pure functions here keep those rules single-sourced and testable.
+ */
+
+/**
+ * Build the object handed to `onSave` for a map. The shell splits this into
+ * map.json / cells.json / heights.json, so `cells` and `heights` MUST be
+ * top-level keys and MUST NOT be nested inside the metadata.
+ *
+ * @param {Object} meta       Map metadata (bounds, tileset, sprites, …)
+ * @param {Object} state      { cells, heights, attributes, sprites, objects, lights, animatedTiles, triggers }
+ * @returns {Object}
+ */
+export function buildMapSaveDocument(meta, state = {}) {
+  const {
+    cells = [],
+    heights = [],
+    attributes = [],
+    sprites = [],
+    objects = [],
+    lights = [],
+    animatedTiles = [],
+    triggers = {},
+  } = state;
+
+  const doc = {
+    ...(meta && typeof meta === 'object' ? meta : {}),
+    cells,
+    heights,
+    attributes,
+    sprites,
+    objects,
+    lights,
+    animatedTiles,
+  };
+
+  const selectTrigger = triggers.selectTrigger || undefined;
+  const scripts = Array.isArray(triggers.scripts) ? triggers.scripts : [];
+  doc.selectTrigger = selectTrigger;
+  doc.scripts = scripts.length > 0 ? scripts : undefined;
+
+  // Remove undefined / transient keys so the written JSON is clean.
+  for (const key of ['selectTrigger', 'scripts', 'parseError', 'cellsParseError', 'heightsParseError']) {
+    if (doc[key] === undefined) delete doc[key];
+  }
+  if (!Array.isArray(doc.attributes) || doc.attributes.length === 0) delete doc.attributes;
+  if (!Array.isArray(doc.heights) || doc.heights.length === 0) delete doc.heights;
+  return doc;
+}
+
+/**
+ * Normalize a light loaded from map JSON so the editor always has the
+ * fields it edits. Matches the engine light model (see scene/zone.js):
+ * id, pos, color [r,g,b] 0-255, density (intensity), enabled.
+ * Unknown extra fields are preserved.
+ */
+export function normalizeLight(light, idx = 0) {
+  const source = light && typeof light === 'object' ? light : {};
+  const pos = Array.isArray(source.pos) ? source.pos : [];
+  const color = Array.isArray(source.color) ? source.color : [];
+  return {
+    enabled: true,
+    ...source,
+    id: source.id || `light-${idx + 1}`,
+    pos: [pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0],
+    color: [color[0] ?? 255, color[1] ?? 255, color[2] ?? 255],
+    density: typeof source.density === 'number' ? source.density : 1,
+  };
+}
+
+/** `[r,g,b]` (0-255) -> `#rrggbb` for `<input type="color">`. */
+export function rgbToHex(rgb) {
+  const clamp = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+  const [r = 255, g = 255, b = 255] = Array.isArray(rgb) ? rgb : [];
+  return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+/** `#rrggbb` -> `[r,g,b]` (0-255). */
+export function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [255, 255, 255];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * Resolve an asset reference (e.g. a tileset `src`) against a list of
+ * package-relative paths.
+ *
+ * Resolution order — each step is MORE permissive than the last, so an exact
+ * path always wins over a basename match (the old `endsWith()` bug):
+ *   1. exact, leading-slash-normalized path
+ *   2. path with a known directory prefix removed (`assets/`, `package/`)
+ *   3. same-directory sibling of `fromPath` (relative reference)
+ *   4. unique basename match anywhere in the package
+ *
+ * @param {string} ref            Reference as written in the document
+ * @param {string[]} paths        All package file paths (posix, no leading `/`)
+ * @param {Object} [opts]
+ * @param {string} [opts.fromPath] Path of the referring document (relative refs)
+ * @returns {string|null}         The resolved path, or null
+ */
+export function resolveAssetPath(ref, paths = [], { fromPath = '' } = {}) {
+  if (!ref || typeof ref !== 'string') return null;
+  const clean = ref.trim().replace(/^\.?\//, '');
+  const list = paths.map(p => String(p || '').replace(/^\.?\//, '')).filter(Boolean);
+
+  if (list.includes(clean)) return clean;
+
+  for (const prefix of ['assets/', 'package/']) {
+    if (clean.startsWith(prefix)) {
+      const stripped = clean.slice(prefix.length);
+      if (list.includes(stripped)) return stripped;
+    }
+  }
+
+  if (fromPath) {
+    const dir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/') + 1) : '';
+    const sibling = normalizePackagePath(dir + clean);
+    if (list.includes(sibling)) return sibling;
+  }
+
+  const base = clean.split('/').pop();
+  if (base) {
+    const matches = list.filter(p => p.split('/').pop() === base);
+    if (matches.length === 1) return matches[0];
+  }
+  return null;
+}
+
+/** Collapse `.` / `..` / duplicate slashes in a package-relative path. */
+export function normalizePackagePath(path) {
+  const out = [];
+  for (const part of String(path || '').split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') {
+      if (out.length) out.pop();
+    } else {
+      out.push(part);
+    }
+  }
+  return out.join('/');
+}
+
+/**
+ * Compute UV rectangle for a texture cell in a tileset atlas.
+ *
+ * The tileset model (Pixozine): `textures[name] = [column, row]`,
+ * `tileSize` is the cell size; `sheetSize` is `[w, h]` in pixels and may be
+ * omitted — in that case the atlas image's natural size is used.
+ *
+ * @param {Object} tileset   Tileset document
+ * @param {string} name      Texture name (key of `textures`)
+ * @param {Object} [opts]
+ * @param {[number, number]} [opts.imageSize] Natural atlas size fallback
+ * @returns {{u0:number,v0:number,u1:number,v1:number}|null}
+ */
+export function textureCellUV(tileset, name, { imageSize } = {}) {
+  const pos = tileset?.textures?.[name];
+  if (!Array.isArray(pos)) return null;
+  const tileSize = Number(tileset?.tileSize) || 16;
+  const sheet = Array.isArray(tileset?.sheetSize) ? tileset.sheetSize : [];
+  const sheetW = Number(sheet[0]) || Number(imageSize?.[0]) || tileSize;
+  const sheetH = Number(sheet[1]) || Number(imageSize?.[1]) || tileSize;
+  const col = Number(pos[0]) || 0;
+  const row = Number(pos[1]) || 0;
+  return {
+    u0: (col * tileSize) / sheetW,
+    v0: (row * tileSize) / sheetH,
+    u1: ((col + 1) * tileSize) / sheetW,
+    v1: ((row + 1) * tileSize) / sheetH,
+  };
+}
+
+/** Split the flat `[geom, tex, z, …]` tile triplet array into layer objects. */
+export function tileLayers(tileArray) {
+  const layers = [];
+  if (!Array.isArray(tileArray)) return layers;
+  for (let i = 0; i < tileArray.length; i += 3) {
+    layers.push({ geometry: tileArray[i], texture: tileArray[i + 1], zOffset: tileArray[i + 2] ?? 0 });
+  }
+  return layers;
+}
+
+/** Inverse of tileLayers — back to the flat triplet array. */
+export function layersToTileArray(layers = []) {
+  const out = [];
+  for (const layer of layers) {
+    out.push(layer.geometry, layer.texture, layer.zOffset ?? 0);
+  }
+  return out;
+}
+
+/** True when a cell coordinate lies inside a row-major cells grid. */
+export function inBounds(cells, x, y) {
+  return (
+    Array.isArray(cells) &&
+    y >= 0 &&
+    y < cells.length &&
+    Array.isArray(cells[y]) &&
+    x >= 0 &&
+    x < cells[y].length
+  );
+}

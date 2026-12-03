@@ -21,7 +21,9 @@
   overflow: hidden;
 }
 
-/* Top header bar */
+/* ============================================================
+ * TOP HEADER BAR - Professional dark theme
+ * ============================================================ */
 .editor-shell__header {
   display: flex;
   align-items: center;
@@ -32,9 +34,152 @@
   background: var(--color-bg-panel, #1a1a20);
   border-bottom: 1px solid var(--color-border-default, #333338);
   flex-shrink: 0;
-  z-index: 10;
+  z-index: var(--z-sticky);
   min-width: 0;
   box-sizing: border-box;
+  box-shadow: var(--elevation-1);
+}
+
+/* Brand/Logo area */
+.editor-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+  max-width: 220px;
+  min-width: 0;
+}
+
+.editor-shell__brand__mark {
+  color: var(--color-accent-primary, #7dd3fc);
+  flex-shrink: 0;
+}
+
+.editor-shell__brand__name {
+  color: var(--color-text-primary, #ececf1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Header center - project info */
+.editor-shell__header__center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-shell__header__label {
+  font-size: 13px;
+  color: var(--color-text-secondary, #888890);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Header actions - save, play, export */
+.editor-shell__header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* Overflow menu for small screens */
+.editor-shell__overflow-menu {
+  display: none;
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.editor-shell__overflow-menu summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary, #ececf1);
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+  background: var(--color-bg-surface, #121216);
+  transition: all var(--transition-fast);
+}
+
+.editor-shell__overflow-menu summary:hover {
+  background: var(--color-bg-hover, #2a2a32);
+  border-color: var(--color-border-strong, #4a4a52);
+}
+
+.editor-shell__overflow-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-shell__overflow-menu summary:focus-visible {
+  outline: 2px solid var(--color-brand-secondary, #7dd3fc);
+  outline-offset: 2px;
+}
+
+.editor-shell__overflow-menu__items {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid var(--color-border-default, #333338);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-panel, #1a1a20);
+  box-shadow: var(--elevation-3);
+}
+
+.editor-shell__overflow-menu__items button {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* Status pills */
+.editor-shell__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.editor-shell__pill--ok {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.editor-shell__pill--alert {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.editor-shell__pill--status {
+  background: rgba(125, 211, 252, 0.15);
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, 0.35);
 }
 
 .editor-shell__brand {
@@ -167,7 +312,9 @@
   border-color: rgba(125, 211, 252, 0.35);
 }
 
-/* Main workspace area */
+/* ============================================================
+ * MAIN WORKSPACE AREA
+ * ============================================================ */
 .editor-shell__workspace {
   display: flex;
   flex: 1;
@@ -186,6 +333,7 @@
   padding: 6px 8px;
   border-bottom: 1px solid var(--color-border-default, #333338);
   flex-shrink: 0;
+  background: var(--color-bg-panel, #1a1a20);
 }
 
 /* Left rail (tools) — keep the wrapper and the inner rail on the same
@@ -201,6 +349,7 @@
   gap: 2px;
   flex-shrink: 0;
   overflow-y: auto;
+  box-shadow: var(--elevation-1);
 }
 
 /* Left collapsible assets panel */
@@ -212,6 +361,7 @@
   flex-direction: column;
   flex-shrink: 0;
   overflow-y: auto;
+  box-shadow: var(--elevation-2);
 }
 
 /* Center: main workspace */

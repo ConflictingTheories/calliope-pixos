@@ -44,7 +44,11 @@ export const MapCanvas = React.memo(function MapCanvas({
 }) {
   return (
     <div className="map-canvas">
-      {error && <div className="map-canvas__error">{error}</div>}
+      {error && (
+        <div className="map-canvas__error" role="alert">
+          {error}
+        </div>
+      )}
       <WebGL3DCanvas
         onRender={onRender}
         onInit={onInit}
