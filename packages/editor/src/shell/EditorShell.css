@@ -188,9 +188,10 @@
   flex-shrink: 0;
 }
 
-/* Left rail (tools) */
+/* Left rail (tools) — keep the wrapper and the inner rail on the same
+   token so the rail can never be clipped or horizontally scrolled. */
 .editor-shell__rail {
-  width: 64px;
+  width: var(--layout-rail-w);
   background: var(--color-bg-panel, #1a1a20);
   border-right: 1px solid var(--color-border-default, #333338);
   display: flex;
@@ -204,7 +205,7 @@
 
 /* Left collapsible assets panel */
 .editor-shell__assets {
-  width: 260px;
+  width: var(--layout-assets-w);
   background: var(--color-bg-surface, #121216);
   border-right: 1px solid var(--color-border-default, #333338);
   display: flex;
@@ -240,7 +241,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  /* Align to the top: on short viewports a centered column scrolls its
+     heading above the sticky document bar and becomes unreadable. */
+  justify-content: flex-start;
   gap: var(--space-3);
   color: var(--color-text-secondary);
 }
@@ -354,7 +357,7 @@
 
 /* Right inspector panel */
 .editor-shell__inspector {
-  width: 300px;
+  width: var(--layout-inspector-w);
   background: var(--color-bg-panel, #1a1a20);
   border-left: 1px solid var(--color-border-default, #333338);
   display: flex;
@@ -505,12 +508,41 @@
   color: var(--color-text-tertiary);
 }
 
+/* Document view bar: panel toggles + document tabs share one slim,
+   always-visible strip. Buttons stay compact so the canvas keeps its room. */
+.editor-shell__viewbar {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--layout-tabbar-h);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.editor-shell__panel-toggles {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-2);
+  border-right: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+
+.editor-shell__panel-toggles .rs-btn,
+.editor-shell__panel-toggles button {
+  min-width: 28px;
+  min-height: 26px;
+  padding: 2px 6px;
+  font-size: var(--text-sm);
+}
+
+/* Keep the legacy reopen hooks tiny if a tool still renders them. */
 .editor-shell__panel-reopen,
 .editor-shell__inspector-reopen {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 28px;
   padding: 2px 8px;
   border-bottom: 1px solid var(--color-border-default);
   background: var(--color-bg-panel, #1a1a20);
@@ -528,6 +560,39 @@
   right: 0;
   border: 0;
   background: transparent;
+}
+
+/* "Hide title bar" is a legacy zip-manager option: make it a genuinely
+   compact chrome rather than silently doing nothing. */
+.editor-shell--compact .editor-shell__header {
+  height: 40px;
+  padding: 0 10px;
+}
+
+.editor-shell--compact .editor-shell__brand__name,
+.editor-shell--compact .editor-shell__header__center {
+  display: none;
+}
+
+/* Status pills must stay legible at every width. Swap to short labels
+   instead of hiding validation feedback on laptops/tablets. */
+.editor-shell__pill-short {
+  display: none;
+}
+
+@media (max-width: 1280px) {
+  .editor-shell__pill-long {
+    display: none;
+  }
+
+  .editor-shell__pill-short {
+    display: inline;
+  }
+
+  .editor-shell__validation {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
 }
 
 /* Console panel (bottom) */
@@ -577,15 +642,18 @@
 }
 
 .icon-rail__label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Keep panel controls reachable on narrow screens without shrinking the canvas. */
 @media (min-width: 901px) and (max-width: 1280px) {
   .editor-shell__action--secondary,
   .editor-shell__action--compact-secondary,
-  .editor-shell__validation,
   .editor-shell__project-status {
     display: none !important;
   }
@@ -601,8 +669,8 @@
     z-index: 12;
     top: 0;
     bottom: 0;
-    left: 64px;
-    width: min(82vw, 260px);
+    left: var(--layout-rail-w);
+    width: min(82vw, var(--layout-assets-w));
     box-shadow: var(--shadow-lg);
   }
 
@@ -639,7 +707,6 @@
 
   .editor-shell__action--secondary,
   .editor-shell__action--compact-secondary,
-  .editor-shell__validation,
   .editor-shell__project-status {
     display: none !important;
   }
@@ -680,7 +747,7 @@
   }
 
   .editor-shell__assets {
-    left: 64px;
+    left: var(--layout-rail-w);
     width: min(82vw, 300px);
   }
 

@@ -52,7 +52,6 @@ const AudioPreview = getTool('audio-preview').component;
 const ModelPreview = getTool('model-preview').component;
 const UnifiedMapEditor = getTool('map-editor').component;
 const CutsceneTool = getTool('cutscene-tool').component;
-const GeometryEditor = getTool('geometry-editor').component;
 const GeometryEditor3D = getTool('geometry-editor-3d').component;
 const AIGenerator = getTool('ai-generator').component;
 import { loadTilesetWithExtends, mergeDeep, resolveExtends } from './shared/extends-utils.js';
@@ -212,6 +211,14 @@ const App = () => {
   }, [zip]);
   const [manifestData, setManifestData] = useState(null);
   const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
+
+  // Keep the assets drawer useful without covering the canvas: dock it by
+  // default when a package opens on a wide screen, and hide it on the
+  // welcome screen or on narrow viewports where it becomes an overlay.
+  useEffect(() => {
+    const wide = typeof window === 'undefined' || window.innerWidth > 900;
+    setAssetsOpen(Boolean(zip) && wide);
+  }, [zip]);
   // Keep a list of image assets (name and data URI) for use in the tileset editor
   const [assets, setAssets] = useState([]);
   // The currently opened map's content + path, shared reactively with
@@ -221,7 +228,11 @@ const App = () => {
 
   // Godot-style layout: active tool in rail, assets panel visibility.
   const [activeTool, setActiveTool] = useState('map-editor');
-  const [assetsOpen, setAssetsOpen] = useState(true);
+  // Start with the asset drawer closed on narrow screens so the welcome
+  // screen and first-loaded tool are never covered by a drawer + scrim.
+  const [assetsOpen, setAssetsOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 900
+  );
 
   // When rail tool is clicked: switch to the most recent tab using that tool,
   // or just highlight the rail button if no such tab is open.
@@ -404,6 +415,7 @@ const App = () => {
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
   const [behaviorEditorOpen, setBehaviorEditorOpen] = useState(false);
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
+  const [portalsByMap, setPortalsByMap] = useState({});
   const [sceneTestOpen, setSceneTestOpen] = useState(false);
   const [sceneTestScope, setSceneTestScope] = useState('scene');
   const [menuEditorOpen, setMenuEditorOpen] = useState(false);
@@ -965,6 +977,38 @@ const App = () => {
     [findEntryByPath, getData]
   );
 
+  // Portal linking needs the doorway inventory for *every* map, not just
+  // the one currently open. Load it on demand when the Portal Editor opens.
+  useEffect(() => {
+    if (!portalEditorOpen || !zip) return undefined;
+    let cancelled = false;
+    const load = async () => {
+      const result = {};
+      for (const mapId of manifestData?.maps || []) {
+        try {
+          const data = JSON.parse(await readPackageText(`maps/${mapId}/map.json`));
+          result[mapId] = (data.sprites || [])
+            .filter(s => Array.isArray(s.zones) && s.zones.length > 0)
+            .map(s => ({
+              id: s.id,
+              x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+              y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
+              z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
+              targetMap: s.zones[0] || null,
+              targetPortal: s.targetPortal || null,
+            }));
+        } catch {
+          // A map with no map.json is simply unavailable as a link target.
+        }
+      }
+      if (!cancelled) setPortalsByMap(result);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [portalEditorOpen, zip, manifestData, readPackageText]);
+
   /**
    * Build a list of image assets with URIs so the tileset editor can
    * render them.  Supports png, jpg/jpeg, gif, and bmp files.
@@ -1054,14 +1098,17 @@ const App = () => {
     setValidationReport({ errors, warnings });
   }, [zip, manifestData]);
 
-  // Run package validation automatically when a package is loaded or updated.
+  // Run package validation when a package is loaded or edited. Dirty paths
+  // are part of the trigger so the "Project valid" pill can never stay
+  // stale after a tool writes changes to the package.
   useEffect(() => {
     if (!zip) {
       setValidationReport(null);
       return;
     }
     validatePackage();
-  }, [zip, manifestData, validatePackage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zip, manifestData, validatePackage, dirtyPaths]);
 
   // Expose a stable AX/DX inspection & automation bridge for tests and agents.
   useEffect(() => {
@@ -1959,53 +2006,13 @@ const App = () => {
     async entry => {
       const geoContent = await getData(entry, true);
 
-      // Try to parse to determine if it has the new format (with vertices/surfaces)
-      let useEnhanced = false;
-      // Content handed to the editor; may be unwrapped from the legacy
-      // { geometry: {...} } wrapper below so the 2D editor loads and saves flat.
-      let editorContent = geoContent;
-      try {
-        const parsed = JSON.parse(geoContent);
-        // Detect the legacy wrapped shape { geometry: {...} } (saved by the
-        // 3D editor before its save-contract fix). The single-key guard keeps
-        // this from misfiring on a file that has a "geometry" key alongside
-        // other entries.
-        let unwrapped = null;
-        if (
-          parsed &&
-          typeof parsed === 'object' &&
-          !Array.isArray(parsed) &&
-          parsed.geometry &&
-          typeof parsed.geometry === 'object' &&
-          !Array.isArray(parsed.geometry) &&
-          Object.keys(parsed).length === 1
-        ) {
-          unwrapped = parsed.geometry;
-        }
-        const geomObj = unwrapped || parsed.geometry || parsed;
-
-        // Check if any geometry has vertices (new format)
-        if (typeof geomObj === 'object') {
-          for (const key in geomObj) {
-            if (geomObj[key].vertices && Array.isArray(geomObj[key].vertices)) {
-              useEnhanced = true;
-              break;
-            }
-          }
-        }
-
-        // Unwrap only for the 2D editor: the 3D editor already understands
-        // the wrapped shape. The 2D editor saves the flat map it was given,
-        // so passing the inner object flattens legacy files on save instead
-        // of nesting {geometry:{geometry:...}}.
-        if (unwrapped && !useEnhanced) {
-          editorContent = JSON.stringify(unwrapped, null, 2);
-        }
-      } catch (err) {
-        console.warn('Failed to parse geometry', err);
-      }
-
-      const EditorComponent = useEnhanced ? GeometryEditor3D : GeometryEditor;
+      // Geometry JSON always opens in the full 3D editor. It understands
+      // both the legacy { geometry: {...} } wrapper and flat shape maps,
+      // and — unlike the old "not yet implemented" stub — can create new
+      // shapes. Invalid JSON is reported inside the editor with a recovery
+      // path instead of silently falling back to a dead-end modal.
+      const editorContent = geoContent;
+      const EditorComponent = GeometryEditor3D;
       const geoTabId = getEntryFullPath(entry);
 
       openTab(
@@ -2474,7 +2481,9 @@ const App = () => {
           // Fall through to filename heuristics
         }
         const fullLower = (getEntryFullPath(entry) || name).toLowerCase();
-        if (fullLower.includes('map')) {
+        // Only the map document opens the map editor. Sidecars such as
+        // cells.json/heights.json are data, not map documents.
+        if (name.toLowerCase() === 'map.json' || fullLower.endsWith('/map.json')) {
           renderMapEditor(entry);
           return;
         }
@@ -3001,8 +3010,38 @@ const App = () => {
       y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
       z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
       targetMap: s.zones[0] || null,
-      targetPortal: null,
+      targetPortal: s.targetPortal || null,
     }));
+  // Light schema bridge. The map renderer/engine store colors as 0-255 with
+  // `density`; the LightEditor works in 0-1 colors with `intensity`/`radius`.
+  // Without this adapter a light created in one tool renders wrong in the
+  // other.
+  const toLightEditor = light => {
+    const source = light && typeof light === 'object' ? light : {};
+    return {
+      ...source,
+      color: Array.isArray(source.color)
+        ? source.color.map(v => (Number(v) > 1 ? Number(v) / 255 : Number(v)))
+        : [1, 1, 1],
+      intensity:
+        typeof source.intensity === 'number'
+          ? source.intensity
+          : typeof source.density === 'number'
+            ? source.density
+            : 1,
+      radius: typeof source.radius === 'number' ? source.radius : 10,
+    };
+  };
+  const toMapLight = light => {
+    const { intensity, ...rest } = light || {};
+    return {
+      ...rest,
+      color: Array.isArray(light?.color)
+        ? light.color.map(v => Math.round(Number(v) <= 1 ? Number(v) * 255 : Number(v)))
+        : [255, 255, 255],
+      density: typeof intensity === 'number' ? intensity : 1,
+    };
+  };
   const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
   const mapMenu = mapData.menu || null;
   const mapObjects = Array.isArray(mapData.objects) ? mapData.objects : [];
@@ -3027,6 +3066,7 @@ const App = () => {
   return (
     <>
       <EditorShell
+        className={hideTitleBar ? 'editor-shell--compact' : ''}
         project={{
           zip,
           manifest: manifestData,
@@ -3039,14 +3079,18 @@ const App = () => {
           assetCategories: catalogWithSync.categories,
         }}
         onSave={() => {
+          // Save the active document, or the first dirty document when the
+          // active tab is an overview/preview with nothing to save.
           const active = tabs.find(t => t.id === activeTabId);
-          if (!active) {
-            toast.info('No file open to save');
+          const dirty = dirtyPathsRef.current;
+          const target = active && dirty.includes(active.id) ? active : tabs.find(t => dirty.includes(t.id));
+          if (!target) {
+            toast.info('No unsaved changes to save');
             return;
           }
           document.dispatchEvent(
             new CustomEvent('px:shell-save', {
-              detail: { tabId: activeTabId },
+              detail: { tabId: target.id },
             })
           );
         }}
@@ -3088,6 +3132,11 @@ const App = () => {
         onAssetsDropFiles={handleAssetsDropFiles}
         consoleState={consoleState}
         activeTabLabel={activeTabLabel}
+        tabs={tabs.map(t => ({ id: t.id, label: t.label, kind: t.kind }))}
+        activeTabId={activeTabId}
+        onSelectTab={setActiveTabId}
+        onCloseTab={closeTab}
+        onValidate={validatePackage}
         showConsole={showConsole}
         onToggleConsole={nextOpen =>
           setShowConsole(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
@@ -3096,7 +3145,14 @@ const App = () => {
         {hasContent ? (
           <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
             {tabs.map(tab => (
-              <div key={tab.id} className="editor-tabpanel" hidden={tab.id !== activeTabId}>
+              <div
+                key={tab.id}
+                className="editor-tabpanel"
+                hidden={tab.id !== activeTabId}
+                role="tabpanel"
+                id={`editor-panel-${encodeURIComponent(tab.id)}`}
+                aria-labelledby={`editor-tab-${encodeURIComponent(tab.id)}`}
+              >
                 <ErrorBoundary toolName={tab.label} onReset={() => closeTab(tab.id)}>
                   {tab.element}
                 </ErrorBoundary>
@@ -3342,7 +3398,7 @@ const App = () => {
         <PortalEditor
           portals={mapPortals}
           availableMaps={manifestData?.maps || []}
-          portalsByMap={{}}
+          portalsByMap={portalsByMap}
           onAdd={portal => {
             if (!zip || !activeMapPath) return;
             const mapData = activeMapData || {};
@@ -3355,6 +3411,7 @@ const App = () => {
                   type: 'furniture/portal',
                   pos: [portal.x, portal.y, portal.z],
                   zones: portal.targetMap ? [portal.targetMap] : [],
+                  targetPortal: portal.targetPortal || null,
                   facing: 'Down',
                 },
               ],
@@ -3424,11 +3481,11 @@ const App = () => {
       )}
       {lightEditorOpen && (
         <LightEditor
-          lights={mapLights}
+          lights={mapLights.map(toLightEditor)}
           onAdd={light => {
             if (!zip || !activeMapPath) return;
             const mapData = activeMapData || {};
-            const next = { ...mapData, lights: [...(mapData.lights || []), light] };
+            const next = { ...mapData, lights: [...(mapData.lights || []), toMapLight(light)] };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
               setActiveMapData(next);
               setLightEditorOpen(false);
@@ -3441,7 +3498,7 @@ const App = () => {
             const next = {
               ...mapData,
               lights: (mapData.lights || []).map(l =>
-                l.id === lightId ? { ...l, ...updates } : l
+                l.id === lightId ? { ...l, ...toMapLight(updates) } : l
               ),
             };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {

@@ -34,6 +34,12 @@ export const Input = React.forwardRef(function Input(
     props.onKeyDown?.(e);
   };
 
+  // The design-system inputs (InputNumber, SelectPicker, Checkbox...) all
+  // report their *value*. Do the same here so `onChange={setValue}` works
+  // and editors can't accidentally serialize a React event into a document.
+  // The native event is still supplied as a second argument when needed.
+  const handleChange = e => onChange?.(e.target.value, e);
+
   return (
     <Component
       ref={ref}
@@ -43,7 +49,7 @@ export const Input = React.forwardRef(function Input(
       placeholder={placeholder}
       disabled={disabled}
       readOnly={readOnly}
-      onChange={onChange}
+      onChange={onChange ? handleChange : undefined}
       onKeyDown={handleKeyDown}
       style={style}
       {...props}

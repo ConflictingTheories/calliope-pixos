@@ -2,11 +2,13 @@
  * ---------------------------------------------------------------
  *              PixoSpritz – Editor – IconRail styles
  * ---------------------------------------------------------------
- * Godot-style icon rail: 72px wide, icon + tiny label.
+ * Godot-style icon rail: icon + tiny label. The width comes from
+ * the --layout-rail-w token shared with EditorShell so the wrapper
+ * and its content can never disagree.
  */
 
 .icon-rail {
-  width: 80px;
+  width: var(--layout-rail-w, 72px);
   background: var(--color-bg-secondary, #1e1e22);
   border-right: 1px solid var(--color-border, #333338);
   display: flex;

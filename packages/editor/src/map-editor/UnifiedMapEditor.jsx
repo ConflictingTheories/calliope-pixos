@@ -1151,13 +1151,36 @@ function UnifiedMapEditor({
     ]
   );
 
-  // Convert screen coordinates to cell coordinates
+  // Convert screen coordinates to cell coordinates.
+  // The 2D view is orthographic with a y-down up vector (matching the
+  // row-major map data and the other 2D editors); the 3D view is a
+  // perspective camera with z-up. Picking must use the matching model or
+  // clicks land on the wrong cell.
   function screenToCell(screenX, screenY, camera, canvas) {
     if (!cells || cells.length === 0) return null;
 
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: canvas.width, height: canvas.height };
+    const cssWidth = rect.width || canvas.width;
+    const cssHeight = rect.height || canvas.height;
+    if (!cssWidth || !cssHeight) return null;
+
     // Convert screen to NDC
-    const normX = (screenX / canvas.width) * 2 - 1;
-    const normY = -((screenY / canvas.height) * 2 - 1);
+    const normX = (screenX / cssWidth) * 2 - 1;
+    const normY = -((screenY / cssHeight) * 2 - 1);
+
+    if (viewMode === '2D') {
+      const size = camera.distance * 0.5;
+      const aspect = cssWidth / cssHeight;
+      // screen up is -Y in 2D, so NDC +Y maps to world -Y.
+      const hitX = camera.centerX + normX * size * aspect;
+      const hitY = camera.centerY - normY * size;
+      const cellX = Math.floor(hitX);
+      const cellY = Math.floor(hitY);
+      if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
+        return { x: cellX, y: cellY };
+      }
+      return null;
+    }
 
     // Calculate camera position
     const camX =
@@ -1193,7 +1216,7 @@ function UnifiedMapEditor({
     let actualUpZ = rightX * viewNormY - rightY * viewNormX;
 
     // Ray direction
-    const aspect = canvas.width / canvas.height;
+    const aspect = cssWidth / cssHeight;
     const fov = Math.PI / 4;
     const tanFov = Math.tan(fov / 2);
 
@@ -2956,11 +2979,6 @@ function UnifiedMapEditor({
               </code>{' '}
               - Pick tool
               <br />
-              <code style={{ background: '#1e1e1e', padding: '2px 4px', borderRadius: '2px' }}>
-                R
-              </code>{' '}
-              - Reset camera
-              <br />
               <br />
               <strong>Visual Markers:</strong>
               <br />
@@ -2972,12 +2990,12 @@ function UnifiedMapEditor({
               <br />
               <br />
               <strong>Editing:</strong>
-              <br />• <strong>Shift+Click</strong> - Paint
-              <br />• <strong>Shift+Right-Click</strong> - Erase
+              <br />• <strong>Click</strong> - Paint with the selected tool
+              <br />• <strong>Right-click</strong> - Erase
               <br />
-              • Regular drag rotates camera
+              • <strong>Shift+drag</strong> - Paint a stroke
               <br />
-              • Middle mouse pans
+              • Left-drag rotates the 3D view; right/middle-drag pans
               <br />• Scroll wheel zooms
             </div>
           </div>
@@ -2988,7 +3006,11 @@ function UnifiedMapEditor({
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* Toolbar */}
         <div className="map-editor__toolbar-strip">
-          <span>Drag to rotate • Middle mouse to pan • Scroll to zoom</span>
+          <span>
+            {viewMode === '2D'
+              ? 'Drag to pan • Right-drag to pan • Scroll to zoom'
+              : 'Drag to rotate • Right/middle-drag to pan • Scroll to zoom'}
+          </span>
           <label
             className="map-editor__toolbar-toggle"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '12px' }}

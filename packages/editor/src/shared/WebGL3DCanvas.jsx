@@ -47,14 +47,16 @@ export default function WebGL3DCanvas({
   const dragMovedRef = useRef(false);
 
   // Camera state
-  const [camera, setCamera] = useState({
-    distance: initialCamera.distance || 25,
-    angleX: initialCamera.angleX || -0.6,
-    angleY: initialCamera.angleY || 0.5,
-    centerX: initialCamera.centerX || 8.5,
-    centerY: initialCamera.centerY || 9.5,
-    centerZ: initialCamera.centerZ || 0,
-  });
+  const defaultCamera = {
+    distance: initialCamera.distance ?? 25,
+    angleX: initialCamera.angleX ?? -0.6,
+    angleY: initialCamera.angleY ?? 0.5,
+    centerX: initialCamera.centerX ?? 8.5,
+    centerY: initialCamera.centerY ?? 9.5,
+    centerZ: initialCamera.centerZ ?? 0,
+  };
+
+  const [camera, setCamera] = useState(defaultCamera);
 
   // Interaction state
   const [isDragging, setIsDragging] = useState(false);
@@ -130,7 +132,10 @@ export default function WebGL3DCanvas({
 
     const viewMatrix = createMat4();
     if (viewMode === '2D') {
-      lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, 1, 0]);
+      // 2D maps are row-major with row 0 at the TOP (cells[y][x]), just like
+      // the sprite/tile/tileset editors. A y-down up vector keeps +Y pointing
+      // down the screen so grid rows never invert between tools.
+      lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, -1, 0]);
     } else {
       lookAt(
         viewMatrix,
@@ -203,7 +208,10 @@ export default function WebGL3DCanvas({
         setCamera(prev => ({
           ...prev,
           centerX: prev.centerX - right * deltaX * panSpeed,
-          centerY: prev.centerY + (viewMode === '2D' ? deltaY : forward * deltaY) * panSpeed,
+          // In 2D the screen up vector is -Y, so dragging down must move the
+          // camera up in world Y (hence the minus) to keep the map under the
+          // cursor. 3D keeps the camera-basis pan.
+          centerY: prev.centerY - (viewMode === '2D' ? deltaY : -forward * deltaY) * panSpeed,
         }));
       } else {
         // Rotate camera
@@ -256,16 +264,7 @@ export default function WebGL3DCanvas({
     [onCellClick, camera]
   );
 
-  const resetCamera = useCallback(() => {
-    setCamera({
-      distance: initialCamera.distance || 25,
-      angleX: initialCamera.angleX || -0.6,
-      angleY: initialCamera.angleY || 0.5,
-      centerX: initialCamera.centerX || 8.5,
-      centerY: initialCamera.centerY || 9.5,
-      centerZ: initialCamera.centerZ || 0,
-    });
-  }, [initialCamera]);
+  const resetCamera = useCallback(() => setCamera(defaultCamera), [defaultCamera]);
 
   const toggleGrid = useCallback(() => {
     setShowGrid(prev => !prev);
@@ -317,7 +316,11 @@ export default function WebGL3DCanvas({
             userSelect: 'none',
           }}
         >
-          <div>Drag to rotate | Shift+Drag to pan | Scroll to zoom</div>
+          <div>
+            {viewMode === '2D'
+              ? 'Drag or right-drag to pan · Scroll to zoom'
+              : 'Left-drag to rotate · Right/middle-drag to pan · Scroll to zoom'}
+          </div>
           <div style={{ marginTop: '4px' }}>
             <Button
               size="sm"

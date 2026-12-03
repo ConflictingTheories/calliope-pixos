@@ -240,7 +240,10 @@
    * LAYOUT
    * ============================================================ */
   --layout-topnav-h: 48px;
-  --layout-rail-w: 260px;
+  /* The tool rail is intentionally narrow (icon + tiny label). The old
+     260px value here fought the actual 64/80px rail in EditorShell.css. */
+  --layout-rail-w: 72px;
+  --layout-assets-w: 260px;
   --layout-inspector-w: 300px;
   --layout-statusbar-h: 24px;
   --layout-tabbar-h: 36px;

@@ -110,7 +110,9 @@ function categorizePath(path, manifestCategories) {
   // Heuristics for files not listed in the manifest.
   const ext = extOf(path);
   if (JSON_EXTS.has(ext)) {
-    if (lower.includes('/maps/') || lower.includes('/map')) return 'maps';
+    // Anchor to a path segment: a leading-slash-only check misses the
+    // common `maps/<id>/cells.json` layout and mislabels sidecars as scripts.
+    if (/(^|\/)maps?\//.test(lower) || basenameOf(lower) === 'map.json') return 'maps';
     if (lower.includes('tileset') || lower.includes('/tiles/')) return 'tilesets';
     if (lower.includes('sprite')) return 'sprites';
     if (lower.includes('object')) return 'objects';
@@ -171,22 +173,15 @@ export function buildAssetCatalog(zip, manifest, getData) {
 
     // Derive linkages by category + content heuristics.
     if (cat === 'maps') {
-      // A map references its tileset, sprites, objects, scripts, menu, cutscenes.
-      // We can't parse JSON here (no getData guarantee), so link by naming
-      // convention: same-directory files, plus manifest cross-references.
+      // Link the map document to its sidecars (and vice versa) by directory.
+      // Self-links are excluded so the graph never points an asset at itself.
       const mapDir = dirOf(e.fullPath);
-      const base = basenameOf(e.fullPath).replace('.json', '');
-
-      // Same-directory cells.json / heights.json.
-      for (const sibling of ['cells.json', 'heights.json']) {
+      for (const sibling of ['map.json', 'cells.json', 'heights.json']) {
         const p = `${mapDir}${sibling}`;
-        if (byPath.has(p)) {
+        if (p !== e.fullPath && byPath.has(p)) {
           links.push({ type: 'sibling', target: p, label: sibling });
         }
       }
-
-      // Map sprites referenced by type path (e.g. "npc/air-knight" -> sprites/...).
-      // Heuristic: look for a sprite json whose basename matches the type's last segment.
     } else if (cat === 'tilesets') {
       const dir = dirOf(e.fullPath);
       for (const sib of ['tiles.json', 'geometry.json']) {
@@ -228,12 +223,19 @@ export function buildAssetCatalog(zip, manifest, getData) {
       }
     }
 
+    // An asset must never link to itself, and duplicate targets add noise
+    // rather than signal in the related-assets panel.
+    const safeLinks = links.filter(
+      (link, index) =>
+        link.target !== e.fullPath && links.findIndex(other => other.target === link.target) === index
+    );
+
     items.set(e.fullPath, {
       path: e.fullPath,
       name: e.name,
       category: cat,
       icon: CATEGORY_ICONS[cat] || '📄',
-      links,
+      links: safeLinks,
     });
   }
 

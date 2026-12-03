@@ -258,7 +258,7 @@ export default function ConsolePanel({
             ref={inputRef}
             className="console-input"
             value={inputValue}
-            onChange={e => setInputValue(e.target.value)}
+            onChange={value => setInputValue(value)}
             onKeyDown={handleKeyDown}
             placeholder="Enter command or Lua expression..."
             disabled={isRunning}

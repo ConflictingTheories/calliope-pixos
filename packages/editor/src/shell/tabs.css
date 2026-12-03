@@ -3,14 +3,19 @@
  *
  * Tabbed documents preserve per-tab tool state: inactive tabs stay
  * mounted but hidden. Token-driven per the Forge design system.
+ *
+ * Each tab is a wrapper so the active-document button and the close
+ * button are separate, keyboard-accessible controls (nested buttons
+ * are invalid HTML). The wrapper itself carries the visual states.
  */
 
 .editor-tabbar {
   display: flex;
   align-items: stretch;
   gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
   height: var(--layout-tabbar-h);
-  flex-shrink: 0;
   padding: 0 var(--space-2);
   background: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border-subtle);
@@ -22,18 +27,15 @@
 .editor-tab {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  max-width: 200px;
+  gap: 2px;
+  max-width: 220px;
   min-width: 0;
-  padding: 0 var(--space-2);
-  font-size: var(--text-sm);
+  flex: 0 1 auto;
+  padding-right: 2px;
   color: var(--color-text-secondary);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  cursor: pointer;
-  user-select: none;
-  white-space: nowrap;
 }
 
 .editor-tab:hover {
@@ -41,8 +43,7 @@
   background: var(--color-bg-hover);
 }
 
-.editor-tab:focus-visible {
-  outline: none;
+.editor-tab:focus-within {
   box-shadow: var(--shadow-focus);
 }
 
@@ -52,10 +53,30 @@
   border-bottom-color: var(--color-brand-primary);
 }
 
+.editor-tab__select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.editor-tab__select:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
 .editor-tab__label {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .editor-tab__dirty {
@@ -72,6 +93,7 @@
   justify-content: center;
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
   padding: 0;
   font-size: 14px;
   line-height: 1;
@@ -80,7 +102,7 @@
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  opacity: 0;
+  opacity: 0.55;
 }
 
 .editor-tab:hover .editor-tab__close,
@@ -108,7 +130,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editor-tab {
+  .editor-tab,
+  .editor-tab__select {
     transition: none;
   }
 }

@@ -24,7 +24,7 @@
  *  • AX/DX friendly: consistent props, self-documenting components, stable event names
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Button } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
@@ -56,6 +56,7 @@ import ConsolePanel from '../script-editor/ConsolePanel.jsx';
  */
 export default function EditorShell({
   children,
+  className = '',
   project,
   onSave,
   onExport,
@@ -80,6 +81,11 @@ export default function EditorShell({
   onOpenSettings,
   consoleState,
   activeTabLabel = 'No file open',
+  tabs = [],
+  activeTabId = null,
+  onSelectTab,
+  onCloseTab,
+  onValidate,
   showConsole = false,
   onToggleConsole,
 }) {
@@ -92,7 +98,6 @@ export default function EditorShell({
   );
 
   const isDirty = dirtyPaths.length > 0;
-  const activeDocumentDirty = dirtyPaths.includes(project?.selectedAssetId);
   const errorCount = project?.errorCount ?? 0;
   const warningCount = project?.warningCount ?? 0;
   const validationState = project?.validationState || 'pending';
@@ -104,6 +109,7 @@ export default function EditorShell({
     onOpenWorld ||
     onOpenSettings ||
     onExport ||
+    onValidate ||
     onToggleConsole
   );
 
@@ -120,13 +126,24 @@ export default function EditorShell({
     };
   }, []);
 
+  // On a narrow viewport only one drawer can be visible. When the user
+  // selects a *different* asset, swap the assets drawer for the inspector
+  // instead of silently doing nothing. The first run only establishes the
+  // wide-screen inspector default so the initial assets drawer is kept.
+  const lastSelectedRef = useRef(undefined);
   useEffect(() => {
-    if (isNarrow && assetsOpen && inspectorOpen) setInspectorOpen(false);
-  }, [assetsOpen, inspectorOpen, isNarrow]);
-
-  useEffect(() => {
-    if (project?.selectedAssetId) setInspectorOpen(true);
-  }, [project?.selectedAssetId]);
+    const selected = project?.selectedAssetId;
+    if (!selected) return;
+    if (lastSelectedRef.current === undefined) {
+      lastSelectedRef.current = selected;
+      if (!isNarrow) setInspectorOpen(true);
+      return;
+    }
+    if (selected === lastSelectedRef.current) return;
+    lastSelectedRef.current = selected;
+    if (isNarrow) onToggleAssets?.(false);
+    setInspectorOpen(true);
+  }, [project?.selectedAssetId, isNarrow, onToggleAssets]);
 
   const handleAssetsVisibility = useCallback(
     nextOpen => {
@@ -174,8 +191,34 @@ export default function EditorShell({
 
   const handlePlay = useCallback(() => onPlay?.(), [onPlay]);
 
+  const tabDomId = useCallback(id => `editor-tab-${encodeURIComponent(id)}`, []);
+
+  const handleTabKeyDown = useCallback(
+    (event, id) => {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (!keys.includes(event.key) || tabs.length === 0) return;
+      event.preventDefault();
+      const current = tabs.findIndex(t => t.id === id);
+      let next = current;
+      if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else next = (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      const target = tabs[next];
+      if (!target) return;
+      onSelectTab?.(target.id);
+      requestAnimationFrame(() => {
+        document.getElementById(tabDomId(target.id))?.focus();
+      });
+    },
+    [tabs, onSelectTab, tabDomId]
+  );
+
+  const hasIssues = validationState !== 'pending' && (errorCount > 0 || warningCount > 0);
+  const validationText = validationState === 'pending' ? 'Validation not run' : hasIssues ? `${errorCount} errors · ${warningCount} warnings` : 'Project valid';
+  const validationShort = validationState === 'pending' ? 'Not run' : hasIssues ? `${errorCount + warningCount} issues` : 'Valid';
+
   return (
-    <div className="editor-shell">
+    <div className={`editor-shell ${className}`.trim()}>
       {/* ================================================================
          TOP HEADER BAR
          ================================================================ */}
@@ -273,10 +316,10 @@ export default function EditorShell({
               size="sm"
               onClick={handleSave}
               title="Save (Ctrl+S)"
-              disabled={!zip || !activeDocumentDirty}
+              disabled={!zip || !isDirty}
               aria-label="Save"
             >
-              {activeDocumentDirty ? '● Save' : zip ? '✓ Saved' : 'Save'}
+              {isDirty ? '● Save' : zip ? '✓ Saved' : 'Save'}
             </Button>
           )}
 
@@ -298,6 +341,11 @@ export default function EditorShell({
             <details className="editor-shell__overflow-menu">
               <summary aria-label="More editor actions">More</summary>
               <div className="editor-shell__overflow-menu__items" aria-label="More editor actions">
+                {onValidate && (
+                  <Button appearance="subtle" size="sm" onClick={onValidate}>
+                    Validate package
+                  </Button>
+                )}
                 {onExport && (
                   <Button appearance="subtle" size="sm" onClick={handleExport} disabled={!zip}>
                     Export package
@@ -347,30 +395,22 @@ export default function EditorShell({
             </details>
           )}
 
-          {validationState === 'pending' ? (
-            <span
-              className="editor-shell__pill editor-shell__pill--status editor-shell__validation"
-              role="status"
-            >
-              Validation not run
-            </span>
-          ) : errorCount > 0 || warningCount > 0 ? (
-            <span
-              className="editor-shell__pill editor-shell__pill--alert editor-shell__validation"
-              role="status"
-              aria-live="polite"
-            >
-              {errorCount} errors · {warningCount} warnings
-            </span>
-          ) : (
-            <span
-              className="editor-shell__pill editor-shell__pill--ok editor-shell__validation"
-              role="status"
-              aria-live="polite"
-            >
-              Project valid
-            </span>
-          )}
+          <span
+            className={`editor-shell__pill editor-shell__validation ${
+              validationState === 'pending'
+                ? 'editor-shell__pill--status'
+                : hasIssues
+                  ? 'editor-shell__pill--alert'
+                  : 'editor-shell__pill--ok'
+            }`}
+            data-validation-state={validationState}
+            role="status"
+            aria-live="polite"
+            title={`${validationText}. Use More → Validate package to re-check.`}
+          >
+            <span className="editor-shell__pill-long">{validationText}</span>
+            <span className="editor-shell__pill-short">{validationShort}</span>
+          </span>
 
           <span
             className="editor-shell__pill editor-shell__pill--status editor-shell__project-status"
@@ -445,31 +485,76 @@ export default function EditorShell({
 
         {/* Center: Main Workspace (tool content + tabs) */}
         <main className="editor-shell__main">
-          {!assetsOpen && (
-            <div className="editor-shell__panel-reopen">
+          <div className="editor-shell__viewbar">
+            <div className="editor-shell__panel-toggles" aria-label="Panel visibility">
               {onToggleAssets && (
                 <Button
                   appearance="subtle"
                   size="sm"
-                  onClick={() => handleAssetsVisibility(true)}
-                  aria-expanded={false}
+                  onClick={() => handleAssetsVisibility(!assetsOpen)}
+                  aria-expanded={assetsOpen}
                   aria-controls="editor-assets-panel"
+                  aria-label={assetsOpen ? 'Assets panel' : 'Show assets'}
+                  title={assetsOpen ? 'Hide assets panel' : 'Show assets panel'}
                 >
-                  Show assets
+                  ☰
                 </Button>
               )}
-              {!inspectorOpen && (
-                <Button
-                  appearance="subtle"
-                  size="sm"
-                  onClick={() => handleInspectorVisibility(true)}
-                  aria-expanded={false}
-                >
-                  Show inspector
-                </Button>
-              )}
+              <Button
+                appearance="subtle"
+                size="sm"
+                onClick={() => handleInspectorVisibility(!inspectorOpen)}
+                aria-expanded={inspectorOpen}
+                aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+                title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
+              >
+                ◧
+              </Button>
             </div>
-          )}
+            {tabs.length > 0 && (
+              <nav className="editor-tabbar" role="tablist" aria-label="Open documents">
+                {tabs.map(tab => {
+                  const active = tab.id === activeTabId;
+                  const dirty = dirtyPaths.includes(tab.id);
+                  return (
+                    <div
+                      key={tab.id}
+                      className={`editor-tab${active ? ' is-active' : ''}`}
+                      role="presentation"
+                      data-tab-id={tab.id}
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        id={tabDomId(tab.id)}
+                        className="editor-tab__select"
+                        aria-selected={active}
+                        aria-controls={`editor-panel-${encodeURIComponent(tab.id)}`}
+                        tabIndex={active ? 0 : -1}
+                        onClick={() => onSelectTab?.(tab.id)}
+                        onKeyDown={event => handleTabKeyDown(event, tab.id)}
+                        title={tab.id}
+                      >
+                        <span className="editor-tab__label">{tab.label}</span>
+                        {dirty && <span className="editor-tab__dirty" aria-label="Unsaved changes" />}
+                      </button>
+                      {onCloseTab && (
+                        <button
+                          type="button"
+                          className="editor-tab__close"
+                          onClick={() => onCloseTab(tab.id)}
+                          aria-label={`Close ${tab.label}`}
+                          title="Close document (Ctrl+W)"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
           <div className="editor-shell__tool-stage">{children}</div>
         </main>
 
@@ -566,30 +651,6 @@ export default function EditorShell({
               )}
             </div>
           </aside>
-        )}
-        {inspectorOpen && !assetsOpen && (
-          <div className="editor-shell__panel-reopen editor-shell__panel-reopen--inspector">
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={() => handleInspectorVisibility(false)}
-              aria-expanded
-            >
-              Hide inspector
-            </Button>
-          </div>
-        )}
-        {!inspectorOpen && assetsOpen && (
-          <div className="editor-shell__inspector-reopen">
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={() => handleInspectorVisibility(true)}
-              aria-expanded={false}
-            >
-              Show inspector
-            </Button>
-          </div>
         )}
       </div>
 

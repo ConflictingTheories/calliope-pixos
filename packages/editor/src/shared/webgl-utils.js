@@ -96,11 +96,17 @@ export function createTextureFromImage(gl, image) {
 export function resizeCanvas(canvas, gl) {
   const displayWidth = canvas.clientWidth;
   const displayHeight = canvas.clientHeight;
+  // Render at device resolution (capped) so pixel-art tiles stay crisp on
+  // HiDPI displays. Pointer coordinates remain in CSS pixels; picking uses
+  // getBoundingClientRect(), so it is unaffected by the backing size.
+  const ratio = Math.min(globalThis.devicePixelRatio || 1, 2);
+  const backingWidth = Math.max(1, Math.round(displayWidth * ratio));
+  const backingHeight = Math.max(1, Math.round(displayHeight * ratio));
 
-  if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
-    canvas.width = displayWidth;
-    canvas.height = displayHeight;
-    gl.viewport(0, 0, displayWidth, displayHeight);
+  if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+    canvas.width = backingWidth;
+    canvas.height = backingHeight;
+    gl.viewport(0, 0, backingWidth, backingHeight);
   }
 }
 

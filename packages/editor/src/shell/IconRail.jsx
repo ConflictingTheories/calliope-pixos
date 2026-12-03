@@ -21,13 +21,13 @@ const TOOLS = [
   { id: 'tile-editor', icon: '🧱', label: 'Tile', group: 'core', title: 'Tileset Editor' },
   { id: 'script-editor', icon: '📝', label: 'Script', group: 'core', title: 'PixoScript Editor' },
   // Specialized
-  { id: 'cutscene-tool', icon: '🎬', label: 'Cutscene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
+  { id: 'cutscene-tool', icon: '🎬', label: 'Scene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
   { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'specialized', title: 'Game Mode Editor' },
   { id: 'skybox-editor', icon: '🌌', label: 'Skybox', group: 'specialized', title: 'Skybox Editor' },
   // Viewer
   { id: 'model-preview', icon: '📦', label: 'Model', group: 'viewer', title: '3D Model Previewer' },
   // Assist
-  { id: 'ai-generator', icon: '✨', label: 'AI Gen', group: 'assist', title: 'AI Asset Generator' },
+  { id: 'ai-generator', icon: '✨', label: 'AI', group: 'assist', title: 'AI Asset Generator' },
 ];
 
 const GROUPS = ['overview', 'core', 'specialized', 'viewer', 'assist'];

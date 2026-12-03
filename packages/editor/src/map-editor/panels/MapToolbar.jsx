@@ -129,25 +129,14 @@ export function MapToolbar({
         <div className="map-toolbar__field">
           <label className="map-toolbar__label">Height:</label>
           <div className="map-toolbar__row">
-            <Button
-              appearance="default"
-              size="sm"
-              onClick={() => {
-                setCurrentHeight(prev => Math.round((prev - 0.5) * 2) / 2);
-              }}
-            >
-              −
-            </Button>
-            <InputNumber value={currentHeight} onChange={v => setCurrentHeight(v)} step={0.5} />
-            <Button
-              appearance="default"
-              size="sm"
-              onClick={() => {
-                setCurrentHeight(prev => Math.round((prev + 0.5) * 2) / 2);
-              }}
-            >
-              +
-            </Button>
+            {/* InputNumber already renders −/+ steppers. Keep a single
+                control so the height field isn't shown twice. */}
+            <InputNumber
+              value={currentHeight}
+              step={0.5}
+              onChange={v => setCurrentHeight(Math.round(v * 2) / 2)}
+              aria-label="Selected cell height"
+            />
           </div>
         </div>
 
