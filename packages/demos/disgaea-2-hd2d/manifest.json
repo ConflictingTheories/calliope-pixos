@@ -6,7 +6,14 @@
   "maps": ["holt_village", "dark_assembly", "zenon_vanguard", "crimson_citadel", "item_world"],
   "modes": ["hub", "tactics", "assembly", "item_world"],
   "cutscenes": ["intro", "overlord_summon"],
-  "data": ["classes", "skills", "items", "senators", "bills", "stages"],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "senators": "data/senators.json",
+    "bills": "data/bills.json",
+    "stages": "data/stages.json"
+  },
   "aspectRatio": "16:9",
   "display": {
     "aspectRatio": "16:9",

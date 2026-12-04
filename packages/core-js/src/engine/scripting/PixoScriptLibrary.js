@@ -429,16 +429,17 @@ export default class PixoScriptLibrary {
       get_sprite_pos: spriteId => {
         try {
           const world = engine.world || engine.spritz?.world;
-          if (!world) return null;
-          const sprite = world.spriteDict?.[spriteId];
-          if (!sprite || !sprite.pos) return null;
+          if (!world) return undefined;
+          const sprite =
+            world.spriteDict?.[spriteId] || world.currentZone?.getSpriteById?.(spriteId);
+          if (!sprite || !sprite.pos) return undefined;
           const p = sprite.pos;
           // pos can be array [x,y,z] or object {x,y,z}
           const arr = Array.isArray(p) ? p : [p.x, p.y, p.z];
           return new this.pixoscript.Table(arr);
         } catch (e) {
           console.warn('get_sprite_pos failed', e);
-          return null;
+          return undefined;
         }
       },
       set_sprite_pos: (spriteId, x, y, z) => {
@@ -984,6 +985,11 @@ export default class PixoScriptLibrary {
         return this.pixoscript.utils.ensureArray(tbl.toObject());
       },
       as_table: obj => {
+        if (obj instanceof this.pixoscript.Table) return obj;
+        if (!obj || typeof obj !== 'object') return new this.pixoscript.Table();
+        if (Array.isArray(obj)) {
+          return new this.pixoscript.Table(obj);
+        }
         const table = new this.pixoscript.Table();
         for (const [key, value] of Object.entries(obj)) {
           table.set(key, value);
@@ -1057,7 +1063,10 @@ export default class PixoScriptLibrary {
         }
       },
       from: (obj, key) => {
-        return obj[key];
+        if (obj == null) return undefined;
+        const val = obj[key];
+        if (val === null) return undefined;
+        return Array.isArray(val) ? new this.pixoscript.Table(val) : val;
       },
       length: tbl => {
         return tbl.length || 0;
@@ -1352,6 +1361,13 @@ export default class PixoScriptLibrary {
         // PixoScript (Lua) can't await Promises, so we initiate the load
         // and return immediately. The zone's mode auto-activates on load.
         try {
+          const requested =
+            mapId && typeof mapId.toObject === 'function' ? mapId.toObject() : mapId;
+          const zoneId = Array.isArray(requested) ? requested[0] : requested;
+          if (typeof zoneId !== 'string' || !zoneId) {
+            console.warn('load_map: invalid mapId', mapId);
+            return;
+          }
           const world = engine.world || engine.spritz?.world;
           if (!world) {
             console.warn('load_map: no world');
@@ -1363,10 +1379,10 @@ export default class PixoScriptLibrary {
             // which deadlocks when load_map is called from a script update
             // handler (which runs inside that same loop).
             world
-              .loadZoneFromZip(mapId, zip, false, null)
+              .loadZoneFromZip(zoneId, zip, false, null)
               .catch(e => console.warn('load_map failed', e));
           } else if (world.loadZone) {
-            world.loadZone(mapId).catch(e => console.warn('load_map failed', e));
+            world.loadZone(zoneId).catch(e => console.warn('load_map failed', e));
           } else {
             console.warn('load_map: no zone loader available');
           }
@@ -1526,7 +1542,13 @@ export default class PixoScriptLibrary {
     lib.delay = ms => lib.wait(ms);
     lib.set_interval = (fn, ms) => setInterval(fn, Number(ms) || 1000);
     lib.get_state = key => lib.get_flag(key);
-    lib.set_state = (key, val) => lib.set_flag(key, val);
+    lib.set_state = (key, val) => {
+      if (key && typeof key === 'object') {
+        key.state = val;
+        return val;
+      }
+      return lib.set_flag(key, val);
+    };
     lib.set = (key, val) => lib.set_flag(key, val);
     lib.add_inventory = item => {
       const world = engine.world || engine.spritz?.world;
@@ -1542,10 +1564,27 @@ export default class PixoScriptLibrary {
       const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
       if (zone?.openMenu) zone.openMenu(menuId);
     };
-    lib.show_dialogue = (speaker, text) => lib.sprite_dialogue(speaker, text);
+    lib.show_dialogue = (textOrSpeaker, optsOrText) => {
+      const opts =
+        optsOrText && typeof optsOrText === 'object'
+          ? typeof optsOrText.toObject === 'function'
+            ? optsOrText.toObject()
+            : optsOrText
+          : null;
+      if (typeof optsOrText === 'string') {
+        return lib.show_message(`${textOrSpeaker}: ${optsOrText}`);
+      }
+      if (opts && opts.speaker) {
+        return lib.show_message(`${opts.speaker}: ${textOrSpeaker}`);
+      }
+      return lib.show_message(String(textOrSpeaker || ''));
+    };
     lib.hide_dialogue = () => {
       const world = engine.world || engine.spritz?.world;
-      if (world) world._pendingDialogue = null;
+      if (world) {
+        world._pendingDialogue = null;
+        world._pendingMessage = null;
+      }
     };
     lib.hide_hud = () => engine.hud?.clearHud?.();
     lib.show_notification = msg => lib.show_message(String(msg || ''));
@@ -1560,8 +1599,13 @@ export default class PixoScriptLibrary {
       }
     };
 
-    lib.show_interaction_prompt = msg =>
-      emitHudEvent('interactionPrompt', { visible: true, text: String(msg || '') });
+    lib.show_interaction_prompt = (msg, label) => {
+      const text =
+        msg && typeof msg === 'object'
+          ? `${label || 'Interact'}: ${msg.name || msg.id || 'Object'}`
+          : String(msg || '');
+      emitHudEvent('interactionPrompt', { visible: true, text });
+    };
     lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
     lib.show_action_menu = options => {
       const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
@@ -1620,11 +1664,42 @@ export default class PixoScriptLibrary {
       engine.renderManager?.camera?.popCutaway?.(durationMs);
     lib.set_zone = mapId => lib.load_map(mapId);
     lib.camera_hd2d_preset = () => engine.renderManager?.camera?.applyHD2DPreset?.();
+    lib.can_walk = (x, y, ignoreSpriteId = 'avatar') => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      if (!zone) return false;
+      if (typeof zone.canWalk === 'function') return zone.canWalk(x, y, ignoreSpriteId);
+      if (typeof zone.isWalkable === 'function') {
+        return Boolean(zone.isWalkable(x, y, undefined, ignoreSpriteId));
+      }
+      return true;
+    };
+    lib.set_sprite_facing = (spriteId, facing) => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
+      spr?.setFacing?.(facing);
+    };
+    lib.destroy_sprite = spriteOrId => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const spr =
+        typeof spriteOrId === 'string'
+          ? zone?.getSpriteById?.(spriteOrId) || world?.spriteDict?.[spriteOrId]
+          : spriteOrId;
+      spr?.destroy?.();
+    };
     lib.play_sprite_anim = (spriteId, animName, opts) => {
-      const zone = engine.spritz?.world?.currentZone;
-      const spr = zone?.getSpriteById?.(spriteId);
-      if (spr?.playAnimation) {
-        const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
+      if (!spr) return;
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      if (spr.animations && spr.animations[animName] && spr.playAnimation) {
+        spr.playAnimation(animName, o);
+      } else if (spr.setAnimation) {
+        spr.setAnimation(animName, o);
+      } else if (spr.playAnimation) {
         spr.playAnimation(animName, o);
       }
     };
@@ -1727,11 +1802,53 @@ export default class PixoScriptLibrary {
         }
       }
     };
-    lib.run_trigger = (triggerPath, ...args) => {
-      debug('PixoScript', 'run_trigger', triggerPath, args);
+    const executePackageScript = async (pathCandidates, paramsArg) => {
+      const params =
+        paramsArg && typeof paramsArg.toObject === 'function'
+          ? paramsArg.toObject()
+          : paramsArg || {};
+      let scriptText = null;
+      for (const candidate of pathCandidates) {
+        scriptText = await loadPackageText(candidate);
+        if (scriptText) break;
+      }
+      if (!scriptText) {
+        debug('PixoScript', 'Script not found for candidates:', pathCandidates);
+        return null;
+      }
+      const { default: PixoScriptInterpreter } = await import(
+        '@Engine/scripting/PixoScriptInterpreter.js'
+      );
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const interpreter = new PixoScriptInterpreter(engine);
+      interpreter.setScope({
+        _this: params.target || envScope._this || zone,
+        subject: params.subject || lib.get_avatar(),
+        zone,
+        map: zone,
+        params,
+      });
+      interpreter.initLibrary();
+      return interpreter.run(scriptText);
     };
-    lib.run_callback = (cbName, ...args) => {
-      debug('PixoScript', 'run_callback', cbName, args);
+    lib.run_trigger = (triggerPath, paramsArg) => {
+      if (!triggerPath || typeof triggerPath !== 'string') return null;
+      const normalized = triggerPath.replace(/^triggers\//, '').replace(/\.pxs$/, '');
+      return executePackageScript([`triggers/${normalized}.pxs`, triggerPath], paramsArg).catch(
+        e => {
+          console.warn('pixos.run_trigger failed:', triggerPath, e);
+          return null;
+        }
+      );
+    };
+    lib.run_callback = (cbName, paramsArg) => {
+      if (!cbName || typeof cbName !== 'string') return null;
+      const normalized = cbName.replace(/^callbacks\//, '').replace(/\.pxs$/, '');
+      return executePackageScript([`callbacks/${normalized}.pxs`, cbName], paramsArg).catch(e => {
+        console.warn('pixos.run_callback failed:', cbName, e);
+        return null;
+      });
     };
 
     return new this.pixoscript.Table(lib);

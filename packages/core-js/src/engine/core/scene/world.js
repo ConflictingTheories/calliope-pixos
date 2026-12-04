@@ -234,9 +234,10 @@ export default class World {
         z.audio.playAudio();
       }
 
-      // add zone
+      // Register zone and mark active before mode setup so mode scripts see the new zone
       this.zoneDict[zoneId] = z;
       this.zoneList.push(z);
+      this.currentZoneId = zoneId;
 
       // Register portals, place avatar, attach behaviors
       try {
@@ -270,7 +271,6 @@ export default class World {
       // Sort for correct render order
       z.runWhenLoaded(this.sortZones);
 
-      this.currentZoneId = zoneId;
       return z;
     });
   };

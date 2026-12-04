@@ -1509,9 +1509,10 @@ export default class Zone extends Loadable {
    * @param {number} x - The x position.
    * @param {number} y - The y position.
    * @param {number} direction - The direction.
+   * @param {string|null} [ignoreSpriteId=null] - Optional sprite ID to ignore (e.g. moving avatar).
    * @returns {boolean|null} Whether walkable.
    */
-  isWalkable = (x, y, direction = Direction.All) => {
+  isWalkable = (x, y, direction = Direction.All, ignoreSpriteId = null) => {
     if (!this.isInZone(x, y)) return null;
 
     const gx = Math.floor(x);
@@ -1520,6 +1521,7 @@ export default class Zone extends Loadable {
     // sprites (values, not keys)
     for (const sId in this.spriteDict) {
       const s = this.spriteDict[sId];
+      if (ignoreSpriteId && (sId === ignoreSpriteId || s.id === ignoreSpriteId)) continue;
       if (Math.floor(s.pos.x) !== gx || Math.floor(s.pos.y) !== gy) continue;
       if (!s.walkable && !s.blocking && s.override) return true; // bypass/override
       if (!s.walkable && s.blocking) return false; // blocking
@@ -1545,6 +1547,20 @@ export default class Zone extends Loadable {
         direction) !==
       0
     );
+  };
+
+  /**
+   * Script-friendly walkability check (ignores the moving avatar by default).
+   * @param {number} x
+   * @param {number} y
+   * @param {number|string} [directionOrIgnore=Direction.All]
+   * @param {string|null} [ignoreSpriteId='avatar']
+   * @returns {boolean}
+   */
+  canWalk = (x, y, directionOrIgnore = Direction.All, ignoreSpriteId = 'avatar') => {
+    const dir = typeof directionOrIgnore === 'number' ? directionOrIgnore : Direction.All;
+    const ignoreId = typeof directionOrIgnore === 'string' ? directionOrIgnore : ignoreSpriteId;
+    return Boolean(this.isWalkable(x, y, dir, ignoreId));
   };
 
   /**

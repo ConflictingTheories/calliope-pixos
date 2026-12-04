@@ -807,7 +807,75 @@ export default class Sprite extends Loadable {
    */
   setFacing = facing => {
     if (facing) this.facing = facing;
-    this.setFrame(this.animFrame);
+    if (this.vertexTexBuf && this.engine?.renderManager) {
+      this.setFrame(this.animFrame);
+    }
+  };
+
+  /**
+   * Moves this sprite directly to (x, y[, z]) and updates ground height from the zone.
+   * @param {number} x
+   * @param {number} y
+   * @param {number|object} [zOrOpts]
+   */
+  moveTo = (x, y, zOrOpts) => {
+    const opts = zOrOpts && typeof zOrOpts === 'object' ? zOrOpts : null;
+    const zVal = typeof zOrOpts === 'number' ? zOrOpts : opts?.z;
+    this.pos.x = x;
+    this.pos.y = y;
+    if (typeof zVal === 'number') {
+      this.pos.z = zVal;
+    } else if (this.zone && typeof this.zone.getHeight === 'function') {
+      try {
+        const hx = x + (this.hotspotOffset?.x ?? 0);
+        const hy = y + (this.hotspotOffset?.y ?? 0);
+        const h = this.zone.getHeight(hx, hy);
+        if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
+      } catch {
+        // Keep existing z if out of bounds
+      }
+    }
+    if (opts && typeof opts.onComplete === 'function') {
+      opts.onComplete(this);
+    }
+  };
+
+  /**
+   * Sets the active animation name (supports both Sprite v2 and legacy v1 frame sheets).
+   * @param {string} name
+   * @param {object} [opts]
+   */
+  setAnimation = (name, opts = {}) => {
+    if (this.animations && this.animations[name]) {
+      this.playAnimation(name, opts);
+      return;
+    }
+    this.currentAnimation = name || 'idle';
+    if (this.currentAnimation === 'idle') {
+      if (this.animFrame !== 0 && this.vertexTexBuf && this.engine?.renderManager) {
+        this.setFrame(0);
+      } else {
+        this.animFrame = 0;
+      }
+    }
+  };
+
+  /**
+   * Sets a state string on this sprite (e.g. 'open', 'opened', 'closed').
+   * @param {string} state
+   */
+  setState = state => {
+    this.state = state;
+  };
+
+  /**
+   * Removes this sprite from its zone and releases GPU resources.
+   */
+  destroy = () => {
+    if (this.zone && typeof this.zone.removeSprite === 'function' && this.id) {
+      this.zone.removeSprite(this.id);
+    }
+    this.dispose();
   };
 
   /**
@@ -876,6 +944,16 @@ export default class Sprite extends Loadable {
           if (this.vertexTexBuf && this.engine?.renderManager) {
             this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
           }
+        }
+      }
+    } else if (!anim && this.currentAnimation === 'walk' && frames.length > 1) {
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      this._animElapsed += dt;
+      if (this._animElapsed >= 140) {
+        this._animElapsed %= 140;
+        this.animFrame = (this.animFrame + 1) % frames.length;
+        if (this.vertexTexBuf && this.engine?.renderManager) {
+          this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
         }
       }
     }

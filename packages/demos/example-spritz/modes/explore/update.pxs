@@ -1,8 +1,38 @@
--- Explore mode per-frame update (Lua). This can be minimal. The ModeManager will
--- call a registered update function (if any) each frame.
+-- Explore mode per-frame update (Lua). Runs movement, proximity prompts,
+-- interaction triggers, and pending zone transitions using safe JS-bridge helpers.
 
 return function(time, params)
+    local world = pixos.get_world()
+    if world and pixos.from(world, 'isPaused') then
+        return
+    end
+
+    if ExploreMode.state.interactionCooldown > 0 then
+        ExploreMode.state.interactionCooldown = math.max(0, ExploreMode.state.interactionCooldown - 16.67)
+    end
+
     if ExploreMode.state.pendingZoneTransition then
         ExploreMode.executeZoneTransition()
+        return
+    end
+
+    if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+        return
+    end
+
+    if ExploreMode.state.isDialogueActive then
+        if pixos.is_action_pressed('interact') or pixos.is_action_pressed('select') then
+            ExploreMode.advanceDialogue()
+        elseif pixos.is_action_pressed('cancel') then
+            ExploreMode.cancelDialogue()
+        end
+        return
+    end
+
+    ExploreMode.handleMovement(time)
+    ExploreMode.checkInteractions(time)
+
+    if pixos.is_action_pressed('interact') then
+        ExploreMode.tryInteract()
     end
 end
