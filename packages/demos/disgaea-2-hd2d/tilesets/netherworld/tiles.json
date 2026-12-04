@@ -1,0 +1,10 @@
+{
+  "grass": { "geometry": 0, "texture": "grass" },
+  "cobble": { "geometry": 0, "texture": "cobble" },
+  "cliff": { "geometry": 0, "texture": "cliff" },
+  "citadel": { "geometry": 0, "texture": "citadel" },
+  "crimson": { "geometry": 0, "texture": "crimson" },
+  "base": { "geometry": 0, "texture": "base" },
+  "gold": { "geometry": 0, "texture": "gold" },
+  "lava": { "geometry": 1, "texture": "lava" }
+}

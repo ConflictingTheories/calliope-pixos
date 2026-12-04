@@ -1,0 +1,76 @@
+import React from 'react';
+
+/**
+ * ErrorBoundary — catches fatal engine errors and displays a
+ * user-friendly recovery screen instead of a blank white screen.
+ *
+ * - Shows the error message in a readable format
+ * - Offers "Return to Menu" (dismiss without reloading) and
+ *   "Reboot System" (full page reload) options
+ * - Does NOT auto-reload, which prevents infinite reload loops
+ *   when a package manifest is persistently invalid
+ */
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null, errorInfo: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    this.setState({ errorInfo });
+  }
+
+  handleReturnToMenu = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null });
+  };
+
+  handleReboot = () => {
+    window.location.reload();
+  };
+
+  render() {
+    if (this.state.hasError) {
+      const errorMsg = this.state.error ? this.state.error.toString() : 'Unknown error';
+      const isValidationError = errorMsg.includes('PackageValidationError');
+
+      return (
+        <div className="error-overlay">
+          <div className="error-box">
+            <h2>Critical System Failure</h2>
+            <p>
+              The engine encountered a fatal error and could not continue.
+              {isValidationError && (
+                <span className="error-hint">
+                  ( The package manifest is invalid — check the details below )
+                </span>
+              )}
+            </p>
+            <details>
+              <summary>Technical Details</summary>
+              <pre>{errorMsg}</pre>
+              {this.state.errorInfo && <pre>{this.state.errorInfo.componentStack}</pre>}
+            </details>
+            <div className="error-actions">
+              <button className="error-btn error-btn--menu" onClick={this.handleReturnToMenu}>
+                Return to Menu
+              </button>
+              <button className="error-btn error-btn--reboot" onClick={this.handleReboot}>
+                Reboot System
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+export default ErrorBoundary;

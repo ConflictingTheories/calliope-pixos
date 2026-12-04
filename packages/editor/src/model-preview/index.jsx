@@ -1,0 +1,629 @@
+/*
+ * ---------------------------------------------------------------
+ *                 Pixospritz – Editor – Model Preview
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022‑2025  Kyle Derby MacInnis
+ *
+ * This component previews 3D models packaged within a Pixospritz
+ * zip archive.  It uses ObjModelViewer for OBJ files and the
+ * <model-viewer> web component for GLTF/GLB files, with animation
+ * playback controls and a GLTF rigging/skeleton & scene inspector.
+ */
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { collect } from 'react-recollect';
+import ObjModelViewer from './ObjModelViewer.jsx';
+
+/**
+ * Check if content looks like OBJ format
+ */
+function isOBJContent(content) {
+  if (typeof content !== 'string') return false;
+  if (content.startsWith('data:') || /^[a-zA-Z]+:\/\//.test(content)) return false;
+  const sample = content.slice(0, 8192);
+  if (/(^|\n)\s*(#|mtllib|newmtl|o\s|g\s|v\s|vt\s|vn\s|f\s|usemtl)/i.test(sample)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Check if content is an MTL material file rather than renderable geometry.
+ */
+function isMTLOnly(content, fileName) {
+  if (fileName && /\.mtl$/i.test(fileName.trim())) return true;
+  if (typeof content !== 'string') return false;
+  if (content.startsWith('data:') || /^[a-zA-Z]+:\/\//.test(content)) return false;
+  const sample = content.slice(0, 8192);
+  const hasNewmtl = /(^|\n)\s*newmtl\s+\S/i.test(sample);
+  const hasGeometry = /(^|\n)\s*(v\s|vt\s|vn\s|f\s)/i.test(sample);
+  return hasNewmtl && !hasGeometry;
+}
+
+/**
+ * Decode GLTF JSON or GLB binary JSON chunk from a data URI so we can
+ * inspect animations, skins, bone/joint hierarchies, meshes, and materials.
+ */
+function decodeGltfMetadata(content) {
+  if (typeof content !== 'string' || !content.startsWith('data:')) return null;
+  try {
+    const commaIdx = content.indexOf(',');
+    if (commaIdx < 0) return null;
+    const header = content.slice(0, commaIdx);
+    const payload = content.slice(commaIdx + 1);
+    if (!header.includes(';base64')) return null;
+
+    const binaryStr = atob(payload);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+
+    let jsonObj = null;
+    if (header.includes('model/gltf-binary') || (bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46)) {
+      if (bytes.length >= 20) {
+        const view = new DataView(bytes.buffer);
+        const chunk0Len = view.getUint32(12, true);
+        const chunk0Type = view.getUint32(16, true);
+        if (chunk0Type === 0x4e4f534a && 20 + chunk0Len <= bytes.length) {
+          const jsonText = new TextDecoder().decode(bytes.subarray(20, 20 + chunk0Len));
+          jsonObj = JSON.parse(jsonText);
+        }
+      }
+    } else {
+      const jsonText = new TextDecoder().decode(bytes);
+      jsonObj = JSON.parse(jsonText);
+    }
+
+    if (!jsonObj || typeof jsonObj !== 'object') return null;
+
+    const nodes = Array.isArray(jsonObj.nodes) ? jsonObj.nodes : [];
+    const animations = (Array.isArray(jsonObj.animations) ? jsonObj.animations : []).map((anim, i) => ({
+      index: i,
+      name: anim.name || `Clip ${i + 1}`,
+      channels: anim.channels?.length || 0,
+      samplers: anim.samplers?.length || 0,
+    }));
+
+    const skins = (Array.isArray(jsonObj.skins) ? jsonObj.skins : []).map((skin, i) => {
+      const jointIndices = Array.isArray(skin.joints) ? skin.joints : [];
+      const jointSet = new Set(jointIndices);
+      const childSet = new Set();
+      for (const jIdx of jointIndices) {
+        const children = nodes[jIdx]?.children || [];
+        for (const c of children) {
+          if (jointSet.has(c)) childSet.add(c);
+        }
+      }
+      const roots = jointIndices.filter(jIdx => !childSet.has(jIdx));
+      const tree = [];
+      const visit = (idx, depth, visited = new Set()) => {
+        if (visited.has(idx) || depth > 24) return;
+        visited.add(idx);
+        const node = nodes[idx] || {};
+        tree.push({
+          index: idx,
+          name: node.name || `Joint_${idx}`,
+          depth,
+        });
+        for (const c of node.children || []) {
+          if (jointSet.has(c)) visit(c, depth + 1, visited);
+        }
+      };
+      for (const r of roots.length ? roots : jointIndices.slice(0, 1)) {
+        visit(r, 0);
+      }
+      return {
+        index: i,
+        name: skin.name || `Skin ${i + 1}`,
+        jointCount: jointIndices.length,
+        tree,
+      };
+    });
+
+    const meshes = (Array.isArray(jsonObj.meshes) ? jsonObj.meshes : []).map((m, i) => ({
+      name: m.name || `Mesh ${i + 1}`,
+      primitives: m.primitives?.length || 0,
+    }));
+    const materials = (Array.isArray(jsonObj.materials) ? jsonObj.materials : []).map((m, i) => ({
+      name: m.name || `Material ${i + 1}`,
+    }));
+
+    return { animations, skins, meshes, materials, nodeCount: nodes.length };
+  } catch {
+    return null;
+  }
+}
+
+function GltfPreview({ content, missingBanner }) {
+  const mvRef = useRef(null);
+  const meta = useMemo(() => decodeGltfMetadata(content), [content]);
+  const [clips, setClips] = useState([]);
+  const [activeClip, setActiveClip] = useState('');
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [exposure, setExposure] = useState(1.0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [inspectorOpen, setInspectorOpen] = useState(() => Boolean(meta?.skins?.length || meta?.animations?.length));
+
+  useEffect(() => {
+    if (!window.customElements || !window.customElements.get('model-viewer')) {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'https://unpkg.com/@google/model-viewer@3.2.1/dist/model-viewer.min.js';
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (meta?.animations?.length) {
+      setClips(meta.animations.map(a => a.name));
+      setActiveClip(prev => prev || meta.animations[0].name);
+    } else {
+      setClips([]);
+      setActiveClip('');
+    }
+  }, [meta]);
+
+  useEffect(() => {
+    const mv = mvRef.current;
+    if (!mv) return undefined;
+    const onLoad = () => {
+      const avail = Array.isArray(mv.availableAnimations) ? mv.availableAnimations : [];
+      if (avail.length > 0) {
+        setClips(avail);
+        setActiveClip(prev => (prev && avail.includes(prev) ? prev : avail[0]));
+      }
+      if (typeof mv.duration === 'number' && Number.isFinite(mv.duration)) {
+        setDuration(mv.duration);
+      }
+    };
+    mv.addEventListener('load', onLoad);
+    return () => mv.removeEventListener('load', onLoad);
+  }, [content]);
+
+  // Sync playback state with <model-viewer>
+  useEffect(() => {
+    const mv = mvRef.current;
+    if (!mv) return;
+    if (activeClip) mv.animationName = activeClip;
+    mv.timeScale = speed;
+    if (playing) mv.play?.();
+    else mv.pause?.();
+  }, [activeClip, playing, speed]);
+
+  // Poll currentTime while playing so the scrubber tracks progress smoothly
+  useEffect(() => {
+    if (!playing || clips.length === 0) return undefined;
+    const id = setInterval(() => {
+      const mv = mvRef.current;
+      if (!mv) return;
+      if (typeof mv.duration === 'number' && mv.duration > 0) setDuration(mv.duration);
+      if (typeof mv.currentTime === 'number') setCurrentTime(mv.currentTime);
+    }, 80);
+    return () => clearInterval(id);
+  }, [playing, clips.length]);
+
+  const resetCamera = () => {
+    const mv = mvRef.current;
+    if (!mv) return;
+    mv.cameraOrbit = '0deg 75deg auto';
+    mv.resetTurntableRotation?.();
+  };
+
+  return (
+    <div
+      className="editor-tool-container"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
+        padding: '0.75rem',
+        gap: '0.5rem',
+      }}
+    >
+      {missingBanner}
+
+      {/* Top Transport & Viewer Controls */}
+      <div
+        style={{
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.5rem',
+          flexWrap: 'wrap',
+          padding: '0.45rem 0.65rem',
+          background: 'var(--color-bg-surface, #1a1d24)',
+          border: '1px solid var(--color-border-subtle, #2a2d35)',
+          borderRadius: 'var(--radius-sm, 6px)',
+          fontSize: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {clips.length > 0 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPlaying(p => !p)}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 4,
+                  border: '1px solid var(--color-border-default, #3a3f4b)',
+                  background: playing ? '#b45309' : '#059669',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: 11,
+                }}
+              >
+                {playing ? '⏸ Pause' : '▶ Play'}
+              </button>
+              <select
+                aria-label="Animation clip"
+                value={activeClip}
+                onChange={e => setActiveClip(e.target.value)}
+                style={{
+                  background: '#111622',
+                  color: '#e5e7eb',
+                  border: '1px solid #334155',
+                  borderRadius: 4,
+                  padding: '3px 6px',
+                  fontSize: 11,
+                }}
+              >
+                {clips.map(c => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Playback speed"
+                value={speed}
+                onChange={e => setSpeed(Number(e.target.value))}
+                style={{
+                  background: '#111622',
+                  color: '#e5e7eb',
+                  border: '1px solid #334155',
+                  borderRadius: 4,
+                  padding: '3px 6px',
+                  fontSize: 11,
+                }}
+              >
+                {[0.25, 0.5, 1, 1.5, 2].map(s => (
+                  <option key={s} value={s}>
+                    {s}x
+                  </option>
+                ))}
+              </select>
+              {duration > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <input
+                    type="range"
+                    aria-label="Animation timeline"
+                    min={0}
+                    max={duration}
+                    step={0.01}
+                    value={Math.min(currentTime, duration)}
+                    onChange={e => {
+                      const t = Number(e.target.value);
+                      setPlaying(false);
+                      setCurrentTime(t);
+                      if (mvRef.current) mvRef.current.currentTime = t;
+                    }}
+                    style={{ width: 90 }}
+                  />
+                  <span style={{ fontSize: 10, color: '#9ca3af', fontVariantNumeric: 'tabular-nums' }}>
+                    {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
+                  </span>
+                </div>
+              )}
+            </>
+          ) : (
+            <span style={{ color: 'var(--color-text-tertiary, #8a8f9c)', fontSize: 11 }}>
+              Static model (no animation clips)
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={autoRotate}
+              onChange={e => setAutoRotate(e.target.checked)}
+            />
+            Auto-rotate
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}>
+            Exposure
+            <input
+              type="range"
+              min={0.4}
+              max={2.0}
+              step={0.1}
+              value={exposure}
+              onChange={e => setExposure(Number(e.target.value))}
+              style={{ width: 64 }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={resetCamera}
+            style={{
+              padding: '3px 8px',
+              borderRadius: 4,
+              border: '1px solid var(--color-border-default, #3a3f4b)',
+              background: 'transparent',
+              color: '#d1d5db',
+              cursor: 'pointer',
+              fontSize: 11,
+            }}
+          >
+            Reset view
+          </button>
+          <button
+            type="button"
+            onClick={() => setInspectorOpen(v => !v)}
+            style={{
+              padding: '3px 8px',
+              borderRadius: 4,
+              border: '1px solid var(--color-border-default, #3a3f4b)',
+              background: inspectorOpen ? 'rgba(78, 205, 196, 0.16)' : 'transparent',
+              color: inspectorOpen ? '#5eead4' : '#d1d5db',
+              cursor: 'pointer',
+              fontSize: 11,
+            }}
+          >
+            🦴 Rig & Scene
+          </button>
+        </div>
+      </div>
+
+      {/* Main Viewer + Rigging/Scene Drawer */}
+      <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: '0.5rem' }}>
+        <model-viewer
+          ref={mvRef}
+          src={content}
+          style={{
+            flex: '1 1 auto',
+            width: '100%',
+            height: '100%',
+            minHeight: 0,
+            borderRadius: 'var(--radius-sm, 6px)',
+            background: 'var(--color-bg-base, #14171f)',
+          }}
+          autoplay={playing ? true : undefined}
+          auto-rotate={autoRotate ? true : undefined}
+          animation-name={activeClip || undefined}
+          camera-controls
+          camera-orbit="0deg 75deg auto"
+          interaction-prompt="none"
+          exposure={String(exposure)}
+          background-color="#14171f"
+        >
+          <span style={{ padding: '1rem', color: 'var(--color-text-tertiary, #8a8f9c)' }}>
+            Loading 3D model…
+          </span>
+        </model-viewer>
+
+        {inspectorOpen && (
+          <aside
+            aria-label="GLTF Rigging and Scene Inspector"
+            style={{
+              width: 240,
+              minWidth: 240,
+              background: 'var(--color-bg-surface, #1a1d24)',
+              border: '1px solid var(--color-border-subtle, #2a2d35)',
+              borderRadius: 'var(--radius-sm, 6px)',
+              padding: '0.65rem',
+              overflowY: 'auto',
+              fontSize: 11,
+              color: '#d1d5db',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 4, color: '#fff' }}>Scene Overview</div>
+              {meta ? (
+                <div style={{ color: '#9ca3af', lineHeight: 1.5 }}>
+                  {meta.meshes.length} mesh(es) · {meta.materials.length} material(s) ·{' '}
+                  {meta.nodeCount} node(s)
+                </div>
+              ) : (
+                <div style={{ color: '#9ca3af' }}>Metadata unavailable</div>
+              )}
+            </div>
+
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 4, color: '#fff' }}>
+                Animations ({meta?.animations?.length || clips.length})
+              </div>
+              {meta?.animations?.length ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  {meta.animations.map(a => (
+                    <button
+                      key={a.name}
+                      type="button"
+                      onClick={() => {
+                        setActiveClip(a.name);
+                        setPlaying(true);
+                      }}
+                      style={{
+                        textAlign: 'left',
+                        padding: '4px 6px',
+                        borderRadius: 4,
+                        border: '1px solid transparent',
+                        background:
+                          activeClip === a.name ? 'rgba(78, 205, 196, 0.16)' : 'rgba(255,255,255,0.03)',
+                        color: activeClip === a.name ? '#5eead4' : '#e5e7eb',
+                        cursor: 'pointer',
+                        fontSize: 11,
+                      }}
+                    >
+                      {a.name}{' '}
+                      <span style={{ color: '#9ca3af', fontSize: 10 }}>({a.channels} ch)</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ color: '#6b7280' }}>No animation clips embedded</div>
+              )}
+            </div>
+
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 4, color: '#fff' }}>
+                Rigging & Skeleton ({meta?.skins?.length || 0})
+              </div>
+              {meta?.skins?.length ? (
+                meta.skins.map(skin => (
+                  <div key={skin.name} style={{ marginBottom: 6 }}>
+                    <div style={{ color: '#93c5fd', fontWeight: 600, marginBottom: 3 }}>
+                      {skin.name} ({skin.jointCount} joints)
+                    </div>
+                    <div style={{ maxHeight: 220, overflowY: 'auto', fontFamily: 'monospace', fontSize: 10 }}>
+                      {skin.tree.map(j => (
+                        <div
+                          key={j.index}
+                          style={{
+                            paddingLeft: `${Math.min(6, j.depth) * 10}px`,
+                            color: j.depth === 0 ? '#fde68a' : '#cbd5e1',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {j.depth > 0 ? '└ ' : '🦴 '}
+                          {j.name}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div style={{ color: '#6b7280' }}>No skin/skeleton joints found</div>
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * ModelPreview displays a 3D model using ObjModelViewer for OBJ files
+ * or the model-viewer web component for GLTF/GLB.
+ */
+function ModelPreview({
+  content,
+  mtlContent,
+  textureBasePath,
+  textures,
+  fileName,
+  error,
+  missingRefs,
+}) {
+  if (error) {
+    return (
+      <div
+        className="editor-tool-container"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '100%',
+          color: '#e08080',
+          padding: '2rem',
+          textAlign: 'center',
+        }}
+      >
+        {error}
+      </div>
+    );
+  }
+
+  if (!content) {
+    return (
+      <div
+        className="editor-tool-container"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '100%',
+          color: '#888',
+        }}
+      >
+        No model content to preview.
+      </div>
+    );
+  }
+
+  if (isMTLOnly(content, fileName)) {
+    return (
+      <div
+        className="editor-tool-container"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '100%',
+          color: '#888',
+          padding: '2rem',
+          textAlign: 'center',
+        }}
+      >
+        MTL material files can&rsquo;t be previewed alone &mdash; open the accompanying .obj
+        instead.
+      </div>
+    );
+  }
+
+  if (isOBJContent(content)) {
+    return (
+      <ObjModelViewer
+        objContent={content}
+        mtlContent={mtlContent || ''}
+        textureBasePath={textureBasePath || ''}
+        textures={textures || {}}
+      />
+    );
+  }
+
+  const missingList = Array.isArray(missingRefs) ? missingRefs.filter(Boolean) : [];
+  const missingBanner =
+    missingList.length > 0 ? (
+      <div
+        role="alert"
+        style={{
+          flex: '0 0 auto',
+          padding: '0.6rem 0.8rem',
+          border: '1px solid #7a5c1e',
+          borderRadius: '4px',
+          background: '#2a2113',
+          color: '#e8c766',
+          fontSize: '0.85rem',
+        }}
+      >
+        <div style={{ fontWeight: 'bold', marginBottom: '0.25rem' }}>
+          {missingList.length === 1
+            ? '1 referenced file is missing from the package:'
+            : `${missingList.length} referenced files are missing from the package:`}
+        </div>
+        <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+          {missingList.map(name => (
+            <li key={name}>Missing: {name} &mdash; preview may show untextured/missing geometry</li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
+
+  return <GltfPreview content={content} missingBanner={missingBanner} />;
+}
+
+export default collect(ModelPreview);

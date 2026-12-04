@@ -1,0 +1,285 @@
+/*
+ * ---------------------------------------------------------------
+ *            PixoSpritz – Editor – MapToolbar styles
+ * ---------------------------------------------------------------
+ * Compact, tokenized tool + palette panel. Uses the Forge design
+ * system tokens only — no literal colors, so it stays consistent with
+ * the rail, header and every other tool panel.
+ */
+
+.map-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 12px);
+  padding: var(--space-3, 10px);
+}
+
+.map-toolbar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 6px);
+  flex-wrap: wrap;
+}
+
+.map-toolbar__row--tools {
+  justify-content: space-between;
+}
+
+.map-toolbar__row--actions {
+  flex-wrap: nowrap;
+}
+
+.map-toolbar__save {
+  flex: 1;
+}
+
+.map-toolbar__history {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  min-width: 34px;
+  text-align: right;
+}
+
+/* Segmented control (tools + projection) */
+.map-segmented {
+  display: inline-flex;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  gap: 2px;
+}
+
+.map-segmented--full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.map-segmented--full .map-segmented__btn {
+  justify-content: center;
+  padding: 5px 4px;
+  font-size: 11px;
+}
+
+.map-segmented__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: calc(var(--radius-md) - 2px);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+  white-space: nowrap;
+}
+
+.map-segmented__btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.map-segmented__btn.is-active {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand-secondary) 45%, transparent);
+}
+
+.map-segmented__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-segmented__btn:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 1px;
+}
+
+.map-segmented__btn--compact {
+  padding: 5px 10px;
+  min-width: 34px;
+  justify-content: center;
+}
+
+.map-segmented__glyph {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.map-segmented__btn kbd {
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 3px;
+  padding: 0 4px;
+  line-height: 1.4;
+}
+
+.map-segmented__btn.is-active kbd {
+  color: var(--color-brand-secondary);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 40%, transparent);
+}
+
+.map-toolbar__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 6px);
+}
+
+.map-toolbar__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--color-text-secondary);
+}
+
+.map-toolbar__steppers {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.map-chip {
+  appearance: none;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 7px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.map-chip:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+/* Tile palette */
+.map-toolbar__palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 6px);
+}
+
+.map-toolbar__palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.map-toolbar__count {
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-toolbar__filter {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.map-toolbar__filter:focus {
+  outline: none;
+  border-color: var(--color-brand-secondary);
+}
+
+.map-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.map-palette__swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 4px 4px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 90ms ease;
+}
+
+.map-palette__swatch:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-hover);
+}
+
+.map-palette__swatch:active {
+  transform: scale(0.97);
+}
+
+.map-palette__swatch.is-selected {
+  border-color: var(--color-brand-secondary);
+  background: var(--color-brand-secondary-muted);
+  box-shadow: 0 0 0 1px var(--color-brand-secondary) inset;
+}
+
+.map-palette__swatch:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 1px;
+}
+
+.map-palette__thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--color-bg-elevated) 0% 25%, var(--color-bg-base) 0% 50%)
+    50% / 10px 10px;
+  image-rendering: pixelated;
+}
+
+.map-palette__name {
+  font-size: 9px;
+  line-height: 1.15;
+  color: var(--color-text-secondary);
+  text-align: center;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-palette__empty {
+  grid-column: 1 / -1;
+  padding: var(--space-3);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
+.map-toolbar__hint {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}

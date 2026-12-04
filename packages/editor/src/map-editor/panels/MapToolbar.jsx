@@ -1,0 +1,177 @@
+/*
+ * ---------------------------------------------------------------
+ *            PixoSpritz – Editor – MapToolbar
+ * ---------------------------------------------------------------
+ * Tile brush tools (Select, Paint, Erase, Pick), brush height (Z),
+ * and searchable atlas-thumbnail tile palette.
+ */
+
+import React, { useMemo, useRef, useEffect, useState } from 'react';
+import { InputNumber } from '../../ui';
+import { tileLayers } from '../model/mapDocument.js';
+import { drawTileThumbnail, primaryTextureForTile } from '../model/mapUi.js';
+import './MapToolbar.css';
+
+const TOOLS = [
+  { id: 'select', label: 'Select', glyph: '⌖', key: 'V' },
+  { id: 'paint', label: 'Paint', glyph: '✎', key: 'P' },
+  { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E' },
+  { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
+];
+
+/** One palette swatch — renders its atlas thumbnail onto a small canvas. */
+function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onInspect }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    drawTileThumbnail(canvasRef.current, { layers, tileset, atlas });
+  }, [layers, tileset, atlas]);
+
+  const primary = primaryTextureForTile(layers, tileset, null);
+
+  return (
+    <button
+      type="button"
+      className={`map-palette__swatch${selected ? ' is-selected' : ''}`}
+      onClick={onSelect}
+      onDoubleClick={onInspect}
+      title={`${tileName}\n${primary?.texture ?? 'no texture'}${layers ? ` · ${layers.length} layer${layers.length > 1 ? 's' : ''}` : ''}`}
+      aria-pressed={selected}
+    >
+      <canvas
+        ref={canvasRef}
+        width={40}
+        height={40}
+        className="map-palette__thumb"
+        aria-hidden="true"
+      />
+      <span className="map-palette__name">{tileName}</span>
+    </button>
+  );
+}
+
+export function MapToolbar({
+  editorMode,
+  currentTool,
+  onSelectTool,
+  selectedTile,
+  onSelectTile,
+  tileOptions = [],
+  tiles = {},
+  tileset,
+  atlasImage = null,
+  currentHeight,
+  onHeightChange,
+  onInspectTile,
+}) {
+  const [filter, setFilter] = useState('');
+  const isTilesMode = editorMode === 'tiles';
+
+  const visibleTiles = useMemo(() => {
+    const needle = filter.trim().toLowerCase();
+    return tileOptions.filter(opt => !needle || opt.value.toLowerCase().includes(needle));
+  }, [tileOptions, filter]);
+
+  const layerCache = useMemo(() => {
+    const cache = {};
+    for (const name of Object.keys(tiles || {})) cache[name] = tileLayers(tiles[name]);
+    return cache;
+  }, [tiles]);
+
+  return (
+    <div className="map-toolbar">
+      <div className="map-toolbar__row map-toolbar__row--tools">
+        <div className="map-segmented map-segmented--full" role="group" aria-label="Tile tools">
+          {TOOLS.map(tool => {
+            const disabled = !isTilesMode && tool.id !== 'select';
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                className={`map-segmented__btn${currentTool === tool.id ? ' is-active' : ''}`}
+                disabled={disabled}
+                onClick={() => onSelectTool(tool.id)}
+                title={`${tool.label} tool (${tool.key})`}
+                aria-pressed={currentTool === tool.id}
+              >
+                <span className="map-segmented__glyph" aria-hidden="true">
+                  {tool.glyph}
+                </span>
+                <span>{tool.label}</span>
+                <kbd>{tool.key}</kbd>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="map-toolbar__field">
+        <label className="map-toolbar__label" htmlFor="map-height-input">
+          Brush height (Z)
+        </label>
+        <div className="map-toolbar__row">
+          <InputNumber
+            id="map-height-input"
+            value={currentHeight}
+            step={0.5}
+            onChange={v => onHeightChange(Math.round(v * 2) / 2)}
+            aria-label="Brush height"
+          />
+          <div className="map-toolbar__steppers">
+            {[-1, -0.5, 0.5, 1].map(delta => (
+              <button
+                key={delta}
+                type="button"
+                className="map-chip"
+                onClick={() => onHeightChange(Math.round((currentHeight + delta) * 2) / 2)}
+                title={`${delta > 0 ? '+' : ''}${delta}`}
+              >
+                {delta > 0 ? `+${delta}` : delta}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {isTilesMode && (
+        <div className="map-toolbar__palette">
+          <div className="map-toolbar__palette-head">
+            <label className="map-toolbar__label" htmlFor="map-palette-filter">
+              Tile palette
+            </label>
+            <span className="map-toolbar__count">{Object.keys(tiles || {}).length}</span>
+          </div>
+          <input
+            id="map-palette-filter"
+            className="map-toolbar__filter"
+            type="search"
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+            placeholder="Filter tiles…"
+          />
+          <div className="map-palette" role="listbox" aria-label="Tiles">
+            {visibleTiles.map(({ value }) => (
+              <TileSwatch
+                key={value}
+                tileName={value}
+                layers={layerCache[value]}
+                tileset={tileset}
+                atlas={atlasImage}
+                selected={selectedTile === value}
+                onSelect={() => onSelectTile(value)}
+                onInspect={() => onInspectTile?.(value)}
+              />
+            ))}
+            {visibleTiles.length === 0 && (
+              <div className="map-palette__empty">No tiles match “{filter}”.</div>
+            )}
+          </div>
+          <p className="map-toolbar__hint">
+            Click to pick a tile · Alt+Click preview to inspect any entity or cell.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default MapToolbar;

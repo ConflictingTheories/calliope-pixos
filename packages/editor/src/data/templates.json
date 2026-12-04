@@ -1,0 +1,672 @@
+{
+  "templates": [
+    {
+      "id": "blank",
+      "name": "Blank Project",
+      "description": "A clean starting point with a map, sprite, NPC, cutscene, and dialogue. Ready to build and play.",
+      "difficulty": "beginner",
+      "icon": "📄",
+      "tags": ["beginner", "blank", "starter"],
+      "files": {
+        "manifest.json": {
+          "title": "New Pixos Game",
+          "version": "1.0.0",
+          "description": "A new PixoSpritz game",
+          "author": "",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "initialZones": ["main"],
+          "maps": ["main"],
+          "modes": ["explore"],
+          "tilesets": [],
+          "sprites": ["characters/avatar", "npc/elder"],
+          "scripts": ["scripts/main.pxs"],
+          "cutscenes": ["cutscenes/intro.pxc"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.7,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/main/map.json": {
+          "id": "main",
+          "name": "Main Map",
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [16, 16],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "avatar",
+              "type": "characters/avatar",
+              "pos": [4, 6, 0],
+              "facing": "Down"
+            },
+            {
+              "id": "elder",
+              "type": "npc/elder",
+              "pos": [10, 6, 0],
+              "facing": "Up",
+              "behaviors": {
+                "dialog": {
+                  "greeting": "Welcome to your new game!"
+                }
+              }
+            }
+          ],
+          "portals": [],
+          "lights": [],
+          "objects": [],
+          "scenes": [
+            {
+              "id": "intro-dialogue",
+              "actions": [
+                {
+                  "sprite": "elder",
+                  "action": "dialogue",
+                  "args": [
+                    ["Welcome to your new PixoSpritz game!", "Use the editor to build your world."],
+                    false,
+                    { "autoclose": true }
+                  ]
+                }
+              ]
+            }
+          ],
+          "scripts": [
+            {
+              "id": "load-spritz",
+              "trigger": "zone/main_load"
+            },
+            {
+              "id": "talk-elder",
+              "trigger": "sprite/elder_talk"
+            }
+          ],
+          "menu": {
+            "start": {
+              "text": "Start Game",
+              "prompt": "Press a button to begin...",
+              "x": 400,
+              "y": 300,
+              "w": 160,
+              "h": 75,
+              "quittable": false,
+              "pausable": false,
+              "onEnter": true,
+              "colours": {
+                "top": "#333",
+                "bottom": "#777",
+                "background": "#999",
+                "text": "#fff"
+              },
+              "onOpen": true,
+              "trigger": "menu/start_game"
+            }
+          }
+        },
+        "maps/main/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "scripts/main.pxs": "-- Main game script\n-- Runs when the game starts\nfunction onStart()\n  print(\"Welcome to PixoSpritz!\")\n  print(\"Build your game in the editor.\")\nend\n\n-- Called when the player interacts with the elder NPC\nfunction onTalkElder()\n  cutscene.play(\"cutscenes/intro.pxc\")\nend\n",
+        "scripts/zone/main_load.pxs": "-- Zone load script for main map\n-- Runs when the zone loads\nfunction onZoneLoad()\n  print(\"Zone loaded: main\")\nend\n",
+        "scripts/sprite/elder_talk.pxs": "-- Elder NPC talk script\n-- Runs when player interacts with the elder\nfunction onTalk()\n  print(\"The elder has something to say...\")\n  game.showDialogue(\"elder\", \"Welcome to your new game!\")\nend\n",
+        "cutscenes/intro.pxc": "@scene intro\n@backdrop none [fadeIn=400]\n\nELD: Welcome to your new PixoSpritz game!\n\n@choice\n- Thank you!\n  PLAYER: Thank you! I'm ready to build.\n  ELD: Excellent! Open the editor and start creating.\n- I'll explore first.\n  PLAYER: I'll explore first.\n  ELD: Take your time. The world is yours to shape.\n@endchoice\n\n@do fadeOut\n@end\n",
+        "sprites/characters/avatar.json": {
+          "id": "avatar",
+          "name": "Avatar",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": {
+            "Down": [0],
+            "Up": [1],
+            "Left": [2],
+            "Right": [3]
+          },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/avatar.png"
+        },
+        "sprites/npc/elder.json": {
+          "id": "elder",
+          "name": "Elder",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": {
+            "Down": [0],
+            "Up": [1],
+            "Left": [2],
+            "Right": [3]
+          },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/elder.png"
+        },
+        "textures/avatar.png": "",
+        "textures/elder.png": ""
+      }
+    },
+    {
+      "id": "disgaea-tactics",
+      "name": "Disgaea-Style Tactical RPG",
+      "description": "Isometric/3D tactical grid arena inspired by Disgaea and Final Fantasy Tactics. Character classes, geo panels, turn-based battle logic, and portal links.",
+      "difficulty": "advanced",
+      "icon": "⚔️",
+      "tags": ["tactics", "turn-based", "rpg", "grid", "disgaea"],
+      "files": {
+        "manifest.json": {
+          "title": "Tactical Grid Battle",
+          "version": "1.0.0",
+          "author": "PixoSpritz Template",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "description": "Tactical RPG grid combat with turn-based classes and geo panels",
+          "initialZones": ["battle"],
+          "maps": ["battle"],
+          "modes": ["battle", "explore"],
+          "tilesets": ["dungeon"],
+          "sprites": [
+            "characters/warrior",
+            "characters/mage",
+            "characters/archer",
+            "monsters/goblin"
+          ],
+          "scripts": ["scripts/tactics-battle.pxs", "scripts/geo-panels.pxs"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.6,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/battle/map.json": {
+          "id": "battle",
+          "name": "Battle Arena",
+          "bounds": [0, 0, 10, 10],
+          "tileSize": [16, 16],
+          "mode": "battle",
+          "tileset": "dungeon",
+          "sprites": [
+            {
+              "id": "warrior1",
+              "type": "characters/warrior",
+              "pos": [2, 8, 0],
+              "facing": "Down",
+              "behaviors": { "dialog": { "greeting": "Ready for battle!" } }
+            },
+            { "id": "mage1", "type": "characters/mage", "pos": [4, 8, 0], "facing": "Down" },
+            { "id": "archer1", "type": "characters/archer", "pos": [6, 8, 0], "facing": "Down" },
+            { "id": "goblin1", "type": "monsters/goblin", "pos": [2, 2, 0], "facing": "Up" },
+            { "id": "goblin2", "type": "monsters/goblin", "pos": [4, 2, 0], "facing": "Up" }
+          ],
+          "portals": [
+            {
+              "id": "arena_exit",
+              "x": 0,
+              "y": 5,
+              "targetMap": "hub",
+              "targetPortal": "arena_entry"
+            }
+          ],
+          "lights": [],
+          "objects": [],
+          "scenes": [],
+          "scripts": [],
+          "menu": {}
+        },
+        "maps/battle/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+          [0, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+          [0, 1, 0, 2, 2, 2, 2, 0, 1, 0],
+          [0, 0, 0, 2, 3, 3, 2, 0, 0, 0],
+          [0, 0, 0, 2, 3, 3, 2, 0, 0, 0],
+          [0, 1, 0, 2, 2, 2, 2, 0, 1, 0],
+          [0, 1, 0, 0, 0, 0, 0, 0, 1, 0],
+          [0, 1, 1, 1, 0, 0, 1, 1, 1, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "scripts/tactics-battle.pxs": "-- Tactical Battle Controller\nlocal turn = 'player'\nlocal selectedUnit = nil\n\nfunction onStart()\n  print('Battle Started! Turn: ' .. turn)\nend\n\nfunction onSelectUnit(unitId)\n  selectedUnit = unitId\n  print('Selected unit: ' .. tostring(unitId))\nend\n\nfunction onMoveUnit(unitId, targetX, targetY)\n  print('Moving ' .. tostring(unitId) .. ' to (' .. targetX .. ', ' .. targetY .. ')')\n  entity.moveTo(unitId, targetX, targetY)\nend\n\nfunction onEndTurn()\n  if turn == 'player' then\n    turn = 'enemy'\n    print('Enemy Turn...')\n    runEnemyAI()\n  else\n    turn = 'player'\n    print('Player Turn!')\n  end\nend\n\nfunction runEnemyAI()\n  print('Executing Enemy AI routines...')\n  onEndTurn()\nend\n",
+        "scripts/geo-panels.pxs": "-- Geo Panels System\n-- Geo Symbols modify stats of all units standing on matching color panels\nlocal panelColors = { RED = 'atk_boost', BLUE = 'def_boost', GREEN = 'recovery' }\n\nfunction onStep(unitId, x, y, color)\n  local effect = panelColors[color]\n  if effect then\n    print('Unit ' .. tostring(unitId) .. ' stepped on ' .. tostring(color) .. ' panel: ' .. tostring(effect))\n  end\nend\n"
+      }
+    },
+    {
+      "id": "hello-world",
+      "name": "Hello, World!",
+      "description": "A simple static scene with a sprite. Perfect for learning the basics.",
+      "difficulty": "beginner",
+      "icon": "👋",
+      "tags": ["beginner", "static", "sprite"],
+      "files": {
+        "manifest.json": {
+          "title": "Hello World",
+          "version": "1.0.0",
+          "author": "PixoSpritz Template",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "description": "A simple Hello World game",
+          "initialZones": ["main"],
+          "maps": ["main"],
+          "modes": ["explore"],
+          "sprites": ["sprites/player"],
+          "scripts": ["scripts/player.pxs"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.7,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/main/map.json": {
+          "id": "main",
+          "name": "Main Map",
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [16, 16],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "player",
+              "type": "sprites/player",
+              "pos": [8, 6, 0],
+              "facing": "Down"
+            }
+          ],
+          "portals": [],
+          "lights": [],
+          "objects": [],
+          "scenes": [],
+          "scripts": [],
+          "menu": {}
+        },
+        "maps/main/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "sprites/player.json": {
+          "id": "player",
+          "name": "Player",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": {
+            "Down": [0],
+            "Up": [1],
+            "Left": [2],
+            "Right": [3]
+          },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/player.png"
+        },
+        "textures/player.png": "",
+        "scripts/player.pxs": "-- Player script\nfunction onLoad()\n  print(\"Hello, World!\")\nend\n"
+      }
+    },
+    {
+      "id": "dialogue-sequence",
+      "name": "Dialog Sequence",
+      "description": "A story-driven game with branching dialogue. Learn the cutscene system.",
+      "difficulty": "intermediate",
+      "icon": "💬",
+      "tags": ["intermediate", "story", "dialogue", "cutscene"],
+      "files": {
+        "manifest.json": {
+          "title": "Dialog Sequence",
+          "version": "1.0.0",
+          "author": "PixoSpritz Template",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "description": "A story with branching dialogue",
+          "initialZones": ["town"],
+          "maps": ["town"],
+          "modes": ["explore"],
+          "sprites": ["sprites/player", "sprites/npc"],
+          "scripts": ["scripts/npc-talk.pxs"],
+          "cutscenes": ["cutscenes/intro.pxc"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.7,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/town/map.json": {
+          "id": "town",
+          "name": "Town Square",
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [16, 16],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "player",
+              "type": "sprites/player",
+              "pos": [4, 8, 0],
+              "facing": "Down"
+            },
+            {
+              "id": "npc",
+              "type": "sprites/npc",
+              "pos": [12, 6, 0],
+              "facing": "Up",
+              "behaviors": {
+                "dialog": {
+                  "greeting": "Welcome, traveler!"
+                }
+              }
+            }
+          ],
+          "portals": [],
+          "lights": [],
+          "objects": [],
+          "scenes": [],
+          "scripts": [],
+          "menu": {}
+        },
+        "maps/town/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "sprites/player.json": {
+          "id": "player",
+          "name": "Player",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": {
+            "Down": [0],
+            "Up": [1],
+            "Left": [2],
+            "Right": [3]
+          },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/player.png"
+        },
+        "sprites/npc.json": {
+          "id": "npc",
+          "name": "NPC",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": {
+            "Down": [0],
+            "Up": [1],
+            "Left": [2],
+            "Right": [3]
+          },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/npc.png"
+        },
+        "textures/player.png": "",
+        "textures/npc.png": "",
+        "cutscenes/intro.pxc": "@scene intro\n@backdrop none [fadeIn=400]\n\nNPC: Welcome, traveler! What brings you here?\n\n@choice\n- I'm looking for adventure!\n  PLAYER: I seek glory and treasure!\n  NPC: Then you've come to the right place.\n- Just passing through.\n  PLAYER: Just a weary traveler.\n  NPC: Rest well, friend.\n@endchoice\n\n@do fadeOut\n@end\n",
+        "scripts/npc-talk.pxs": "-- NPC interaction\nfunction onInteract()\n  cutscene.play('cutscenes/intro.pxc')\nend\n"
+      }
+    },
+    {
+      "id": "pixel-art-challenge",
+      "name": "Pixel Art Challenge",
+      "description": "Animation-focused template with multiple sprite animations.",
+      "difficulty": "intermediate",
+      "icon": "🎨",
+      "tags": ["intermediate", "animation", "sprite", "art"],
+      "files": {
+        "manifest.json": {
+          "title": "Pixel Art Challenge",
+          "version": "1.0.0",
+          "author": "PixoSpritz Template",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "description": "Learn sprite animation techniques",
+          "initialZones": ["gallery"],
+          "maps": ["gallery"],
+          "modes": ["explore"],
+          "sprites": ["sprites/character"],
+          "scripts": ["scripts/animation-demo.pxs"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.7,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/gallery/map.json": {
+          "id": "gallery",
+          "name": "Gallery",
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [16, 16],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "character",
+              "type": "sprites/character",
+              "pos": [8, 6, 0],
+              "facing": "Down"
+            }
+          ],
+          "portals": [],
+          "lights": [],
+          "objects": [],
+          "scenes": [],
+          "scripts": [],
+          "menu": {}
+        },
+        "maps/gallery/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "sprites/character.json": {
+          "id": "character",
+          "name": "Character",
+          "width": 16,
+          "height": 24,
+          "directions": 4,
+          "frames": {
+            "Down": [0, 1, 2, 1],
+            "Up": [4, 5, 6, 5],
+            "Left": [8, 9, 10, 9],
+            "Right": [12, 13, 14, 13]
+          },
+          "fps": 8,
+          "loop": true,
+          "texture": "textures/character.png"
+        },
+        "textures/character.png": "",
+        "scripts/animation-demo.pxs": "-- Animation demo script\nlocal currentAnim = 'idle'\n\nfunction onUpdate(dt)\n  if input.isPressed('space') then\n    sprite.play('jump')\n  elseif input.isDown('z') then\n    sprite.play('attack')\n  elseif input.isDown('left') or input.isDown('right') then\n    sprite.play('walk')\n  else\n    sprite.play('idle')\n  end\nend\n"
+      }
+    },
+    {
+      "id": "space-shooter",
+      "name": "Space Shooter",
+      "description": "An action-packed shooter with enemies and power-ups.",
+      "difficulty": "advanced",
+      "icon": "🚀",
+      "tags": ["advanced", "action", "shooter", "arcade"],
+      "files": {
+        "manifest.json": {
+          "title": "Space Shooter",
+          "version": "1.0.0",
+          "author": "PixoSpritz Template",
+          "format": "pixozine",
+          "formatVersion": "1.1.0",
+          "description": "Classic arcade space shooter",
+          "initialZones": ["space"],
+          "maps": ["space"],
+          "modes": ["explore"],
+          "sprites": ["sprites/ship", "sprites/enemy", "sprites/bullet"],
+          "scripts": ["scripts/player-ship.pxs", "scripts/bullet.pxs", "scripts/enemy-spawner.pxs"],
+          "settings": {
+            "resolution": [960, 600],
+            "fullscreen": false,
+            "musicVolume": 0.7,
+            "sfxVolume": 0.8,
+            "language": "en"
+          },
+          "saveConfig": {
+            "slots": 3,
+            "autosave": true,
+            "autosaveInterval": 300,
+            "quicksave": true
+          }
+        },
+        "maps/space/map.json": {
+          "id": "space",
+          "name": "Space",
+          "bounds": [0, 0, 15, 20],
+          "tileSize": [16, 16],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "player",
+              "type": "sprites/ship",
+              "pos": [7, 16, 0],
+              "facing": "Up",
+              "script": "scripts/player-ship.pxs"
+            }
+          ],
+          "portals": [],
+          "lights": [],
+          "objects": [],
+          "scenes": [],
+          "scripts": [],
+          "menu": {}
+        },
+        "maps/space/cells.json": [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ],
+        "sprites/ship.json": {
+          "id": "ship",
+          "name": "Ship",
+          "width": 16,
+          "height": 16,
+          "directions": 4,
+          "frames": { "Up": [0], "Down": [1], "Left": [2], "Right": [3] },
+          "fps": 4,
+          "loop": true,
+          "texture": "textures/ship.png"
+        },
+        "textures/ship.png": "",
+        "scripts/player-ship.pxs": "-- Player ship controls\nlocal speed = 150\nlocal fireRate = 0.2\nlocal fireTimer = 0\n\nfunction onUpdate(dt)\n  local dx = 0\n  if input.isDown('left') then dx = -speed * dt end\n  if input.isDown('right') then dx = speed * dt end\n  entity.move(dx, 0)\n\n  local x = entity.getX()\n  if x < 1 then entity.setX(1) end\n  if x > 14 then entity.setX(14) end\n\n  fireTimer = fireTimer - dt\n  if input.isDown('space') and fireTimer <= 0 then\n    spawn('bullet', entity.getX(), entity.getY() - 1)\n    fireTimer = fireRate\n  end\nend\n",
+        "scripts/bullet.pxs": "-- Bullet behavior\nlocal speed = 300\n\nfunction onUpdate(dt)\n  entity.move(0, -speed * dt)\n  if entity.getY() < 0 then\n    entity.destroy()\n  end\nend\n\nfunction onCollide(other)\n  if other.tag == 'enemy' then\n    other.damage(1)\n    entity.destroy()\n  end\nend\n",
+        "scripts/enemy-spawner.pxs": "-- Enemy wave spawner\nlocal spawnRate = 2\nlocal timer = 0\n\nfunction onUpdate(dt)\n  timer = timer + dt\n  if timer >= spawnRate then\n    local x = math.random(2, 13)\n    spawn('enemy', x, -1)\n    timer = 0\n  end\nend\n"
+      }
+    }
+  ],
+  "categories": [
+    {
+      "id": "beginner",
+      "name": "Beginner",
+      "description": "Simple projects to learn the basics",
+      "icon": "🌱"
+    },
+    {
+      "id": "intermediate",
+      "name": "Intermediate",
+      "description": "More complex projects with multiple systems",
+      "icon": "🌿"
+    },
+    {
+      "id": "advanced",
+      "name": "Advanced",
+      "description": "Full-featured game templates",
+      "icon": "🌳"
+    }
+  ]
+}

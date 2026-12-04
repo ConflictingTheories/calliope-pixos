@@ -1,0 +1,135 @@
+/*
+ * Tabs — shared section tabs for editor tools.
+ * Tokens only; no hardcoded colors.
+ */
+
+.ps-tabs__wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ps-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ps-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ps-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.ps-tabs__tab:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.ps-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  border-color: var(--color-border-focus);
+}
+
+.ps-tabs__tab.is-active {
+  color: var(--color-text-primary);
+  background: var(--color-bg-active);
+  border-color: var(--color-border-default);
+}
+
+.ps-tabs__tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ps-tabs__icon {
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
+.ps-tabs__badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  line-height: 16px;
+  text-align: center;
+}
+
+.ps-tabs__tab.is-active .ps-tabs__badge {
+  background: var(--color-brand-primary-muted);
+  color: var(--color-text-primary);
+}
+
+.ps-tabs__extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ---- Segmented variant (compact control) ---- */
+.ps-tabs--segmented {
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+}
+
+.ps-tabs--segmented .ps-tabs__tab {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.ps-tabs--segmented .ps-tabs__tab.is-active {
+  background: var(--color-bg-elevated);
+  border-color: var(--color-border-default);
+}
+
+.ps-tabs--underline {
+  gap: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ps-tabs--underline .ps-tabs__tab {
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: var(--space-2) var(--space-3);
+}
+
+.ps-tabs--underline .ps-tabs__tab.is-active {
+  background: transparent;
+  border-bottom-color: var(--color-brand-primary);
+  color: var(--color-text-primary);
+}

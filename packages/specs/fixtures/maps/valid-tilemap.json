@@ -1,0 +1,24 @@
+{
+  "id": "zone-1",
+  "name": "First Zone",
+  "tileset": "tileset-1",
+  "bounds": [0, 0, 32, 32],
+  "tileSize": [16, 16],
+  "layers": [
+    {
+      "id": "ground",
+      "name": "Ground",
+      "type": "tile",
+      "visible": true,
+      "opacity": 1,
+      "data": []
+    }
+  ],
+  "scripts": [
+    {
+      "id": "main",
+      "trigger": "onLoad",
+      "script": "scripts/main.pxs"
+    }
+  ]
+}

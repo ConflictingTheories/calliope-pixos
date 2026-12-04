@@ -1,0 +1,1164 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine   	       **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import { Vector } from '@Engine/utils/math/vector.js';
+import { AABB } from '../../utils/math/collision.js';
+import { Direction } from '@Engine/utils/enums.js';
+import ActionQueue from '../queue/index.js';
+import { ActionLoader } from '@Engine/utils/loaders/index.js';
+import { rotate, translate } from '@Engine/utils/math/matrix4.js';
+import Loadable from '@Engine/core/queue/loadable.js';
+import { degToRad } from '../../utils/math/vector.js';
+
+export default class Sprite extends Loadable {
+  /**
+   * Sprites are 2D objects
+   * @param {*} engine
+   */
+  constructor(engine) {
+    super();
+    this.engine = engine;
+    this.objId = engine?.allocateObjId
+      ? engine.allocateObjId('sprite')
+      : (engine?.nextObjectId?.() ?? 1);
+    this.templateLoaded = false;
+    this.drawOffset = new Vector(0, 0, 0);
+    this.hotspotOffset = new Vector(0, 0, 0);
+    this.animFrame = 0;
+    this.fixed = false;
+    this.pos = new Vector(0, 0, 0);
+    this.scale = new Vector(1, 1, 1);
+    this.facing = Direction.Right;
+    this.actionDict = {};
+    this.actionList = [];
+    this.gender = null;
+    this.speech = {};
+    this.portrait = null;
+    this.onLoadActions = new ActionQueue();
+    // Sprite v2 multi-pose & Disgaea Lift/Throw tower state
+    this.currentAnimation = 'idle';
+    this.defaultAnimation = 'idle';
+    this.animations = null;
+    this.mirrorDiagonals = false;
+    this._animCallback = null;
+    this._animEventCallback = null;
+    this._animLoopOverride = null;
+    this._animElapsed = 0;
+    this._lastEventFrame = -1;
+    this.carrying = null;
+    this.carriedBy = null;
+    this.carryHeight = 0.85;
+    this._arcMove = null;
+    this.inventory = [];
+    this.blocking = true; // default - cannot passthrough
+    this.override = false;
+    this.isLit = true;
+    this.lightIndex = null;
+    this.lightColor = [0.1, 1.0, 0.1];
+    this.density = 1;
+    this.voice = new SpeechSynthesisUtterance();
+    this.isSelected = false;
+  }
+
+  /**
+   * Load Sprite data and configure
+   * @param {*} instanceData
+   * @returns
+   */
+  onLoad = instanceData => {
+    if (this.loaded) return;
+    if (!this.src || !this.sheetSize || !this.tileSize || !this.frames) {
+      console.error('Invalid sprite definition');
+      return;
+    }
+    // Zone Information
+    this.zone = instanceData.zone;
+    if (instanceData.id) this.id = instanceData.id;
+    if (instanceData.pos) {
+      this.pos = instanceData.pos;
+      // If z is not defined, compute from zone tile height
+      if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
+        try {
+          const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
+          const hy = this.pos.y + (this.hotspotOffset?.y ?? 0);
+          const z = this.zone.getHeight(hx, hy);
+          this.pos.z = typeof z === 'number' ? z : 0;
+        } catch (err) {
+          console.warn('Error computing sprite height from zone', err);
+          this.pos.z = 0;
+        }
+      }
+    }
+    if (instanceData.isLit) this.isLit = instanceData.isLit;
+    if (instanceData.attenuation) this.attenuation = instanceData.attenuation;
+    if (instanceData.direction) this.direction = instanceData.direction;
+    if (instanceData.lightColor) this.lightColor = instanceData.lightColor;
+    if (instanceData.density) this.density = instanceData.density;
+    if (instanceData.scatteringCoefficients)
+      this.scatteringCoefficients = instanceData.scatteringCoefficients;
+    if (instanceData.rotation) this.rotation = instanceData.rotation;
+    if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
+    if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    // Step Handler
+    if (instanceData.onStep && typeof instanceData.onStep == 'function') {
+      let stepParent = this.onStep;
+      this.onStep = async () => {
+        await instanceData.onStep(this, this);
+        await stepParent(this, this);
+      };
+    }
+    // select handler
+    if (instanceData.onSelect && typeof instanceData.onSelect == 'function') {
+      let selectParent = this.onSelect;
+      this.onSelect = async () => {
+        await instanceData.onSelect(this, this);
+        await selectParent(this, this);
+      };
+    }
+    // Texture Buffer
+    this.texture = this.engine.resourceManager.loadTexture(this.src);
+    this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    this.vertexTexBuf = this.engine.renderManager.createBuffer(
+      this.getTexCoords(),
+      this.engine.gl.DYNAMIC_DRAW,
+      2
+    );
+
+    // // Speech bubble
+    if (this.enableSpeech) {
+      this.speech = this.engine.resourceManager.loadSpeech(this.id, this.engine.mipmap);
+      this.speech.runWhenLoaded(this.onTilesetOrTextureLoaded);
+      this.speechTexBuf = this.engine.renderManager.createBuffer(
+        this.getSpeechBubbleTexture(),
+        this.engine.gl.DYNAMIC_DRAW,
+        2
+      );
+    }
+    // load Portrait
+    if (this.portraitSrc) {
+      this.portrait = this.engine.resourceManager.loadTexture(this.portraitSrc);
+      this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    }
+    if (this.isLit) {
+      console.log({ msg: 'Adding Light Loaded', id: this.id, pos: this.pos.toArray() });
+      this.lightIndex = this.engine.renderManager.lightManager.addLight(
+        this.id,
+        this.pos.toArray(),
+        this.lightColor,
+        this.attenuation ?? [0.01, 0.01, 0.01],
+        this.direction,
+        this.density,
+        this.scatteringCoefficients,
+        true
+      );
+    }
+    //
+    this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
+  };
+
+  /**
+   * Load Texture / Location
+   * @param {*} instanceData
+   * @param {Zip} zip
+   * @returns
+   */
+  onLoadFromZip = async (instanceData, zip) => {
+    if (this.loaded) return;
+    if (!this.src || !this.sheetSize || !this.tileSize || !this.frames) {
+      console.error('Invalid sprite definition');
+      return;
+    }
+
+    console.log({ msg: 'sprite load from zip', instanceData });
+
+    // Zone Information
+    this.update(instanceData);
+    this.zone = instanceData.zone;
+    if (instanceData.id) this.id = instanceData.id;
+    if (instanceData.isLit) this.isLit = instanceData.isLit;
+    if (instanceData.lightColor) this.lightColor = instanceData.lightColor;
+    if (instanceData.density) this.density = instanceData.density;
+    if (instanceData.attenuation) this.attenuation = instanceData.attenuation;
+    if (instanceData.direction) this.direction = instanceData.direction;
+    if (instanceData.scatteringCoefficients)
+      this.scatteringCoefficients = instanceData.scatteringCoefficients;
+    if (instanceData.fixed) this.fixed = instanceData.fixed;
+    if (instanceData.pos) {
+      this.pos = instanceData.pos;
+      if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
+        try {
+          const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
+          const hy = this.pos.y + (this.hotspotOffset?.y ?? 0);
+          const z = this.zone.getHeight(hx, hy);
+          this.pos.z = typeof z === 'number' ? z : 0;
+        } catch (err) {
+          console.warn('Error computing sprite height from zone', err);
+          this.pos.z = 0;
+        }
+      }
+    }
+    if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
+    if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.onStep && typeof instanceData.onStep == 'function') {
+      let stepParent = this.onStep;
+      this.onStep = async () => {
+        await instanceData.onStep(this, this);
+        await stepParent(this, this);
+      };
+    }
+
+    // Texture Buffer
+    this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
+    this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    this.vertexTexBuf = this.engine.renderManager.createBuffer(
+      this.getTexCoords(),
+      this.engine.gl.DYNAMIC_DRAW,
+      2
+    );
+
+    // Speech bubble
+    if (this.enableSpeech) {
+      this.speech = this.engine.resourceManager.loadSpeech(this.id, this.engine.mipmap);
+      this.speech.runWhenLoaded(this.onTilesetOrTextureLoaded);
+      this.speechTexBuf = this.engine.renderManager.createBuffer(
+        this.getSpeechBubbleTexture(),
+        this.engine.gl.DYNAMIC_DRAW,
+        2
+      );
+    }
+
+    // load Portrait
+    if (this.portraitSrc) {
+      this.portrait = await this.engine.resourceManager.loadTextureFromZip(this.portraitSrc, zip);
+      this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
+    }
+
+    // lighting
+    if (this.isLit) {
+      this.lightIndex = this.engine.renderManager.lightManager.addLight(
+        this.id,
+        this.pos.toArray(),
+        this.lightColor,
+        this.attenuation ?? [0.01, 0.01, 0.01],
+        this.direction,
+        this.density,
+        this.scatteringCoefficients,
+        true
+      );
+    }
+
+    this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
+  };
+
+  /**
+   * Definition Loaded
+   */
+  onTilesetDefinitionLoaded = () => {
+    // size of tiles (1x1 squares are assumed)
+    let tileSize = this.zone.tileset.tileSize;
+
+    // normalize - ie scale the provided tile by the tile size
+    let normTile = [this.tileSize[0] / tileSize, this.tileSize[1] / tileSize];
+
+    // vertices
+    let verts = [
+      [0, 0, 0],
+      [normTile[0], 0, 0],
+      [normTile[0], 0, normTile[1]],
+      [0, 0, normTile[1]],
+    ];
+
+    // polys
+    let poly = [
+      [verts[2], verts[3], verts[0]],
+      [verts[2], verts[0], verts[1]],
+    ].flat(3);
+
+    // sprite data
+    this.vertexPosBuf = this.engine.renderManager.createBuffer(poly, this.engine.gl.STATIC_DRAW, 3);
+
+    // speech bubble data - to account for proper height
+    if (this.enableSpeech) {
+      this.speechVerBuf = this.engine.renderManager.createBuffer(
+        this.getSpeechBubbleVertices(),
+        this.engine.gl.STATIC_DRAW,
+        3
+      );
+    }
+
+    this.zone.tileset.runWhenLoaded(this.onTilesetOrTextureLoaded);
+  };
+
+  /**
+   * After Tileset / Texture Loaded
+   * @returns
+   */
+  onTilesetOrTextureLoaded = () => {
+    if (
+      !this ||
+      this.loaded ||
+      !this.zone.tileset.loaded ||
+      !this.texture.loaded ||
+      (this.enableSpeech && this.speech && !this.speech.loaded) ||
+      (this.portrait && !this.portrait.loaded)
+    )
+      return;
+
+    this.init(); // Hook for sprite implementations
+    if (this.enableSpeech && this.speech) {
+      if (this.speech.clearHud) {
+        this.speech.clearHud();
+        this.speech.writeText(this.id);
+        this.speech.loadImage();
+      }
+    }
+    this.loaded = true;
+    this.engine.physicsManager.addBody(this);
+    this.onLoadActions.run();
+  };
+
+  /**
+   * Plays a named animation pose (Sprite Schema v2) with optional completion callback.
+   * Falls back gracefully on v1 sprites.
+   * @param {string} name
+   * @param {object} [opts]
+   */
+  get carriedUnit() {
+    return this.carrying;
+  }
+  set carriedUnit(val) {
+    this.carrying = val;
+  }
+  get carrierUnit() {
+    return this.carriedBy;
+  }
+  set carrierUnit(val) {
+    this.carriedBy = val;
+  }
+
+  playAnimation = (name, opts = {}) => {
+    const resolved =
+      this.animations && this.animations[name]
+        ? name
+        : this.animations && this.animations[this.defaultAnimation]
+          ? this.defaultAnimation
+          : name;
+    if (this.currentAnimation === resolved && !opts.force) {
+      if (typeof opts.onComplete === 'function') this._animCallback = opts.onComplete;
+      if (typeof opts.onEvent === 'function') this._animEventCallback = opts.onEvent;
+      return;
+    }
+    this.currentAnimation = resolved;
+    this.animFrame = 0;
+    this._animElapsed = 0;
+    this._lastEventFrame = -1;
+    this._animCallback = typeof opts.onComplete === 'function' ? opts.onComplete : null;
+    this._animEventCallback = typeof opts.onEvent === 'function' ? opts.onEvent : null;
+    this._animLoopOverride = opts.loop !== undefined ? Boolean(opts.loop) : null;
+    this._emitFrameEvent(0);
+    if (this.vertexTexBuf && this.engine?.renderManager) {
+      this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+    }
+  };
+
+  _emitFrameEvent = frameIdx => {
+    if (this._lastEventFrame === frameIdx) return;
+    this._lastEventFrame = frameIdx;
+    const anim = this.animations?.[this.currentAnimation];
+    const eventName = anim?.events?.[String(frameIdx)];
+    if (!eventName) return;
+    if (this._animEventCallback) this._animEventCallback(eventName, frameIdx, this);
+    if (typeof this.onFrameEvent === 'function') this.onFrameEvent(eventName, frameIdx, this);
+    this.engine?.eventSystem?.emit?.('sprite:frame_event', {
+      spriteId: this.id,
+      animation: this.currentAnimation,
+      frame: frameIdx,
+      event: eventName,
+    });
+  };
+
+  /**
+   * Attaches targetSprite onto this sprite's overhead Lift Tower stack.
+   * @param {Sprite} targetSprite
+   * @returns {boolean}
+   */
+  liftUnit = targetSprite => {
+    if (!targetSprite || targetSprite === this || targetSprite.carriedBy) return false;
+    // Find top of this unit's stack (up to 10 units tall)
+    let carrier = this;
+    let depth = 0;
+    while (carrier.carrying && depth < 10) {
+      carrier = carrier.carrying;
+      depth++;
+    }
+    if (depth >= 10) return false;
+    carrier.carrying = targetSprite;
+    targetSprite.carriedBy = carrier;
+    targetSprite.pos = new Vector(
+      carrier.pos.x,
+      carrier.pos.y,
+      carrier.pos.z + (carrier.carryHeight ?? 0.85)
+    );
+    this.playAnimation('lift');
+    return true;
+  };
+
+  /**
+   * Releases the unit directly carried by this sprite (e.g. for Throw).
+   * @returns {Sprite|null}
+   */
+  releaseCarriedUnit = () => {
+    const carried = this.carrying;
+    if (!carried) return null;
+    this.carrying = null;
+    carried.carriedBy = null;
+    if (!this.carriedBy) {
+      this.playAnimation('idle');
+    }
+    return carried;
+  };
+
+  /**
+   * Smoothly interpolates this sprite along a parabolic 3D arc to targetPos (for Throw/Jump).
+   * @param {{x:number,y:number,z?:number}|Vector} targetPos
+   * @param {object} [opts]
+   */
+  arcMoveTo = (targetPos, opts = {}) => {
+    const tx = targetPos.x ?? targetPos[0] ?? this.pos.x;
+    const ty = targetPos.y ?? targetPos[1] ?? this.pos.y;
+    const tz =
+      targetPos.z !== undefined
+        ? targetPos.z
+        : this.zone
+          ? this.zone.getHeight(tx, ty)
+          : this.pos.z;
+    this._arcMove = {
+      start: [this.pos.x, this.pos.y, this.pos.z],
+      end: [tx, ty, tz],
+      elapsed: 0,
+      duration: Math.max(50, opts.durationMs ?? 420),
+      arcHeight: opts.arcHeight ?? 2.2,
+      onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null,
+    };
+    this.playAnimation('jump');
+  };
+
+  /**
+   * Resolves active animation frames & horizontal mirroring for current facing + cameraDir.
+   */
+  _resolveAnimationFrames = () => {
+    const sequence = Direction.spriteSequence(
+      this.facing,
+      this.engine?.renderManager?.camera?.cameraDir || 'N'
+    );
+
+    const anim =
+      this.animations?.[this.currentAnimation] || this.animations?.[this.defaultAnimation] || null;
+
+    if (anim && anim.frames) {
+      const mirrorFlag = anim.mirrorDiagonals ?? this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
+      let frames = anim.frames[sequence];
+      let mirrorX = false;
+
+      if (!frames && mirrorFlag) {
+        if (sequence === 'SW' && anim.frames['SE']) {
+          frames = anim.frames['SE'];
+          mirrorX = true;
+        } else if (sequence === 'NW' && anim.frames['NE']) {
+          frames = anim.frames['NE'];
+          mirrorX = true;
+        } else if (sequence === 'W' && anim.frames['E']) {
+          frames = anim.frames['E'];
+          mirrorX = true;
+        } else if (sequence === 'S' && anim.frames['SE']) {
+          frames = anim.frames['SE'];
+        } else if (sequence === 'N' && anim.frames['NE']) {
+          frames = anim.frames['NE'];
+        }
+      }
+
+      if (!frames) {
+        const firstKey = Object.keys(anim.frames)[0];
+        frames = anim.frames['SE'] || anim.frames['S'] || anim.frames['N'] || anim.frames[firstKey];
+      }
+      return { frames: frames || [[0, 0]], mirrorX, anim };
+    }
+
+    const v1Frames = this.frames?.[sequence] ||
+      this.frames?.['N'] ||
+      (this.frames ? Object.values(this.frames)[0] : null) || [[0, 0]];
+    return { frames: v1Frames, mirrorX: false, anim: null };
+  };
+
+  /**
+   * Get Texture Coordinates
+   * @returns
+   */
+  getTexCoords = () => {
+    const { frames, mirrorX } = this._resolveAnimationFrames();
+    const length = Math.max(1, frames.length);
+    const t = frames[this.animFrame % length];
+    const ss = this.sheetSize;
+    const ts = this.tileSize;
+
+    const uLeft = t[0] / ss[0];
+    const uRight = (t[0] + ts[0]) / ss[0];
+    const vTop = t[1] / ss[1];
+    const vBot = (t[1] + ts[1]) / ss[1];
+
+    // Standard engine sprite quad flips horizontally by default; invert when mirrorX is active
+    const u0 = mirrorX ? uLeft : uRight;
+    const u1 = mirrorX ? uRight : uLeft;
+
+    const bl = [u0, vTop];
+    const tr = [u1, vBot];
+    const br = [tr[0], bl[1]];
+    const tl = [bl[0], tr[1]];
+    const v = [bl, br, tr, tl];
+    const poly = [
+      [v[0], v[1], v[2]],
+      [v[0], v[2], v[3]],
+    ];
+    return poly.flat(3);
+  };
+
+  /**
+   * Speech Area texture
+   * @returns
+   */
+  getSpeechBubbleTexture = () => {
+    return [
+      [1.0, 1.0],
+      [0.0, 1.0],
+      [0.0, 0.0],
+      [1.0, 1.0],
+      [0.0, 0.0],
+      [1.0, 0.0],
+    ].flat(3);
+  };
+
+  /**
+   * speech bubble position
+   * @returns
+   */
+  getSpeechBubbleVertices = () => {
+    return [
+      new Vector(...[2, 0, 4]).toArray(),
+      new Vector(...[0, 0, 4]).toArray(),
+      new Vector(...[0, 0, 2]).toArray(),
+      new Vector(...[2, 0, 4]).toArray(),
+      new Vector(...[0, 0, 2]).toArray(),
+      new Vector(...[2, 0, 2]).toArray(),
+    ].flat(3);
+  };
+
+  /**
+   * Draw Sprite Sprite
+   * @returns
+   */
+  draw = () => {
+    if (!this.loaded) return;
+    // Increment sprite draw counter for debug metrics. Counting draws at
+    // the start ensures that only successfully rendered sprites are tallied.
+    if (this.engine && this.engine.renderManager && this.engine.renderManager.debug) {
+      this.engine.renderManager.debug.spritesDrawn++;
+    }
+
+    const rm = this.engine.renderManager;
+    const isPickerPass = rm.isPickerPass;
+
+    //update light position
+    if (this.isLit) {
+      let pos = this.pos.toArray();
+      rm.lightManager.updateLight(this.lightIndex, pos);
+    }
+
+    rm.mvPushMatrix();
+
+    // Get the draw offset for the current camera direction
+    // Handle both formats: drawOffset as a Vector or as an object with direction keys
+    let drawOffsetVec;
+    if (this.drawOffset && typeof this.drawOffset === 'object') {
+      if (this.drawOffset.toArray) {
+        // drawOffset is a Vector - use it directly
+        drawOffsetVec = this.drawOffset;
+      } else {
+        // drawOffset is an object with direction keys (N, S, E, W, etc.)
+        drawOffsetVec =
+          this.drawOffset[rm.camera.cameraDir] ?? this.drawOffset['N'] ?? new Vector(0, 0, 0);
+      }
+    } else {
+      drawOffsetVec = new Vector(0, 0, 0);
+    }
+    const drawOffsetArr = drawOffsetVec.toArray ? drawOffsetVec.toArray() : [0, 0, 0];
+
+    // Position the sprite at its world position
+    translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
+
+    // scale & rotate sprite to handle walls
+    if (!this.fixed) {
+      // Only set main shader uniforms during normal render, not picker pass
+      if (!isPickerPass) {
+        rm.shaderProgram.setMatrixUniforms({
+          id: this.getPickingId(),
+          scale: new Vector(1, Math.cos(rm.camera.cameraAngle / 180), 1),
+        });
+      }
+
+      // Apply camera rotation for sprite billboarding
+      translate(rm.uModelMat, rm.uModelMat, [
+        0.5 * rm.camera.cameraVector.x,
+        0.5 * rm.camera.cameraVector.y,
+        0,
+      ]);
+      rotate(
+        rm.uModelMat,
+        rm.uModelMat,
+        degToRad(rm.camera.cameraAngle * rm.camera.cameraVector.z),
+        [0, 0, -1]
+      );
+      translate(rm.uModelMat, rm.uModelMat, [
+        -0.5 * rm.camera.cameraVector.x,
+        -0.5 * rm.camera.cameraVector.y,
+        0,
+      ]);
+
+      // Apply draw offset AFTER rotation so it's in screen-space
+      // This keeps the sprite at a consistent screen position regardless of camera angle
+      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
+    } else {
+      // For fixed sprites, apply draw offset directly
+      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
+    }
+
+    // Bind texture - attribute locations are the same for both shaders (hardcoded to 0, 1)
+    rm.bindBuffer(this.vertexPosBuf, rm.shaderProgram.aVertexPosition);
+    rm.bindBuffer(this.vertexTexBuf, rm.shaderProgram.aTextureCoord);
+    this.texture.attach();
+
+    if (isPickerPass) {
+      // During picker pass, only set picker shader uniforms
+      rm.effectPrograms['picker'].setMatrixUniforms({
+        sampler: 1.0,
+        id: this.getPickingId(),
+        scale: new Vector(1, Math.cos(rm.camera.cameraAngle / 180), 1),
+      });
+    } else {
+      // During normal render, set main shader uniforms
+      // if selected
+      if (this.isSelected) {
+        rm.shaderProgram.setMatrixUniforms({
+          id: this.getPickingId(),
+          isSelected: true,
+          sampler: 1.0,
+          colorMultiplier: this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1],
+        });
+      } else {
+        // Check if this sprite is highlighted by script (highlight_units API)
+        // zone._highlightedUnits is array of unit IDs or {id} objects
+        // zone._highlightStyle determines the color
+        let highlightColor = null;
+        const hlUnits = this.zone?._highlightedUnits;
+        if (hlUnits && hlUnits.length && this.id) {
+          const isHighlighted = hlUnits.some(u => {
+            const uid = typeof u === 'string' ? u : u.id || u.unitId;
+            return uid === this.id;
+          });
+          if (isHighlighted) {
+            // Use style-based color, default to targetable red
+            const styleColors = {
+              selectable: [0.3, 0.8, 0.3, 0.6],
+              targetable: [0.8, 0.3, 0.3, 0.6],
+              targeted: [1.0, 0.2, 0.2, 0.8],
+              move: [0.3, 0.8, 0.3, 0.5],
+            };
+            const style = this.zone._highlightStyle || 'targetable';
+            highlightColor = styleColors[style] || styleColors.targetable;
+          }
+        }
+        if (highlightColor) {
+          rm.shaderProgram.setMatrixUniforms({
+            id: this.getPickingId(),
+            isSelected: true,
+            sampler: 1.0,
+            colorMultiplier: highlightColor,
+          });
+        } else {
+          rm.shaderProgram.setMatrixUniforms({
+            id: this.getPickingId(),
+            sampler: 1.0,
+          });
+        }
+      }
+    }
+
+    // Draw with true hardware depth testing (gl.LEQUAL + depthMask) so sprites
+    // naturally tuck behind raised 3D cliffs from any 360° camera angle.
+    const gl = this.engine.gl;
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    if (!isPickerPass && rm.shaderProgram?.uRimLightStrength) {
+      gl.uniform1f(rm.shaderProgram.uRimLightStrength, this.rimLightStrength ?? 0.25);
+      if (rm.shaderProgram.uRimLightColor) {
+        gl.uniform3fv(rm.shaderProgram.uRimLightColor, this.rimLightColor || [0.65, 0.8, 1.0]);
+      }
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+
+    // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
+    // render a subtle translucent silhouette so the player never loses track of units.
+    if (
+      !isPickerPass &&
+      this.showOccludedSilhouette !== false &&
+      rm.shaderProgram?.uSilhouettePass
+    ) {
+      gl.depthFunc(gl.GREATER);
+      gl.depthMask(false);
+      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
+      if (rm.shaderProgram.uSilhouetteColor) {
+        const silCol = this.silhouetteColor || [0.2, 0.6, 1.0, 0.35];
+        gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 0.0);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LEQUAL);
+    }
+
+    rm.mvPopMatrix();
+
+    // Draw Speech (skip during picker pass - speech bubbles don't need to be pickable)
+    if (this.enableSpeech && !isPickerPass) {
+      rm.mvPushMatrix();
+
+      // Undo rotation so that character plane is normal to LOS
+      // Use the same drawOffset handling as above
+      translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
+      translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
+      rotate(
+        rm.uModelMat,
+        rm.uModelMat,
+        degToRad(rm.camera.cameraAngle * rm.camera.cameraVector.z),
+        [0, 0, -1]
+      );
+
+      // Bind texture for speech bubble
+      rm.bindBuffer(this.speechVerBuf, rm.shaderProgram.aVertexPosition);
+      rm.bindBuffer(this.speechTexBuf, rm.shaderProgram.aTextureCoord);
+      this.speech.attach();
+
+      // Draw Speech bubble
+      rm.shaderProgram.setMatrixUniforms({ id: this.getPickingId() });
+      this.engine.gl.depthFunc(this.engine.gl.ALWAYS);
+      this.engine.gl.drawArrays(this.engine.gl.TRIANGLES, 0, this.speechVerBuf.numItems);
+      this.engine.gl.depthFunc(this.engine.gl.LESS);
+
+      rm.mvPopMatrix();
+    }
+  };
+
+  /**
+   * Return id for picking
+   * @returns
+   */
+  getPickingId = () => {
+    const id = [
+      ((this.objId >> 0) & 0xff) / 0xff,
+      ((this.objId >> 8) & 0xff) / 0xff,
+      ((this.objId >> 16) & 0xff) / 0xff,
+      255,
+    ];
+    return id;
+  };
+
+  /**
+   * Returns the AABB for this sprite.
+   * @returns {AABB}
+   */
+  getAABB = () => {
+    const halfSize = new Vector(0.5, 0.5, 0.5); // Default sprite size in world units
+    const min = this.pos.sub(halfSize.mul3(this.scale));
+    const max = this.pos.add(halfSize.mul3(this.scale));
+    return new AABB(min, max);
+  };
+
+  /**
+   * Set Frame
+   * @param {number} frame
+   */
+  setFrame = frame => {
+    this.animFrame = frame;
+    this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+  };
+
+  /**
+   * Set Facing
+   * @param {string} facing
+   */
+  setFacing = facing => {
+    if (facing) this.facing = facing;
+    if (this.vertexTexBuf && this.engine?.renderManager) {
+      this.setFrame(this.animFrame);
+    }
+  };
+
+  /**
+   * Moves this sprite directly to (x, y[, z]) and updates ground height from the zone.
+   * @param {number} x
+   * @param {number} y
+   * @param {number|object} [zOrOpts]
+   */
+  moveTo = (x, y, zOrOpts) => {
+    const opts = zOrOpts && typeof zOrOpts === 'object' ? zOrOpts : null;
+    const zVal = typeof zOrOpts === 'number' ? zOrOpts : opts?.z;
+    this.pos.x = x;
+    this.pos.y = y;
+    if (typeof zVal === 'number') {
+      this.pos.z = zVal;
+    } else if (this.zone && typeof this.zone.getHeight === 'function') {
+      try {
+        const hx = x + (this.hotspotOffset?.x ?? 0);
+        const hy = y + (this.hotspotOffset?.y ?? 0);
+        const h = this.zone.getHeight(hx, hy);
+        if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
+      } catch {
+        // Keep existing z if out of bounds
+      }
+    }
+    if (opts && typeof opts.onComplete === 'function') {
+      opts.onComplete(this);
+    }
+  };
+
+  /**
+   * Sets the active animation name (supports both Sprite v2 and legacy v1 frame sheets).
+   * @param {string} name
+   * @param {object} [opts]
+   */
+  setAnimation = (name, opts = {}) => {
+    if (this.animations && this.animations[name]) {
+      this.playAnimation(name, opts);
+      return;
+    }
+    this.currentAnimation = name || 'idle';
+    if (this.currentAnimation === 'idle') {
+      if (this.animFrame !== 0 && this.vertexTexBuf && this.engine?.renderManager) {
+        this.setFrame(0);
+      } else {
+        this.animFrame = 0;
+      }
+    }
+  };
+
+  /**
+   * Sets a state string on this sprite (e.g. 'open', 'opened', 'closed').
+   * @param {string} state
+   */
+  setState = state => {
+    this.state = state;
+  };
+
+  /**
+   * Removes this sprite from its zone and releases GPU resources.
+   */
+  destroy = () => {
+    if (this.zone && typeof this.zone.removeSprite === 'function' && this.id) {
+      this.zone.removeSprite(this.id);
+    }
+    this.dispose();
+  };
+
+  /**
+   * Add Action to Queue
+   * @param {*} action
+   */
+  addAction = async action => {
+    action = await Promise.resolve(action);
+    if (this.actionDict[action.id]) this.removeAction(action.id);
+    this.actionDict[action.id] = action;
+    this.actionList.push(action);
+  };
+
+  /**
+   * Remove Action
+   * @param {string} id
+   */
+  removeAction = id => {
+    this.actionList = this.actionList.filter(action => action.id !== id);
+    delete this.actionDict[id];
+  };
+
+  /**
+   * Remove all actions
+   */
+  removeAllActions = () => {
+    this.actionList = [];
+    this.actionDict = {};
+  };
+
+  /**
+   * Tick Outer Wrapper - represents a logical cycle / step - runs the action queue & sprite actions
+   * @param {int} time
+   * @returns
+   */
+  tickOuter = time => {
+    if (!this.loaded) return;
+
+    // Advance Sprite v2 named animation & fire frame events
+    const { frames, anim } = this._resolveAnimationFrames();
+    if (anim && frames.length > 0) {
+      const frameTime = anim.frameTime || 140;
+      const loop = this._animLoopOverride !== null ? this._animLoopOverride : anim.loop !== false;
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      this._animElapsed += dt;
+      if (this._animElapsed >= frameTime) {
+        const steps = Math.floor(this._animElapsed / frameTime);
+        this._animElapsed %= frameTime;
+        let nextFrame = this.animFrame + steps;
+        if (nextFrame >= frames.length) {
+          if (loop) {
+            nextFrame %= frames.length;
+            this._lastEventFrame = -1;
+          } else {
+            nextFrame = frames.length - 1;
+            if (this._animCallback) {
+              const cb = this._animCallback;
+              this._animCallback = null;
+              cb(this);
+            }
+          }
+        }
+        if (nextFrame !== this.animFrame) {
+          this.animFrame = nextFrame;
+          this._emitFrameEvent(nextFrame);
+          if (this.vertexTexBuf && this.engine?.renderManager) {
+            this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+          }
+        }
+      }
+    } else if (!anim && this.currentAnimation === 'walk' && frames.length > 1) {
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      this._animElapsed += dt;
+      if (this._animElapsed >= 140) {
+        this._animElapsed %= 140;
+        this.animFrame = (this.animFrame + 1) % frames.length;
+        if (this.vertexTexBuf && this.engine?.renderManager) {
+          this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+        }
+      }
+    }
+
+    // Update carried tower stack position with subtle sway
+    if (this.carriedBy) {
+      const sway = Math.sin(time * 0.005) * 0.03;
+      this.pos.x = this.carriedBy.pos.x + sway;
+      this.pos.y = this.carriedBy.pos.y;
+      this.pos.z = this.carriedBy.pos.z + (this.carriedBy.carryHeight ?? 0.85);
+    }
+
+    // Update parabolic throw/jump arc interpolation
+    if (this._arcMove) {
+      const arc = this._arcMove;
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      arc.elapsed += dt;
+      const p = Math.min(1, arc.elapsed / arc.duration);
+      const parabola = 4 * p * (1 - p) * arc.arcHeight;
+      this.pos.x = arc.start[0] + (arc.end[0] - arc.start[0]) * p;
+      this.pos.y = arc.start[1] + (arc.end[1] - arc.start[1]) * p;
+      this.pos.z = arc.start[2] + (arc.end[2] - arc.start[2]) * p + parabola;
+      if (p >= 1) {
+        const cb = arc.onComplete;
+        this._arcMove = null;
+        this.playAnimation('idle');
+        if (cb) cb(this);
+      }
+    }
+
+    // Sort activities by increasing startTime, then by id
+    this.actionList.sort((a, b) => {
+      let dt = a.startTime - b.startTime;
+      if (!dt) return dt;
+      return a.id > b.id ? 1 : -1;
+    });
+    // Run & Queue for Removal when complete
+    let toRemove = [];
+    this.actionList.forEach(action => {
+      if (!action.loaded || action.startTime > time) return;
+      try {
+        if (action.tick(time)) {
+          toRemove.push(action); // remove from backlog
+          action.onComplete(); // call completion handler
+        }
+      } catch (e) {
+        console.error(e);
+        toRemove.push(action);
+      }
+    });
+    // clear completed activities
+    toRemove.forEach(action => this.removeAction(action.id));
+    // tick
+    if (this.tick) this.tick(time);
+  };
+
+  /**
+   * Hook for sprite implementations
+   */
+  init = () => {};
+
+  /**
+   * load from json specification
+   * @param {string} url
+   */
+  loadRemote = async url => {
+    let response = await fetch(url);
+    if (!response.ok) {
+      throw new Error();
+    }
+    this.update(response.json());
+  };
+
+  /**
+   * Output Dialogue to the HUD
+   * @param {string} text
+   * @param {boolean} showBubble
+   * @param {*} dialogue
+   */
+  speak = (text, showBubble = false, dialogue = {}) => {
+    if (!text && this.speech.clearHud) this.speech.clearHud();
+    else {
+      // speech tts output
+      if (dialogue.speechOutput) {
+        this.speechSynthesis(text);
+        dialogue.speechOutput = false;
+      }
+
+      // dialogue box
+      this.textbox = this.engine.hud.scrollText(this.id + ':> ' + text, true, {
+        portrait: this.portrait ?? false,
+      });
+
+      // speech bubble?
+      if (showBubble && this.speech) {
+        this.speech.scrollText(text, false, {
+          portrait: this.portrait ?? false,
+        });
+        this.speech.loadImage();
+      }
+    }
+  };
+
+  /**
+   * Text to Speech output
+   * @param {string} text
+   * @param {SpeechSynthesisVoice} voice
+   * @param {string} lang
+   * @param {number} rate
+   * @param {number} volume
+   * @param {number} pitch
+   */
+  speechSynthesis = (text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) => {
+    let speech = this.voice;
+    let voices = window.speechSynthesis.getVoices() ?? [];
+
+    // set voice
+    speech.voice = this.gender ? (this.gender == 'male' ? voices[7] : voices[28]) : voices[0];
+    if (rate) speech.rate = rate;
+    if (volume) speech.volume = volume;
+    if (pitch) speech.pitch = pitch;
+    speech.text = text;
+    speech.lang = lang;
+
+    // speak
+    window.speechSynthesis.speak(speech);
+  };
+
+  /**
+   * handles interaction -- default (should be overridden in definition)
+   * @param {*} sprite sprite which triggered interaction
+   * @param {*} finish callback to call on completion
+   * @returns
+   */
+  interact = async (sprite, finish) => {
+    let ret = null;
+    // React based on internal state
+    switch (this.state) {
+      default:
+        break;
+    }
+    // If completion handler passed through - call it when done
+    if (finish) finish(true);
+    return ret;
+  };
+
+  /**
+   * Set Facing
+   * @param {string} facing
+   * @param {boolean} override
+   * @returns
+   */
+  faceDir = (facing, override = false) => {
+    if ((!override && this.facing == facing) || facing === Direction.None) return null;
+    return new ActionLoader(this.engine, 'face', [facing], this);
+  };
+
+  /**
+   * set message (for chat bubble above objects/sprites)
+   * @param {string} greeting
+   * @returns
+   */
+  /**
+   * Sets a greeting text for this sprite.
+   * Also stores the greeting in the engine's globalStore via hud.setGreeting().
+   * @param {string} greeting - The greeting text.
+   * @returns {ActionLoader} A greeting action loader.
+   */
+  setGreeting = greeting => {
+    // Store greeting in globalStore via hud
+    this.engine.hud.setGreeting(greeting);
+
+    // Original sprite greeting behavior
+    if (this.speech.clearHud) {
+      this.speech.clearHud();
+    }
+    this.speech.writeText(greeting);
+    this.speech.loadImage();
+    return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+  };
+
+  /**
+   * Release WebGL buffers and texture references owned by this Sprite.
+   */
+  dispose = () => {
+    const gl = this.engine?.gl;
+    if (gl) {
+      for (const buf of [
+        this.vertexPosBuf,
+        this.vertexTexBuf,
+        this.speechVerBuf,
+        this.speechTexBuf,
+      ]) {
+        if (buf) gl.deleteBuffer(buf);
+      }
+      // Do NOT gl.deleteTexture() here: sprite textures and portraits are cached
+      // and shared across instances by ResourceManager. Only clear local references.
+    }
+    this.texture = null;
+    this.portrait = null;
+    this.vertexPosBuf = null;
+    this.vertexTexBuf = null;
+    this.speechVerBuf = null;
+    this.speechTexBuf = null;
+    this.carrying = null;
+    this.carriedBy = null;
+  };
+}

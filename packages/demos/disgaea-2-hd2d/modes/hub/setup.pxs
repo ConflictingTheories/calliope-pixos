@@ -1,0 +1,22 @@
+-- Holt Village Hub Setup
+pixos.show_banner("HOLT VILLAGE", "#3b82f6", 1500)
+pixos.play_music("audio/music/holt_village.wav", { fadeIn = 1.0, loop = true })
+pixos.play_sprite_anim("adell", "idle")
+
+function hub_talk_guide()
+  pixos.show_dialogue("Dimensional Guide", "Where to, Adell? Pick a stage: [1] Zenon's Vanguard [2] Crimson Citadel")
+  pixos.set_zone("zenon_vanguard")
+  pixos.set_mode("tactics")
+end
+
+function hub_talk_assembly()
+  pixos.show_dialogue("Assembly Clerk", "Welcome to the Dark Assembly! Let's see if the Senators approve your bill...")
+  pixos.set_zone("dark_assembly")
+  pixos.set_mode("assembly")
+end
+
+function hub_talk_item_world()
+  pixos.show_dialogue("Item Worlder", "Diving into God's Hand Floor 1! Watch out for Geo Panels & Pirates, dood!")
+  pixos.set_zone("item_world")
+  pixos.set_mode("item_world")
+end

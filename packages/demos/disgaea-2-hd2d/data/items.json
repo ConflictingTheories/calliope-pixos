@@ -1,0 +1,75 @@
+[
+  {
+    "id": "gods_hand",
+    "name": "God's Hand",
+    "category": "weapon",
+    "weaponType": "fist",
+    "rarity": "legendary",
+    "rank": 40,
+    "level": 10,
+    "price": 15000,
+    "stats": { "ATK": 64, "SPD": 28, "MV": 1 },
+    "pop": 6,
+    "specialists": [{ "name": "Gladiator", "stat": "ATK", "value": 45, "subdued": true }]
+  },
+  {
+    "id": "megiddo_cannon",
+    "name": "Megiddo Cannon",
+    "category": "weapon",
+    "weaponType": "gun",
+    "rarity": "rare",
+    "rank": 28,
+    "level": 5,
+    "price": 6200,
+    "stats": { "HIT": 52, "SPD": 16 },
+    "pop": 4,
+    "specialists": [{ "name": "Marksman", "stat": "HIT", "value": 30, "subdued": true }]
+  },
+  {
+    "id": "yoshitsuna",
+    "name": "Yoshitsuna",
+    "category": "weapon",
+    "weaponType": "sword",
+    "rarity": "legendary",
+    "rank": 40,
+    "level": 12,
+    "price": 24000,
+    "stats": { "ATK": 78, "HIT": 24, "MV": 1 },
+    "pop": 6,
+    "specialists": [{ "name": "Statistician", "stat": "EXP", "value": 100, "subdued": true }]
+  },
+  {
+    "id": "trapezohedron",
+    "name": "Trapezohedron",
+    "category": "armor",
+    "rarity": "legendary",
+    "rank": 40,
+    "level": 10,
+    "price": 30000,
+    "stats": {
+      "HP": 120,
+      "SP": 60,
+      "ATK": 35,
+      "DEF": 45,
+      "INT": 35,
+      "RES": 45,
+      "HIT": 35,
+      "SPD": 35,
+      "MV": 2,
+      "JM": 12
+    },
+    "pop": 6,
+    "specialists": []
+  },
+  {
+    "id": "mint_gum",
+    "name": "Mint Gum",
+    "category": "consumable",
+    "stackable": true,
+    "maxStack": 99,
+    "usable": true,
+    "price": 80,
+    "description": "Restores 100 HP. Senators love sweets!",
+    "data": { "healHp": 100 }
+  }
+]

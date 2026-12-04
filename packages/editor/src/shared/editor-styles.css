@@ -1,0 +1,203 @@
+/*
+ * ---------------------------------------------------------------
+ *           Pixospritz – Editor – Shared Styles
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022‑2025  Kyle Derby MacInnis
+ *
+ * Shared utility & tool-container styles, aligned with Forge tokens
+ * in src/design-system/design-system.css.
+ */
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Panel & Section Utilities */
+.editor-panel {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+}
+
+.editor-panel-header {
+  background: var(--color-bg-elevated);
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--font-semibold);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.editor-section {
+  margin-bottom: var(--space-4);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.editor-section-header {
+  background: rgba(255, 255, 255, 0.02);
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editor-section-header:hover {
+  background: var(--color-bg-hover);
+}
+
+.editor-section-content {
+  padding: var(--space-3);
+}
+
+.editor-section-content.collapsed {
+  display: none;
+}
+
+/* Scrollbar helper */
+.editor-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.editor-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editor-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+
+.editor-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Checkerboard background for transparent pixel-art & sprite canvases */
+.px-checkerboard {
+  background-color: #16161e;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+/* Loading Spinner */
+.editor-loading-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--color-text-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Consistent framing for all tools */
+.editor-tool-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.editor-tool-container .rs-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-tool-container .rs-panel-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-tool-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.editor-tool-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--color-bg-base);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.editor-tool-canvas {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  touch-action: none;
+  user-select: none;
+  border-radius: var(--radius-sm);
+}
+
+/* Save status toast pill (legacy fallback) */
+.editor-save-status {
+  position: fixed;
+  bottom: 34px;
+  right: 16px;
+  z-index: var(--z-toast);
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  box-shadow: var(--elevation-2);
+  pointer-events: none;
+}
+
+.editor-save-status--saved {
+  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+  color: var(--color-success);
+}
+
+.editor-save-status--error {
+  border-color: color-mix(in srgb, var(--color-error) 45%, transparent);
+  color: var(--color-error);
+}

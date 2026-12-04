@@ -1,0 +1,88 @@
+[
+  {
+    "id": "normal_attack",
+    "name": "Attack",
+    "spCost": 0,
+    "power": 1.0,
+    "range": 1,
+    "aoePattern": { "shape": "single" },
+    "maxHeightDiff": 1.5,
+    "element": "none",
+    "anim": "attack",
+    "hitStopMs": 70
+  },
+  {
+    "id": "triple_strike",
+    "name": "Triple Strike",
+    "spCost": 12,
+    "power": 1.55,
+    "range": 1,
+    "aoePattern": { "shape": "single" },
+    "maxHeightDiff": 2.0,
+    "element": "none",
+    "anim": "skill",
+    "hitStopMs": 100
+  },
+  {
+    "id": "crimson_flame",
+    "name": "Crimson Flame",
+    "spCost": 28,
+    "power": 2.1,
+    "range": 3,
+    "aoePattern": { "shape": "cross", "radius": 1 },
+    "maxHeightDiff": 2.5,
+    "element": "fire",
+    "anim": "skill",
+    "hitStopMs": 120,
+    "cutaway": true
+  },
+  {
+    "id": "rose_liberation",
+    "name": "Rose Liberation",
+    "spCost": 24,
+    "power": 1.85,
+    "range": 5,
+    "aoePattern": { "shape": "line", "length": 3 },
+    "maxHeightDiff": 3.0,
+    "element": "none",
+    "anim": "skill",
+    "hitStopMs": 95
+  },
+  {
+    "id": "overlords_wrath",
+    "name": "Overlord's Wrath",
+    "spCost": 45,
+    "power": 2.75,
+    "range": 3,
+    "aoePattern": { "shape": "3x3" },
+    "maxHeightDiff": 3.5,
+    "element": "fire",
+    "anim": "skill",
+    "hitStopMs": 140,
+    "cutaway": true
+  },
+  {
+    "id": "prinny_barrage",
+    "name": "Prinny Barrage, Dood!",
+    "spCost": 18,
+    "power": 1.65,
+    "range": 3,
+    "aoePattern": { "shape": "diamond", "radius": 1 },
+    "maxHeightDiff": 2.0,
+    "element": "none",
+    "anim": "skill",
+    "hitStopMs": 85
+  },
+  {
+    "id": "mega_fire",
+    "name": "Mega Fire",
+    "spCost": 22,
+    "power": 1.9,
+    "range": 5,
+    "aoePattern": { "shape": "cross", "radius": 1 },
+    "maxHeightDiff": 3.0,
+    "element": "fire",
+    "anim": "skill",
+    "hitStopMs": 90
+  }
+]

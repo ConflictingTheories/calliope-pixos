@@ -1,0 +1,54 @@
+/** @vitest-environment jsdom */
+
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import AssetCatalog from '../AssetCatalog.jsx';
+
+const categories = [
+  {
+    key: 'maps',
+    title: 'Maps',
+    icon: 'map',
+    items: [
+      { path: 'maps/room/map.json', name: 'map.json', icon: 'map' },
+      { path: 'maps/village-hub/map.json', name: 'map.json', icon: 'map' },
+    ],
+  },
+];
+
+describe('AssetCatalog', () => {
+  it('filters by full path and exposes duplicate basenames accessibly', () => {
+    const onSelect = vi.fn();
+    render(<AssetCatalog categories={categories} onSelect={onSelect} />);
+
+    expect(screen.queryByRole('button', { name: /maps\/room\/map\.json/ })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search assets by name or path' }), {
+      target: { value: 'village-hub' },
+    });
+
+    const villageMap = screen.getByRole('button', {
+      name: /map\.json, maps\/village-hub\/map\.json/,
+    });
+    expect(screen.getByText('maps/village-hub/map.json')).toBeVisible();
+    expect(screen.queryByText('maps/room/map.json')).not.toBeInTheDocument();
+
+    fireEvent.click(villageMap);
+    expect(onSelect).toHaveBeenCalledWith('maps/village-hub/map.json');
+  });
+
+  it('collapses category lists and reports unmatched searches', () => {
+    render(<AssetCatalog categories={categories} />);
+
+    const mapsCategory = screen.getByRole('button', { name: /Maps/ });
+    expect(mapsCategory).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(mapsCategory);
+    expect(mapsCategory).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('maps/room/map.json')).toBeVisible();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search assets by name or path' }), {
+      target: { value: 'not-a-real-asset' },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('No assets match');
+  });
+});

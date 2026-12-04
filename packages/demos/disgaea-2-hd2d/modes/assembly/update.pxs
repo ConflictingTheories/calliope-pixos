@@ -1,0 +1,22 @@
+-- Dark Assembly Update
+if pixos.is_action_pressed("up") then
+  assembly_state.selectedBill = math.max(1, assembly_state.selectedBill - 1)
+elseif pixos.is_action_pressed("down") then
+  assembly_state.selectedBill = math.min(#assembly_state.bills, assembly_state.selectedBill + 1)
+elseif pixos.is_action_pressed("select") then
+  assembly_call_vote()
+elseif pixos.is_action_pressed("bribe") then
+  -- Bribe the lowest-affinity senator
+  local lowestIdx = 1
+  for i, s in ipairs(assembly_state.senators) do
+    if s.affinity < assembly_state.senators[lowestIdx].affinity then
+      lowestIdx = i
+    end
+  end
+  assembly_bribe_senator(lowestIdx)
+elseif pixos.is_action_pressed("persuade") then
+  assembly_persuade_by_force()
+elseif pixos.is_action_pressed("cancel") then
+  pixos.set_zone("holt_village")
+  pixos.set_mode("hub")
+end

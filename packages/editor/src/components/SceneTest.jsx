@@ -1,0 +1,357 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine           **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
+import JSZip from 'jszip';
+import { Pause, Play, RotateCcw, Square, Terminal, X } from 'lucide-react';
+import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
+
+async function readPackageText(zip, path) {
+  const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
+  if (entry?.async) return entry.async('string');
+
+  const findEntry = (node, target, prefix = '') => {
+    for (const child of node?.children || []) {
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const fullPath = child.fullName?.includes('/') ? child.fullName : parentPath;
+      if (fullPath === target || fullPath.endsWith(target)) return child;
+      if (child.directory) {
+        const found = findEntry(child, target, parentPath);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const fsEntry = findEntry(zip?.root || zip, path);
+  if (!fsEntry) return null;
+  if (typeof fsEntry.getText === 'function') return fsEntry.getText();
+  if (fsEntry.data?.getData) {
+    const stream = new TransformStream();
+    const text = new Response(stream.readable).text();
+    await fsEntry.data.getData(stream.writable);
+    return text;
+  }
+  return null;
+}
+
+export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, onError }) {
+  const canvasRef = useRef(null);
+  const hudRef = useRef(null);
+  const mipmapRef = useRef(null);
+  const gamepadRef = useRef(null);
+  const fileRef = useRef(null);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState(null);
+  const [paused, setPaused] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
+  const [logs, setLogs] = useState([]);
+  const [runKey, setRunKey] = useState(0);
+  const engineRef = useRef(null);
+  const disposeRef = useRef(null);
+
+  // Escape key closes Play mode
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // Capture live engine logs during playtest
+  useEffect(() => {
+    const onLog = msg => {
+      setLogs(prev => [...prev.slice(-199), msg]);
+    };
+    addLogListener(onLog);
+    return () => removeLogListener(onLog);
+  }, []);
+
+  const togglePause = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const nextPaused = !paused;
+    if (eng.spritz?.world) {
+      eng.spritz.world.isPaused = nextPaused;
+    }
+    eng.timeScale = nextPaused ? 0 : 1;
+    setPaused(nextPaused);
+  }, [paused]);
+
+  const handleRestart = useCallback(() => {
+    setPaused(false);
+    setError(null);
+    setLogs([]);
+    setRunKey(k => k + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let errored = false;
+    let resizeObserver = null;
+
+    async function init() {
+      try {
+        setStatus('loading');
+
+        if (!zip) {
+          throw new Error('Open a package before testing a scene or game.');
+        }
+
+        const canvas = canvasRef.current;
+        if (!canvas) throw new Error('Canvas not available');
+
+        const [{ default: GLEngine }, { default: SpritzPlayer }] = await Promise.all([
+          import('pixospritz-core/engine/core/index.js'),
+          import('pixospritz-core/spritz/player.js'),
+        ]);
+
+        if (cancelled) return;
+
+        const width = canvas.clientWidth || canvas.width || 960;
+        const height = canvas.clientHeight || canvas.height || 600;
+        canvas.width = width;
+        canvas.height = height;
+        const hudCanvas = hudRef.current;
+        if (hudCanvas) {
+          hudCanvas.width = width;
+          hudCanvas.height = height;
+        }
+        const gamepadCanvas = gamepadRef.current;
+        const fileInput = fileRef.current;
+
+        const engine = new GLEngine(
+          canvas,
+          hudCanvas,
+          mipmapRef.current,
+          gamepadCanvas,
+          fileInput,
+          width,
+          height
+        );
+        engineRef.current = engine;
+        engine.triggerError = err => {
+          console.error('SceneTest engine error:', err);
+          errored = true;
+          if (!cancelled) {
+            setError(err?.message || String(err));
+            setStatus('error');
+            onError?.(err);
+          }
+        };
+
+        const player = new SpritzPlayer();
+
+        let runtimeZip = zip;
+        if (zip && typeof zip.file !== 'function') {
+          if (typeof zip.exportUint8Array === 'function') {
+            const bytes = await zip.exportUint8Array();
+            runtimeZip = await JSZip.loadAsync(bytes);
+          } else if (typeof zip.exportBlob === 'function') {
+            const blob = await zip.exportBlob();
+            runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
+          }
+        }
+
+        if (runtimeZip && scope === 'game') {
+          const manifestText = await readPackageText(runtimeZip, 'manifest.json');
+          if (!manifestText) throw new Error('Package has no root manifest.json');
+          const manifest = SpritzPlayer.prepareManifest(JSON.parse(manifestText)).manifest;
+          player.bundleGame = { zip: runtimeZip, manifest };
+        } else if (runtimeZip && mapId) {
+          const mapPath = `maps/${mapId}/map.json`;
+          const cellsPath = `maps/${mapId}/cells.json`;
+          const mapText = await readPackageText(runtimeZip, mapPath);
+          if (!mapText) throw new Error(`Map not found: ${mapPath}`);
+          const cellsText = await readPackageText(runtimeZip, cellsPath);
+
+          const mapJson = mapText ? JSON.parse(mapText) : null;
+          if (mapJson && mode) mapJson.mode = mode;
+          const cellsJson = cellsText ? JSON.parse(cellsText) : null;
+          player.bundleZip = runtimeZip;
+          player.bundleMap = { id: mapId, mapJson, cellsJson };
+        }
+
+        setStatus('starting');
+        await engine.init(player);
+
+        if (cancelled || errored) {
+          if (engine.requestId) cancelAnimationFrame(engine.requestId);
+          engine.close?.();
+          return;
+        }
+
+        // Sync WebGL + HUD canvas dimensions and start the main game loop.
+        engine.handleResize?.();
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(() => engine.handleResize?.());
+          resizeObserver.observe(canvas);
+        }
+        engine.render();
+        hudCanvas?.focus?.();
+        setStatus('running');
+
+        disposeRef.current = () => {
+          resizeObserver?.disconnect();
+          if (engine.requestId) {
+            cancelAnimationFrame(engine.requestId);
+            engine.requestId = null;
+          }
+          engine.close?.();
+        };
+      } catch (e) {
+        console.error('SceneTest failed:', e);
+        if (!cancelled) {
+          setError(e?.message || String(e));
+          setStatus('error');
+          onError?.(e);
+        }
+      }
+    }
+
+    init();
+
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      try {
+        disposeRef.current?.();
+      } catch (e) {
+        console.warn('SceneTest cleanup failed:', e);
+      }
+      disposeRef.current = null;
+      engineRef.current = null;
+    };
+  }, [mapId, mode, scope, zip, runKey]);
+
+  return (
+    <div className="ps-modal-overlay ps-scene-test-overlay" role="dialog" aria-modal="true" aria-label="Playtest Runner">
+      <div className="ps-scene-test">
+        <div className="ps-scene-test-header">
+          <span className="ps-scene-test-title">
+            <span>{scope === 'game' ? 'Full Game' : `Scene: ${mapId}`}</span>
+            {status === 'running' && !paused && (
+              <span className="ps-badge ps-badge-live">● LIVE</span>
+            )}
+            {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
+            {status === 'loading' && <span className="ps-badge">Loading…</span>}
+          </span>
+          <div className="ps-scene-test-controls">
+            {status === 'running' && (
+              <button type="button" className="ps-btn" onClick={togglePause} title="Pause / Resume">
+                {paused ? <Play size={13} /> : <Pause size={13} />}
+                {paused ? 'Resume' : 'Pause'}
+              </button>
+            )}
+            <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
+              <RotateCcw size={13} />
+              Restart
+            </button>
+            <button
+              type="button"
+              className={`ps-btn${showLogs ? ' ps-btn-secondary' : ''}`}
+              onClick={() => setShowLogs(v => !v)}
+              title="Toggle Runtime Logs"
+            >
+              <Terminal size={13} />
+              Logs ({logs.length})
+            </button>
+            <button type="button" className="ps-btn ps-btn-danger" onClick={onClose}>
+              <Square size={12} />
+              Stop
+            </button>
+          </div>
+        </div>
+
+        <div className="ps-scene-test-body">
+          {status === 'error' ? (
+            <div className="ps-scene-test-error">
+              <h3>Failed to start scene</h3>
+              <p>{error}</p>
+              <button type="button" className="ps-btn ps-btn-secondary" onClick={onClose}>
+                Back to Editor
+              </button>
+            </div>
+          ) : (
+            <div className="ps-scene-test-stage">
+              <canvas
+                ref={canvasRef}
+                className="ps-scene-test-canvas"
+                width={960}
+                height={600}
+              />
+              <canvas
+                ref={hudRef}
+                tabIndex={0}
+                className="ps-scene-test-canvas ps-scene-test-hud"
+                width={960}
+                height={600}
+                style={{ touchAction: 'none', cursor: 'pointer', pointerEvents: 'auto', outline: 'none' }}
+              />
+              <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
+              <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
+              <input ref={fileRef} type="file" hidden />
+            </div>
+          )}
+
+          {showLogs && (
+            <div className="ps-scene-test-logs">
+              <div className="ps-scene-test-logs-header">
+                <span>Engine Console</span>
+                <button type="button" className="ps-btn-icon" onClick={() => setLogs([])} title="Clear logs">
+                  <X size={13} />
+                </button>
+              </div>
+              <div className="ps-scene-test-logs-body">
+                {logs.length === 0 ? (
+                  <div className="ps-scene-test-logs-empty">No runtime messages yet.</div>
+                ) : (
+                  logs.map((m, i) => (
+                    <div key={i} className={`ps-scene-test-log is-${m.level || 'info'}`}>
+                      <span className="ps-scene-test-log-comp">[{m.component}]</span>{' '}
+                      <span>{m.text}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="ps-scene-test-hint">
+          Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>
+          {scope !== 'game' && (
+            <>
+              {' '}
+              in <strong>{mode || 'default'}</strong> mode
+            </>
+          )}
+          . Press <strong>Esc</strong> or click Stop to return to the editor.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+SceneTest.propTypes = {
+  mapId: PropTypes.string,
+  mode: PropTypes.string,
+  zip: PropTypes.object,
+  scope: PropTypes.string,
+  onClose: PropTypes.func,
+  onError: PropTypes.func,
+};

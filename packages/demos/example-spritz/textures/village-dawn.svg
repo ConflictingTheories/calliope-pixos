@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="Sunrise over the village valley">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#182b4b"/>
+      <stop offset=".48" stop-color="#a65b72"/>
+      <stop offset="1" stop-color="#f4b978"/>
+    </linearGradient>
+    <radialGradient id="sunGlow">
+      <stop stop-color="#fff2c2" stop-opacity=".95"/>
+      <stop offset=".28" stop-color="#ffd592" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#ffcb8a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hills" x2="0" y2="1">
+      <stop stop-color="#4c706a"/>
+      <stop offset="1" stop-color="#183b43"/>
+    </linearGradient>
+    <linearGradient id="foreground" x2="0" y2="1">
+      <stop stop-color="#31534d"/>
+      <stop offset="1" stop-color="#142d35"/>
+    </linearGradient>
+    <pattern id="stars" width="83" height="67" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="13" r="1.5" fill="#fff5d5" opacity=".42"/>
+      <circle cx="61" cy="42" r="1" fill="#fff5d5" opacity=".28"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <rect width="1280" height="360" fill="url(#stars)"/>
+  <circle cx="935" cy="305" r="235" fill="url(#sunGlow)"/>
+  <circle cx="935" cy="305" r="61" fill="#ffe4ac" opacity=".9"/>
+  <path d="M0 428 154 310l78 62 128-143 132 190 135-125 91 87 134-185 106 142 112-92 166 142v176H0Z" fill="#293d52"/>
+  <path d="m0 455 168-83 104 59 115-76 105 98 126-69 119 89 138-83 117 54 115-75 173 94v162H0Z" fill="url(#hills)"/>
+  <path d="M0 527q149-94 291-28t271 5q175-92 321 12t397-10v214H0Z" fill="#365c55"/>
+  <g fill="#243e43" stroke="#172f39" stroke-width="8">
+    <path d="M124 471h130v138H124zM105 472l84-72 84 72z"/>
+    <path d="M291 447h177v162H291zM270 449l109-91 110 91z"/>
+    <path d="M489 482h140v127H489zM468 484l91-76 91 76z"/>
+    <path d="M681 450h187v159H681zM656 452l119-99 119 99z"/>
+    <path d="M912 477h142v132H912zM892 479l91-76 91 76z"/>
+    <path d="M1092 438h125v171h-125zM1074 440l80-68 80 68z"/>
+  </g>
+  <g fill="#ffc879" opacity=".9">
+    <rect x="155" y="507" width="18" height="24"/><rect x="202" y="507" width="18" height="24"/>
+    <rect x="330" y="488" width="22" height="30"/><rect x="405" y="488" width="22" height="30"/>
+    <rect x="526" y="519" width="20" height="27"/><rect x="575" y="519" width="20" height="27"/>
+    <rect x="726" y="488" width="24" height="32"/><rect x="800" y="488" width="24" height="32"/>
+    <rect x="951" y="514" width="21" height="29"/><rect x="1000" y="514" width="21" height="29"/>
+    <rect x="1126" y="480" width="18" height="26"/><rect x="1167" y="480" width="18" height="26"/>
+  </g>
+  <path d="M0 596q188-42 335 5t321-4q226-59 371 9t253-2v116H0Z" fill="url(#foreground)"/>
+  <path d="M0 652q211-47 415 4t374-6q241-48 491 9v61H0Z" fill="#122b34" opacity=".8"/>
+  <g fill="#b8d28f" opacity=".58">
+    <path d="m48 630 16-46 16 46zm54 17 12-35 13 35zm1081-15 15-44 15 44zm50 19 11-34 12 34z"/>
+  </g>
+</svg>

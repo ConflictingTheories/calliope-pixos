@@ -1,0 +1,96 @@
+/*
+ * ---------------------------------------------------------------
+ *              PixoSpritz – Editor – IconRail styles
+ * ---------------------------------------------------------------
+ * Crisp Forge-themed vertical tool rail with high-contrast active
+ * indicator and uniform vector icons.
+ */
+
+.icon-rail {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 4px;
+  gap: 1px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.icon-rail__button {
+  position: relative;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 4px 4px;
+  gap: 2px;
+  font: inherit;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+  min-height: 40px;
+}
+
+.icon-rail__button:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.icon-rail__button:focus-visible {
+  outline: 2px solid var(--color-brand-secondary);
+  outline-offset: 2px;
+}
+
+.icon-rail__button.is-active {
+  background: var(--color-bg-active);
+  border-color: var(--color-border-default);
+  color: var(--color-text-primary);
+  box-shadow: inset 2px 0 0 var(--color-brand-secondary);
+}
+
+.icon-rail__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition:
+    transform var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.icon-rail__button.is-active .icon-rail__icon {
+  color: var(--color-brand-secondary);
+}
+
+.icon-rail__button:hover .icon-rail__icon {
+  transform: translateY(-1px);
+}
+
+.icon-rail__label {
+  font-size: 9.5px;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon-rail__button.is-active .icon-rail__label {
+  font-weight: var(--font-semibold);
+}
+
+.icon-rail__separator {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-border-default), transparent);
+  margin: 3px 8px;
+  flex-shrink: 0;
+}

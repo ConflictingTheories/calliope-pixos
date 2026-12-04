@@ -1,0 +1,4235 @@
+/*
+ * ---------------------------------------------------------------
+ *                     Pixospritz – Editor App
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022‑2025  Kyle Derby MacInnis
+ *
+ * Main application container for the Pixospritz editor.  It
+ * orchestrates the zip manager sidebar and renders the various
+ * preview/editing panes depending on the file type selected by
+ * the user.  New viewers and editors are registered below to
+ * support audio, 3D models, maps, tilesets and cutscenes in
+ * addition to text and image files.
+ */
+
+import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
+
+// (P3-12) Tool panels load lazily via the tool registry — the shell
+// bundle no longer parses all 12 panels at boot.
+import { getTool, resolveToolForFile } from './shell/toolRegistry.js';
+// (P2-09) Single keyboard dispatcher + command registry.
+import { keymap } from './shell/commands/keymap.js';
+import { commands } from './shell/commands/commands.js';
+import CommandPalette from './shell/commands/CommandPalette.jsx';
+// (UX Phase 2) Shortcut reference dialog (finding A3.1) — generated
+// from the command registry so it never goes stale.
+import ShortcutHelp from './shell/commands/ShortcutHelp.jsx';
+// (P2-07) Save status bus: domain save paths report here, never alert().
+import { useSaveStatus, reportSaveOk, reportSaveError } from './shell/saveStatus.js';
+// (P3-14) Blob URLs for binary previews — no base64 data URIs.
+import { createPreviewUrl, revokePreviewUrl } from './shared/blobUrls.js';
+import ImagePreviewTool from './image-preview/ImagePreviewTool.jsx';
+import { createDefaultRegistry } from './core/documents/registry.js';
+import SpriteEditorTool from './sprite-editor/SpriteEditorTool.jsx';
+import TileEditorTool from './tile-editor/TileEditorTool.jsx';
+import TilesetEditor from './tileset-editor/TilesetEditor.jsx';
+import ScriptEditorTool from './script-editor/ScriptEditorTool.jsx';
+import { CommandBus } from './core/commands/commandBus.js';
+import { ProjectStore } from './core/project/projectStore.js';
+import { BridgedProjectRepository } from './core/project/repository.js';
+import ProjectSettings from './components/ProjectSettings.jsx';
+import ModeEditor from './components/ModeEditor.jsx';
+import UpdateTracker from './components/UpdateTracker.jsx';
+import ShaderEditor from './components/ShaderEditor.jsx';
+import SkyboxEditor from './components/SkyboxEditor.jsx';
+import PortalEditor from './components/PortalEditor.jsx';
+import BehaviorEditor from './components/BehaviorEditor.jsx';
+import LightEditor from './components/LightEditor.jsx';
+import SceneTest from './components/SceneTest.jsx';
+import MenuEditor from './components/MenuEditor.jsx';
+import NetworkEditor from './components/NetworkEditor.jsx';
+
+const AudioPreview = getTool('audio-preview').component;
+const ModelPreview = getTool('model-preview').component;
+const UnifiedMapEditor = getTool('map-editor').component;
+const CutsceneTool = getTool('cutscene-tool').component;
+const GeometryEditor3D = getTool('geometry-editor-3d').component;
+const AIGenerator = getTool('ai-generator').component;
+const MenuEditorTool = getTool('menu-editor').component;
+const RPGDatabaseEditor = getTool('rpg-database-editor').component;
+const VFXSkillEditor = getTool('vfx-skill-editor').component;
+import { loadTilesetWithExtends } from './shared/extends-utils.js';
+import { resolveAssetPath } from './map-editor/model/mapDocument.js';
+import { validateManifest } from 'pixospritz-specs/validator';
+import { validateSemantics } from 'pixospritz-specs/semantic';
+import FirstTimeWizard from './onboarding/FirstTimeWizard.jsx';
+import './onboarding/FirstTimeWizard.css';
+import { debug } from './shared/debug-logger.js';
+import { useConsole } from './script-editor/ConsolePanel.jsx';
+import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
+// (UX Phase 1) Multi-document tabs + toast feedback.
+import { useToast } from './shared/components/Toast.jsx';
+import { Button, Modal } from './ui';
+import { buildAssetCatalog, SIDECARS } from './shell/useAssetCatalog.js';
+import { readZipEntryData } from './shell/zipEntryData.js';
+import { useZipLoader } from './shell/useZipLoader.js';
+import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js';
+import { useConfirm } from './shared/hooks/useConfirm.jsx';
+import EditorShell from './shell/EditorShell.jsx';
+import { NewFileDialog } from './zip-manager/NewFileDialog.jsx';
+import { ExportDialog } from './zip-manager/ExportDialog.jsx';
+import ProjectOverview from './components/ProjectOverview.jsx';
+import templatesData from './data/templates.json';
+import { zipService } from './zip-manager/services/index.js';
+import './shell/EditorShell.css';
+// (UX Phase 2) Per-tool crash containment — a tool crash shows a
+// crash card instead of white-screening the app (finding A1.2).
+import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
+import './shell/tabs.css';
+import {
+  PublishToSvrnDialog,
+  buildSvrnBundle,
+  uploadBundle,
+  localDownloadTarget,
+} from './svrn-publish/index.js';
+import elementalTrialsPackageUrl from '../../demos/example-spritz/elemental-trials.pxz?url';
+
+/**
+ * Primary React component that drives the editor UI.
+ * Maintains package state, renders the appropriate editor pane, and exposes
+ * helpers for asset validation, file management, and content previews.
+ * @returns {React.ReactElement}
+ */
+const App = () => {
+  const toast = useToast();
+  const { confirm, ConfirmDialog } = useConfirm();
+  const { loadZipFile, loading: zipLoading, error: zipError } = useZipLoader();
+  const zipFileInputRef = useRef(null);
+  const assetFileInputRef = useRef(null);
+
+  // The index.html sets <html app-loading> to hide the UI until boot.
+  // The legacy ZipManager used to clear it; now the shell owns it.
+  useEffect(() => {
+    document.documentElement.removeAttribute('app-loading');
+  }, []);
+  // (UX Phase 1) Multi-document tabs
+  const [tabs, setTabs] = useState([]);
+  const [activeTabId, setActiveTabId] = useState(null);
+  const tabsRef = useRef([]);
+  useEffect(() => {
+    tabsRef.current = tabs;
+  }, [tabs]);
+
+  // Dirty paths from the project store -> dirty-dot indicators.
+  const [dirtyPaths, setDirtyPaths] = useState([]);
+  // Mirror for the closeTab callback (avoids stale state).
+  const dirtyPathsRef = useRef([]);
+  useEffect(() => {
+    dirtyPathsRef.current = dirtyPaths;
+  }, [dirtyPaths]);
+  // Per-tab blob URLs for binary previews (revoked on tab close).
+  const previewUrlsRef = useRef(new Map());
+  useEffect(() => {
+    const urls = previewUrlsRef.current;
+    return () => {
+      for (const url of urls.values()) revokePreviewUrl(url);
+      urls.clear();
+    };
+  }, []);
+
+  const openTab = useCallback((id, label, element, kind = 'document') => {
+    setTabs(prev => {
+      const idx = prev.findIndex(t => t.id === id);
+      if (idx >= 0) {
+        const updated = [...prev];
+        updated[idx] = { ...updated[idx], label, element: element || updated[idx].element, kind };
+        return updated;
+      }
+      return [...prev, { id, label, element, kind }];
+    });
+    setActiveTabId(id);
+  }, []);
+
+  const doCloseTab = useCallback(id => {
+    setTabs(prev => {
+      const remaining = prev.filter(t => t.id !== id);
+      setActiveTabId(curr => {
+        if (curr === id) {
+          return remaining.length > 0 ? remaining[remaining.length - 1].id : null;
+        }
+        return curr;
+      });
+      return remaining;
+    });
+    const url = previewUrlsRef.current.get(id);
+    if (url) {
+      revokePreviewUrl(url);
+      previewUrlsRef.current.delete(id);
+    }
+  }, []);
+
+  // Pending close confirmation (dirty tab forgiveness)
+  const [pendingCloseTab, setPendingCloseTab] = useState(null);
+
+  const closeTab = useCallback(
+    id => {
+      const isDirty = dirtyPathsRef.current.includes(id);
+      if (isDirty) {
+        setPendingCloseTab(id);
+        return;
+      }
+      doCloseTab(id);
+    },
+    [doCloseTab]
+  );
+
+  const cycleTab = useCallback(direction => {
+    setTabs(currentTabs => {
+      if (currentTabs.length <= 1) return currentTabs;
+      setActiveTabId(currentActive => {
+        const idx = currentTabs.findIndex(t => t.id === currentActive);
+        if (idx === -1) return currentTabs[0].id;
+        const nextIdx = (idx + direction + currentTabs.length) % currentTabs.length;
+        return currentTabs[nextIdx].id;
+      });
+      return currentTabs;
+    });
+  }, []);
+  // Keep track of the loaded package filesystem
+  const [zip, setZip] = useState(null);
+  const refreshPackageView = useCallback(() => {
+    if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+  }, [zip]);
+  const [manifestData, setManifestData] = useState(null);
+  const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
+
+  // Keep the assets drawer useful without covering the canvas: dock it by
+  // default when a package opens on a wide screen, and hide it on the
+  // welcome screen or on narrow viewports where it becomes an overlay.
+  useEffect(() => {
+    const wide = typeof window === 'undefined' || window.innerWidth > 900;
+    setAssetsOpen(Boolean(zip) && wide);
+  }, [zip]);
+  // Keep a list of image assets (name and data URI) for use in the tileset editor
+  const [assets, setAssets] = useState([]);
+  // The currently opened map's content + path, shared reactively with
+  // project tools (portals, lights, menu, behavior, scene test).
+  const [activeMapData, setActiveMapData] = useState(null);
+  const [activeMapPath, setActiveMapPath] = useState(null);
+
+  // Godot-style layout: active tool in rail, assets panel visibility.
+  const [activeTool, setActiveTool] = useState('map-editor');
+  // Start with the asset drawer closed on narrow screens so the welcome
+  // screen and first-loaded tool are never covered by a drawer + scrim.
+  const [assetsOpen, setAssetsOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 900
+  );
+
+  useEffect(() => {
+    if (activeTabId === 'project-overview') {
+      setActiveTool('world-overview');
+      return;
+    }
+    if (!activeTabId) return;
+    const tool = resolveToolForFile(activeTabId);
+    if (tool) setActiveTool(tool.id);
+  }, [activeTabId]);
+
+  // Validation report state.  When set, contains `errors`, `warnings`, and structured `issues`
+  const [validationReport, setValidationReport] = useState(null);
+  const [autosaveEnabled, setAutosaveEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_autosave') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleAutosave = useCallback(next => {
+    const enabled = Boolean(next);
+    setAutosaveEnabled(enabled);
+    try {
+      localStorage.setItem('pixospritz_autosave', enabled ? '1' : '0');
+    } catch {
+      /* ignore storage error */
+    }
+  }, []);
+
+  const handleSaveAll = useCallback(() => {
+    const dirty = dirtyPathsRef.current;
+    if (!dirty.length) {
+      toast.info('No unsaved changes to save');
+      return;
+    }
+    for (const tabId of dirty) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+  }, [toast]);
+  const [supportPreference, setSupportPreference] = useState(false);
+  const [supportPanelPinned, setSupportPanelPinned] = useState(false);
+  const [supportMenuOpen, setSupportMenuOpen] = useState(false);
+  const [hideTitleBar, setHideTitleBar] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const supportFabRef = useRef(null);
+
+  // Console State
+  const consoleState = useConsole();
+  const [showConsole, setShowConsole] = useState(false);
+  const [consoleHeight, setConsoleHeight] = useState(120);
+
+  // Hook up core logger to console
+  useEffect(() => {
+    const handleLog = msg => {
+      // msg = { level, component, args, timestamp, text }
+      switch (msg.level) {
+        case 'error':
+          consoleState.error(`[${msg.component}] ${msg.text}`);
+          break;
+        case 'warn':
+          consoleState.warn(`[${msg.component}] ${msg.text}`);
+          break;
+        case 'debug':
+          consoleState.debug(`[${msg.component}] ${msg.text}`);
+          break;
+        default:
+          consoleState.info(`[${msg.component}] ${msg.text}`);
+          break;
+      }
+    };
+    addLogListener(handleLog);
+    return () => removeLogListener(handleLog);
+  }, [consoleState]);
+
+  // (P2-10/P3-10) Shared core for migrated tools.  The repository is
+  // bridged onto the live zip-manager session so migrated tools read
+  // and write the same project the shell has open.
+  const toolCore = useMemo(() => {
+    const repository = new BridgedProjectRepository({
+      read: async (path, options = {}) => {
+        const entry = findEntryByPath(path);
+        if (!entry) throw new Error(`not found: ${path}`);
+        return getData(entry, options.as !== 'bytes');
+      },
+      write: async (path, data) => {
+        await writeFile(path, data);
+      },
+      list: async (dir = '') => {
+        const out = [];
+        const walk = (node, prefix) => {
+          for (const child of node?.children || []) {
+            const p = prefix ? `${prefix}/${child.name}` : child.name;
+            if (child.directory) walk(child, p);
+            else out.push(p);
+          }
+        };
+        walk(zip?.root || zip, '');
+        return dir ? out.filter(e => e.startsWith(dir + '/')) : out;
+      },
+      exists: async path => !!findEntryByPath(path),
+    });
+    const store = new ProjectStore(repository);
+    // Bus ctx carries the repository via services (P1-04 guard seam).
+    const bus = new CommandBus(store, { repository });
+    return { registry: createDefaultRegistry(), commands, bus, store, repository };
+    // Bridged once per open project; the closures delegate to the live session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // (P2-09) Shell command infrastructure: palette visibility, the single
+  // global keydown dispatcher, and the core command registrations.
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // (UX Phase 2) Shortcut help dialog state.
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const saveStatus = useSaveStatus();
+  // (Publishing vertical) "Publish to SVRN" dialog state.
+  const [svrnPublishOpen, setSvrnPublishOpen] = useState(false);
+  const [svrnPublishBusy, setSvrnPublishBusy] = useState(false);
+  // Project tools state.
+  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
+  const [shaderEditorOpen, setShaderEditorOpen] = useState(false);
+  const [skyboxEditorOpen, setSkyboxEditorOpen] = useState(false);
+  const [selectedMode, setSelectedMode] = useState(null);
+  const [selectedShader, setSelectedShader] = useState(null);
+  const [portalEditorOpen, setPortalEditorOpen] = useState(false);
+  const [behaviorEditorOpen, setBehaviorEditorOpen] = useState(false);
+  const [lightEditorOpen, setLightEditorOpen] = useState(false);
+  const [portalsByMap, setPortalsByMap] = useState({});
+  const [sceneTestOpen, setSceneTestOpen] = useState(false);
+  const [sceneTestScope, setSceneTestScope] = useState('scene');
+  const [menuEditorOpen, setMenuEditorOpen] = useState(false);
+  const [modeEditorOpen, setModeEditorOpen] = useState(false);
+  const [updateTrackerOpen, setUpdateTrackerOpen] = useState(false);
+  const [networkEditorOpen, setNetworkEditorOpen] = useState(false);
+  useEffect(() => {
+    const offPalette = commands.register({
+      id: 'shell.command-palette',
+      title: 'Open command palette',
+      group: 'shell',
+      shortcut: 'ctrl+k',
+      run: () => setPaletteOpen(true),
+    });
+    const offPublish = commands.register({
+      id: 'svrn.publish',
+      title: 'Publish to SVRN…',
+      group: 'publish',
+      run: () => setSvrnPublishOpen(true),
+    });
+    const offProjectSettings = commands.register({
+      id: 'project.settings',
+      title: 'Project Settings…',
+      group: 'project',
+      run: () => setProjectSettingsOpen(true),
+    });
+    const offModeEditor = commands.register({
+      id: 'project.mode-editor',
+      title: 'Mode Editor…',
+      group: 'project',
+      run: () => setModeEditorOpen(true),
+    });
+    const offNetworkEditor = commands.register({
+      id: 'project.network-editor',
+      title: 'Network & Multiplayer…',
+      group: 'project',
+      run: () => setNetworkEditorOpen(true),
+    });
+    const offUpdateTracker = commands.register({
+      id: 'project.update-tracker',
+      title: 'Update History…',
+      group: 'project',
+      run: () => setUpdateTrackerOpen(true),
+    });
+    const offShaderEditor = commands.register({
+      id: 'tools.shader-editor',
+      title: 'Shader Editor…',
+      group: 'tools',
+      run: () => setShaderEditorOpen(true),
+    });
+    const offPortalEditor = commands.register({
+      id: 'tools.portal-editor',
+      title: 'Portal Editor…',
+      group: 'tools',
+      run: () => setPortalEditorOpen(true),
+    });
+    const offBehaviorEditor = commands.register({
+      id: 'tools.behavior-editor',
+      title: 'Behavior Editor…',
+      group: 'tools',
+      run: () => setBehaviorEditorOpen(true),
+    });
+    const offLightEditor = commands.register({
+      id: 'tools.light-editor',
+      title: 'Light Editor…',
+      group: 'tools',
+      run: () => setLightEditorOpen(true),
+    });
+    const offSceneTest = commands.register({
+      id: 'tools.scene-test',
+      title: 'Test Scene…',
+      group: 'tools',
+      shortcut: 'ctrl+t',
+      run: () => {
+        setSceneTestScope('scene');
+        setSceneTestOpen(true);
+      },
+    });
+    const offMenuEditor = commands.register({
+      id: 'tools.menu-editor',
+      title: 'Menu Editor…',
+      group: 'tools',
+      run: () => setMenuEditorOpen(true),
+    });
+    const offSkyboxEditor = commands.register({
+      id: 'tools.skybox-editor',
+      title: 'Skybox presets…',
+      group: 'tools',
+      run: () => setSkyboxEditorOpen(true),
+    });
+    // (UX Phase 2) Shortcut reference (finding A3.1).
+    const offShortcuts = commands.register({
+      id: 'shell.shortcuts',
+      title: 'Keyboard shortcuts',
+      group: 'shell',
+      shortcut: 'shift+?',
+      run: () => setShortcutsOpen(true),
+    });
+    // Universal save (Ctrl+S). Dispatches to the active tool via custom event.
+    // Tools listen for 'px:shell-save' and save if they are the active tab.
+    const offSave = commands.register({
+      id: 'shell.save',
+      title: 'Save',
+      group: 'shell',
+      shortcut: 'ctrl+s',
+      run: () => {
+        document.dispatchEvent(
+          new CustomEvent('px:shell-save', {
+            detail: { tabId: activeTabIdRef.current },
+          })
+        );
+      },
+    });
+    const offSaveAll = commands.register({
+      id: 'shell.save-all',
+      title: 'Save All',
+      group: 'shell',
+      shortcut: 'ctrl+shift+s',
+      run: () => {
+        for (const tabId of dirtyPathsRef.current) {
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        }
+      },
+    });
+    const onKeyDown = e => keymap.handleKeyDown(e);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      offPalette();
+      offPublish();
+      offProjectSettings();
+      offShaderEditor();
+      offPortalEditor();
+      offBehaviorEditor();
+      offLightEditor();
+      offSceneTest();
+      offMenuEditor();
+      offSkyboxEditor();
+      offModeEditor();
+      offNetworkEditor();
+      offUpdateTracker();
+      offShortcuts();
+      offSave();
+      offSaveAll();
+    };
+  }, []);
+
+  // (UX Phase 2, backlog 2.7 / finding A3.2) Shell-level undo/redo wired
+  // to the CommandBus. Tools route edits through the bus; the shell
+  // surfaces undo/redo buttons + shortcuts so users can always tell
+  // what is undoable.
+  const bus = toolCore.bus;
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  useEffect(() => {
+    const sync = () => {
+      setCanUndo(bus.canUndo);
+      setCanRedo(bus.canRedo);
+    };
+    sync();
+    const offExec = bus.on('executed', sync);
+    const offUndone = bus.on('undone', sync);
+    const offRedone = bus.on('redone', sync);
+    return () => {
+      offExec();
+      offUndone();
+      offRedone();
+    };
+  }, [bus]);
+  useEffect(() => {
+    const offUndo = commands.register({
+      id: 'shell.undo',
+      title: 'Undo',
+      group: 'shell',
+      shortcut: 'ctrl+z',
+      when: () => bus.canUndo,
+      run: () => {
+        if (!bus.undo()) toast.info('Nothing to undo');
+      },
+    });
+    const offRedo = commands.register({
+      id: 'shell.redo',
+      title: 'Redo',
+      group: 'shell',
+      shortcut: 'ctrl+shift+z',
+      when: () => bus.canRedo,
+      run: () => {
+        if (!bus.redo()) toast.info('Nothing to redo');
+      },
+    });
+    const offRedoAlt = commands.register({
+      id: 'shell.redo-alt',
+      title: 'Redo (alternate)',
+      group: 'shell',
+      shortcut: 'ctrl+y',
+      when: () => bus.canRedo,
+      run: () => {
+        if (!bus.redo()) toast.info('Nothing to redo');
+      },
+    });
+    return () => {
+      offUndo();
+      offRedo();
+      offRedoAlt();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bus]);
+
+  // (UX Phase 1) Tab keyboard shortcuts: ctrl+tab / ctrl+shift+tab cycle,
+  // ctrl+w closes the active tab.
+  useEffect(() => {
+    const offNext = commands.register({
+      id: 'shell.next-tab',
+      title: 'Next open document',
+      group: 'shell',
+      shortcut: 'ctrl+tab',
+      run: () => cycleTab(1),
+    });
+    const offPrev = commands.register({
+      id: 'shell.prev-tab',
+      title: 'Previous open document',
+      group: 'shell',
+      shortcut: 'ctrl+shift+tab',
+      run: () => cycleTab(-1),
+    });
+    const offClose = commands.register({
+      id: 'shell.close-tab',
+      title: 'Close active document',
+      group: 'shell',
+      shortcut: 'ctrl+w',
+      run: () => {
+        if (activeTabIdRef.current) closeTab(activeTabIdRef.current);
+      },
+    });
+    return () => {
+      offNext();
+      offPrev();
+      offClose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cycleTab, closeTab]);
+
+  // Mirror of activeTabId for the shortcut callback.
+  const activeTabIdRef = useRef(null);
+  useEffect(() => {
+    activeTabIdRef.current = activeTabId;
+  }, [activeTabId]);
+
+  // (Publishing vertical) "Publish to SVRN": build the versioned .svrn
+  // bundle from the project repository and hand it to the upload target.
+  // Today the target is local-download (the hub does not exist yet);
+  // when it does, swap in the hub target — no flow changes needed.
+  const handlePublishToSvrn = useCallback(
+    async meta => {
+      setSvrnPublishBusy(true);
+      try {
+        const bundle = await buildSvrnBundle({ repository: toolCore.repository, meta });
+        await uploadBundle(bundle, localDownloadTarget);
+        toast.success(`Bundle built: ${bundle.filename} (${bundle.manifest.fileCount} files)`, {
+          title: 'Publish to SVRN',
+        });
+        setSvrnPublishOpen(false);
+      } catch (err) {
+        toast.error(err && err.message ? err.message : String(err), {
+          title: 'Publish to SVRN failed',
+        });
+      } finally {
+        setSvrnPublishBusy(false);
+      }
+    },
+    [toast]
+  );
+
+  // (UX Phase 1) Dirty-dot indicators from the project store.
+  useEffect(() => {
+    const store = toolCore.store;
+    if (!store || typeof store.on !== 'function') return undefined;
+    const sync = () => {
+      try {
+        setDirtyPaths(store.dirtyDocuments());
+      } catch {
+        /* store unavailable */
+      }
+    };
+    sync();
+    const off = store.on('dirty-change', sync);
+    return () => off();
+  }, [toolCore]);
+
+  // (UX Phase 1) Surface save failures as toasts, not just the status pill.
+  const lastSaveToastAt = useRef(0);
+  useEffect(() => {
+    if (saveStatus.kind === 'error' && saveStatus.at !== lastSaveToastAt.current) {
+      lastSaveToastAt.current = saveStatus.at;
+      toast.error(saveStatus.message || 'Save failed', { title: 'Save failed' });
+    } else if (saveStatus.kind === 'saved' && saveStatus.at !== lastSaveToastAt.current) {
+      lastSaveToastAt.current = saveStatus.at;
+      // Saved feedback stays subtle: the status pill shows it; toast only errors.
+    }
+  }, [saveStatus, toast]);
+
+  const handleOptionsChange = useCallback(options => {
+    if (!options) {
+      return;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(options, 'showSupportPanel')) {
+      const allowSupportPanel = Boolean(options.showSupportPanel);
+      setSupportPanelPinned(allowSupportPanel);
+    }
+
+    if (Object.prototype.hasOwnProperty.call(options, 'hideTitleBar')) {
+      setHideTitleBar(Boolean(options.hideTitleBar));
+    }
+  }, []);
+
+  const handleSupportFabClick = useCallback(() => {
+    setSupportMenuOpen(v => !v);
+  }, []);
+
+  const handleSupportLinkClick = useCallback(() => {
+    setSupportMenuOpen(false);
+  }, []);
+
+  const handleSupportPanelToggle = useCallback(() => {
+    setSupportPanelPinned(v => !v);
+    setSupportMenuOpen(false);
+  }, []);
+
+  const handleWizardClose = useCallback(() => {
+    setShowWizard(false);
+    try {
+      localStorage.setItem('pixospritz_wizard_seen', '1');
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!supportMenuOpen) {
+      return undefined;
+    }
+
+    const handlePointer = event => {
+      if (supportFabRef.current && !supportFabRef.current.contains(event.target)) {
+        setSupportMenuOpen(false);
+      }
+    };
+
+    const handleKey = event => {
+      if (event.key === 'Escape') {
+        setSupportMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointer);
+    document.addEventListener('touchstart', handlePointer);
+    document.addEventListener('keydown', handleKey);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointer);
+      document.removeEventListener('touchstart', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [supportMenuOpen]);
+
+  /**
+   * Read a file entry from the package filesystem and return its text
+   * representation or raw bytes when requested.
+   * @param {object} entry - Zip.js entry describing the file.
+   * @param {boolean} [asText=false] - Whether to resolve the content as text.
+   * @returns {Promise<string|Uint8Array|null>}
+   */
+  const getData = useCallback(async (entry, asText = false) => {
+    if (!entry) return null;
+    if (typeof Blob !== 'undefined' && entry.data instanceof Blob) {
+      debug('App', '[getData] Entry has Blob data directly, reading...');
+    }
+    const data = await readZipEntryData(entry, asText);
+    if (data === null) {
+      console.error('[getData] Entry missing data.getData and is not a Blob:', entry);
+    }
+    return data;
+  }, []);
+
+  // Build the asset catalog only after its manifest and data readers exist.
+  const assetCatalog = useMemo(() => {
+    if (!zip || !zip.root) return { categories: [], byPath: new Map(), total: 0 };
+    return buildAssetCatalog(zip, manifestData || null, getData);
+  }, [zip, manifestData, getData]);
+
+  const catalogWithSync = useMemo(() => {
+    const byPath = new Map(assetCatalog.byPath);
+    for (const path of dirtyPaths) {
+      const item = byPath.get(path);
+      if (item) byPath.set(path, { ...item, sync: 'warn' });
+    }
+    const withSync = item => byPath.get(item.path) || item;
+    const categories = assetCatalog.categories.map(cat => ({
+      ...cat,
+      items: cat.items.map(item => {
+        const synced = { ...withSync(item) };
+        if (item.managedItems) {
+          synced.managedItems = item.managedItems.map(withSync);
+        }
+        return synced;
+      }),
+    }));
+    return { categories, byPath, total: assetCatalog.total };
+  }, [assetCatalog, dirtyPaths]);
+
+  /**
+   * Convert binary bytes to a base64 data URI with the provided MIME type.
+   * @param {Uint8Array|string} binaryString - Raw bytes or string to encode.
+   * @param {string} mimeType - MIME type of the binary payload.
+   * @returns {string}
+   */
+  const toDataUri = useCallback((binaryString, mimeType) => {
+    if (!binaryString) return '';
+    const bytes =
+      typeof binaryString !== 'string'
+        ? binaryString
+        : new Uint8Array([...binaryString].map(c => c.charCodeAt(0)));
+    let binary = '';
+    bytes.forEach(b => (binary += String.fromCharCode(b)));
+    const base64String = btoa(binary);
+    return `data:${mimeType};base64,${base64String}`;
+  }, []);
+
+  /**
+   * Write or replace content at the given path in the loaded package.
+   * Supports both text content and binary Blob content.
+   * @param {string} filePath - Full path of the file inside the package.
+   * @param {string|Blob} content - UTF-8 text or Blob to save.
+   * @returns {Promise<void>}
+   */
+  const writeFile = useCallback(
+    async (filePath, content) => {
+      if (!zip) {
+        throw new Error('Package filesystem not available');
+      }
+
+      // Helper to find a file in the tree
+      const findFile = (node, path = '', targetPath) => {
+        if (node.children) {
+          for (const child of node.children) {
+            const fullPath = path ? `${path}/${child.name}` : child.name;
+            if (!child.directory && fullPath === targetPath) {
+              return child;
+            }
+            if (child.directory) {
+              const found = findFile(child, fullPath, targetPath);
+              if (found) return found;
+            }
+          }
+        }
+        return null;
+      };
+
+      // Helper to find a directory in the tree
+      const findDirectory = (node, path = '', targetPath) => {
+        const currentPath = path || (node === zip.root ? '' : node.name);
+        if (currentPath === targetPath) {
+          return node;
+        }
+        if (node.children) {
+          for (const child of node.children) {
+            if (child.directory) {
+              const childPath = path ? `${path}/${child.name}` : child.name;
+              const found = findDirectory(child, childPath, targetPath);
+              if (found) return found;
+            }
+          }
+        }
+        return null;
+      };
+
+      const existingFile = findFile(zip.root, '', filePath);
+      const fileName = filePath.split('/').pop();
+      const dirPath = filePath.substring(0, filePath.lastIndexOf('/'));
+
+      let parentFolder;
+
+      if (existingFile) {
+        // File exists - update it
+        parentFolder = existingFile.parent;
+
+        if (!parentFolder) {
+          throw new Error(`Cannot find parent folder for: ${filePath}`);
+        }
+
+        await zip.remove(existingFile);
+      } else {
+        // File doesn't exist - create it in the appropriate directory
+        // Find the parent directory
+        parentFolder = dirPath ? findDirectory(zip.root, '', dirPath) : zip.root;
+
+        if (!parentFolder) {
+          // Try to create missing directories
+          const pathParts = dirPath.split('/');
+          let currentDir = zip.root;
+          let currentPath = '';
+
+          for (const part of pathParts) {
+            if (!part) continue;
+            currentPath = currentPath ? `${currentPath}/${part}` : part;
+            const existingDir = findDirectory(zip.root, '', currentPath);
+
+            if (existingDir) {
+              currentDir = existingDir;
+            } else {
+              // Create the directory
+              currentDir = await currentDir.addDirectory(part);
+            }
+          }
+          parentFolder = currentDir;
+        }
+      }
+
+      // Add the file with content
+      let blob;
+      if (content instanceof Blob) {
+        // Already a blob (binary file like images)
+        blob = content;
+      } else {
+        // Text content - wrap in blob
+        blob = new Blob([content], { type: 'text/plain' });
+      }
+
+      await parentFolder.addBlob(fileName, blob);
+    },
+    [zip]
+  );
+
+  /**
+   * Get the full path of a zip entry by traversing up to the root parent.
+   * @param {object} entry - Zip.js entry whose path is resolved.
+   * @returns {string}
+   */
+  const getEntryFullPath = useCallback(entry => {
+    if (entry.fullName) {
+      debug('App', '[getEntryFullPath] Using entry.fullName:', entry.fullName);
+      return entry.fullName;
+    }
+
+    const parts = [];
+    let current = entry;
+    while (current && current.name) {
+      parts.unshift(current.name);
+      current = current.parent;
+      // Safety check to avoid infinite loop
+      if (parts.length > 20) {
+        console.error('[getEntryFullPath] Loop detected, breaking');
+        break;
+      }
+    }
+    const fullPath = parts.join('/');
+    debug('App', '[getEntryFullPath] Constructed path:', fullPath, 'from parts:', parts);
+    return fullPath;
+  }, []);
+
+  // (P3-10) Reverse lookup for the repository bridge: path -> zip entry.
+  const findEntryByPath = useCallback(
+    target => {
+      let found = null;
+      const walk = node => {
+        for (const child of node?.children || []) {
+          if (getEntryFullPath(child) === target) {
+            found = child;
+            return;
+          }
+          if (child.directory) walk(child);
+          if (found) return;
+        }
+      };
+      walk(zip?.root || zip);
+      return found;
+    },
+    [zip, getEntryFullPath]
+  );
+
+  const readPackageText = useCallback(
+    async path => {
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`File not found in package: ${path}`);
+      return getData(entry, true);
+    },
+    [findEntryByPath, getData]
+  );
+
+  // Portal linking needs the doorway inventory for *every* map, not just
+  // the one currently open. Load it on demand when the Portal Editor opens.
+  useEffect(() => {
+    if (!portalEditorOpen || !zip) return undefined;
+    let cancelled = false;
+    const load = async () => {
+      const result = {};
+      for (const mapId of manifestData?.maps || []) {
+        try {
+          const data = JSON.parse(await readPackageText(`maps/${mapId}/map.json`));
+          result[mapId] = (data.sprites || [])
+            .filter(s => Array.isArray(s.zones) && s.zones.length > 0)
+            .map(s => ({
+              id: s.id,
+              x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+              y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
+              z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
+              targetMap: s.zones[0] || null,
+              targetPortal: s.targetPortal || null,
+            }));
+        } catch {
+          // A map with no map.json is simply unavailable as a link target.
+        }
+      }
+      if (!cancelled) setPortalsByMap(result);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [portalEditorOpen, zip, manifestData, readPackageText]);
+
+  /**
+   * Build a list of image assets with URIs so the tileset editor can
+   * render them.  Supports png, jpg/jpeg, gif, and bmp files.
+   * @param {object} zipFs - Zip.js filesystem for the loaded package.
+   * @returns {Promise<void>}
+   */
+  const buildAssetList = useCallback(
+    async zipFs => {
+      if (!zipFs || typeof zipFs.entries !== 'function') {
+        setAssets([]);
+        return;
+      }
+      // Build full package paths so tools can resolve an asset by exact path.
+      const pathOf = entry => {
+        if (entry.fullName) return entry.fullName;
+        const parts = [];
+        let current = entry;
+        while (current && current.name) {
+          parts.unshift(current.name);
+          current = current.parent;
+        }
+        return parts.join('/');
+      };
+      const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'bmp'];
+      const list = [];
+      const promises = [];
+      for (const entry of zipFs.entries()) {
+        if (entry.directory) continue;
+        const ext = entry.name.split('.').pop().toLowerCase();
+        if (imageExts.includes(ext)) {
+          promises.push(
+            getData(entry, false).then(bin => {
+              const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+              const uri = toDataUri(bin, mime);
+              list.push({ name: entry.name, path: pathOf(entry), uri });
+            })
+          );
+        }
+      }
+      await Promise.all(promises);
+      setAssets(list);
+    },
+    [getData, toDataUri]
+  );
+
+  // Whenever a new zip is loaded, rebuild the asset list
+  // Rebuild asset list when zip changes
+  useEffect(() => {
+    if (zip) {
+      buildAssetList(zip);
+    } else {
+      setAssets([]);
+    }
+  }, [zip, buildAssetList]);
+
+  /**
+   * Validate the currently loaded package by scanning JSON assets and
+   * collecting cross-reference errors/warnings.
+   * @returns {Promise<void>}
+   */
+  const validatePackage = useCallback(async () => {
+    if (!zip) {
+      setValidationReport(null);
+      return;
+    }
+    const errors = [];
+    const warnings = [];
+    const issues = [];
+    const archiveFiles = [];
+    const walkPaths = (node, prefix = '') => {
+      for (const child of node?.children || []) {
+        const p = child.fullName || (prefix ? `${prefix}/${child.name}` : child.name);
+        if (child.directory) walkPaths(child, p);
+        else archiveFiles.push(p);
+      }
+    };
+    walkPaths(zip.root || zip);
+
+    if (manifestData) {
+      try {
+        const struct = validateManifest(manifestData);
+        for (const issue of struct.issues || []) {
+          const msg = `${issue.path || 'manifest'}: ${issue.message}`;
+          const item = {
+            severity: issue.severity === 'error' ? 'error' : 'warning',
+            code: issue.code || 'manifest',
+            path: issue.path || 'manifest.json',
+            message: issue.message,
+          };
+          issues.push(item);
+          if (item.severity === 'error') errors.push(msg);
+          else warnings.push(msg);
+        }
+        const sem = validateSemantics(manifestData, { archiveFiles });
+        const semIssues = Array.isArray(sem) ? sem : sem?.issues || [];
+        for (const issue of semIssues) {
+          const msg = `${issue.path || 'package'}: ${issue.message}`;
+          const item = {
+            severity: issue.severity === 'error' ? 'error' : 'warning',
+            code: issue.code || 'semantic',
+            path: issue.path || 'package',
+            message: issue.message,
+          };
+          issues.push(item);
+          if (item.severity === 'error') errors.push(msg);
+          else warnings.push(msg);
+        }
+      } catch (err) {
+        warnings.push(`Validation check skipped: ${err.message}`);
+        issues.push({
+          severity: 'warning',
+          code: 'validator',
+          path: 'package',
+          message: `Validation check skipped: ${err.message}`,
+        });
+      }
+    } else {
+      warnings.push('No manifest.json loaded in package');
+      issues.push({
+        severity: 'warning',
+        code: 'manifest-missing',
+        path: 'manifest.json',
+        message: 'No manifest.json loaded in package',
+      });
+    }
+    setValidationReport({ errors, warnings, issues });
+  }, [zip, manifestData]);
+
+  useEffect(() => {
+    if (!autosaveEnabled || !zip) return undefined;
+    const timer = setInterval(() => {
+      if (dirtyPathsRef.current.length > 0) {
+        for (const tabId of dirtyPathsRef.current) {
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        }
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [autosaveEnabled, zip]);
+
+  // Run package validation when a package is loaded or edited. Dirty paths
+  // are part of the trigger so the "Project valid" pill can never stay
+  // stale after a tool writes changes to the package.
+  useEffect(() => {
+    if (!zip) {
+      setValidationReport(null);
+      return;
+    }
+    validatePackage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zip, manifestData, validatePackage, dirtyPaths]);
+
+  // Editor/viewer renderers
+  // (P3-10) Script editor migrated: registry load, command-bus save
+  // (undoable), shell commands.  No direct ZIP path.
+  const renderScriptEditor = useCallback(
+    async (entry, lang) => {
+      const script = await getData(entry, true);
+      const fullPath = getEntryFullPath(entry);
+      openTab(
+        fullPath,
+        entry.name,
+        <ScriptEditorTool
+          key={fullPath}
+          documentPath={fullPath}
+          core={toolCore}
+          text={script}
+          initialProps={{ lang, type: 'script-only' }}
+        />
+      );
+    },
+    [getData, getEntryFullPath, toolCore]
+  );
+
+  // (P2-10) Image preview migrated onto the new core: document access
+  // via the registry, zoom via shell commands.  No direct ZIP path.
+  const renderImagePreview = useCallback(
+    async entry => {
+      const imageBytes = await getData(entry, false);
+      const extension = entry.name.split('.').pop().toLowerCase();
+      const mime = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
+      const fullPath = getEntryFullPath(entry);
+      openTab(
+        fullPath,
+        entry.name,
+        <ImagePreviewTool
+          key={fullPath}
+          documentPath={fullPath}
+          core={toolCore}
+          imageBytes={imageBytes}
+          mime={mime}
+        />,
+        'preview'
+      );
+    },
+    [getData, getEntryFullPath, toolCore]
+  );
+
+  const renderAudioPreview = useCallback(
+    async entry => {
+      const audioBytes = await getData(entry, false);
+      const extension = entry.name.split('.').pop().toLowerCase();
+      const mime = `audio/${extension}`;
+      const tabId = getEntryFullPath(entry);
+      const url = createPreviewUrl(audioBytes, mime);
+      previewUrlsRef.current.set(tabId, url);
+      openTab(tabId, entry.name, <AudioPreview key={tabId} content={url} />, 'preview');
+    },
+    [getData, getEntryFullPath, openTab]
+  );
+
+  /**
+   * Render a 3D model preview with full support for OBJ files with MTL and textures.
+   * Automatically discovers and loads associated MTL files and textures from the zip.
+   */
+  const renderModelPreview = useCallback(
+    async entry => {
+      const extension = entry.name.split('.').pop().toLowerCase();
+
+      // Helper to get full path of an entry
+      const getEntryPath = ent => {
+        if (ent.fullName) return ent.fullName;
+        const parts = [];
+        let current = ent;
+        while (current && current.name) {
+          parts.unshift(current.name);
+          current = current.parent;
+        }
+        return parts.join('/');
+      };
+
+      // Get the directory path of the model file
+      const entryPath = getEntryPath(entry);
+      const modelDir = entryPath.substring(0, entryPath.lastIndexOf('/') + 1);
+
+      // Get all entries from zip
+      let allEntries = [];
+      if (zip) {
+        if (typeof zip.entries === 'function') {
+          allEntries = Array.from(zip.entries());
+        } else if (zip.root) {
+          const buildEntryList = (node, path = '', list = []) => {
+            if (node.children) {
+              node.children.forEach(child => {
+                const fullPath = path ? `${path}/${child.name}` : child.name;
+                if (!fullPath.includes('__MACOSX') && !child.name.startsWith('._')) {
+                  if (!child.directory) {
+                    list.push({ ...child, fullName: fullPath });
+                  }
+                  buildEntryList(child, fullPath, list);
+                }
+              });
+            }
+            return list;
+          };
+          allEntries = buildEntryList(zip.root);
+        }
+      }
+
+      if (extension === 'obj') {
+        // Read OBJ file content
+        const objBytes = await getData(entry, false);
+        const objText = new TextDecoder().decode(objBytes);
+
+        // Parse OBJ to find mtllib reference
+        let mtlFileName = null;
+        const mtlMatch = objText.match(/mtllib\s+(.+)/i);
+        if (mtlMatch) {
+          mtlFileName = mtlMatch[1].trim();
+        }
+
+        // Find and load MTL file
+        let mtlContent = '';
+        let materials = {};
+        if (mtlFileName) {
+          const mtlPath = modelDir + mtlFileName;
+          const mtlEntry = allEntries.find(e => (e.fullName || e.name) === mtlPath);
+          if (mtlEntry) {
+            const mtlBytes = await getData(mtlEntry, false);
+            mtlContent = new TextDecoder().decode(mtlBytes);
+
+            // Parse MTL to find texture references
+            const lines = mtlContent.split(/\r?\n/);
+            let currentMaterial = null;
+            for (const line of lines) {
+              const parts = line.trim().split(/\s+/);
+              if (parts[0] === 'newmtl') {
+                currentMaterial = parts[1];
+                materials[currentMaterial] = {};
+              } else if (currentMaterial && parts[0] === 'map_Kd') {
+                materials[currentMaterial].map_Kd = parts.slice(1).join(' ');
+              }
+            }
+          }
+        }
+
+        // Load textures referenced in MTL
+        const textures = {};
+        for (const matName of Object.keys(materials)) {
+          const mat = materials[matName];
+          if (mat.map_Kd) {
+            const texPath = modelDir + mat.map_Kd;
+            const texEntry = allEntries.find(e => (e.fullName || e.name) === texPath);
+            if (texEntry) {
+              const texBytes = await getData(texEntry, false);
+              const texExt = mat.map_Kd.split('.').pop().toLowerCase();
+              const texMime = `image/${texExt === 'jpg' ? 'jpeg' : texExt}`;
+              textures[mat.map_Kd] = toDataUri(texBytes, texMime);
+            }
+          }
+        }
+
+        openTab(
+          getEntryFullPath(entry),
+          entry.name,
+          <ModelPreview
+            key={getEntryFullPath(entry)}
+            content={objText}
+            mtlContent={mtlContent}
+            textures={textures}
+            textureBasePath={modelDir}
+          />,
+          'preview'
+        );
+      } else if (extension === 'gltf') {
+        // A .gltf may reference external buffers/textures by relative path.
+        // A data-URI src has no base URL for those to resolve against, so
+        // resolve each reference against the .gltf's location in the package
+        // and embed it as a data URI, making the preview self-contained.
+        // Missing files don't block the preview: they are collected and
+        // shown as warnings alongside whatever did resolve.
+        const modelBytes = await getData(entry, false);
+        const modelTabId = getEntryFullPath(entry);
+
+        let gltfJson = null;
+        let parseError = null;
+        try {
+          gltfJson = JSON.parse(new TextDecoder().decode(modelBytes));
+        } catch (e) {
+          parseError = e && e.message ? e.message : 'unknown parse error';
+        }
+        if (!gltfJson) {
+          openTab(
+            modelTabId,
+            entry.name,
+            <ModelPreview
+              key={modelTabId}
+              fileName={entry.name}
+              error={`Could not preview ${entry.name}: the file is not valid JSON (${parseError}).`}
+            />,
+            'preview'
+          );
+          return;
+        }
+
+        const isExternalRef = uri =>
+          typeof uri === 'string' &&
+          uri.length > 0 &&
+          !uri.startsWith('data:') &&
+          !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(uri);
+        // Normalize a ref path against the .gltf's directory: collapse
+        // `a/../b` -> `b`, drop `./` segments, and clamp `..` at the package
+        // root so a ref can never resolve above it.
+        const normalizePath = p => {
+          const out = [];
+          for (const part of p.split('/')) {
+            if (part === '' || part === '.') continue;
+            if (part === '..') {
+              if (out.length > 0) out.pop();
+              // else: clamp at root — drop the segment
+            } else {
+              out.push(part);
+            }
+          }
+          return out.join('/');
+        };
+        const findEntryForRef = ref => {
+          let decoded = ref;
+          try {
+            decoded = decodeURIComponent(ref);
+          } catch {
+            // keep the raw ref on malformed escapes
+          }
+          const resolved = normalizePath(modelDir + decoded);
+          return allEntries.find(e => (e.fullName || e.name) === resolved) || null;
+        };
+        const guessImageMime = ref => {
+          const ext = ref.split('?')[0].split('.').pop().toLowerCase();
+          const lookup = {
+            png: 'image/png',
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            webp: 'image/webp',
+            gif: 'image/gif',
+            bmp: 'image/bmp',
+          };
+          return lookup[ext] || 'image/png';
+        };
+
+        const refs = [];
+        (gltfJson.buffers || []).forEach(b => {
+          if (isExternalRef(b.uri))
+            refs.push({ holder: b, uri: b.uri, mime: 'application/octet-stream' });
+        });
+        (gltfJson.images || []).forEach(img => {
+          if (isExternalRef(img.uri))
+            refs.push({ holder: img, uri: img.uri, mime: img.mimeType || guessImageMime(img.uri) });
+        });
+
+        // Resolve each external ref independently: embed what can be embedded
+        // and collect the missing ones. A missing .bin or texture degrades the
+        // preview (untextured/missing geometry) but must not block the whole
+        // model — the missing files are passed through to the preview so it
+        // can warn about them.
+        const missing = [];
+        for (const ref of refs) {
+          const refEntry = findEntryForRef(ref.uri);
+          const refBytes = refEntry ? await getData(refEntry, false) : null;
+          if (!refEntry || !refBytes) {
+            missing.push(ref.uri);
+            continue;
+          }
+          ref.holder.uri = toDataUri(refBytes, ref.mime);
+        }
+
+        const gltfDataUri = toDataUri(
+          new TextEncoder().encode(JSON.stringify(gltfJson)),
+          'model/gltf+json'
+        );
+        openTab(
+          modelTabId,
+          entry.name,
+          <ModelPreview
+            key={modelTabId}
+            fileName={entry.name}
+            content={gltfDataUri}
+            missingRefs={missing}
+          />,
+          'preview'
+        );
+      } else {
+        // For GLB and other model files, pass as data URI
+        const modelBytes = await getData(entry, false);
+        const mimeLookup = {
+          mtl: 'text/plain',
+          gltf: 'model/gltf+json',
+          glb: 'model/gltf-binary',
+        };
+        const mime = mimeLookup[extension] || 'application/octet-stream';
+        const dataUri = toDataUri(modelBytes, mime);
+        const modelTabId = getEntryFullPath(entry);
+        openTab(
+          modelTabId,
+          entry.name,
+          <ModelPreview key={modelTabId} fileName={entry.name} content={dataUri} />,
+          'preview'
+        );
+      }
+    },
+    [getData, toDataUri, zip]
+  );
+
+  const renderMapEditor = useCallback(
+    async entry => {
+      debug('App', 'Loading map editor for:', entry.name);
+      debug('App', 'Zip object:', zip);
+      debug('App', 'Zip type:', typeof zip);
+      debug('App', 'Zip methods:', zip ? Object.keys(zip) : 'no zip');
+
+      // Helper to get full path of an entry
+      const getEntryFullPath = ent => {
+        // If entry already has fullName, use it
+        if (ent.fullName) return ent.fullName;
+
+        // Otherwise, traverse up the parent chain to build the path
+        const pathParts = [];
+        let current = ent;
+        while (current) {
+          if (current.name) {
+            pathParts.unshift(current.name);
+          }
+          current = current.parent;
+        }
+        return pathParts.join('/');
+      };
+
+      const entryFullPath = getEntryFullPath(entry);
+
+      // Get all entries from zip filesystem - try multiple approaches
+      let allEntries = [];
+      if (zip) {
+        if (typeof zip.entries === 'function') {
+          allEntries = Array.from(zip.entries());
+          debug('App', 'Got entries from zip.entries():', allEntries.length);
+        } else if (zip.root) {
+          // Build a map of full paths to actual entry objects
+          const buildEntryMap = (node, path = '', map = new Map()) => {
+            if (node.children) {
+              node.children.forEach(child => {
+                const fullPath = path ? `${path}/${child.name}` : child.name;
+                // Skip macOS metadata
+                if (fullPath.includes('__MACOSX') || child.name.startsWith('._')) {
+                  return;
+                }
+                if (!child.directory) {
+                  map.set(fullPath, child); // Store actual entry object
+                }
+                buildEntryMap(child, fullPath, map);
+              });
+            }
+            return map;
+          };
+
+          const entryMap = buildEntryMap(zip.root);
+          allEntries = Array.from(entryMap.entries()).map(([fullPath, entry]) => ({
+            ...entry,
+            fullName: fullPath,
+          }));
+          debug('App', 'Got entries from root:', allEntries.length);
+        }
+      }
+      debug(
+        'App',
+        'Available files in package:',
+        allEntries.map(e => e.fullName || e.name)
+      );
+
+      // Filter out macOS metadata files
+      allEntries = allEntries.filter(e => {
+        const fullPath = e.fullName || e.name;
+        return (
+          !fullPath.includes('__MACOSX') && !fullPath.split('/').some(part => part.startsWith('._'))
+        );
+      });
+      debug('App', 'Filtered files (no macOS junk):', allEntries.length);
+
+      // Load map.json
+      const mapContent = await getData(entry, true);
+      let mapData = null;
+      let cellsData = null;
+      let tilesetName = null;
+
+      try {
+        mapData = JSON.parse(mapContent);
+        tilesetName = mapData.tileset;
+        debug('App', 'Map data loaded, tileset:', tilesetName);
+        debug('App', 'Full map data:', mapData);
+      } catch (err) {
+        console.error('Failed to parse map.json:', err);
+      }
+
+      // Load cells.json, heights.json, and attributes.json from the same directory
+      let heightsData = null;
+      let attributesData = null;
+      if (allEntries.length > 0) {
+        try {
+          // Extract the directory from the map file path
+          const mapDir = entryFullPath.substring(0, entryFullPath.lastIndexOf('/') + 1);
+          const cellsFileName = 'cells.json';
+          const heightsFileName = 'heights.json';
+          const attributesFileName = 'attributes.json';
+
+          debug('App', 'Map file path:', entryFullPath);
+          debug('App', 'Searching for cells.json and heights.json in directory:', mapDir);
+
+          // Find cells.json in the same directory as map.json
+          const cellsFile = allEntries.find(e => {
+            const fullPath = e.fullName || e.name;
+            const exactMatch = fullPath === `${mapDir}${cellsFileName}`;
+            if (exactMatch) {
+              debug('App', 'Found exact match for cells.json:', fullPath);
+            }
+            return exactMatch;
+          });
+
+          if (cellsFile) {
+            debug('App', 'Found cells.json at:', cellsFile.fullName || cellsFile.name);
+            try {
+              const cellsContent = await getData(cellsFile, true);
+              debug(
+                'App',
+                'Cells content type:',
+                typeof cellsContent,
+                'length:',
+                cellsContent?.length
+              );
+              debug('App', 'Cells content preview:', cellsContent?.substring(0, 100));
+              if (cellsContent) {
+                const parsedCells = JSON.parse(cellsContent);
+                debug(
+                  'App',
+                  'Parsed cells data type:',
+                  Array.isArray(parsedCells) ? 'array' : typeof parsedCells
+                );
+                debug('App', 'Cells data:', parsedCells);
+
+                // Check if cells.json has extends
+                if (parsedCells.extends && Array.isArray(parsedCells.extends)) {
+                  debug('App', '[Cells] Found extends:', parsedCells.extends);
+
+                  // Load and merge extended cells
+                  let mergedCells = parsedCells.cells || [];
+
+                  for (const extendMapName of parsedCells.extends) {
+                    try {
+                      debug('App', '[Cells] Loading extended map:', extendMapName);
+                      const extendCellsPath = `maps/${extendMapName}/cells.json`;
+                      const extendCellsFile = allEntries.find(
+                        e => (e.fullName || e.name) === extendCellsPath
+                      );
+
+                      if (extendCellsFile) {
+                        const extendCellsContent = await getData(extendCellsFile, true);
+                        const extendCellsData = JSON.parse(extendCellsContent);
+
+                        // Get the cells array (handle both array format and object format)
+                        const extendCells = Array.isArray(extendCellsData)
+                          ? extendCellsData
+                          : extendCellsData.cells;
+
+                        if (extendCells && Array.isArray(extendCells)) {
+                          debug(
+                            'App',
+                            '[Cells] Extending with cells from',
+                            extendMapName,
+                            ':',
+                            extendCells.length,
+                            'rows'
+                          );
+
+                          // Append extended cells (note: this is append-style like you mentioned)
+                          mergedCells = [...mergedCells, ...extendCells];
+                        }
+                      } else {
+                        console.warn('[Cells] Extended map cells not found:', extendCellsPath);
+                      }
+                    } catch (extErr) {
+                      console.error('[Cells] Failed to load extended map:', extendMapName, extErr);
+                    }
+                  }
+
+                  cellsData = mergedCells;
+                  debug('App', '[Cells] Final merged cells:', cellsData.length, 'rows');
+                } else if (Array.isArray(parsedCells)) {
+                  // Simple array format
+                  cellsData = parsedCells;
+                  debug('App', 'Cells data loaded:', cellsData.length, 'x', cellsData[0]?.length);
+                } else if (parsedCells.cells && Array.isArray(parsedCells.cells)) {
+                  // Object format with cells property
+                  cellsData = parsedCells.cells;
+                  debug(
+                    'App',
+                    'Cells data loaded from .cells property:',
+                    cellsData.length,
+                    'x',
+                    cellsData[0]?.length
+                  );
+                } else {
+                  console.error('ERROR: cells.json format not recognized!', parsedCells);
+                  cellsData = null;
+                }
+              } else {
+                console.error('cells.json getData returned null');
+              }
+            } catch (parseErr) {
+              console.error('Failed to parse cells.json:', parseErr);
+            }
+          } else {
+            console.warn('cells.json not found in directory:', mapDir);
+            console.warn(
+              'Available files:',
+              allEntries.map(e => e.fullName || e.name)
+            );
+          }
+
+          // Find heights.json in the same directory as map.json
+          const heightsFile = allEntries.find(e => {
+            const fullPath = e.fullName || e.name;
+            const exactMatch = fullPath === `${mapDir}${heightsFileName}`;
+            return exactMatch;
+          });
+
+          if (heightsFile) {
+            debug('App', 'Found heights.json at:', heightsFile.fullName || heightsFile.name);
+            try {
+              const heightsContent = await getData(heightsFile, true);
+              debug(
+                'App',
+                'Heights content type:',
+                typeof heightsContent,
+                'length:',
+                heightsContent?.length
+              );
+              if (heightsContent) {
+                heightsData = JSON.parse(heightsContent);
+                debug(
+                  'App',
+                  'Heights data loaded:',
+                  heightsData.length,
+                  'x',
+                  heightsData[0]?.length
+                );
+              } else {
+                console.warn('heights.json getData returned null');
+              }
+            } catch (parseErr) {
+              console.error('Failed to parse heights.json:', parseErr);
+            }
+          } else {
+            debug(
+              'App',
+              'heights.json not found in directory:',
+              mapDir,
+              '(this is OK for maps without custom heights)'
+            );
+          }
+
+          // Find attributes.json in the same directory as map.json
+          const attributesFile = allEntries.find(e => {
+            const fullPath = e.fullName || e.name;
+            return fullPath === `${mapDir}${attributesFileName}`;
+          });
+          if (attributesFile) {
+            try {
+              const attrContent = await getData(attributesFile, true);
+              if (attrContent) {
+                const parsedAttr = JSON.parse(attrContent);
+                if (Array.isArray(parsedAttr)) {
+                  attributesData = parsedAttr;
+                } else if (parsedAttr && Array.isArray(parsedAttr.geoPanels)) {
+                  const idToColor = ['none', 'red', 'blue', 'green', 'yellow', 'purple', 'aqua'];
+                  const h = parsedAttr.geoPanels.length;
+                  const w = parsedAttr.geoPanels[0]?.length || 0;
+                  const grid = Array.from({ length: h }, (_, y) =>
+                    Array.from({ length: w }, (_, x) => ({
+                      geoColor: idToColor[parsedAttr.geoPanels[y]?.[x] || 0] || 'none',
+                    }))
+                  );
+                  for (const sym of parsedAttr.geoSymbols || []) {
+                    if (grid[sym.y]?.[sym.x]) {
+                      grid[sym.y][sym.x].geoSymbol = sym.isNull ? 'null' : sym.effect || 'none';
+                    }
+                  }
+                  if (Array.isArray(parsedAttr.basePanel)) {
+                    const [bx, by] = parsedAttr.basePanel;
+                    if (grid[by]?.[bx]) grid[by][bx].basePanel = true;
+                  }
+                  attributesData = grid;
+                }
+              }
+            } catch (parseErr) {
+              console.error('Failed to parse attributes.json:', parseErr);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load cells.json/heights.json/attributes.json:', err);
+        }
+      }
+
+      // Combine map, cells, heights, and attributes data
+      const combinedContent = {
+        ...mapData,
+        cells: cellsData || mapData?.cells || [],
+        heights: heightsData || mapData?.heights || null,
+        attributes: attributesData || mapData?.attributes || null,
+      };
+
+      debug(
+        'App',
+        'Combined content - cells:',
+        Array.isArray(combinedContent.cells)
+          ? `${combinedContent.cells.length} rows`
+          : typeof combinedContent.cells,
+        'heights:',
+        combinedContent.heights ? 'present' : 'none'
+      );
+      debug(
+        'App',
+        'Final cells dimensions:',
+        combinedContent.cells?.length,
+        'x',
+        combinedContent.cells?.[0]?.length
+      );
+
+      // Load tileset and its dependencies
+      let tileset = null;
+      let geometry = null;
+      let tiles = null;
+      let textureAtlas = null;
+
+      if (tilesetName && allEntries.length > 0) {
+        try {
+          debug('App', 'Loading tileset:', tilesetName);
+          debug(
+            'App',
+            'Available tileset files:',
+            allEntries
+              .filter(e => (e.fullName || e.name).includes('tileset'))
+              .map(e => e.fullName || e.name)
+          );
+
+          // Use extends-aware tileset loader
+          try {
+            const resolvedTileset = await loadTilesetWithExtends(zip, tilesetName, getData);
+            debug('App', 'Tileset loaded with extends support:', resolvedTileset);
+            tileset = resolvedTileset;
+            geometry = resolvedTileset.geometry || {};
+            tiles = resolvedTileset.tiles || {};
+            debug(
+              'App',
+              'Tileset loaded - geometry:',
+              Object.keys(geometry).length,
+              'tiles:',
+              Object.keys(tiles).length
+            );
+
+            // Load texture atlas. Resolve exact-first against real package
+            // paths: the old `endsWith(src)` match could select a same-named
+            // image from an unrelated folder (e.g. tiles/floor.png instead of
+            // tilesets/atlas.png), which silently mistextured whole maps.
+            if (resolvedTileset.src) {
+              debug('App', 'Loading texture:', resolvedTileset.src);
+              const textureName = resolvedTileset.src;
+              const packagePaths = allEntries.map(e => e.fullName || e.name);
+              const resolved = resolveAssetPath(textureName, packagePaths, {
+                fromPath: entryFullPath,
+              });
+              const textureFile = resolved
+                ? allEntries.find(e => (e.fullName || e.name) === resolved)
+                : null;
+
+              if (textureFile) {
+                debug('App', 'Found texture at:', textureFile.fullName || textureFile.name);
+                const textureBytes = await getData(textureFile, false);
+                if (textureBytes) {
+                  const ext = resolvedTileset.src.split('.').pop().toLowerCase();
+                  const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+                  textureAtlas = toDataUri(textureBytes, mime);
+                  debug(
+                    'App',
+                    'Texture atlas loaded, size:',
+                    textureBytes.length,
+                    'bytes',
+                    'mime:',
+                    mime
+                  );
+                } else {
+                  console.error(
+                    'Failed to get texture bytes for:',
+                    textureFile.fullName || textureFile.name
+                  );
+                }
+              } else {
+                console.warn('Texture not found:', textureName);
+                console.warn(
+                  'Available image files:',
+                  packagePaths.filter(p => /\.(png|jpg|jpeg|gif|bmp|webp)$/i.test(p))
+                );
+              }
+            }
+          } catch (extendsErr) {
+            console.error('Failed to load tileset with extends:', extendsErr);
+            console.error('Error details:', extendsErr.message);
+
+            // Fallback: try loading without extends support
+            // Search more broadly for the tileset file
+            let tilesetFile = allEntries.find(e => {
+              const fullPath = e.fullName || e.name;
+              return (
+                fullPath.includes(`tilesets/${tilesetName}`) && fullPath.endsWith('tileset.json')
+              );
+            });
+
+            // Try fuzzy match if exact not found
+            if (!tilesetFile) {
+              tilesetFile = allEntries.find(e => {
+                const fullPath = e.fullName || e.name;
+                return fullPath.includes(tilesetName) && fullPath.endsWith('tileset.json');
+              });
+            }
+
+            if (tilesetFile) {
+              debug('App', 'Found tileset (fallback):', tilesetFile.fullName || tilesetFile.name);
+              const tilesetContent = await getData(tilesetFile, true);
+              if (tilesetContent && typeof tilesetContent === 'string') {
+                const tilesetData = JSON.parse(tilesetContent);
+                debug('App', 'Tileset loaded (fallback without extends)');
+                tileset = tilesetData;
+                geometry = tilesetData.geometry || {};
+                tiles = tilesetData.tiles || {};
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load tileset dependencies:', err);
+        }
+      }
+
+      debug('App', 'Rendering MapEditor3D with:', {
+        hasTileset: !!tileset,
+        hasGeometry: !!geometry,
+        hasTiles: !!tiles,
+        hasTexture: !!textureAtlas,
+        cellsSize: combinedContent.cells?.length,
+      });
+
+      const mapTabId = getEntryFullPath(entry);
+      // Share the opened map's data reactively with project tools (portals,
+      // lights, menu, behavior, scene test).
+      setActiveMapData(combinedContent);
+      setActiveMapPath(mapTabId);
+      openTab(
+        mapTabId,
+        entry.name,
+        <UnifiedMapEditor
+          key={mapTabId}
+          content={combinedContent}
+          documentPath={mapTabId}
+          tileset={tileset}
+          geometry={geometry}
+          tiles={tiles}
+          textureAtlas={textureAtlas}
+          zip={zip}
+          entryName={entry.name}
+          manifest={manifestData}
+          onOpenAsset={assetPath => {
+            const targetEntry = findEntryByPath(assetPath);
+            if (targetEntry && openFileRef.current) {
+              openFileRef.current(targetEntry);
+            } else {
+              toast(`Linked asset not found: ${assetPath}`);
+            }
+          }}
+          onTestScene={() => {
+            const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
+            setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
+            setActiveSceneModeId(null);
+            setSceneTestScope('scene');
+            setSceneTestOpen(true);
+          }}
+          onSave={async obj => {
+            // Full path of the map.json entry. Derived here (not from an
+            // outer-scope name) and used for every sidecar + status report.
+            const fullPath = mapTabId;
+            const siblingPath = suffix => fullPath.replace(/(^|\/)map\.json$/i, `$1${suffix}`);
+            try {
+              debug('App', '[MapEditor] Saving map data:', obj);
+              // Split the sidecar layout. `cells`/`heights`/`attributes` stay
+              // in their sidecar files so map.json stays clean.
+              const { cells, heights, attributes, ...mapOnlyData } = obj;
+
+              await writeFile(fullPath, JSON.stringify(mapOnlyData, null, 2));
+
+              if (Array.isArray(cells)) {
+                await writeFile(siblingPath('cells.json'), JSON.stringify(cells));
+              }
+              if (Array.isArray(heights) && heights.length > 0) {
+                await writeFile(siblingPath('heights.json'), JSON.stringify(heights));
+              }
+              if (Array.isArray(attributes) && attributes.length > 0) {
+                const colorToId = {
+                  none: 0,
+                  red: 1,
+                  blue: 2,
+                  green: 3,
+                  yellow: 4,
+                  purple: 5,
+                  aqua: 6,
+                  null: 0,
+                };
+                const geoPanels = attributes.map(row =>
+                  (Array.isArray(row) ? row : []).map(
+                    c => colorToId[String(c?.geoColor || 'none').toLowerCase()] ?? 0
+                  )
+                );
+                const geoSymbols = [];
+                let basePanel = null;
+                attributes.forEach((row, y) => {
+                  (Array.isArray(row) ? row : []).forEach((c, x) => {
+                    if (c?.geoSymbol && c.geoSymbol !== 'none') {
+                      geoSymbols.push({
+                        id: `geo_sym_${x}_${y}`,
+                        x,
+                        y,
+                        colorId: geoPanels[y]?.[x] || 0,
+                        effect: c.geoSymbol,
+                        isNull: c.geoSymbol === 'null',
+                      });
+                    }
+                    if (c?.basePanel) basePanel = [x, y];
+                  });
+                });
+                await writeFile(
+                  siblingPath('attributes.json'),
+                  JSON.stringify(
+                    { geoPanels, geoSymbols, ...(basePanel ? { basePanel } : {}) },
+                    null,
+                    2
+                  )
+                );
+              }
+
+              setActiveMapData(obj);
+              refreshPackageView();
+              reportSaveOk(fullPath, `Saved map: ${entry.name}`);
+            } catch (err) {
+              console.error('[MapEditor] Save failed:', err);
+              reportSaveError(fullPath, err);
+              // Propagate so the editor keeps its unsaved-changes indicator.
+              throw err;
+            }
+          }}
+        />
+      );
+    },
+    [getData, zip, toDataUri, getEntryFullPath, openTab, refreshPackageView, writeFile]
+  );
+
+  const buildTilesetSiblings = useCallback(
+    filePath => {
+      const idx = filePath.lastIndexOf('/');
+      const prefix = idx >= 0 ? `${filePath.substring(0, idx)}/` : '';
+      const tilesetPath = `${prefix}tileset.json`;
+      const tilesPath = `${prefix}tiles.json`;
+      const geoPath = `${prefix}geometry.json`;
+      return [
+        { id: 'tileset', label: 'Tileset', path: findEntryByPath(tilesetPath) ? tilesetPath : null },
+        { id: 'tiles', label: 'Tiles', path: findEntryByPath(tilesPath) ? tilesPath : null },
+        { id: 'geometry', label: 'Geometry 3D', path: findEntryByPath(geoPath) ? geoPath : null },
+      ];
+    },
+    [findEntryByPath]
+  );
+
+  const handleOpenSiblingPath = useCallback(
+    targetPath => {
+      const entry = findEntryByPath(targetPath);
+      if (entry && openFileRef.current) {
+        openFileRef.current(entry);
+      }
+    },
+    [findEntryByPath]
+  );
+
+  // (P3-10) Tile editor migrated: sibling-file discovery goes through
+  // the repository (not zip.root traversal); save via command bus.
+  const renderTileEditor = useCallback(
+    async entry => {
+      const tileContent = await getData(entry, true);
+      const entryPath = getEntryFullPath(entry);
+      debug('App', '[TileEditor] Loading tiles:', tileContent);
+
+      let geometryContent = null;
+      let textureList = [];
+      let tilesetData = null;
+      let atlasSrc = null;
+      try {
+        const parentPath = entryPath.substring(0, entryPath.lastIndexOf('/'));
+        const geometryPath = `${parentPath}/geometry.json`;
+        const geometryEntry = findEntryByPath(geometryPath);
+        if (geometryEntry) {
+          geometryContent = await getData(geometryEntry, true);
+          debug('App', '[TileEditor] Loaded geometry context');
+        }
+        const tilesetEntry = findEntryByPath(`${parentPath}/tileset.json`);
+        if (tilesetEntry) {
+          const tileset = JSON.parse(await getData(tilesetEntry, true));
+          tilesetData = tileset;
+          if (tileset.textures) {
+            textureList = Object.keys(tileset.textures);
+            debug('App', '[TileEditor] Loaded texture list:', textureList);
+          }
+          if (tileset.src) {
+            const packagePaths = [];
+            const collect = node => {
+              for (const child of node?.children || []) {
+                const p = getEntryFullPath(child);
+                if (!child.directory) packagePaths.push(p);
+                else collect(child);
+              }
+            };
+            collect(zip?.root);
+            const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
+              fromPath: `${parentPath}/tileset.json`,
+            });
+            const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
+            if (imageEntry) {
+              const ext = resolvedPath.split('.').pop().toLowerCase();
+              const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+              atlasSrc = toDataUri(await getData(imageEntry, false), mime);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[TileEditor] Could not load sibling files:', err);
+      }
+
+      const siblingLinks = buildTilesetSiblings(entryPath);
+      openTab(
+        entryPath,
+        entry.name,
+        <TileEditorTool
+          key={entryPath}
+          documentPath={entryPath}
+          core={toolCore}
+          text={tileContent}
+          initialProps={{
+            geometryContent,
+            textureList,
+            tilesetData,
+            atlasSrc,
+            siblingLinks,
+            onOpenSibling: handleOpenSiblingPath,
+          }}
+        />
+      );
+    },
+    [
+      buildTilesetSiblings,
+      findEntryByPath,
+      getData,
+      getEntryFullPath,
+      handleOpenSiblingPath,
+      openTab,
+      toDataUri,
+      toolCore,
+      zip,
+    ]
+  );
+
+  const renderGeometryEditor = useCallback(
+    async entry => {
+      const geoContent = await getData(entry, true);
+
+      // Geometry JSON always opens in the full 3D editor. It understands
+      // both the legacy { geometry: {...} } wrapper and flat shape maps,
+      // and — unlike the old "not yet implemented" stub — can create new
+      // shapes. Invalid JSON is reported inside the editor with a recovery
+      // path instead of silently falling back to a dead-end modal.
+      const editorContent = geoContent;
+      const EditorComponent = GeometryEditor3D;
+      const geoTabId = getEntryFullPath(entry);
+
+      const siblingLinks = buildTilesetSiblings(geoTabId);
+      openTab(
+        geoTabId,
+        entry.name,
+        <EditorComponent
+          key={geoTabId}
+          content={editorContent}
+          siblingLinks={siblingLinks}
+          onOpenSibling={handleOpenSiblingPath}
+          onSave={async obj => {
+            try {
+              const fullPath = getEntryFullPath(entry);
+              const data = JSON.stringify(obj, null, 2);
+              await writeFile(fullPath, data);
+              debug('App', '[GeometryEditor] Saved:', fullPath);
+              reportSaveOk(fullPath, 'Geometry saved successfully!');
+            } catch (err) {
+              reportSaveError(geoTabId, err);
+            }
+          }}
+        />
+      );
+    },
+    [buildTilesetSiblings, getData, getEntryFullPath, handleOpenSiblingPath, openTab, writeFile]
+  );
+
+  const renderTilesetEditor = useCallback(
+    async entry => {
+      const content = await getData(entry, true);
+      const path = getEntryFullPath(entry);
+      let images = assets;
+
+      // Tiles are 3D geometry stacks, not atlas cells. Load the tileset's
+      // sibling tiles.json + geometry.json so the preview can render the
+      // actual tile that consumes each texture (matching the engine).
+      let tiles = null;
+      let geometry = null;
+      const textureUsage = {};
+      try {
+        const parentPath = path.substring(0, path.lastIndexOf('/'));
+        const tilesEntry = findEntryByPath(`${parentPath}/tiles.json`);
+        const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
+        if (tilesEntry) tiles = JSON.parse(await getData(tilesEntry, true));
+        if (geometryEntry) geometry = JSON.parse(await getData(geometryEntry, true));
+        // Map texture → the first tile name that references it, so selecting a
+        // texture in the atlas shows that tile's real geometry.
+        for (const [tileName, tileDef] of Object.entries(tiles || {})) {
+          if (!Array.isArray(tileDef)) continue;
+          for (let i = 1; i < tileDef.length; i += 3) {
+            const tex = tileDef[i];
+            if (tex && !(tex in textureUsage)) textureUsage[tex] = tileName;
+          }
+        }
+      } catch (err) {
+        console.warn('[TilesetEditor] Could not load tiles/geometry siblings:', err);
+      }
+
+      try {
+        const source = JSON.parse(content).src;
+        const sourceName = String(source || '')
+          .split('/')
+          .pop();
+        const packagePaths = [];
+        const collect = node => {
+          for (const child of node?.children || []) {
+            const p = getEntryFullPath(child);
+            if (!child.directory) packagePaths.push(p);
+            else collect(child);
+          }
+        };
+        collect(zip?.root);
+        const resolvedPath = resolveAssetPath(source, packagePaths, { fromPath: path });
+        let imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
+        if (imageEntry) {
+          const imagePath = getEntryFullPath(imageEntry);
+          const extension = imagePath.split('.').pop().toLowerCase();
+          const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
+          const uri = toDataUri(await getData(imageEntry, false), mime);
+          images = [
+            ...assets.filter(image => image.name !== sourceName),
+            { name: sourceName, path: imagePath, uri },
+          ];
+        }
+      } catch (err) {
+        console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
+      }
+      const siblingLinks = buildTilesetSiblings(path);
+      openTab(
+        path,
+        entry.name,
+        <TilesetEditor
+          key={path}
+          content={content}
+          images={images}
+          tiles={tiles}
+          geometry={geometry}
+          textureUsage={textureUsage}
+          siblingLinks={siblingLinks}
+          onOpenSibling={handleOpenSiblingPath}
+          onSave={async next => {
+            try {
+              await writeFile(path, JSON.stringify(next, null, 2));
+              refreshPackageView();
+              reportSaveOk(path, 'Tileset saved successfully.');
+            } catch (err) {
+              reportSaveError(path, err);
+            }
+          }}
+        />
+      );
+    },
+    [
+      assets,
+      buildTilesetSiblings,
+      findEntryByPath,
+      getData,
+      getEntryFullPath,
+      handleOpenSiblingPath,
+      openTab,
+      refreshPackageView,
+      toDataUri,
+      writeFile,
+      zip,
+    ]
+  );
+
+  // (P3-10) Sprite editor migrated: repository-backed asset resolution,
+  // command-bus save (undoable), shell commands.  No direct ZIP path.
+  const renderSpriteEditor = useCallback(
+    async entry => {
+      const spriteContent = await getData(entry, true);
+      const fullPath = getEntryFullPath(entry);
+      const resolveSpriteImage = async src => {
+        const target = src.replace(/^\/+/, '');
+        let imageEntry = findEntryByPath(target);
+        if (!imageEntry && zip?.root?.children) {
+          const walk = (node, parentPath = '') => {
+            for (const child of node?.children || []) {
+              const path = parentPath ? `${parentPath}/${child.name}` : child.name;
+              if (!child.directory && (path === target || child.name === target.split('/').pop())) {
+                return child;
+              }
+              if (child.directory) {
+                const found = walk(child, path);
+                if (found) return found;
+              }
+            }
+            return null;
+          };
+          imageEntry = walk(zip.root);
+        }
+        if (!imageEntry) throw new Error(`Spritesheet image not found in package: ${src}`);
+        const imagePath = getEntryFullPath(imageEntry);
+        const extension = imagePath.split('.').pop().toLowerCase();
+        const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
+        return toDataUri(await getData(imageEntry, false), mime);
+      };
+      openTab(
+        fullPath,
+        entry.name,
+        <SpriteEditorTool
+          key={fullPath}
+          documentPath={fullPath}
+          core={toolCore}
+          text={spriteContent}
+          initialProps={{ resolveSpriteImage }}
+        />
+      );
+    },
+    [findEntryByPath, getData, getEntryFullPath, toDataUri, zip, toolCore, openTab]
+  );
+
+  const renderCutsceneTool = useCallback(
+    async entry => {
+      const cutsceneContent = await getData(entry, true);
+      const fileExtension = entry.name.match(/\\.\\w+$/)?.[0] || '.pxc';
+
+      // Asset loader function that loads from ZIP with proper MIME types
+      const assetLoader = async path => {
+        try {
+          debug('App', '[assetLoader] Loading asset:', path);
+          // Clean the path
+          let cleanPath = path.replace(/^data:/, '').replace(/^assets\//, '');
+          debug('App', '[assetLoader] Clean path:', cleanPath);
+
+          // Helper to find asset by name in ZIP recursively
+          const findAsset = (node, targetName) => {
+            if (node.children) {
+              for (const child of node.children) {
+                if (
+                  !child.directory &&
+                  (child.name === targetName || child.name.includes(targetName))
+                ) {
+                  return child;
+                }
+                if (child.directory) {
+                  const found = findAsset(child, targetName);
+                  if (found) return found;
+                }
+              }
+            }
+            return null;
+          };
+
+          // First try direct match
+          let assetEntry = findAsset(zip, cleanPath);
+
+          // If not found, try common prefix and extension fixes for sprites and audio
+          if (!assetEntry) {
+            // For sprite assets like "characters/male"
+            if (
+              cleanPath.startsWith('characters/') ||
+              cleanPath.startsWith('npc/') ||
+              cleanPath.startsWith('sprites/')
+            ) {
+              // Try image formats FIRST (cutscene needs pixels, not JSON)
+              // Then fall back to JSON definition
+              const trialPaths = [
+                cleanPath.startsWith('sprites/')
+                  ? cleanPath + '.png'
+                  : 'sprites/' + cleanPath + '.png',
+                cleanPath.startsWith('sprites/')
+                  ? cleanPath + '.gif'
+                  : 'sprites/' + cleanPath + '.gif',
+                cleanPath.startsWith('sprites/') ? cleanPath : 'sprites/' + cleanPath,
+                cleanPath + '.png',
+                cleanPath + '.gif',
+                cleanPath.startsWith('sprites/')
+                  ? cleanPath + '.json'
+                  : 'sprites/' + cleanPath + '.json',
+                cleanPath + '.json',
+              ];
+              for (const trial of trialPaths) {
+                assetEntry = findAsset(zip, trial);
+                if (assetEntry) {
+                  debug('App', '[assetLoader] Found sprite at:', trial);
+                  break;
+                }
+              }
+            }
+
+            // For texture/backdrop files
+            if (!assetEntry && cleanPath.startsWith('textures/')) {
+              const trialTexturePaths = [
+                cleanPath,
+                cleanPath + '.png',
+                cleanPath + '.gif',
+                cleanPath + '.jpg',
+                cleanPath + '.jpeg',
+              ];
+              for (const trial of trialTexturePaths) {
+                assetEntry = findAsset(zip, trial);
+                if (assetEntry) break;
+              }
+            }
+
+            // For audio files, try prefixing with "audio/"
+            if (!assetEntry && cleanPath.match(/\.mp3$|\.wav$|\.ogg$/)) {
+              const trialAudioPath = 'audio/' + cleanPath.replace(/^audio\//, '');
+              assetEntry = findAsset(zip, trialAudioPath);
+            }
+
+            // For direct portrait references (like fire_portrait, water_portrait)
+            if (!assetEntry && cleanPath.match(/_portrait$/)) {
+              const trialPortraitPaths = [
+                'textures/' + cleanPath + '.gif',
+                'textures/' + cleanPath + '.png',
+                cleanPath + '.gif',
+                cleanPath + '.png',
+              ];
+              for (const trial of trialPortraitPaths) {
+                assetEntry = findAsset(zip, trial);
+                if (assetEntry) break;
+              }
+            }
+
+            // Last resort: try without any prefix if it has an extension
+            if (!assetEntry && cleanPath.match(/\.\w+$/)) {
+              assetEntry = findAsset(zip, cleanPath.split('/').pop());
+            }
+          }
+
+          if (!assetEntry) {
+            // Only warn if it's not an intermediate search path
+            // (e.g., don't warn for .json when looking for .gif)
+            if (!path.match(/\.(json|gif|png)$/)) {
+              console.warn(`Asset not found in ZIP: ${path}`);
+            }
+            return null;
+          }
+
+          // Get the data and convert to data URI
+          const data = await getData(assetEntry, false);
+          const ext = assetEntry.name.split('.').pop().toLowerCase();
+          const mimeMap = {
+            png: 'image/png',
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            gif: 'image/gif',
+            webp: 'image/webp',
+            svg: 'image/svg+xml',
+            mp3: 'audio/mpeg',
+            wav: 'audio/wav',
+            ogg: 'audio/ogg',
+            json: 'application/json',
+          };
+          const mimeType = mimeMap[ext] || 'application/octet-stream';
+          debug('App', '[assetLoader] Returning data URI with MIME type:', mimeType);
+          return toDataUri(data, mimeType);
+        } catch (err) {
+          console.error(`Failed to load asset ${path}:`, err);
+          return null;
+        }
+      };
+
+      const cutsceneTabId = getEntryFullPath(entry);
+      openTab(
+        cutsceneTabId,
+        entry.name,
+        <CutsceneTool
+          key={cutsceneTabId}
+          content={cutsceneContent}
+          fileExtension={fileExtension}
+          assetLoader={assetLoader}
+          onSave={async data => {
+            try {
+              const fullPath = getEntryFullPath(entry);
+              // Save as-is if it's a string (DSL), or stringify if it's an object (JSON)
+              const saveData =
+                typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
+              await writeFile(fullPath, saveData);
+              debug('App', '[CutsceneTool] Saved:', fullPath);
+              reportSaveOk(fullPath, 'Cutscene saved successfully!');
+            } catch (err) {
+              reportSaveError(cutsceneTabId, err);
+            }
+          }}
+          assets={assets}
+        />
+      );
+    },
+    [getData, zip, assets, toDataUri, getEntryFullPath, openTab]
+  );
+
+  /**
+   * Render the AI Generator panel for creating game assets with AI.
+   */
+  const renderAIGenerator = useCallback(() => {
+    openTab(
+      'ai-generator',
+      'AI Generator',
+      <AIGenerator
+        key="ai-generator"
+        writeFile={writeFile}
+        refreshFolder={() => buildAssetList(zip)}
+        onFileGenerated={asset => {
+          // Rebuild asset list when new file is generated
+          buildAssetList(zip);
+        }}
+      />,
+      'tool'
+    );
+  }, [writeFile, zip, buildAssetList, openTab]);
+
+  // Map a data sidecar path to the document that owns it, when present.
+  // Declared before openFile because both reference it in dependency arrays.
+  const resolveSidecarParent = useCallback(
+    entry => {
+      if (!entry || entry.directory) return null;
+      const path = getEntryFullPath(entry);
+      if (!path) return null;
+      const base = path.split('/').pop().toLowerCase();
+      if (!SIDECARS.has(base)) return null;
+      const dir = path.slice(0, path.lastIndexOf('/') + 1);
+      for (const parent of ['map.json', 'tileset.json']) {
+        const candidate = findEntryByPath(`${dir}${parent}`);
+        if (candidate) return candidate;
+      }
+      return null;
+    },
+    [getEntryFullPath, findEntryByPath]
+  );
+
+  // Open file and route to correct editor/viewer
+  const openFile = useCallback(
+    async entry => {
+      if (!entry) return;
+
+      // Data sidecars are owned by their parent document. Redirect to the
+      // parent so "open the map" always lands on the map editor, never a raw
+      // text view of the cells the GUI paints.
+      const parentEntry = resolveSidecarParent(entry);
+      if (parentEntry) entry = parentEntry;
+
+      // (UX Phase 1) If this document already has a tab, focus it instead of
+      // reloading — this is what preserves tool state across switches.
+      if (!entry.directory) {
+        const existingId = getEntryFullPath(entry);
+        if (tabsRef.current.some(t => t.id === existingId)) {
+          setActiveTabId(existingId);
+          return;
+        }
+      }
+
+      // If it's a directory, check if it's a map directory and auto-load map.json
+      if (entry.directory) {
+        debug('App', '[App] Directory selected:', entry.name);
+
+        // Check if this looks like a map directory (maps/* pattern)
+        const isMapDir = entry.name.includes('/maps/') || entry.name.endsWith('/maps');
+
+        if (isMapDir && zip) {
+          try {
+            // Try to find map.json in this directory
+            const allEntries = await zip.entries();
+            const mapJsonPath = entry.name.endsWith('/')
+              ? `${entry.name}map.json`
+              : `${entry.name}/map.json`;
+
+            const mapJsonEntry = allEntries.find(e => {
+              const fullPath = e.fullName || e.name;
+              return fullPath === mapJsonPath;
+            });
+
+            if (mapJsonEntry) {
+              debug('App', '[App] Auto-loading map.json from directory:', mapJsonPath);
+              renderMapEditor(mapJsonEntry);
+              return;
+            } else {
+              debug('App', '[App] No map.json found in directory:', entry.name);
+              toast.warning('No map.json found in this directory', { title: 'Nothing to open' });
+              return;
+            }
+          } catch (err) {
+            console.error('[App] Failed to auto-load map from directory:', err);
+          }
+        }
+
+        // Not a map directory or failed to load - transient feedback only
+        toast.info('Directory selected. Choose a file to open it.');
+        return;
+      }
+
+      const name = entry.name.toLowerCase();
+      if (name.endsWith('.pxs')) {
+        renderScriptEditor(entry, 'lua');
+        return;
+      }
+      if (name.endsWith('.pxc')) {
+        renderCutsceneTool(entry);
+        return;
+      }
+      if (name.endsWith('.txt')) {
+        renderScriptEditor(entry, 'plaintext');
+        return;
+      }
+      if (name.endsWith('.json')) {
+        // Content-aware routing: read the JSON and sniff its structure to
+        // determine the asset type. Falls back to filename heuristics if
+        // the content can't be read or doesn't match a known shape.
+        const routeByContent = obj => {
+          if (!obj || typeof obj !== 'object') return null;
+          // Map: bounds + tileset + sprites array
+          if (Array.isArray(obj.bounds) && typeof obj.tileset === 'string') {
+            return 'map';
+          }
+          // Tileset: tileSize + sheetSize + textures map
+          if (
+            typeof obj.tileSize === 'number' &&
+            obj.sheetSize &&
+            typeof obj.textures === 'object'
+          ) {
+            return 'tileset';
+          }
+          // Sprite: frames object (direction -> coordinates)
+          if (obj.frames && typeof obj.frames === 'object') {
+            return 'sprite';
+          }
+          // Cutscene: nodes/timeline/tracks
+          if (obj.nodes || obj.timeline || obj.tracks) {
+            return 'cutscene';
+          }
+          // Geometry: named shapes with vertex arrays
+          const keys = Object.keys(obj);
+          if (
+            keys.length > 0 &&
+            keys.every(k => {
+              const v = obj[k];
+              return v && typeof v === 'object' && Array.isArray(v.vertices);
+            })
+          ) {
+            return 'geometry';
+          }
+          return null;
+        };
+        try {
+          const text = await getData(entry, true);
+          if (text) {
+            const obj = JSON.parse(text);
+            const kind = routeByContent(obj);
+            if (kind === 'map') {
+              renderMapEditor(entry);
+              return;
+            }
+            if (kind === 'tileset') {
+              renderTilesetEditor(entry);
+              return;
+            }
+            if (kind === 'sprite') {
+              renderSpriteEditor(entry);
+              return;
+            }
+            if (kind === 'cutscene') {
+              renderCutsceneTool(entry);
+              return;
+            }
+            if (kind === 'geometry') {
+              renderGeometryEditor(entry);
+              return;
+            }
+          }
+        } catch {
+          // Fall through to filename heuristics
+        }
+        const fullPath = getEntryFullPath(entry) || name;
+        const fullLower = fullPath.toLowerCase();
+        const base = name.split('/').pop();
+        // Only the map document opens the map editor. Sidecars such as
+        // cells.json/heights.json are data, not map documents.
+        if (base === 'map.json' || fullLower.endsWith('/map.json')) {
+          renderMapEditor(entry);
+          return;
+        }
+        if (base === 'geometry.json' || fullLower.includes('geometry')) {
+          renderGeometryEditor(entry);
+          return;
+        }
+        if (base === 'tileset.json') {
+          renderTilesetEditor(entry);
+          return;
+        }
+        // `cells.json`/`heights.json` are sidecars consumed by the map editor —
+        // opening them in the tile editor was wrong and confusing. Show them
+        // as JSON text so they are still inspectable.
+        if (base === 'cells.json' || base === 'heights.json') {
+          renderScriptEditor(entry, 'json');
+          return;
+        }
+        if (base === 'tiles.json' || base === 'tiles.tile' || fullLower.includes('/tiles')) {
+          renderTileEditor(entry);
+          return;
+        }
+        if (base === 'menus.json' || base === 'menu.json') {
+          const text = await getData(entry, true);
+          openTab(
+            fullPath,
+            entry.name,
+            <MenuEditorTool key={fullPath} documentPath={fullPath} core={toolCore} text={text} />
+          );
+          return;
+        }
+        // if (/(?:^|/)data/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(fullLower)) {
+        //   const text = await getData(entry, true);
+        //   openTab(
+        //     fullPath,
+        //     entry.name,
+        //     <RPGDatabaseEditor
+        //       key={fullPath}
+        //       filePath={fullPath}
+        //       content={text}
+        //       onSave={async serialized => {
+        //         await writeFile(fullPath, serialized);
+        //         refreshPackageView();
+        //         reportSaveOk(fullPath, `Saved ${entry.name}`);
+        //       }}
+        //     />
+        //   );
+        //   return;
+        // }
+        if (fullLower.endsWith('.vfx.json')) {
+          const text = await getData(entry, true);
+          let parsedVfx = {};
+          try {
+            parsedVfx = JSON.parse(text || '{}');
+          } catch {
+            /* ignore */
+          }
+          openTab(
+            fullPath,
+            entry.name,
+            <VFXSkillEditor
+              key={fullPath}
+              initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+              initialTracks={parsedVfx.tracks || null}
+              onSave={async vfxData => {
+                await writeFile(fullPath, JSON.stringify(vfxData, null, 2));
+                refreshPackageView();
+                reportSaveOk(fullPath, `Saved ${entry.name}`);
+              }}
+              onExportPxc={async pxcSource => {
+                const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
+                await writeFile(pxcPath, pxcSource);
+                refreshPackageView();
+                reportSaveOk(pxcPath, `Exported ${pxcPath}`);
+              }}
+            />
+          );
+          return;
+        }
+        if (fullLower.includes('cutscene')) {
+          renderCutsceneTool(entry);
+          return;
+        }
+        if (fullLower.includes('sprite')) {
+          renderSpriteEditor(entry);
+          return;
+        }
+        renderScriptEditor(entry, 'json');
+        return;
+      }
+      if (['.png', '.gif', '.jpg', '.jpeg', '.bmp'].some(ext => name.endsWith(ext))) {
+        renderImagePreview(entry);
+        return;
+      }
+      if (['.mp3', '.wav', '.ogg'].some(ext => name.endsWith(ext))) {
+        renderAudioPreview(entry);
+        return;
+      }
+      if (['.obj', '.mtl', '.gltf', '.glb'].some(ext => name.endsWith(ext))) {
+        renderModelPreview(entry);
+        return;
+      }
+      // Unknown file types fallback - transient feedback, no tab
+      toast.warning(`No registered viewer for ${name}`, { title: 'Cannot open' });
+    },
+    [
+      renderScriptEditor,
+      renderMapEditor,
+      renderGeometryEditor,
+      renderTileEditor,
+      renderTilesetEditor,
+      renderCutsceneTool,
+      renderImagePreview,
+      renderAudioPreview,
+      renderModelPreview,
+      getEntryFullPath,
+      toast,
+      zip,
+      resolveSidecarParent,
+    ]
+  );
+
+  // --- AssetsPanel wiring (replaces legacy ZipManager sidebar) ---
+
+  // Load a .zip/.spritz package file into the editor.
+  const handleLoadPackageFile = useCallback(
+    async file => {
+      if (!file) return;
+      try {
+        const fs = await loadZipFile(file);
+        setTabs([]);
+        setActiveTabId(null);
+        setDirtyPaths([]);
+        setZip(fs);
+        setPendingPackageOverview(true);
+        toast(`Loaded package: ${file.name}`);
+      } catch (err) {
+        toast(`Failed to load package: ${err.message}`);
+      }
+    },
+    [loadZipFile, toast]
+  );
+
+  const handleLoadBundledDemo = useCallback(async () => {
+    try {
+      const response = await fetch(elementalTrialsPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'elemental-trials.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Elemental Trials: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
+
+  // Hidden file input change -> load the chosen package.
+  const handlePackageFileInputChange = useCallback(
+    e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (file) handleLoadPackageFile(file);
+    },
+    [handleLoadPackageFile]
+  );
+
+  // Drag-drop onto the AssetsPanel: .zip/.spritz loads a package,
+  // other files are added to the package root.
+  const handleAssetsDropFiles = useCallback(
+    async files => {
+      const fileList = Array.from(files);
+      if (fileList.length === 0) return;
+      const [first] = fileList;
+      const isPackage = /\.(zip|pxz|spritz)$/i.test(first.name);
+      if (isPackage && fileList.length === 1) {
+        await handleLoadPackageFile(first);
+        return;
+      }
+      if (!zip) {
+        toast('Load a package first, then drop files to add them.');
+        return;
+      }
+      try {
+        for (const f of fileList) {
+          await zip.root.addFile(f);
+        }
+        // Force assetGroups + openFile tree to refresh with a new FS reference.
+        setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+        toast(`Added ${fileList.length} file(s)`);
+      } catch (err) {
+        toast(`Failed to add files: ${err.message}`);
+      }
+    },
+    [zip, handleLoadPackageFile, toast]
+  );
+
+  const handleAssetFileInputChange = useCallback(
+    event => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (files.length) handleAssetsDropFiles(files);
+    },
+    [handleAssetsDropFiles]
+  );
+
+  // Open assets in the package tool that owns their domain. Mode scripts and
+  // shader sources are edited through their package-aware tools, while other
+  // files continue to open as document tabs.
+  const openPackageAsset = useCallback(
+    (path, entry) => {
+      const modeMatch = path.match(/^modes\/([^/]+)\/(?:setup|update|teardown)\.pxs$/i);
+      if (modeMatch) {
+        setSelectedMode(modeMatch[1]);
+        setModeEditorOpen(true);
+        return;
+      }
+      if (/^shaders\/.*\.pxsl$/i.test(path)) {
+        setSelectedShader(path);
+        setShaderEditorOpen(true);
+        return;
+      }
+      // Resolve sidecars to the document that owns them before choosing a
+      // tool, matching what openFile eventually opens.
+      const target = resolveSidecarParent(entry) || entry;
+      const tool = target ? resolveToolForFile(getEntryFullPath(target) || path) : null;
+      if (tool) setActiveTool(tool.id);
+      openFile(target);
+    },
+    [openFile, resolveSidecarParent, getEntryFullPath]
+  );
+
+  // Open an asset from the panel in its owning editor.
+  const handleAssetSelect = useCallback(
+    id => {
+      const entry = findEntryByPath(id);
+      if (!entry) return;
+      openPackageAsset(id, entry);
+    },
+    [findEntryByPath, openPackageAsset]
+  );
+
+  // Open a linked asset (cross-asset reference) in its registered editor.
+  const handleAssetLink = useCallback(
+    (path, label) => {
+      const entry = findEntryByPath(path);
+      if (entry) {
+        openPackageAsset(path, entry);
+      } else {
+        toast(`Linked asset not found: ${label || path}`);
+      }
+    },
+    [findEntryByPath, openPackageAsset, toast]
+  );
+
+  const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [activeSceneMapId, setActiveSceneMapId] = useState(null);
+  const [activeSceneModeId, setActiveSceneModeId] = useState(null);
+  // Selected mode/shader for editing (null = create new).
+  // Persistent update log (changelog) for the project.
+  const [updateLog, setUpdateLog] = useState([]);
+  const openFileRef = useRef(null);
+
+  useEffect(() => {
+    openFileRef.current = openFile;
+  }, [openFile]);
+
+  // Load manifest.json into manifestData whenever zip changes
+  useEffect(() => {
+    if (!zip) {
+      setManifestData(null);
+      return;
+    }
+    const manifestEntry = findEntryByPath('manifest.json');
+    if (manifestEntry) {
+      (async () => {
+        try {
+          const txt = manifestEntry.getText
+            ? await manifestEntry.getText()
+            : await manifestEntry.async('string');
+          setManifestData(JSON.parse(txt));
+        } catch (e) {
+          console.warn('Failed to parse manifest.json:', e);
+        }
+      })();
+    }
+  }, [zip, findEntryByPath]);
+
+  const handleSaveManifest = useCallback(
+    async newManifest => {
+      if (!zip) return;
+      try {
+        const jsonStr = JSON.stringify(newManifest, null, 2);
+        await writeFile('manifest.json', jsonStr);
+        setManifestData(newManifest);
+        toast('Project settings saved');
+        setProjectSettingsOpen(false);
+      } catch (err) {
+        toast(`Failed to save settings: ${err.message}`);
+      }
+    },
+    [zip, writeFile, toast]
+  );
+
+  const handleSaveMode = useCallback(
+    async (mode, originalMode) => {
+      if (!zip || !manifestData) throw new Error('Open a package before editing modes.');
+      const oldName = originalMode?.name || null;
+      const setupPath = `modes/${mode.name}/setup.pxs`;
+      const updatePath = `modes/${mode.name}/update.pxs`;
+
+      await writeFile(setupPath, mode.setup);
+      await writeFile(updatePath, mode.update);
+      await writeFile(
+        `modes/${mode.name}/mode.json`,
+        JSON.stringify({ name: mode.name, setup: 'setup.pxs', update: 'update.pxs' }, null, 2)
+      );
+
+      if (oldName && oldName !== mode.name) {
+        for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
+          const oldPath = `modes/${oldName}/${file}`;
+          const entry = findEntryByPath(oldPath);
+          if (entry) await zip.remove(entry);
+        }
+      }
+
+      const currentModes = (manifestData.modes || []).map(item =>
+        typeof item === 'string' ? item : item.name
+      );
+      const nextModes = currentModes.filter(item => item && item !== oldName && item !== mode.name);
+      nextModes.push(mode.name);
+      const nextManifest = { ...manifestData, modes: nextModes };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      setSelectedMode(null);
+      setModeEditorOpen(false);
+      toast(`Saved ${mode.name} mode and scripts`);
+    },
+    [findEntryByPath, manifestData, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleDeleteMode = useCallback(
+    async mode => {
+      if (!zip || !manifestData) return;
+      for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
+        const entry = findEntryByPath(`modes/${mode.name}/${file}`);
+        if (entry) await zip.remove(entry);
+      }
+      const nextManifest = {
+        ...manifestData,
+        modes: (manifestData.modes || []).filter(
+          item => (typeof item === 'string' ? item : item.name) !== mode.name
+        ),
+      };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      setSelectedMode(null);
+      setModeEditorOpen(false);
+      toast(`Deleted ${mode.name} mode`);
+    },
+    [findEntryByPath, manifestData, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleSaveShader = useCallback(
+    async shaderData => {
+      if (!zip || !manifestData) throw new Error('Open a package before editing shaders.');
+      const path = shaderData.path || `shaders/${shaderData.name}.pxsl`;
+      if (shaderData.previousPath && shaderData.previousPath !== path) {
+        const previous = findEntryByPath(shaderData.previousPath);
+        if (previous) await zip.remove(previous);
+      }
+      await writeFile(path, shaderData.source);
+
+      const shaderPaths = (manifestData.shaders || []).map(item =>
+        typeof item === 'string' ? item : item.path || item.name
+      );
+      const nextShaders = shaderPaths.filter(
+        item => item && item !== shaderData.previousPath && item !== path
+      );
+      nextShaders.push(path);
+      const nextManifest = { ...manifestData, shaders: nextShaders };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      setSelectedShader(null);
+      setShaderEditorOpen(false);
+      toast(`Saved ${path}`);
+    },
+    [findEntryByPath, manifestData, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleDeleteShader = useCallback(
+    async shaderItem => {
+      if (!zip || !manifestData) return;
+      const path = shaderItem.path;
+      if (path) {
+        const entry = findEntryByPath(path);
+        if (entry) await zip.remove(entry);
+      }
+      const nextManifest = {
+        ...manifestData,
+        shaders: (manifestData.shaders || []).filter(
+          item => (typeof item === 'string' ? item : item.path || item.name) !== path
+        ),
+      };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      setSelectedShader(null);
+      setShaderEditorOpen(false);
+      toast(path ? `Deleted ${path}` : 'Deleted shader');
+    },
+    [findEntryByPath, manifestData, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handlePreviewMode = useCallback(
+    modeName => {
+      const mapId = manifestData?.initialZones?.[0] || manifestData?.maps?.[0] || 'battle';
+      setActiveSceneMapId(mapId);
+      setActiveSceneModeId(modeName);
+      setSceneTestScope('scene');
+      setSceneTestOpen(true);
+    },
+    [manifestData]
+  );
+
+  const readMapSkybox = useCallback(
+    async mapId => {
+      const entry = findEntryByPath(`maps/${mapId}/map.json`);
+      if (!entry) return '';
+      const map = JSON.parse(await getData(entry, true));
+      return map.skyboxShader || map.skybox || '';
+    },
+    [findEntryByPath, getData]
+  );
+
+  const handleApplySkybox = useCallback(
+    async ({ mapId, shader }) => {
+      const path = `maps/${mapId}/map.json`;
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
+      const current = JSON.parse(await getData(entry, true));
+      const updated = { ...current, skyboxShader: shader };
+      delete updated.skybox;
+      await writeFile(path, JSON.stringify(updated, null, 2));
+      if (activeMapPath === path) setActiveMapData(updated);
+      refreshPackageView();
+      toast(`Applied ${shader} skybox to ${mapId}`);
+    },
+    [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
+  );
+
+  const openOverviewTab = useCallback(() => {
+    openTab(
+      'project-overview',
+      'World Overview',
+      <ProjectOverview
+        key="project-overview"
+        zip={zip}
+        onOpenMap={entryOrPath => {
+          if (typeof entryOrPath === 'string') {
+            const entry = findEntryByPath(entryOrPath);
+            if (entry) openFile(entry);
+          } else if (entryOrPath) {
+            openFile(entryOrPath);
+          }
+        }}
+        onOpenSettings={() => setProjectSettingsOpen(true)}
+        onTestScene={mapId => {
+          setActiveSceneMapId(mapId);
+          setActiveSceneModeId(null);
+          setSceneTestScope('scene');
+          setSceneTestOpen(true);
+        }}
+        onExport={() => setExportDialogOpen(true)}
+        onAddAsset={() => setNewFileDialogOpen(true)}
+      />,
+      'tool'
+    );
+  }, [zip, findEntryByPath, openFile, openTab]);
+
+  usePackageLoadOrientation({
+    zip,
+    pending: pendingPackageOverview,
+    onOpenOverview: openOverviewTab,
+    onComplete: () => setPendingPackageOverview(false),
+  });
+
+  const handleCreateFileFromDialog = useCallback(
+    async (name, content, extraFiles = [], manifestPatch = null) => {
+      if (!zip) return;
+      const clean = name.trim().replace(/^\/+/, '');
+      try {
+        if (findEntryByPath(clean)) {
+          toast(`A file named "${clean}" already exists.`);
+          return;
+        }
+        await writeFile(clean, content || '');
+        for (const extra of extraFiles) {
+          if (extra?.path) {
+            await writeFile(extra.path, extra.content ?? '');
+          }
+        }
+        if (typeof manifestPatch === 'function' && manifestData) {
+          const patch = manifestPatch(manifestData);
+          if (patch && typeof patch === 'object') {
+            const nextManifest = { ...manifestData, ...patch };
+            await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+            setManifestData(nextManifest);
+          }
+        }
+        refreshPackageView();
+        toast(`Created ${clean}`);
+        const entry = findEntryByPath(clean);
+        if (entry) openFile(entry);
+      } catch (err) {
+        toast(`Failed to create file: ${err.message}`);
+      }
+    },
+    [zip, findEntryByPath, writeFile, manifestData, refreshPackageView, openFile, toast]
+  );
+
+  const handleImportFilesToFolder = useCallback(
+    async (files, folder = '') => {
+      if (!zip || !files?.length) return;
+      const prefix = folder ? `${folder.replace(/\/+$/, '')}/` : '';
+      try {
+        for (const f of files) {
+          await writeFile(`${prefix}${f.name}`, f);
+        }
+        refreshPackageView();
+        toast(`Imported ${files.length} asset(s) into ${prefix || 'package root'}`);
+      } catch (err) {
+        toast(`Failed to import assets: ${err.message}`);
+      }
+    },
+    [zip, writeFile, refreshPackageView, toast]
+  );
+
+  // When rail tool is clicked: open/focus its modal, matching tab, package file, or standalone studio.
+  const handleRailToolSelect = useCallback(
+    toolId => {
+      setActiveTool(toolId);
+      if (toolId === 'settings') {
+        setProjectSettingsOpen(true);
+        return;
+      }
+      if (toolId === 'world-overview' || toolId === 'project-overview') {
+        openOverviewTab();
+        return;
+      }
+      if (toolId === 'ai-generator') {
+        renderAIGenerator();
+        return;
+      }
+      if (toolId === 'mode-editor') {
+        setModeEditorOpen(true);
+        return;
+      }
+      if (toolId === 'skybox-editor') {
+        setSkyboxEditorOpen(true);
+        return;
+      }
+      if (toolId === 'shader-editor') {
+        setShaderEditorOpen(true);
+        return;
+      }
+      if (toolId === 'portal-editor') {
+        setPortalEditorOpen(true);
+        return;
+      }
+      if (toolId === 'light-editor') {
+        setLightEditorOpen(true);
+        return;
+      }
+      if (toolId === 'behavior-editor') {
+        setBehaviorEditorOpen(true);
+        return;
+      }
+      if (toolId === 'network-editor') {
+        setNetworkEditorOpen(true);
+        return;
+      }
+      if (toolId === 'update-tracker') {
+        setUpdateTrackerOpen(true);
+        return;
+      }
+      if (toolId === 'menu-editor') {
+        const existingMenuTab = tabsRef.current.find(
+          t => t.id === 'menus.json' || t.id === 'menu.json' || t.id.endsWith('/menus.json')
+        );
+        if (existingMenuTab) {
+          setActiveTabId(existingMenuTab.id);
+          return;
+        }
+        const menusEntry = zip
+          ? findEntryByPath('menus.json') || findEntryByPath('menu.json')
+          : null;
+        if (menusEntry && openFileRef.current) {
+          openFileRef.current(menusEntry);
+          return;
+        }
+        if (activeMapPath && activeMapData?.menu) {
+          setMenuEditorOpen(true);
+          return;
+        }
+        const defaultMenus = JSON.stringify(
+          {
+            menus: {
+              main: {
+                title: 'Main Menu',
+                items: [{ id: 'start', label: 'Start Game', action: 'close_menu' }],
+              },
+            },
+          },
+          null,
+          2
+        );
+        openTab(
+          'menus.json',
+          'menus.json',
+          <MenuEditorTool
+            key="menus.json"
+            documentPath="menus.json"
+            core={toolCore}
+            text={defaultMenus}
+          />
+        );
+        return;
+      }
+
+      const resolvedToolId = toolId === 'geometry-editor-3d' ? 'geometry-editor' : toolId;
+
+      // Find the most recent tab whose file or ID resolves to this tool
+      const matchingTabs = tabsRef.current.filter(tab => {
+        if (tab.id === toolId || tab.id === resolvedToolId) return true;
+        try {
+          const tool = resolveToolForFile(tab.id);
+          return tool && (tool.id === toolId || tool.id === resolvedToolId);
+        } catch {
+          return false;
+        }
+      });
+      if (matchingTabs.length > 0) {
+        setActiveTabId(matchingTabs[matchingTabs.length - 1].id);
+        return;
+      }
+
+      // If no matching tab, check if zip has a matching file to open
+      if (zip) {
+        const toolDef = getTool(resolvedToolId);
+        if (toolDef && toolDef.matches) {
+          const candidates = [];
+          const walk = node => {
+            if (!node?.children) return;
+            for (const child of node.children) {
+              if (child.directory) {
+                walk(child);
+              } else {
+                const candidatePath = child.fullName || getEntryFullPath(child) || child.name;
+                if (toolDef.matches(candidatePath)) {
+                  candidates.push({ entry: child, path: candidatePath.toLowerCase() });
+                }
+              }
+            }
+          };
+          walk(zip.root || zip);
+          if (candidates.length > 0 && openFileRef.current) {
+            const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
+            let chosen = candidates[0];
+            if (toolId === 'map-editor') {
+              chosen =
+                (initialZone && candidates.find(c => c.path === `maps/${initialZone}/map.json`)) ||
+                candidates.find(c => c.path.endsWith('/map.json')) ||
+                candidates[0];
+            } else if (toolId === 'tile-editor') {
+              chosen =
+                candidates.find(c => c.path.endsWith('/tiles.json')) ||
+                candidates.find(c => c.path.endsWith('/tileset.json')) ||
+                candidates[0];
+            } else if (toolId === 'model-preview') {
+              chosen = candidates.find(c => c.path.endsWith('.obj')) || candidates[0];
+            }
+            openFileRef.current(chosen.entry);
+            return;
+          }
+        }
+      }
+
+      // Standalone / scratch fallbacks so every tool opens immediately even if no file exists yet
+      if (toolId === 'vfx-skill-editor') {
+        openTab(
+          'vfx-skill-editor',
+          'VFX & Skill Editor',
+          <VFXSkillEditor
+            key="vfx-skill-editor"
+            initialSkillName="Crimson Flame"
+            onExportPxc={async pxcSource => {
+              if (!zip) {
+                toast.info('Open or create a package to save exported .pxc files.');
+                return;
+              }
+              const pxcPath = 'vfx/crimson_flame.pxc';
+              await writeFile(pxcPath, pxcSource);
+              refreshPackageView();
+              reportSaveOk(pxcPath, `Exported ${pxcPath}`);
+              toast(`Exported ${pxcPath}`);
+            }}
+          />,
+          'tool'
+        );
+        return;
+      }
+      if (toolId === 'rpg-database-editor') {
+        openTab(
+          'rpg-database-editor',
+          'RPG Database',
+          <RPGDatabaseEditor
+            key="rpg-database-editor"
+            filePath="data/classes.json"
+            content="[]"
+            onSave={async serialized => {
+              if (!zip) {
+                toast.info('Open or create a package to save RPG database tables.');
+                return;
+              }
+              await writeFile('data/classes.json', serialized);
+              refreshPackageView();
+              reportSaveOk('data/classes.json', 'Saved data/classes.json');
+              toast('Saved data/classes.json');
+            }}
+          />,
+          'tool'
+        );
+        return;
+      }
+      if (toolId === 'geometry-editor-3d') {
+        const defaultGeo = JSON.stringify(
+          {
+            block: {
+              vertices: [
+                [
+                  [0, 0, 0],
+                  [1, 0, 0],
+                  [1, 1, 0],
+                ],
+              ],
+              surfaces: [
+                [
+                  [0, 0],
+                  [1, 0],
+                  [1, 1],
+                ],
+              ],
+              type: 0,
+            },
+          },
+          null,
+          2
+        );
+        openTab(
+          'geometry-editor-3d',
+          'Geometry 3D',
+          <GeometryEditor3D
+            key="geometry-editor-3d"
+            content={defaultGeo}
+            onSave={async obj => {
+              if (!zip) {
+                toast.info('Open or create a package to save geometry.');
+                return;
+              }
+              const targetPath = 'tilesets/default/geometry.json';
+              await writeFile(targetPath, JSON.stringify(obj, null, 2));
+              refreshPackageView();
+              reportSaveOk(targetPath, `Saved ${targetPath}`);
+            }}
+          />,
+          'tool'
+        );
+        return;
+      }
+      if (toolId === 'cutscene-tool') {
+        openTab(
+          'cutscene-tool',
+          'Cutscene Editor',
+          <CutsceneTool
+            key="cutscene-tool"
+            content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
+            fileExtension=".pxc"
+            assets={assets}
+            onSave={async data => {
+              if (!zip) {
+                toast.info('Open or create a package to save cutscenes.');
+                return;
+              }
+              const targetPath = 'cutscenes/new_scene.pxc';
+              const saveData =
+                typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
+              await writeFile(targetPath, saveData);
+              refreshPackageView();
+              reportSaveOk(targetPath, `Saved ${targetPath}`);
+            }}
+          />,
+          'tool'
+        );
+        return;
+      }
+
+      if (zip) {
+        const creatable = [
+          'map-editor',
+          'sprite-editor',
+          'tileset-editor',
+          'tile-editor',
+          'script-editor',
+        ];
+        toast.info('No matching asset found in this package — create or import one.');
+        if (creatable.includes(toolId)) {
+          setNewFileDialogOpen(true);
+        }
+      } else {
+        toast.info('Open or create a package first to edit project assets.');
+      }
+    },
+    [
+      zip,
+      manifestData,
+      activeMapPath,
+      activeMapData,
+      assets,
+      findEntryByPath,
+      getEntryFullPath,
+      openOverviewTab,
+      renderAIGenerator,
+      openTab,
+      writeFile,
+      refreshPackageView,
+      toast,
+      toolCore,
+    ]
+  );
+
+  // Expose a stable AX/DX inspection & automation bridge for tests and agents.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    window.__PIXO_EDITOR__ = {
+      getState: () => ({
+        loaded: Boolean(zip),
+        packageTitle: manifestData?.title || null,
+        initialZones: manifestData?.initialZones || [],
+        activeTool,
+        activeTabId,
+        openTabs: tabsRef.current.map(t => ({ id: t.id, label: t.label, dirty: Boolean(t.dirty) })),
+        dirtyPaths,
+        validationReport,
+        assetCount: catalogWithSync.total,
+      }),
+      selectTool: toolId => handleRailToolSelect(toolId),
+      openAsset: path => {
+        const entry = findEntryByPath(path);
+        if (entry && openFileRef.current) {
+          openFileRef.current(entry);
+          return true;
+        }
+        return false;
+      },
+      validate: () => validatePackage(),
+    };
+    return () => {
+      delete window.__PIXO_EDITOR__;
+    };
+  }, [
+    zip,
+    manifestData,
+    activeTool,
+    activeTabId,
+    dirtyPaths,
+    validationReport,
+    catalogWithSync.total,
+    handleRailToolSelect,
+    findEntryByPath,
+    validatePackage,
+  ]);
+
+  // Create a new file using the in-app NewFileDialog.
+  const handleAssetAdd = useCallback(() => {
+    if (!zip) {
+      toast('Load or create a package first, then add files.');
+      return;
+    }
+    setNewFileDialogOpen(true);
+  }, [zip, toast]);
+
+  const handleLoadTemplate = useCallback(
+    async template => {
+      try {
+        const fs = zipService.createZipFileSystem();
+        const files = template.files || {};
+        for (const [path, content] of Object.entries(files)) {
+          const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+          fs.root.addText(path, text);
+        }
+        setZip(fs);
+        toast(`Loaded template: ${template.name}`);
+        setTimeout(() => {
+          const firstMap = Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
+          if (firstMap) {
+            const entry = fs.root.children.find(
+              c => c.name === firstMap || firstMap.endsWith(c.name)
+            );
+            if (entry && openFileRef.current) openFileRef.current(entry);
+          }
+        }, 150);
+      } catch (err) {
+        toast(`Failed to load template: ${err.message}`);
+      }
+    },
+    [toast]
+  );
+
+  // Delete the currently selected asset (active tab) with confirmation.
+  const handleAssetDelete = useCallback(async () => {
+    const targetId = activeTabId;
+    if (!targetId) {
+      toast('Select an asset first.');
+      return;
+    }
+    const entry = findEntryByPath(targetId);
+    if (!entry) {
+      toast('Selected asset not found.');
+      return;
+    }
+    const ok = await confirm(`Delete "${entry.name}"? This cannot be undone.`);
+    if (!ok) return;
+    try {
+      await zip.remove(entry);
+      setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+      // Close the tab if it was open
+      setTabs(prev => prev.filter(t => t.id !== targetId));
+      if (activeTabId === targetId) {
+        setActiveTabId(prev => {
+          const remaining = tabsRef.current.filter(t => t.id !== targetId);
+          return remaining.length ? remaining[remaining.length - 1].id : null;
+        });
+      }
+      toast(`Deleted ${entry.name}`);
+    } catch (err) {
+      toast(`Failed to delete: ${err.message}`);
+    }
+  }, [activeTabId, findEntryByPath, confirm, zip, toast]);
+
+  const hasContent = tabs.length > 0;
+  const activeTab = tabs.find(t => t.id === activeTabId) || null;
+  const errorCount = validationReport?.errors?.length ?? 0;
+  const warningCount = validationReport?.warnings?.length ?? 0;
+  const activeTabLabel = activeTab?.label || 'Choose an asset from the sidebar';
+
+  // Data derived from the currently opened map tab, shared with project tools.
+  const mapData = activeMapData || {};
+  const mapPortals = (mapData.sprites || [])
+    .filter(s => s.zones && Array.isArray(s.zones) && s.zones.length > 0)
+    .map(s => ({
+      id: s.id,
+      x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+      y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
+      z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
+      targetMap: s.zones[0] || null,
+      targetPortal: s.targetPortal || null,
+    }));
+  // Light schema bridge. The map renderer/engine store colors as 0-255 with
+  // `density`; the LightEditor works in 0-1 colors with `intensity`/`radius`.
+  // Without this adapter a light created in one tool renders wrong in the
+  // other.
+  const toLightEditor = light => {
+    const source = light && typeof light === 'object' ? light : {};
+    return {
+      ...source,
+      color: Array.isArray(source.color)
+        ? source.color.map(v => (Number(v) > 1 ? Number(v) / 255 : Number(v)))
+        : [1, 1, 1],
+      intensity:
+        typeof source.intensity === 'number'
+          ? source.intensity
+          : typeof source.density === 'number'
+            ? source.density
+            : 1,
+      radius: typeof source.radius === 'number' ? source.radius : 10,
+    };
+  };
+  const toMapLight = light => {
+    const { intensity, ...rest } = light || {};
+    return {
+      ...rest,
+      color: Array.isArray(light?.color)
+        ? light.color.map(v => Math.round(Number(v) <= 1 ? Number(v) * 255 : Number(v)))
+        : [255, 255, 255],
+      density: typeof intensity === 'number' ? intensity : 1,
+    };
+  };
+  const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
+  const mapMenu = mapData.menu || null;
+  const mapObjects = Array.isArray(mapData.objects) ? mapData.objects : [];
+
+  const shellClassName = [
+    hasContent ? 'editor-shell has-active-content' : 'editor-shell',
+    hideTitleBar ? 'editor-shell--compact' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const supportPanelVisible = supportPreference || supportPanelPinned;
+  const supportFabClassName = [
+    'support-fab',
+    supportPreference ? 'is-link' : supportPanelPinned ? 'is-active' : '',
+    supportMenuOpen ? 'is-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const supportFabTitle = supportMenuOpen ? 'Close support menu' : 'Open support menu';
+  const selectedAsset = catalogWithSync.byPath.get(activeTabId);
+  const validationIssues = useMemo(
+    () => validationReport?.issues || [],
+    [validationReport]
+  );
+  const issuesByPath = useMemo(() => {
+    const map = new Map();
+    for (const issue of validationIssues) {
+      const p = issue?.path;
+      if (!p) continue;
+      const list = map.get(p) || [];
+      list.push(issue);
+      map.set(p, list);
+    }
+    return map;
+  }, [validationIssues]);
+  const thumbnails = useMemo(() => {
+    const map = new Map();
+    for (const a of assets) {
+      if (a?.path && a?.uri) map.set(a.path, a.uri);
+    }
+    return map;
+  }, [assets]);
+
+  return (
+    <>
+      <EditorShell
+        className={hideTitleBar ? 'editor-shell--compact' : ''}
+        project={{
+          zip,
+          manifest: manifestData,
+          dirtyPaths,
+          errorCount,
+          warningCount,
+          validationIssues,
+          issuesByPath,
+          thumbnails,
+          validationState: validationReport ? 'complete' : 'pending',
+          selectedAssetId: selectedAsset?.path || null,
+          selectedAsset,
+          assetCategories: catalogWithSync.categories,
+        }}
+        onSave={() => {
+          // Save the active document, or the first dirty document when the
+          // active tab is an overview/preview with nothing to save.
+          const active = tabs.find(t => t.id === activeTabId);
+          const dirty = dirtyPathsRef.current;
+          const target =
+            active && dirty.includes(active.id) ? active : tabs.find(t => dirty.includes(t.id));
+          if (!target) {
+            toast.info('No unsaved changes to save');
+            return;
+          }
+          document.dispatchEvent(
+            new CustomEvent('px:shell-save', {
+              detail: { tabId: target.id },
+            })
+          );
+        }}
+        onSaveAll={handleSaveAll}
+        autosaveEnabled={autosaveEnabled}
+        onToggleAutosave={handleToggleAutosave}
+        onOpenAsText={path => {
+          const entry = findEntryByPath(path);
+          if (entry) renderScriptEditor(entry, 'json');
+        }}
+        onExport={() => setExportDialogOpen(true)}
+        onOpenPackage={() => zipFileInputRef.current?.click()}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+        onOpenSkyboxEditor={() => {
+          setActiveTool('skybox-editor');
+          setSkyboxEditorOpen(true);
+        }}
+        onOpenShortcutHelp={() => setShortcutsOpen(true)}
+        onOpenGettingStarted={() => setShowWizard(true)}
+        onOpenWorld={openOverviewTab}
+        onOpenSettings={() => setProjectSettingsOpen(true)}
+        onPlay={() => {
+          const mapId = activeTabId?.includes('maps/') ? activeTabId.split('/')[1] : null;
+          setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
+          setActiveSceneModeId(null);
+          setSceneTestScope('scene');
+          setSceneTestOpen(true);
+        }}
+        onPlayGame={() => {
+          setActiveSceneMapId(null);
+          setActiveSceneModeId(null);
+          setSceneTestScope('game');
+          setSceneTestOpen(true);
+        }}
+        onToolChange={handleRailToolSelect}
+        activeTool={activeTool}
+        assetsOpen={assetsOpen}
+        onToggleAssets={nextOpen =>
+          setAssetsOpen(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
+        }
+        onAssetSelect={handleAssetSelect}
+        onAssetLink={handleAssetLink}
+        onAssetAdd={handleAssetAdd}
+        onAssetImport={() => assetFileInputRef.current?.click()}
+        onAssetDelete={handleAssetDelete}
+        onAssetsDropFiles={handleAssetsDropFiles}
+        consoleState={consoleState}
+        activeTabLabel={activeTabLabel}
+        tabs={tabs.map(t => ({ id: t.id, label: t.label, kind: t.kind }))}
+        activeTabId={activeTabId}
+        onSelectTab={setActiveTabId}
+        onCloseTab={closeTab}
+        onValidate={validatePackage}
+        showConsole={showConsole}
+        onToggleConsole={nextOpen =>
+          setShowConsole(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
+        }
+      >
+        {hasContent ? (
+          <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
+            {tabs.map(tab => (
+              <div
+                key={tab.id}
+                className="editor-tabpanel"
+                hidden={tab.id !== activeTabId}
+                role="tabpanel"
+                id={`editor-panel-${encodeURIComponent(tab.id)}`}
+                aria-labelledby={`editor-tab-${encodeURIComponent(tab.id)}`}
+              >
+                <ErrorBoundary toolName={tab.label} onReset={() => closeTab(tab.id)}>
+                  {tab.element}
+                </ErrorBoundary>
+              </div>
+            ))}
+          </Suspense>
+        ) : (
+          <div className="editor-empty-state">
+            <div className="editor-empty-state__eyebrow">PACKAGE WORKBENCH</div>
+            <h2 className="editor-empty-state__title">Start with a world.</h2>
+            <p className="editor-empty-state__desc">
+              Open a pixozine package to inspect its maps, scripts, sprites, and connected game
+              systems. Or start with a complete playable example.
+            </p>
+            <div className="editor-empty-state__actions">
+              <Button
+                appearance="primary"
+                size="lg"
+                onClick={() => zipFileInputRef.current?.click()}
+              >
+                Open package
+              </Button>
+              <Button
+                appearance="default"
+                size="lg"
+                className="editor-empty-state__btn--demo"
+                onClick={handleLoadBundledDemo}
+              >
+                Try Elemental Trials
+              </Button>
+              <Button
+                appearance="ghost"
+                size="lg"
+                onClick={() => {
+                  const blank = {
+                    name: 'Blank Project',
+                    files: {
+                      'manifest.json': {
+                        title: 'New Pixos Game',
+                        version: '1.0.0',
+                        description: 'A new PixoSpritz game',
+                        author: '',
+                        initialZones: ['main'],
+                        maps: ['main'],
+                        modes: ['explore'],
+                      },
+                      'maps/main/map.json': {
+                        name: 'Main Map',
+                        bounds: [0, 0, 10, 10],
+                        mode: 'explore',
+                        tileset: 'default',
+                        sprites: [],
+                        portals: [],
+                      },
+                      'maps/main/cells.json': [
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                      ],
+                      'scripts/main.pxs':
+                        '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
+                    },
+                  };
+                  handleLoadTemplate(blank);
+                }}
+              >
+                Create a blank project
+              </Button>
+            </div>
+            <div className="editor-empty-state__quickstart">
+              <h3 className="editor-empty-state__quickstart-title">Or start from a template</h3>
+              <div className="editor-quickstart-grid">
+                {templatesData.templates.map(t => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    className="editor-quickstart-card"
+                    onClick={() => handleLoadTemplate(t)}
+                  >
+                    <div className="editor-quickstart-card__title">
+                      <span className="editor-quickstart-card__icon" aria-hidden="true">
+                        {t.icon || '📄'}
+                      </span>
+                      <span>{t.name}</span>
+                    </div>
+                    <p className="editor-quickstart-card__desc">{t.description}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </EditorShell>
+      <input
+        ref={zipFileInputRef}
+        type="file"
+        accept=".zip,.pxz,.spritz"
+        hidden
+        tabIndex={-1}
+        aria-label="Open a PixoSpritz package"
+        onChange={handlePackageFileInputChange}
+      />
+      <input
+        ref={assetFileInputRef}
+        type="file"
+        multiple
+        hidden
+        tabIndex={-1}
+        aria-label="Import package assets"
+        onChange={handleAssetFileInputChange}
+      />
+      <ConfirmDialog />
+      {showWizard && <FirstTimeWizard onClose={handleWizardClose} />}
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">
+        <Modal.Header onClose={() => setPendingCloseTab(null)}>
+          <Modal.Title>Unsaved changes</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p
+            style={{
+              margin: 0,
+              fontSize: '13px',
+              color: 'var(--color-text-secondary)',
+              lineHeight: 1.5,
+            }}
+          >
+            “{tabs.find(t => t.id === pendingCloseTab)?.label || pendingCloseTab}” has unsaved
+            changes. Closing now will lose them.
+          </p>
+        </Modal.Body>
+        <Modal.Footer>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <Button appearance="ghost" onClick={() => setPendingCloseTab(null)}>
+              Keep editing
+            </Button>
+            <Button
+              appearance="primary"
+              color="red"
+              onClick={() => {
+                const target = pendingCloseTab;
+                setPendingCloseTab(null);
+                doCloseTab(target);
+              }}
+            >
+              Close without saving
+            </Button>
+          </div>
+        </Modal.Footer>
+      </Modal>
+      <NewFileDialog
+        open={newFileDialogOpen}
+        onClose={() => setNewFileDialogOpen(false)}
+        onCreate={handleCreateFileFromDialog}
+        onImportFiles={handleImportFilesToFolder}
+      />
+      <ExportDialog
+        open={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+        zip={zip}
+        repository={toolCore?.repository}
+        errorCount={errorCount}
+        warningCount={warningCount}
+        dirtyCount={dirtyPaths.length}
+        onPublishSvrn={() => setSvrnPublishOpen(true)}
+        defaultFileName={
+          manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'
+        }
+      />
+      <PublishToSvrnDialog
+        open={svrnPublishOpen}
+        busy={svrnPublishBusy}
+        onClose={() => setSvrnPublishOpen(false)}
+        onPublish={handlePublishToSvrn}
+      />
+      {projectSettingsOpen && (
+        <ProjectSettings
+          manifest={
+            manifestData || {
+              title: 'Untitled Game',
+              version: '1.0.0',
+              initialZones: ['battle'],
+              maps: ['battle'],
+              modes: ['battle'],
+            }
+          }
+          onSave={handleSaveManifest}
+          onClose={() => setProjectSettingsOpen(false)}
+        />
+      )}
+      {modeEditorOpen && (
+        <ModeEditor
+          mode={selectedMode || null}
+          modes={manifestData?.modes || []}
+          readScript={readPackageText}
+          onSave={handleSaveMode}
+          onDelete={handleDeleteMode}
+          onPreview={handlePreviewMode}
+          onClose={() => {
+            setSelectedMode(null);
+            setModeEditorOpen(false);
+          }}
+        />
+      )}
+      {updateTrackerOpen && (
+        <UpdateTracker
+          entries={updateLog}
+          onAdd={entry => {
+            const next = [...updateLog, entry];
+            setUpdateLog(next);
+            if (zip) {
+              writeFile('project-log.json', JSON.stringify(next, null, 2)).catch(() => {});
+            }
+          }}
+          onClose={() => setUpdateTrackerOpen(false)}
+        />
+      )}
+      {shaderEditorOpen && (
+        <ShaderEditor
+          shader={selectedShader || null}
+          shaders={manifestData?.shaders || []}
+          readShader={readPackageText}
+          onSave={handleSaveShader}
+          onDelete={handleDeleteShader}
+          onClose={() => {
+            setSelectedShader(null);
+            setShaderEditorOpen(false);
+          }}
+        />
+      )}
+      {skyboxEditorOpen && (
+        <SkyboxEditor
+          maps={manifestData?.maps || []}
+          readMapSkybox={readMapSkybox}
+          onApply={handleApplySkybox}
+          onClose={() => setSkyboxEditorOpen(false)}
+        />
+      )}
+      {portalEditorOpen && (
+        <PortalEditor
+          portals={mapPortals}
+          availableMaps={manifestData?.maps || []}
+          portalsByMap={portalsByMap}
+          onAdd={portal => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = {
+              ...mapData,
+              sprites: [
+                ...(mapData.sprites || []),
+                {
+                  id: portal.id,
+                  type: 'furniture/portal',
+                  pos: [portal.x, portal.y, portal.z],
+                  zones: portal.targetMap ? [portal.targetMap] : [],
+                  targetPortal: portal.targetPortal || null,
+                  facing: 'Down',
+                },
+              ],
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              setPortalEditorOpen(false);
+              toast('Portal added');
+            });
+          }}
+          onUpdate={(portalId, updates) => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = {
+              ...mapData,
+              sprites: (mapData.sprites || []).map(s => {
+                if (s.id !== portalId) return s;
+                return {
+                  ...s,
+                  ...updates,
+                  zones: updates.targetMap ? [updates.targetMap] : s.zones,
+                  targetPortal: updates.targetPortal || null,
+                };
+              }),
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              toast('Portal updated');
+            });
+          }}
+          onDelete={portalId => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = {
+              ...mapData,
+              sprites: (mapData.sprites || []).filter(s => s.id !== portalId),
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              toast('Portal deleted');
+            });
+          }}
+          onClose={() => setPortalEditorOpen(false)}
+        />
+      )}
+      {behaviorEditorOpen && (
+        <BehaviorEditor
+          object={mapObjects[0] || null}
+          onSave={data => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const obj = mapObjects[0];
+            if (!obj) return;
+            const next = {
+              ...mapData,
+              objects: (mapData.objects || []).map(o =>
+                o.id === obj.id ? { ...o, behaviors: data.behaviors, scripts: data.scripts } : o
+              ),
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              setBehaviorEditorOpen(false);
+              toast('Behavior saved');
+            });
+          }}
+          onClose={() => setBehaviorEditorOpen(false)}
+        />
+      )}
+      {lightEditorOpen && (
+        <LightEditor
+          lights={mapLights.map(toLightEditor)}
+          onAdd={light => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = { ...mapData, lights: [...(mapData.lights || []), toMapLight(light)] };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              setLightEditorOpen(false);
+              toast('Light added');
+            });
+          }}
+          onUpdate={(lightId, updates) => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = {
+              ...mapData,
+              lights: (mapData.lights || []).map(l =>
+                l.id === lightId ? { ...l, ...toMapLight(updates) } : l
+              ),
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              toast('Light updated');
+            });
+          }}
+          onDelete={lightId => {
+            if (!zip || !activeMapPath) return;
+            const mapData = activeMapData || {};
+            const next = {
+              ...mapData,
+              lights: (mapData.lights || []).filter(l => l.id !== lightId),
+            };
+            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+              setActiveMapData(next);
+              toast('Light deleted');
+            });
+          }}
+          onClose={() => setLightEditorOpen(false)}
+        />
+      )}
+      {sceneTestOpen && (
+        <SceneTest
+          mapId={activeSceneMapId || manifestData?.initialZones?.[0] || 'battle'}
+          mode={activeSceneModeId}
+          zip={zip}
+          scope={sceneTestScope}
+          onClose={() => setSceneTestOpen(false)}
+          onError={err => toast(`Scene test error: ${err.message}`)}
+        />
+      )}
+      {menuEditorOpen && (
+        <MenuEditor
+          menu={mapMenu}
+          onSave={menu => {
+            if (!zip) return;
+            if (activeMapPath) {
+              const mapData = activeMapData || {};
+              const next = { ...mapData, menu };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                setMenuEditorOpen(false);
+                toast('Menu saved');
+              });
+            }
+            return writeFile('menus.json', JSON.stringify(menu, null, 2)).then(() => {
+              refreshPackageView();
+              setMenuEditorOpen(false);
+              toast('Saved menus.json');
+            });
+          }}
+          onClose={() => setMenuEditorOpen(false)}
+        />
+      )}
+      {networkEditorOpen && (
+        <NetworkEditor
+          network={manifestData?.network}
+          onSave={async network => {
+            const nextManifest = {
+              ...(manifestData || {
+                title: 'Untitled Game',
+                version: '1.0.0',
+                initialZones: ['main'],
+                maps: ['main'],
+                modes: ['explore'],
+              }),
+              network,
+            };
+            await handleSaveManifest(nextManifest);
+            setNetworkEditorOpen(false);
+          }}
+          onClose={() => setNetworkEditorOpen(false)}
+        />
+      )}
+      {saveStatus.kind !== 'idle' && (
+        <div
+          className={`editor-save-status editor-save-status--${saveStatus.kind}`}
+          role="status"
+          aria-live="polite"
+        >
+          {saveStatus.message}
+        </div>
+      )}
+    </>
+  );
+};
+
+export default App;
