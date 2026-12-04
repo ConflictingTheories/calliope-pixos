@@ -13,25 +13,22 @@ import React from 'react';
 import './IconRail.css';
 
 const TOOLS = [
-  // World Overview & Linkages
-  { id: 'world-overview', icon: '🌐', label: 'World', group: 'overview', title: 'World & Zone Linkages' },
-  // Core creation tools
-  { id: 'map-editor', icon: '🗺️', label: 'Map', group: 'core', title: 'Map / Zone Editor' },
-  { id: 'sprite-editor', icon: '🎨', label: 'Sprite', group: 'core', title: 'Sprite & Animation Editor' },
-  { id: 'tile-editor', icon: '🧱', label: 'Tile', group: 'core', title: 'Tileset Editor' },
-  { id: 'script-editor', icon: '📝', label: 'Script', group: 'core', title: 'PixoScript Editor' },
-  { id: 'menu-editor', icon: '📋', label: 'Menu', group: 'core', title: 'Menu Editor' },
-  // Specialized
-  { id: 'cutscene-tool', icon: '🎬', label: 'Scene', group: 'specialized', title: 'Cutscene & Dialogue Editor' },
-  { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'specialized', title: 'Game Mode Editor' },
-  { id: 'skybox-editor', icon: '🌌', label: 'Skybox', group: 'specialized', title: 'Skybox Editor' },
-  // Viewer
-  { id: 'model-preview', icon: '📦', label: 'Model', group: 'viewer', title: '3D Model Previewer' },
-  // Assist
+  // Navigate
+  { id: 'world-overview', icon: '🌐', label: 'World', group: 'navigate', title: 'World & Zone Linkages' },
+  // Create
+  { id: 'map-editor', icon: '🗺️', label: 'Map', group: 'create', title: 'Map / Zone Editor' },
+  { id: 'sprite-editor', icon: '🎨', label: 'Sprite', group: 'create', title: 'Sprite & Animation Editor' },
+  { id: 'tile-editor', icon: '🧱', label: 'Tile', group: 'create', title: 'Tileset Editor' },
+  { id: 'script-editor', icon: '📝', label: 'Script', group: 'create', title: 'PixoScript Editor' },
+  { id: 'menu-editor', icon: '📋', label: 'Menu', group: 'create', title: 'Menu Editor' },
+  // Compose
+  { id: 'cutscene-tool', icon: '🎬', label: 'Scene', group: 'compose', title: 'Cutscene & Dialogue Editor' },
+  { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'compose', title: 'Game Mode Editor' },
+  { id: 'skybox-editor', icon: '🌌', label: 'Skybox', group: 'compose', title: 'Skybox Editor' },
+  // Inspect / assist
+  { id: 'model-preview', icon: '📦', label: 'Model', group: 'inspect', title: '3D Model Previewer' },
   { id: 'ai-generator', icon: '✨', label: 'AI', group: 'assist', title: 'AI Asset Generator' },
 ];
-
-const GROUPS = ['overview', 'core', 'specialized', 'viewer', 'assist'];
 
 /**
  * Icon rail for tool switching.

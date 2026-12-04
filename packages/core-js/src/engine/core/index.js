@@ -13,6 +13,7 @@
 
 import Utils from '../utils/index.js';
 import Database from './database/index.js';
+import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import Hud from './hud/index.js';
 import RenderManager from './render/manager.js';
@@ -105,6 +106,9 @@ export default class GLEngine {
     /** @type {Database} */
     this.database = new Database();
 
+    /** @type {UnitDatabase} */
+    this.unitDatabase = new UnitDatabase();
+
     /** @type {Store} */
     this.store = new Store();
 
@@ -113,6 +117,16 @@ export default class GLEngine {
 
     /** @type {ModeManager} */
     this.modeManager = new ModeManager(this); // Initialize ModeManager
+
+    /** @type {number} Monotonic deterministic picking ID counter */
+    this._nextObjId = 1;
+    /** @type {number} Zone IDs are packed into the 8-bit red channel of the tile picker */
+    this._nextZoneObjId = 1;
+    this._zoneObjIdWrapped = false;
+    /** @type {number} Time dilation scale for hit-stop / slow-mo */
+    this.timeScale = 1.0;
+    this._hitStopRemaining = 0;
+    this._timeScaleTimer = 0;
 
     /** @type {PhysicsManager} */
     this.physicsManager = new PhysicsManager(this);
@@ -234,7 +248,7 @@ export default class GLEngine {
         preserveDrawingBuffer: false,
       });
       /** @type {CanvasRenderingContext2D|null} */
-      const gp = this.gamepadCanvas.getContext('2d');
+      const gp = this.gamepadCanvas ? this.gamepadCanvas.getContext('2d') : null;
 
       if (!gl) {
         throw new Error('WebGL: unable to initialize');
@@ -242,7 +256,7 @@ export default class GLEngine {
       if (!ctx) {
         throw new Error('Canvas: unable to initialize HUD');
       }
-      if (!gp) {
+      if (this.gamepadCanvas && !gp) {
         throw new Error('Gamepad: unable to initialize Mobile Canvas');
       }
 
@@ -379,10 +393,32 @@ export default class GLEngine {
       this.spritz.render(this, timestamp); // Render scene for picking pass
       // Read pixel data using optimized path
       this.getSelectedObject('sprite|object|tile');
+      // The picker leaves its 1x1 FBO and viewport bound. Restore the normal
+      // render target immediately so the skybox is not drawn into the picker.
+      this.renderManager.activateShaderProgram();
     }
 
-    // Update and render based on the active game mode
-    if (!this.inputManager.handleInput(timestamp)) {
+    // Run physics update (respecting hit-stop & timeScale)
+    const rawDelta = Math.min(this.timer.deltaTime / 1000, 0.1);
+    if (this._hitStopRemaining > 0) {
+      this._hitStopRemaining -= this.timer.deltaTime;
+      if (this._hitStopRemaining <= 0) {
+        this._hitStopRemaining = 0;
+      }
+    }
+    if (this._timeScaleTimer > 0) {
+      this._timeScaleTimer -= this.timer.deltaTime;
+      if (this._timeScaleTimer <= 0) {
+        this._timeScaleTimer = 0;
+        this.timeScale = 1.0;
+      }
+    }
+    const isHitStopped = this._hitStopRemaining > 0;
+    const effectiveScale = isHitStopped ? 0.0 : this.timeScale;
+    const deltaTime = rawDelta * effectiveScale;
+
+    // Update and render based on the active game mode (frozen during hit-stop)
+    if (!isHitStopped && !this.inputManager.handleInput(timestamp)) {
       // If mode doesn't handle input, do default update
       this.spritz.update(timestamp);
     }
@@ -393,15 +429,17 @@ export default class GLEngine {
       this.inputManager.setMode(currentMode);
     }
 
-    // Run physics update
-    const deltaTime = this.timer.deltaTime / 1000;
-    this.physicsManager.update(deltaTime);
+    if (!isHitStopped) {
+      this.physicsManager.update(deltaTime);
+    }
+
+    // Update camera rig & camera effects every frame (even during hit-stop!)
+    if (this.renderManager) {
+      this.renderManager.cameraEffects?.update(rawDelta);
+      this.renderManager.camera?.updateRig?.(rawDelta);
+    }
 
     // Core render loop (actually render scene to screen)
-    // NOTE (P1-09): the redundant second clearScreen() was removed. The
-    // framebuffer is cleared once at the top of render(); the old second
-    // call ran while the 1x1 picker FBO was still bound, clearing the
-    // wrong target. beginScene()/activateShaderProgram() rebind as needed.
     const gl = this.renderManager.engine.gl;
 
     // Begin Post-Processing Pass
@@ -414,27 +452,25 @@ export default class GLEngine {
     // Now draw world tiles/objects, then sprites
     this.renderManager.activateShaderProgram();
 
-    this.modeManager.update(timestamp); // Update active mode
-
-    // Allow particle system to update physics with a stable timestamp.
-    // Feature check hoisted out of try/catch (P1-09): optional systems are
-    // configuration, not exceptional control flow.
-    if (this.renderManager && this.renderManager.updateParticles) {
-      this.renderManager.updateParticles(timestamp);
+    if (!isHitStopped) {
+      this.modeManager.update(timestamp); // Update active mode
+      if (this.renderManager && this.renderManager.updateParticles) {
+        this.renderManager.updateParticles(timestamp);
+      }
     }
 
     this.spritz.render(this); // Render scene (might be overridden by mode)
+
+    // Render particles inside sceneFBO so Bloom & post-FX apply to skill VFX
+    if (this.renderManager && this.renderManager.renderParticles) {
+      this.renderManager.renderParticles();
+    }
 
     // End Post-Processing Pass (renders to screen with effects)
     this.renderManager.endScene(timestamp);
 
     this.cutsceneManager.update(); // Update cutscene (if applicable)
     this.renderManager.updateTransition(); // Update transitions
-
-    // Render particles after main scene but before HUD/gamepad
-    if (this.renderManager && this.renderManager.renderParticles) {
-      this.renderManager.renderParticles();
-    }
     this.gamepad.render(); // Render gamepad (may be optimizable?)
 
     // Draw height debug overlay if enabled (shows tile/sprite/object z values on screen)
@@ -457,6 +493,79 @@ export default class GLEngine {
     updateDebugInformation(this);
 
     this.requestId = requestAnimationFrame(this.render);
+  }
+
+  /**
+   * Returns a deterministic monotonic object ID for WebGL picking (1..16777214).
+   * @returns {number}
+   */
+  nextObjectId() {
+    // Legacy alias: all entity IDs now flow through the tagged allocator so
+    // there is exactly one deterministic source of truth.
+    return this.allocateObjId('object');
+  }
+
+  /**
+   * Allocates a deterministic monotonic 24-bit picker ID with 2-bit type tagging
+   * in bits 22..23 (0=tile, 1=sprite, 2=object, 3=zone) and a 22-bit counter (1..4194303).
+   * Zone IDs use {@link allocateZoneObjId} instead: the tile picker reserves its
+   * red channel (8 bits) for the zone id, so zone IDs must stay below 256.
+   * @param {'tile'|'sprite'|'object'} [kind='sprite']
+   * @returns {number}
+   */
+  allocateObjId(kind = 'sprite') {
+    const tags = { tile: 0, sprite: 1, object: 2 };
+    const tag = (tags[kind] ?? 1) & 0x3;
+    const seq = this._nextObjId & 0x3fffff;
+    this._nextObjId = (this._nextObjId % 0x3ffffe) + 1;
+    return (tag << 22) | seq;
+  }
+
+  /**
+   * Allocates an 8-bit zone id for the tile-picking pass. The picker packs
+   * [zoneId, row, col] into RGB, so this counter is deliberately separate from
+   * the 24-bit entity allocator.
+   * @returns {number}
+   */
+  allocateZoneObjId() {
+    const id = this._nextZoneObjId;
+    if (id >= 254) {
+      this._nextZoneObjId = 1;
+      if (!this._zoneObjIdWrapped) {
+        this._zoneObjIdWrapped = true;
+        console.warn('[Picker] 254 zones reached; tile-picking zone IDs will wrap');
+      }
+    } else {
+      this._nextZoneObjId = id + 1;
+    }
+    return id;
+  }
+
+  /**
+   * Decodes the 2-bit type tag embedded by {@link allocateObjId}.
+   * @param {number} id
+   * @returns {'tile'|'sprite'|'object'|'zone'}
+   */
+  decodeObjId(id) {
+    return ['tile', 'sprite', 'object', 'zone'][(id >>> 22) & 0x3];
+  }
+
+  /**
+   * Freezes gameplay/animations for `ms` milliseconds while keeping camera shake active.
+   * @param {number} ms
+   */
+  hitStop(ms) {
+    this._hitStopRemaining = Math.max(this._hitStopRemaining, Number(ms) || 0);
+  }
+
+  /**
+   * Sets time scale (e.g. 0.25 for dramatic slow-mo) for `durationMs` milliseconds.
+   * @param {number} scale
+   * @param {number} [durationMs=0]
+   */
+  setTimeScale(scale, durationMs = 0) {
+    this.timeScale = Math.max(0, Number(scale) ?? 1.0);
+    this._timeScaleTimer = Number(durationMs) || 0;
   }
 
   /**

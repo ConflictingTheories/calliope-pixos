@@ -1,0 +1,26 @@
+-- Holt Village Hub Update
+local speed = 0.09
+local dx = 0
+local dy = 0
+
+if pixos.is_action_active("up") then dy = dy - speed end
+if pixos.is_action_active("down") then dy = dy + speed end
+if pixos.is_action_active("left") then dx = dx - speed end
+if pixos.is_action_active("right") then dx = dx + speed end
+
+if dx ~= 0 or dy ~= 0 then
+  pixos.move_sprite("adell", dx, dy)
+  pixos.play_sprite_anim("adell", "walk")
+else
+  pixos.play_sprite_anim("adell", "idle")
+end
+
+if pixos.is_action_pressed("cam_left") then
+  pixos.camera_snap_yaw(-90)
+end
+if pixos.is_action_pressed("cam_right") then
+  pixos.camera_snap_yaw(90)
+end
+if pixos.is_action_pressed("cam_pitch") then
+  pixos.camera_cycle_pitch()
+end

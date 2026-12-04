@@ -1,0 +1,195 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import GeoGridSystem, { GEO_COLORS } from '../src/engine/core/scene/GeoGridSystem.js';
+import Pathfinder from '../src/engine/core/scene/Pathfinder.js';
+import UnitDatabase from '../src/engine/core/database/UnitDatabase.js';
+import Item from '../src/engine/core/inventory/Item.js';
+import { TileOverlayBuffer, buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
+import DamagePopupManager from '../src/engine/core/hud/DamagePopupManager.js';
+import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
+
+describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
+  it('GeoGridSystem resolves cascading Geo Chains across connected panels', () => {
+    const mockZone = { size: [4, 4], bounds: [0, 0, 4, 4], syncGeoOverlay: () => {} };
+    const geo = new GeoGridSystem(mockZone);
+    geo.loadFromAttributes({
+      geoPanels: [
+        [1, 1, 2, 2],
+        [1, 1, 2, 2],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
+      geoSymbols: [
+        { id: 'sym1', x: 0, y: 0, colorId: GEO_COLORS.BLUE, effect: 'atk_plus_50', value: 50 },
+        { id: 'sym2', x: 1, y: 1, colorId: 0, effect: 'null', isNull: true },
+      ],
+    });
+
+    const result = geo.resolveGeoChain('sym1', 0, 0);
+    expect(result.comboCount).toBe(2);
+    expect(result.totalTiles).toBe(12); // 4 Red->Blue + 8 Blue->Null
+    expect(result.events[0].type).toBe('geo_transform');
+    expect(result.events[1].type).toBe('geo_nullify');
+    expect(geo.getColorAt(0, 0)).toBe(0);
+  });
+
+  it('Pathfinder respects Z-delta Jump limits and ally pass-through', () => {
+    const heights = [
+      [0, 0, 3],
+      [0, 1, 1],
+      [0, 0, 0],
+    ];
+    const mockZone = {
+      size: [3, 3],
+      bounds: [0, 0, 3, 3],
+      walkability: new Uint16Array(9).fill(15),
+      getHeight: (wx, wy) => {
+        const gx = Math.floor(wx);
+        const gy = Math.floor(wy);
+        return heights[gy]?.[gx] ?? 0;
+      },
+    };
+    const pf = new Pathfinder(mockZone);
+    const unitMap = new Map([
+      ['1,1', { team: 'player' }], // ally on (1,1) can pass through, cannot stop
+      ['0,1', { team: 'enemy' }],  // enemy blocks
+    ]);
+
+    const tiles = pf.getReachableTiles(0, 0, 3, 1.5, { unitTeam: 'player', unitMap });
+    const coords = tiles.map(t => `${t.x},${t.y}`);
+    expect(coords).toContain('1,0');
+    expect(coords).not.toContain('2,0'); // Z=3 is too high for jump=1.5
+    expect(coords).not.toContain('1,1'); // occupied by ally (can pass, cannot stop)
+    expect(coords).not.toContain('0,1'); // blocked by enemy
+  });
+
+  it('UnitDatabase & Item v2 compute Disgaea stats, aptitudes, specialists, and reincarnation', () => {
+    const db = new UnitDatabase();
+    db.registerClasses([
+      {
+        id: 'adell',
+        name: 'Adell',
+        mv: 5,
+        jm: 24,
+        baseStats: { HP: 30, SP: 10, ATK: 20, DEF: 15, INT: 10, RES: 10, HIT: 15, SPD: 18 },
+        aptitudes: { ATK: 130 },
+      },
+    ]);
+    const weapon = new Item({
+      id: 'gods_hand',
+      name: "God's Hand",
+      category: 'weapon',
+      rarity: 'legendary',
+      level: 10,
+      stats: { ATK: 40, MV: 1 },
+      specialists: [{ name: 'Gladiator', stat: 'ATK', value: 20, subdued: true }],
+    });
+    const unit = db.addUnit({ uid: 'u1', classId: 'adell', level: 5, equipped: [weapon] });
+    const stats = db.computeStats(unit);
+    expect(stats.MV).toBe(6);
+    expect(stats.ATK).toBeGreaterThan(100);
+
+    const lvlRes = db.grantExp('u1', 5000, 100);
+    expect(lvlRes.levelsGained).toBeGreaterThan(0);
+    expect(unit.mana).toBe(150);
+
+    expect(db.reincarnate('u1', 'adell', 12)).toBe(true);
+    expect(unit.level).toBe(1);
+    expect(unit.reincarnations).toBe(1);
+    expect(unit.storedLevels).toBeGreaterThan(5);
+  });
+
+  it('ZoneMeshBuilder generates 16x16 chunks with auto-skirt cliffs and TileOverlayBuffer', () => {
+    const mockGl = {
+      STATIC_DRAW: 1,
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+    };
+    const mockZone = {
+      size: [2, 2],
+      bounds: [0, 0, 2, 2],
+      cells: [
+        [0, 'grass', 0],
+        [0, 'grass', 0],
+        [0, 'grass', 0],
+        [0, 'grass', 0],
+      ],
+      heights: [
+        [0, 2],
+        [0, 0],
+      ],
+      tileset: {
+        sheetSize: [256, 256],
+        tileSize: 16,
+        textures: { grass: [0, 0], cliff: [2, 0] },
+        getTileVertices: (id, pos, h) => {
+          const z = h !== null ? h : pos[2];
+          return [pos[0], pos[1], z, pos[0] + 1, pos[1], z, pos[0] + 1, pos[1] + 1, z];
+        },
+        getTileTexCoords: () => [0, 0, 1, 0, 1, 1],
+      },
+      engine: {
+        gl: mockGl,
+        renderManager: {
+          createBuffer: data => ({ numItems: data.length / 3 }),
+        },
+      },
+    };
+    const chunks = buildZoneChunks(mockZone);
+    expect(chunks.length).toBe(1);
+    // Raised cell (1,0) at z=2 emits extra cliff skirt vertices
+    expect(chunks[0].numItems).toBeGreaterThan(12);
+
+    const ov = new TileOverlayBuffer(4, 4);
+    ov.setCell(1, 2, 0, 2);
+    ov.setCell(1, 2, 1, 255);
+    expect(ov.data[(2 * 4 + 1) * 4 + 0]).toBe(2);
+    expect(ov.data[(2 * 4 + 1) * 4 + 1]).toBe(255);
+  });
+
+  it('PxcPlayer parses ExtendedDSLCommands (@camera, @effect, @audio, @sprite, @set, @if)', () => {
+    const player = new PxcPlayer({});
+    expect(player.parseCommand('@camera shake 0.4 300').type).toBe('camera');
+    expect(player.parseCommand('@effect flash 200').type).toBe('effect');
+    expect(player.parseCommand('@audio play audio/music/holt_village.wav').type).toBe('audio');
+    expect(player.parseCommand('@sprite adell animate skill').type).toBe('sprite');
+    expect(player.parseCommand('@set combo 3').type).toBe('set');
+    expect(player.parseCommand('@if combo > 1').type).toBe('control');
+  });
+
+  it('DamagePopupManager spawns popups, combo banners, and turn banners', () => {
+    const dpm = new DamagePopupManager(null);
+    dpm.spawn(2, 3, 99999, { type: 'crit' });
+    dpm.showCombo(5, 'GEO CHAIN');
+    dpm.showBanner('PLAYER TURN', '#3b82f6');
+    expect(dpm.popups.length).toBe(1);
+    expect(dpm.popups[0].label).toBe('CRITICAL!');
+    expect(dpm.comboBanner.count).toBe(5);
+    expect(dpm.banner.text).toBe('PLAYER TURN');
+  });
+
+  it('Disgaea 2 HD-2D demo package contains all required data, maps, modes, sprites, and cutscenes', () => {
+    const demoRoot = path.resolve(__dirname, '../../demos/disgaea-2-hd2d');
+    const manifest = JSON.parse(fs.readFileSync(path.join(demoRoot, 'manifest.json'), 'utf8'));
+    expect(manifest.maps).toEqual([
+      'holt_village',
+      'dark_assembly',
+      'zenon_vanguard',
+      'crimson_citadel',
+      'item_world',
+    ]);
+    expect(manifest.modes).toEqual(['hub', 'tactics', 'assembly', 'item_world']);
+    for (const m of manifest.maps) {
+      expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'map.json'))).toBe(true);
+      expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'cells.json'))).toBe(true);
+      expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'heights.json'))).toBe(true);
+    }
+    expect(fs.existsSync(path.join(demoRoot, 'data/classes.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'data/skills.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'data/items.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'data/senators.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'cutscenes/intro.pxc'))).toBe(true);
+  });
+});

@@ -16,9 +16,23 @@
  *   map → object → model
  *   cutscene → portrait (texture)
  *
+ * Grouping (the GUI owns the tedious bookkeeping)
+ * -----------------------------------------------
+ * Many Pixospritz assets are really *several* files that only make
+ * sense together:
+ *
+ *   maps/<zone>/map.json + cells.json + heights.json
+ *   tilesets/<set>/tileset.json + tiles.json + geometry.json
+ *
+ * The GUI (map / tile editors) paints and manages the sidecars, so the
+ * navigator presents the parent document as one conceptual whole and
+ * folds the sidecars underneath it as "managed files". Sidecars are
+ * therefore `hidden` from the category listing, still individually
+ * selectable via the managed-files disclosure (so anything can be
+ * hand-edited when needed), and excluded from cross-link noise.
+ *
  * Every asset carries a `links` array describing what it references
- * and what references it, so the UI can surface "open related asset"
- * affordances instead of making the designer hunt through folders.
+ * and a `referencedBy` array for the reverse edges.
  */
 
 import { useMemo } from 'react';
@@ -74,16 +88,20 @@ const JSON_EXTS = new Set(['json']);
 const LUA_EXTS = new Set(['pxs', 'pxsl', 'lua', 'js']);
 const CUTSCENE_EXTS = new Set(['pxc']);
 
-/** Files that act as the document for a directory of sidecars. */
+/**
+ * Files that act as the *document* for a directory of sidecars. A map
+ * folder is a whole: nav shows `map.json`, the GUI owns `cells.json`
+ * and `heights.json`.
+ */
 const PARENT_DOCUMENTS = ['map.json', 'tileset.json'];
 
-/** Sidecar file names that should be grouped with their parent document. */
+/** Sidecar file names that are folded into their parent document. */
 const SIDECAR_FILES = ['cells.json', 'heights.json', 'tiles.json', 'geometry.json'];
 
-/** Sidecar file names (for quick lookup). */
-export const SIDECARS = new Set(['cells.json', 'heights.json', 'tiles.json', 'geometry.json']);
+/** Sidecar file names (for quick lookup); exported for the shell. */
+export const SIDECARS = new Set(SIDECAR_FILES);
 
-/** Human labels for a managed sidecar, shown in the inspector. */
+/** Human labels for a managed sidecar, shown under the parent. */
 export const SIDECAR_LABELS = {
   'cells.json': 'Cell grid',
   'heights.json': 'Height grid',
@@ -96,8 +114,8 @@ function extOf(name) {
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
 }
 
-function basenameOf(name) {
-  return name.split('/').pop();
+function basenameOf(path) {
+  return path.split('/').pop();
 }
 
 function dirOf(path) {
@@ -144,6 +162,7 @@ function categorizePath(path, manifestCategories) {
   if (MODEL_EXTS.has(ext)) return 'models';
   if (AUDIO_EXTS.has(ext)) return 'audio';
   if (LUA_EXTS.has(ext)) return 'scripts';
+  if (CUTSCENE_EXTS.has(ext)) return 'cutscenes';
   return 'other';
 }
 
@@ -153,7 +172,7 @@ function categorizePath(path, manifestCategories) {
  * @param {Object} zip - zip.js filesystem (root-based tree)
  * @param {Object|null} manifest - parsed manifest.json (optional)
  * @param {Function} getData - async (entry, asText) => content
- * @returns {Object} { categories: [{ title, icon, key, items }], byPath: Map, linkages: Map }
+ * @returns {Object} { categories: [{ title, icon, key, items }], byPath: Map, total }
  */
 export function buildAssetCatalog(zip, manifest, getData) {
   const entries = [];
@@ -182,6 +201,15 @@ export function buildAssetCatalog(zip, manifest, getData) {
   const byPath = new Map();
   for (const e of entries) byPath.set(e.fullPath, e);
 
+  // Index by directory so sibling lookups (textures, models) stay O(1)
+  // instead of scanning every entry for every asset.
+  const byDir = new Map();
+  for (const e of entries) {
+    const dir = dirOf(e.fullPath);
+    if (!byDir.has(dir)) byDir.set(dir, []);
+    byDir.get(dir).push(e.fullPath);
+  }
+
   // Build per-item records with category + links.
   const items = new Map(); // path -> { path, name, category, icon, links: [{type, target, label}] }
 
@@ -190,55 +218,53 @@ export function buildAssetCatalog(zip, manifest, getData) {
     const links = [];
     const basename = basenameOf(e.fullPath).toLowerCase();
     const isSidecar = SIDECARS.has(basename);
+    const dir = dirOf(e.fullPath);
 
-    // Derive linkages by category + content heuristics.
-    if (cat === 'maps') {
-      // Link the map document to its sidecars (and vice versa) by directory.
-      // Self-links are excluded so the graph never points an asset at itself.
-      const mapDir = dirOf(e.fullPath);
-      for (const sibling of ['map.json', 'cells.json', 'heights.json']) {
-        const p = `${mapDir}${sibling}`;
-        if (p !== e.fullPath && byPath.has(p)) {
-          links.push({ type: 'sibling', target: p, label: sibling });
+    // Derive linkages by category + content heuristics. Sidecars are part
+    // of their parent document (managed by the GUI) and never get their
+    // own cross-links — the parent carries the whole-asset relationships.
+    if (!isSidecar) {
+      if (cat === 'maps') {
+        // Link the map document to its own sibling geometry/ressources
+        // (excluding the managed grids, which live under "Managed files").
+        for (const cand of byDir.get(dir) || []) {
+          if (cand === e.fullPath) continue;
+          // Texture: an atlas or background image in the same folder.
+          if (IMAGE_EXTS.has(extOf(cand))) {
+            links.push({ type: 'texture', target: cand, label: basenameOf(cand) });
+          }
         }
-      }
-    } else if (cat === 'tilesets') {
-      const dir = dirOf(e.fullPath);
-      for (const sib of ['tiles.json', 'geometry.json']) {
-        const p = `${dir}${sib}`;
-        if (byPath.has(p)) links.push({ type: 'sibling', target: p, label: sib });
-      }
-      // Texture: same dir images.
-      for (const cand of entries) {
-        if (IMAGE_EXTS.has(extOf(cand.fullPath)) && dirOf(cand.fullPath) === dir) {
-          links.push({ type: 'texture', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+      } else if (cat === 'tilesets') {
+        // Texture: same dir images.
+        for (const cand of byDir.get(dir) || []) {
+          if (IMAGE_EXTS.has(extOf(cand))) {
+            links.push({ type: 'texture', target: cand, label: basenameOf(cand) });
+          }
         }
-      }
-    } else if (cat === 'cutscenes') {
-      // Portrait references: look for same-name texture.
-      const base = basenameOf(e.fullPath).replace('.pxc', '').replace('.json', '');
-      for (const cand of entries) {
-        if (
-          IMAGE_EXTS.has(extOf(cand.fullPath)) &&
-          basenameOf(cand.fullPath).toLowerCase().includes(base.toLowerCase())
-        ) {
-          links.push({ type: 'portrait', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+      } else if (cat === 'cutscenes') {
+        // Portrait references: look for same-name texture.
+        const base = basenameOf(e.fullPath).replace('.pxc', '').replace('.json', '');
+        for (const cand of entries) {
+          if (
+            IMAGE_EXTS.has(extOf(cand.fullPath)) &&
+            basenameOf(cand.fullPath).toLowerCase().includes(base.toLowerCase())
+          ) {
+            links.push({ type: 'portrait', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+          }
         }
-      }
-    } else if (cat === 'sprites') {
-      // Sprite json may reference a texture/atlas image.
-      const dir = dirOf(e.fullPath);
-      for (const cand of entries) {
-        if (IMAGE_EXTS.has(extOf(cand.fullPath)) && dirOf(cand.fullPath) === dir) {
-          links.push({ type: 'texture', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+      } else if (cat === 'sprites') {
+        // Sprite json may reference a texture/atlas image in the same folder.
+        for (const cand of byDir.get(dir) || []) {
+          if (IMAGE_EXTS.has(extOf(cand))) {
+            links.push({ type: 'texture', target: cand, label: basenameOf(cand) });
+          }
         }
-      }
-    } else if (cat === 'objects') {
-      // Object may reference a model (.obj/.gltf).
-      const dir = dirOf(e.fullPath);
-      for (const cand of entries) {
-        if (MODEL_EXTS.has(extOf(cand.fullPath)) && dirOf(cand.fullPath) === dir) {
-          links.push({ type: 'model', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+      } else if (cat === 'objects') {
+        // Object may reference a model (.obj/.gltf) in the same folder.
+        for (const cand of byDir.get(dir) || []) {
+          if (MODEL_EXTS.has(extOf(cand))) {
+            links.push({ type: 'model', target: cand, label: basenameOf(cand) });
+          }
         }
       }
     }
@@ -252,12 +278,11 @@ export function buildAssetCatalog(zip, manifest, getData) {
 
     // Determine if this is a parent document (map.json, tileset.json)
     const isParentDoc = PARENT_DOCUMENTS.includes(basename);
-    
-    // Find parent document for sidecars
+
+    // Find the parent document that owns this sidecar (if any).
     let parentPath = null;
     if (isSidecar) {
-      const dir = dirOf(e.fullPath);
-      parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p));
+      parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p)) || null;
     }
 
     items.set(e.fullPath, {
@@ -266,8 +291,8 @@ export function buildAssetCatalog(zip, manifest, getData) {
       category: cat,
       icon: CATEGORY_ICONS[cat] || '📄',
       links: safeLinks,
-      // Sidecars are NOT hidden anymore - they will be grouped with parent
-      hidden: false,
+      // Sidecars hidden from navigation unless no parent document exists.
+      hidden: isSidecar && Boolean(parentPath),
       displayName: e.name,
       managedBy: null,
       isSidecar,
@@ -276,17 +301,33 @@ export function buildAssetCatalog(zip, manifest, getData) {
     });
   }
 
-  // For sidecars, set their parent reference for grouping in the UI
+  // Attach managed sidecars to their parent document.
   for (const [path, item] of items) {
-    if (!item.isSidecar) continue;
-    if (!item.parentPath) continue;
+    if (!item.isSidecar || !item.parentPath) continue;
     const parent = items.get(item.parentPath);
-    if (!parent) continue;
+    if (!parent) {
+      // Orphan sidecar: keep it visible so hand-editing stays possible.
+      item.hidden = false;
+      continue;
+    }
     parent.managedBy ||= [];
     parent.managedBy.push({
       path,
       label: SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
     });
+  }
+
+  // Resolve `managedBy` entries into full item records so the catalog can
+  // render each managed file's own name and sync state (`managedBy` stays
+  // the lightweight list the inspector/tests rely on).
+  for (const item of items.values()) {
+    if (!item.managedBy) continue;
+    item.managedItems = item.managedBy
+      .map(entry => {
+        const child = items.get(entry.path);
+        return child ? { ...child, label: entry.label } : null;
+      })
+      .filter(Boolean);
   }
 
   // Compute reverse linkages (who references me).
@@ -297,27 +338,17 @@ export function buildAssetCatalog(zip, manifest, getData) {
       referencesMe.get(link.target).add(path);
     }
   }
-  // Attach "referenced by" to each item.
+  // Attach "referenced by" to each item, excluding hidden managed files
+  // (they are surfaced through their parent, not as standalone rows).
   for (const [path, item] of items) {
     const refs = referencesMe.get(path) || new Set();
-    item.referencedBy = Array.from(refs).map(p => ({
-      path: p,
-      label: items.get(p)?.name || p,
-    }));
+    item.referencedBy = Array.from(refs)
+      .filter(p => !items.get(p)?.hidden)
+      .map(p => ({ path: p, label: items.get(p)?.name || p }));
   }
 
-  // Group into categories. 
-  const grouped = {};
-  for (const cat of CATEGORY_ORDER) grouped[cat] = [];
-  for (const item of items.values()) {
-    // Only hide sidecars from the category listing if they have a parent
-    // (they'll be shown grouped under the parent)
-    if (item.isSidecar && item.parentPath) continue;
-    grouped[item.category].push(item);
-  }
-
-  // A map/tileset document reads better by its folder ("village") than by
-  // its shared filename ("map.json").
+  // Display name: a map/tileset document reads better by its folder
+  // ("village") than by its shared filename ("map.json").
   const displayNameOf = item => {
     const base = item.name.toLowerCase();
     if (PARENT_DOCUMENTS.includes(base)) {
@@ -327,12 +358,19 @@ export function buildAssetCatalog(zip, manifest, getData) {
     }
     return item.name;
   };
-
   for (const item of items.values()) item.displayName = displayNameOf(item);
+
+  // Group into categories, folding hidden sidecars under their parents.
+  const grouped = {};
+  for (const cat of CATEGORY_ORDER) grouped[cat] = [];
+  for (const item of items.values()) {
+    if (item.hidden) continue;
+    grouped[item.category].push(item);
+  }
 
   // Sort within category by display name.
   for (const cat of CATEGORY_ORDER) {
-    grouped[cat].sort((a, b) => displayNameOf(a).localeCompare(displayNameOf(b)));
+    grouped[cat].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }
 
   const categories = CATEGORY_ORDER.map(cat => ({
@@ -350,3 +388,16 @@ export function buildAssetCatalog(zip, manifest, getData) {
 }
 
 export { CATEGORY_ORDER, CATEGORY_LABELS, CATEGORY_ICONS };
+
+/**
+ * Convenience hook around buildAssetCatalog so callers can memoize on
+ * the inputs they actually depend on.
+ */
+export function useAssetCatalog(zip, manifest, getData) {
+  return useMemo(() => {
+    if (!zip || !zip.root) return { categories: [], byPath: new Map(), total: 0 };
+    return buildAssetCatalog(zip, manifest || null, getData);
+  }, [zip, manifest, getData]);
+}
+
+export default useAssetCatalog;

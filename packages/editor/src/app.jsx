@@ -792,9 +792,16 @@ const App = () => {
       const item = byPath.get(path);
       if (item) byPath.set(path, { ...item, sync: 'warn' });
     }
+    const withSync = item => byPath.get(item.path) || item;
     const categories = assetCatalog.categories.map(cat => ({
       ...cat,
-      items: cat.items.map(item => byPath.get(item.path) || item),
+      items: cat.items.map(item => {
+        const synced = { ...withSync(item) };
+        if (item.managedItems) {
+          synced.managedItems = item.managedItems.map(withSync);
+        }
+        return synced;
+      }),
     }));
     return { categories, byPath, total: assetCatalog.total };
   }, [assetCatalog, dirtyPaths]);

@@ -13,6 +13,7 @@
 
 import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
+import { debug } from '../../utils/debug-logger.js';
 
 /**
  * PxcPlayer - .pxc Cutscene Player
@@ -34,6 +35,8 @@ export default class PxcPlayer {
 
     // Character definitions from @char commands
     this.characters = {};
+    this.variables = {};
+    this._vars = this.variables;
 
     // Visual state
     this.currentBackdrop = null;
@@ -119,6 +122,13 @@ export default class PxcPlayer {
     let currentDialogue = null;
     let multilineMode = false;
     let multilineText = [];
+    let parallelBlock = null;
+
+    const pushEvent = evt => {
+      if (!evt) return;
+      if (parallelBlock) parallelBlock.push(evt);
+      else events.push(evt);
+    };
 
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i].trim();
@@ -132,7 +142,7 @@ export default class PxcPlayer {
         if (line) multilineText.push(line);
 
         currentDialogue.text = multilineText.join('\n');
-        events.push(currentDialogue);
+        pushEvent(currentDialogue);
         currentDialogue = null;
         multilineMode = false;
         multilineText = [];
@@ -152,7 +162,7 @@ export default class PxcPlayer {
         const inlineText = line.slice(3).split('"""')[0].trim();
         if (line.slice(3).includes('"""')) {
           currentDialogue.text = inlineText;
-          events.push(currentDialogue);
+          pushEvent(currentDialogue);
           currentDialogue = null;
         } else {
           multilineMode = true;
@@ -164,13 +174,24 @@ export default class PxcPlayer {
       // Commands
       if (line.startsWith('@')) {
         const event = this.parseCommand(line);
-        if (event) events.push(event);
+        if (event) {
+          if (event.type === 'control' && event.cmd === 'parallel') {
+            parallelBlock = [];
+          } else if (event.type === 'control' && event.cmd === 'endparallel') {
+            if (parallelBlock) {
+              events.push({ type: 'parallel', events: parallelBlock });
+              parallelBlock = null;
+            }
+          } else {
+            pushEvent(event);
+          }
+        }
         continue;
       }
 
       // Special commands without @
       if (line.startsWith('wait ')) {
-        events.push({
+        pushEvent({
           type: 'wait',
           duration: parseInt(line.replace('wait', '').trim()),
         });
@@ -178,7 +199,7 @@ export default class PxcPlayer {
       }
 
       if (line === 'waitInput' || line === 'wait_input') {
-        events.push({ type: 'waitInput' });
+        pushEvent({ type: 'waitInput' });
         continue;
       }
 
@@ -222,7 +243,7 @@ export default class PxcPlayer {
         }
 
         // Single line dialogue
-        events.push({
+        pushEvent({
           type: 'dialogue',
           actor: speaker.trim(),
           text: text.replace(/^["']|["']$/g, ''),
@@ -230,6 +251,10 @@ export default class PxcPlayer {
           meta,
         });
       }
+    }
+
+    if (parallelBlock && parallelBlock.length > 0) {
+      events.push({ type: 'parallel', events: parallelBlock });
     }
 
     return events;
@@ -305,6 +330,102 @@ export default class PxcPlayer {
 
       case 'end':
         return { type: 'end' };
+
+      // Extended DSL Commands (Editor Cutscene Tool & Battle Skill Cutaways)
+      case 'camera': {
+        const parts = remaining.split(/\s+/);
+        return { type: 'camera', subcmd: parts[0], params: parts.slice(1), args };
+      }
+
+      case 'effect': {
+        const parts = remaining.split(/\s+/);
+        return { type: 'effect', subcmd: parts[0], params: parts.slice(1), args };
+      }
+
+      case 'text':
+        return { type: 'text', raw: remaining, args };
+
+      case 'sprite': {
+        const parts = remaining.split(/\s+/);
+        return { type: 'sprite', targetId: parts[0], subcmd: parts[1], params: parts.slice(2), args };
+      }
+
+      case 'audio': {
+        const parts = remaining.split(/\s+/);
+        return { type: 'audio', subcmd: parts[0], target: parts[1], params: parts.slice(2), args };
+      }
+
+      case 'set': {
+        const parts = remaining.split(/\s+/);
+        return { type: 'set', key: parts[0], value: parts.slice(1).join(' '), args };
+      }
+
+      case 'hitstop':
+        return {
+          type: 'hitstop',
+          duration: Number(remaining.split(/\s+/)[0] || args.duration || 150),
+          args,
+        };
+
+      case 'timescale': {
+        const parts = remaining.split(/\s+/).filter(Boolean);
+        return {
+          type: 'timescale',
+          scale: Number(parts[0] ?? args.scale ?? 1.0),
+          durationMs: Number(parts[1] ?? args.duration ?? 0),
+          args,
+        };
+      }
+
+      case 'stagemode': {
+        const parts = remaining.split(/\s+/).filter(Boolean);
+        return {
+          type: 'stagemode',
+          unitId: parts[0] || args.unit || null,
+          options: { ...args, enabled: parts[0] !== 'off' },
+        };
+      }
+
+      case 'live3d': {
+        const flag = remaining.trim().toLowerCase();
+        return {
+          type: 'live3d',
+          enabled: flag !== 'off' && flag !== 'false' && flag !== '0',
+          args,
+        };
+      }
+
+      case 'vfx': {
+        const parts = remaining.split(/\s+/).filter(Boolean);
+        return {
+          type: 'vfx',
+          preset: parts[0] || args.preset || 'spark',
+          x: parts[1] !== undefined ? Number(parts[1]) : Number(args.x ?? 0),
+          y: parts[2] !== undefined ? Number(parts[2]) : Number(args.y ?? 0),
+          z: parts[3] !== undefined ? Number(parts[3]) : Number(args.z ?? 1),
+          args,
+        };
+      }
+
+      case 'damage': {
+        const parts = remaining.split(/\s+/).filter(Boolean);
+        return {
+          type: 'damage',
+          x: Number(parts[0] ?? args.x ?? 0),
+          y: Number(parts[1] ?? args.y ?? 0),
+          amount: parts[2] !== undefined ? parts[2] : args.amount ?? 0,
+          kind: parts[3] || args.type || 'damage',
+          args,
+        };
+      }
+
+      case 'if':
+      case 'else':
+      case 'endif':
+      case 'sync':
+      case 'parallel':
+      case 'endparallel':
+        return { type: 'control', cmd, subcmd: cmd, raw: remaining, args };
 
       default:
         console.warn('[PxcPlayer] Unknown command:', cmd);
@@ -439,9 +560,35 @@ export default class PxcPlayer {
       this.callbacks.onCutsceneStart();
     }
 
+    const ifStack = [];
+    const isBranchActive = () => ifStack.every(frame => frame.active);
+
     for (const event of events) {
       if (!this.playbackMachine.matches('playing')) break;
       if (this.skipRequested) break;
+
+      if (event.type === 'control') {
+        if (event.cmd === 'if') {
+          const parentActive = isBranchActive();
+          const condResult = parentActive ? this.evaluateCondition(event.raw) : false;
+          ifStack.push({ active: condResult, anyTaken: condResult, parentActive });
+          continue;
+        }
+        if (event.cmd === 'else') {
+          const top = ifStack[ifStack.length - 1];
+          if (top) {
+            top.active = top.parentActive && !top.anyTaken;
+            top.anyTaken = true;
+          }
+          continue;
+        }
+        if (event.cmd === 'endif') {
+          ifStack.pop();
+          continue;
+        }
+      }
+
+      if (!isBranchActive()) continue;
 
       // Wait while paused
       while (this.playbackMachine.matches('paused')) {
@@ -468,9 +615,15 @@ export default class PxcPlayer {
     try {
       let scriptText = null;
 
-      // Try loading from zip
+      // Try loading from zip (supports both JSZip .file() and legacy .getEntry())
       if (this.engine?.spritz?.world?.zip) {
-        const zipEntry = this.engine.spritz.world.zip.getEntry(filePath);
+        const zip = this.engine.spritz.world.zip;
+        const zipEntry =
+          typeof zip.file === 'function'
+            ? zip.file(filePath)
+            : typeof zip.getEntry === 'function'
+              ? zip.getEntry(filePath)
+              : null;
         if (zipEntry) {
           scriptText = await zipEntry.async('string');
         }
@@ -533,8 +686,259 @@ export default class PxcPlayer {
         this.playbackMachine.send({ type: 'STOP' });
         break;
 
+      case 'camera':
+        this.handleCameraCommand(event.subcmd, event.params, event.args);
+        break;
+
+      case 'effect':
+        this.handleEffectCommand(event.subcmd, event.params, event.args);
+        break;
+
+      case 'text':
+        await this.showDialogue({ speaker: event.args?.speaker || '', text: event.raw || '', meta: event.args });
+        break;
+
+      case 'sprite':
+        await this.handleSpriteCommand(event.targetId, event.subcmd, event.params, event.args);
+        break;
+
+      case 'audio':
+        await this.handleAudioCommand(event.subcmd, event.target, event.args);
+        break;
+
+      case 'set': {
+        this._vars = this._vars || this.variables || {};
+        this.variables = this._vars;
+        const num = Number(event.value);
+        this._vars[event.key] =
+          event.value !== '' && !Number.isNaN(num) ? num : event.value;
+        break;
+      }
+
+      case 'control':
+        // @if/@else/@endif/@sync structural markers
+        break;
+
+      case 'parallel':
+        // Execute multiple events concurrently, wait for all to finish
+        await this.handleParallel(event.events || []);
+        break;
+
+      case 'hitstop':
+        // Freeze gameplay for dramatic effect (Disgaea-style hit-stop)
+        this.handleHitstop(event.duration || 150);
+        break;
+
+      case 'timescale':
+        this.engine?.setTimeScale?.(event.scale ?? 1.0, event.durationMs ?? 0);
+        break;
+
+      case 'vfx':
+        this.engine?.renderManager?.emitParticles?.({
+          preset: event.preset,
+          position: [event.x || 0, event.y || 0, event.z || 1],
+          ...event.args,
+        });
+        break;
+
+      case 'damage':
+        this.engine?.hud?.damagePopups?.spawn?.(event.x || 0, event.y || 0, event.amount ?? 0, {
+          type: event.kind || 'damage',
+        });
+        break;
+
+      case 'stagemode':
+        // Live 3D Stage Mode: camera zooms to unit, shows stats overlay
+        await this.handleStageMode(event.unitId, event.options);
+        break;
+
+      case 'live3d':
+        // Toggle Live 3D Stage Mode (camera orbits around battle scene)
+        this.handleLive3d(event.enabled);
+        break;
+
       default:
         console.warn('[PxcPlayer] Unknown event type:', event.type);
+    }
+  }
+
+  /**
+   * Evaluates a simple `@if <var> <op> <val>` conditional against cutscene variables.
+   * @param {string} expr
+   * @returns {boolean}
+   */
+  evaluateCondition(expr = '') {
+    const vars = this._vars || this.variables || {};
+    const m = String(expr)
+      .trim()
+      .match(/^(\S+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+    if (!m) {
+      const val = vars[String(expr).trim()];
+      return Boolean(val && val !== 'false' && val !== '0');
+    }
+    const [, key, op, rawRhs] = m;
+    const lhs = vars[key];
+    const rhsClean = rawRhs.trim().replace(/^["']|["']$/g, '');
+    const lhsNum = Number(lhs);
+    const rhsNum = Number(rhsClean);
+    const bothNumeric =
+      lhs !== undefined && lhs !== '' && !Number.isNaN(lhsNum) && !Number.isNaN(rhsNum);
+    const a = bothNumeric ? lhsNum : String(lhs ?? '');
+    const b = bothNumeric ? rhsNum : rhsClean;
+    switch (op) {
+      case '==':
+        return a === b;
+      case '!=':
+        return a !== b;
+      case '>':
+        return a > b;
+      case '<':
+        return a < b;
+      case '>=':
+        return a >= b;
+      case '<=':
+        return a <= b;
+      default:
+        return false;
+    }
+  }
+
+  handleCameraCommand(subcmd, params = [], args = {}) {
+    const cam = this.engine?.renderManager?.camera;
+    const ce = this.engine?.renderManager?.cameraEffects;
+    if (subcmd === 'shake') {
+      const intensity = Number(params[0] ?? args.intensity ?? 0.3);
+      const durationSec = (Number(params[1] ?? args.duration ?? 300)) / 1000;
+      ce?.startShake?.({ intensity, duration: durationSec });
+    } else if (subcmd === 'zoom') {
+      const dist = Number(params[0] ?? args.distance ?? 10);
+      cam?.pushCutaway?.({ distance: dist, durationMs: Number(args.duration ?? 300) });
+    } else if (subcmd === 'pan') {
+      cam?.snapYaw?.(Number(params[0] ?? 90), Number(args.duration ?? 250));
+    } else if (subcmd === 'pop') {
+      cam?.popCutaway?.(Number(params[0] ?? 280));
+    }
+  }
+
+  handleEffectCommand(subcmd, params = [], args = {}) {
+    const em = this.engine?.renderManager?.effectManager;
+    const ce = this.engine?.renderManager?.cameraEffects;
+    if (!em && !ce) return;
+    if (subcmd === 'flash') {
+      ce?.flash?.({
+        color: args.color || [1, 1, 1, 1],
+        duration: (Number(params[0] ?? 200)) / 1000,
+      });
+    } else if (subcmd === 'clear') {
+      em?.clearEffects?.();
+    } else if (subcmd && em?.enableEffect) {
+      em.enableEffect(subcmd);
+    }
+  }
+
+  async handleSpriteCommand(targetId, subcmd, params = [], args = {}) {
+    const zone = this.engine?.spritz?.world?.currentZone;
+    const spr = zone?.getSpriteById?.(targetId);
+    if (!spr) return;
+    if (subcmd === 'animate' && params[0]) {
+      spr.playAnimation?.(params[0]);
+    } else if (subcmd === 'move' && params.length >= 2) {
+      spr.arcMoveTo?.({ x: Number(params[0]), y: Number(params[1]) }, { durationMs: Number(args.duration ?? 350) });
+    }
+  }
+
+  async handleAudioCommand(subcmd, target, args = {}) {
+    const audio = this.engine?.audioSystem;
+    if (!audio) return;
+    if (subcmd === 'play' || subcmd === 'crossfade') {
+      await audio.playMusic(target, { fadeIn: subcmd === 'crossfade' ? 1.5 : 0.2, ...args });
+    } else if (subcmd === 'stop') {
+      audio.stopMusic(Number(args.fadeOut ?? 1.0));
+    } else if (subcmd === 'sfx' && audio.play) {
+      await audio.play(target, args);
+    }
+  }
+
+  /**
+   * Execute multiple events in parallel (Disgaea-style simultaneous cutscene actions).
+   * @param {Array} events - Array of event objects to execute concurrently.
+   */
+  async handleParallel(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+    // Run all events concurrently, wait for all to finish
+    const promises = events.map(evt => this.handleEvent(evt));
+    await Promise.allSettled(promises);
+  }
+
+  /**
+   * Hit-stop: freeze gameplay for dramatic impact (Disgaea-style).
+   * @param {number} duration - Duration in milliseconds.
+   */
+  handleHitstop(duration) {
+    const ms = Number(duration) || 150;
+    if (ms > 0 && this.engine?.hitStop) {
+      this.engine.hitStop(ms);
+      debug('PxcPlayer', `Hit-stop: ${ms}ms`);
+    }
+  }
+
+  /**
+   * Live 3D Stage Mode: camera zooms to a unit and shows a stat overlay.
+   * @param {string} unitId - Sprite/object ID to focus on.
+   * @param {object} options - Stage mode options.
+   */
+  async handleStageMode(unitId, options = {}) {
+    const cam = this.engine?.renderManager?.camera;
+    const ce = this.engine?.renderManager?.cameraEffects;
+    const zone = this.engine?.spritz?.world?.currentZone;
+    const duration = Number(options.duration ?? 500);
+
+    if (unitId && zone) {
+      const spr = zone.getSpriteById?.(unitId);
+      if (spr) {
+        // Camera zooms to the unit
+        cam?.pushCutaway?.({
+          target: [spr.pos?.x ?? 0, spr.pos?.y ?? 0, spr.pos?.z ?? 0],
+          distance: Number(options.distance ?? 8),
+          yaw: Number(options.yaw ?? 0),
+          pitch: Number(options.pitch ?? 45),
+          durationMs: duration,
+        });
+        // Flash effect for dramatic entrance
+        if (options.flash) {
+          ce?.flash?.({ color: options.flashColor || [1, 1, 1, 1], duration: 0.15 });
+        }
+        // Hit-stop for impact
+        if (options.hitstop) {
+          this.engine?.hitStop(options.hitstop);
+        }
+      }
+    }
+
+    // Wait for cutaway to complete
+    await this.wait(duration);
+  }
+
+  /**
+   * Toggle Live 3D Stage Mode: continuous orbital camera around battle scene.
+   * @param {boolean} enabled - Whether to enable or disable.
+   */
+  handleLive3d(enabled) {
+    const cam = this.engine?.renderManager?.camera;
+    if (!cam) return;
+
+    if (enabled) {
+      cam.enableOrbitMode?.({
+        autoRotate: true,
+        speed: 0.3,
+        minPitch: 20,
+        maxPitch: 70,
+        distance: 15,
+      });
+      debug('PxcPlayer', 'Live 3D Stage Mode: ENABLED');
+    } else {
+      cam.disableOrbitMode?.();
+      debug('PxcPlayer', 'Live 3D Stage Mode: DISABLED');
     }
   }
 
@@ -823,86 +1227,143 @@ export default class PxcPlayer {
   }
 
   /**
-   * Play background music (looping)
+   * Play background music (looping) — routes through AudioSystem for unified mixing.
    */
-  playBgm(audioPath) {
+  async playBgm(audioPath) {
     this.stopBgm(); // Stop previous BGM
 
     console.log('[PxcPlayer] Playing BGM:', audioPath);
 
-    this.loadAsset(audioPath)
-      .then(audioUrl => {
+    const audio = this.engine?.audioSystem;
+    if (audio) {
+      try {
+        const audioUrl = await this.loadAsset(audioPath);
         if (!audioUrl) return;
-        this.bgmAudio = new Audio(audioUrl);
-        this.bgmAudio.loop = true;
-        this.bgmAudio.volume = 0.7;
-        this.bgmAudio.play().catch(e => console.warn('[PxcPlayer] BGM autoplay blocked:', e));
-      })
-      .catch(e => console.error('[PxcPlayer] Failed to load BGM:', e));
+        await audio.playMusic(audioUrl, { fadeIn: 0.5, fadeOut: 0.5 });
+        this._bgmAudioSystem = true;
+      } catch (e) {
+        console.error('[PxcPlayer] Failed to load BGM via AudioSystem:', e);
+      }
+    } else {
+      // Fallback: legacy <audio> element
+      this.loadAsset(audioPath)
+        .then(audioUrl => {
+          if (!audioUrl) return;
+          this.bgmAudio = new Audio(audioUrl);
+          this.bgmAudio.loop = true;
+          this.bgmAudio.volume = 0.7;
+          this.bgmAudio.play().catch(e => console.warn('[PxcPlayer] BGM autoplay blocked:', e));
+        })
+        .catch(e => console.error('[PxcPlayer] Failed to load BGM:', e));
+    }
   }
 
   /**
-   * Play sound effect (one-shot)
+   * Play sound effect (one-shot) — routes through AudioSystem for spatial mixing.
    */
-  playSfx(audioPath) {
+  async playSfx(audioPath, options = {}) {
     console.log('[PxcPlayer] Playing SFX:', audioPath);
 
-    this.loadAsset(audioPath)
-      .then(audioUrl => {
+    const audio = this.engine?.audioSystem;
+    if (audio) {
+      try {
+        const audioUrl = await this.loadAsset(audioPath);
         if (!audioUrl) return;
-        const sfx = new Audio(audioUrl);
-        sfx.volume = 0.8;
-        sfx.play().catch(e => console.warn('[PxcPlayer] SFX autoplay blocked:', e));
-      })
-      .catch(e => console.error('[PxcPlayer] Failed to load SFX:', e));
+        const vol = Number(options.volume) || 0.8;
+        const pos = options.position || null;
+        await audio.play(audioUrl, { volume: vol, position: pos });
+      } catch (e) {
+        console.error('[PxcPlayer] Failed to load SFX via AudioSystem:', e);
+      }
+    } else {
+      // Fallback: legacy <audio> element
+      this.loadAsset(audioPath)
+        .then(audioUrl => {
+          if (!audioUrl) return;
+          const sfx = new Audio(audioUrl);
+          sfx.volume = 0.8;
+          sfx.play().catch(e => console.warn('[PxcPlayer] SFX autoplay blocked:', e));
+        })
+        .catch(e => console.error('[PxcPlayer] Failed to load SFX:', e));
+    }
   }
 
   /**
-   * Play voice-over (blocking - waits for completion)
+   * Play voice-over (blocking - waits for completion) — routes through AudioSystem.
    */
   async playVoiceBlocking(audioPath) {
     console.log('[PxcPlayer] Playing Voice:', audioPath);
 
-    return new Promise(async resolve => {
+    const audio = this.engine?.audioSystem;
+    if (audio) {
       try {
         const audioUrl = await this.loadAsset(audioPath);
-        if (!audioUrl) {
-          resolve();
-          return;
+        if (!audioUrl) return;
+        // AudioSystem.play returns a source ID; we poll until it ends.
+        const id = await audio.play(audioUrl, { volume: 1.0 });
+        if (id) {
+          // Wait for the source to finish by polling activeSources
+          await new Promise(resolve => {
+            const check = () => {
+              if (!audio.activeSources?.has(id)) {
+                resolve();
+              } else {
+                setTimeout(check, 100);
+              }
+            };
+            check();
+          });
         }
-
-        // Stop previous voice
-        if (this.voiceAudio) {
-          this.voiceAudio.pause();
-        }
-
-        this.voiceAudio = new Audio(audioUrl);
-        this.voiceAudio.volume = 1.0;
-        this.voiceAudio.onended = () => {
-          this.voiceAudio = null;
-          resolve();
-        };
-        this.voiceAudio.onerror = () => {
-          this.voiceAudio = null;
-          resolve();
-        };
-
-        this.voiceAudio.play().catch(e => {
-          console.warn('[PxcPlayer] Voice autoplay blocked:', e);
-          resolve();
-        });
       } catch (err) {
-        console.error('[PxcPlayer] Failed to load voice:', err);
-        resolve();
+        console.error('[PxcPlayer] Failed to load voice via AudioSystem:', err);
       }
-    });
+    } else {
+      // Fallback: legacy <audio> element
+      return new Promise(async resolve => {
+        try {
+          const audioUrl = await this.loadAsset(audioPath);
+          if (!audioUrl) {
+            resolve();
+            return;
+          }
+
+          // Stop previous voice
+          if (this.voiceAudio) {
+            this.voiceAudio.pause();
+          }
+
+          this.voiceAudio = new Audio(audioUrl);
+          this.voiceAudio.volume = 1.0;
+          this.voiceAudio.onended = () => {
+            this.voiceAudio = null;
+            resolve();
+          };
+          this.voiceAudio.onerror = () => {
+            this.voiceAudio = null;
+            resolve();
+          };
+
+          this.voiceAudio.play().catch(e => {
+            console.warn('[PxcPlayer] Voice autoplay blocked:', e);
+            resolve();
+          });
+        } catch (err) {
+          console.error('[PxcPlayer] Failed to load voice:', err);
+          resolve();
+        }
+      });
+    }
   }
 
   /**
    * Stop background music
    */
   stopBgm() {
-    if (this.bgmAudio) {
+    const audio = this.engine?.audioSystem;
+    if (audio && this._bgmAudioSystem) {
+      audio.stopMusic(0.5);
+      this._bgmAudioSystem = false;
+    } else if (this.bgmAudio) {
       this.bgmAudio.pause();
       this.bgmAudio = null;
     }

@@ -56,6 +56,49 @@ export default class Item {
     this.data = definition.data || {};
     /** @type {number} */
     this.quantity = Math.min(quantity, this.maxStack);
+
+    // Disgaea RPG Equipment & Item World extensions
+    /** @type {'common'|'rare'|'legendary'} */
+    this.rarity = definition.rarity || 'common';
+    /** @type {number} Item World floor progress (0..100+) */
+    this.level = definition.level ?? 0;
+    /** @type {number} Item Rank (1..40) */
+    this.rank = definition.rank ?? 1;
+    /** @type {string|null} Weapon subtype (sword, fist, spear, bow, gun, axe, staff, monster) */
+    this.weaponType = definition.weaponType || null;
+    /** @type {number} */
+    this.price = definition.price ?? 100;
+    /** @type {Object<string, number>} Base stat bonuses */
+    this.stats = definition.stats ? { ...definition.stats } : {};
+    /** @type {number} Max specialist (Innocent) population slots */
+    this.pop = definition.pop ?? (this.rarity === 'legendary' ? 6 : this.rarity === 'rare' ? 4 : 2);
+    /** @type {Array<{name:string, stat:string, value:number, subdued:boolean}>} */
+    this.specialists = Array.isArray(definition.specialists)
+      ? definition.specialists.map(s => ({ ...s }))
+      : [];
+  }
+
+  /**
+   * Computes effective stats including Item World level scaling, rarity multiplier, and Specialists.
+   * @returns {Object<string, number>}
+   */
+  getEffectiveStats() {
+    const rarityMult = this.rarity === 'legendary' ? 1.5 : this.rarity === 'rare' ? 1.25 : 1.0;
+    const levelMult = 1 + this.level * 0.05;
+    const out = {};
+    for (const [k, v] of Object.entries(this.stats)) {
+      if (k === 'MV' || k === 'JM') {
+        out[k] = v;
+      } else {
+        out[k] = Math.round(v * rarityMult * levelMult);
+      }
+    }
+    for (const spec of this.specialists) {
+      if (spec.stat) {
+        out[spec.stat] = (out[spec.stat] || 0) + (spec.value || 0);
+      }
+    }
+    return out;
   }
 
   /**
@@ -76,6 +119,14 @@ export default class Item {
         usable: serialized.usable,
         onUse: serialized.onUse,
         data: serialized.data,
+        rarity: serialized.rarity,
+        level: serialized.level,
+        rank: serialized.rank,
+        weaponType: serialized.weaponType,
+        price: serialized.price,
+        stats: serialized.stats,
+        pop: serialized.pop,
+        specialists: serialized.specialists,
       },
       serialized.quantity
     );
@@ -99,6 +150,14 @@ export default class Item {
       onUse: this.onUse,
       data: this.data,
       quantity: this.quantity,
+      rarity: this.rarity,
+      level: this.level,
+      rank: this.rank,
+      weaponType: this.weaponType,
+      price: this.price,
+      stats: this.stats,
+      pop: this.pop,
+      specialists: this.specialists,
     };
   }
 

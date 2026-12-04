@@ -1,0 +1,112 @@
+{
+  "name": "Dark Assembly Chamber",
+  "description": "Pass bills by bribing Senators—or Persuade by Force!",
+  "mode": "assembly",
+  "bounds": [
+    0,
+    0,
+    10,
+    10
+  ],
+  "tileset": "netherworld",
+  "audioSrc": "audio/music/netherworld_battle.wav",
+  "lights": [
+    {
+      "id": "torch1",
+      "pos": [
+        5,
+        5,
+        4
+      ],
+      "color": [
+        1,
+        0.85,
+        0.65
+      ],
+      "attenuation": [
+        0.1,
+        0.05,
+        0.01
+      ],
+      "density": 0.05,
+      "scatteringCoefficients": [
+        0.4,
+        0.3,
+        0.2
+      ],
+      "enabled": true
+    }
+  ],
+  "sprites": [
+    {
+      "id": "adell",
+      "type": "adell",
+      "pos": [
+        4,
+        7,
+        0
+      ],
+      "facing": "N",
+      "team": "player"
+    },
+    {
+      "id": "rozalin",
+      "type": "rozalin",
+      "pos": [
+        5,
+        7,
+        0
+      ],
+      "facing": "N",
+      "team": "player"
+    },
+    {
+      "id": "senator_1",
+      "type": "prinny",
+      "pos": [
+        2,
+        2,
+        1
+      ],
+      "facing": "S",
+      "team": "enemy",
+      "level": 12
+    },
+    {
+      "id": "senator_2",
+      "type": "skull",
+      "pos": [
+        4,
+        2,
+        1
+      ],
+      "facing": "S",
+      "team": "enemy",
+      "level": 28
+    },
+    {
+      "id": "senator_3",
+      "type": "laharl",
+      "pos": [
+        6,
+        2,
+        1
+      ],
+      "facing": "S",
+      "team": "enemy",
+      "level": 55
+    },
+    {
+      "id": "senator_4",
+      "type": "prinny",
+      "pos": [
+        8,
+        2,
+        1
+      ],
+      "facing": "S",
+      "team": "enemy",
+      "level": 18
+    }
+  ]
+}

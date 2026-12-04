@@ -13,6 +13,7 @@
 
 import GLEngine from '../index.js';
 import InventoryUI from './InventoryUI.js';
+import DamagePopupManager from './DamagePopupManager.js';
 
 export const minecraftia = new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)');
 
@@ -36,6 +37,8 @@ export default class Hud {
       this.cutoutImages = []; // Array of {image, position} objects
       /** @type {InventoryUI} */
       this.inventoryUI = new InventoryUI(engine);
+      /** @type {DamagePopupManager} */
+      this.damagePopups = new DamagePopupManager(engine);
       /** @type {Map<string, Object>} - Track active HUD elements */
       this.activeElements = new Map();
       Hud._instance = this;
@@ -44,6 +47,7 @@ export default class Hud {
       // with a stale 2D context (StrictMode remounts, isolated players).
       Hud._instance.engine = engine;
       if (Hud._instance.inventoryUI) Hud._instance.inventoryUI.engine = engine;
+      if (Hud._instance.damagePopups) Hud._instance.damagePopups.engine = engine;
     }
     return Hud._instance;
   }
@@ -90,6 +94,9 @@ export default class Hud {
       } catch (e) {
         console.warn(`Error rendering HUD element ${id}:`, e);
       }
+    }
+    if (this.damagePopups && this.ctx) {
+      this.damagePopups.render(this.ctx, this.engine?.timer?.deltaTime ?? 16.67);
     }
   };
 

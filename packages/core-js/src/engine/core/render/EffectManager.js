@@ -258,10 +258,17 @@ export default class EffectManager {
   }
 
   /**
+   * Returns the active target framebuffer for scene rendering (sceneFBO if effects are active, else null).
+   * @returns {WebGLFramebuffer|null}
+   */
+  getTargetFBO() {
+    return this.activeEffects.length > 0 ? this.sceneFBO : null;
+  }
+
+  /**
    * Prepares the engine for scene rendering by binding the scene FBO.
    */
   beginScene() {
-    // Temporarily disable effects to test if FBO is causing issues
     if (this.activeEffects.length === 0) return;
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
@@ -317,7 +324,6 @@ export default class EffectManager {
         gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
       }
 
-      console.log(`EffectManager: Drawing quad for effect ${effectId}`);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
 
       // Swap for next iteration
@@ -328,7 +334,6 @@ export default class EffectManager {
       }
     }
 
-    console.log(`EffectManager: Unbinding framebuffer, rendering complete`);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 

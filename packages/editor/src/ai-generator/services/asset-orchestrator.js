@@ -215,14 +215,62 @@ export class AssetOrchestrator {
         contentType: 'text/json',
       });
 
-      // Step 2: Generate portrait if needed
+      // Step 2: Generate SE Master Spritesheet Anchor FIRST (reference-locked multi-pass)
+      let masterAnchorBase64 = null;
+      this.onProgress({ step: 2, total: 4, message: 'Generating SE master spritesheet anchor...' });
+
+      try {
+        const { image: spritesheetBase64 } = await this.callTool(
+          'generate_spritesheet_image',
+          {
+            description,
+            tileSize: config.tileSize,
+            directions: config.directions,
+            framesPerDirection: config.framesPerDirection,
+            chromaKey: config.chromaKey || '#FF00FF',
+            pass: 'se_master_anchor',
+          },
+          retryInfo => {
+            this.onStatusChange({
+              phase: 'rate-limited',
+              message: `Spritesheet: ${retryInfo.message}`,
+              retryInfo,
+            });
+          }
+        );
+        masterAnchorBase64 = spritesheetBase64;
+        const sheetPath = `${folderPath}/${spriteName}.png`;
+        const sheetBlob = base64ToBlob(spritesheetBase64, 'image/png');
+        results.assets.push({
+          type: 'image',
+          subtype: 'spritesheet',
+          name: `${spriteName}.png`,
+          path: sheetPath,
+          content: sheetBlob,
+          contentType: 'image/png',
+          base64: spritesheetBase64,
+        });
+        spriteJson.src = `${spriteName}.png`;
+      } catch (error) {
+        results.errors.push({
+          phase: 'spritesheet',
+          message: `Failed to generate spritesheet: ${error.message}`,
+          retryable: true,
+        });
+      }
+
+      // Step 3: Generate Reference-Locked Portrait (4x2 expression sheet) using SE master anchor
       if (config.needsPortrait || config.includePortrait) {
-        this.onProgress({ step: 2, total: 4, message: 'Generating portrait...' });
+        this.onProgress({ step: 3, total: 4, message: 'Generating reference-locked portrait...' });
 
         try {
           const { image: portraitBase64 } = await this.callTool(
             'generate_portrait',
-            { description },
+            {
+              description,
+              referenceImage: masterAnchorBase64,
+              chromaKey: config.chromaKey || '#FF00FF',
+            },
             retryInfo => {
               this.onStatusChange({
                 phase: 'rate-limited',
@@ -255,63 +303,13 @@ export class AssetOrchestrator {
             retryContext: {
               type: 'portrait',
               description,
+              referenceImage: masterAnchorBase64,
               config: { style: config.style || 'pixel art' },
               outputPath: `${folderPath}/${spriteName}_portrait.png`,
               spriteName,
             },
           });
         }
-      }
-
-      // Step 3: Generate spritesheet
-      this.onProgress({ step: 3, total: 4, message: 'Generating spritesheet...' });
-
-      try {
-        const { image: spritesheetBase64 } = await this.callTool(
-          'generate_spritesheet_image',
-          {
-            description,
-            tileSize: config.tileSize,
-            directions: config.directions,
-            framesPerDirection: config.framesPerDirection,
-          },
-          retryInfo => {
-            this.onStatusChange({
-              phase: 'rate-limited',
-              message: `Spritesheet: ${retryInfo.message}`,
-              retryInfo,
-            });
-          }
-        );
-
-        const sheetPath = `${folderPath}/${spriteName}.png`;
-        const sheetBlob = base64ToBlob(spritesheetBase64, 'image/png');
-
-        results.assets.push({
-          type: 'image',
-          subtype: 'spritesheet',
-          name: `${spriteName}.png`,
-          path: sheetPath,
-          content: sheetBlob,
-          contentType: 'image/png',
-          base64: spritesheetBase64,
-        });
-
-        // Update JSON to reference spritesheet
-        spriteJson.src = `${spriteName}.png`;
-      } catch (error) {
-        results.errors.push({
-          phase: 'spritesheet',
-          message: `Failed to generate spritesheet: ${error.message}`,
-          retryable: true,
-          retryContext: {
-            type: 'spritesheet',
-            description,
-            config: { ...config },
-            outputPath: `${folderPath}/${spriteName}.png`,
-            spriteName,
-          },
-        });
       }
 
       // Step 4: Generate callbacks/hooks if needed
@@ -460,11 +458,17 @@ export class AssetOrchestrator {
           contentType: `audio/${config.format || 'mpeg'}`,
         };
       } else {
-        // For music/SFX, we'd need a different API
-        // For now, return a placeholder or error
-        result.error = {
-          phase: 'audio',
-          message: 'Music and SFX generation requires a specialized audio generation API',
+        // Local procedural PCM WAV synthesis for loopable JRPG music & tactical SFX
+        const wavBytes = synthesizeProceduralWav(description, config.type);
+        const audioBlob = new Blob([wavBytes], { type: 'audio/wav' });
+
+        result.asset = {
+          type: 'audio',
+          subtype: config.type,
+          name: `${name}.wav`,
+          path: `${folder}/${name}.wav`,
+          content: audioBlob,
+          contentType: 'audio/wav',
         };
       }
     } catch (error) {
@@ -618,15 +622,9 @@ export class AssetOrchestrator {
           case 'portrait': {
             this.onStatusChange({ phase: 'retrying', message: `Regenerating portrait...` });
 
-            const portraitBase64 = await generatePortrait(ctx.description, {
+            const { image: portraitBase64 } = await this.callTool('generate_portrait', {
+              description: ctx.description,
               style: ctx.config.style || 'pixel art',
-              onRetry: retryInfo => {
-                this.onStatusChange({
-                  phase: 'rate-limited',
-                  message: `Portrait: ${retryInfo.message}`,
-                  retryInfo,
-                });
-              },
             });
 
             const portraitBlob = base64ToBlob(portraitBase64, 'image/png');
@@ -646,15 +644,9 @@ export class AssetOrchestrator {
           case 'spritesheet': {
             this.onStatusChange({ phase: 'retrying', message: `Regenerating spritesheet...` });
 
-            const spritesheetBase64 = await generateSpritesheet(ctx.description, {
+            const { image: spritesheetBase64 } = await this.callTool('generate_spritesheet_image', {
               ...ctx.config,
-              onRetry: retryInfo => {
-                this.onStatusChange({
-                  phase: 'rate-limited',
-                  message: `Spritesheet: ${retryInfo.message}`,
-                  retryInfo,
-                });
-              },
+              description: ctx.description,
             });
 
             const sheetBlob = base64ToBlob(spritesheetBase64, 'image/png');
@@ -674,15 +666,10 @@ export class AssetOrchestrator {
           case 'audio': {
             this.onStatusChange({ phase: 'retrying', message: `Regenerating audio...` });
 
-            const audioData = await generateSpeech(ctx.text, {
-              voice: ctx.config.voice,
-              onRetry: retryInfo => {
-                this.onStatusChange({
-                  phase: 'rate-limited',
-                  message: `Audio: ${retryInfo.message}`,
-                  retryInfo,
-                });
-              },
+            const { audio: audioData } = await this.callTool('generate_audio', {
+              text: ctx.text,
+              voice: ctx.config?.voice,
+              format: ctx.config?.format || 'mp3',
             });
 
             const audioBlob = createAudioBlob(audioData, 'audio/mpeg');
@@ -771,6 +758,63 @@ export class AssetOrchestrator {
 
     return null;
   }
+}
+
+/**
+ * Synthesizes a valid 16-bit PCM WAV byte array locally for loopable JRPG music or SFX.
+ * @param {string} description
+ * @param {'music'|'sfx'} [type='sfx']
+ * @returns {Uint8Array}
+ */
+export function synthesizeProceduralWav(description = '', type = 'sfx') {
+  const sampleRate = 22050;
+  const durationSec = type === 'music' ? 4.0 : 0.35;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM
+  view.setUint16(20, 1, true); // Linear PCM
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  const desc = String(description).toLowerCase();
+  // Minor pentatonic JRPG / Netherworld motif
+  const scale = [220, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    let sample = 0;
+    if (type === 'music') {
+      const step = Math.floor(t * 4) % 8;
+      const freq = scale[(step * 3) % scale.length];
+      const bass = scale[Math.floor(t * 2) % 3] * 0.5;
+      const env = Math.exp(-((t * 4) % 1) * 2.5);
+      sample = (Math.sin(2 * Math.PI * freq * t) * 0.35 * env + Math.sin(2 * Math.PI * bass * t) * 0.25);
+    } else if (desc.includes('hit') || desc.includes('slash') || desc.includes('crit')) {
+      const env = Math.exp(-t * 14);
+      const sweep = 480 * Math.exp(-t * 8) + 90;
+      sample = (Math.sin(2 * Math.PI * sweep * t) + (Math.random() * 2 - 1) * 0.4) * env * 0.6;
+    } else {
+      const env = Math.exp(-t * 8);
+      const freq = desc.includes('heal') ? 523.25 + t * 300 : 440 + t * 180;
+      sample = Math.sin(2 * Math.PI * freq * t) * env * 0.5;
+    }
+    const clamped = Math.max(-1, Math.min(1, sample));
+    view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+  }
+  return new Uint8Array(buffer);
 }
 
 /**

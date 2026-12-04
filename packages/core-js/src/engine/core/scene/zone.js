@@ -32,6 +32,8 @@ import Loadable from '@Engine/core/queue/loadable.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
+import { buildZoneChunks, TileOverlayBuffer } from './ZoneMeshBuilder.js';
+import GeoGridSystem from './GeoGridSystem.js';
 
 export async function resolveZoneExtensions(zoneJson, cellJson, zip) {
   if (zoneJson.extends?.length) {
@@ -85,10 +87,13 @@ export default class Zone extends Loadable {
     this.spritzName = world.id;
     /** @type {string} */
     this.id = zoneId;
-    /** @type {number} */
-    this.objId = Math.round(Math.random() * 100);
     /** @type {import('./world.js').default} */
     this.world = world;
+    /** @type {number} */
+    // Tile picking encodes the zone id in a single red channel byte.
+    this.objId = world?.engine?.allocateZoneObjId
+      ? world.engine.allocateZoneObjId()
+      : world?.engine?.nextObjectId?.() ?? 1;
     /** @type {object} */
     this.data = {};
     /** @type {Object.<string, object>} */
@@ -216,9 +221,14 @@ export default class Zone extends Loadable {
 
       // dynamic cells (such as randomly generated)
       if (typeof this.cells === 'function') this.cells = this.cells(this.bounds, this);
-      // Background audio
-      if (this.audioSrc)
-        this.audio = this.engine.resourceManager.audioLoader.load(this.audioSrc, true);
+      // Background audio (prefer WebAudio AudioSystem)
+      if (this.audioSrc) {
+        if (this.engine?.audioSystem && typeof this.engine.audioSystem.playMusic === 'function') {
+          this.engine.audioSystem.playMusic(this.audioSrc, { fadeIn: 0.5, loop: true }).catch(() => {});
+        } else {
+          this.audio = this.engine.resourceManager.audioLoader.load(this.audioSrc, true);
+        }
+      }
 
       // Load in tileset assets
       this.size = [this.bounds[2] - this.bounds[0], this.bounds[3] - this.bounds[1]];
@@ -494,6 +504,20 @@ export default class Zone extends Loadable {
       // Tileset / map / cells
       const tileset = await this.tsLoader.loadFromZip(zip, zoneJson.tileset, this.spritzName);
       const cells = dynamicCells(cellJson, tileset.tiles);
+      // Load attributes.json (Geo Panels, Geo Symbols, Spawn Zones) if it exists
+      try {
+        const attrPath = 'maps/' + this.id + '/attributes.json';
+        const attrExists =
+          typeof zip.has === 'function' ? await zip.has(attrPath) : zip.file(attrPath);
+        const attrFile = attrExists ? zip.file(attrPath) : null;
+        if (attrFile) {
+          const attrStr = await attrFile.async('string');
+          this.attributes = JSON.parse(attrStr);
+        }
+      } catch (e) {
+        console.warn(`[Zone] Failed to load attributes.json for ${this.id}:`, e.message);
+      }
+
       const map = await loadMap.call(this, zoneJson, cells, zip, heightsJson);
       Object.assign(this, map);
 
@@ -519,14 +543,30 @@ export default class Zone extends Loadable {
         }
       }
 
-      // Audio
+      // Audio (prefer WebAudio AudioSystem decoded from zip, fallback to AudioLoader)
       if (zoneJson.audioSrc) {
         try {
-          this.audio = await this.engine.resourceManager.audioLoader.loadFromZip(
-            zip,
-            zoneJson.audioSrc,
-            true
-          );
+          if (
+            this.engine?.audioSystem &&
+            typeof this.engine.audioSystem.decodeFromArrayBuffer === 'function' &&
+            zip?.file
+          ) {
+            const audioEntry = zip.file(zoneJson.audioSrc);
+            if (audioEntry) {
+              const buf = await audioEntry.async('arraybuffer');
+              await this.engine.audioSystem.decodeFromArrayBuffer(zoneJson.audioSrc, buf);
+              await this.engine.audioSystem.playMusic(zoneJson.audioSrc, {
+                fadeIn: 0.5,
+                loop: true,
+              });
+            }
+          } else {
+            this.audio = await this.engine.resourceManager.audioLoader.loadFromZip(
+              zip,
+              zoneJson.audioSrc,
+              true
+            );
+          }
         } catch (e) {
           console.error('audio load', e);
         }
@@ -563,7 +603,6 @@ export default class Zone extends Loadable {
             'Blocked sprites generator: string code generators are not allowed (sandbox-by-default). ' +
               'Sprites must be provided as data, not code strings.'
           );
-          this.sprites = fn.call(this, this.bounds, this);
         } catch (e) {
           console.error('sprite fn', e);
         }
@@ -597,10 +636,48 @@ export default class Zone extends Loadable {
   };
 
   /**
+   * Release WebGL chunk VBOs, tile overlay texture, and child sprite/object GPU resources.
+   */
+  dispose = () => {
+    const gl = this.engine?.gl;
+    if (gl) {
+      if (Array.isArray(this.chunks)) {
+        for (const chunk of this.chunks) {
+          if (chunk?.vPos) gl.deleteBuffer(chunk.vPos);
+          if (chunk?.vTex) gl.deleteBuffer(chunk.vTex);
+        }
+      }
+      if (Array.isArray(this.cellVertexPosBuf)) {
+        for (const row of this.cellVertexPosBuf) {
+          if (!Array.isArray(row)) continue;
+          for (const buf of row) if (buf) gl.deleteBuffer(buf);
+        }
+      }
+      if (Array.isArray(this.cellVertexTexBuf)) {
+        for (const row of this.cellVertexTexBuf) {
+          if (!Array.isArray(row)) continue;
+          for (const buf of row) if (buf) gl.deleteBuffer(buf);
+        }
+      }
+      this.tileOverlay?.dispose?.(gl);
+    }
+    this.chunks = [];
+    this.cellVertexPosBuf = [];
+    this.cellVertexTexBuf = [];
+    if (Array.isArray(this.spriteList)) {
+      for (const s of this.spriteList) s?.dispose?.();
+    }
+    if (Array.isArray(this.objectList)) {
+      for (const o of this.objectList) o?.dispose?.();
+    }
+  };
+
+  /**
    * Runs when the zone is deleted.
    */
   runWhenDeleted = () => {
     for (const l of this.lights) this.engine.renderManager.lightManager.removeLight(l.id);
+    this.dispose();
   };
 
   /**
@@ -637,7 +714,7 @@ export default class Zone extends Loadable {
           // Create empty buffers
           this.cellVertexPosBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 3);
           this.cellVertexTexBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 2);
-          this.cellPickingId[j][i] = rm.pickingManager.nextPickingId();
+          this.cellPickingId[j][i] = [(this.objId & 0xff) / 255, (j & 0xff) / 255, (i & 0xff) / 255, 255];
           this.walkability[k] = 0;
           continue;
         }
@@ -693,6 +770,142 @@ export default class Zone extends Loadable {
         ];
       }
     }
+
+    // Build 16x16 chunked meshes with auto-skirt cliff extrusion for fast rendering
+    this.chunks = buildZoneChunks(this);
+    this.tileOverlay = new TileOverlayBuffer(width, height);
+    this.geoSystem = new GeoGridSystem(this);
+    if (this.attributes) {
+      this.geoSystem.loadFromAttributes(this.attributes);
+    } else if (this.geoGrid) {
+      this.syncGeoOverlay();
+    }
+  };
+
+  /**
+   * Computes Disgaea-style AoE tiles around (targetX, targetY) from (originX, originY).
+   * @param {number} originX
+   * @param {number} originY
+   * @param {number} targetX
+   * @param {number} targetY
+   * @param {string|object} patternDef - 'single' | 'cross' | '3x3' | 'line' | 'diamond' | 'cone' | { shape, radius, length, mask }
+   * @param {number} [maxHeightDiff=Infinity]
+   * @returns {Array<{x:number, y:number, z:number}>}
+   */
+  getAoETiles = (originX, originY, targetX, targetY, patternDef = 'single', maxHeightDiff = Infinity) => {
+    const def = typeof patternDef === 'string' ? { shape: patternDef } : patternDef || {};
+    const shape = def.shape || 'single';
+    const radius = def.radius ?? 1;
+    const length = def.length ?? 3;
+    const tx = Math.floor(targetX);
+    const ty = Math.floor(targetY);
+    const ox = Math.floor(originX);
+    const oy = Math.floor(originY);
+    const baseZ = this.isInZone(tx + 0.5, ty + 0.5) ? this.getHeight(tx + 0.5, ty + 0.5) : 0;
+
+    const candidates = [];
+    if (shape === 'single') {
+      candidates.push([tx, ty]);
+    } else if (shape === 'cross') {
+      candidates.push([tx, ty]);
+      for (let r = 1; r <= radius; r++) {
+        candidates.push([tx + r, ty], [tx - r, ty], [tx, ty + r], [tx, ty - r]);
+      }
+    } else if (shape === '3x3') {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          candidates.push([tx + dx, ty + dy]);
+        }
+      }
+    } else if (shape === 'diamond') {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) <= radius) {
+            candidates.push([tx + dx, ty + dy]);
+          }
+        }
+      }
+    } else if (shape === 'line') {
+      const dx = Math.sign(tx - ox);
+      const dy = Math.sign(ty - oy);
+      const stepX = Math.abs(tx - ox) >= Math.abs(ty - oy) ? dx || 1 : 0;
+      const stepY = stepX === 0 ? dy || 1 : 0;
+      for (let i = 0; i < length; i++) {
+        candidates.push([tx + stepX * i, ty + stepY * i]);
+      }
+    } else if (shape === 'cone') {
+      const dx = Math.sign(tx - ox);
+      const dy = Math.sign(ty - oy);
+      const stepX = Math.abs(tx - ox) >= Math.abs(ty - oy) ? dx || 1 : 0;
+      const stepY = stepX === 0 ? dy || 1 : 0;
+      for (let d = 0; d < length; d++) {
+        for (let w = -d; w <= d; w++) {
+          candidates.push([
+            tx + stepX * d + (stepX === 0 ? w : 0),
+            ty + stepY * d + (stepY === 0 ? w : 0),
+          ]);
+        }
+      }
+    } else if (shape === 'custom_mask' && Array.isArray(def.mask)) {
+      for (const [dx, dy] of def.mask) {
+        candidates.push([tx + dx, ty + dy]);
+      }
+    } else {
+      candidates.push([tx, ty]);
+    }
+
+    const result = [];
+    const seen = new Set();
+    for (const [cx, cy] of candidates) {
+      const key = `${cx},${cy}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!this.isInZone(cx + 0.5, cy + 0.5)) continue;
+      const z = this.getHeight(cx + 0.5, cy + 0.5);
+      if (Math.abs(z - baseZ) <= maxHeightDiff + 0.001) {
+        result.push({ x: cx, y: cy, z });
+      }
+    }
+    return result;
+  };
+
+  /**
+   * Syncs zone.geoGrid (Uint8Array of color IDs) into Layer 0 of the tile overlay texture.
+   */
+  syncGeoOverlay = () => {
+    if (!this.tileOverlay || !this.geoGrid) return;
+    const width = this.size[0];
+    const height = this.size[1];
+    for (let j = 0; j < height; j++) {
+      for (let i = 0; i < width; i++) {
+        this.tileOverlay.setCell(i, j, 0, this.geoGrid[j * width + i] || 0);
+      }
+    }
+  };
+
+  /**
+   * Sets a tactical overlay layer (1=Move, 2=Attack/AoE, 3=Cursor) for a list of {x, y} or [x, y] tiles.
+   * @param {number} layer - 0=Geo, 1=Move, 2=Attack, 3=Cursor
+   * @param {Array<{x:number,y:number}|number[]>} tiles
+   * @param {number} [value=255]
+   */
+  setTileOverlay = (layer, tiles, value = 255) => {
+    if (!this.tileOverlay) return;
+    this.tileOverlay.clearLayer(layer);
+    if (!tiles) return;
+    for (const t of tiles) {
+      const x = t.x !== undefined ? t.x : t[0];
+      const y = t.y !== undefined ? t.y : t[1];
+      this.tileOverlay.setCell(x - this.bounds[0], y - this.bounds[1], layer, value);
+    }
+  };
+
+  /**
+   * Clears a tactical overlay layer.
+   * @param {number} layer
+   */
+  clearTileOverlay = layer => {
+    if (this.tileOverlay) this.tileOverlay.clearLayer(layer);
   };
 
   /**
@@ -1082,8 +1295,60 @@ export default class Zone extends Loadable {
     ensureSortedByY(this.objectList);
 
     rm.mvPushMatrix();
-    // Do not reinitialize the camera when FreeCam is active — FreeCam edits camera.uViewMat directly
-    if (!this.engine._freecamActive) rm.camera.setCamera();
+    // Do not reinitialize the camera when FreeCam or TacticalCameraRig is active
+    if (!this.engine._freecamActive && !rm.camera._rigManaged) rm.camera.setCamera();
+
+    // Fast chunked rendering for normal passes; per-cell rendering for 1x1 picker pass
+    if (!rm.isPickerPass && this.chunks && this.chunks.length > 0) {
+      this.tileset.texture.attach();
+
+      // Bind multi-layer tactical tile overlay texture on TEXTURE1
+      if (this.tileOverlay && shaderProgram.uUseTileOverlay) {
+        const ovTex = this.tileOverlay.syncToGL(gl);
+        if (ovTex) {
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, ovTex);
+          if (shaderProgram.uTileOverlayMap) gl.uniform1i(shaderProgram.uTileOverlayMap, 1);
+          gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
+          if (shaderProgram.uZoneSize) gl.uniform2f(shaderProgram.uZoneSize, this.size[0], this.size[1]);
+          if (shaderProgram.uZoneBounds)
+            gl.uniform2f(shaderProgram.uZoneBounds, this.bounds[0], this.bounds[1]);
+          gl.activeTexture(gl.TEXTURE0);
+        }
+      }
+
+      for (const chunk of this.chunks) {
+        rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
+        rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
+        shaderProgram.setMatrixUniforms({
+          id: [0, 0, 0, 1],
+          isSelected: false,
+          sampler: 1.0,
+          colorMultiplier: [1, 1, 1, 1],
+        });
+        // Re-assert tile overlay uniform after setMatrixUniforms resets defaults
+        if (this.tileOverlay && shaderProgram.uUseTileOverlay) {
+          gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
+        if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
+      }
+
+      if (shaderProgram.uUseTileOverlay) {
+        gl.uniform1f(shaderProgram.uUseTileOverlay, 0.0);
+      }
+
+      // Draw objects and sprites (hardware gl.LEQUAL depth testing handles 360° occlusion)
+      for (let i = 0; i < this.objectList.length; i++) {
+        this.objectList[i].draw();
+      }
+      for (let i = 0; i < this.spriteList.length; i++) {
+        this.spriteList[i].draw(this.engine);
+      }
+
+      rm.mvPopMatrix();
+      return;
+    }
 
     let si = 0; // sprite index
     let oi = 0; // object index

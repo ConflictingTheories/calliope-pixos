@@ -61,7 +61,7 @@ function paintChecker(ctx, w, h, cell = 8) {
   }
 }
 
-/** Draw a single cropped frame into a canvas at a fixed anchored box. */
+/** Draw a single cropped frame into a canvas, preserving the cell's aspect. */
 function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
   if (!canvas) return;
   const size = canvas.width;
@@ -76,8 +76,8 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
   const fy = Array.isArray(frame) ? frame[1] : frame.y;
   if (!Number.isFinite(fx) || !Number.isFinite(fy)) return;
 
-  // Fit the FULL cell inside the canvas (never clips) and keep the frame
-  // rectangle inside the source image (drawImage would throw otherwise).
+  // Fit the FULL cell inside the canvas (never clips) while keeping the
+  // cell's true aspect: a 32×16 frame stays 2:1, it is never squashed.
   const available = size * 0.82 * (boxScale || 1);
   const fit = Math.min(available / tw, available / th);
   const dw = tw * fit;
@@ -102,7 +102,22 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
   const srcY = Math.max(0, Math.min(image.naturalHeight - 1, Math.floor(fy)));
   const srcW = Math.max(1, Math.min(tw, image.naturalWidth - srcX));
   const srcH = Math.max(1, Math.min(th, image.naturalHeight - srcY));
-  ctx.drawImage(image, srcX, srcY, srcW, srcH, ox, oy, dw, dh);
+  // Broken sheets (shorter than tileSize) must not stretch the crop to the
+  // full cell box: keep the source's own aspect and centre it.
+  const aspect = srcW / srcH;
+  const drawW = aspect >= dw / dh ? dw : dh * aspect;
+  const drawH = aspect >= dw / dh ? dw / aspect : dh;
+  ctx.drawImage(
+    image,
+    srcX,
+    srcY,
+    srcW,
+    srcH,
+    ox + (dw - drawW) / 2,
+    oy + (dh - drawH) / 2,
+    drawW,
+    drawH
+  );
 }
 
 export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
@@ -128,7 +143,6 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   cameraRef.current = camera;
   const dragRef = useRef(null);
   const didPan = useRef(false);
-  const didAdjust = useRef(false);
   const canvasRef = useRef(null);
   const previewCanvasRef = useRef(null);
   const imageRef = useRef(null);
@@ -354,11 +368,14 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   };
 
   // ---- canvas interaction (pan / zoom / pick) -----------------------
-  // Scheme matches the 3D map editor so muscle memory carries over:
-  //   primary drag = pan, alt/shift/right/middle drag = pan too,
-  //   alt/shift + click or right-click = set the selected frame.
-  // A plain primary click does NOT reposition the frame — dragging to pan
-  // must never move a frame under the cursor.
+  // One clear scheme, no modifiers needed:
+  //   • click a cell        → set the selected frame to that cell
+  //   • drag anywhere        → pan the sheet (a drag never moves a frame)
+  //   • wheel                → zoom about the pointer (the cursor cell stays put)
+  //   • right-click a cell   → also set the frame (no context menu)
+  // Decided by movement, not modifiers: a click that moves < 3px commits a
+  // frame; anything further is a pan. Shift/Alt still force a pan for
+  // users used to the map-editor modifier, but are not required.
   const cellFromEvent = event => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
@@ -377,10 +394,9 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   };
 
   const handlePointerDown = event => {
+    if (event.button === 2) return; // right-click handled on contextmenu
     didPan.current = false;
-    didAdjust.current = false;
-    const wantsPan = event.button === 1 || event.button === 2 || event.altKey || event.shiftKey;
-    dragRef.current = { x: event.clientX, y: event.clientY, pan: wantsPan };
+    dragRef.current = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY };
     setPanning(true);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
@@ -392,13 +408,12 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     if (!drag) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
-    if (Math.abs(dx) + Math.abs(dy) > 2) {
-      didPan.current = true;
-      if (!drag.pan) didAdjust.current = true;
-    }
     drag.x = event.clientX;
     drag.y = event.clientY;
-    setCamera(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 3) {
+      didPan.current = true;
+    }
+    if (didPan.current) setCamera(prev => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
   };
 
   const handlePointerUp = event => {
@@ -408,25 +423,59 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    // Alt/shift drag is a frame adjustment: commit the cell under the pointer.
-    if (drag?.pan && didAdjust.current) {
+    // A click (no pan happened) commits the cell under the pointer.
+    if (drag && !didPan.current) {
       const cell = cellFromEvent(event);
       if (cell) setFramePosition(selectedFrame, cell.rawX, cell.rawY);
     }
   };
 
+  // Keep pointer handlers stable across renders (they read tile/sheet via
+  // refs). Default the initial camera so the whole sheet fits the viewport
+  // instead of anchoring at (0,0) and overflowing the second scroll axis.
+  const wrapperRef = useRef(null);
+  const fitCamera = useCallback(() => {
+    const wrap = wrapperRef.current;
+    if (!wrap) return;
+    const availW = Math.max(1, wrap.clientWidth - 24);
+    const availH = Math.max(1, wrap.clientHeight - 24);
+    const zoom = Math.max(0.5, Math.min(12, Math.min(availW / sheet[0], availH / sheet[1]) * 0.92));
+    const x = Math.max(0, (wrap.clientWidth - sheet[0] * zoom) / 2);
+    const y = Math.max(0, (wrap.clientHeight - sheet[1] * zoom) / 2);
+    setCamera({ x, y, zoom });
+  }, [sheet]);
+
+  useEffect(() => {
+    fitCamera();
+    // Re-fit when the panel resizes (sidebars, drawers, window) so the sheet
+    // never becomes a thin sliver at the wall of a scroll area.
+    const wrap = wrapperRef.current;
+    if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => fitCamera());
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [fitCamera, spriteImage]);
+
   const handleWheel = event => {
     event.preventDefault();
-    const delta = event.deltaY < 0 ? 0.25 : -0.25;
-    setCamera(prev => ({ ...prev, zoom: Math.max(0.5, Math.min(12, prev.zoom + delta)) }));
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = (event.clientX - rect.left) * (canvas.width / rect.width);
+    const sy = (event.clientY - rect.top) * (canvas.height / rect.height);
+    // Zoom about the pointer so the cell under the cursor stays under it.
+    const step = event.deltaY < 0 ? 1.25 : 0.8;
+    setCamera(prev => {
+      const zoom = Math.max(0.5, Math.min(12, prev.zoom * step));
+      const k = zoom / prev.zoom;
+      return { zoom, x: sx - (sx - prev.x) * k, y: sy - (sy - prev.y) * k };
+    });
   };
 
   const handleContextMenu = event => {
     event.preventDefault();
-    if (dragRef.current || didPan.current) return;
     const cell = cellFromEvent(event);
-    if (!cell) return;
-    setFramePosition(selectedFrame, cell.rawX, cell.rawY);
+    if (cell) setFramePosition(selectedFrame, cell.rawX, cell.rawY);
   };
 
   // ---- frame helpers ------------------------------------------------
@@ -636,23 +685,23 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                 >
                   +
                 </Button>
-                <Button size="sm" appearance="ghost" onClick={() => setCamera({ x: 0, y: 0, zoom: 2 })}>
-                  Reset
+                <Button size="sm" appearance="ghost" onClick={fitCamera}>
+                  Fit
                 </Button>
               </div>
               <span className="sprite-editor__hover">
                 {hover
-                  ? `cell (${hover.x / tile[0]}, ${hover.y / tile[1]}) · Alt/right-click to set frame`
-                  : 'Drag to pan · Alt/right-click a cell to set the frame'}
+                  ? `cell (${Math.floor(hover.rawX / tile[0])}, ${Math.floor(hover.rawY / tile[1])}) — click to set frame`
+                  : 'Click a cell to set the frame · Drag to pan · Wheel to zoom'}
               </span>
             </div>
-            <div className="sprite-editor__canvas-wrap">
+            <div className="sprite-editor__canvas-wrap" ref={wrapperRef}>
               <canvas
                 ref={canvasRef}
                 className={`sprite-editor__canvas${panning ? ' is-panning' : ''}`}
                 width={Math.max(1, Math.round(sheet[0] * camera.zoom))}
                 height={Math.max(1, Math.round(sheet[1] * camera.zoom))}
-                aria-label="Spritesheet. Drag to pan, scroll to zoom, Alt/right-click a cell to set the selected frame position."
+                aria-label="Spritesheet. Click a cell to set the selected frame, drag to pan, scroll to zoom."
                 onPointerDown={handlePointerDown}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}

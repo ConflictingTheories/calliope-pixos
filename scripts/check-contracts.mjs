@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REMOVED = new Set([
-  'printj', '@babel/cli', '@babel/core', '@babel/node', '@babel/register',
+  '@babel/cli', '@babel/core', '@babel/node', '@babel/register',
   '@babel/preset-env', '@babel/preset-react', 'babel-loader', 'babel-plugin-macros',
   'cross-env', 'redis', 'jest', 'ts-jest',
 ]);
@@ -25,8 +25,12 @@ const REMOVED = new Set([
 const pkgDirs = readdirSync(join(root, 'packages'), { withFileTypes: true })
   .filter((e) => e.isDirectory() || e.isSymbolicLink())
   .map((e) => e.name)
-  // arm-linux is a gitlink (submodule), not an npm workspace package
-  .filter((n) => n !== 'arm-linux');
+  // arm-linux is a gitlink (submodule), not an npm workspace package.
+  .filter((n) => n !== 'arm-linux')
+  // npm's `packages/*` workspace glob only includes directories that actually
+  // contain a package.json; directories such as `core-c` (native build via
+  // build.sh) and `demos` (asset bundles) are intentionally not workspaces.
+  .filter((n) => existsSync(join(root, 'packages', n, 'package.json')));
 
 const errors = [];
 const pkgNames = new Map();
@@ -44,7 +48,11 @@ for (const dir of pkgDirs) {
 
   const checkTarget = (target, kind) => {
     if (typeof target !== 'string' || !target.startsWith('./')) return;
-    const abs = join(root, 'packages', dir, target);
+    // Node subpath patterns such as "./engine/*" -> "./src/engine/*" map a
+    // wildcard to a path segment. A literal '*' file is never expected to
+    // exist; validate the static prefix directory instead.
+    const literal = target.split('*')[0];
+    const abs = join(root, 'packages', dir, literal);
     if (existsSync(abs)) return;
     // Allow build outputs when the package has a build script producing them.
     const isBuildOutput = /(^|\/)dist\//.test(target) || /(^|\/)build\//.test(target);

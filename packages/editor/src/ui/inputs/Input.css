@@ -20,7 +20,7 @@
 }
 
 .px-input::placeholder {
-  color: var(--text-muted, #666);
+  color: var(--color-text-tertiary, var(--text-muted, #888));
 }
 
 /* Sizes */

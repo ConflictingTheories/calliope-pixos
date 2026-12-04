@@ -1,0 +1,9 @@
+{
+  "name": "item_world",
+  "description": "Procedural Item World Dungeon Crawl using sandboxed pixos.build_procedural_zone.",
+  "picker": true,
+  "mappings": {
+    "next_floor": ["KeyN"],
+    "exit": ["Escape"]
+  }
+}

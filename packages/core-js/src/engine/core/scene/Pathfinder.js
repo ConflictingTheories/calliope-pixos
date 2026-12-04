@@ -43,7 +43,15 @@ export default class Pathfinder {
    * @returns {Array<Array<number>>|null} Path as array of [x, y, z] coordinates, or null if no path found.
    */
   findPath(startX, startY, endX, endY, options = {}) {
-    const { allowDiagonal = true, smoothPath = true, maxIterations = this.maxIterations } = options;
+    const {
+      allowDiagonal = true,
+      smoothPath = true,
+      maxIterations = this.maxIterations,
+      jumpUnits = Infinity,
+      dropUnits = Infinity,
+      flying = false,
+      blockedSet = null,
+    } = options;
 
     // Convert world coordinates to grid coordinates
     const startGrid = this.worldToGrid(startX, startY);
@@ -104,6 +112,10 @@ export default class Pathfinder {
         if (closedSet.has(neighborKey)) continue;
 
         if (!this.isWalkable(neighbor[0], neighbor[1])) continue;
+        if (!flying && blockedSet && blockedSet.has(neighborKey) && neighborKey !== endKey) continue;
+        if (!flying && !this.canTraverseZ(current.x, current.y, neighbor[0], neighbor[1], jumpUnits, dropUnits)) {
+          continue;
+        }
 
         const tentativeG =
           (gScore.get(currentKey) || Infinity) + this.getCost(current, neighbor, allowDiagonal);
@@ -222,6 +234,124 @@ export default class Pathfinder {
   }
 
   /**
+   * Returns cell elevation Z at grid (x, y).
+   * @param {number} gridX
+   * @param {number} gridY
+   * @returns {number}
+   */
+  getCellZ(gridX, gridY) {
+    if (!this.zone || !this.zone.bounds) return 0;
+    const wx = this.zone.bounds[0] + gridX + 0.5;
+    const wy = this.zone.bounds[1] + gridY + 0.5;
+    return this.zone.getHeight ? this.zone.getHeight(wx, wy) : 0;
+  }
+
+  /**
+   * Checks whether a unit can step from (fromX, fromY) to (toX, toY) given Jump/Drop limits.
+   * @param {number} fromX
+   * @param {number} fromY
+   * @param {number} toX
+   * @param {number} toY
+   * @param {number} [jumpUnits=Infinity]
+   * @param {number} [dropUnits=Infinity]
+   * @returns {boolean}
+   */
+  canTraverseZ(fromX, fromY, toX, toY, jumpUnits = Infinity, dropUnits = Infinity) {
+    if (jumpUnits === Infinity && dropUnits === Infinity) return true;
+    const zA = this.getCellZ(fromX, fromY);
+    const zB = this.getCellZ(toX, toY);
+    const deltaUp = zB - zA;
+    const deltaDown = zA - zB;
+    return deltaUp <= jumpUnits + 0.001 && deltaDown <= dropUnits + 0.001;
+  }
+
+  /**
+   * Computes all tiles reachable within movePoints & jumpUnits (Disgaea 4-way grid movement).
+   * Supports ally pass-through (cannot stop on occupied tile) and enemy blocking unless flying/ninjaPass.
+   * @param {number} originX - World or grid X
+   * @param {number} originY - World or grid Y
+   * @param {number} movePoints - MV stat
+   * @param {number} [jumpUnits=2.0] - JM in Z-units (e.g. Disgaea JM 24 = 2.0 Z-units)
+   * @param {object} [opts]
+   * @param {string} [opts.unitTeam='player']
+   * @param {Map<string, object>} [opts.unitMap] - Map of "gx,gy" -> { team }
+   * @param {boolean} [opts.flying=false]
+   * @param {boolean} [opts.ninjaPass=false]
+   * @param {number} [opts.dropUnits]
+   * @returns {Array<{x:number, y:number, z:number, cost:number}>}
+   */
+  getReachableTiles(originX, originY, movePoints, jumpUnits = 2.0, opts = {}) {
+    const startGrid = this.worldToGrid(originX, originY);
+    if (!startGrid) return [];
+    const {
+      unitTeam = 'player',
+      unitMap = null,
+      flying = false,
+      ninjaPass = false,
+      dmPerUnitZ = 12,
+      jumpDm = null,
+      dropUnits: rawDropUnits,
+    } = opts;
+    const effectiveJump =
+      jumpDm !== null && jumpDm !== undefined ? Number(jumpDm) / Math.max(1, dmPerUnitZ) : jumpUnits;
+    const dropUnits = rawDropUnits !== undefined ? rawDropUnits : effectiveJump * 1.5;
+
+    const sx = startGrid[0];
+    const sy = startGrid[1];
+    const startKey = `${sx},${sy}`;
+    const bestCost = new Map([[startKey, 0]]);
+    const queue = [{ x: sx, y: sy, cost: 0 }];
+    const reachable = [];
+
+    while (queue.length > 0) {
+      queue.sort((a, b) => a.cost - b.cost);
+      const cur = queue.shift();
+      const curKey = `${cur.x},${cur.y}`;
+      if (cur.cost > (bestCost.get(curKey) ?? Infinity)) continue;
+
+      const occ = unitMap ? unitMap.get(curKey) : null;
+      const canStop = curKey === startKey || !occ;
+      if (canStop) {
+        reachable.push({
+          x: this.zone.bounds[0] + cur.x,
+          y: this.zone.bounds[1] + cur.y,
+          z: this.getCellZ(cur.x, cur.y),
+          cost: cur.cost,
+        });
+      }
+
+      if (cur.cost >= movePoints) continue;
+
+      const neighbors = this.getNeighbors(cur.x, cur.y, false);
+      for (const [nx, ny] of neighbors) {
+        if (!this.isWalkable(nx, ny)) continue;
+        if (this.zone?.geoSystem?.getActiveEffectsAt) {
+          const wx = this.zone.bounds[0] + nx;
+          const wy = this.zone.bounds[1] + ny;
+          const effects = this.zone.geoSystem.getActiveEffectsAt(wx, wy) || [];
+          const hasNoEntry = effects.some(
+            e => String(e?.effect || e).toLowerCase() === 'no_entry'
+          );
+          if (hasNoEntry) continue;
+        }
+        if (!flying && !this.canTraverseZ(cur.x, cur.y, nx, ny, effectiveJump, dropUnits)) continue;
+
+        const nKey = `${nx},${ny}`;
+        const nOcc = unitMap ? unitMap.get(nKey) : null;
+        if (nOcc && nOcc.team !== unitTeam && !flying && !ninjaPass) continue;
+
+        const nextCost = cur.cost + 1;
+        if (nextCost <= movePoints && nextCost < (bestCost.get(nKey) ?? Infinity)) {
+          bestCost.set(nKey, nextCost);
+          queue.push({ x: nx, y: ny, cost: nextCost });
+        }
+      }
+    }
+
+    return reachable;
+  }
+
+  /**
    * Converts world coordinates to grid coordinates.
    * @param {number} worldX - World X coordinate.
    * @param {number} worldY - World Y coordinate.
@@ -333,5 +463,67 @@ export default class Pathfinder {
     }
 
     return true;
+  }
+
+  /**
+   * Computes tactical AoE target tiles respecting pattern and height tolerance.
+   * @param {{x:number, y:number}} origin
+   * @param {{x:number, y:number}} target
+   * @param {string|object} [pattern='single']
+   * @param {number} [heightTol=Infinity]
+   * @returns {Array<{x:number, y:number, z:number}>}
+   */
+  getAoETiles(origin, target, pattern = 'single', heightTol = Infinity) {
+    if (typeof this.zone?.getAoETiles === 'function') {
+      return this.zone.getAoETiles(origin.x, origin.y, target.x, target.y, pattern, heightTol);
+    }
+    const def = typeof pattern === 'string' ? { shape: pattern } : pattern || {};
+    const shape = def.shape || 'single';
+    const radius = def.radius ?? 1;
+    const tx = Math.floor(target.x);
+    const ty = Math.floor(target.y);
+    const ox = Math.floor(origin.x);
+    const oy = Math.floor(origin.y);
+    const candidates = [];
+    if (shape === 'single') {
+      candidates.push([tx, ty]);
+    } else if (shape === 'cross') {
+      candidates.push([tx, ty]);
+      for (let r = 1; r <= radius; r++) {
+        candidates.push([tx + r, ty], [tx - r, ty], [tx, ty + r], [tx, ty - r]);
+      }
+    } else if (shape === '3x3') {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) candidates.push([tx + dx, ty + dy]);
+      }
+    } else if (shape === 'line') {
+      const dx = Math.sign(tx - ox) || 1;
+      const dy = dx === 0 ? Math.sign(ty - oy) : 0;
+      const len = def.length ?? 3;
+      for (let i = 0; i < len; i++) candidates.push([tx + dx * i, ty + dy * i]);
+    } else if (shape === 'diamond') {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) <= radius) candidates.push([tx + dx, ty + dy]);
+        }
+      }
+    }
+    const w = this.zone?.size?.[0] || 0;
+    const h = this.zone?.size?.[1] || 0;
+    const bx = this.zone?.bounds?.[0] || 0;
+    const by = this.zone?.bounds?.[1] || 0;
+    const baseG = this.worldToGrid(tx, ty);
+    const baseZ = baseG ? this.getCellZ(baseG[0], baseG[1]) : 0;
+    const out = [];
+    for (const [wx, wy] of candidates) {
+      const gx = wx - bx;
+      const gy = wy - by;
+      if (gx < 0 || gy < 0 || gx >= w || gy >= h) continue;
+      const z = this.getCellZ(gx, gy);
+      if (Math.abs(z - baseZ) <= heightTol) {
+        out.push({ x: wx, y: wy, z });
+      }
+    }
+    return out;
   }
 }

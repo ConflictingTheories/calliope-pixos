@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import glEngine from '@Engine/core/index.js';
@@ -25,7 +25,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
   const fileRef = useRef();
   const mmRef = useRef();
 
-  let engine = null;
+  const engineRef = useRef(null);
 
   const [error, setError] = useState(null);
 
@@ -149,8 +149,9 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
         _scaleY: scaleY,
       };
 
-      if (engine && engine.inputManager && engine.inputManager.gamepad) {
-        engine.inputManager.gamepad.listen(adjustedEvent);
+      const activeEngine = engineRef.current;
+      if (activeEngine && activeEngine.inputManager && activeEngine.inputManager.gamepad) {
+        activeEngine.inputManager.gamepad.listen(adjustedEvent);
       }
     } catch (err) {
       console.warn('onGamepadTouchEvent error:', err);
@@ -183,7 +184,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
   function stopTouchScrolling(canvas) {
     // Prevent scrolling when touching the canvas
     const handler = function (e) {
-      if (e.target == canvas) {
+      if (e.target === canvas) {
         e.preventDefault();
       }
     };
@@ -194,7 +195,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
   }
 
   function removeTouchScrolling() {
-    for (const { canvas, handler } of touchHandlers.current) {
+    for (const { handler } of touchHandlers.current) {
       document.body.removeEventListener('touchstart', handler);
       document.body.removeEventListener('touchend', handler);
       document.body.removeEventListener('touchmove', handler);
@@ -225,6 +226,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
 
         // Webgl Engine
         engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
+        engineRef.current = engine;
 
         // Pass manifest
         engine.manifestUrl = manifest;
@@ -382,28 +384,46 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
     );
   }
 
-  let wrapperHeight = (screenSize.dynamicWidth * 3) / 4 > 1080 ? 1080 : screenSize.dynamicHeight;
-  let canvasHeight = (screenSize.dynamicWidth * 3) / 4 > 1080 ? wrapperHeight : wrapperHeight - 200;
-  let canvasWidth = screenSize.dynamicWidth > 1920 ? 1920 : screenSize.dynamicWidth;
-  let showGamepad = screenSize.dynamicWidth <= 900;
-  let gamepadHeight = 200;
+  const internalWidth = Number(width) > 0 ? Number(width) : 1280;
+  const internalHeight = Number(height) > 0 ? Number(height) : 720;
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    ('ontouchstart' in window ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
+  const showGamepad = screenSize.dynamicWidth <= 900 && isTouchDevice;
+  const gamepadHeight = 200;
 
   return (
-    <div style={{ marginLeft: 'auto', marginRight: 'auto' }}>
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginLeft: 'auto',
+        marginRight: 'auto',
+      }}
+    >
       <div
         style={{
           position: 'relative',
-          padding: 'none',
+          padding: 0,
           background: 'var(--color-bg, #0a0a0f)',
-          height: canvasHeight + 'px',
-          width: canvasWidth + 'px',
+          width: '100%',
+          height: showGamepad ? `calc(100% - ${gamepadHeight + 10}px)` : '100%',
+          aspectRatio: `${internalWidth} / ${internalHeight}`,
+          maxWidth: '100%',
+          maxHeight: '100%',
         }}
         onKeyDownCapture={e => onKeyEvent(e.nativeEvent)}
         onKeyUpCapture={e => onKeyEvent(e.nativeEvent)}
         tabIndex={0}
       >
         {/* Game */}
-        <div>
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
           {/* // WEBGL - For 3D Rendering */}
           <canvas
             style={{
@@ -413,10 +433,11 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
               left: 0,
               width: '100%',
               height: '100%',
+              objectFit: 'contain',
             }}
             ref={ref}
-            width={canvasWidth}
-            height={canvasHeight}
+            width={internalWidth}
+            height={internalHeight}
             className={string}
           />
           {/* HUD - For Dialogue / Menus / Overlays */}
@@ -429,24 +450,26 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
               background: 'none',
               width: '100%',
               height: '100%',
+              objectFit: 'contain',
               touchAction: 'none', // Prevent browser gestures
               cursor: 'pointer',
             }}
             ref={hudRef}
-            width={canvasWidth}
-            height={canvasHeight}
+            width={internalWidth}
+            height={internalHeight}
             className={string}
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
         </div>
       </div>
-      {/* Gamepad - For controls on Mobile Only - Positioned BELOW game canvas */}
+      {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}
       <div
         style={{
-          width: canvasWidth + 'px',
-          height: showGamepad ? gamepadHeight + 'px' : '1px',
-          marginTop: showGamepad ? '10px' : '0px',
+          display: showGamepad ? 'block' : 'none',
+          width: '100%',
+          height: `${gamepadHeight}px`,
+          marginTop: '10px',
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -460,11 +483,11 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
             background: 'none',
             width: '100%',
             height: '100%',
-            display: showGamepad ? 'block' : 'none',
+            display: 'block',
             touchAction: 'none', // Prevent browser gestures and scrolling
           }}
           ref={gamepadRef}
-          width={canvasWidth}
+          width={Math.min(900, screenSize.dynamicWidth)}
           height={gamepadHeight}
           className={string}
         />

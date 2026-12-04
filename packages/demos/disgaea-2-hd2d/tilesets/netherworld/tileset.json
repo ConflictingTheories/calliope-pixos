@@ -1,0 +1,17 @@
+{
+  "name": "netherworld",
+  "src": "textures/netherworld_tiles.png",
+  "sheetSize": [256, 256],
+  "tileSize": 16,
+  "bgColor": [16, 12, 28],
+  "textures": {
+    "grass": [0, 0],
+    "cobble": [1, 0],
+    "cliff": [2, 0],
+    "citadel": [3, 0],
+    "crimson": [4, 0],
+    "base": [5, 0],
+    "gold": [6, 0],
+    "lava": [7, 0]
+  }
+}

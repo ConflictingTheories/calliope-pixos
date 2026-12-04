@@ -177,11 +177,12 @@ function UnifiedMapEditor({
   // Natural pixel size of the loaded atlas (UV fallback when sheetSize is absent).
   const atlasSizeRef = useRef(null);
 
-  // (P3-07) Stable camera seed for the memoized canvas.
+  // (P3-07) Stable camera seed for the memoized canvas. Negative pitch = the
+  // camera sits below the horizon, giving the classic slightly-top-down look.
   const cameraSeed = useMemo(
     () => ({
       distance: 25,
-      angleX: -0.6,
+      angleX: -0.55,
       angleY: 0.5,
       centerX: (cells[0]?.length || 16) / 2,
       centerY: (cells.length || 16) / 2,
@@ -938,10 +939,10 @@ function UnifiedMapEditor({
   );
 
   // Convert screen coordinates to cell coordinates.
-  // The 2D view is orthographic with a y-down up vector (matching the
-  // row-major map data and the other 2D editors); the 3D view is a
-  // perspective camera with z-up. Picking must use the matching model or
-  // clicks land on the wrong cell.
+  // The 2D view is a top-down orthographic map (lookAt with +Z up); the 3D
+  // view is the Y-up perspective camera in WebGL3DCanvas. Picking mirrors
+  // buildCameraMatrices exactly (aspect from the canvas' CSS box, same basis
+  // vectors, no sign flips) or clicks land on the wrong cell.
   function screenToCell(screenX, screenY, camera, canvas) {
     if (!cells || cells.length === 0) return null;
 
@@ -950,16 +951,18 @@ function UnifiedMapEditor({
     const cssHeight = rect.height || canvas.height;
     if (!cssWidth || !cssHeight) return null;
 
-    // Convert screen to NDC
+    // Normalised device coordinates (+X right, +Y up).
     const normX = (screenX / cssWidth) * 2 - 1;
-    const normY = -((screenY / cssHeight) * 2 - 1);
+    const normY = 1 - (screenY / cssHeight) * 2;
+    const aspect = cssWidth / cssHeight;
 
     if (viewMode === '2D') {
-      const size = camera.distance * 0.5;
-      const aspect = cssWidth / cssHeight;
-      // screen up is -Y in 2D, so NDC +Y maps to world -Y.
-      const hitX = camera.centerX + normX * size * aspect;
-      const hitY = camera.centerY - normY * size;
+      // Camera looks straight down at (centerX, centerY) with up = +Y, so
+      // the visible half-height is distance/2 and the half-width scales by
+      // aspect. Screen-right is +X, screen-up is +Y.
+      const halfH = camera.distance * 0.5;
+      const hitX = camera.centerX + normX * halfH * aspect;
+      const hitY = camera.centerY + normY * halfH;
       const cellX = Math.floor(hitX);
       const cellY = Math.floor(hitY);
       if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
@@ -968,64 +971,52 @@ function UnifiedMapEditor({
       return null;
     }
 
-    // Calculate camera position
+    // 3D: derive the exact same camera basis WebGL3DCanvas renders with.
+    // Eye orbits a Y-up sphere: angleY = yaw, angleX = pitch (positive = the
+    // camera is above the target).
     const camX =
       camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
     const camY =
       camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
     const camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
 
-    // View direction
+    // forward = normalize(target - eye)
     const viewDirX = camera.centerX - camX;
     const viewDirY = camera.centerY - camY;
     const viewDirZ = camera.centerZ - camZ;
-    const viewLen = Math.sqrt(viewDirX ** 2 + viewDirY ** 2 + viewDirZ ** 2);
-    const viewNormX = viewDirX / viewLen;
-    const viewNormY = viewDirY / viewLen;
-    const viewNormZ = viewDirZ / viewLen;
+    const viewLen = Math.sqrt(viewDirX ** 2 + viewDirY ** 2 + viewDirZ ** 2) || 1;
+    const fX = viewDirX / viewLen;
+    const fY = viewDirY / viewLen;
+    const fZ = viewDirZ / viewLen;
 
-    // Right vector
-    const upX = 0,
-      upY = 0,
-      upZ = 1;
-    let rightX = viewNormY * upZ - viewNormZ * upY;
-    let rightY = viewNormZ * upX - viewNormX * upZ;
-    let rightZ = viewNormX * upY - viewNormY * upX;
-    const rightLen = Math.sqrt(rightX ** 2 + rightY ** 2 + rightZ ** 2);
+    // right = normalize(cross(forward, worldUp=[0,0,1]))
+    let rightX = fY;
+    let rightY = -fX;
+    let rightZ = 0;
+    const rightLen = Math.hypot(rightX, rightY, rightZ) || 1;
     rightX /= rightLen;
     rightY /= rightLen;
     rightZ /= rightLen;
 
-    // Actual up vector
-    let actualUpX = rightY * viewNormZ - rightZ * viewNormY;
-    let actualUpY = rightZ * viewNormX - rightX * viewNormZ;
-    let actualUpZ = rightX * viewNormY - rightY * viewNormX;
+    // up = cross(right, forward)
+    const upX = rightY * fZ - rightZ * fY;
+    const upY = rightZ * fX - rightX * fZ;
+    const upZ = rightX * fY - rightY * fX;
 
-    // Ray direction
-    const aspect = cssWidth / cssHeight;
+    // Ray from the eye through the picked pixel.
     const fov = Math.PI / 4;
     const tanFov = Math.tan(fov / 2);
+    const rayDirX = fX + rightX * normX * tanFov * aspect + upX * normY * tanFov;
+    const rayDirY = fY + rightY * normX * tanFov * aspect + upY * normY * tanFov;
+    const rayDirZ = fZ + rightZ * normX * tanFov * aspect + upZ * normY * tanFov;
 
-    const rayDirX = viewNormX + rightX * normX * tanFov * aspect + actualUpX * normY * tanFov;
-    const rayDirY = viewNormY + rightY * normX * tanFov * aspect + actualUpY * normY * tanFov;
-    const rayDirZ = viewNormZ + rightZ * normX * tanFov * aspect + actualUpZ * normY * tanFov;
-
-    const rayLen = Math.sqrt(rayDirX ** 2 + rayDirY ** 2 + rayDirZ ** 2);
-    const rayNormX = rayDirX / rayLen;
-    const rayNormY = rayDirY / rayLen;
-    const rayNormZ = rayDirZ / rayLen;
-
-    // Intersect with z=0 plane
-    if (Math.abs(rayNormZ) < 0.0001) return null;
-
-    const t = -camZ / rayNormZ;
+    // Intersect with the z=0 ground plane.
+    if (Math.abs(rayDirZ) < 0.0001) return null;
+    const t = -camZ / rayDirZ;
     if (t < 0) return null;
 
-    const hitX = camX + t * rayNormX;
-    const hitY = camY + t * rayNormY;
-
-    const cellX = Math.floor(hitX);
-    const cellY = Math.floor(hitY);
+    const cellX = Math.floor(camX + t * rayDirX);
+    const cellY = Math.floor(camY + t * rayDirY);
 
     if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
       return { x: cellX, y: cellY };
@@ -1967,6 +1958,83 @@ function UnifiedMapEditor({
                           Fires when the player enters or interacts with the cell.
                         </span>
                       </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label" htmlFor="cell-geo-color">
+                          Geo Panel Color
+                        </label>
+                        <select
+                          id="cell-geo-color"
+                          value={attributes[selectedCell.y]?.[selectedCell.x]?.geoColor || 'none'}
+                          onChange={e => {
+                            const val = e.target.value;
+                            const next = attributes.map((row, j) =>
+                              row.map((attr, i) =>
+                                j === selectedCell.y && i === selectedCell.x
+                                  ? { ...attr, geoColor: val === 'none' ? null : val }
+                                  : attr
+                              )
+                            );
+                            setAttributes(next);
+                            pushHistory(cells, heights, next);
+                          }}
+                        >
+                          <option value="none">None</option>
+                          <option value="red">Red</option>
+                          <option value="blue">Blue</option>
+                          <option value="green">Green</option>
+                          <option value="yellow">Yellow</option>
+                          <option value="purple">Purple</option>
+                          <option value="null">Null (Clear)</option>
+                        </select>
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label" htmlFor="cell-geo-symbol">
+                          Geo Symbol Effect
+                        </label>
+                        <select
+                          id="cell-geo-symbol"
+                          value={attributes[selectedCell.y]?.[selectedCell.x]?.geoSymbol || 'none'}
+                          onChange={e => {
+                            const val = e.target.value;
+                            const next = attributes.map((row, j) =>
+                              row.map((attr, i) =>
+                                j === selectedCell.y && i === selectedCell.x
+                                  ? { ...attr, geoSymbol: val === 'none' ? null : val }
+                                  : attr
+                              )
+                            );
+                            setAttributes(next);
+                            pushHistory(cells, heights, next);
+                          }}
+                        >
+                          <option value="none">None</option>
+                          <option value="atk_up_50">ATK +50%</option>
+                          <option value="def_up_50">DEF +50%</option>
+                          <option value="exp_up_50">EXP +50%</option>
+                          <option value="invincible">Invincible</option>
+                          <option value="no_entry">No Entry</option>
+                          <option value="damage_20">Enemy Boost / Damage 20%</option>
+                          <option value="null">Null Symbol</option>
+                        </select>
+                      </div>
+                      <label className="map-editor__toggle">
+                        <input
+                          type="checkbox"
+                          checked={!!attributes[selectedCell.y]?.[selectedCell.x]?.basePanel}
+                          onChange={e => {
+                            const next = attributes.map((row, j) =>
+                              row.map((attr, i) =>
+                                j === selectedCell.y && i === selectedCell.x
+                                  ? { ...attr, basePanel: e.target.checked }
+                                  : attr
+                              )
+                            );
+                            setAttributes(next);
+                            pushHistory(cells, heights, next);
+                          }}
+                        />
+                        Base Panel (Deploy Slot)
+                      </label>
                       <Button size="sm" appearance="ghost" onClick={() => setSelectedCell(null)}>
                         Done
                       </Button>

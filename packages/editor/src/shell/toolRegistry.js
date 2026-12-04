@@ -108,6 +108,13 @@ export const TOOLS = [
     chunk: 'tool-map',
   }),
   defineTool({
+    id: 'tileset-editor',
+    title: '3D Block & Tileset Studio',
+    load: () => import('../tileset-editor/TilesetEditor.jsx'),
+    matches: n => n.endsWith('.json') && n.includes('tileset'),
+    chunk: 'tool-tileset',
+  }),
+  defineTool({
     id: 'tile-editor',
     title: 'Tile Editor',
     load: () => import('../tile-editor/index.jsx'),
@@ -141,6 +148,22 @@ export const TOOLS = [
     load: () => import('../menu-editor/MenuEditorTool.jsx'),
     matches: n => n.endsWith('.json') && (n.includes('menu') || n.endsWith('menus.json')),
     chunk: 'tool-menu',
+  }),
+  defineTool({
+    id: 'rpg-database-editor',
+    title: 'RPG Database Editor',
+    load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
+    matches: n =>
+      n.endsWith('.json') &&
+      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(n),
+    chunk: 'tool-rpg-db',
+  }),
+  defineTool({
+    id: 'vfx-skill-editor',
+    title: 'VFX & Skill Timeline Editor',
+    load: () => import('../vfx-skill-editor/VFXSkillEditor.jsx'),
+    matches: n => n.endsWith('.vfx.json'),
+    chunk: 'tool-vfx',
   }),
   defineTool({
     id: 'ai-generator',

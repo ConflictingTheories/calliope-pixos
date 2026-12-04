@@ -1,0 +1,72 @@
+-- Dark Assembly Setup (Council Chamber, Bribes, Voting, Persuade by Force)
+assembly_state = {
+  mana = 500,
+  selectedBill = 1,
+  voted = false,
+  passed = false,
+  bills = {
+    { id = "stronger_enemies", title = "Stronger Enemies", manaCost = 50, baseApproval = 60 },
+    { id = "shop_rank", title = "Raise Shop Rank", manaCost = 100, baseApproval = 55 },
+    { id = "triple_exp", title = "Triple EXP Next Battle", manaCost = 150, baseApproval = 40 },
+    { id = "war_funds", title = "Request War Funds", manaCost = 120, baseApproval = 35 },
+  },
+  senators = {
+    { id = "senator_1", name = "Wood Golem", level = 12, affinity = 55, vote = nil },
+    { id = "senator_2", name = "Succubus", level = 18, affinity = 45, vote = nil },
+    { id = "senator_3", name = "Baciel", level = 24, affinity = 30, vote = nil },
+    { id = "senator_4", name = "Prinny Judge", level = 8, affinity = 70, vote = nil },
+    { id = "senator_5", name = "Dragon Lord", level = 45, affinity = 20, vote = nil },
+  },
+}
+
+pixos.camera_hd2d_preset()
+pixos.show_banner("DARK ASSEMBLY", "#9333ea", 1500)
+pixos.show_action_menu({
+  unit = "assembly",
+  items = {
+    "Stronger Enemies (50 Mana)",
+    "Raise Shop Rank (100 Mana)",
+    "Triple EXP Next Battle (150 Mana)",
+    "Bribe Senator [B]",
+    "Call Vote [Enter]",
+    "Persuade by Force! [F]",
+  },
+})
+
+function assembly_bribe_senator(index)
+  local s = assembly_state.senators[index]
+  if not s then return end
+  s.affinity = math.min(100, s.affinity + 25)
+  pixos.show_banner("BRIBED " .. string.upper(s.name) .. "! (" .. tostring(s.affinity) .. "%)", "#22c55e", 1100)
+end
+
+function assembly_call_vote()
+  local bill = assembly_state.bills[assembly_state.selectedBill]
+  if not bill then return end
+  local ayes = 0
+  local nays = 0
+  for _, s in ipairs(assembly_state.senators) do
+    local score = (s.affinity + bill.baseApproval) / 2
+    if score >= 50 then
+      s.vote = "aye"
+      ayes = ayes + s.level
+    else
+      s.vote = "nay"
+      nays = nays + s.level
+    end
+  end
+  assembly_state.voted = true
+  if ayes >= nays then
+    assembly_state.passed = true
+    assembly_state.mana = math.max(0, assembly_state.mana - bill.manaCost)
+    pixos.show_banner("BILL PASSED! (" .. tostring(ayes) .. " AYE vs " .. tostring(nays) .. " NAY)", "#22c55e", 1800)
+  else
+    assembly_state.passed = false
+    pixos.show_banner("BILL DENIED! (" .. tostring(ayes) .. " vs " .. tostring(nays) .. ") Press [F] to Persuade by Force!", "#ef4444", 2200)
+  end
+end
+
+function assembly_persuade_by_force()
+  pixos.show_banner("PERSUADE BY FORCE!", "#ef4444", 1500)
+  pixos.set_mode("tactics")
+end

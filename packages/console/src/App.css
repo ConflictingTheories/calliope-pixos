@@ -31,9 +31,12 @@
   border-radius: 12px 12px 0 0;
 }
 
-/* Screen Container - Clean */
+/* Screen Container - Responsive Widescreen 16:9 HD-2D Viewport */
 .screen-container {
   position: relative;
+  width: min(92vw, 1280px);
+  aspect-ratio: 16 / 9;
+  max-height: 80vh;
   background: #000;
   border-radius: 4px;
   overflow: hidden;

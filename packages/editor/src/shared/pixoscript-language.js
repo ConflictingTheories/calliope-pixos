@@ -41,6 +41,126 @@ export const PIXOS_API = {
     returns: 'World object',
     category: 'Zone',
   },
+  'pixos.set_zone': {
+    signature: 'set_zone(mapId: string)',
+    description: 'Loads and switches to a map/zone by ID (alias of load_map).',
+    params: ['mapId: Zone/map identifier'],
+    category: 'Zone',
+  },
+  'pixos.build_procedural_zone': {
+    signature: 'build_procedural_zone(zoneId: string, specTable: table)',
+    description: 'Sandboxed procedural terrain builder for Item World / dungeon floors.',
+    params: ['zoneId: Target zone ID', 'specTable: { cells, heights, bounds, attributes }'],
+    returns: 'boolean',
+    category: 'Zone',
+  },
+
+  // HD-2D Tactical Camera & FX
+  'pixos.camera_hd2d_preset': {
+    signature: 'camera_hd2d_preset()',
+    description: 'Configures the camera with the HD-2D diorama projection (FOV 26°, dist 26).',
+    category: 'Camera',
+  },
+  'pixos.camera_snap_yaw': {
+    signature: 'camera_snap_yaw(deltaDeg: number)',
+    description: 'Smoothly rotates tactical camera yaw by ±90° across 4 isometric quadrants.',
+    params: ['deltaDeg: Yaw delta in degrees (-90 or 90)'],
+    category: 'Camera',
+  },
+  'pixos.camera_cycle_pitch': {
+    signature: 'camera_cycle_pitch()',
+    description: 'Cycles through tactical, high-elevation, and dramatic camera pitch presets.',
+    category: 'Camera',
+  },
+  'pixos.camera_push_cutaway': {
+    signature: 'camera_push_cutaway(opts: table)',
+    description: 'Pushes a temporary cinematic cutaway camera onto the camera stack.',
+    params: ['opts: { target, yaw, pitch, distance, fov, durationMs }'],
+    category: 'Camera',
+  },
+  'pixos.camera_pop_cutaway': {
+    signature: 'camera_pop_cutaway(durationMs?: number)',
+    description: 'Restores the previous tactical camera from the cutaway stack.',
+    category: 'Camera',
+  },
+  'pixos.hit_stop': {
+    signature: 'hit_stop(ms: number)',
+    description: 'Freezes gameplay simulation for impact freeze-frames while camera shake continues.',
+    category: 'FX',
+  },
+  'pixos.set_time_scale': {
+    signature: 'set_time_scale(scale: number, durationMs?: number)',
+    description: 'Temporarily scales simulation speed (e.g., 0.25 for dramatic slow-mo).',
+    category: 'FX',
+  },
+
+  // Sprite v2, Lift/Throw, & Tactical Grid
+  'pixos.play_sprite_anim': {
+    signature: 'play_sprite_anim(spriteId: string, animName: string, opts?: table)',
+    description: 'Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).',
+    category: 'Sprite',
+  },
+  'pixos.lift_unit': {
+    signature: 'lift_unit(carrierId: string, targetId: string)',
+    description: 'Stacks target unit onto carrier unit for Lift/Throw towers.',
+    returns: 'boolean',
+    category: 'Tactics',
+  },
+  'pixos.throw_unit': {
+    signature: 'throw_unit(carrierId: string, tx: number, ty: number, opts?: table)',
+    description: 'Detaches carried unit and animates a 3D parabolic throw arc to (tx, ty).',
+    returns: 'boolean',
+    category: 'Tactics',
+  },
+  'pixos.set_tile_overlay': {
+    signature: 'set_tile_overlay(layer: number, tiles: table, value?: number)',
+    description: 'Paints tactical range/cursor/path tiles onto the GPU RGBA8 grid overlay.',
+    category: 'Tactics',
+  },
+  'pixos.clear_tile_overlay': {
+    signature: 'clear_tile_overlay(layer: number)',
+    description: 'Clears a layer of the GPU tactical tile overlay.',
+    category: 'Tactics',
+  },
+  'pixos.resolve_geo_chain': {
+    signature: 'resolve_geo_chain(symbolId: string, x: number, y: number)',
+    description: 'Triggers a Geo Symbol destruction flood-fill chain and returns the chain timeline.',
+    category: 'Tactics',
+  },
+  'pixos.get_geo_effects_at': {
+    signature: 'get_geo_effects_at(x: number, y: number)',
+    description: 'Returns active Geo Panel effects on tile (x, y).',
+    category: 'Tactics',
+  },
+
+  // Combat HUD
+  'pixos.show_damage_number': {
+    signature: 'show_damage_number(x: number, y: number, amount: number, opts?: table)',
+    description: 'Spawns a 3D-projected bouncing damage/crit/heal popup.',
+    category: 'HUD',
+  },
+  'pixos.show_combo': {
+    signature: 'show_combo(count: number, label?: string)',
+    description: 'Displays a cascading combo badge (e.g., COMBO x12, GEO CHAIN).',
+    category: 'HUD',
+  },
+  'pixos.show_banner': {
+    signature: 'show_banner(text: string, color?: string, durationMs?: number)',
+    description: 'Displays a full-width tactical phase or skill banner.',
+    category: 'HUD',
+  },
+  'pixos.show_action_menu': {
+    signature: 'show_action_menu(opts: table)',
+    description: 'Displays a tactical unit action menu.',
+    category: 'HUD',
+  },
+
+  // AudioSystem
+  'pixos.crossfade_music': {
+    signature: 'crossfade_music(src: string, opts?: table)',
+    description: 'Crossfades smoothly to a new BGM track via AudioSystem.',
+    category: 'Audio',
+  },
 
   // Flag/State Management
   'pixos.set_flag': {

@@ -36,13 +36,20 @@ export default class DynamicAnimatedSprite extends DynamicSprite {
     // Initialize timing variables for animation loop
     this.lastTime = 0;
     this.accumTime = 0;
-    // frameTime = milliseconds per frame. Default: 100ms = 10 FPS
-    this.frameTime = this.json.frameTime ?? 100;
-    // triggerTime = delay before first animation loop starts
-    if (this.json.randomJitter) {
+    // frameTime = milliseconds per frame. Default: 120ms
+    this.frameTime = this.json.frameTime ?? 120;
+    this._isV2 = Boolean(this.json.formatVersion >= 2 || this.json.animations || this.animations);
+    if (this.json.defaultAnimation) {
+      this.defaultAnimation = this.json.defaultAnimation;
+      this.currentAnimation = this.json.defaultAnimation;
+    }
+    if (this._isV2) {
+      // V2 multi-pose sprites play continuously without artificial 1-4s idle stalls
+      this.triggerTime = this.json.triggerTime ?? 0;
+    } else if (this.json.randomJitter) {
       this.triggerTime = this.json.triggerTime + Math.floor(Math.random() * this.json.randomJitter);
     } else {
-      this.triggerTime = this.json.triggerTime ?? 1000; // Default: 1 second
+      this.triggerTime = this.json.triggerTime ?? 1000;
     }
   };
 
@@ -55,30 +62,53 @@ export default class DynamicAnimatedSprite extends DynamicSprite {
       this.lastTime = time;
       return;
     }
-    // wait enough time
+    const { frames, anim } = this._resolveAnimationFrames
+      ? this._resolveAnimationFrames()
+      : {
+          frames:
+            this.frames[
+              Direction.spriteSequence(this.facing, this.engine.renderManager.camera.cameraDir)
+            ] ?? this.frames['N'],
+          anim: null,
+        };
+
+    const effectiveFrameTime = anim?.frameTime ?? this.frameTime;
+    const isLooping =
+      this._animLoopOverride !== null
+        ? this._animLoopOverride
+        : anim?.loop !== undefined
+          ? anim.loop
+          : true;
+
     this.accumTime += time - this.lastTime;
-    if (
-      this.accumTime < this.frameTime ||
-      (this.animFrame == 0 && this.accumTime < this.triggerTime)
-    ) {
+    const waitTrigger = !this._isV2 && this.animFrame == 0 && this.accumTime < this.triggerTime;
+    if (this.accumTime < effectiveFrameTime || waitTrigger) {
       this.lastTime = time;
       return;
     }
 
-    // Get the frame count for current facing direction
-    const sequence = Direction.spriteSequence(
-      this.facing,
-      this.engine.renderManager.camera.cameraDir
-    );
-    const frames = this.frames[sequence] ?? this.frames['N'];
-    const maxFrame = frames.length - 1;
+    const maxFrame = Math.max(0, (frames?.length || 1) - 1);
 
-    // reset animation
     if (this.animFrame >= maxFrame) {
-      this.setFrame(0);
-      this.triggerTime = 1000 + Math.floor(Math.random() * 4000);
+      if (isLooping) {
+        this.setFrame(0);
+        if (!this._isV2) {
+          this.triggerTime = 1000 + Math.floor(Math.random() * 4000);
+        }
+      } else {
+        const cb = this._animCallback;
+        this._animCallback = null;
+        this._animLoopOverride = null;
+        this.playAnimation(this.defaultAnimation || 'idle');
+        if (cb) cb(this);
+      }
     } else {
-      this.setFrame(this.animFrame + 1);
+      const nextFrame = this.animFrame + 1;
+      this.setFrame(nextFrame);
+      const evt = anim?.events?.[String(nextFrame)];
+      if (evt && typeof this.onAnimationEvent === 'function') {
+        this.onAnimationEvent(evt, nextFrame);
+      }
     }
     this.accumTime = 0;
     this.lastTime = time;

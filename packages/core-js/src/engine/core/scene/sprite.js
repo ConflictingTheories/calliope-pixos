@@ -27,8 +27,10 @@ export default class Sprite extends Loadable {
    */
   constructor(engine) {
     super();
-    this.objId = Math.round(Math.random() * 100) + 11;
     this.engine = engine;
+    this.objId = engine?.allocateObjId
+      ? engine.allocateObjId('sprite')
+      : engine?.nextObjectId?.() ?? 1;
     this.templateLoaded = false;
     this.drawOffset = new Vector(0, 0, 0);
     this.hotspotOffset = new Vector(0, 0, 0);
@@ -43,6 +45,17 @@ export default class Sprite extends Loadable {
     this.speech = {};
     this.portrait = null;
     this.onLoadActions = new ActionQueue();
+    // Sprite v2 multi-pose & Disgaea Lift/Throw tower state
+    this.currentAnimation = 'idle';
+    this.defaultAnimation = 'idle';
+    this.animations = null;
+    this.mirrorDiagonals = false;
+    this._animCallback = null;
+    this._animLoopOverride = null;
+    this.carrying = null;
+    this.carriedBy = null;
+    this.carryHeight = 0.85;
+    this._arcMove = null;
     this.inventory = [];
     this.blocking = true; // default - cannot passthrough
     this.override = false;
@@ -312,28 +325,170 @@ export default class Sprite extends Loadable {
   };
 
   /**
+   * Plays a named animation pose (Sprite Schema v2) with optional completion callback.
+   * Falls back gracefully on v1 sprites.
+   * @param {string} name
+   * @param {object} [opts]
+   */
+  playAnimation = (name, opts = {}) => {
+    const resolved =
+      this.animations && this.animations[name]
+        ? name
+        : this.animations && this.animations[this.defaultAnimation]
+          ? this.defaultAnimation
+          : name;
+    this.currentAnimation = resolved;
+    this.animFrame = 0;
+    this._animCallback = typeof opts.onComplete === 'function' ? opts.onComplete : null;
+    this._animLoopOverride = opts.loop !== undefined ? Boolean(opts.loop) : null;
+    if (this.vertexTexBuf && this.engine?.renderManager) {
+      this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+    }
+  };
+
+  /**
+   * Attaches targetSprite onto this sprite's overhead Lift Tower stack.
+   * @param {Sprite} targetSprite
+   * @returns {boolean}
+   */
+  liftUnit = targetSprite => {
+    if (!targetSprite || targetSprite === this || targetSprite.carriedBy) return false;
+    // Find top of this unit's stack (up to 10 units tall)
+    let carrier = this;
+    let depth = 0;
+    while (carrier.carrying && depth < 10) {
+      carrier = carrier.carrying;
+      depth++;
+    }
+    if (depth >= 10) return false;
+    carrier.carrying = targetSprite;
+    targetSprite.carriedBy = carrier;
+    targetSprite.pos = new Vector(
+      carrier.pos.x,
+      carrier.pos.y,
+      carrier.pos.z + (carrier.carryHeight ?? 0.85)
+    );
+    this.playAnimation('lift');
+    return true;
+  };
+
+  /**
+   * Releases the unit directly carried by this sprite (e.g. for Throw).
+   * @returns {Sprite|null}
+   */
+  releaseCarriedUnit = () => {
+    const carried = this.carrying;
+    if (!carried) return null;
+    this.carrying = null;
+    carried.carriedBy = null;
+    if (!this.carriedBy) {
+      this.playAnimation('idle');
+    }
+    return carried;
+  };
+
+  /**
+   * Smoothly interpolates this sprite along a parabolic 3D arc to targetPos (for Throw/Jump).
+   * @param {{x:number,y:number,z?:number}|Vector} targetPos
+   * @param {object} [opts]
+   */
+  arcMoveTo = (targetPos, opts = {}) => {
+    const tx = targetPos.x ?? targetPos[0] ?? this.pos.x;
+    const ty = targetPos.y ?? targetPos[1] ?? this.pos.y;
+    const tz =
+      targetPos.z !== undefined
+        ? targetPos.z
+        : this.zone
+          ? this.zone.getHeight(tx, ty)
+          : this.pos.z;
+    this._arcMove = {
+      start: [this.pos.x, this.pos.y, this.pos.z],
+      end: [tx, ty, tz],
+      elapsed: 0,
+      duration: Math.max(50, opts.durationMs ?? 420),
+      arcHeight: opts.arcHeight ?? 2.2,
+      onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null,
+    };
+    this.playAnimation('jump');
+  };
+
+  /**
+   * Resolves active animation frames & horizontal mirroring for current facing + cameraDir.
+   */
+  _resolveAnimationFrames = () => {
+    const sequence = Direction.spriteSequence(
+      this.facing,
+      this.engine?.renderManager?.camera?.cameraDir || 'N'
+    );
+
+    const anim =
+      this.animations?.[this.currentAnimation] ||
+      this.animations?.[this.defaultAnimation] ||
+      null;
+
+    if (anim && anim.frames) {
+      const mirrorFlag = anim.mirrorDiagonals ?? this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
+      let frames = anim.frames[sequence];
+      let mirrorX = false;
+
+      if (!frames && mirrorFlag) {
+        if (sequence === 'SW' && anim.frames['SE']) {
+          frames = anim.frames['SE'];
+          mirrorX = true;
+        } else if (sequence === 'NW' && anim.frames['NE']) {
+          frames = anim.frames['NE'];
+          mirrorX = true;
+        } else if (sequence === 'W' && anim.frames['E']) {
+          frames = anim.frames['E'];
+          mirrorX = true;
+        } else if (sequence === 'S' && anim.frames['SE']) {
+          frames = anim.frames['SE'];
+        } else if (sequence === 'N' && anim.frames['NE']) {
+          frames = anim.frames['NE'];
+        }
+      }
+
+      if (!frames) {
+        const firstKey = Object.keys(anim.frames)[0];
+        frames = anim.frames['SE'] || anim.frames['S'] || anim.frames['N'] || anim.frames[firstKey];
+      }
+      return { frames: frames || [[0, 0]], mirrorX, anim };
+    }
+
+    const v1Frames =
+      this.frames?.[sequence] ||
+      this.frames?.['N'] ||
+      (this.frames ? Object.values(this.frames)[0] : null) ||
+      [[0, 0]];
+    return { frames: v1Frames, mirrorX: false, anim: null };
+  };
+
+  /**
    * Get Texture Coordinates
    * @returns
    */
   getTexCoords = () => {
-    let sequence = Direction.spriteSequence(
-      this.facing,
-      this.engine.renderManager.camera.cameraDir
-    );
-    let frames = this.frames[sequence] ?? this.frames['N']; //default up
-    let length = frames.length;
-    // shortened for line length readability (t -> frame[t])
-    let t = frames[this.animFrame % length];
-    let ss = this.sheetSize;
-    let ts = this.tileSize;
+    const { frames, mirrorX } = this._resolveAnimationFrames();
+    const length = Math.max(1, frames.length);
+    const t = frames[this.animFrame % length];
+    const ss = this.sheetSize;
+    const ts = this.tileSize;
 
-    let bl = [(t[0] + ts[0]) / ss[0], t[1] / ss[1]]; // bottom-left
-    let tr = [t[0] / ss[0], (t[1] + ts[1]) / ss[1]]; // top-right
-    let br = [tr[0], bl[1]];
-    let tl = [bl[0], tr[1]];
-    let v = [bl, br, tr, tl]; // rectangle vector
-    let poly = [
-      // triangle poly (two triangles)
+    const uLeft = t[0] / ss[0];
+    const uRight = (t[0] + ts[0]) / ss[0];
+    const vTop = t[1] / ss[1];
+    const vBot = (t[1] + ts[1]) / ss[1];
+
+    // Standard engine sprite quad flips horizontally by default; invert when mirrorX is active
+    const u0 = mirrorX ? uLeft : uRight;
+    const u1 = mirrorX ? uRight : uLeft;
+
+    const bl = [u0, vTop];
+    const tr = [u1, vBot];
+    const br = [tr[0], bl[1]];
+    const tl = [bl[0], tr[1]];
+    const v = [bl, br, tr, tl];
+    const poly = [
       [v[0], v[1], v[2]],
       [v[0], v[2], v[3]],
     ];
@@ -510,10 +665,34 @@ export default class Sprite extends Loadable {
       }
     }
 
-    // Draw
-    this.engine.gl.depthFunc(this.engine.gl.ALWAYS);
-    this.engine.gl.drawArrays(this.engine.gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-    this.engine.gl.depthFunc(this.engine.gl.LESS);
+    // Draw with true hardware depth testing (gl.LEQUAL + depthMask) so sprites
+    // naturally tuck behind raised 3D cliffs from any 360° camera angle.
+    const gl = this.engine.gl;
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    if (!isPickerPass && rm.shaderProgram?.uRimLightStrength) {
+      gl.uniform1f(rm.shaderProgram.uRimLightStrength, this.rimLightStrength ?? 0.25);
+      if (rm.shaderProgram.uRimLightColor) {
+        gl.uniform3fv(rm.shaderProgram.uRimLightColor, this.rimLightColor || [0.65, 0.8, 1.0]);
+      }
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+
+    // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
+    // render a subtle translucent silhouette so the player never loses track of units.
+    if (!isPickerPass && this.showOccludedSilhouette !== false && rm.shaderProgram?.uSilhouettePass) {
+      gl.depthFunc(gl.GREATER);
+      gl.depthMask(false);
+      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
+      if (rm.shaderProgram.uSilhouetteColor) {
+        const silCol = this.silhouetteColor || [0.2, 0.6, 1.0, 0.35];
+        gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 0.0);
+      gl.depthMask(true);
+      gl.depthFunc(gl.LEQUAL);
+    }
 
     rm.mvPopMatrix();
 
@@ -625,6 +804,33 @@ export default class Sprite extends Loadable {
    */
   tickOuter = time => {
     if (!this.loaded) return;
+
+    // Update carried tower stack position with subtle sway
+    if (this.carriedBy) {
+      const sway = Math.sin(time * 0.005) * 0.03;
+      this.pos.x = this.carriedBy.pos.x + sway;
+      this.pos.y = this.carriedBy.pos.y;
+      this.pos.z = this.carriedBy.pos.z + (this.carriedBy.carryHeight ?? 0.85);
+    }
+
+    // Update parabolic throw/jump arc interpolation
+    if (this._arcMove) {
+      const arc = this._arcMove;
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      arc.elapsed += dt;
+      const p = Math.min(1, arc.elapsed / arc.duration);
+      const parabola = 4 * p * (1 - p) * arc.arcHeight;
+      this.pos.x = arc.start[0] + (arc.end[0] - arc.start[0]) * p;
+      this.pos.y = arc.start[1] + (arc.end[1] - arc.start[1]) * p;
+      this.pos.z = arc.start[2] + (arc.end[2] - arc.start[2]) * p + parabola;
+      if (p >= 1) {
+        const cb = arc.onComplete;
+        this._arcMove = null;
+        this.playAnimation('idle');
+        if (cb) cb(this);
+      }
+    }
+
     // Sort activities by increasing startTime, then by id
     this.actionList.sort((a, b) => {
       let dt = a.startTime - b.startTime;
@@ -774,5 +980,27 @@ export default class Sprite extends Loadable {
     this.speech.writeText(greeting);
     this.speech.loadImage();
     return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+  };
+
+  /**
+   * Release WebGL buffers and texture references owned by this Sprite.
+   */
+  dispose = () => {
+    const gl = this.engine?.gl;
+    if (gl) {
+      for (const buf of [this.vertexPosBuf, this.vertexTexBuf, this.speechVerBuf, this.speechTexBuf]) {
+        if (buf) gl.deleteBuffer(buf);
+      }
+      // Do NOT gl.deleteTexture() here: sprite textures and portraits are cached
+      // and shared across instances by ResourceManager. Only clear local references.
+    }
+    this.texture = null;
+    this.portrait = null;
+    this.vertexPosBuf = null;
+    this.vertexTexBuf = null;
+    this.speechVerBuf = null;
+    this.speechTexBuf = null;
+    this.carrying = null;
+    this.carriedBy = null;
   };
 }

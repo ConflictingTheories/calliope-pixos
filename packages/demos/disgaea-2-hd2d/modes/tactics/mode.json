@@ -1,0 +1,18 @@
+{
+  "name": "tactics",
+  "description": "Disgaea 2 HD-2D Tactical Battle Mode with Elevation Move, Action Queue, Lift/Throw, Geo Chains, and Combo Cutaways.",
+  "picker": true,
+  "mappings": {
+    "up": ["ArrowUp", "KeyW"],
+    "down": ["ArrowDown", "KeyS"],
+    "left": ["ArrowLeft", "KeyA"],
+    "right": ["ArrowRight", "KeyD"],
+    "select": ["Enter", "Space"],
+    "cancel": ["Escape", "Backspace"],
+    "execute": ["KeyX"],
+    "end_turn": ["KeyT"],
+    "cam_left": ["KeyQ"],
+    "cam_right": ["KeyE"],
+    "cam_pitch": ["KeyR"]
+  }
+}

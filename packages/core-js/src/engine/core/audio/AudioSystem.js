@@ -353,45 +353,66 @@ export default class AudioSystem {
    * @returns {Promise<void>}
    */
   async playMusic(music, options = {}) {
-    if (!this.context) await this.init();
+    try {
 
-    const { fadeIn = 2, fadeOut = 2, loop = true } = options;
+      if (!this.context) await this.init();
 
-    const buffer = typeof music === 'string' ? await this.loadBuffer(music) : music;
-    const channel = this.channels.get('music');
-    if (!channel) return;
+      const { fadeIn = 2, fadeOut = 2, loop = true, loopStart = 0, loopEnd = 0 } = options;
 
-    // Fade out current music
-    if (this.musicTracks.size > 0) {
-      for (const [id, track] of this.musicTracks) {
-        track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
-        setTimeout(() => {
-          try {
-            track.source.stop();
-          } catch (e) {}
-          this.musicTracks.delete(id);
-        }, fadeOut * 1000);
+      const buffer = typeof music === 'string' ? await this.loadBuffer(music) : music;
+      if (!buffer) return;
+      const channel = this.channels.get('music');
+      if (!channel) return;
+
+      // Fade out current music
+      if (this.musicTracks.size > 0) {
+        for (const [id, track] of this.musicTracks) {
+          track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
+          setTimeout(() => {
+            try {
+              track.source.stop();
+            } catch (e) { }
+            this.musicTracks.delete(id);
+          }, fadeOut * 1000);
+        }
       }
-    }
 
-    // Create new music source
-    const source = this.context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = loop;
+      // Create new music source
+      const source = this.context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = loop;
+      if (loop && loopStart > 0) source.loopStart = loopStart;
+      if (loop && loopEnd > loopStart) source.loopEnd = loopEnd;
 
-    const gainNode = this.context.createGain();
-    gainNode.gain.value = 0;
+      const gainNode = this.context.createGain();
+      gainNode.gain.value = 0;
 
-    source.connect(gainNode);
-    gainNode.connect(channel.gainNode);
+      source.connect(gainNode);
+      gainNode.connect(channel.gainNode);
 
-    const id = `music_${Date.now()}`;
-    this.musicTracks.set(id, { source, gain: gainNode });
+      const id = `music_${Date.now()}`;
+      this.musicTracks.set(id, { source, gain: gainNode });
 
-    source.start();
+      source.start();
 
-    // Fade in
-    gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
+      // Fade in
+      gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
+    } catch (e) { }
+  }
+
+  /**
+   * Decodes an ArrayBuffer (e.g., from a .pxz zip) into the AudioSystem bufferCache.
+   * @param {string} key
+   * @param {ArrayBuffer} arrayBuffer
+   * @returns {Promise<AudioBuffer|null>}
+   */
+  async decodeFromArrayBuffer(key, arrayBuffer) {
+    if (!this.context) await this.init();
+    if (!this.context || !arrayBuffer) return null;
+    if (this.bufferCache.has(key)) return this.bufferCache.get(key);
+    const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
+    this.bufferCache.set(key, decoded);
+    return decoded;
   }
 
   /**
@@ -406,7 +427,7 @@ export default class AudioSystem {
       setTimeout(() => {
         try {
           track.source.stop();
-        } catch (e) {}
+        } catch (e) { }
         this.musicTracks.delete(id);
       }, fadeOut * 1000);
     }

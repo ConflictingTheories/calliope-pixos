@@ -23,6 +23,7 @@ export default [
       'packages/server/src/pixopress/**',
       '**/*.ts',
       '**/*.tsx',
+      '**/*.skip',
     ],
   },
   js.configs.recommended,
@@ -106,6 +107,12 @@ export default [
         FileReader: 'readonly',
         ImageData: 'readonly',
         WebAssembly: 'readonly',
+        Worker: 'readonly',
+        File: 'readonly',
+        indexedDB: 'readonly',
+        HTMLInputElement: 'readonly',
+        HTMLTextAreaElement: 'readonly',
+        CSS: 'readonly',
       },
     },
     rules: {
@@ -186,13 +193,6 @@ export default [
   },
   {
     files: ['**/*.jsx'],
-    languageOptions: {
-      parserOptions: {
-        ecmaFeatures: {
-          jsx: true,
-        },
-      },
-    },
     plugins: {
       react,
     },
@@ -201,6 +201,53 @@ export default [
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'warn',
       'react/display-name': 'warn',
+    },
+  },
+  {
+    // Node scripts: add process/console globals without forcing CommonJS parsing (.mjs stay ESM).
+    files: ['**/*.mjs', 'scripts/**/*.js'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        Buffer: 'readonly',
+        console: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+        global: 'readonly',
+      },
+    },
+  },
+  {
+    // CommonJS entry (.cjs, e.g. Electron main process).
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        process: 'readonly',
+        Buffer: 'readonly',
+        console: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+        require: 'readonly',
+        module: 'readonly',
+        exports: 'readonly',
+        global: 'readonly',
+      },
+    },
+  },
+  {
+    // react-hooks/exhaustive-deps is referenced via inline eslint-disable comments,
+    // but eslint-plugin-react-hooks is not a dependency. Register it as a no-op so
+    // the directive resolves instead of erroring with "Definition for rule ... not found".
+    plugins: {
+      'react-hooks': {
+        rules: {
+          'exhaustive-deps': { create: () => ({}) },
+        },
+      },
+    },
+    rules: {
+      'react-hooks/exhaustive-deps': 'off',
     },
   },
   {

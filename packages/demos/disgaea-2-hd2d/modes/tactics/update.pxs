@@ -1,0 +1,157 @@
+-- Disgaea 2 HD-2D Tactical Battle Update
+local moved = false
+if pixos.is_action_pressed("up") then tactics_state.cursor.y = math.max(0, tactics_state.cursor.y - 1); moved = true end
+if pixos.is_action_pressed("down") then tactics_state.cursor.y = math.min(11, tactics_state.cursor.y + 1); moved = true end
+if pixos.is_action_pressed("left") then tactics_state.cursor.x = math.max(0, tactics_state.cursor.x - 1); moved = true end
+if pixos.is_action_pressed("right") then tactics_state.cursor.x = math.min(11, tactics_state.cursor.x + 1); moved = true end
+
+if moved then
+  pixos.set_tile_overlay(3, { tactics_state.cursor }, 255)
+end
+
+if pixos.is_action_pressed("cam_left") then pixos.camera_snap_yaw(-90) end
+if pixos.is_action_pressed("cam_right") then pixos.camera_snap_yaw(90) end
+if pixos.is_action_pressed("cam_pitch") then pixos.camera_cycle_pitch() end
+
+-- Select / Confirm on cursor
+if pixos.is_action_pressed("select") and tactics_state.phase == "player" then
+  local cx = tactics_state.cursor.x
+  local cy = tactics_state.cursor.y
+  local active = tactics_state.units[tactics_state.selectedUnitId]
+
+  if tactics_state.substate == "cursor" then
+    local u = tactics_unit_at(cx, cy)
+    if u and u.team == "player" and not u.acted then
+      tactics_state.selectedUnitId = u.id
+      tactics_state.substate = "move_target"
+      tactics_highlight_range(u.x, u.y, u.mv, 1)
+      pixos.show_action_menu({
+        unit = u.id,
+        items = { "Move", "Attack", "Crimson Flame", "Lift", "Throw", "Undo Move", "End Turn" }
+      })
+    end
+  elseif tactics_state.substate == "move_target" and active then
+    local dist = math.abs(cx - active.x) + math.abs(cy - active.y)
+    local occ = tactics_unit_at(cx, cy)
+    if not occ and dist > 0 and dist <= active.mv then
+      active.prevX = active.x
+      active.prevY = active.y
+      active.x = cx
+      active.y = cy
+      active.moved = true
+      pixos.set_sprite_pos(active.id, cx, cy, 0)
+      pixos.play_sprite_anim(active.id, "walk")
+      pixos.clear_tile_overlay(1)
+      tactics_state.substate = "attack_target"
+      tactics_highlight_range(active.x, active.y, 3, 2)
+    elseif occ and occ.team == "enemy" then
+      tactics_execute_skill(active.id, occ.id, cx, cy, active.atk * 1.4, dist <= 1, "Crimson Flame")
+      pixos.clear_tile_overlay(1)
+      pixos.clear_tile_overlay(2)
+      tactics_state.substate = "cursor"
+    end
+  elseif tactics_state.substate == "attack_target" and active then
+    local target = tactics_unit_at(cx, cy)
+    local dist = math.abs(cx - active.x) + math.abs(cy - active.y)
+    if target and target.team == "enemy" then
+      tactics_execute_skill(active.id, target.id, cx, cy, active.atk * 1.5, true, "Crimson Flame")
+    elseif target and target.id ~= active.id and dist == 1 and not active.carrying then
+      if pixos.lift_unit(active.id, target.id) then
+        active.carrying = target.id
+        pixos.play_sprite_anim(active.id, "lift")
+        pixos.show_banner("LIFTED " .. string.upper(target.id) .. "!", "#f59e0b", 900)
+      end
+    elseif active.carrying then
+      pixos.throw_unit(active.id, cx, cy, { arcHeight = 2.5 })
+      pixos.play_sprite_anim(active.id, "throw")
+      local thrown = tactics_state.units[active.carrying]
+      if thrown then
+        thrown.x = cx
+        thrown.y = cy
+      end
+      active.carrying = nil
+      active.acted = true
+    end
+    pixos.clear_tile_overlay(2)
+    tactics_state.substate = "cursor"
+  end
+end
+
+-- Cancel / Undo Movement
+if pixos.is_action_pressed("cancel") and tactics_state.phase == "player" then
+  local active = tactics_state.units[tactics_state.selectedUnitId]
+  if active and active.moved and not active.acted then
+    active.x = active.prevX
+    active.y = active.prevY
+    active.moved = false
+    pixos.set_sprite_pos(active.id, active.x, active.y, 0)
+  end
+  pixos.clear_tile_overlay(1)
+  pixos.clear_tile_overlay(2)
+  tactics_state.substate = "cursor"
+end
+
+-- End Turn / Automated Enemy Phase
+if pixos.is_action_pressed("end_turn") then
+  pixos.clear_tile_overlay(1)
+  pixos.clear_tile_overlay(2)
+  tactics_state.substate = "cursor"
+  if tactics_state.phase == "player" then
+    tactics_state.phase = "enemy"
+    pixos.show_banner("ENEMY TURN", "#ef4444", 1200)
+    -- Execute Enemy AI: step toward nearest living player unit and attack if adjacent
+    for _, enemy in pairs(tactics_state.units) do
+      if enemy.team == "enemy" and enemy.hp > 0 then
+        local nearest = nil
+        local bestDist = 9999
+        for _, ally in pairs(tactics_state.units) do
+          if ally.team == "player" and ally.hp > 0 then
+            local d = math.abs(ally.x - enemy.x) + math.abs(ally.y - enemy.y)
+            if d < bestDist then
+              bestDist = d
+              nearest = ally
+            end
+          end
+        end
+        if nearest then
+          local steps = math.min(enemy.mv or 3, math.max(0, bestDist - 1))
+          for _ = 1, steps do
+            local nx = enemy.x
+            local ny = enemy.y
+            if nearest.x > enemy.x then nx = nx + 1
+            elseif nearest.x < enemy.x then nx = nx - 1
+            elseif nearest.y > enemy.y then ny = ny + 1
+            elseif nearest.y < enemy.y then ny = ny - 1 end
+            if not tactics_unit_at(nx, ny) then
+              enemy.x = nx
+              enemy.y = ny
+            end
+          end
+          pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y, 0)
+          pixos.play_sprite_anim(enemy.id, "walk")
+          local finalDist = math.abs(nearest.x - enemy.x) + math.abs(nearest.y - enemy.y)
+          if finalDist <= 1 then
+            local dmg = math.max(1, math.floor((enemy.atk or 18) * 0.9))
+            nearest.hp = math.max(0, nearest.hp - dmg)
+            pixos.play_sprite_anim(enemy.id, "attack")
+            pixos.play_sprite_anim(nearest.id, "hit")
+            pixos.show_damage_number(nearest.x, nearest.y, dmg, { type = "damage" })
+            pixos.screen_shake(0.25, 0.18)
+            pixos.hit_stop(70)
+          end
+        end
+      end
+    end
+    -- Advance to next player turn
+    tactics_state.phase = "player"
+    tactics_state.turn = tactics_state.turn + 1
+    tactics_state.comboCount = 0
+    for _, u in pairs(tactics_state.units) do
+      if u.team == "player" then
+        u.moved = false
+        u.acted = false
+      end
+    end
+    pixos.show_banner("PLAYER TURN " .. tostring(tactics_state.turn), "#3b82f6", 1400)
+  end
+end

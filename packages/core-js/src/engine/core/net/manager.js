@@ -212,6 +212,13 @@ export default class NetworkManager {
         case 'session-role-changed':
           this.handleSessionRoleChanged(data.payload);
           break;
+        case 'tactical-command-batch':
+        case 'tactical-turn-commit':
+          this.handleTacticalTurnCommit(data.payload || data);
+          break;
+        case 'assembly-vote':
+          this.handleAssemblyVote(data.payload || data);
+          break;
         default:
           console.log(`Unknown message type: ${data.type}`);
       }
@@ -752,5 +759,127 @@ export default class NetworkManager {
    */
   setAuthority(authority) {
     this.authority = authority;
+  }
+
+  /**
+   * Sends a deterministic tactical command batch for PvP / Co-op lockstep replay.
+   * @param {object} batch - { turn, playerId, seed, commands: Array<object> }
+   */
+  sendTacticalCommandBatch(batch) {
+    const payload = {
+      type: 'tactical-command-batch',
+      turn: batch?.turn ?? 1,
+      playerId: batch?.playerId || this.clientId || 'local',
+      seed: batch?.seed ?? Date.now(),
+      commands: Array.isArray(batch?.commands) ? batch.commands : [],
+      timestamp: Date.now(),
+    };
+    if (this.send) {
+      this.send('tactical-command-batch', payload);
+    }
+    return payload;
+  }
+
+  /**
+   * Commits a tactical turn batch for deterministic lockstep PvP / Co-op sync.
+   * @param {object} batch
+   */
+  sendTacticalTurnCommit(batch) {
+    const payload = {
+      type: 'tactical-turn-commit',
+      turn: batch?.turn ?? 1,
+      playerId: batch?.playerId || this.clientId || 'local',
+      seed: batch?.seed ?? Date.now(),
+      commands: Array.isArray(batch?.commands) ? batch.commands : [],
+      timestamp: Date.now(),
+    };
+    if (this.send) {
+      this.send('tactical-turn-commit', payload);
+    }
+    return payload;
+  }
+
+  /**
+   * Handles incoming tactical turn commits from peers and dispatches them to engine/UI listeners.
+   * @param {object} payload
+   */
+  handleTacticalTurnCommit(payload) {
+    this.lastTacticalBatch = payload;
+    this.engine?.eventSystem?.emit?.('net:tactical-turn-commit', payload);
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pixos:tactical-turn-commit', { detail: payload }));
+    }
+    return payload;
+  }
+
+  /**
+   * Sends a Live Host Dark Assembly Senator vote ('aye' | 'nay').
+   * @param {string} billId
+   * @param {'aye'|'nay'} vote
+   */
+  sendAssemblyVote(billId, vote) {
+    const payload = {
+      type: 'assembly-vote',
+      billId: String(billId || ''),
+      voterId: this.clientId || 'local',
+      vote: vote === 'aye' ? 'aye' : 'nay',
+      timestamp: Date.now(),
+    };
+    if (this.send) {
+      this.send('assembly-vote', payload);
+    }
+    return payload;
+  }
+
+  /**
+   * Handles incoming Dark Assembly Senator votes during Live Host sessions.
+   * @param {object} payload
+   */
+  handleAssemblyVote(payload) {
+    this.engine?.eventSystem?.emit?.('net:assembly-vote', payload);
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pixos:assembly-vote', { detail: payload }));
+    }
+    return payload;
+  }
+
+  /**
+   * Exports/uploads a player's custom party squad as a Netherworld Pirate Crew JSON payload
+   * that can invade other players' Item Worlds.
+   * @param {object} crewSpec - { crewName, shipName, leader, members }
+   */
+  uploadPirateCrew(crewSpec) {
+    const crew = {
+      id: crewSpec?.id || `pirate_${Date.now()}`,
+      crewName: crewSpec?.crewName || 'Netherworld Raiders',
+      shipName: crewSpec?.shipName || 'SS Prinny',
+      minFloor: crewSpec?.minFloor ?? 1,
+      members: Array.isArray(crewSpec?.members) ? crewSpec.members : [],
+      uploadedAt: Date.now(),
+    };
+    if (this.send) {
+      this.send('pirate-crew-upload', crew);
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const existing = JSON.parse(localStorage.getItem('pixos_pirate_crews') || '[]');
+        existing.push(crew);
+        localStorage.setItem('pixos_pirate_crews', JSON.stringify(existing.slice(-20)));
+      }
+    } catch (_) {}
+    return crew;
+  }
+
+  /**
+   * Returns locally cached or networked Pirate Crews eligible to invade Item World.
+   * @returns {Array<object>}
+   */
+  getPirateCrews() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        return JSON.parse(localStorage.getItem('pixos_pirate_crews') || '[]');
+      }
+    } catch (_) {}
+    return [];
   }
 }

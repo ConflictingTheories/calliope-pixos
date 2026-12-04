@@ -97,3 +97,30 @@ describe('stableStringify / normalizeText', () => {
 
 defineRepositoryContract('InMemoryProjectRepository', () => new InMemoryProjectRepository());
 defineRepositoryContract('ZipProjectRepository', () => new ZipProjectRepository());
+
+describe('ZipProjectRepository deterministic archive metadata', () => {
+  it('emits no synthesized directory entries and no wall-clock timestamps', async () => {
+    const JSZip = (await import('jszip')).default;
+    const repo = new ZipProjectRepository();
+    await repo.write('assets/nested/file0.txt', 'content');
+    await repo.write('assets/file1.txt', 'content');
+    await repo.write('manifest.json', '{"a":1}');
+
+    const { bytes } = await repo.exportProject();
+    const zip = await JSZip.loadAsync(bytes);
+    const entries = Object.entries(zip.files);
+
+    // JSZip synthesizes parent folders with `date: new Date()` by default;
+    // those wall-clock timestamps make two exports unstable. Flat-namespace
+    // exports must contain file entries only, all pinned to the policy date.
+    expect(entries.some(([, entry]) => entry.dir)).toBe(false);
+    for (const [, entry] of entries) {
+      expect(entry.date.toISOString()).toBe('2020-01-01T00:00:00.000Z');
+    }
+
+    // Export again after a real delay: hash must remain byte-identical.
+    const firstHash = (await repo.exportProject()).hash;
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    expect((await repo.exportProject()).hash).toBe(firstHash);
+  });
+});

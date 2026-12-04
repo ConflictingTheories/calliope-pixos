@@ -358,7 +358,7 @@
     }
   ],
   "menu": {
-    "start": {
+    "-start": {
       "text": "The Elemental Trials",
       "prompt": "A Hero's Journey Awaits...",
       "x": 100,
@@ -379,7 +379,7 @@
         "options"
       ]
     },
-    "start-game": {
+    "-start-game": {
       "text": "Begin Quest",
       "x": 100,
       "y": 220,
@@ -387,6 +387,7 @@
       "h": 50,
       "quittable": false,
       "pausable": false,
+      "onEnter": true,
       "trigger": "menu/start_game",
       "colours": {
         "top": "#2d4a22",
@@ -395,7 +396,7 @@
         "text": "#ffffff"
       }
     },
-    "options": {
+    "-options": {
       "text": "Options",
       "x": 100,
       "y": 290,

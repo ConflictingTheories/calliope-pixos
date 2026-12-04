@@ -177,11 +177,14 @@ export default function MenuEditor({ content, onSave }) {
       setError(`Menu "${clean}" already exists`);
       return;
     }
+    // Rename the KEY while preserving the value from the *current* state,
+    // so a same-tick title edit is not lost to a stale closure.
     mut(current => {
-      const next = {};
-      for (const [id, value] of Object.entries(current))
-        next[id === selectedMenuId ? clean : id] = value;
-      return next;
+      const renamed = {};
+      for (const [id, value] of Object.entries(current)) {
+        renamed[id === selectedMenuId ? clean : id] = value;
+      }
+      return renamed;
     });
     setSelectedMenuId(clean);
     setError('');
@@ -201,8 +204,26 @@ export default function MenuEditor({ content, onSave }) {
 
   const handleSave = () => {
     if (!onSave) return;
-    onSave({ menus });
+    // Normalize on save (not on every keystroke): IDs must be engine-safe
+    // slugs, but slugging mid-edit erases what the user is typing
+    // ("new-game" → "n" → …). Dedupe so two items can never collide.
+    const normalized = {};
+    for (const [id, value] of Object.entries(menus)) {
+      const used = new Set();
+      const items = (value.items || []).map(row => {
+        const base = SLUG(row.id || row.label);
+        let next = base;
+        let n = 1;
+        while (used.has(next)) next = `${base}-${++n}`;
+        used.add(next);
+        return { ...row, id: next };
+      });
+      normalized[id] = { ...value, items };
+    }
+    onSave({ menus: normalized });
+    setMenus(normalized);
     setDirty(false);
+    setError('');
   };
 
   useEffect(() => {
@@ -358,8 +379,13 @@ export default function MenuEditor({ content, onSave }) {
                     <span>ID</span>
                     <Input
                       value={item.id}
-                      onChange={value => updateItem(selectedItem, { id: SLUG(value) })}
+                      onChange={value => updateItem(selectedItem, { id: value })}
                     />
+                    {SLUG(item.id) !== item.id && (
+                      <small className="ps-menu-editor__warn">
+                        Will save as <code>{SLUG(item.id)}</code> (lower-case slug)
+                      </small>
+                    )}
                     {menu.items.some((other, i) => i !== selectedItem && other.id === item.id) && (
                       <small className="ps-menu-editor__warn">Duplicate item ID</small>
                     )}
@@ -398,7 +424,19 @@ export default function MenuEditor({ content, onSave }) {
                 <span>Title</span>
                 <Input
                   value={menu?.title ?? ''}
-                  onChange={value => updateMenu({ title: value })}
+                  onChange={value => {
+                    const patch = { title: value };
+                    updateMenu(patch);
+                    // A freshly-added menu keeps a placeholder key (menu-2…).
+                    // Let the title drive a readable key until the user has
+                    // explicitly renamed it in the Menu ID field.
+                    if (/^menu-\d+$/.test(selectedMenuId)) {
+                      const candidate = SLUG(value);
+                      if (candidate && candidate !== selectedMenuId && !menus[candidate]) {
+                        commitRename(candidate);
+                      }
+                    }
+                  }}
                   placeholder="Main Menu"
                 />
               </label>

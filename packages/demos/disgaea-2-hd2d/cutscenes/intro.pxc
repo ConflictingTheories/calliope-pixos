@@ -1,0 +1,12 @@
+@char Adell sprite=sprites/adell.json
+@char Rozalin sprite=sprites/rozalin.json
+@audio play audio/music/holt_village.wav
+@camera zoom 12
+@sprite adell animate emote_laugh
+Adell: Overlord Zenon's curse turned everyone in Veldime into demons...
+Rozalin: Hmph! You dare summon the daughter of Overlord Zenon?!
+@camera shake 0.35 300
+@effect flash 200
+Adell: Doesn't matter who you are—I'm taking down Zenon and breaking this curse!
+@camera pop 280
+@end

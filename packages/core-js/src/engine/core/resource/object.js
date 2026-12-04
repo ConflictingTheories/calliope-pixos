@@ -27,8 +27,10 @@ export default class ModelObject extends Loadable {
    */
   constructor(engine) {
     super();
-    this.objId = Math.floor(Math.random() * 100);
     this.engine = engine;
+    this.objId = engine?.allocateObjId
+      ? engine.allocateObjId('object')
+      : engine?.nextObjectId?.() ?? 1;
     this.templateLoaded = false;
     this.drawOffset = new Vector(0, 0, 0);
     this.hotspotOffset = new Vector(0, 0, 0);
@@ -487,14 +489,23 @@ export default class ModelObject extends Loadable {
           engine.gl.uniform1f(rm.shaderProgram.uSpecularExponent, mat.Ns || 2);
         }
 
-        // Create and bind element buffer for indices
-        const buffer = engine.gl.createBuffer();
-        engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, buffer);
-        engine.gl.bufferData(
-          engine.gl.ELEMENT_ARRAY_BUFFER,
-          new Uint16Array(x),
-          engine.gl.STATIC_DRAW
-        );
+        // Reuse cached element buffer for indices (prevents per-frame GPU buffer leak)
+        if (!mesh._materialIndexBuffers) {
+          mesh._materialIndexBuffers = new Array(mesh.indicesPerMaterial.length);
+        }
+        let buffer = mesh._materialIndexBuffers[i];
+        if (!buffer) {
+          buffer = engine.gl.createBuffer();
+          engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, buffer);
+          engine.gl.bufferData(
+            engine.gl.ELEMENT_ARRAY_BUFFER,
+            new Uint16Array(x),
+            engine.gl.STATIC_DRAW
+          );
+          mesh._materialIndexBuffers[i] = buffer;
+        } else {
+          engine.gl.bindBuffer(engine.gl.ELEMENT_ARRAY_BUFFER, buffer);
+        }
         const numItems = x.length;
 
         if (isPickerPass) {
@@ -825,5 +836,54 @@ export default class ModelObject extends Loadable {
     this.speech.writeText(greeting);
     this.speech.loadImage();
     return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+  };
+
+  /**
+   * Release WebGL buffers and textures owned by this ModelObject.
+   */
+  dispose = () => {
+    const gl = this.engine?.gl;
+    if (!gl) return;
+    if (this.mesh) {
+      if (Array.isArray(this.mesh._materialIndexBuffers)) {
+        for (const buf of this.mesh._materialIndexBuffers) {
+          if (buf) gl.deleteBuffer(buf);
+        }
+        this.mesh._materialIndexBuffers = null;
+      }
+      if (this.mesh.vertexBuffer) {
+        if (this.mesh.vertexBuffer.buffer) gl.deleteBuffer(this.mesh.vertexBuffer.buffer);
+        else gl.deleteBuffer(this.mesh.vertexBuffer);
+        this.mesh.vertexBuffer = null;
+      }
+      if (this.mesh.indexBuffer) {
+        gl.deleteBuffer(this.mesh.indexBuffer);
+        this.mesh.indexBuffer = null;
+      }
+      if (this.mesh.normalBuffer) {
+        gl.deleteBuffer(this.mesh.normalBuffer);
+        this.mesh.normalBuffer = null;
+      }
+      if (this.mesh.textureBuffer) {
+        gl.deleteBuffer(this.mesh.textureBuffer);
+        this.mesh.textureBuffer = null;
+      }
+      if (Array.isArray(this.mesh.materialsByIndex)) {
+        for (const mat of this.mesh.materialsByIndex) {
+          if (mat?.glTexture) {
+            gl.deleteTexture(mat.glTexture);
+            mat.glTexture = null;
+          }
+        }
+      }
+    }
+    if (this.speechVerBuf) {
+      gl.deleteBuffer(this.speechVerBuf);
+      this.speechVerBuf = null;
+    }
+    if (this.speechTexBuf) {
+      gl.deleteBuffer(this.speechTexBuf);
+      this.speechTexBuf = null;
+    }
   };
 }

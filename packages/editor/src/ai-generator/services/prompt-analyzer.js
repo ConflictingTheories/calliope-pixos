@@ -9,6 +9,7 @@
  */
 
 import { animation } from '../../design-system';
+import { ASSET_LAYOUTS, CHROMA_KEYS } from 'pixospritz-specs/asset-layouts';
 
 /**
  * Asset types that can be generated
@@ -117,40 +118,55 @@ const ASSET_KEYWORDS = {
 export const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 /**
- * Default sprite configurations for different types
+ * Default sprite configurations derived from canonical `pixospritz-specs/asset-layouts`.
  */
+const TACTICAL = ASSET_LAYOUTS.tacticalUnitSprite;
+const HUB_NPC = ASSET_LAYOUTS.hubNpcSprite;
+const BOSS = ASSET_LAYOUTS.largeBossSprite;
+const VFX = ASSET_LAYOUTS.vfxFlipbook;
+
 export const SPRITE_PRESETS = {
   character: {
-    sheetSize: [96, 384],
-    tileSize: [24, 48],
-    directions: 8,
-    framesPerDirection: 4,
+    sheetSize: [TACTICAL.frameWidth * TACTICAL.cols, TACTICAL.frameHeight * TACTICAL.views.length],
+    tileSize: [TACTICAL.frameWidth, TACTICAL.frameHeight],
+    footBaselineY: TACTICAL.footBaselineY,
+    directions: TACTICAL.views.length,
+    mirrorDiagonals: TACTICAL.mirrorDiagonals,
+    framesPerDirection: TACTICAL.cols,
+    chromaKey: CHROMA_KEYS.DEFAULT,
     includePortrait: true,
   },
   npc: {
-    sheetSize: [128, 256],
-    tileSize: [24, 32],
-    directions: 8,
-    framesPerDirection: 4,
+    sheetSize: [HUB_NPC.frameWidth * HUB_NPC.cols, HUB_NPC.frameHeight * HUB_NPC.rows],
+    tileSize: [HUB_NPC.frameWidth, HUB_NPC.frameHeight],
+    footBaselineY: HUB_NPC.footBaselineY,
+    directions: HUB_NPC.rows,
+    mirrorDiagonals: HUB_NPC.mirrorDiagonals,
+    framesPerDirection: HUB_NPC.cols,
+    chromaKey: CHROMA_KEYS.DEFAULT,
     includePortrait: true,
   },
   monster: {
-    sheetSize: [128, 128],
-    tileSize: [32, 32],
-    directions: 8,
-    framesPerDirection: 4,
+    sheetSize: [BOSS.frameWidth * BOSS.cols, BOSS.frameHeight * BOSS.views.length],
+    tileSize: [BOSS.frameWidth, BOSS.frameHeight],
+    footBaselineY: BOSS.footBaselineY,
+    directions: BOSS.views.length,
+    mirrorDiagonals: BOSS.mirrorDiagonals,
+    framesPerDirection: BOSS.cols,
+    chromaKey: CHROMA_KEYS.DEFAULT,
     includePortrait: false,
   },
   item: {
-    sheetSize: [64, 64],
-    tileSize: [16, 16],
-    directions: 8,
+    sheetSize: [128, 32],
+    tileSize: [32, 32],
+    directions: 1,
     framesPerDirection: 4,
+    chromaKey: CHROMA_KEYS.DEFAULT,
     includePortrait: false,
   },
   animated_tile: {
-    sheetSize: [128, 32],
-    tileSize: [32, 32],
+    sheetSize: [256, 64],
+    tileSize: [64, 64],
     directions: 1,
     framesPerDirection: 4,
     includePortrait: false,
@@ -158,19 +174,19 @@ export const SPRITE_PRESETS = {
     animated: true,
   },
   animated_sprite: {
-    sheetSize: [128, 32],
-    tileSize: [32, 32],
+    sheetSize: [TACTICAL.frameWidth * TACTICAL.cols, TACTICAL.frameHeight],
+    tileSize: [TACTICAL.frameWidth, TACTICAL.frameHeight],
     directions: 1,
-    framesPerDirection: 4,
+    framesPerDirection: TACTICAL.cols,
     includePortrait: false,
     fixed: true,
     animated: true,
   },
   effect: {
-    sheetSize: [128, 32],
-    tileSize: [32, 32],
+    sheetSize: [VFX.sheetWidth, VFX.sheetHeight],
+    tileSize: [VFX.frameWidth, VFX.frameHeight],
     directions: 1,
-    framesPerDirection: 4,
+    framesPerDirection: VFX.cols,
     includePortrait: false,
     fixed: true,
     animated: true,

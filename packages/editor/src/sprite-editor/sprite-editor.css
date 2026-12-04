@@ -143,22 +143,29 @@
 
 .sprite-editor__canvas-wrap {
   flex: 1;
-  min-height: 0;
-  overflow: auto;
+  min-height: 160px;
+  overflow: hidden;
   padding: var(--space-2);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
 }
 
 .sprite-editor__canvas {
   display: block;
-  margin: auto;
   image-rendering: pixelated;
   cursor: crosshair;
   touch-action: none;
   border-radius: 2px;
+  /* The canvas is sized in device pixels from sheet × zoom; it must keep its
+     intrinsic size so panning/zooming work and frames never clip. */
+  max-width: none;
+  max-height: none;
+  flex-shrink: 0;
 }
 
 .sprite-editor__canvas.is-panning {
@@ -357,11 +364,14 @@
 }
 
 .sprite-editor__preview-canvas {
-  /* Fit within the rail instead of a fixed 192px that clips narrow rails. */
-  width: 100%;
-  max-width: 192px;
+  /* Fit within the rail; keep the square stage but never override the
+     element's own drawing surface with a CSS aspect-ratio (that squashed
+     wide/tall cells and clipped the preview). */
+  width: auto;
   height: auto;
-  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  max-height: 192px;
+  object-fit: contain;
   image-rendering: pixelated;
   display: block;
 }
@@ -436,6 +446,7 @@
   }
 
   .sprite-editor__preview-canvas {
-    width: 120px;
+    max-width: 120px;
+    max-height: 120px;
   }
 }

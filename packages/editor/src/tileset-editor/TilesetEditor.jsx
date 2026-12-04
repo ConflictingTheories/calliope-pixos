@@ -82,6 +82,7 @@ export default function TilesetEditor({
   // Which tile's real geometry the 3D preview shows (a texture may be used by
   // several tiles); reset per texture selection.
   const [tileSelection, setTileSelection] = useState('');
+  const [layerSelection, setLayerSelection] = useState('');
 
   // A different texture selects a different tile; clear any manual pick.
   useEffect(() => {
@@ -467,6 +468,21 @@ export default function TilesetEditor({
       : tilesUsingTexture[0] || textureUsage?.[selectedTexture] || null;
   const activeTileName = previewTileName;
   const activeTileDef = activeTileName && tiles ? tiles[activeTileName] : null;
+  // A tile is a stack of geometry layers ([geom, texture, zOffset, …]). Isolate
+  // the layer that carries the selected texture so the 3D preview shows the
+  // part this cell actually paints, with the whole stack as the default.
+  // (Plain derivation, not hooks: this sits after the error early-return.)
+  const tileLayerNames = [];
+  let matchingLayerIndex = -1;
+  if (Array.isArray(activeTileDef)) {
+    for (let i = 0; i < activeTileDef.length; i += 3) {
+      if (activeTileDef[i]) tileLayerNames.push(activeTileDef[i]);
+      if (matchingLayerIndex < 0 && activeTileDef[i + 1] === selectedTexture) {
+        matchingLayerIndex = i / 3;
+      }
+    }
+  }
+  const activeLayer = layerSelection === '' ? undefined : Number(layerSelection);
 
   const filteredNames = textureNames.filter(n =>
     !filter || n.toLowerCase().includes(filter.toLowerCase())
@@ -643,6 +659,7 @@ export default function TilesetEditor({
                 tileset={data}
                 geometry={geometry}
                 tileDef={activeTileDef}
+                layer={activeLayer}
                 size={168}
               />
               <div className="ps-tileset-editor__3d-meta">
@@ -759,6 +776,14 @@ export default function TilesetEditor({
             {selectedTexture ? (
               <>
                 <div className="ps-tileset-editor__detail-preview">
+                  <Tile3DPreview
+                    image={imageRef.current}
+                    tileset={data}
+                    geometry={geometry}
+                    tileDef={activeTileDef}
+                    layer={activeLayer}
+                    size={132}
+                  />
                   <div className="ps-tileset-editor__detail-swatch">
                     <CellSwatch
                       image={imageRef.current}
@@ -769,18 +794,12 @@ export default function TilesetEditor({
                       large
                     />
                   </div>
-                  <Tile3DPreview
-                    image={imageRef.current}
-                    tileset={data}
-                    geometry={geometry}
-                    tileDef={activeTileDef}
-                    size={132}
-                  />
                   <div className="ps-tileset-editor__detail-meta">
                     <span className="ps-tileset-editor__detail-name">{selectedTexture}</span>
                     <span className="ps-tileset-editor__hint">
-                      Cell {coordinate[0]}, {coordinate[1]}
-                      {activeTileName ? ` · tile ${activeTileName}` : ''}
+                      Atlas cell {coordinate[0]}, {coordinate[1]}
+                      <br />
+                      {activeTileName ? `Shown as tile ${activeTileName}` : 'No tile uses this cell yet'}
                     </span>
                   </div>
                 </div>
@@ -825,6 +844,25 @@ export default function TilesetEditor({
                   </label>
                 </div>
                 <div className="ps-tileset-editor__detail-actions">
+                  {activeTileDef && tileLayerNames.length > 1 && (
+                    <label className="ps-tileset-editor__layer-picker">
+                      <span>3D layer</span>
+                      <select
+                        className="ps-tileset-editor__select"
+                        value={layerSelection}
+                        aria-label="Geometry layer to preview"
+                        onChange={event => setLayerSelection(event.target.value)}
+                      >
+                        <option value="">Whole tile (all layers)</option>
+                        {tileLayerNames.map((name, index) => (
+                          <option key={`${name}-${index}`} value={index}>
+                            {index + 1}. {name}
+                            {index === matchingLayerIndex ? ' — this texture' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <Button
                     size="sm"
                     appearance={placing ? 'primary' : 'default'}
@@ -1057,7 +1095,7 @@ function CellSwatch({ image, tileSize, pos, cols, rows, large = false }) {
  * View layers (which entry of tiles.json is shown) is optional: pass `layer`
  * to isolate one geometry component, or omit for the whole stacked tile.
  */
-function Tile3DPreview({ image, tileset, geometry, tileDef, size = 168 }) {
+function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 }) {
   const ref = useRef(null);
   const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
   const dragRef = useRef(null);
@@ -1074,7 +1112,14 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, size = 168 }) {
     ctx.imageSmoothingEnabled = false;
     paintChecker(ctx, size, size, 11);
 
-    const tiles = Array.isArray(tileDef) ? tileDef : [];
+    const fullDef = Array.isArray(tileDef) ? tileDef : [];
+    // Isolate a single geometry layer when requested ([geom, texture, z, …]
+    // triplets). The zOffset is preserved so the layer sits at its true height.
+    let tiles = fullDef;
+    if (Number.isInteger(layer) && layer >= 0) {
+      const start = layer * 3;
+      if (start + 2 < fullDef.length) tiles = fullDef.slice(start, start + 3);
+    }
     const all = buildTileTriangles(tiles, geometry, tileset, {
       imageSize: image ? [image.naturalWidth, image.naturalHeight] : undefined,
     });
@@ -1127,7 +1172,7 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, size = 168 }) {
     ctx.font = '9px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`Z-up | ${all.length} tri`, 6, size - 6);
-  }, [image, tileset, geometry, tileDef, camera, size]);
+  }, [image, tileset, geometry, tileDef, layer, camera, size]);
 
   return (
     <div className="ps-tileset-editor__3d">
@@ -1147,7 +1192,8 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, size = 168 }) {
           setCamera(c => ({
             ...c,
             angleY: c.angleY - dx * 0.01,
-            angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX - dy * 0.01)),
+            // Drag down raises the camera (matches the 3D map editor orbit).
+            angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX + dy * 0.01)),
           }));
         }}
         onPointerUp={event => {

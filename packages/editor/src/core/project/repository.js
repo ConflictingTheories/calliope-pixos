@@ -321,7 +321,10 @@ export class ZipProjectRepository extends ProjectRepository {
         // Binary: store as-is.
       }
     }
-    this.zip.file(path, payload, { date: DETERMINISTIC_DATE });
+    // The repository is a flat namespace: never let JSZip synthesize parent
+    // folder entries, which would carry wall-clock timestamps and break the
+    // deterministic-export contract (P3-15).
+    this.zip.file(path, payload, { date: DETERMINISTIC_DATE, createFolders: false });
   }
 
   async delete(path) {
@@ -337,7 +340,11 @@ export class ZipProjectRepository extends ProjectRepository {
     const fresh = new JSZip();
     for (const p of this._allPaths()) {
       const bytes = new Uint8Array(await this.zip.file(p).async('uint8array'));
-      fresh.file(p, bytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
+      fresh.file(p, bytes, {
+        date: DETERMINISTIC_DATE,
+        compression: 'DEFLATE',
+        createFolders: false,
+      });
     }
     const bytes = new Uint8Array(
       await fresh.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })

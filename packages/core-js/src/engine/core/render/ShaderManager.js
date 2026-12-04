@@ -70,10 +70,14 @@ export default class ShaderManager {
     }
 
     // Get attribute locations
+    shaderProgram.aVertexNormal = gl.getAttribLocation(shaderProgram, 'aVertexNormal');
     shaderProgram.aVertexPosition = gl.getAttribLocation(shaderProgram, 'aVertexPosition');
     shaderProgram.aTextureCoord = gl.getAttribLocation(shaderProgram, 'aTextureCoord');
 
     // Get uniform locations
+    shaderProgram.uDiffuse = gl.getUniformLocation(shaderProgram, 'uDiffuse');
+    shaderProgram.uSpecular = gl.getUniformLocation(shaderProgram, 'uSpecular');
+    shaderProgram.uSpecularExponent = gl.getUniformLocation(shaderProgram, 'uSpecularExponent');
     shaderProgram.pMatrixUniform = gl.getUniformLocation(shaderProgram, 'uProjectionMatrix');
     shaderProgram.mMatrixUniform = gl.getUniformLocation(shaderProgram, 'uModelMatrix');
     shaderProgram.vMatrixUniform = gl.getUniformLocation(shaderProgram, 'uViewMatrix');
@@ -90,6 +94,22 @@ export default class ShaderManager {
     shaderProgram.colorMultiplier = gl.getUniformLocation(shaderProgram, 'uColorMultiplier');
     shaderProgram.scale = gl.getUniformLocation(shaderProgram, 'u_scale');
     shaderProgram.id = gl.getUniformLocation(shaderProgram, 'u_id');
+
+    // HD-2D / Tactical uniforms
+    shaderProgram.uAmbientColor = gl.getUniformLocation(shaderProgram, 'uAmbientColor');
+    shaderProgram.uFogEnabled = gl.getUniformLocation(shaderProgram, 'uFogEnabled');
+    shaderProgram.uFogColor = gl.getUniformLocation(shaderProgram, 'uFogColor');
+    shaderProgram.uFogNear = gl.getUniformLocation(shaderProgram, 'uFogNear');
+    shaderProgram.uFogFar = gl.getUniformLocation(shaderProgram, 'uFogFar');
+    shaderProgram.uSilhouettePass = gl.getUniformLocation(shaderProgram, 'uSilhouettePass');
+    shaderProgram.uSilhouetteColor = gl.getUniformLocation(shaderProgram, 'uSilhouetteColor');
+    shaderProgram.uRimLightStrength = gl.getUniformLocation(shaderProgram, 'uRimLightStrength');
+    shaderProgram.uRimLightColor = gl.getUniformLocation(shaderProgram, 'uRimLightColor');
+    shaderProgram.uUseTileOverlay = gl.getUniformLocation(shaderProgram, 'uUseTileOverlay');
+    shaderProgram.uTileOverlayMap = gl.getUniformLocation(shaderProgram, 'uTileOverlayMap');
+    shaderProgram.uZoneSize = gl.getUniformLocation(shaderProgram, 'uZoneSize');
+    shaderProgram.uZoneBounds = gl.getUniformLocation(shaderProgram, 'uZoneBounds');
+    shaderProgram.uTime = gl.getUniformLocation(shaderProgram, 'uTime');
 
     // Light uniforms
     shaderProgram.maxLights = 32; // Max number of lights supported by the shader
@@ -111,6 +131,14 @@ export default class ShaderManager {
 
     // Add setMatrixUniforms method
     const self = this.renderManager;
+    self.ambientColor = self.ambientColor || [0.78, 0.78, 0.84];
+    self.fogConfig = self.fogConfig || {
+      enabled: false,
+      color: [0.08, 0.06, 0.14],
+      near: 22.0,
+      far: 85.0,
+    };
+
     shaderProgram.setMatrixUniforms = function ({
       id = null,
       scale = null,
@@ -146,6 +174,35 @@ export default class ShaderManager {
 
       // Camera position for lighting calculations
       gl.uniform3fv(this.cameraPosition, self.camera.cameraPosition.toArray());
+
+      // HD-2D Ambient, Fog, Silhouette, Rim, and Tile Overlay defaults
+      if (this.uAmbientColor) {
+        gl.uniform3fv(this.uAmbientColor, self.ambientColor || [0.78, 0.78, 0.84]);
+      }
+      if (this.uFogEnabled) {
+        gl.uniform1f(this.uFogEnabled, self.fogEnabled || self.fogConfig?.enabled ? 1.0 : 0.0);
+      }
+      if (this.uFogColor) {
+        gl.uniform3fv(this.uFogColor, self.fogColor || self.fogConfig?.color || [0.08, 0.06, 0.14]);
+      }
+      if (this.uFogNear) {
+        gl.uniform1f(this.uFogNear, self.fogNear ?? self.fogConfig?.near ?? 22.0);
+      }
+      if (this.uFogFar) {
+        gl.uniform1f(this.uFogFar, self.fogFar ?? self.fogConfig?.far ?? 85.0);
+      }
+      if (this.uSilhouettePass) gl.uniform1f(this.uSilhouettePass, 0.0);
+      if (this.uSilhouetteColor) {
+        gl.uniform4fv(this.uSilhouetteColor, [0.22, 0.52, 0.95, 0.65]);
+      }
+      if (this.uRimLightStrength) gl.uniform1f(this.uRimLightStrength, 0.25);
+      if (this.uRimLightColor) gl.uniform3fv(this.uRimLightColor, [0.85, 0.9, 1.0]);
+      if (this.uUseTileOverlay) gl.uniform1f(this.uUseTileOverlay, 0.0);
+      if (this.uTime) {
+        const nowSec =
+          typeof performance !== 'undefined' ? (performance.now() * 0.001) % 10000 : 0.0;
+        gl.uniform1f(this.uTime, nowSec);
+      }
 
       // Point lights
       self.lightManager.setMatrixUniforms();

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "zenon_vanguard",
+    "episode": 1,
+    "name": "Zenon's Vanguard",
+    "map": "zenon_vanguard",
+    "bgm": "audio/music/netherworld_battle.wav",
+    "recommendedLevel": 4,
+    "basePanel": [2, 9],
+    "enemies": [
+      { "id": "enemy_1", "classId": "skull", "level": 4, "pos": [3, 3] },
+      { "id": "enemy_2", "classId": "prinny", "level": 4, "pos": [8, 4] },
+      { "id": "enemy_boss", "classId": "laharl", "level": 7, "pos": [6, 1] }
+    ],
+    "bonusGauge": [
+      { "rank": 1, "type": "hl", "amount": 250, "label": "250 HL" },
+      { "rank": 2, "type": "item", "itemId": "mint_gum", "label": "Mint Gum" },
+      { "rank": 3, "type": "item", "itemId": "gods_hand", "label": "God's Hand" }
+    ]
+  },
+  {
+    "id": "crimson_citadel",
+    "episode": 2,
+    "name": "Crimson Citadel",
+    "map": "crimson_citadel",
+    "bgm": "audio/music/netherworld_battle.wav",
+    "recommendedLevel": 10,
+    "basePanel": [2, 10],
+    "enemies": [
+      { "id": "citadel_guard_1", "classId": "skull", "level": 9, "pos": [5, 5] },
+      { "id": "citadel_overlord", "classId": "laharl", "level": 12, "pos": [6, 2] }
+    ],
+    "bonusGauge": [
+      { "rank": 1, "type": "hl", "amount": 800, "label": "800 HL" },
+      { "rank": 2, "type": "item", "itemId": "trapezohedron", "label": "Trapezohedron" }
+    ]
+  }
+]

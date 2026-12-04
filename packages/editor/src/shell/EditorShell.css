@@ -400,7 +400,9 @@
 
 .editor-empty-state__eyebrow {
   color: var(--color-brand-secondary);
-  font: var(--font-semibold) var(--text-xs) var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
   letter-spacing: 0.14em;
 }
 

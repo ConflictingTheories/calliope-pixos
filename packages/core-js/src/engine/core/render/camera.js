@@ -477,6 +477,176 @@ export class Camera {
     this.pitch += radians * 0.1;
     this.updateViewFromAngles();
   };
+
+  /**
+   * Smoothly snaps tactical yaw by deltaDeg (e.g. +90 or -90) between the 4 canonical
+   * isometric angles (45°, 135°, 225°, 315°) using easeOutCubic over 220ms.
+   * @param {number} deltaDeg
+   * @param {number} [durationMs=220]
+   */
+  snapYaw = (deltaDeg = 90, durationMs = 220) => {
+    this._rigManaged = true;
+    const currentDeg = (this.yaw * 180) / Math.PI;
+    // Snap target to nearest 45 + 90*k
+    const base = this._rigTween ? this._rigTween.targetYawDeg : currentDeg;
+    const snapped = Math.round((base + deltaDeg - 45) / 90) * 90 + 45;
+    this._startRigTween({
+      targetYawDeg: snapped,
+      durationMs,
+    });
+  };
+
+  /**
+   * Cycles pitch between Standard Tactical (30°), High Overview (65°), and Dramatic Low (15°).
+   */
+  cyclePitchPreset = (durationMs = 220) => {
+    this._rigManaged = true;
+    const presets = [30, 65, 15];
+    this._pitchPresetIdx = ((this._pitchPresetIdx ?? 0) + 1) % presets.length;
+    this._startRigTween({
+      targetPitchDeg: presets[this._pitchPresetIdx],
+      durationMs,
+    });
+  };
+
+  /**
+   * Pushes a dramatic cutaway camera state onto the stack (e.g. for skill animations).
+   * @param {object} opts - { target, yaw, pitch, distance, fov, durationMs }
+   */
+  pushCutaway = (opts = {}) => {
+    this._cutawayStack = this._cutawayStack || [];
+    this._cutawayStack.push({
+      target: this.cameraTarget ? [this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z] : [0, 0, 0],
+      yaw: this.yaw,
+      pitch: this.pitch,
+      distance: this.cameraDistance,
+      fov: this.fov,
+      rigManaged: !!this._rigManaged,
+    });
+    this._rigManaged = true;
+    this._startRigTween({
+      targetPos: opts.target || null,
+      targetYawDeg: opts.yaw !== undefined ? opts.yaw : undefined,
+      targetPitchDeg: opts.pitch !== undefined ? opts.pitch : undefined,
+      targetDistance: opts.distance !== undefined ? opts.distance : undefined,
+      targetFov: opts.fov !== undefined ? opts.fov : undefined,
+      durationMs: opts.durationMs ?? 280,
+    });
+  };
+
+  /**
+   * Pops the most recent cutaway camera state and tweens back to the player's tactical angle.
+   * @param {number} [durationMs=280]
+   */
+  popCutaway = (durationMs = 280) => {
+    if (!this._cutawayStack || this._cutawayStack.length === 0) return;
+    const prev = this._cutawayStack.pop();
+    this._startRigTween({
+      targetPos: prev.target,
+      targetYawDeg: (prev.yaw * 180) / Math.PI,
+      targetPitchDeg: (prev.pitch * 180) / Math.PI,
+      targetDistance: prev.distance,
+      targetFov: prev.fov,
+      durationMs,
+      onDone: () => {
+        this._rigManaged = prev.rigManaged;
+      },
+    });
+  };
+
+  _startRigTween = opts => {
+    const startYawDeg = (this.yaw * 180) / Math.PI;
+    const startPitchDeg = (this.pitch * 180) / Math.PI;
+    const startTarget = this.cameraTarget
+      ? [this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z]
+      : [0, 0, 0];
+    this._rigTween = {
+      elapsed: 0,
+      duration: Math.max(0.01, (opts.durationMs ?? 220) / 1000),
+      startYawDeg,
+      targetYawDeg: opts.targetYawDeg !== undefined ? opts.targetYawDeg : startYawDeg,
+      startPitchDeg,
+      targetPitchDeg: opts.targetPitchDeg !== undefined ? opts.targetPitchDeg : startPitchDeg,
+      startDistance: this.cameraDistance,
+      targetDistance: opts.targetDistance !== undefined ? opts.targetDistance : this.cameraDistance,
+      startFov: this.fov,
+      targetFov: opts.targetFov !== undefined ? opts.targetFov : this.fov,
+      startTarget,
+      targetPos: opts.targetPos || startTarget,
+      onDone: opts.onDone || null,
+    };
+  };
+
+  /**
+   * Applies HD-2D diorama projection defaults (26° FOV, 26-unit camera distance, 1..160 Z range).
+   */
+  applyHD2DPreset = () => {
+    this._rigManaged = true;
+    this.fov = 26;
+    this.cameraDistance = 26.0;
+    this.zNear = 1.0;
+    this.zFar = 160.0;
+    this.updateViewFromAngles?.();
+  };
+
+  /**
+   * Enables continuous orbital camera mode for Live 3D Stage cutscenes.
+   * @param {object} [opts]
+   */
+  enableOrbitMode = (opts = {}) => {
+    this._rigManaged = true;
+    this._orbitMode = {
+      autoRotate: opts.autoRotate !== false,
+      speed: Number(opts.speed ?? 0.3),
+      minPitch: Number(opts.minPitch ?? 20),
+      maxPitch: Number(opts.maxPitch ?? 70),
+    };
+    if (opts.distance !== undefined) this.cameraDistance = Number(opts.distance);
+    this.updateViewFromAngles?.();
+  };
+
+  /**
+   * Disables continuous orbital camera mode.
+   */
+  disableOrbitMode = () => {
+    this._orbitMode = null;
+  };
+
+  /**
+   * Updates active TacticalCameraRig tweens each frame.
+   * @param {number} deltaTime - Seconds since last frame.
+   */
+  updateRig = deltaTime => {
+    if (this._orbitMode?.autoRotate && !this._rigTween) {
+      this.yaw += this._orbitMode.speed * deltaTime;
+      this.updateViewFromAngles?.();
+    }
+    if (!this._rigTween) return;
+    const tw = this._rigTween;
+    tw.elapsed += deltaTime;
+    const rawT = Math.min(1, tw.elapsed / tw.duration);
+    // easeOutCubic
+    const t = 1 - Math.pow(1 - rawT, 3);
+
+    const yawDeg = tw.startYawDeg + (tw.targetYawDeg - tw.startYawDeg) * t;
+    const pitchDeg = tw.startPitchDeg + (tw.targetPitchDeg - tw.startPitchDeg) * t;
+    this.yaw = degToRad(yawDeg);
+    this.pitch = degToRad(pitchDeg);
+    this.cameraDistance = tw.startDistance + (tw.targetDistance - tw.startDistance) * t;
+    this.fov = tw.startFov + (tw.targetFov - tw.startFov) * t;
+    this.cameraTarget = new Vector(
+      tw.startTarget[0] + (tw.targetPos[0] - tw.startTarget[0]) * t,
+      tw.startTarget[1] + (tw.targetPos[1] - tw.startTarget[1]) * t,
+      tw.startTarget[2] + (tw.targetPos[2] - tw.startTarget[2]) * t
+    );
+    this.updateViewFromAngles?.();
+
+    if (rawT >= 1) {
+      const cb = tw.onDone;
+      this._rigTween = null;
+      if (cb) cb();
+    }
+  };
 }
 
 /**

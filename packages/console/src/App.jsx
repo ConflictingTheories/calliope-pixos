@@ -33,6 +33,38 @@ async function fetchWithProgress(url, onProgress) {
   return new Blob(chunks).text();
 }
 
+const BUILTIN_DEMOS = [
+  {
+    id: 'disgaea-2-hd2d',
+    label: 'Disgaea 2 HD-2D Benchmark',
+    manifest: 'demos/disgaea-2-hd2d/manifest.json',
+  },
+  {
+    id: 'example-spritz',
+    label: 'Example Spritz',
+    manifest: 'demos/example-spritz/manifest.json',
+  },
+];
+
+function resolveViewportDimensions(manifest) {
+  const display = manifest?.display || {};
+  if (Number(display.width) > 0 && Number(display.height) > 0) {
+    return { width: Number(display.width), height: Number(display.height) };
+  }
+  const ratio = String(display.aspectRatio || manifest?.aspectRatio || '16:9').trim();
+  const match = ratio.match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
+  if (match) {
+    const rw = parseFloat(match[1]);
+    const rh = parseFloat(match[2]);
+    if (rw > 0 && rh > 0) {
+      const height = 720;
+      const width = Math.round((height * rw) / rh);
+      return { width, height };
+    }
+  }
+  return { width: 1280, height: 720 };
+}
+
 function App() {
   const [phase, setPhase] = useState(PHASE.IDLE);
   const [progress, setProgress] = useState(null);
@@ -41,6 +73,7 @@ function App() {
   const [manifestOk, setManifestOk] = useState(false);
   const [gameFile, setGameFile] = useState(null);
   const [gameTitle, setGameTitle] = useState('');
+  const [viewport, setViewport] = useState({ width: 1280, height: 720 });
   const [manifestInput, setManifestInput] = useState('');
   const requestId = useRef(0);
 
@@ -88,6 +121,7 @@ function App() {
       if (requestId.current !== currentRequest) return;
       setManifestUrl(url);
       setGameTitle(prepared.manifest.title || url);
+      setViewport(resolveViewportDimensions(prepared.manifest));
       setManifestOk(true);
       setProgress(100);
       setPhase(PHASE.READY);
@@ -187,6 +221,19 @@ function App() {
               </div>
               <small>Package-relative paths such as games/demo/manifest.json are also supported.</small>
             </form>
+            <div className="launcher-divider"><span>OR LAUNCH A DEMO</span></div>
+            <div className="manifest-input-row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+              {BUILTIN_DEMOS.map(demo => (
+                <button
+                  key={demo.id}
+                  type="button"
+                  className="launcher-button secondary"
+                  onClick={() => loadManifest(demo.manifest)}
+                >
+                  {demo.label}
+                </button>
+              ))}
+            </div>
           </section>
           <p className="launcher-footnote">Packages are checked before they are opened. Scripts run only after the game starts.</p>
         </main>
@@ -204,9 +251,18 @@ function App() {
               <button className="launcher-button compact" onClick={returnToLauncher}>Load another game</button>
             </div>
           </div>
-          <div className="screen-container">
+          <div
+            className="screen-container"
+            style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
+          >
             <ErrorBoundary>
-              <PixosClient key={gameFile ? `${gameFile.name}-${gameFile.lastModified}` : manifestUrl} manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null} zipData={gameFile} />
+              <PixosClient
+                key={gameFile ? `${gameFile.name}-${gameFile.lastModified}` : manifestUrl}
+                width={viewport.width}
+                height={viewport.height}
+                manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
+                zipData={gameFile}
+              />
             </ErrorBoundary>
           </div>
         </div>

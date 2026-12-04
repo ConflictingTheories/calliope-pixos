@@ -1,0 +1,9 @@
+@char Laharl sprite=sprites/laharl.json
+@audio crossfade audio/music/netherworld_battle.wav
+@camera zoom 8
+@effect flash 250
+@sprite laharl animate skill
+Laharl: Bwahaha! Did someone forget who the TRUE Overlord is?!
+@camera shake 0.5 400
+@camera pop 280
+@end

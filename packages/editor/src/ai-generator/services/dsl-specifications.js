@@ -9,6 +9,8 @@
  * to generate valid, usable game assets.
  */
 
+import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
+
 /**
  * PixosScript (Lua) DSL Specification
  * Used for .pxs script files (callbacks, triggers)
@@ -722,15 +724,20 @@ Ensure all references between assets are valid and consistent.`;
   }
 }
 
+const TACTICAL_LAYOUT = ASSET_LAYOUTS.tacticalUnitSprite;
+const HUB_LAYOUT = ASSET_LAYOUTS.hubNpcSprite;
+const BOSS_LAYOUT = ASSET_LAYOUTS.largeBossSprite;
+
 /**
- * Spritesheet layout configurations for different preset types
+ * Spritesheet layout configurations derived from canonical `pixospritz-specs/asset-layouts`.
  */
 export const SPRITESHEET_LAYOUTS = {
-  // 8-direction character (standard RPG)
+  // 8-direction compact hub/NPC character
   character8: {
-    directions: ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'],
-    framesPerDirection: 4,
-    tileSize: [24, 48],
+    directions: [...HUB_LAYOUT.directions],
+    framesPerDirection: HUB_LAYOUT.cols,
+    tileSize: [HUB_LAYOUT.frameWidth, HUB_LAYOUT.frameHeight],
+    footBaselineY: HUB_LAYOUT.footBaselineY,
     get sheetSize() {
       return [
         this.tileSize[0] * this.framesPerDirection,
@@ -739,11 +746,12 @@ export const SPRITESHEET_LAYOUTS = {
     },
   },
 
-  // 4-direction character
+  // 4-direction isometric character (canonical 45° tactical camera angles)
   character4: {
-    directions: ['S', 'E', 'N', 'W'],
-    framesPerDirection: 4,
-    tileSize: [24, 32],
+    directions: ['SE', 'SW', 'NW', 'NE'],
+    framesPerDirection: TACTICAL_LAYOUT.cols,
+    tileSize: [TACTICAL_LAYOUT.frameWidth, TACTICAL_LAYOUT.frameHeight],
+    footBaselineY: TACTICAL_LAYOUT.footBaselineY,
     get sheetSize() {
       return [
         this.tileSize[0] * this.framesPerDirection,
@@ -752,11 +760,27 @@ export const SPRITESHEET_LAYOUTS = {
     },
   },
 
-  // NPC (4-direction, smaller)
+  // 2-row isometric tactical unit with automatic horizontal UV mirroring (HD-2D)
+  character2_iso: {
+    directions: [...TACTICAL_LAYOUT.views],
+    mirrorDiagonals: TACTICAL_LAYOUT.mirrorDiagonals,
+    framesPerDirection: TACTICAL_LAYOUT.cols,
+    tileSize: [TACTICAL_LAYOUT.frameWidth, TACTICAL_LAYOUT.frameHeight],
+    footBaselineY: TACTICAL_LAYOUT.footBaselineY,
+    get sheetSize() {
+      return [
+        this.tileSize[0] * this.framesPerDirection,
+        this.tileSize[1] * this.directions.length,
+      ];
+    },
+  },
+
+  // NPC (8-direction compact hub sprite)
   npc: {
-    directions: ['S', 'E', 'N', 'W'],
-    framesPerDirection: 4,
-    tileSize: [24, 32],
+    directions: [...HUB_LAYOUT.directions],
+    framesPerDirection: HUB_LAYOUT.cols,
+    tileSize: [HUB_LAYOUT.frameWidth, HUB_LAYOUT.frameHeight],
+    footBaselineY: HUB_LAYOUT.footBaselineY,
     get sheetSize() {
       return [
         this.tileSize[0] * this.framesPerDirection,
@@ -765,11 +789,13 @@ export const SPRITESHEET_LAYOUTS = {
     },
   },
 
-  // Monster (4-direction, square)
+  // Large boss / monster (2-row mirrored diagonals)
   monster: {
-    directions: ['S', 'E', 'N', 'W'],
-    framesPerDirection: 4,
-    tileSize: [32, 32],
+    directions: [...BOSS_LAYOUT.views],
+    mirrorDiagonals: BOSS_LAYOUT.mirrorDiagonals,
+    framesPerDirection: BOSS_LAYOUT.cols,
+    tileSize: [BOSS_LAYOUT.frameWidth, BOSS_LAYOUT.frameHeight],
+    footBaselineY: BOSS_LAYOUT.footBaselineY,
     get sheetSize() {
       return [
         this.tileSize[0] * this.framesPerDirection,

@@ -19,7 +19,6 @@
 import Zone from './zone.js';
 import { SceneLifecycle } from './lifecycle.js';
 import { debug } from '@Engine/utils/debug-logger.js';
-import ModeManager from '../mode/manager.js';
 import ActionQueue from '../queue/index.js';
 import { Direction } from '@Engine/utils/enums.js';
 import { EventLoader } from '@Engine/utils/loaders/index.js';
@@ -50,10 +49,10 @@ export default class World {
     this.id = id;
     /** @type {object} */
     this.spritz = spritz;
-    /** @type {number} */
-    this.objId = Math.round(Math.random() * 1000) + 1;
     /** @type {import('../index.js').default} */
     this.engine = spritz.engine;
+    /** @type {number} */
+    this.objId = this.engine?.nextObjectId ? this.engine.nextObjectId() : 1;
     /** @type {Object.<string, Zone>} */
     this.zoneDict = {};
     /** @type {Zone[]} */
@@ -82,8 +81,6 @@ export default class World {
     this.lastZoneTransitionTime = 0;
     /** @type {boolean} */
     this.isPaused = true;
-    /** @type {ModeManager} */
-    this.modeManager = new ModeManager(this);
     /** @type {PortalManager} */
     this.portalManager = new PortalManager(this);
     /** @type {AvatarManager} */
@@ -104,6 +101,24 @@ export default class World {
     this.currentZoneId = null;
     /** @type {import('./lifecycle.js').SceneLifecycle} */
     this.lifecycle = new SceneLifecycle(); // P4-04: canonical load/start/pause/unload + handle collection
+  }
+
+  /**
+   * Canonical active Zone reference resolved from currentZoneId.
+   * @returns {import('./zone.js').default|null}
+   */
+  get currentZone() {
+    return this.currentZoneId ? this.getZoneById(this.currentZoneId) : null;
+  }
+
+  /**
+   * The canonical ModeManager lives on GLEngine. This getter is intentional:
+   * writing to `world.modeManager` used to create a second, split-brain
+   * manager that never received render ticks.
+   * @returns {import('../mode/manager.js').default}
+   */
+  get modeManager() {
+    return this.engine.modeManager;
   }
 
   addRemoteAvatar(clientId, avatarData) {
@@ -670,13 +685,6 @@ export default class World {
     });
     toRemove.forEach(event => this.removeAction(event.id));
     if (this.tick && !this.isPaused) this.tick(time);
-    if (!this.isPaused && this.modeManager && this.modeManager.update) {
-      try {
-        this.modeManager.update(time);
-      } catch (e) {
-        console.warn('mode update error', e);
-      }
-    }
   };
 
   /**

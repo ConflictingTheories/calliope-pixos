@@ -208,25 +208,38 @@ function ModelPreview({
         minHeight: 0,
         overflow: 'hidden',
         padding: '1rem',
+        gap: '0.5rem',
       }}
     >
       {missingBanner}
+      <div
+        style={{
+          flexShrink: 0,
+          fontSize: 11,
+          color: 'var(--color-text-tertiary, #8a8f9c)',
+        }}
+      >
+        Left-drag orbit · Right-drag pan · Scroll zoom
+      </div>
       <model-viewer
         src={content}
         style={{
           flex: '1 1 auto',
           width: '100%',
           minHeight: 0,
-          borderRadius: '4px',
-          background: '#1a1a1a',
+          borderRadius: 'var(--radius-sm, 4px)',
+          background: 'var(--color-bg-base, #1a1d24)',
         }}
         autoplay
-        auto-rotate
         camera-controls
+        camera-orbit="0deg 75deg auto"
+        interaction-prompt="none"
         exposure="1.0"
-        background-color="#1a1a1a"
+        background-color="#1a1d24"
       >
-        <span style={{ padding: '1rem', color: '#888' }}>Loading 3D model…</span>
+        <span style={{ padding: '1rem', color: 'var(--color-text-tertiary, #8a8f9c)' }}>
+          Loading 3D model…
+        </span>
       </model-viewer>
     </div>
   );

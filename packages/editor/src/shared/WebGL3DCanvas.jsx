@@ -28,10 +28,14 @@ const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
  * Exported (pure) so other tools and tests can share the exact convention
  * the canvas uses — this is what keeps 2D/3D picking in sync with rendering.
  *
- * Conventions (shared by every Pixospritz 2D tool):
+ * Conventions (shared by every PixoSpritz 3D tool, including the model viewer):
  *  - maps are row-major: cells[y][x], row 0 is the TOP of the map
- *  - the 2D view uses a y-down up-vector so +Y runs down the screen
- *  - the 3D view is a perspective camera with Z up (no inversion)
+ *  - the 2D view is a top-down orthographic map; the canvas hands picking a
+ *    plain screen position and the tool maps it to a cell directly
+ *  - the 3D view is a Y-up perspective camera: angleY is yaw around +Y and
+ *    angleX is pitch (positive = camera above the target, looking down), so
+ *    dragging down raises the camera and the horizon drops. This is the
+ *    "right/down" orbit that feels natural on every 3D tool.
  */
 export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHeight) {
   const aspect = viewportWidth && viewportHeight ? viewportWidth / viewportHeight : 1;
@@ -49,6 +53,7 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
     camY = camera.centerY;
     camZ = camera.distance;
   } else {
+    // Y-up sphere: +X right, +Y forward on the ground plane, +Z = look height.
     camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
     camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
     camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
@@ -56,7 +61,8 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
 
   const viewMatrix = createMat4();
   if (viewMode === '2D') {
-    lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, -1, 0]);
+    // Look straight down; +Y runs UP the map, screen +Y is handled by picking.
+    lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, 1, 0]);
   } else {
     lookAt(
       viewMatrix,
@@ -232,6 +238,9 @@ export default function WebGL3DCanvas({
           centerY: prev.centerY - dyPixels * speed,
         };
       }
+      // Y-up ground plane: right vector from yaw, forward vector toward the
+      // target. Screen-up drags push the map away, so the grabbed ground point
+      // follows the pointer.
       const rightX = Math.cos(prev.angleY + Math.PI / 2);
       const rightY = Math.sin(prev.angleY + Math.PI / 2);
       const forwardX = -Math.cos(prev.angleY);
@@ -291,6 +300,8 @@ export default function WebGL3DCanvas({
       if (state.pointerIsPan || mode === '2D') {
         panBy(dx, dy);
       } else {
+        // Drag right orbits right; drag down raises the camera to look from
+        // above (angleX += dy). Same orbit as every 3D tool in the editor.
         setCamera(prev => ({
           ...prev,
           angleY: prev.angleY - dx * 0.005,

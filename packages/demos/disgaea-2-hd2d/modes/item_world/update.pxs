@@ -1,0 +1,8 @@
+-- Item World Update
+if pixos.is_action_pressed("next_floor") then
+  item_world_floor = item_world_floor + 1
+  generate_item_world_floor(item_world_floor)
+elseif pixos.is_action_pressed("exit") then
+  pixos.set_zone("holt_village")
+  pixos.set_mode("hub")
+end

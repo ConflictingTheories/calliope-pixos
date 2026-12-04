@@ -51,6 +51,13 @@ export const constants = {
 // issue codes ({ code, path, message, severity }). Re-exported here for
 // backwards compatibility; prefer importing from './src/validator.js'.
 export {
+  ASSET_LAYOUTS,
+  CHROMA_KEYS,
+  TILESET_SEMANTIC_SLOTS,
+  getAssetLayout,
+} from './src/asset-layouts.js';
+
+export {
   validateSave,
   validateSprite,
   validateMap,

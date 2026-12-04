@@ -1,0 +1,13 @@
+{
+  "name": "assembly",
+  "description": "Dark Assembly Chamber mode: Bribe Senators, Vote on Bills, or Persuade by Force!",
+  "picker": true,
+  "mappings": {
+    "up": ["KeyW", "ArrowUp"],
+    "down": ["KeyS", "ArrowDown"],
+    "select": ["Enter", "Space"],
+    "bribe": ["KeyB"],
+    "persuade": ["KeyF"],
+    "cancel": ["Escape"]
+  }
+}

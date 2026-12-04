@@ -11,6 +11,7 @@
     "./asset-graph": "./src/asset-graph.js",
     "./migrations": "./src/migrations/index.js",
     "./compat": "./src/compat.js",
+    "./asset-layouts": "./src/asset-layouts.js",
     "./math/*": "./math/*.json",
     "./formats/*": "./formats/*.json",
     "./constants/*": "./constants/*.json",

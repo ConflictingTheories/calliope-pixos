@@ -9,6 +9,8 @@
  */
 
 import { SPRITESHEET_LAYOUTS, calculateFrameCoordinates } from './dsl-specifications.js';
+import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
+import { measureSpritesheetMetrics } from './image-postprocessor.js';
 
 /**
  * Validate sprite configuration JSON
@@ -119,7 +121,64 @@ export function validateSpriteConfig(config, layoutName = 'character4') {
 }
 
 /**
- * Validate cutscene script content
+ * Pre-commit pixel validation gate for processed spritesheets.
+ * Checks dimensions, corner transparency (alpha===0), per-frame opaque ratio (3%-85%),
+ * and foot-baseline Y variance (<= 2px).
+ */
+export function validateSpritesheetPixels(rgba, width, height, options = {}) {
+  const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;
+  const cols = options.cols ?? layout.cols ?? 4;
+  const rows = options.rows ?? layout.views?.length ?? layout.rows ?? 2;
+  const expectedWidth = options.expectedWidth ?? (layout.frameWidth ? layout.frameWidth * cols : width);
+  const expectedHeight = options.expectedHeight ?? (layout.frameHeight ? layout.frameHeight * rows : height);
+  const rules = layout.validation || {
+    minOpaqueRatio: 0.03,
+    maxOpaqueRatio: 0.85,
+    maxFootYVariancePx: 2,
+    requireTransparentCorners: true,
+  };
+
+  const errors = [];
+  const warnings = [];
+
+  if (width !== expectedWidth || height !== expectedHeight) {
+    errors.push(`Expected spritesheet dimensions ${expectedWidth}x${expectedHeight}, got ${width}x${height}`);
+  }
+
+  const metrics = measureSpritesheetMetrics(rgba, width, height, { cols, rows });
+
+  if (rules.requireTransparentCorners && !metrics.cornersTransparent) {
+    errors.push('Spritesheet corners are not transparent (alpha must equal 0)');
+  }
+
+  for (const frame of metrics.frames) {
+    if (frame.opaqueRatio < rules.minOpaqueRatio) {
+      errors.push(
+        `Frame [${frame.row},${frame.col}] opaque ratio ${(frame.opaqueRatio * 100).toFixed(1)}% is below minimum ${(rules.minOpaqueRatio * 100).toFixed(0)}%`
+      );
+    } else if (frame.opaqueRatio > rules.maxOpaqueRatio) {
+      errors.push(
+        `Frame [${frame.row},${frame.col}] opaque ratio ${(frame.opaqueRatio * 100).toFixed(1)}% exceeds maximum ${(rules.maxOpaqueRatio * 100).toFixed(0)}%`
+      );
+    }
+  }
+
+  if (metrics.footYVariance > rules.maxFootYVariancePx) {
+    errors.push(
+      `Foot baseline Y variance is ${metrics.footYVariance}px (maximum allowed: ${rules.maxFootYVariancePx}px)`
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    metrics,
+  };
+}
+
+/**
+ * Validate cutscene script content (SpritzCut 2.0 + VN & Live 3D Stage Mode).
  */
 export function validateCutscene(content) {
   const errors = [];
@@ -127,19 +186,46 @@ export function validateCutscene(content) {
   const lines = content.split('\n');
 
   let hasBackdrop = false;
+  let hasStageMode = false;
   let hasCharacters = false;
   let hasDialogue = false;
+  let hasAction = false;
   let hasEnd = false;
+  let parallelDepth = 0;
+  let ifDepth = 0;
 
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) continue;
 
     if (trimmed.startsWith('@backdrop')) hasBackdrop = true;
+    if (trimmed.startsWith('@stagemode') || trimmed.startsWith('@live3d')) hasStageMode = true;
     if (trimmed.startsWith('@char')) hasCharacters = true;
-    if (trimmed.match(/^[A-Z_]+:/)) hasDialogue = true;
+    if (trimmed.match(/^[A-Za-z_][A-Za-z0-9_]*:/)) hasDialogue = true;
+    if (
+      trimmed.startsWith('@camera') ||
+      trimmed.startsWith('@sprite') ||
+      trimmed.startsWith('@vfx') ||
+      trimmed.startsWith('@effect') ||
+      trimmed.startsWith('@hitstop') ||
+      trimmed.startsWith('@timescale') ||
+      trimmed.startsWith('@damage') ||
+      trimmed.startsWith('@do ')
+    ) {
+      hasAction = true;
+    }
+    if (trimmed === '@parallel') parallelDepth++;
+    if (trimmed === '@endparallel') {
+      parallelDepth--;
+      if (parallelDepth < 0) errors.push(`Line ${i + 1}: unmatched @endparallel`);
+    }
+    if (trimmed.startsWith('@if ')) ifDepth++;
+    if (trimmed === '@endif') {
+      ifDepth--;
+      if (ifDepth < 0) errors.push(`Line ${i + 1}: unmatched @endif`);
+    }
     if (trimmed === '@end') hasEnd = true;
 
-    // Check for common issues
     if (trimmed.startsWith('@do ') && !trimmed.includes('[name=')) {
       if (trimmed.includes('playBgm') || trimmed.includes('playSfx')) {
         warnings.push(`Audio command may be missing [name=] parameter: ${trimmed}`);
@@ -147,12 +233,15 @@ export function validateCutscene(content) {
     }
   }
 
-  if (!hasBackdrop) warnings.push('Missing @backdrop - scene may have no background');
-  if (!hasCharacters) warnings.push('No @char definitions found');
-  if (!hasDialogue) errors.push('No dialogue found - cutscene appears empty');
+  if (parallelDepth > 0) errors.push('Unclosed @parallel block (missing @endparallel)');
+  if (ifDepth > 0) errors.push('Unclosed @if block (missing @endif)');
+  if (!hasBackdrop && !hasStageMode) {
+    warnings.push('Missing @backdrop (running in Live 3D Stage Mode)');
+  }
+  if (!hasCharacters && !hasStageMode) warnings.push('No @char definitions found');
+  if (!hasDialogue && !hasAction) errors.push('No dialogue or stage actions found - cutscene appears empty');
   if (!hasEnd) {
     errors.push('Missing @end command');
-    // Auto-fix
     content += '\n\n@end';
   }
 
@@ -165,11 +254,47 @@ export function validateCutscene(content) {
 }
 
 /**
- * Validate PixosScript content
+ * Validate PixosScript (Lua) content with block-balance & syntax verification.
  */
 export function validateScript(content) {
   const errors = [];
   const warnings = [];
+
+  // Strip single-line comments and string literals before checking block balance
+  const stripped = content
+    .replace(/--[^\n]*/g, '')
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+
+  let blockDepth = 0;
+  let repeatDepth = 0;
+  const tokens = stripped.match(/\b(function|if|for|while|repeat|until|end)\b/g) || [];
+  for (const tok of tokens) {
+    if (tok === 'function' || tok === 'if' || tok === 'for' || tok === 'while') {
+      blockDepth++;
+    } else if (tok === 'repeat') {
+      repeatDepth++;
+    } else if (tok === 'until') {
+      repeatDepth--;
+      if (repeatDepth < 0) errors.push('Syntax error: unmatched "until"');
+    } else if (tok === 'end') {
+      blockDepth--;
+      if (blockDepth < 0) errors.push('Syntax error: unexpected "end"');
+    }
+  }
+  if (blockDepth > 0) errors.push(`Syntax error: ${blockDepth} unclosed block(s) missing "end"`);
+  if (repeatDepth > 0) errors.push(`Syntax error: ${repeatDepth} unclosed "repeat" block(s) missing "until"`);
+
+  // Check balanced parentheses
+  let parens = 0;
+  for (const ch of stripped) {
+    if (ch === '(') parens++;
+    else if (ch === ')') parens--;
+    if (parens < 0) {
+      errors.push('Syntax error: unmatched ")"');
+      break;
+    }
+  }
+  if (parens > 0) errors.push('Syntax error: unclosed "("');
 
   // Check for common API usage
   const hasLocalVars = content.includes('local ');
@@ -184,19 +309,12 @@ export function validateScript(content) {
     warnings.push('No pixos API calls found - script may not interact with game');
   }
 
-  // Check for async operations without sync
   if (content.includes('pixos.play_pxc_cutscene') || content.includes('pixos.sprite_dialogue')) {
     if (!content.includes('pixos.sync')) {
       warnings.push('Async operations detected without pixos.sync() - may cause timing issues');
     }
   }
 
-  // Check for common syntax errors
-  if (content.includes('function(') && !content.includes('function (')) {
-    // This is fine, but let's check for other issues
-  }
-
-  // Check for trigger return
   if (content.includes('triggers/') || content.includes('trigger')) {
     if (!hasReturn) {
       warnings.push('Trigger scripts should end with "return nil"');
@@ -284,24 +402,73 @@ export async function processPortraitImage(base64, targetSize = 256) {
  * - Resize to exact expected dimensions
  * - Apply pixel-perfect scaling
  */
+/**
+ * Removes solid or checkerboard background from an AI-generated spritesheet
+ * and packs each cell cleanly into exact grid-aligned target cells.
+ */
 export async function processSpritesheetImage(base64, layout) {
-  const { sheetSize } = layout;
+  const { sheetSize, tileSize, directions, framesPerDirection } = layout;
   const [expectedWidth, expectedHeight] = sheetSize;
+  const cols = framesPerDirection || Math.max(1, Math.floor(expectedWidth / (tileSize?.[0] || 24)));
+  const rows = (Array.isArray(directions) ? directions.length : directions) || Math.max(1, Math.floor(expectedHeight / (tileSize?.[1] || 32)));
+  const cellW = tileSize?.[0] || Math.floor(expectedWidth / cols);
+  const cellH = tileSize?.[1] || Math.floor(expectedHeight / rows);
 
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = expectedWidth;
-      canvas.height = expectedHeight;
+      // Step 1: Draw source onto temp canvas & key out opaque background if needed
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = img.width;
+      srcCanvas.height = img.height;
+      const sctx = srcCanvas.getContext('2d');
+      sctx.drawImage(img, 0, 0);
 
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
+      const imgData = sctx.getImageData(0, 0, img.width, img.height);
+      const d = imgData.data;
+      const cornerAlpha = d[3];
+      if (cornerAlpha > 240) {
+        const bgR = d[0];
+        const bgG = d[1];
+        const bgB = d[2];
+        const tol = 28;
+        for (let i = 0; i < d.length; i += 4) {
+          const dr = Math.abs(d[i] - bgR);
+          const dg = Math.abs(d[i + 1] - bgG);
+          const db = Math.abs(d[i + 2] - bgB);
+          if (dr < tol && dg < tol && db < tol) {
+            d[i + 3] = 0;
+          }
+        }
+        sctx.putImageData(imgData, 0, 0);
+      }
 
-      // Scale image to fit expected dimensions
-      ctx.drawImage(img, 0, 0, expectedWidth, expectedHeight);
+      // Step 2: Slice source grid & pack each cell centered with aspect-preserving nearest-neighbor
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = expectedWidth;
+      outCanvas.height = expectedHeight;
+      const octx = outCanvas.getContext('2d');
+      octx.imageSmoothingEnabled = false;
 
-      const result = canvas.toDataURL('image/png').split(',')[1];
+      const srcCellW = img.width / cols;
+      const srcCellH = img.height / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const sx = Math.floor(c * srcCellW);
+          const sy = Math.floor(r * srcCellH);
+          const sw = Math.floor(srcCellW);
+          const sh = Math.floor(srcCellH);
+          const scale = Math.min(cellW / sw, cellH / sh);
+          const dw = Math.max(1, Math.round(sw * scale));
+          const dh = Math.max(1, Math.round(sh * scale));
+          const dx = c * cellW + Math.floor((cellW - dw) / 2);
+          const dy = r * cellH + (cellH - dh); // bottom-align feet
+          octx.drawImage(srcCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+        }
+      }
+
+      const result = outCanvas.toDataURL('image/png').split(',')[1];
       resolve(result);
     };
     img.onerror = () => reject(new Error('Failed to load spritesheet image'));

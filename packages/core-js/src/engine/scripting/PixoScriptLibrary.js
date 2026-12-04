@@ -829,6 +829,9 @@ export default class PixoScriptLibrary {
       play_sound: (src, loop = false) => {
         try {
           debug('PixoScript', `play_sound: ${src}, loop: ${loop}`);
+          if (engine.audioSystem && typeof engine.audioSystem.play === 'function') {
+            return engine.audioSystem.play(src, { channel: 'sfx', loop: Boolean(loop) });
+          }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
           if (loader) {
             const instance = loader.load(src, loop);
@@ -841,10 +844,12 @@ export default class PixoScriptLibrary {
       play_music: src => {
         try {
           debug('PixoScript', `play_music: ${src}`);
+          // Prefer AudioSystem (WebAudio-based) over legacy AudioLoader
+          if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
+            return engine.audioSystem.playMusic(src, { fadeIn: 0.5, fadeOut: 0.5 });
+          }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
           if (loader) {
-            // loop defaults to true for music via loader logic if we pass true?
-            // Loader.load(src, loop). If loop is true, it stops others.
             const instance = loader.load(src, true);
             instance.playAudio();
           }
@@ -854,16 +859,13 @@ export default class PixoScriptLibrary {
       },
       stop_music: () => {
         try {
+          // Prefer AudioSystem over legacy AudioLoader
+          if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
+            return engine.audioSystem.stopMusic(1.0);
+          }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
           if (loader && loader.instances) {
             Object.values(loader.instances).forEach(track => {
-              // Heuristic: if it's looping, it's likely music?
-              // Or just stop everything? The user asked for stop_music.
-              // The loader logic stops others when a new loop starts.
-              // We'll pause all looping tracks.
-              // Checking implementation of AudioTrack... it doesn't expose 'loop' property publicly
-              // but we passed it to constructor.
-              // Let's just pause all for now or check if we can identify music.
               track.pauseAudio();
             });
           }
@@ -873,8 +875,15 @@ export default class PixoScriptLibrary {
       },
       stop_audio: src => {
         try {
+          if (engine.audioSystem) {
+            if (typeof engine.audioSystem.stop === 'function' && src) {
+              engine.audioSystem.stop(src);
+            } else if (typeof engine.audioSystem.stopChannel === 'function') {
+              engine.audioSystem.stopChannel('sfx');
+            }
+          }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
-          if (loader && loader.instances[src]) {
+          if (loader && loader.instances && loader.instances[src]) {
             loader.instances[src].pauseAudio();
           }
         } catch (e) {
@@ -953,15 +962,14 @@ export default class PixoScriptLibrary {
           obj[key] = value;
         }
       },
-      /** Mode API - allow Lua scripts to change or query current mode */
+      /** Mode API - allow Lua scripts to change or query current mode (uses canonical engine.modeManager) */
       set_mode: (name, params) => {
         try {
           debug('PixoScript', 'pixos.set_mode called ->', name, params);
-          const world = engine.spritz.world;
-          if (world && world.modeManager) {
-            // params may be a Lua table - convert if necessary
+          const mm = engine.modeManager || engine.spritz?.world?.modeManager;
+          if (mm) {
             const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
-            world.modeManager.set(name, p);
+            mm.set(name, p);
           }
         } catch (e) {
           console.warn('set_mode failed', e);
@@ -969,7 +977,8 @@ export default class PixoScriptLibrary {
       },
       get_mode: () => {
         try {
-          return engine.spritz.world.modeManager.getMode();
+          const mm = engine.modeManager || engine.spritz?.world?.modeManager;
+          return mm ? mm.getMode() : null;
         } catch (e) {
           return null;
         }
@@ -978,7 +987,6 @@ export default class PixoScriptLibrary {
         try {
           debug('PixoScript', 'pixos.set_mode_mappings called ->', name, params);
           if (engine && engine.inputManager) {
-            // params may be a Lua table - convert if necessary
             const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
             engine.inputManager.setModeMappings(name, p);
           }
@@ -993,9 +1001,8 @@ export default class PixoScriptLibrary {
             return;
           }
           debug('PixoScript', 'pixos.register_mode called ->', name);
-          const world = engine.spritz.world;
-          if (!world || !world.modeManager) return;
-          // handlers may be a Lua table; convert to JS object safely
+          const mm = engine.modeManager || engine.spritz?.world?.modeManager;
+          if (!mm) return;
           const h = {};
           const asObj =
             handlers && typeof handlers.toObject === 'function'
@@ -1008,7 +1015,7 @@ export default class PixoScriptLibrary {
             h.checkInput = asObj.checkInput || asObj.check_input;
           if (asObj.onSelect || asObj.on_select) h.onSelect = asObj.onSelect || asObj.on_select;
           if (asObj.picker !== undefined) h.picker = asObj.picker;
-          world.modeManager.register(name, h);
+          mm.register(name, h);
         } catch (e) {
           console.warn('register_mode failed', e);
         }
@@ -1506,19 +1513,160 @@ export default class PixoScriptLibrary {
     };
     lib.hide_hud = () => engine.hud?.clearHud?.();
     lib.show_notification = msg => lib.show_message(String(msg || ''));
-    lib.show_interaction_prompt = msg => debug('HUD', 'interaction_prompt', msg);
-    lib.hide_interaction_prompt = () => {};
-    lib.show_action_menu = () => {};
-    lib.hide_action_menu = () => {};
-    lib.show_damage_number = (x, y, dmg) => debug('Combat', 'damage', x, y, dmg);
-    lib.show_combo = count => debug('Combat', 'combo', count);
-    lib.show_battle_results = results => debug('Combat', 'results', results);
-    lib.update_health_bar = () => {};
-    lib.update_mp_bar = () => {};
-    lib.update_stamina_bar = () => {};
-    lib.update_turn_order = () => {};
-    lib.screen_shake = (intensity = 4, duration = 200) => {
-      debug('Camera', 'screen_shake', intensity, duration);
+    const emitHudEvent = (type, payload) => {
+      const world = engine.world || engine.spritz?.world;
+      if (world) {
+        world._tacticalHudState = world._tacticalHudState || {};
+        world._tacticalHudState[type] = payload;
+      }
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pixos:tactical-hud', { detail: { type, payload } }));
+      }
+    };
+
+    lib.show_interaction_prompt = msg => emitHudEvent('interactionPrompt', { visible: true, text: String(msg || '') });
+    lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
+    lib.show_action_menu = options => {
+      const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
+      emitHudEvent('actionMenu', { visible: true, options: opts });
+    };
+    lib.hide_action_menu = () => emitHudEvent('actionMenu', { visible: false });
+    lib.show_damage_number = (x, y, dmg, opts) => {
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      engine.hud?.damagePopups?.spawn(Number(x) || 0, Number(y) || 0, dmg, o);
+    };
+    lib.show_combo = (count, title) => {
+      engine.hud?.damagePopups?.showCombo(Number(count) || 1, title || 'COMBO');
+    };
+    lib.show_banner = (text, color, durationMs) => {
+      engine.hud?.damagePopups?.showBanner(String(text || ''), color || '#3b82f6', durationMs ?? 1400);
+    };
+    lib.show_battle_results = results => {
+      const r = results && typeof results.toObject === 'function' ? results.toObject() : results;
+      emitHudEvent('battleResults', { visible: true, results: r });
+    };
+    lib.update_health_bar = (unitId, hp, maxHp) => {
+      emitHudEvent('unitHealth', { unitId, hp, maxHp });
+    };
+    lib.update_mp_bar = (unitId, sp, maxSp) => {
+      emitHudEvent('unitSp', { unitId, sp, maxSp });
+    };
+    lib.update_stamina_bar = (unitId, val, maxVal) => {
+      emitHudEvent('unitStamina', { unitId, val, maxVal });
+    };
+    lib.update_turn_order = list => {
+      const l = list && typeof list.toObject === 'function' ? list.toObject() : list;
+      emitHudEvent('turnOrder', l);
+    };
+    lib.screen_shake = (intensity = 0.25, duration = 220) => {
+      const ce = engine.renderManager?.cameraEffects;
+      if (ce && typeof ce.startShake === 'function') {
+        ce.startShake({
+          intensity: Number(intensity) || 0.25,
+          duration: (Number(duration) || 220) / 1000,
+        });
+      }
+    };
+    lib.hit_stop = (ms = 80) => engine.hitStop?.(ms);
+    lib.set_time_scale = (scale = 1.0, durationMs = 0) => engine.setTimeScale?.(scale, durationMs);
+    lib.camera_snap_yaw = (deltaDeg = 90) => engine.renderManager?.camera?.snapYaw?.(deltaDeg);
+    lib.camera_cycle_pitch = () => engine.renderManager?.camera?.cyclePitchPreset?.();
+    lib.camera_push_cutaway = opts => {
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      engine.renderManager?.camera?.pushCutaway?.(o);
+    };
+    lib.camera_pop_cutaway = (durationMs = 280) =>
+      engine.renderManager?.camera?.popCutaway?.(durationMs);
+    lib.set_zone = mapId => lib.load_map(mapId);
+    lib.camera_hd2d_preset = () => engine.renderManager?.camera?.applyHD2DPreset?.();
+    lib.play_sprite_anim = (spriteId, animName, opts) => {
+      const zone = engine.spritz?.world?.currentZone;
+      const spr = zone?.getSpriteById?.(spriteId);
+      if (spr?.playAnimation) {
+        const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+        spr.playAnimation(animName, o);
+      }
+    };
+    lib.lift_unit = (carrierId, targetId) => {
+      const zone = engine.spritz?.world?.currentZone;
+      const carrier = zone?.getSpriteById?.(carrierId);
+      const target = zone?.getSpriteById?.(targetId);
+      return carrier && target ? Boolean(carrier.liftUnit?.(target)) : false;
+    };
+    lib.throw_unit = (carrierId, tx, ty, opts) => {
+      const zone = engine.spritz?.world?.currentZone;
+      const carrier = zone?.getSpriteById?.(carrierId);
+      const carried = carrier?.releaseCarriedUnit?.();
+      if (!carried) return false;
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      carried.arcMoveTo?.({ x: Number(tx), y: Number(ty) }, o);
+      return true;
+    };
+    lib.set_tile_overlay = (layer, tiles, value = 255) => {
+      const zone = engine.spritz?.world?.currentZone;
+      if (!zone?.setTileOverlay) return;
+      const arr = tiles && typeof tiles.toObject === 'function' ? tiles.toObject() : tiles;
+      const list = Array.isArray(arr) ? arr : Object.values(arr || {});
+      zone.setTileOverlay(Number(layer) || 1, list, value);
+    };
+    lib.clear_tile_overlay = layer => {
+      engine.spritz?.world?.currentZone?.clearTileOverlay?.(Number(layer) || 1);
+    };
+    lib.resolve_geo_chain = (symbolId, x, y) => {
+      const zone = engine.spritz?.world?.currentZone;
+      if (!zone?.geoSystem) return null;
+      const res = zone.geoSystem.resolveGeoChain(symbolId, x, y);
+      if (res.comboCount > 0) {
+        engine.hud?.damagePopups?.showCombo(res.comboCount, 'GEO CHAIN');
+      }
+      return res;
+    };
+    lib.get_geo_effects_at = (x, y) => {
+      const zone = engine.spritz?.world?.currentZone;
+      return zone?.geoSystem ? zone.geoSystem.getActiveEffectsAt(x, y) : [];
+    };
+    lib.build_procedural_zone = (zoneId, specTable) => {
+      const spec =
+        specTable && typeof specTable.toObject === 'function' ? specTable.toObject() : specTable;
+      const world = engine.spritz?.world;
+      const baseZone = world?.currentZone;
+      if (!world || !spec || !baseZone) return false;
+      baseZone.id = zoneId || baseZone.id;
+      if (Array.isArray(spec.cells)) baseZone.cells = spec.cells;
+      if (Array.isArray(spec.heights)) baseZone.heights = spec.heights;
+      if (spec.bounds) baseZone.bounds = spec.bounds;
+      baseZone.size = [
+        baseZone.bounds[2] - baseZone.bounds[0],
+        baseZone.bounds[3] - baseZone.bounds[1],
+      ];
+      baseZone.onTilesetDefinitionLoaded?.();
+      if (spec.attributes && baseZone.geoSystem) {
+        baseZone.geoSystem.loadFromAttributes(spec.attributes);
+      }
+      return true;
+    };
+    lib.play_music = (src, opts) => {
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
+        return engine.audioSystem.playMusic(src, o);
+      }
+      debug('PixoScript', 'play_music: AudioSystem not available', src);
+      return null;
+    };
+    lib.crossfade_music = (src, opts) => {
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
+        return engine.audioSystem.playMusic(src, { fadeIn: 1.5, fadeOut: 1.5, ...o });
+      }
+      debug('PixoScript', 'crossfade_music: AudioSystem not available', src);
+      return null;
+    };
+    lib.stop_music = (fadeOut = 1.5) => {
+      if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
+        return engine.audioSystem.stopMusic(fadeOut);
+      }
+      debug('PixoScript', 'stop_music: AudioSystem not available');
+      return null;
     };
     lib.run_scene = sceneActions => {
       const raw = sceneActions && typeof sceneActions.toObject === 'function' ? sceneActions.toObject() : sceneActions;

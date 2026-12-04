@@ -164,19 +164,24 @@ function lookAt(eye, center, up) {
     f[2] /= fmag;
   }
 
-  const s = [0, 0, 0];
+  let s = [0, 0, 0];
   vec3.cross(f, up, s);
   const smag = vec3.length(s);
   if (smag === 0) {
-    s[0] = 1;
+    s = [1, 0, 0];
   } else {
     s[0] /= smag;
     s[1] /= smag;
     s[2] /= smag;
   }
 
-  const u = [0, 0, 0];
+  // Orthonormalise the up vector against the view direction. The model
+  // viewer passes its own up so the scene keeps a stable roll while the
+  // map canvas (up = +Z) is unaffected.
+  let u = [0, 0, 0];
   vec3.cross(s, f, u);
+  const umag = vec3.length(u) || 1;
+  u = [u[0] / umag, u[1] / umag, u[2] / umag];
 
   const out = new Float32Array(16);
   out[0] = s[0];
@@ -332,7 +337,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
   // 3D tool — drag right orbits the model the same way it orbits a map.
   const cameraRef = useRef({
     angleY: Math.PI / 2, // yaw (around +Y)
-    angleX: 0.35, // pitch (elevation, + looks down)
+    angleX: -0.35, // pitch (elevation); negative = camera below horizon, looking up
     distance: 5,
     target: [0, 0, 0],
     up: [0, 1, 0],
@@ -524,10 +529,13 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
 
   function updateCamera() {
     const camera = cameraRef.current;
+    // Same Y-up sphere as WebGL3DCanvas's 3D camera:
+    //   x = cos(pitch)cos(yaw), y = cos(pitch)sin(yaw), z = sin(pitch).
+    //   angleX > 0 puts the camera above the target; drag-down increases it.
     const cosPitch = Math.cos(camera.angleX);
     camera.position[0] = camera.target[0] + camera.distance * cosPitch * Math.cos(camera.angleY);
-    camera.position[1] = camera.target[1] + camera.distance * Math.sin(camera.angleX);
-    camera.position[2] = camera.target[2] + camera.distance * cosPitch * Math.sin(camera.angleY);
+    camera.position[1] = camera.target[1] + camera.distance * cosPitch * Math.sin(camera.angleY);
+    camera.position[2] = camera.target[2] + camera.distance * Math.sin(camera.angleX);
   }
 
   // Render loop
@@ -617,24 +625,21 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
     lastMouseRef.current = { x: e.clientX, y: e.clientY };
     const camera = cameraRef.current;
     if (dragButtonRef.current === 1 || dragButtonRef.current === 2) {
-      // Pan in the camera plane: right vector from yaw, forward vector that
-      // respects the current pitch so vertical drags never skew the target.
+      // Alt/right/middle-drag pans in the ground plane. Same basis as
+      // WebGL3DCanvas: the grabbed point must follow the pointer.
       const panScale = camera.distance * 0.0018;
       const rightX = Math.cos(camera.angleY + Math.PI / 2);
-      const rightZ = Math.sin(camera.angleY + Math.PI / 2);
-      const cosPitch = Math.cos(camera.angleX);
-      const forwardX = -Math.cos(camera.angleY) * cosPitch;
-      const forwardY = Math.sin(camera.angleX);
-      const forwardZ = -Math.sin(camera.angleY) * cosPitch;
+      const rightY = Math.sin(camera.angleY + Math.PI / 2);
+      const forwardX = -Math.cos(camera.angleY);
+      const forwardY = -Math.sin(camera.angleY);
       camera.target[0] -= (rightX * dx + forwardX * dy) * panScale;
-      camera.target[1] -= forwardY * dy * panScale;
-      camera.target[2] -= (rightZ * dx + forwardZ * dy) * panScale;
+      camera.target[1] -= (rightY * dx + forwardY * dy) * panScale;
       return;
     }
-    // Match the 3D map editor: drag right orbits right, drag down orbits
-    // under (pitch decreases as the pointer moves down).
+    // Orbit exactly like the 3D map editor: drag right orbits right,
+    // drag down raises the camera to look from above (angleX += dy).
     camera.angleY -= dx * 0.005;
-    camera.angleX -= dy * 0.005;
+    camera.angleX += dy * 0.005;
     camera.angleX = Math.max(
       -Math.PI / 2 + 0.08,
       Math.min(Math.PI / 2 - 0.08, camera.angleX)
@@ -680,22 +685,25 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
         <div
           style={{
             padding: '0.5rem',
-            background: 'var(--rs-bg-card, #1a1d24)',
-            borderRadius: '4px',
+            background: 'var(--color-bg-surface, #1a1d24)',
+            border: '1px solid var(--color-border-subtle, #2a2d35)',
+            borderRadius: 'var(--radius-sm, 4px)',
             marginBottom: '0.5rem',
             flexShrink: 0,
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontSize: '12px', color: '#888' }}>
+          <span style={{ fontSize: 12, color: 'var(--color-text-secondary, #b8bcc8)' }}>
             {meshes.length > 0 ? `${meshes.length} mesh(es) loaded` : 'No model loaded'}
             {Object.keys(loadedTextures).length > 0 &&
               ` • ${Object.keys(loadedTextures).length} texture(s)`}
           </span>
-          <span style={{ fontSize: '11px', color: '#666' }}>
-            Left drag rotates · Right or middle drag pans · Scroll zooms
+          <span style={{ fontSize: 11, color: 'var(--color-text-tertiary, #8a8f9c)' }}>
+            Left-drag orbit · Right/middle-drag pan · Scroll zoom
           </span>
         </div>
         <canvas
@@ -704,11 +712,11 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
             flex: '1 1 auto',
             width: '100%',
             minHeight: 0,
-            border: '1px solid #333',
-            background: '#141418',
+            border: '1px solid var(--color-border-default, #333)',
+            background: 'var(--color-bg-base, #141418)',
             touchAction: 'none',
             userSelect: 'none',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-sm, 4px)',
           }}
           width={800}
           height={600}

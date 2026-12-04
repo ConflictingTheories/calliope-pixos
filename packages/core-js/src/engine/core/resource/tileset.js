@@ -114,13 +114,6 @@ export default class Tileset extends Loadable {
     const yOffset = offset[1];
     const zOffset = heightOverride !== null ? heightOverride : offset[2];
 
-    // Debug logging for first few calls with height override
-    if (heightOverride !== null) {
-      console.log(
-        `[Tileset.getTileVertices] tile=${id}, offset=[${offset}], heightOverride=${heightOverride}, zOffset=${zOffset}`
-      );
-    }
-
     if (!this.geometry[id] || !this.geometry[id].vertices) {
       // If geometry is missing for a tile, log a warning and fallback to either
       // geometry[0] or a simple flat quad to avoid blank spaces in the map.
@@ -167,12 +160,18 @@ export default class Tileset extends Loadable {
   getTileTexCoords = (id, texId) => {
     let tileOffset = this.textures[texId];
     let size = [this.tileSize / this.sheetSize[0], this.tileSize / this.sheetSize[1]];
+    const insetU = 0.25 / this.sheetSize[0];
+    const insetV = 0.25 / this.sheetSize[1];
     return this.geometry[id].surfaces
       .map(poly =>
-        poly.map(vertex => [
-          (vertex[0] + tileOffset[0]) * size[0],
-          (vertex[1] + tileOffset[1]) * size[1],
-        ])
+        poly.map(vertex => {
+          const u = (vertex[0] + tileOffset[0]) * size[0];
+          const v = (vertex[1] + tileOffset[1]) * size[1];
+          return [
+            vertex[0] <= 0.5 ? u + insetU : u - insetU,
+            vertex[1] <= 0.5 ? v + insetV : v - insetV,
+          ];
+        })
       )
       .flat(3);
   };
