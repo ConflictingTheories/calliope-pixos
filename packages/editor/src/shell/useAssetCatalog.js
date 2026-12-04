@@ -96,7 +96,7 @@ const CUTSCENE_EXTS = new Set(['pxc']);
 const PARENT_DOCUMENTS = ['map.json', 'tileset.json'];
 
 /** Sidecar file names that are folded into their parent document. */
-const SIDECAR_FILES = ['cells.json', 'heights.json', 'tiles.json', 'geometry.json'];
+const SIDECAR_FILES = ['cells.json', 'heights.json'];
 
 /** Sidecar file names (for quick lookup); exported for the shell. */
 export const SIDECARS = new Set(SIDECAR_FILES);
@@ -105,8 +105,6 @@ export const SIDECARS = new Set(SIDECAR_FILES);
 export const SIDECAR_LABELS = {
   'cells.json': 'Cell grid',
   'heights.json': 'Height grid',
-  'tiles.json': 'Tile map',
-  'geometry.json': 'Geometry',
 };
 
 function extOf(name) {

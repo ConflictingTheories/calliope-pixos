@@ -389,7 +389,6 @@ export default function TilesetEditor({
     const name = uniqueName('TEXTURE', textures);
     patch({ textures: { ...textures, [name]: [0, 0] } });
     setSelectedTexture(name);
-    setTab('textures');
   };
 
   const autoSliceRow = () => {
@@ -569,145 +568,207 @@ export default function TilesetEditor({
       </Tabs>
 
       {tab === 'sheet' && (
-        <section className="ps-tileset-editor__sheet-panel" aria-label="Atlas sheet">
-          <div className="ps-tileset-editor__sheet-toolbar">
-            <span className="ps-tileset-editor__sheet-info">
-              {cols} × {rows} cells · {tileSize}px · {sheetW}×{sheetH}px
-              {hoverCell ? ` · cell ${hoverCell[0]}, ${hoverCell[1]}` : ''}
-            </span>
-            <div className="ps-tileset-editor__zoom" role="group" aria-label="Zoom">
-              <Button
+        <section className="ps-tileset-editor__sheet-studio" aria-label="Atlas sheet">
+          {/* Left Dock: Live Texture Palette (no tab-hopping needed) */}
+          <aside className="ps-tileset-editor__sheet-palette">
+            <div className="ps-tileset-editor__texture-toolbar">
+              <Input
                 size="sm"
-                appearance="ghost"
-                onClick={() => setZoom(z => clamp(z - 1, 1, 12))}
-                aria-label="Zoom out"
-              >
-                −
-              </Button>
-              <span className="ps-tileset-editor__zoom-level">{zoom}×</span>
-              <Button
-                size="sm"
-                appearance="ghost"
-                onClick={() => setZoom(z => clamp(z + 1, 1, 12))}
-                aria-label="Zoom in"
-              >
-                +
-              </Button>
-              <Button size="sm" appearance="ghost" onClick={fitToView} title="Fit sheet to view">
-                Fit
-              </Button>
-              <Button
-                size="sm"
-                appearance={pip ? 'primary' : 'ghost'}
-                onClick={() => setPip(v => !v)}
-                title="Toggle magnifier"
-                aria-pressed={pip}
-              >
-                🔍
-              </Button>
-              <Button
-                size="sm"
-                appearance="ghost"
-                onClick={autoSliceRow}
-                title="Auto-map unmapped cells on hovered/active row"
-              >
-                Auto-slice row
-              </Button>
-            </div>
-          </div>
-
-          {!imageAsset && (
-            <div className="ps-tileset-editor__notice" role="status">
-              No atlas image resolved for <code>{data.src || '(no src)'}</code>. The grid still
-              works — pick the atlas from <strong>Setup → Image</strong> so swatches and the preview
-              appear.
-            </div>
-          )}
-
-          <div className="ps-tileset-editor__sheet-wrap" ref={wrapRef} style={{ position: 'relative' }}>
-            <div className="ps-tileset-editor__canvas-stack">
-              <canvas
-                ref={canvasRef}
-                className={`ps-tileset-editor__sheet-canvas${placing ? ' is-placing' : ''}`}
-                aria-label="Tileset sheet. Click a cell to assign the selected texture, drag to paint a rectangle."
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerLeave={() => setHoverCell(null)}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                onWheel={onWheel}
-                onContextMenu={event => event.preventDefault()}
+                placeholder="Filter…"
+                value={filter}
+                onChange={setFilter}
+                aria-label="Quick filter textures"
               />
+              <Button size="sm" appearance="primary" onClick={addTexture}>
+                + Add
+              </Button>
             </div>
-            {pip && hoverCell && (
-              <div
-                style={{
-                  position: 'sticky',
-                  bottom: 8,
-                  left: 8,
-                  alignSelf: 'flex-end',
-                  background: 'rgba(13,17,23,0.92)',
-                  border: '1px solid var(--color-border-default)',
-                  borderRadius: 8,
-                  padding: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  pointerEvents: 'none',
-                  zIndex: 4,
-                }}
-              >
-                <CellSwatch
-                  image={imageRef.current}
-                  tileSize={tileSize}
-                  pos={hoverCell}
-                  cols={cols}
-                  rows={rows}
-                  large
-                />
-                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                    Cell {hoverCell[0]}, {hoverCell[1]}
-                  </div>
-                  <div>
-                    {Object.entries(textures).find(
-                      ([, p]) => Array.isArray(p) && p[0] === hoverCell[0] && p[1] === hoverCell[1]
-                    )?.[0] || 'Unmapped'}
-                  </div>
-                </div>
+            <div className="ps-tileset-editor__texture-list">
+              {filteredNames.map(name => {
+                const position = textures[name];
+                const flagged =
+                  diagnostics.duplicate.has(name) ||
+                  diagnostics.invalid.has(name) ||
+                  diagnostics.malformed.has(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`${name === selectedTexture ? 'is-selected' : ''}${flagged ? ' is-invalid' : ''}`}
+                    onClick={() => {
+                      setSelectedTexture(name);
+                      setPlacing(false);
+                    }}
+                  >
+                    <span className="ps-tileset-editor__swatch" aria-hidden="true">
+                      <CellSwatch
+                        image={imageRef.current}
+                        tileSize={tileSize}
+                        pos={position}
+                        cols={cols}
+                        rows={rows}
+                      />
+                    </span>
+                    <span className="ps-tileset-editor__texture-name">{name}</span>
+                    <small>
+                      {position?.[0]},{position?.[1]}
+                    </small>
+                  </button>
+                );
+              })}
+              {filteredNames.length === 0 && (
+                <p className="ps-tileset-editor__empty">No textures yet — click + Add.</p>
+              )}
+            </div>
+          </aside>
+
+          {/* Center: Atlas Sheet Canvas */}
+          <div className="ps-tileset-editor__sheet-panel">
+            <div className="ps-tileset-editor__sheet-toolbar">
+              <span className="ps-tileset-editor__sheet-info">
+                {cols} × {rows} cells · {tileSize}px · {sheetW}×{sheetH}px
+                {hoverCell ? ` · cell ${hoverCell[0]}, ${hoverCell[1]}` : ''}
+              </span>
+              <div className="ps-tileset-editor__zoom" role="group" aria-label="Zoom">
+                <Button
+                  size="sm"
+                  appearance="ghost"
+                  onClick={() => setZoom(z => clamp(z - 1, 1, 12))}
+                  aria-label="Zoom out"
+                >
+                  −
+                </Button>
+                <span className="ps-tileset-editor__zoom-level">{zoom}×</span>
+                <Button
+                  size="sm"
+                  appearance="ghost"
+                  onClick={() => setZoom(z => clamp(z + 1, 1, 12))}
+                  aria-label="Zoom in"
+                >
+                  +
+                </Button>
+                <Button size="sm" appearance="ghost" onClick={fitToView} title="Fit sheet to view">
+                  Fit
+                </Button>
+                <Button
+                  size="sm"
+                  appearance={pip ? 'primary' : 'ghost'}
+                  onClick={() => setPip(v => !v)}
+                  title="Toggle magnifier"
+                  aria-pressed={pip}
+                >
+                  🔍
+                </Button>
+                <Button
+                  size="sm"
+                  appearance="ghost"
+                  onClick={autoSliceRow}
+                  title="Auto-map unmapped cells on hovered/active row"
+                >
+                  Auto-slice row
+                </Button>
+              </div>
+            </div>
+
+            {!imageAsset && (
+              <div className="ps-tileset-editor__notice" role="status">
+                No atlas image resolved for <code>{data.src || '(no src)'}</code>. Pick the atlas
+                from <strong>Setup</strong> so swatches and the preview appear.
               </div>
             )}
-          </div>
 
-          <div className="ps-tileset-editor__hint-row">
-            <p className="ps-tileset-editor__hint">
-              {placing ? (
-                <>
-                  Click a cell to place <strong>{selectedTexture}</strong>.{' '}
-                  <button type="button" className="ps-link" onClick={() => setPlacing(false)}>
-                    Cancel
-                  </button>
-                </>
-              ) : selectedTexture ? (
-                <>
-                  Painting <strong>{selectedTexture}</strong> — click to assign, drag for a
-                  rectangle. ⌘/Ctrl + wheel zooms.
-                </>
-              ) : (
-                'Select a texture in the Textures tab (or add one) to start mapping the atlas.'
+            <div
+              className="ps-tileset-editor__sheet-wrap"
+              ref={wrapRef}
+              style={{ position: 'relative' }}
+            >
+              <div className="ps-tileset-editor__canvas-stack">
+                <canvas
+                  ref={canvasRef}
+                  className={`ps-tileset-editor__sheet-canvas${placing ? ' is-placing' : ''}`}
+                  aria-label="Tileset sheet. Click a cell to assign the selected texture, drag to paint a rectangle."
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerLeave={() => setHoverCell(null)}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  onWheel={onWheel}
+                  onContextMenu={event => event.preventDefault()}
+                />
+              </div>
+              {pip && hoverCell && (
+                <div
+                  style={{
+                    position: 'sticky',
+                    bottom: 8,
+                    left: 8,
+                    alignSelf: 'flex-end',
+                    background: 'rgba(13,17,23,0.92)',
+                    border: '1px solid var(--color-border-default)',
+                    borderRadius: 8,
+                    padding: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    pointerEvents: 'none',
+                    zIndex: 4,
+                  }}
+                >
+                  <CellSwatch
+                    image={imageRef.current}
+                    tileSize={tileSize}
+                    pos={hoverCell}
+                    cols={cols}
+                    rows={rows}
+                    large
+                  />
+                  <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                      Cell {hoverCell[0]}, {hoverCell[1]}
+                    </div>
+                    <div>
+                      {Object.entries(textures).find(
+                        ([, p]) =>
+                          Array.isArray(p) && p[0] === hoverCell[0] && p[1] === hoverCell[1]
+                      )?.[0] || 'Unmapped'}
+                    </div>
+                  </div>
+                </div>
               )}
-            </p>
-            {selectedIssue && (
-              <span className="ps-tileset-editor__badge ps-tileset-editor__badge--warn">
-                ⚠ {selectedIssue}
-              </span>
-            )}
+            </div>
+
+            <div className="ps-tileset-editor__hint-row">
+              <p className="ps-tileset-editor__hint">
+                {placing ? (
+                  <>
+                    Click a cell to place <strong>{selectedTexture}</strong>.{' '}
+                    <button type="button" className="ps-link" onClick={() => setPlacing(false)}>
+                      Cancel
+                    </button>
+                  </>
+                ) : selectedTexture ? (
+                  <>
+                    Painting <strong>{selectedTexture}</strong> — click cell to assign, drag for a
+                    rectangle. ⌘/Ctrl + wheel zooms.
+                  </>
+                ) : (
+                  'Select a texture on the left (or click + Add) to start mapping the atlas.'
+                )}
+              </p>
+              {selectedIssue && (
+                <span className="ps-tileset-editor__badge ps-tileset-editor__badge--warn">
+                  ⚠ {selectedIssue}
+                </span>
+              )}
+            </div>
           </div>
 
-          {/* Tiles are 3D geometry stacks; render the selected tile exactly as
-              the engine draws it — textured per-face from the atlas. */}
+          {/* Right Inspector: Selected Texture Coords & 3D Preview */}
           {selectedTexture && (
-            <div className="ps-tileset-editor__sheet-3d" aria-label="Selected tile geometry in 3D">
+            <aside
+              className="ps-tileset-editor__sheet-inspector"
+              aria-label="Selected tile geometry in 3D"
+            >
               <Tile3DPreview
                 image={imageRef.current}
                 tileset={data}
@@ -741,11 +802,46 @@ export default function TilesetEditor({
                   </>
                 ) : (
                   <span className="ps-tileset-editor__hint">
-                    {tiles ? 'No tile uses this texture yet.' : 'Load tiles.json for a 3D preview.'}
+                    {tiles ? 'No tile uses this texture yet.' : 'Load tiles.json for 3D preview.'}
                   </span>
                 )}
               </div>
-            </div>
+              <div className="ps-tileset-editor__coordinate-fields">
+                <label style={{ gridColumn: '1 / -1' }}>
+                  <span>Name</span>
+                  <Input
+                    size="sm"
+                    value={selectedTexture}
+                    onChange={name => renameTexture(selectedTexture, name)}
+                  />
+                </label>
+                <label>
+                  <span>Col</span>
+                  <InputNumber
+                    min={0}
+                    max={cols - 1}
+                    value={coordinate[0]}
+                    onChange={value => setTextureCoordinate(selectedTexture, 0, value)}
+                  />
+                </label>
+                <label>
+                  <span>Row</span>
+                  <InputNumber
+                    min={0}
+                    max={rows - 1}
+                    value={coordinate[1]}
+                    onChange={value => setTextureCoordinate(selectedTexture, 1, value)}
+                  />
+                </label>
+              </div>
+              <Button
+                size="sm"
+                appearance="danger"
+                onClick={() => removeTexture(selectedTexture)}
+              >
+                Remove mapping
+              </Button>
+            </aside>
           )}
         </section>
       )}

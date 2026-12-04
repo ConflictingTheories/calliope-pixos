@@ -111,28 +111,43 @@ export const TOOLS = [
     id: 'tileset-editor',
     title: '3D Block & Tileset Studio',
     load: () => import('../tileset-editor/TilesetEditor.jsx'),
-    matches: n => n.endsWith('.json') && n.includes('tileset'),
+    matches: n =>
+      n === 'tileset.json' ||
+      n.endsWith('/tileset.json') ||
+      (n.endsWith('.json') &&
+        n.includes('tileset') &&
+        !n.endsWith('tiles.json') &&
+        !n.endsWith('geometry.json')),
     chunk: 'tool-tileset',
   }),
   defineTool({
     id: 'tile-editor',
     title: 'Tile Editor',
     load: () => import('../tile-editor/index.jsx'),
-    matches: n => n.endsWith('.json') && n.includes('tiles'),
+    matches: n =>
+      n === 'tiles.json' ||
+      n.endsWith('/tiles.json') ||
+      n.endsWith('.tile'),
     chunk: 'tool-tile',
   }),
   defineTool({
     id: 'geometry-editor',
-    title: 'Geometry Editor',
-    load: () => import('../geometry-editor/index.jsx'),
-    matches: n => n.endsWith('.json') && n.includes('geometry'),
+    title: 'Geometry Editor 3D',
+    load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
+    matches: n =>
+      n === 'geometry.json' ||
+      n.endsWith('/geometry.json') ||
+      (n.endsWith('.json') && n.includes('geometry')),
     chunk: 'tool-geometry',
   }),
   defineTool({
     id: 'geometry-editor-3d',
     title: 'Geometry Editor 3D',
     load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
-    matches: () => false, // opened explicitly, not by extension
+    matches: n =>
+      n === 'geometry.json' ||
+      n.endsWith('/geometry.json') ||
+      (n.endsWith('.json') && n.includes('geometry')),
     chunk: 'tool-3d',
   }),
   defineTool({

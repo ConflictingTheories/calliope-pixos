@@ -55,7 +55,8 @@ export function createProgram(gl, vertexSource, fragmentSource) {
 export function initWebGL2(canvas) {
   const gl = canvas.getContext('webgl2', {
     antialias: true,
-    alpha: false,
+    alpha: true,
+    premultipliedAlpha: false,
   });
 
   if (!gl) {

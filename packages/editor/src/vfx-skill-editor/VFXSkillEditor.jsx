@@ -369,8 +369,8 @@ export default function VFXSkillEditor({
         height: '100%',
         padding: 12,
         gap: 10,
-        color: '#e5e7eb',
-        background: '#0f172a',
+        color: 'var(--color-text-primary)',
+        background: 'var(--color-bg-base)',
       }}
     >
       <div
@@ -378,7 +378,7 @@ export default function VFXSkillEditor({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: '1px solid #334155',
+          borderBottom: '1px solid var(--color-border-default)',
           paddingBottom: 8,
           gap: 8,
           flexWrap: 'wrap',
