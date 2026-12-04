@@ -4,120 +4,186 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * Godot-style icon rail: narrow vertical toolbar with icon + label
- * buttons for switching between all editor tools.
+ * Crisp vector icon rail for switching between all editor tools,
+ * grouped by workflow stage (Navigate, Build, Systems, Scene, Assist).
  */
 
 import React from 'react';
+import {
+  Globe,
+  Map as MapIcon,
+  Palette,
+  Boxes,
+  Puzzle,
+  Box,
+  FileCode2,
+  ListOrdered,
+  Clapperboard,
+  Drama,
+  Sparkles,
+  Database,
+  Wand2,
+  CloudSun,
+  DoorOpen,
+  Lightbulb,
+  Bot,
+  Network,
+  Package,
+  History,
+  FolderTree,
+  Settings,
+} from 'lucide-react';
 import './IconRail.css';
 
 const TOOLS = [
   // Navigate
   {
     id: 'world-overview',
-    icon: '🌐',
+    Icon: Globe,
     label: 'World',
     group: 'navigate',
     title: 'World & Zone Linkages',
   },
-  // Create
-  { id: 'map-editor', icon: '🗺️', label: 'Map', group: 'create', title: 'Map / Zone Editor' },
+  // Build
+  {
+    id: 'map-editor',
+    Icon: MapIcon,
+    label: 'Map',
+    group: 'build',
+    title: 'Map / Zone Editor',
+  },
   {
     id: 'sprite-editor',
-    icon: '🎨',
+    Icon: Palette,
     label: 'Sprite',
-    group: 'create',
+    group: 'build',
     title: 'Sprite & Animation Editor',
   },
   {
     id: 'tileset-editor',
-    icon: '🧱',
+    Icon: Boxes,
     label: 'Tileset',
-    group: 'create',
+    group: 'build',
     title: '3D Block & Tileset Studio',
   },
   {
     id: 'tile-editor',
-    icon: '🧩',
+    Icon: Puzzle,
     label: 'Tile',
-    group: 'create',
+    group: 'build',
     title: 'Tile Definition Editor',
   },
   {
     id: 'geometry-editor-3d',
-    icon: '📐',
+    Icon: Box,
     label: 'Geo 3D',
-    group: 'create',
+    group: 'build',
     title: '3D Block Geometry Editor',
   },
-  { id: 'script-editor', icon: '📝', label: 'Script', group: 'create', title: 'PixoScript Editor' },
-  { id: 'menu-editor', icon: '📋', label: 'Menu', group: 'create', title: 'Menu Editor' },
+  {
+    id: 'script-editor',
+    Icon: FileCode2,
+    label: 'Script',
+    group: 'build',
+    title: 'PixoScript Editor',
+  },
+  {
+    id: 'menu-editor',
+    Icon: ListOrdered,
+    label: 'Menu',
+    group: 'build',
+    title: 'Menu Editor',
+  },
   // Compose & Systems
   {
     id: 'cutscene-tool',
-    icon: '🎬',
+    Icon: Clapperboard,
     label: 'Scene',
     group: 'compose',
     title: 'Cutscene & Dialogue Editor',
   },
-  { id: 'mode-editor', icon: '🎭', label: 'Mode', group: 'compose', title: 'Game Mode Editor' },
+  {
+    id: 'mode-editor',
+    Icon: Drama,
+    label: 'Mode',
+    group: 'compose',
+    title: 'Game Mode Editor',
+  },
   {
     id: 'vfx-skill-editor',
-    icon: '💥',
+    Icon: Sparkles,
     label: 'VFX',
     group: 'compose',
     title: 'VFX & Skill Timeline Editor',
   },
   {
     id: 'rpg-database-editor',
-    icon: '📊',
+    Icon: Database,
     label: 'RPG DB',
     group: 'compose',
     title: 'RPG Database Editor',
   },
-  { id: 'shader-editor', icon: '✨', label: 'Shader', group: 'compose', title: 'Shader Editor' },
-  { id: 'skybox-editor', icon: '🌌', label: 'Skybox', group: 'compose', title: 'Skybox Editor' },
+  {
+    id: 'shader-editor',
+    Icon: Wand2,
+    label: 'Shader',
+    group: 'compose',
+    title: 'Shader Editor',
+  },
+  {
+    id: 'skybox-editor',
+    Icon: CloudSun,
+    label: 'Skybox',
+    group: 'compose',
+    title: 'Skybox Editor',
+  },
   // Scene & Network
   {
     id: 'portal-editor',
-    icon: '🚪',
+    Icon: DoorOpen,
     label: 'Portals',
     group: 'scene',
     title: 'Portal & Doorway Editor',
   },
   {
     id: 'light-editor',
-    icon: '💡',
+    Icon: Lightbulb,
     label: 'Lights',
     group: 'scene',
     title: 'Scene Lighting Editor',
   },
   {
     id: 'behavior-editor',
-    icon: '🤖',
+    Icon: Bot,
     label: 'Behavior',
     group: 'scene',
     title: 'Object Behavior Editor',
   },
   {
     id: 'network-editor',
-    icon: '🔗',
+    Icon: Network,
     label: 'Network',
     group: 'scene',
     title: 'Multiplayer & Network Settings',
   },
-  // Inspect / assist
+  // Inspect / Assist
   {
     id: 'model-preview',
-    icon: '📦',
+    Icon: Package,
     label: 'Model',
     group: 'inspect',
     title: '3D Model Previewer',
   },
-  { id: 'ai-generator', icon: '🪄', label: 'AI', group: 'assist', title: 'AI Asset Generator' },
+  {
+    id: 'ai-generator',
+    Icon: Sparkles,
+    label: 'AI',
+    group: 'assist',
+    title: 'AI Asset Generator',
+  },
   {
     id: 'update-tracker',
-    icon: '📜',
+    Icon: History,
     label: 'History',
     group: 'assist',
     title: 'Project Update History',
@@ -138,32 +204,33 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
   return (
     <div className="icon-rail">
       {onSelectTool &&
-        TOOLS.map(tool => {
-          const showSeparator = lastGroup && tool.group !== lastGroup;
-          lastGroup = tool.group;
+        TOOLS.map(({ id, Icon, label, group, title }) => {
+          const showSeparator = lastGroup && group !== lastGroup;
+          lastGroup = group;
+          const isActive = activeTool === id;
           return (
-            <React.Fragment key={tool.id}>
-              {showSeparator && <div className="icon-rail__separator" />}
+            <React.Fragment key={id}>
+              {showSeparator && <div className="icon-rail__separator" role="separator" />}
               <button
                 type="button"
-                data-tool={tool.id}
-                className={`icon-rail__button${activeTool === tool.id ? ' is-active' : ''}`}
-                onClick={() => onSelectTool(tool.id)}
-                title={tool.title || tool.label}
-                aria-current={activeTool === tool.id ? 'page' : undefined}
-                aria-label={tool.title}
+                data-tool={id}
+                className={`icon-rail__button${isActive ? ' is-active' : ''}`}
+                onClick={() => onSelectTool(id)}
+                title={title || label}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={title}
               >
                 <span className="icon-rail__icon" aria-hidden="true">
-                  {tool.icon}
+                  <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} />
                 </span>
-                <span className="icon-rail__label">{tool.label}</span>
+                <span className="icon-rail__label">{label}</span>
               </button>
             </React.Fragment>
           );
         })}
       {onToggleAssets && (
         <>
-          {(onSelectTool || lastGroup) && <div className="icon-rail__separator" />}
+          {(onSelectTool || lastGroup) && <div className="icon-rail__separator" role="separator" />}
           <button
             type="button"
             className={`icon-rail__button${assetsOpen ? ' is-active' : ''}`}
@@ -174,7 +241,7 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
             aria-controls="editor-assets-panel"
           >
             <span className="icon-rail__icon" aria-hidden="true">
-              📁
+              <FolderTree size={18} strokeWidth={assetsOpen ? 2.1 : 1.75} />
             </span>
             <span className="icon-rail__label">Assets</span>
           </button>
@@ -182,17 +249,17 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
       )}
       {onSelectTool && (
         <>
-          <div className="icon-rail__separator" />
+          <div className="icon-rail__separator" role="separator" />
           <button
             type="button"
             className={`icon-rail__button${activeTool === 'settings' ? ' is-active' : ''}`}
             onClick={() => onSelectTool('settings')}
-            title="Settings"
+            title="Project settings"
             aria-label="Project settings"
             aria-current={activeTool === 'settings' ? 'page' : undefined}
           >
             <span className="icon-rail__icon" aria-hidden="true">
-              ⚙️
+              <Settings size={18} strokeWidth={activeTool === 'settings' ? 2.1 : 1.75} />
             </span>
             <span className="icon-rail__label">Settings</span>
           </button>

@@ -235,8 +235,36 @@ const App = () => {
     if (tool) setActiveTool(tool.id);
   }, [activeTabId]);
 
-  // Validation report state.  When set, contains an object with `errors` and `warnings`
+  // Validation report state.  When set, contains `errors`, `warnings`, and structured `issues`
   const [validationReport, setValidationReport] = useState(null);
+  const [autosaveEnabled, setAutosaveEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_autosave') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleAutosave = useCallback(next => {
+    const enabled = Boolean(next);
+    setAutosaveEnabled(enabled);
+    try {
+      localStorage.setItem('pixospritz_autosave', enabled ? '1' : '0');
+    } catch {
+      /* ignore storage error */
+    }
+  }, []);
+
+  const handleSaveAll = useCallback(() => {
+    const dirty = dirtyPathsRef.current;
+    if (!dirty.length) {
+      toast.info('No unsaved changes to save');
+      return;
+    }
+    for (const tabId of dirty) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+  }, [toast]);
   const [supportPreference, setSupportPreference] = useState(false);
   const [supportPanelPinned, setSupportPanelPinned] = useState(false);
   const [supportMenuOpen, setSupportMenuOpen] = useState(false);
@@ -439,6 +467,17 @@ const App = () => {
         );
       },
     });
+    const offSaveAll = commands.register({
+      id: 'shell.save-all',
+      title: 'Save All',
+      group: 'shell',
+      shortcut: 'ctrl+shift+s',
+      run: () => {
+        for (const tabId of dirtyPathsRef.current) {
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        }
+      },
+    });
     const onKeyDown = e => keymap.handleKeyDown(e);
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -458,6 +497,7 @@ const App = () => {
       offUpdateTracker();
       offShortcuts();
       offSave();
+      offSaveAll();
     };
   }, []);
 
@@ -1001,6 +1041,7 @@ const App = () => {
     }
     const errors = [];
     const warnings = [];
+    const issues = [];
     const archiveFiles = [];
     const walkPaths = (node, prefix = '') => {
       for (const child of node?.children || []) {
@@ -1016,23 +1057,62 @@ const App = () => {
         const struct = validateManifest(manifestData);
         for (const issue of struct.issues || []) {
           const msg = `${issue.path || 'manifest'}: ${issue.message}`;
-          if (issue.severity === 'error') errors.push(msg);
+          const item = {
+            severity: issue.severity === 'error' ? 'error' : 'warning',
+            code: issue.code || 'manifest',
+            path: issue.path || 'manifest.json',
+            message: issue.message,
+          };
+          issues.push(item);
+          if (item.severity === 'error') errors.push(msg);
           else warnings.push(msg);
         }
         const sem = validateSemantics(manifestData, { archiveFiles });
-        for (const issue of sem.issues || []) {
+        const semIssues = Array.isArray(sem) ? sem : sem?.issues || [];
+        for (const issue of semIssues) {
           const msg = `${issue.path || 'package'}: ${issue.message}`;
-          if (issue.severity === 'error') errors.push(msg);
+          const item = {
+            severity: issue.severity === 'error' ? 'error' : 'warning',
+            code: issue.code || 'semantic',
+            path: issue.path || 'package',
+            message: issue.message,
+          };
+          issues.push(item);
+          if (item.severity === 'error') errors.push(msg);
           else warnings.push(msg);
         }
       } catch (err) {
         warnings.push(`Validation check skipped: ${err.message}`);
+        issues.push({
+          severity: 'warning',
+          code: 'validator',
+          path: 'package',
+          message: `Validation check skipped: ${err.message}`,
+        });
       }
     } else {
       warnings.push('No manifest.json loaded in package');
+      issues.push({
+        severity: 'warning',
+        code: 'manifest-missing',
+        path: 'manifest.json',
+        message: 'No manifest.json loaded in package',
+      });
     }
-    setValidationReport({ errors, warnings });
+    setValidationReport({ errors, warnings, issues });
   }, [zip, manifestData]);
+
+  useEffect(() => {
+    if (!autosaveEnabled || !zip) return undefined;
+    const timer = setInterval(() => {
+      if (dirtyPathsRef.current.length > 0) {
+        for (const tabId of dirtyPathsRef.current) {
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        }
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [autosaveEnabled, zip]);
 
   // Run package validation when a package is loaded or edited. Dirty paths
   // are part of the trigger so the "Project valid" pill can never stay
@@ -3491,6 +3571,28 @@ const App = () => {
     .join(' ');
   const supportFabTitle = supportMenuOpen ? 'Close support menu' : 'Open support menu';
   const selectedAsset = catalogWithSync.byPath.get(activeTabId);
+  const validationIssues = useMemo(
+    () => validationReport?.issues || [],
+    [validationReport]
+  );
+  const issuesByPath = useMemo(() => {
+    const map = new Map();
+    for (const issue of validationIssues) {
+      const p = issue?.path;
+      if (!p) continue;
+      const list = map.get(p) || [];
+      list.push(issue);
+      map.set(p, list);
+    }
+    return map;
+  }, [validationIssues]);
+  const thumbnails = useMemo(() => {
+    const map = new Map();
+    for (const a of assets) {
+      if (a?.path && a?.uri) map.set(a.path, a.uri);
+    }
+    return map;
+  }, [assets]);
 
   return (
     <>
@@ -3502,6 +3604,9 @@ const App = () => {
           dirtyPaths,
           errorCount,
           warningCount,
+          validationIssues,
+          issuesByPath,
+          thumbnails,
           validationState: validationReport ? 'complete' : 'pending',
           selectedAssetId: selectedAsset?.path || null,
           selectedAsset,
@@ -3523,6 +3628,13 @@ const App = () => {
               detail: { tabId: target.id },
             })
           );
+        }}
+        onSaveAll={handleSaveAll}
+        autosaveEnabled={autosaveEnabled}
+        onToggleAutosave={handleToggleAutosave}
+        onOpenAsText={path => {
+          const entry = findEntryByPath(path);
+          if (entry) renderScriptEditor(entry, 'json');
         }}
         onExport={() => setExportDialogOpen(true)}
         onOpenPackage={() => zipFileInputRef.current?.click()}
@@ -3752,6 +3864,10 @@ const App = () => {
         onClose={() => setExportDialogOpen(false)}
         zip={zip}
         repository={toolCore?.repository}
+        errorCount={errorCount}
+        warningCount={warningCount}
+        dirtyCount={dirtyPaths.length}
+        onPublishSvrn={() => setSvrnPublishOpen(true)}
         defaultFileName={
           manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'
         }

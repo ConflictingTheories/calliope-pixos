@@ -4,38 +4,23 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025 Kyle Derby MacInnis
  *
- * Spec-driven asset browser that replaces the legacy AssetsPanel.
- *
- * Renders assets grouped by manifest category (maps, tilesets,
- * sprites, objects, textures, models, cutscenes, audio, shaders,
- * scripts, other) and surfaces cross-asset linkages so designers
- * can navigate the package graph instead of hunting through folders:
- *
- *   Each asset row shows "links to" (what it references) and
- *   "used by" (what references it). Clicking a link opens that
- *   asset in its registered editor.
- *
- * Grouped assets
- * --------------
- * A map or tileset document owns its sidecars (cells.json, heights.json,
- * tiles.json, geometry.json). Those files are folded under the parent as
- * a collapsible "Managed files" section — they are managed by the GUI and
- * are only opened by hand when something needs a manual edit. Each child
- * carries its `item` object so its sync state is shown correctly.
- *
- * Props mirror the old AssetsPanel where sensible (onSelect,
- * onImport, onDelete, onClose, onDropFiles) plus onOpenLink for
- * following cross-asset references.
+ * Spec-driven asset browser with live thumbnails, quick status
+ * filters (All / Modified / Issues), validation badges, and
+ * cross-asset linkage navigation.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import './AssetCatalog.css';
 import {
+  AlertCircle,
+  AlertTriangle,
+  Box,
   ChevronRight,
   Code,
   File as FileIcon,
+  Film,
   Image as ImageIcon,
-  Box,
+  Layers,
   Map as MapIcon,
   Music,
   Plus,
@@ -44,11 +29,9 @@ import {
   Upload,
   X,
   Zap,
-  Film,
-  Layers,
 } from 'lucide-react';
 
-function CategoryIcon({ category, size = 16 }) {
+function CategoryIcon({ category, size = 15 }) {
   switch (category) {
     case 'maps':
       return <MapIcon size={size} />;
@@ -87,6 +70,8 @@ function SyncDot({ sync }) {
 export function AssetCatalog({
   categories = [],
   selectedId,
+  thumbnails = null,
+  issuesByPath = null,
   onSelect,
   onOpenLink,
   onAdd,
@@ -98,6 +83,7 @@ export function AssetCatalog({
   const [dragOver, setDragOver] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [managedOpen, setManagedOpen] = useState({});
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'modified' | 'issues'
   const lastSelectedId = useRef(null);
 
   const [searchText, setSearchText] = useState('');
@@ -106,20 +92,41 @@ export function AssetCatalog({
   const toggleCategory = key => {
     setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   };
-  const isExpanded = key => expanded[key] === true || Boolean(normalizedSearch);
+  const isExpanded = key =>
+    expanded[key] === true || Boolean(normalizedSearch) || filterMode !== 'all';
+
+  const itemHasIssue = item => {
+    if (!issuesByPath) return false;
+    if (issuesByPath.has(item.path)) return true;
+    return (item.managedItems || []).some(m => issuesByPath.has(m.path));
+  };
+
+  const itemIsModified = item =>
+    item.sync === 'warn' || (item.managedItems || []).some(m => m.sync === 'warn');
+
+  let modifiedTotal = 0;
+  let issuesTotal = 0;
+  for (const cat of categories) {
+    for (const item of cat.items || []) {
+      if (itemIsModified(item)) modifiedTotal += 1;
+      if (itemHasIssue(item)) issuesTotal += 1;
+    }
+  }
 
   const visibleCategories = categories
     .map(category => ({
       ...category,
-      items: (category.items || []).filter(item =>
-        matchesSearch(
+      items: (category.items || []).filter(item => {
+        if (filterMode === 'modified' && !itemIsModified(item)) return false;
+        if (filterMode === 'issues' && !itemHasIssue(item)) return false;
+        return matchesSearch(
           normalizedSearch,
           item.displayName || item.name,
           item.name,
           item.path,
           ...(item.managedItems || []).map(m => `${m.name} ${m.path}`)
-        )
-      ),
+        );
+      }),
     }))
     .filter(category => category.items.length > 0);
 
@@ -184,7 +191,7 @@ export function AssetCatalog({
             title="Close panel"
             aria-label="Close assets panel"
           >
-            <X className="asset-catalog__close-icon" aria-hidden="true" />
+            <X className="asset-catalog__close-icon" size={14} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -192,29 +199,36 @@ export function AssetCatalog({
       <div className="asset-catalog__actions">
         {onAdd && (
           <button
+            type="button"
             onClick={onAdd}
-            className="asset-catalog__btn"
-            title="Create a new package file"
+            className="asset-catalog__btn asset-catalog__btn--primary"
+            title="Create a new package asset"
             aria-label="+ Add"
           >
-            <Plus className="asset-catalog__btn-icon" aria-hidden="true" />
+            <Plus className="asset-catalog__btn-icon" size={13} aria-hidden="true" />
             Add
           </button>
         )}
         {onImport && (
-          <button onClick={onImport} className="asset-catalog__btn" title="Import files">
-            <Upload className="asset-catalog__btn-icon" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onImport}
+            className="asset-catalog__btn"
+            title="Import files into package"
+          >
+            <Upload className="asset-catalog__btn-icon" size={13} aria-hidden="true" />
             Import
           </button>
         )}
         {selectedId && onDelete && (
           <button
+            type="button"
             onClick={onDelete}
             className="asset-catalog__btn asset-catalog__btn--danger"
             title="Delete selected asset"
             aria-label="Delete selected asset"
           >
-            <Trash2 className="asset-catalog__btn-icon" aria-hidden="true" />
+            <Trash2 className="asset-catalog__btn-icon" size={13} aria-hidden="true" />
             Del
           </button>
         )}
@@ -226,7 +240,7 @@ export function AssetCatalog({
             Find in package
           </label>
           <div className="asset-catalog__search-field">
-            <Search className="asset-catalog__search-icon" size={14} aria-hidden="true" />
+            <Search className="asset-catalog__search-icon" size={13} aria-hidden="true" />
             <input
               id="asset-catalog-search"
               className="asset-catalog__search-input"
@@ -237,6 +251,39 @@ export function AssetCatalog({
               aria-label="Search assets by name or path"
             />
           </div>
+          {(modifiedTotal > 0 || issuesTotal > 0) && (
+            <div className="asset-catalog__filters" role="group" aria-label="Filter assets">
+              <button
+                type="button"
+                className={`asset-catalog__filter-chip${filterMode === 'all' ? ' is-active' : ''}`}
+                onClick={() => setFilterMode('all')}
+              >
+                All
+              </button>
+              {modifiedTotal > 0 && (
+                <button
+                  type="button"
+                  className={`asset-catalog__filter-chip${
+                    filterMode === 'modified' ? ' is-active' : ''
+                  }`}
+                  onClick={() => setFilterMode(m => (m === 'modified' ? 'all' : 'modified'))}
+                >
+                  Modified ({modifiedTotal})
+                </button>
+              )}
+              {issuesTotal > 0 && (
+                <button
+                  type="button"
+                  className={`asset-catalog__filter-chip asset-catalog__filter-chip--issue${
+                    filterMode === 'issues' ? ' is-active' : ''
+                  }`}
+                  onClick={() => setFilterMode(m => (m === 'issues' ? 'all' : 'issues'))}
+                >
+                  Issues ({issuesTotal})
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -254,7 +301,9 @@ export function AssetCatalog({
           </div>
         ) : visibleCategories.length === 0 ? (
           <div className="asset-catalog__empty" role="status">
-            No assets match “{searchText.trim()}”.
+            {normalizedSearch
+              ? `No assets match “${searchText.trim()}”.`
+              : `No ${filterMode} assets in package.`}
           </div>
         ) : (
           visibleCategories.map(category => {
@@ -280,7 +329,7 @@ export function AssetCatalog({
                     <ChevronRight size={14} />
                   </span>
                   <span className="asset-catalog__category-icon" aria-hidden="true">
-                    <CategoryIcon category={category.key} size={16} />
+                    <CategoryIcon category={category.key} size={15} />
                   </span>
                   <span className="asset-catalog__category-title">{category.title}</span>
                   <span className="asset-catalog__category-count">{items.length}</span>
@@ -297,6 +346,15 @@ export function AssetCatalog({
                     const hasManaged = managed.length > 0;
                     const managedExpanded =
                       Boolean(managedOpen[item.path]) || Boolean(normalizedSearch);
+                    const thumbSrc =
+                      thumbnails?.get(item.path) ||
+                      (item.links || [])
+                        .map(l => thumbnails?.get(l.target))
+                        .find(Boolean) ||
+                      null;
+                    const itemIssues = issuesByPath?.get(item.path) || [];
+                    const hasError = itemIssues.some(i => i.severity === 'error');
+                    const hasWarning = !hasError && itemIssues.length > 0;
 
                     return (
                       <div
@@ -314,13 +372,35 @@ export function AssetCatalog({
                             item.sync === 'warn' ? 'modified since export' : 'in sync with export'
                           }`}
                         >
-                          <span className="asset-catalog__item-icon" aria-hidden="true">
-                            <CategoryIcon category={item.category} size={16} />
-                          </span>
+                          {thumbSrc ? (
+                            <span className="asset-catalog__item-thumb px-checkerboard" aria-hidden="true">
+                              <img src={thumbSrc} alt="" />
+                            </span>
+                          ) : (
+                            <span className="asset-catalog__item-icon" aria-hidden="true">
+                              <CategoryIcon category={item.category} size={15} />
+                            </span>
+                          )}
                           <span className="asset-catalog__item-label">
                             <span className="asset-catalog__item-name">{label}</span>
                             <code className="asset-catalog__item-path">{item.path}</code>
                           </span>
+                          {hasError && (
+                            <span
+                              className="asset-catalog__issue-icon is-error"
+                              title={itemIssues[0]?.message || 'Validation error'}
+                            >
+                              <AlertCircle size={12} />
+                            </span>
+                          )}
+                          {hasWarning && (
+                            <span
+                              className="asset-catalog__issue-icon is-warning"
+                              title={itemIssues[0]?.message || 'Validation warning'}
+                            >
+                              <AlertTriangle size={12} />
+                            </span>
+                          )}
                           {hasManaged && (
                             <span
                               className="asset-catalog__item-badge"
@@ -332,8 +412,7 @@ export function AssetCatalog({
                           <SyncDot sync={item.sync} />
                         </button>
 
-                        {/* Managed sidecars — the GUI owns these; they are
-                            only opened by hand to edit defensively. */}
+                        {/* Managed sidecars */}
                         {hasManaged && (
                           <div className="asset-catalog__managed-group">
                             <button

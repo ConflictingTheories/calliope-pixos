@@ -83,7 +83,7 @@ describe('ProjectOverview component', () => {
     render(<ProjectOverview zip={zip} />);
 
     await waitFor(() => {
-      expect(screen.getByText('⭐ START ZONE')).toBeTruthy();
+      expect(screen.getByText(/START ZONE/i)).toBeTruthy();
     });
 
     // Check portal connection: portal_to_hub appears as source on battle and target on hub
@@ -112,15 +112,15 @@ describe('ProjectOverview component', () => {
       expect(screen.getByText('Disgaea Tactics Game')).toBeTruthy();
     });
 
-    const playBtn = screen.getByRole('button', { name: /▶ Play Scene/i });
+    const playBtn = screen.getByRole('button', { name: /Play Scene/i });
     fireEvent.click(playBtn);
     expect(onTestScene).toHaveBeenCalledWith('battle');
 
-    const settingsBtn = screen.getByRole('button', { name: /⚙ Settings/i });
+    const settingsBtn = screen.getByRole('button', { name: /Settings/i });
     fireEvent.click(settingsBtn);
     expect(onOpenSettings).toHaveBeenCalled();
 
-    const exportBtn = screen.getByRole('button', { name: /📦 Export/i });
+    const exportBtn = screen.getByRole('button', { name: /Export/i });
     fireEvent.click(exportBtn);
     expect(onExport).toHaveBeenCalled();
   });

@@ -8,7 +8,22 @@
  * graph linkages, map portals, entity behaviors, and asset health.
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  DoorOpen,
+  FileCode2,
+  Gamepad2,
+  Map as MapIcon,
+  Package,
+  Play,
+  Plus,
+  Settings,
+  Sparkles,
+  Star,
+} from 'lucide-react';
 import { Button } from '../ui';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import './ProjectOverview.css';
@@ -26,7 +41,6 @@ export default function ProjectOverview({
   const [allFiles, setAllFiles] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Read all project files and extract linkages
   useEffect(() => {
     let active = true;
 
@@ -53,7 +67,6 @@ export default function ProjectOverview({
       };
       walk(zip.root || zip, '');
 
-      // Find manifest.json
       const manifestFile = files.find(
         f => f.path === 'manifest.json' || f.path.endsWith('/manifest.json')
       );
@@ -69,7 +82,6 @@ export default function ProjectOverview({
         }
       }
 
-      // Find all maps
       const mapFiles = files.filter(
         f => f.path.startsWith('maps/') && f.path.endsWith('/map.json')
       );
@@ -79,7 +91,6 @@ export default function ProjectOverview({
         try {
           const txt = mf.entry.getText ? await mf.entry.getText() : await mf.entry.async('string');
           const data = JSON.parse(txt);
-          // Extract mapId from path: maps/{mapId}/map.json
           const parts = mf.path.split('/');
           const mapId = parts.length >= 3 ? parts[1] : data.name || parts[0];
           const sprites = Array.isArray(data.sprites) ? data.sprites : [];
@@ -88,8 +99,10 @@ export default function ProjectOverview({
             .filter(s => Array.isArray(s.zones) && s.zones.length > 0)
             .map(s => ({
               id: s.id,
+              x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+              y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
               targetMap: s.zones[0],
-              targetPortal: null,
+              targetPortal: s.targetPortal || null,
               type: s.type || 'portal',
             }));
           const combinedPortals = [...explicitPortals, ...spritePortals];
@@ -134,7 +147,6 @@ export default function ProjectOverview({
     };
   }, [zip]);
 
-  // Map ID -> Portals Map for linkage validation
   const portalsByMap = useMemo(() => {
     const map = {};
     for (const m of mapsData) {
@@ -143,11 +155,11 @@ export default function ProjectOverview({
     return map;
   }, [mapsData]);
 
-  // Semantic validation using specs engine
   const validationReport = useMemo(() => {
     if (!manifest) return { valid: true, issues: [] };
     try {
-      const issues = validateSemantics(manifest, { archiveFiles: allFiles });
+      const sem = validateSemantics(manifest, { archiveFiles: allFiles });
+      const issues = Array.isArray(sem) ? sem : sem?.issues || [];
       return {
         valid: !issues.some(i => i.severity === 'error'),
         issues,
@@ -157,21 +169,22 @@ export default function ProjectOverview({
     }
   }, [manifest, allFiles]);
 
-  const initialZones = useMemo(() => {
-    return manifest?.initialZones || [];
-  }, [manifest]);
+  const initialZones = useMemo(() => manifest?.initialZones || [], [manifest]);
 
-  const totalPortals = useMemo(() => {
-    return mapsData.reduce((acc, m) => acc + (m.portals?.length || 0), 0);
-  }, [mapsData]);
+  const totalPortals = useMemo(
+    () => mapsData.reduce((acc, m) => acc + (m.portals?.length || 0), 0),
+    [mapsData]
+  );
 
-  const totalSprites = useMemo(() => {
-    return mapsData.reduce((acc, m) => acc + (m.sprites?.length || 0), 0);
-  }, [mapsData]);
+  const totalSprites = useMemo(
+    () => mapsData.reduce((acc, m) => acc + (m.sprites?.length || 0), 0),
+    [mapsData]
+  );
 
-  const scriptCount = useMemo(() => {
-    return allFiles.filter(f => f.endsWith('.pxs') || f.endsWith('.lua')).length;
-  }, [allFiles]);
+  const scriptCount = useMemo(
+    () => allFiles.filter(f => f.endsWith('.pxs') || f.endsWith('.lua')).length,
+    [allFiles]
+  );
 
   if (loading) {
     return (
@@ -187,13 +200,13 @@ export default function ProjectOverview({
       <div className="project-overview__header">
         <div className="project-overview__meta">
           <h1>
-            <span>🎮</span>
+            <Gamepad2 size={20} aria-hidden="true" />
             <span>{manifest?.title || 'Game Project'}</span>
             <span className="project-overview__badge">v{manifest?.version || '1.0.0'}</span>
           </h1>
           <p className="project-overview__desc">
             {manifest?.description ||
-              'No description provided. Click Project Settings to edit package metadata.'}
+              'No description provided. Open Project Settings to edit package metadata.'}
           </p>
         </div>
         <div className="project-overview__quick-actions">
@@ -204,7 +217,8 @@ export default function ProjectOverview({
               onClick={() => onTestScene(initialZones[0] || mapsData[0]?.id || 'battle')}
               title="Test scene in WebGL engine"
             >
-              ▶ Play Scene
+              <Play size={13} aria-hidden="true" />
+              Play Scene
             </Button>
           )}
           {onOpenSettings && (
@@ -214,7 +228,8 @@ export default function ProjectOverview({
               onClick={onOpenSettings}
               title="Edit manifest.json"
             >
-              ⚙ Settings
+              <Settings size={13} aria-hidden="true" />
+              Settings
             </Button>
           )}
           {onExport && (
@@ -224,12 +239,14 @@ export default function ProjectOverview({
               onClick={onExport}
               title="Export package as .pxz or .zip"
             >
-              📦 Export
+              <Package size={13} aria-hidden="true" />
+              Export
             </Button>
           )}
           {onAddAsset && (
             <Button appearance="subtle" size="sm" onClick={onAddAsset} title="Add asset to project">
-              + New Asset
+              <Plus size={13} aria-hidden="true" />
+              New Asset
             </Button>
           )}
         </div>
@@ -239,27 +256,45 @@ export default function ProjectOverview({
       <div className="project-overview__stats-grid">
         <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">Maps / Zones</span>
-          <span className="project-overview__stat-val">🗺️ {mapsData.length}</span>
+          <span className="project-overview__stat-val">
+            <MapIcon size={16} aria-hidden="true" /> {mapsData.length}
+          </span>
         </div>
         <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">Doorways / Portals</span>
-          <span className="project-overview__stat-val">🚪 {totalPortals}</span>
+          <span className="project-overview__stat-val">
+            <DoorOpen size={16} aria-hidden="true" /> {totalPortals}
+          </span>
         </div>
         <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">Characters & Objects</span>
-          <span className="project-overview__stat-val">🎭 {totalSprites}</span>
+          <span className="project-overview__stat-val">
+            <Sparkles size={16} aria-hidden="true" /> {totalSprites}
+          </span>
         </div>
-        <div className="project-overview__stat-label project-overview__stat-card">
+        <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">PixoScript / Lua</span>
-          <span className="project-overview__stat-val">📝 {scriptCount}</span>
+          <span className="project-overview__stat-val">
+            <FileCode2 size={16} aria-hidden="true" /> {scriptCount}
+          </span>
         </div>
         <div className="project-overview__stat-card">
           <span className="project-overview__stat-label">Linkage Integrity</span>
           <span
             className="project-overview__stat-val"
-            style={{ color: validationReport.valid ? '#4ecdc4' : '#ff6b6b' }}
+            style={{
+              color: validationReport.valid ? 'var(--color-brand-secondary)' : 'var(--color-error)',
+            }}
           >
-            {validationReport.valid ? '✓ Verified' : '⚠ Issues'}
+            {validationReport.valid ? (
+              <>
+                <CheckCircle2 size={16} aria-hidden="true" /> Verified
+              </>
+            ) : (
+              <>
+                <AlertTriangle size={16} aria-hidden="true" /> Issues
+              </>
+            )}
           </span>
         </div>
       </div>
@@ -275,8 +310,8 @@ export default function ProjectOverview({
 
         {mapsData.length === 0 ? (
           <div className="project-overview__map-card">
-            <p style={{ margin: 0, color: '#888' }}>
-              No maps found in this package. Click "+ New Asset" to create your first map!
+            <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>
+              No maps found in this package. Click &quot;New Asset&quot; to create your first map.
             </p>
           </div>
         ) : (
@@ -293,11 +328,13 @@ export default function ProjectOverview({
                 >
                   <div className="project-overview__map-header">
                     <span className="project-overview__map-name">
-                      <span>🗺️</span>
+                      <MapIcon size={15} aria-hidden="true" />
                       <span>{m.name || m.id}</span>
                     </span>
                     {isInitial && (
-                      <span className="project-overview__tag-initial">⭐ START ZONE</span>
+                      <span className="project-overview__tag-initial">
+                        <Star size={11} aria-hidden="true" /> START ZONE
+                      </span>
                     )}
                   </div>
 
@@ -322,20 +359,25 @@ export default function ProjectOverview({
                     </div>
                   </div>
 
-                  {/* Portals list */}
                   <div>
                     <div
                       style={{
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#aaa',
+                        color: 'var(--color-text-secondary)',
                         marginBottom: '6px',
                       }}
                     >
                       Linked Doorways ({portals.length}):
                     </div>
                     {portals.length === 0 ? (
-                      <div style={{ fontSize: '12px', color: '#666', fontStyle: 'italic' }}>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--color-text-tertiary)',
+                          fontStyle: 'italic',
+                        }}
+                      >
                         No outgoing portals
                       </div>
                     ) : (
@@ -351,21 +393,31 @@ export default function ProjectOverview({
                           return (
                             <div key={idx} className="project-overview__portal-item">
                               <span className="project-overview__portal-src">
-                                {p.id} ({p.x}, {p.y})
+                                {p.id} ({p.x ?? 0}, {p.y ?? 0})
                               </span>
-                              <span
+                              <button
+                                type="button"
                                 className={`project-overview__portal-target${!isOk ? ' is-dangling' : ''}`}
+                                disabled={!targetMapExists}
+                                onClick={() =>
+                                  targetMapExists && onOpenMap(`maps/${p.targetMap}/map.json`)
+                                }
                                 title={
                                   !targetMapExists
                                     ? `Map "${p.targetMap}" does not exist`
                                     : !targetPortalExists
                                       ? `Portal "${p.targetPortal}" not found in "${p.targetMap}"`
-                                      : 'Valid link'
+                                      : `Open ${p.targetMap}`
                                 }
                               >
-                                {isOk ? '➔' : '⚠'} {p.targetMap || 'None'}
+                                {isOk ? (
+                                  <ArrowRight size={11} aria-hidden="true" />
+                                ) : (
+                                  <AlertTriangle size={11} aria-hidden="true" />
+                                )}{' '}
+                                {p.targetMap || 'None'}
                                 {p.targetPortal ? `:${p.targetPortal}` : ''}
-                              </span>
+                              </button>
                             </div>
                           );
                         })}
@@ -373,7 +425,6 @@ export default function ProjectOverview({
                     )}
                   </div>
 
-                  {/* Actions */}
                   <div className="project-overview__map-actions">
                     <Button
                       size="sm"
@@ -398,8 +449,12 @@ export default function ProjectOverview({
       {/* Linkage & Semantic Diagnostics */}
       <div className="project-overview__diagnostics">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: '14px', color: '#fff' }}>Package & Linkage Diagnostics</strong>
-          <span style={{ fontSize: '12px', color: '#aaa' }}>Spec v1.1.0 validation</span>
+          <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>
+            Package & Linkage Diagnostics
+          </strong>
+          <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+            Spec v1.1.0 validation
+          </span>
         </div>
         <ul className="project-overview__diagnostics-list">
           {validationReport.issues.length === 0 ? (

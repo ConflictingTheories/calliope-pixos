@@ -4,15 +4,13 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (UX Phase 2, backlog 2.9 / finding A7.2) Export is no longer
- * one button with no options.  This dialog offers format choice,
- * uses the deterministic exportProject() path when a repository
- * is available, and shows progress + errors instead of failing
- * silently.
+ * Offers format choice (.pxz / .zip), pre-export package health
+ * summary, deterministic exportPath, and progress feedback.
  */
 
 import React, { useState, useCallback } from 'react';
 import JSZip from 'jszip';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Modal, Button, Input, Radio, RadioGroup, Progress } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
@@ -31,21 +29,16 @@ const FORMATS = [
   },
 ];
 
-/**
- * @param {{
- *   open: boolean,
- *   onClose: () => void,
- *   zip: any,                    @zip.js/zip.js FS or JSZip instance
- *   repository?: { exportProject?: () => Promise<{bytes: Uint8Array}>, list?: () => Promise<string[]>, read?: (p: string, opts?: object) => Promise<any>, getInfo?: () => Promise<{deterministic?: boolean}> },
- *   defaultFileName?: string
- * }} props
- */
 export function ExportDialog({
   open,
   onClose,
   zip,
   repository,
   defaultFileName = 'pixospritz-package',
+  errorCount = 0,
+  warningCount = 0,
+  dirtyCount = 0,
+  onPublishSvrn,
 }) {
   const toast = useToast();
   const [format, setFormat] = useState('pxz');
@@ -62,13 +55,11 @@ export function ExportDialog({
       let blob;
       const repoInfo = repository?.getInfo ? await repository.getInfo().catch(() => null) : null;
       if (repoInfo?.deterministic && typeof repository?.exportProject === 'function') {
-        // Canonical ZipProjectRepository deterministic path
         setProgress({ percent: 30, label: 'Building deterministic package…' });
         const { bytes } = await repository.exportProject();
         setProgress({ percent: 80, label: 'Finalizing…' });
         blob = new Blob([bytes], { type: 'application/zip' });
       } else if (zip && typeof zip.generateAsync === 'function') {
-        // JSZip instance
         setProgress({ percent: 30, label: 'Compressing…' });
         blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }, metadata => {
           setProgress({
@@ -77,7 +68,6 @@ export function ExportDialog({
           });
         });
       } else if (zip && typeof zip.exportUint8Array === 'function') {
-        // @zip.js/zip.js FS instance — re-pack deterministically through JSZip
         setProgress({ percent: 25, label: 'Reading package entries…' });
         const rawBytes = await zip.exportUint8Array();
         const loaded = await JSZip.loadAsync(rawBytes);
@@ -130,7 +120,6 @@ export function ExportDialog({
       toast.success(`Exported ${name}.${ext}`, { title: 'Export complete' });
       onClose();
     } catch (err) {
-      // (Style guide §6.2) No silent failures — surface what happened.
       toast.error(`Export failed: ${err.message || err}`, { title: 'Export failed' });
     } finally {
       setBusy(false);
@@ -145,6 +134,32 @@ export function ExportDialog({
       </Modal.Header>
       <Modal.Body>
         <div className="export-dialog">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 10px',
+              borderRadius: 'var(--radius-md)',
+              border: `1px solid ${
+                errorCount > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.3)'
+              }`,
+              background: errorCount > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
+              fontSize: '12px',
+              color: errorCount > 0 ? '#fca5a5' : '#86efac',
+            }}
+          >
+            {errorCount > 0 ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+            <span>
+              {errorCount > 0
+                ? `${errorCount} validation error(s) and ${warningCount} warning(s) found.`
+                : warningCount > 0
+                  ? `Ready to export (${warningCount} warning${warningCount === 1 ? '' : 's'}).`
+                  : 'Package validation passed — ready to export.'}
+              {dirtyCount > 0 ? ` (${dirtyCount} unsaved tab edits)` : ''}
+            </span>
+          </div>
+
           <div className="export-dialog__field">
             <label className="export-dialog__label" htmlFor="export-filename">
               File name
@@ -184,6 +199,19 @@ export function ExportDialog({
       </Modal.Body>
       <Modal.Footer>
         <div className="export-dialog__footer">
+          {onPublishSvrn && (
+            <Button
+              appearance="subtle"
+              onClick={() => {
+                onClose();
+                onPublishSvrn();
+              }}
+              disabled={busy}
+              style={{ marginRight: 'auto' }}
+            >
+              Publish to SVRN…
+            </Button>
+          )}
           <Button appearance="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>

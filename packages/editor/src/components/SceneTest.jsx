@@ -11,18 +11,11 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
-
-/**
- * SceneTest: load a scene and play it, like Unity's Play mode.
- *
- * - Takes a map ID and optional mode
- * - Creates an isolated engine instance
- * - Runs the game loop
- * - Exit returns to editor
- */
+import { Pause, Play, RotateCcw, Square, Terminal, X } from 'lucide-react';
+import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -60,8 +53,52 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const fileRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
+  const [paused, setPaused] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
+  const [logs, setLogs] = useState([]);
+  const [runKey, setRunKey] = useState(0);
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
+
+  // Escape key closes Play mode
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // Capture live engine logs during playtest
+  useEffect(() => {
+    const onLog = msg => {
+      setLogs(prev => [...prev.slice(-199), msg]);
+    };
+    addLogListener(onLog);
+    return () => removeLogListener(onLog);
+  }, []);
+
+  const togglePause = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (paused) {
+      eng.resume?.();
+      setPaused(false);
+    } else {
+      eng.pause?.();
+      setPaused(true);
+    }
+  }, [paused]);
+
+  const handleRestart = useCallback(() => {
+    setPaused(false);
+    setError(null);
+    setLogs([]);
+    setRunKey(k => k + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,8 +110,6 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         const canvas = canvasRef.current;
         if (!canvas) throw new Error('Canvas not available');
 
-        // Engine + player are imported dynamically so they stay out of the
-        // core editor bundle (matches SpritzPlayer.mountBundle).
         const [{ default: GLEngine }, { default: SpritzPlayer }] = await Promise.all([
           import('pixospritz-core/engine/core/index.js'),
           import('pixospritz-core/spritz/player.js'),
@@ -88,7 +123,6 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         const gamepadCanvas = gamepadRef.current;
         const fileInput = fileRef.current;
 
-        // Isolated engine instance bound to the preview canvases.
         const engine = new GLEngine(
           canvas,
           hudCanvas,
@@ -110,9 +144,6 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
 
         const player = new SpritzPlayer();
 
-        // SpritzPlayer/World expect a JSZip instance (.file/.async), whereas the
-        // editor uses a @zip.js/zip.js FS (.exportUint8Array). Materialize a
-        // JSZip snapshot of the live editor package when needed.
         let runtimeZip = zip;
         if (zip && typeof zip.file !== 'function') {
           if (typeof zip.exportUint8Array === 'function') {
@@ -144,9 +175,6 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         }
 
         setStatus('starting');
-
-        // Initialize the engine with the player. This runs the game loop
-        // setup (SpritzBase.init -> world creation -> render loop).
         await engine.init(player);
 
         if (cancelled) {
@@ -184,75 +212,112 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       disposeRef.current = null;
       engineRef.current = null;
     };
-  }, [mapId, mode, scope, zip]);
+  }, [mapId, mode, scope, zip, runKey]);
 
   return (
-    <div className="ps-scene-test">
-      <div className="ps-scene-test-header">
-        <span className="ps-scene-test-title">
-          Testing: {scope === 'game' ? 'Full game' : mapId}
-          {status === 'running' && <span className="ps-badge ps-badge-live">● LIVE</span>}
-          {status === 'loading' && <span className="ps-badge">Loading…</span>}
-        </span>
-        <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-          ⏹ Stop
-        </button>
-      </div>
-
-      <div className="ps-scene-test-body">
-        {status === 'error' ? (
-          <div className="ps-scene-test-error">
-            <h3>Failed to start scene</h3>
-            <p>{error}</p>
-            <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-              Back to Editor
+    <div className="ps-modal-overlay ps-scene-test-overlay" role="dialog" aria-modal="true" aria-label="Playtest Runner">
+      <div className="ps-scene-test">
+        <div className="ps-scene-test-header">
+          <span className="ps-scene-test-title">
+            <span>{scope === 'game' ? 'Full Game' : `Scene: ${mapId}`}</span>
+            {status === 'running' && !paused && (
+              <span className="ps-badge ps-badge-live">● LIVE</span>
+            )}
+            {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
+            {status === 'loading' && <span className="ps-badge">Loading…</span>}
+          </span>
+          <div className="ps-scene-test-controls">
+            {status === 'running' && (
+              <button type="button" className="ps-btn" onClick={togglePause} title="Pause / Resume">
+                {paused ? <Play size={13} /> : <Pause size={13} />}
+                {paused ? 'Resume' : 'Pause'}
+              </button>
+            )}
+            <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
+              <RotateCcw size={13} />
+              Restart
+            </button>
+            <button
+              type="button"
+              className={`ps-btn${showLogs ? ' ps-btn-secondary' : ''}`}
+              onClick={() => setShowLogs(v => !v)}
+              title="Toggle Runtime Logs"
+            >
+              <Terminal size={13} />
+              Logs ({logs.length})
+            </button>
+            <button type="button" className="ps-btn ps-btn-danger" onClick={onClose}>
+              <Square size={12} />
+              Stop
             </button>
           </div>
-        ) : (
-          <div
-            className="ps-scene-test-stage"
-            style={{ position: 'relative', width: 960, height: 600, margin: '0 auto' }}
-          >
-            <canvas
-              ref={canvasRef}
-              className="ps-scene-test-canvas"
-              width={960}
-              height={600}
-              style={{ position: 'absolute', top: 0, left: 0 }}
-            />
-            {/* HUD overlay canvas for dialogue/menus/input */}
-            <canvas
-              ref={hudRef}
-              className="ps-scene-test-canvas ps-scene-test-hud"
-              width={960}
-              height={600}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                touchAction: 'none',
-                cursor: 'pointer',
-              }}
-            />
-            {/* Hidden helpers required by the engine */}
-            <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
-            <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
-            <input ref={fileRef} type="file" hidden />
-          </div>
-        )}
-      </div>
+        </div>
 
-      {status === 'running' && (
+        <div className="ps-scene-test-body">
+          {status === 'error' ? (
+            <div className="ps-scene-test-error">
+              <h3>Failed to start scene</h3>
+              <p>{error}</p>
+              <button type="button" className="ps-btn ps-btn-secondary" onClick={onClose}>
+                Back to Editor
+              </button>
+            </div>
+          ) : (
+            <div className="ps-scene-test-stage">
+              <canvas
+                ref={canvasRef}
+                className="ps-scene-test-canvas"
+                width={960}
+                height={600}
+              />
+              <canvas
+                ref={hudRef}
+                className="ps-scene-test-canvas ps-scene-test-hud"
+                width={960}
+                height={600}
+                style={{ touchAction: 'none', cursor: 'pointer', pointerEvents: 'auto' }}
+              />
+              <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
+              <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
+              <input ref={fileRef} type="file" hidden />
+            </div>
+          )}
+
+          {showLogs && (
+            <div className="ps-scene-test-logs">
+              <div className="ps-scene-test-logs-header">
+                <span>Engine Console</span>
+                <button type="button" className="ps-btn-icon" onClick={() => setLogs([])} title="Clear logs">
+                  <X size={13} />
+                </button>
+              </div>
+              <div className="ps-scene-test-logs-body">
+                {logs.length === 0 ? (
+                  <div className="ps-scene-test-logs-empty">No runtime messages yet.</div>
+                ) : (
+                  logs.map((m, i) => (
+                    <div key={i} className={`ps-scene-test-log is-${m.level || 'info'}`}>
+                      <span className="ps-scene-test-log-comp">[{m.component}]</span>{' '}
+                      <span>{m.text}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="ps-scene-test-hint">
-          Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>{' '}
+          Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>
           {scope !== 'game' && (
             <>
-              in <strong>{mode || 'default'}</strong> mode.{' '}
+              {' '}
+              in <strong>{mode || 'default'}</strong> mode
             </>
           )}
-          Press <strong>Esc</strong> or click Stop to return to the editor.
+          . Press <strong>Esc</strong> or click Stop to return to the editor.
         </div>
-      )}
+      </div>
     </div>
   );
 }

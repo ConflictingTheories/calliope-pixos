@@ -4,37 +4,37 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * In-app dialog for creating ANY supported PixoSpritz asset type
- * (scripts, cutscenes, maps + sidecars, sprites, tilesets, modes,
- * shaders, menus, RPG database, VFX, data, or importing binary
- * images/audio/3D models into package folders).
+ * Visual asset creation & import dialog supporting every PixoSpritz
+ * asset type (maps + sidecars, sprites, tilesets, scripts, cutscenes,
+ * modes, shaders, menus, RPG database, VFX, data, and binary imports).
  */
 
 import React, { useState, useRef } from 'react';
+import {
+  Boxes,
+  Clapperboard,
+  Database,
+  Drama,
+  FileCode2,
+  FileJson,
+  FileText,
+  ListOrdered,
+  Map as MapIcon,
+  Palette,
+  Sparkles,
+  Upload,
+  Wand2,
+} from 'lucide-react';
 import { Modal, Button, Input, SelectPicker } from '../ui';
 import './NewFileDialog.css';
 
 const TEMPLATES = [
   {
-    value: 'pxs',
-    label: 'PixoScript (.pxs)',
-    placeholder: 'scripts/my_script.pxs',
-    defaultFolder: 'scripts/',
-    ext: '.pxs',
-    build: () => '-- New PixoScript\n\nfunction onStart()\n  pixos.log("Script started")\nend\n',
-  },
-  {
-    value: 'pxc',
-    label: 'Cutscene (.pxc)',
-    placeholder: 'cutscenes/intro.pxc',
-    defaultFolder: 'cutscenes/',
-    ext: '.pxc',
-    build: () =>
-      '# SpritzCut Cutscene\n@backdrop textures/backdrop.png\nHERO: [expression=neutral] The journey begins...\nwaitInput\n@end\n',
-  },
-  {
     value: 'map',
+    shortLabel: 'Map / Zone',
     label: 'Map / Zone (map.json + cells + heights)',
+    Icon: MapIcon,
+    desc: '3D playable zone with cells & heights',
     placeholder: 'village_square',
     defaultFolder: 'maps/',
     ext: '.json',
@@ -74,7 +74,10 @@ const TEMPLATES = [
   },
   {
     value: 'sprite',
+    shortLabel: 'Sprite',
     label: 'Sprite Definition (.json)',
+    Icon: Palette,
+    desc: 'Animated character or object sprite',
     placeholder: 'sprites/hero.json',
     defaultFolder: 'sprites/',
     ext: '.json',
@@ -129,7 +132,10 @@ const TEMPLATES = [
   },
   {
     value: 'tileset',
+    shortLabel: 'Tileset',
     label: 'Tileset Studio (tileset.json + tiles + geometry)',
+    Icon: Boxes,
+    desc: '3D block atlas, tiles & geometry',
     placeholder: 'dungeon',
     defaultFolder: 'tilesets/',
     ext: '.json',
@@ -171,8 +177,34 @@ const TEMPLATES = [
     },
   },
   {
+    value: 'pxs',
+    shortLabel: 'PixoScript',
+    label: 'PixoScript (.pxs)',
+    Icon: FileCode2,
+    desc: 'Lua-inspired gameplay script',
+    placeholder: 'scripts/my_script.pxs',
+    defaultFolder: 'scripts/',
+    ext: '.pxs',
+    build: () => '-- New PixoScript\n\nfunction onStart()\n  pixos.log("Script started")\nend\n',
+  },
+  {
+    value: 'pxc',
+    shortLabel: 'Cutscene',
+    label: 'Cutscene (.pxc)',
+    Icon: Clapperboard,
+    desc: 'SpritzCut dialogue & stage timeline',
+    placeholder: 'cutscenes/intro.pxc',
+    defaultFolder: 'cutscenes/',
+    ext: '.pxc',
+    build: () =>
+      '# SpritzCut Cutscene\n@backdrop textures/backdrop.png\nHERO: [expression=neutral] The journey begins...\nwaitInput\n@end\n',
+  },
+  {
     value: 'mode',
+    shortLabel: 'Game Mode',
     label: 'Game Mode (mode.json + setup + update)',
+    Icon: Drama,
+    desc: 'Setup & update loop for a mode',
     placeholder: 'battle',
     defaultFolder: 'modes/',
     ext: '.pxs',
@@ -207,7 +239,10 @@ const TEMPLATES = [
   },
   {
     value: 'shader',
+    shortLabel: 'Shader',
     label: 'Shader (.pxsl)',
+    Icon: Wand2,
+    desc: 'Custom WebGL fragment shader',
     placeholder: 'shaders/custom.pxsl',
     defaultFolder: 'shaders/',
     ext: '.pxsl',
@@ -216,7 +251,10 @@ const TEMPLATES = [
   },
   {
     value: 'menu',
+    shortLabel: 'Menu',
     label: 'Menus Document (menus.json)',
+    Icon: ListOrdered,
+    desc: 'UI menu screens & actions',
     placeholder: 'menus.json',
     defaultFolder: '',
     ext: '.json',
@@ -239,7 +277,10 @@ const TEMPLATES = [
   },
   {
     value: 'rpg_db',
+    shortLabel: 'RPG DB',
     label: 'RPG Database (data/*.json)',
+    Icon: Database,
+    desc: 'Classes, skills, items, or stages',
     placeholder: 'data/classes.json',
     defaultFolder: 'data/',
     ext: '.json',
@@ -247,7 +288,10 @@ const TEMPLATES = [
   },
   {
     value: 'vfx',
+    shortLabel: 'VFX Skill',
     label: 'VFX Skill (.vfx.json)',
+    Icon: Sparkles,
+    desc: 'Skill particle & timing definition',
     placeholder: 'vfx/crimson_flame.vfx.json',
     defaultFolder: 'vfx/',
     ext: '.vfx.json',
@@ -268,7 +312,10 @@ const TEMPLATES = [
   },
   {
     value: 'json',
+    shortLabel: 'JSON Data',
     label: 'Data (.json)',
+    Icon: FileJson,
+    desc: 'Structured JSON data file',
     placeholder: 'data/config.json',
     defaultFolder: 'data/',
     ext: '.json',
@@ -276,7 +323,10 @@ const TEMPLATES = [
   },
   {
     value: 'txt',
+    shortLabel: 'Text',
     label: 'Text (.txt)',
+    Icon: FileText,
+    desc: 'Plain text or notes file',
     placeholder: 'notes.txt',
     defaultFolder: '',
     ext: '.txt',
@@ -347,7 +397,7 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
   };
 
   return (
-    <Modal open={open} onClose={onClose} size="sm">
+    <Modal open={open} onClose={onClose} size="md">
       <Modal.Header onClose={onClose}>
         <Modal.Title>Add or Create Asset</Modal.Title>
       </Modal.Header>
@@ -355,12 +405,31 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
         <div className="new-file-dialog">
           <div className="new-file-dialog__field">
             <span className="new-file-dialog__label">Asset Type</span>
-            <SelectPicker
-              value={template}
-              onChange={setTemplate}
-              data={TEMPLATES.map(t => ({ value: t.value, label: t.label }))}
-              style={{ width: '100%' }}
-            />
+            <div className="new-file-dialog__grid" role="radiogroup" aria-label="Asset Type">
+              {TEMPLATES.map(t => {
+                const Icon = t.Icon;
+                const active = t.value === template;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`new-file-dialog__type-card${active ? ' is-selected' : ''}`}
+                    onClick={() => {
+                      setTemplate(t.value);
+                      setError(null);
+                    }}
+                  >
+                    <Icon size={16} className="new-file-dialog__type-icon" aria-hidden="true" />
+                    <span className="new-file-dialog__type-text">
+                      <strong>{t.shortLabel}</strong>
+                      <small>{t.desc}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="new-file-dialog__field">
             <label className="new-file-dialog__label" htmlFor="new-file-name">
@@ -380,18 +449,12 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
             </p>
           )}
           <p className="new-file-dialog__hint">
-            Maps, modes, and tilesets automatically create their required sidecar files and folders.
+            Maps, modes, and tilesets automatically scaffold their required sidecar files and
+            register in <code>manifest.json</code>.
           </p>
 
           {onImportFiles && (
-            <div
-              className="new-file-dialog__field"
-              style={{
-                marginTop: 8,
-                paddingTop: 12,
-                borderTop: '1px solid var(--color-border-subtle)',
-              }}
-            >
+            <div className="new-file-dialog__import-box">
               <span className="new-file-dialog__label">Or Import Binary Asset</span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <SelectPicker
@@ -401,6 +464,7 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
                   style={{ flex: 1 }}
                 />
                 <Button appearance="ghost" onClick={() => fileInputRef.current?.click()}>
+                  <Upload size={13} aria-hidden="true" />
                   Choose file…
                 </Button>
               </div>

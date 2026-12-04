@@ -4,61 +4,53 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025 Kyle Derby MacInnis
  *
- * The EditorShell is the top-level layout container for the editor.
- * It defines the canonical PixoSpritz editing workspace:
- *
- *   ┌─────────────┬─────────────────────────┬──────────────┐
- *   │   Rail      │     Main Workspace      │  Inspector   │
- *   │ (Tools)     │  Header + Tabs + Canvas │  (Properties)│
- *   │             │                         │              │
- *   └─────────────┴─────────────────────────┴──────────────┘
- *   │  Assets Panel (collapsible left sidebar)                │
- *   └─────────────┴───────────────────────────────────────────┘
- *   │ Console Panel (collapsible bottom strip)                │
- *   └───────────────────────────────────────────────────────────┘
- *
- * Design principles (aligned with PixoSpritz domain):
- *  • One clear path: Rail tool → Asset → Edit in workspace → Inspector tweaks → Play
- *  • Domain-aligned categories: World, Map, Sprite, Tile, Script, Cutscene, Mode, Model
- *  • Smart wiring: cross-asset links are clickable, validation is proactive, defaults are sane
- *  • AX/DX friendly: consistent props, self-documenting components, stable event names
+ * Canonical PixoSpritz editing workspace:
+ *   • Left Icon Rail (vector tools) + Collapsible Asset Catalog (with thumbnails)
+ *   • Center Header + Document Tabs + Full-Bleed Tool Stage
+ *   • Right Context-Aware Inspector (preview, wiring, quick actions, issues)
+ *   • Bottom Tabbed Diagnostics Dock (Console + clickable Problems)
+ *   • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Command,
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  Gamepad2,
+  Globe,
+  Keyboard,
+  MoreHorizontal,
+  PanelLeft,
+  PanelRight,
+  Play,
+  RefreshCw,
+  Save,
+  Settings,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ConsolePanel from '../script-editor/ConsolePanel.jsx';
 
-/**
- * EditorShell - Consistent layout container for all editor tools.
- *
- * Provides the shared chrome (rail, header, tabs, inspector, console, assets)
- * and coordinates cross-tool communication via a shared project context.
- *
- * @param {Object} props
- * @param {React.ReactNode} props.children - The active tool's content
- * @param {Object} props.project - Current project context { zip, manifest, dirtyPaths }
- * @param {Function} props.onSave - Save handler
- * @param {Function} props.onExport - Export handler
- * @param {Function} props.onPlay - Play/test handler
- * @param {Function} props.onToolChange - Called when the active rail tool changes
- * @param {Function} props.onAssetSelect - Opens the selected package asset
- * @param {Function} props.onAssetLink - Opens a linked package asset
- * @param {Function} props.onAssetAdd - Opens the new-file dialog
- * @param {Function} props.onAssetImport - Opens the asset file picker
- * @param {Function} props.onAssetDelete - Deletes the active package asset
- * @param {Function} props.onAssetsDropFiles - Imports dropped files
- * @param {string} props.activeTabLabel - Label for the active tab
- * @param {boolean} props.showConsole - Whether the console panel is visible
- * @param {Function} props.onToggleConsole - Toggle console visibility
- */
 export default function EditorShell({
   children,
   className = '',
   project,
   onSave,
+  onSaveAll,
+  autosaveEnabled = false,
+  onToggleAutosave,
   onExport,
   onPlay,
   onPlayGame,
@@ -79,6 +71,7 @@ export default function EditorShell({
   onOpenGettingStarted,
   onOpenWorld,
   onOpenSettings,
+  onOpenAsText,
   consoleState,
   activeTabLabel = 'No file open',
   tabs = [],
@@ -89,9 +82,17 @@ export default function EditorShell({
   showConsole = false,
   onToggleConsole,
 }) {
-  const { zip, manifest, dirtyPaths = [] } = project || {};
+  const {
+    zip,
+    manifest,
+    dirtyPaths = [],
+    validationIssues = [],
+    thumbnails = null,
+    issuesByPath = null,
+  } = project || {};
   const toast = useToast();
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [isNarrow, setIsNarrow] = useState(
     () =>
       typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 900px)').matches)
@@ -103,14 +104,14 @@ export default function EditorShell({
   const validationState = project?.validationState || 'pending';
   const hasOverflowActions = Boolean(
     onOpenCommandPalette ||
-    onOpenSkyboxEditor ||
-    onOpenShortcutHelp ||
-    onOpenGettingStarted ||
-    onOpenWorld ||
-    onOpenSettings ||
-    onExport ||
-    onValidate ||
-    onToggleConsole
+      onOpenSkyboxEditor ||
+      onOpenShortcutHelp ||
+      onOpenGettingStarted ||
+      onOpenWorld ||
+      onOpenSettings ||
+      onExport ||
+      onValidate ||
+      onToggleConsole
   );
 
   useEffect(() => {
@@ -126,10 +127,6 @@ export default function EditorShell({
     };
   }, []);
 
-  // On a narrow viewport only one drawer can be visible. When the user
-  // selects a *different* asset, swap the assets drawer for the inspector
-  // instead of silently doing nothing. The first run only establishes the
-  // wide-screen inspector default so the initial assets drawer is kept.
   const lastSelectedRef = useRef(undefined);
   useEffect(() => {
     const selected = project?.selectedAssetId;
@@ -188,8 +185,28 @@ export default function EditorShell({
   }, [onSave, toast]);
 
   const handleExport = useCallback(() => onExport?.(), [onExport]);
-
   const handlePlay = useCallback(() => onPlay?.(), [onPlay]);
+
+  const openProblemsDock = useCallback(() => {
+    setDockTab('problems');
+    onToggleConsole?.(true);
+  }, [onToggleConsole]);
+
+  const handleProblemClick = useCallback(
+    issue => {
+      const p = issue?.path || '';
+      if (p.startsWith('manifest') || !p.includes('/')) {
+        if (p && p !== 'manifest' && p !== 'manifest.json') {
+          onAssetLink?.(p, p);
+        } else {
+          onOpenSettings?.();
+        }
+        return;
+      }
+      onAssetLink?.(p, p);
+    },
+    [onAssetLink, onOpenSettings]
+  );
 
   const tabDomId = useCallback(id => `editor-tab-${encodeURIComponent(id)}`, []);
 
@@ -227,6 +244,14 @@ export default function EditorShell({
         ? `${errorCount + warningCount} issues`
         : 'Valid';
 
+  const selectedAsset = project?.selectedAsset || null;
+  const selectedThumb =
+    selectedAsset &&
+    (thumbnails?.get(selectedAsset.path) ||
+      (selectedAsset.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
+      null);
+  const selectedAssetIssues = selectedAsset ? issuesByPath?.get(selectedAsset.path) || [] : [];
+
   return (
     <div className={`editor-shell ${className}`.trim()}>
       {/* ================================================================
@@ -239,12 +264,15 @@ export default function EditorShell({
         </div>
 
         <div className="editor-shell__header__center">
-          <span className="editor-shell__header__label">Active: {activeTabLabel}</span>
+          <span className="editor-shell__header__label" title={activeTabId || activeTabLabel}>
+            {activeTabId ? activeTabId : activeTabLabel}
+          </span>
         </div>
 
         <div className="editor-shell__header__actions">
           {onOpenPackage && (
             <Button appearance="subtle" size="sm" onClick={onOpenPackage}>
+              <FolderOpen size={14} aria-hidden="true" />
               Open Package
             </Button>
           )}
@@ -257,6 +285,7 @@ export default function EditorShell({
               aria-label="Open command palette"
               title="Open command palette (Ctrl+K)"
             >
+              <Command size={14} aria-hidden="true" />
               Commands
             </Button>
           )}
@@ -267,8 +296,9 @@ export default function EditorShell({
               size="sm"
               onClick={onOpenShortcutHelp}
               aria-label="Show keyboard shortcuts"
-              title="Show keyboard shortcuts"
+              title="Show keyboard shortcuts (Shift+?)"
             >
+              <Keyboard size={14} aria-hidden="true" />
               Shortcuts
             </Button>
           )}
@@ -281,7 +311,8 @@ export default function EditorShell({
               title="Play / Test Scene (Ctrl+T)"
               aria-label="Play Scene"
             >
-              ▶ Play
+              <Play size={13} aria-hidden="true" />
+              Play
             </Button>
           )}
           {onPlayGame && (
@@ -293,7 +324,8 @@ export default function EditorShell({
               title="Play the complete game from its manifest entry point"
               aria-label="Play Game"
             >
-              ▶ Play Game
+              <Gamepad2 size={14} aria-hidden="true" />
+              Play Game
             </Button>
           )}
           {onOpenGettingStarted && (
@@ -304,6 +336,7 @@ export default function EditorShell({
               onClick={onOpenGettingStarted}
               title="Open the getting started guide"
             >
+              <BookOpen size={14} aria-hidden="true" />
               Guide
             </Button>
           )}
@@ -316,6 +349,7 @@ export default function EditorShell({
               disabled={!zip}
               title="Export Package"
             >
+              <Download size={14} aria-hidden="true" />
               Export
             </Button>
           )}
@@ -329,7 +363,22 @@ export default function EditorShell({
               disabled={!zip || !isDirty}
               aria-label="Save"
             >
-              {isDirty ? '● Save' : zip ? '✓ Saved' : 'Save'}
+              {isDirty ? (
+                <>
+                  <Save size={14} aria-hidden="true" />
+                  Save ({dirtyPaths.length})
+                </>
+              ) : zip ? (
+                <>
+                  <Check size={14} aria-hidden="true" />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <Save size={14} aria-hidden="true" />
+                  Save
+                </>
+              )}
             </Button>
           )}
 
@@ -340,16 +389,20 @@ export default function EditorShell({
               size="sm"
               active={showConsole}
               onClick={() => onToggleConsole(!showConsole)}
-              title="Toggle Console"
+              title="Toggle Console & Problems"
               aria-label="Toggle console"
               aria-expanded={showConsole}
             >
+              <Terminal size={14} aria-hidden="true" />
               Console
             </Button>
           )}
           {hasOverflowActions && (
             <details className="editor-shell__overflow-menu">
-              <summary aria-label="More editor actions">More</summary>
+              <summary aria-label="More editor actions">
+                <MoreHorizontal size={14} aria-hidden="true" />
+                More
+              </summary>
               <div className="editor-shell__overflow-menu__items" aria-label="More editor actions">
                 {onValidate && (
                   <Button appearance="subtle" size="sm" onClick={onValidate}>
@@ -373,6 +426,7 @@ export default function EditorShell({
                 )}
                 {onOpenWorld && (
                   <Button appearance="subtle" size="sm" onClick={onOpenWorld}>
+                    <Globe size={13} aria-hidden="true" />
                     World overview
                   </Button>
                 )}
@@ -383,6 +437,7 @@ export default function EditorShell({
                 )}
                 {onOpenSettings && (
                   <Button appearance="subtle" size="sm" onClick={onOpenSettings}>
+                    <Settings size={13} aria-hidden="true" />
                     Project settings
                   </Button>
                 )}
@@ -405,7 +460,8 @@ export default function EditorShell({
             </details>
           )}
 
-          <span
+          <button
+            type="button"
             className={`editor-shell__pill editor-shell__validation ${
               validationState === 'pending'
                 ? 'editor-shell__pill--status'
@@ -416,11 +472,17 @@ export default function EditorShell({
             data-validation-state={validationState}
             role="status"
             aria-live="polite"
-            title={`${validationText}. Use More → Validate package to re-check.`}
+            onClick={openProblemsDock}
+            title={`${validationText}. Click to inspect in Problems panel.`}
           >
+            {hasIssues ? (
+              <AlertTriangle size={12} aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={12} aria-hidden="true" />
+            )}
             <span className="editor-shell__pill-long">{validationText}</span>
             <span className="editor-shell__pill-short">{validationShort}</span>
-          </span>
+          </button>
 
           <span
             className="editor-shell__pill editor-shell__pill--status editor-shell__project-status"
@@ -482,6 +544,8 @@ export default function EditorShell({
             <AssetCatalog
               categories={project?.assetCategories ?? []}
               selectedId={project?.selectedAssetId ?? null}
+              thumbnails={thumbnails}
+              issuesByPath={issuesByPath}
               onSelect={onAssetSelect}
               onAdd={onAssetAdd}
               onImport={onAssetImport}
@@ -507,7 +571,7 @@ export default function EditorShell({
                   aria-label={assetsOpen ? 'Assets panel' : 'Show assets'}
                   title={assetsOpen ? 'Hide assets panel' : 'Show assets panel'}
                 >
-                  ☰
+                  <PanelLeft size={14} aria-hidden="true" />
                 </Button>
               )}
               <Button
@@ -518,7 +582,7 @@ export default function EditorShell({
                 aria-label={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
                 title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}
               >
-                ◧
+                <PanelRight size={14} aria-hidden="true" />
               </Button>
             </div>
             {tabs.length > 0 && (
@@ -570,7 +634,7 @@ export default function EditorShell({
           <div className="editor-shell__tool-stage">{children}</div>
         </main>
 
-        {/* Right: Inspector Panel */}
+        {/* Right: Context-Aware Inspector Panel */}
         {inspectorOpen && (
           <aside
             className="editor-shell__inspector"
@@ -590,7 +654,7 @@ export default function EditorShell({
               </div>
             )}
             <div className="editor-shell__inspector__header">
-              <h3>{project?.selectedAsset ? 'Asset inspector' : 'Inspector'}</h3>
+              <h3>{selectedAsset ? 'Asset inspector' : 'Inspector'}</h3>
               <button
                 className="editor-shell__inspector__collapse"
                 onClick={() => handleInspectorVisibility(false)}
@@ -602,29 +666,102 @@ export default function EditorShell({
               </button>
             </div>
             <div className="editor-shell__inspector__body">
-              {project?.selectedAsset ? (
+              {selectedAsset ? (
                 <>
+                  {selectedThumb && (
+                    <div className="editor-shell__inspector__preview px-checkerboard">
+                      <img src={selectedThumb} alt={selectedAsset.name} />
+                    </div>
+                  )}
+
                   <dl className="editor-shell__inspector__details">
                     <dt>Package asset</dt>
-                    <dd>{project.selectedAsset.name}</dd>
+                    <dd>{selectedAsset.displayName || selectedAsset.name}</dd>
                     <dt>Type</dt>
-                    <dd>{project.selectedAsset.category}</dd>
+                    <dd className="editor-shell__inspector__type-badge">
+                      {selectedAsset.category}
+                    </dd>
                     <dt>Package path</dt>
-                    <dd>
-                      <code>{project.selectedAsset.path}</code>
+                    <dd className="editor-shell__inspector__path-row">
+                      <code>{selectedAsset.path}</code>
+                      <button
+                        type="button"
+                        className="editor-shell__inspector__copy"
+                        title="Copy path"
+                        aria-label="Copy asset path"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedAsset.path);
+                          toast.info(`Copied ${selectedAsset.path}`);
+                        }}
+                      >
+                        <Copy size={12} />
+                      </button>
                     </dd>
                   </dl>
-                  {(project.selectedAsset.links?.length > 0 ||
-                    project.selectedAsset.referencedBy?.length > 0) && (
+
+                  {/* Quick Actions */}
+                  <section
+                    className="editor-shell__inspector__actions"
+                    aria-label="Asset quick actions"
+                  >
+                    {selectedAsset.category === 'maps' && onPlay && (
+                      <Button appearance="primary" size="sm" onClick={handlePlay}>
+                        <Play size={12} aria-hidden="true" />
+                        Test Scene
+                      </Button>
+                    )}
+                    {onOpenAsText && selectedAsset.path.endsWith('.json') && (
+                      <Button
+                        appearance="subtle"
+                        size="sm"
+                        onClick={() => onOpenAsText(selectedAsset.path)}
+                      >
+                        <ExternalLink size={12} aria-hidden="true" />
+                        Edit JSON
+                      </Button>
+                    )}
+                    {onAssetDelete && (
+                      <Button appearance="subtle" size="sm" onClick={onAssetDelete}>
+                        <Trash2 size={12} aria-hidden="true" />
+                        Delete
+                      </Button>
+                    )}
+                  </section>
+
+                  {/* Asset Validation Issues */}
+                  {selectedAssetIssues.length > 0 && (
+                    <section
+                      className="editor-shell__inspector__issues"
+                      aria-label="Asset validation issues"
+                    >
+                      <h4>Validation ({selectedAssetIssues.length})</h4>
+                      {selectedAssetIssues.map((issue, idx) => (
+                        <div
+                          key={idx}
+                          className={`editor-shell__inspector__issue is-${issue.severity || 'warning'}`}
+                        >
+                          {issue.severity === 'error' ? (
+                            <AlertCircle size={13} />
+                          ) : (
+                            <AlertTriangle size={13} />
+                          )}
+                          <span>{issue.message}</span>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+
+                  {(selectedAsset.links?.length > 0 ||
+                    selectedAsset.referencedBy?.length > 0) && (
                     <section
                       className="editor-shell__inspector__related"
                       aria-label="Related package assets"
                     >
                       <h4>Related assets</h4>
-                      {project.selectedAsset.links?.length > 0 && (
+                      {selectedAsset.links?.length > 0 && (
                         <div className="editor-shell__inspector__link-group">
                           <span>Uses</span>
-                          {project.selectedAsset.links.map(link => (
+                          {selectedAsset.links.map(link => (
                             <button
                               key={`${link.type}:${link.target}`}
                               type="button"
@@ -637,10 +774,10 @@ export default function EditorShell({
                           ))}
                         </div>
                       )}
-                      {project.selectedAsset.referencedBy?.length > 0 && (
+                      {selectedAsset.referencedBy?.length > 0 && (
                         <div className="editor-shell__inspector__link-group">
                           <span>Used by</span>
-                          {project.selectedAsset.referencedBy.map(link => (
+                          {selectedAsset.referencedBy.map(link => (
                             <button
                               key={link.path}
                               type="button"
@@ -657,7 +794,7 @@ export default function EditorShell({
                 </>
               ) : (
                 <div className="editor-shell__inspector__empty">
-                  <p>Select a package asset to see its details and connections.</p>
+                  <p>Select a package asset to see its preview, actions, and wiring.</p>
                   <p>Maps are zones; scripts and cutscenes connect them into a playable world.</p>
                 </div>
               )}
@@ -667,31 +804,162 @@ export default function EditorShell({
       </div>
 
       {/* ================================================================
-         CONSOLE PANEL (bottom)
+         TABBED DIAGNOSTICS DOCK (Console + Problems)
          ================================================================ */}
       {showConsole && (
         <section className="editor-shell__console" aria-label="Developer Console">
           <div className="editor-shell__console__header">
-            <span>Developer Console</span>
-            {onToggleConsole && (
+            <div className="editor-shell__console__tabs" role="tablist" aria-label="Diagnostics">
               <button
-                className="editor-shell__console__close"
-                onClick={() => onToggleConsole(false)}
-                title="Close console"
-                aria-label="Close console"
+                type="button"
+                role="tab"
+                aria-selected={dockTab === 'console'}
+                className={`editor-shell__console__tab${dockTab === 'console' ? ' is-active' : ''}`}
+                onClick={() => setDockTab('console')}
               >
-                ✕
+                <Terminal size={12} aria-hidden="true" />
+                Developer Console
+                {consoleState?.messages?.length > 0 && (
+                  <span className="editor-shell__console__count">
+                    {consoleState.messages.length}
+                  </span>
+                )}
               </button>
-            )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dockTab === 'problems'}
+                className={`editor-shell__console__tab${
+                  dockTab === 'problems' ? ' is-active' : ''
+                }`}
+                onClick={() => setDockTab('problems')}
+              >
+                <AlertTriangle size={12} aria-hidden="true" />
+                Problems
+                {errorCount + warningCount > 0 && (
+                  <span
+                    className={`editor-shell__console__count${
+                      errorCount > 0 ? ' is-error' : ' is-warn'
+                    }`}
+                  >
+                    {errorCount + warningCount}
+                  </span>
+                )}
+              </button>
+            </div>
+            <div className="editor-shell__console__header-actions">
+              {dockTab === 'problems' && onValidate && (
+                <button
+                  type="button"
+                  className="editor-shell__console__action"
+                  onClick={onValidate}
+                  title="Re-run package validation"
+                >
+                  <RefreshCw size={12} aria-hidden="true" />
+                  Re-check
+                </button>
+              )}
+              {onToggleConsole && (
+                <button
+                  type="button"
+                  className="editor-shell__console__close"
+                  onClick={() => onToggleConsole(false)}
+                  title="Close console"
+                  aria-label="Close console"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
-          <ConsolePanel
-            messages={consoleState?.messages || []}
-            onClear={consoleState?.clear}
-            isRunning={consoleState?.isRunning}
-            readOnly
-          />
+
+          {dockTab === 'console' ? (
+            <ConsolePanel
+              messages={consoleState?.messages || []}
+              onClear={consoleState?.clear}
+              isRunning={consoleState?.isRunning}
+              readOnly
+            />
+          ) : (
+            <div className="editor-shell__problems" role="tabpanel">
+              {validationIssues.length === 0 ? (
+                <div className="editor-shell__problems__empty">
+                  <CheckCircle2 size={15} />
+                  <span>No package or linkage issues detected.</span>
+                </div>
+              ) : (
+                <ul className="editor-shell__problems__list">
+                  {validationIssues.map((issue, idx) => (
+                    <li key={idx}>
+                      <button
+                        type="button"
+                        className={`editor-shell__problem-row is-${issue.severity || 'warning'}`}
+                        onClick={() => handleProblemClick(issue)}
+                      >
+                        {issue.severity === 'error' ? (
+                          <AlertCircle size={13} className="editor-shell__problem-icon" />
+                        ) : (
+                          <AlertTriangle size={13} className="editor-shell__problem-icon" />
+                        )}
+                        <span className="editor-shell__problem-code">
+                          {issue.code || issue.severity || 'issue'}
+                        </span>
+                        <span className="editor-shell__problem-path">
+                          {issue.path || 'package'}
+                        </span>
+                        <span className="editor-shell__problem-msg">{issue.message}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       )}
+
+      {/* ================================================================
+         BOTTOM STATUS BAR
+         ================================================================ */}
+      <footer className="editor-shell__statusbar">
+        <div className="editor-shell__statusbar__group">
+          <span className="editor-shell__statusbar__item">
+            {zip ? `${manifest?.title || 'Package'} · ${activeTool}` : 'Ready'}
+          </span>
+          {zip && onToggleAutosave && (
+            <button
+              type="button"
+              className={`editor-shell__statusbar__btn${autosaveEnabled ? ' is-on' : ''}`}
+              onClick={() => onToggleAutosave(!autosaveEnabled)}
+              title="Toggle automatic saving of open documents every 30s"
+            >
+              Autosave: {autosaveEnabled ? 'On' : 'Off'}
+            </button>
+          )}
+          {zip && isDirty && onSaveAll && (
+            <button
+              type="button"
+              className="editor-shell__statusbar__btn is-warn"
+              onClick={onSaveAll}
+              title="Save all modified documents (Ctrl+Shift+S)"
+            >
+              Save All ({dirtyPaths.length})
+            </button>
+          )}
+        </div>
+        <div className="editor-shell__statusbar__group">
+          {zip && (
+            <button
+              type="button"
+              className={`editor-shell__statusbar__btn${hasIssues ? ' is-error' : ''}`}
+              onClick={openProblemsDock}
+              title="Open Problems panel"
+            >
+              {errorCount} errors · {warningCount} warnings
+            </button>
+          )}
+        </div>
+      </footer>
     </div>
   );
 }

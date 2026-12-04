@@ -81,9 +81,9 @@ describe('Editor Overhaul Components', () => {
       <NewFileDialog open={true} onClose={onClose} onCreate={onCreate} onImportFiles={vi.fn()} />
     );
 
-    // Switch type to Map / Zone via custom SelectPicker
-    fireEvent.click(screen.getByText('PixoScript (.pxs)'));
-    fireEvent.click(screen.getByText(/Map \/ Zone/i));
+    // Switch type to Map / Zone via visual asset type card grid
+    fireEvent.click(screen.getByRole('radio', { name: /PixoScript/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /Map \/ Zone/i }));
 
     const nameInput = screen.getByLabelText(/Name or Path/i);
     fireEvent.change(nameInput, { target: { value: 'dark_castle' } });
