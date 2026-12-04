@@ -1898,6 +1898,22 @@ const App = () => {
           textureAtlas={textureAtlas}
           zip={zip}
           entryName={entry.name}
+          manifest={manifestData}
+          onOpenAsset={assetPath => {
+            const targetEntry = findEntryByPath(assetPath);
+            if (targetEntry && openFileRef.current) {
+              openFileRef.current(targetEntry);
+            } else {
+              toast(`Linked asset not found: ${assetPath}`);
+            }
+          }}
+          onTestScene={() => {
+            const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
+            setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
+            setActiveSceneModeId(null);
+            setSceneTestScope('scene');
+            setSceneTestOpen(true);
+          }}
           onSave={async obj => {
             // Full path of the map.json entry. Derived here (not from an
             // outer-scope name) and used for every sidecar + status report.

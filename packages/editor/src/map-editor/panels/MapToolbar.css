@@ -51,6 +51,18 @@
   gap: 2px;
 }
 
+.map-segmented--full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.map-segmented--full .map-segmented__btn {
+  justify-content: center;
+  padding: 5px 4px;
+  font-size: 11px;
+}
+
 .map-segmented__btn {
   display: inline-flex;
   align-items: center;

@@ -2,17 +2,93 @@
  * ---------------------------------------------------------------
  *            PixoSpritz – Editor – UnifiedMapEditor styles
  * ---------------------------------------------------------------
- * Forge design-system tokens. Layout only — the map editor is a
- * two-column shell: a resizable inspector sidebar and the viewport.
+ * Spacious 3-region workbench:
+ *  - Top bar: map metadata, horizontal mode tabs, 2D/3D, undo/redo, Test & Save
+ *  - Left dock (collapsible): active mode tools / palette / entity list
+ *  - Center viewport: full-bleed WebGL 2D/3D canvas + legend + status bar
+ *  - Right inspector (contextual): selected cell / entity / portal / behaviors / scripts
  */
 
 .map-editor {
   display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   height: 100%;
   background: var(--color-bg-base);
   color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+/* Top action & mode bar */
+.map-editor__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 6px var(--space-3);
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+  min-height: 40px;
+  flex-wrap: wrap;
+}
+
+.map-editor__topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.map-editor__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.map-editor__meta-pill {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.map-editor__topbar-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.map-editor__topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.map-editor__history-depth {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  min-width: 28px;
+  text-align: center;
+}
+
+/* Main 3-column workspace */
+.map-editor__workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -29,11 +105,13 @@
   gap: var(--space-2);
 }
 
-.map-editor__sidebar::-webkit-scrollbar {
-  width: 8px;
+.map-editor__sidebar::-webkit-scrollbar,
+.map-editor__inspector::-webkit-scrollbar {
+  width: 7px;
 }
 
-.map-editor__sidebar::-webkit-scrollbar-thumb {
+.map-editor__sidebar::-webkit-scrollbar-thumb,
+.map-editor__inspector::-webkit-scrollbar-thumb {
   background: var(--color-border-default);
   border-radius: var(--radius-pill);
 }
@@ -44,6 +122,19 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Right contextual inspector */
+.map-editor__inspector {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--color-bg-surface);
+  border-left: 1px solid var(--color-border-default);
+  overflow-y: auto;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Inspector panel */
@@ -122,11 +213,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 240px;
+  max-height: 280px;
   overflow-y: auto;
 }
 
-/* Compact list row for placed items (sprites, objects, lights, scripts) */
+/* Compact list row for placed items (sprites, objects, lights, portals, scripts) */
 .map-editor__item {
   display: flex;
   align-items: center;
@@ -157,7 +248,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .map-editor__list-item-title {
@@ -209,13 +300,81 @@
   background: var(--color-brand-accent-muted);
 }
 
-/* Inline editor block that expands beneath a selected item */
+/* Connection & script chips */
+.map-editor__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.map-editor__conn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-brand-secondary) 40%, transparent);
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-editor__conn-chip:hover {
+  filter: brightness(1.15);
+}
+
+.map-editor__conn-chip--warn {
+  border-color: color-mix(in srgb, var(--color-brand-warm) 45%, transparent);
+  background: var(--color-brand-warm-muted);
+  color: var(--color-brand-warm);
+}
+
+/* Skybox preset grid */
+.map-editor__skybox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.map-editor__skybox-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.map-editor__skybox-card.is-selected {
+  border-color: var(--color-brand-secondary);
+  box-shadow: 0 0 0 1px var(--color-brand-secondary) inset;
+}
+
+.map-editor__skybox-swatch {
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Inline editor block */
 .map-editor__item-editor {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3);
-  margin-top: 2px;
   background: var(--color-bg-elevated);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
@@ -257,13 +416,13 @@
   font-size: 11px;
   color: var(--color-text-secondary);
   flex-shrink: 0;
-  min-height: 32px;
+  min-height: 30px;
 }
 
 .map-editor__toolbar-group {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -287,6 +446,7 @@
   gap: 5px;
   cursor: pointer;
   user-select: none;
+  font-size: 11px;
 }
 
 /* Status bar */
@@ -363,4 +523,15 @@
   padding: var(--space-2) var(--space-3);
   font-size: 12px;
   color: var(--color-text-primary);
+}
+
+.map-editor__script-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.map-editor__script-row > :first-child {
+  flex: 1;
+  min-width: 0;
 }

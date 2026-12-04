@@ -555,6 +555,15 @@ export default class Zone extends Loadable {
         }
       }
 
+      // Skybox shader (if specified on map.json)
+      if (zoneJson.skyboxShader && this.engine?.renderManager?.skyboxManager?.setSkyboxShader) {
+        try {
+          await this.engine.renderManager.skyboxManager.setSkyboxShader(zoneJson.skyboxShader);
+        } catch (e) {
+          console.warn('zone skyboxShader load failed', e);
+        }
+      }
+
       // Audio
       if (zoneJson.mode) {
         try {

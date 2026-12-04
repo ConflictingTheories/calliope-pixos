@@ -2,40 +2,26 @@
  * ---------------------------------------------------------------
  *            PixoSpritz – Editor – MapModeTabs
  * ---------------------------------------------------------------
- * Copyright (c) 2022-2025  Kyle Derby MacInnis
- *
- * (P3-07) Editor-mode tab strip extracted from
- * UnifiedMapEditor.jsx.  Connected via explicit props.
- *
- * UX overhaul: a horizontal, keyboard-navigable tab strip (WAI-ARIA
- * tablist). Each tab shows a live count so users can see what exists in
- * the map before switching. Arrow keys move between modes; 1–7 jump.
+ * Horizontal, keyboard-navigable tab strip (WAI-ARIA tablist) for
+ * switching between all map-scoped systems (Tiles, Sprites, Objects,
+ * Animated, Lights, Portals, Cells, Logic, Skybox).
  */
 
 import React from 'react';
 import './MapModeTabs.css';
 
 const MODES = [
-  { id: 'tiles', label: 'Tiles', glyph: '▦', hint: 'Paint / erase the tile grid' },
-  { id: 'sprites', label: 'Sprites', glyph: '☃', hint: 'Place actors and avatars' },
-  { id: 'objects', label: 'Objects', glyph: '▣', hint: 'Place furniture and props' },
+  { id: 'tiles', label: 'Tiles', glyph: '▦', hint: 'Paint / erase / pick tiles' },
+  { id: 'sprites', label: 'Sprites', glyph: '☃', hint: 'Place & wire actors and avatars' },
+  { id: 'objects', label: 'Objects', glyph: '▣', hint: 'Place props & edit behaviors' },
   { id: 'animatedTiles', label: 'Animated', glyph: '✦', hint: 'Place animated tile effects' },
-  { id: 'lights', label: 'Lights', glyph: '✸', hint: 'Place and tune lights' },
-  { id: 'attributes', label: 'Cells', glyph: '▤', hint: 'Per-cell walkability and events' },
+  { id: 'lights', label: 'Lights', glyph: '✸', hint: 'Place and tune scene lights' },
+  { id: 'portals', label: 'Portals', glyph: '⇄', hint: 'Place and link doorways between maps' },
+  { id: 'attributes', label: 'Cells', glyph: '▤', hint: 'Per-cell walkability, geo & events' },
   { id: 'triggers', label: 'Logic', glyph: '⚡', hint: 'Map scripts and triggers' },
+  { id: 'skybox', label: 'Sky & Mode', glyph: '☁', hint: 'Map skybox shader and game mode' },
 ];
 
-/**
- * @param {Object} props
- * @param {string} props.editorMode
- * @param {Function} props.onSelectMode
- * @param {Array} [props.cells]
- * @param {Array} [props.sprites]
- * @param {Array} [props.objects]
- * @param {Array} [props.animatedTiles]
- * @param {Array} [props.lights]
- * @param {number} [props.scriptCount]
- */
 export function MapModeTabs({
   editorMode,
   onSelectMode,
@@ -44,6 +30,7 @@ export function MapModeTabs({
   objects = [],
   animatedTiles = [],
   lights = [],
+  portals = [],
   scriptCount = 0,
 }) {
   const counts = {
@@ -52,8 +39,10 @@ export function MapModeTabs({
     objects: objects.length,
     animatedTiles: animatedTiles.length,
     lights: lights.length,
+    portals: portals.length,
     attributes: '—',
     triggers: scriptCount,
+    skybox: '—',
   };
 
   const onKeyDown = (event, index) => {
@@ -63,8 +52,8 @@ export function MapModeTabs({
     else if (event.key === 'ArrowLeft') next = (index - 1 + count) % count;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = count - 1;
-    else if (/^[1-7]$/.test(event.key)) next = Number(event.key) - 1;
-    if (next != null) {
+    else if (/^[1-9]$/.test(event.key)) next = Number(event.key) - 1;
+    if (next != null && MODES[next]) {
       event.preventDefault();
       onSelectMode(MODES[next].id);
     }

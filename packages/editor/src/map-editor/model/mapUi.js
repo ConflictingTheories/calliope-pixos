@@ -74,6 +74,7 @@ export const FACINGS = [
 export const LAYER_LEGEND = [
   { key: 'sprites', label: 'Sprite', color: '#5fd38d' },
   { key: 'objects', label: 'Object', color: '#6aa9ff' },
+  { key: 'portals', label: 'Portal', color: '#c084fc' },
   { key: 'animatedTiles', label: 'Animated', color: '#e8c65a' },
   { key: 'lights', label: 'Light', color: '#ffb86b' },
 ];

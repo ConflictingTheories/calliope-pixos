@@ -84,13 +84,12 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const togglePause = useCallback(() => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (paused) {
-      eng.resume?.();
-      setPaused(false);
-    } else {
-      eng.pause?.();
-      setPaused(true);
+    const nextPaused = !paused;
+    if (eng.spritz?.world) {
+      eng.spritz.world.isPaused = nextPaused;
     }
+    eng.timeScale = nextPaused ? 0 : 1;
+    setPaused(nextPaused);
   }, [paused]);
 
   const handleRestart = useCallback(() => {
@@ -102,10 +101,16 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
 
   useEffect(() => {
     let cancelled = false;
+    let errored = false;
+    let resizeObserver = null;
 
     async function init() {
       try {
         setStatus('loading');
+
+        if (!zip) {
+          throw new Error('Open a package before testing a scene or game.');
+        }
 
         const canvas = canvasRef.current;
         if (!canvas) throw new Error('Canvas not available');
@@ -117,9 +122,15 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
 
         if (cancelled) return;
 
-        const width = canvas.width;
-        const height = canvas.height;
+        const width = canvas.clientWidth || canvas.width || 960;
+        const height = canvas.clientHeight || canvas.height || 600;
+        canvas.width = width;
+        canvas.height = height;
         const hudCanvas = hudRef.current;
+        if (hudCanvas) {
+          hudCanvas.width = width;
+          hudCanvas.height = height;
+        }
         const gamepadCanvas = gamepadRef.current;
         const fileInput = fileRef.current;
 
@@ -135,8 +146,9 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         engineRef.current = engine;
         engine.triggerError = err => {
           console.error('SceneTest engine error:', err);
+          errored = true;
           if (!cancelled) {
-            setError(err.message || String(err));
+            setError(err?.message || String(err));
             setStatus('error');
             onError?.(err);
           }
@@ -177,15 +189,24 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         setStatus('starting');
         await engine.init(player);
 
-        if (cancelled) {
+        if (cancelled || errored) {
           if (engine.requestId) cancelAnimationFrame(engine.requestId);
           engine.close?.();
           return;
         }
 
+        // Sync WebGL + HUD canvas dimensions and start the main game loop.
+        engine.handleResize?.();
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(() => engine.handleResize?.());
+          resizeObserver.observe(canvas);
+        }
+        engine.render();
+        hudCanvas?.focus?.();
         setStatus('running');
 
         disposeRef.current = () => {
+          resizeObserver?.disconnect();
           if (engine.requestId) {
             cancelAnimationFrame(engine.requestId);
             engine.requestId = null;
@@ -194,9 +215,11 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         };
       } catch (e) {
         console.error('SceneTest failed:', e);
-        setError(e.message);
-        setStatus('error');
-        onError?.(e);
+        if (!cancelled) {
+          setError(e?.message || String(e));
+          setStatus('error');
+          onError?.(e);
+        }
       }
     }
 
@@ -204,6 +227,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
 
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       try {
         disposeRef.current?.();
       } catch (e) {
@@ -272,10 +296,11 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               />
               <canvas
                 ref={hudRef}
+                tabIndex={0}
                 className="ps-scene-test-canvas ps-scene-test-hud"
                 width={960}
                 height={600}
-                style={{ touchAction: 'none', cursor: 'pointer', pointerEvents: 'auto' }}
+                style={{ touchAction: 'none', cursor: 'pointer', pointerEvents: 'auto', outline: 'none' }}
               />
               <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
               <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />

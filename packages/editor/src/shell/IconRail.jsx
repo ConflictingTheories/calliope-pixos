@@ -4,8 +4,10 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * Crisp vector icon rail for switching between all editor tools,
- * grouped by workflow stage (Navigate, Build, Systems, Scene, Assist).
+ * Crisp vector icon rail for switching between root editor tools,
+ * grouped by workflow stage (Navigate, Build, Compose, Inspect, Assist).
+ * Map-scoped tools (Lights, Portals, Behaviors, Skybox) live contextually
+ * inside the Map Editor.
  */
 
 import React from 'react';
@@ -23,10 +25,6 @@ import {
   Sparkles,
   Database,
   Wand2,
-  CloudSun,
-  DoorOpen,
-  Lightbulb,
-  Bot,
   Network,
   Package,
   History,
@@ -131,39 +129,10 @@ const TOOLS = [
     title: 'Shader Editor',
   },
   {
-    id: 'skybox-editor',
-    Icon: CloudSun,
-    label: 'Skybox',
-    group: 'compose',
-    title: 'Skybox Editor',
-  },
-  // Scene & Network
-  {
-    id: 'portal-editor',
-    Icon: DoorOpen,
-    label: 'Portals',
-    group: 'scene',
-    title: 'Portal & Doorway Editor',
-  },
-  {
-    id: 'light-editor',
-    Icon: Lightbulb,
-    label: 'Lights',
-    group: 'scene',
-    title: 'Scene Lighting Editor',
-  },
-  {
-    id: 'behavior-editor',
-    Icon: Bot,
-    label: 'Behavior',
-    group: 'scene',
-    title: 'Object Behavior Editor',
-  },
-  {
     id: 'network-editor',
     Icon: Network,
     label: 'Network',
-    group: 'scene',
+    group: 'compose',
     title: 'Multiplayer & Network Settings',
   },
   // Inspect / Assist

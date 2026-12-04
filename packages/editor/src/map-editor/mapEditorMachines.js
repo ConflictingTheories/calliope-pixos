@@ -28,10 +28,12 @@ const EDITOR_MODES = [
   'tiles',
   'sprites',
   'objects',
-  'triggers',
-  'lights',
   'animatedTiles',
+  'lights',
+  'portals',
   'attributes',
+  'triggers',
+  'skybox',
 ];
 
 /** Build an editor-mode machine for one map editor instance. */
@@ -74,27 +76,36 @@ export function setEditorMode(machine, mode) {
 // Tool machine (nested within tiles mode)
 // ------------------------------------------------------------------
 
-/** Build a tool machine.  Tools are only meaningful in tiles mode;
- *  the guard enforces this invariant. */
+/** Build a tool machine. */
 export function createToolMachine() {
   return createMachine({
     initial: 'paint',
     context: { previousTool: null },
     states: {
+      select: {
+        on: {
+          SET_TOOL_PAINT: { target: 'paint' },
+          SET_TOOL_ERASE: { target: 'erase' },
+          SET_TOOL_PICK: { target: 'pick' },
+        },
+      },
       paint: {
         on: {
+          SET_TOOL_SELECT: { target: 'select' },
           SET_TOOL_ERASE: { target: 'erase' },
           SET_TOOL_PICK: { target: 'pick' },
         },
       },
       erase: {
         on: {
+          SET_TOOL_SELECT: { target: 'select' },
           SET_TOOL_PAINT: { target: 'paint' },
           SET_TOOL_PICK: { target: 'pick' },
         },
       },
       pick: {
         on: {
+          SET_TOOL_SELECT: { target: 'select' },
           SET_TOOL_PAINT: { target: 'paint' },
           SET_TOOL_ERASE: { target: 'erase' },
         },
@@ -104,7 +115,7 @@ export function createToolMachine() {
 }
 
 export function setTool(machine, tool) {
-  if (!['paint', 'erase', 'pick'].includes(tool)) {
+  if (!['select', 'paint', 'erase', 'pick'].includes(tool)) {
     console.warn(`[mapEditorMachines] unknown tool "${tool}"`);
     return { handled: false };
   }
