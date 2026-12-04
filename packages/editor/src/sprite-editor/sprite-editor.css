@@ -141,11 +141,47 @@
   margin-left: auto;
 }
 
+.sprite-editor__dirs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.sprite-editor__dir-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sprite-editor__dir-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.sprite-editor__dir-btn.is-active {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+
+.sprite-editor__dir-count {
+  font-size: 9px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
 .sprite-editor__canvas-wrap {
   flex: 1;
-  min-height: 160px;
+  min-height: 180px;
   overflow: hidden;
-  padding: var(--space-2);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   background-color: #16161e;
@@ -160,23 +196,16 @@
     0 8px,
     8px -8px,
     -8px 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
 }
 
 .sprite-editor__canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
   cursor: crosshair;
   touch-action: none;
-  border-radius: 2px;
-  /* The canvas is sized in device pixels from sheet × zoom; it must keep its
-     intrinsic size so panning/zooming work and frames never clip. */
-  max-width: none;
-  max-height: none;
-  flex-shrink: 0;
 }
 
 .sprite-editor__canvas.is-panning {

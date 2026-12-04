@@ -25,20 +25,23 @@ function bytesToDataUri(bytes, mime) {
 export const SpriteEditorTool = createMigratedTool({
   kind: 'json',
   View: SpriteEditor,
-  commands: [
-    // Note: Export command removed — it dispatched a dead px:sprite-export event
-    // with no handler. Re-add when the sprite editor implements export.
-  ],
+  commands: [],
   mapProps: ({ resolveAsset }) => ({
-    // Replaces the legacy findImageEntry(zip.root, src) + getData + toDataUri
-    // path in the view: repository-backed lookup, data-URI output.
     toDataUri: bytesToDataUri,
+    listPackageImages: async () => {
+      const entries = await resolveAsset.list('');
+      return entries.filter(p => /\.(png|jpe?g|gif|bmp|webp)$/i.test(p)).sort();
+    },
     resolveSpriteImage: async src => {
       const entries = await resolveAsset.list('');
-      const match = entries.find(e => e === src || e.endsWith('/' + src));
+      const clean = String(src || '').replace(/^\/+/, '');
+      const match =
+        entries.find(e => e === clean) ||
+        entries.find(e => e.endsWith('/' + clean)) ||
+        entries.find(e => e.split('/').pop() === clean.split('/').pop());
       if (!match) throw new Error(`Spritesheet image not found: ${src}`);
       const bytes = await resolveAsset.read(match);
-      const ext = src.split('.').pop().toLowerCase();
+      const ext = match.split('.').pop().toLowerCase();
       return bytesToDataUri(bytes, `image/${ext === 'jpg' ? 'jpeg' : ext}`);
     },
   }),

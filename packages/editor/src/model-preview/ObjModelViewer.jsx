@@ -330,6 +330,16 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
   const [meshes, setMeshes] = useState([]);
   const [loadedTextures, setLoadedTextures] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [wireframe, setWireframe] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [ambient, setAmbient] = useState(0.3);
+  const wireframeRef = useRef(false);
+  const autoRotateRef = useRef(false);
+  const ambientRef = useRef(0.3);
+  wireframeRef.current = wireframe;
+  autoRotateRef.current = autoRotate;
+  ambientRef.current = ambient;
+  const boundsRef = useRef({ target: [0, 0, 0], distance: 5 });
 
   // Camera uses the SAME spherical convention as the 3D map editor
   // (WebGL3DCanvas): Y-up, `angleY` is yaw around Y, `angleX` is pitch.
@@ -487,6 +497,23 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
 
           mesh.vao = vao;
           mesh.count = mesh.positions.length / 3;
+
+          const linePos = [];
+          for (let i = 0; i < mesh.positions.length; i += 9) {
+            const ax = mesh.positions[i], ay = mesh.positions[i + 1], az = mesh.positions[i + 2];
+            const bx = mesh.positions[i + 3], by = mesh.positions[i + 4], bz = mesh.positions[i + 5];
+            const cx = mesh.positions[i + 6], cy = mesh.positions[i + 7], cz = mesh.positions[i + 8];
+            linePos.push(ax, ay, az, bx, by, bz, bx, by, bz, cx, cy, cz, cx, cy, cz, ax, ay, az);
+          }
+          const lineVao = gl.createVertexArray();
+          gl.bindVertexArray(lineVao);
+          const lineBuf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(linePos), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(0);
+          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+          mesh.lineVao = lineVao;
+          mesh.lineCount = linePos.length / 3;
         });
 
         // Auto-fit camera to model bounds
@@ -513,6 +540,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
           const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
           cameraRef.current.target = [centerX, centerY, centerZ];
           cameraRef.current.distance = size * 2;
+          boundsRef.current = { target: [centerX, centerY, centerZ], distance: size * 2 };
         }
 
         setMeshes(parsedMeshes);
@@ -575,6 +603,9 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+      if (autoRotateRef.current) {
+        cameraRef.current.angleY += 0.008;
+      }
       updateCamera();
       const camera = cameraRef.current;
       const viewMatrix = lookAt(camera.position, camera.target, upVec);
@@ -584,9 +615,20 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
       gl.uniform3fv(loc.cameraPos, camera.position);
       gl.uniform3fv(loc.lightDir, vec3.normalize([0.4, 1.0, 0.7]));
       gl.uniform3fv(loc.lightColor, [1, 1, 1]);
-      gl.uniform3fv(loc.ambientLight, [0.25, 0.25, 0.3]);
+      const amb = ambientRef.current;
+      gl.uniform3fv(loc.ambientLight, [amb, amb, amb * 1.1]);
 
       meshes.forEach(m => {
+        if (wireframeRef.current && m.lineVao) {
+          gl.bindVertexArray(m.lineVao);
+          gl.uniform1i(loc.hasMapKd, false);
+          gl.uniform3fv(loc.Ka, [0.4, 0.85, 0.95]);
+          gl.uniform3fv(loc.Kd, [0.35, 0.8, 0.95]);
+          gl.uniform3fv(loc.Ks, [0, 0, 0]);
+          gl.uniform1f(loc.Ns, 1);
+          gl.drawArrays(gl.LINES, 0, m.lineCount);
+          return;
+        }
         gl.bindVertexArray(m.vao);
         if (m.hasTexture) {
           gl.activeTexture(gl.TEXTURE0);
@@ -695,13 +737,62 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
           }}
         >
           <span style={{ fontSize: 12, color: 'var(--color-text-secondary, #b8bcc8)' }}>
-            {meshes.length > 0 ? `${meshes.length} mesh(es) loaded` : 'No model loaded'}
+            {meshes.length > 0
+              ? `${meshes.length} mesh(es) · ${Math.round(meshes.reduce((s, m) => s + (m.count || 0), 0) / 3)} tris`
+              : 'No model loaded'}
             {Object.keys(loadedTextures).length > 0 &&
-              ` • ${Object.keys(loadedTextures).length} texture(s)`}
+              ` · ${Object.keys(loadedTextures).length} texture(s)`}
           </span>
-          <span style={{ fontSize: 11, color: 'var(--color-text-tertiary, #8a8f9c)' }}>
-            Left-drag orbit · Right/middle-drag pan · Scroll zoom
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={wireframe}
+                onChange={e => setWireframe(e.target.checked)}
+              />
+              Wireframe
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={autoRotate}
+                onChange={e => setAutoRotate(e.target.checked)}
+              />
+              Auto-rotate
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Ambient
+              <input
+                type="range"
+                min={0.05}
+                max={1.0}
+                step={0.05}
+                value={ambient}
+                onChange={e => setAmbient(Number(e.target.value))}
+                style={{ width: 60 }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                cameraRef.current.angleY = Math.PI / 2;
+                cameraRef.current.angleX = -0.35;
+                cameraRef.current.target = [...boundsRef.current.target];
+                cameraRef.current.distance = boundsRef.current.distance;
+              }}
+              style={{
+                padding: '2px 8px',
+                borderRadius: 4,
+                border: '1px solid var(--color-border-default, #3a3f4b)',
+                background: 'transparent',
+                color: '#d1d5db',
+                cursor: 'pointer',
+                fontSize: 11,
+              }}
+            >
+              Reset view
+            </button>
+          </div>
         </div>
         <canvas
           ref={canvasRef}

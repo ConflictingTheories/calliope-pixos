@@ -392,6 +392,20 @@ export default function TilesetEditor({
     setTab('textures');
   };
 
+  const autoSliceRow = () => {
+    const targetRow = hoverCell ? hoverCell[1] : (textures[selectedTexture]?.[1] ?? 0);
+    const next = { ...textures };
+    const used = new Set(Object.values(next).map(p => (Array.isArray(p) ? `${p[0]},${p[1]}` : '')));
+    let added = 0;
+    for (let c = 0; c < cols; c++) {
+      if (used.has(`${c},${targetRow}`)) continue;
+      const name = uniqueName(`TILE_R${targetRow}_${c}`, next);
+      next[name] = [c, targetRow];
+      added++;
+    }
+    if (added > 0) patch({ textures: next });
+  };
+
   // ---- pointer interactions ----------------------------------------
   const cellFromEvent = event => {
     const canvas = canvasRef.current;
@@ -591,6 +605,14 @@ export default function TilesetEditor({
               >
                 🔍
               </Button>
+              <Button
+                size="sm"
+                appearance="ghost"
+                onClick={autoSliceRow}
+                title="Auto-map unmapped cells on hovered/active row"
+              >
+                Auto-slice row
+              </Button>
             </div>
           </div>
 
@@ -602,7 +624,7 @@ export default function TilesetEditor({
             </div>
           )}
 
-          <div className="ps-tileset-editor__sheet-wrap" ref={wrapRef}>
+          <div className="ps-tileset-editor__sheet-wrap" ref={wrapRef} style={{ position: 'relative' }}>
             <div className="ps-tileset-editor__canvas-stack">
               <canvas
                 ref={canvasRef}
@@ -617,6 +639,44 @@ export default function TilesetEditor({
                 onContextMenu={event => event.preventDefault()}
               />
             </div>
+            {pip && hoverCell && (
+              <div
+                style={{
+                  position: 'sticky',
+                  bottom: 8,
+                  left: 8,
+                  alignSelf: 'flex-end',
+                  background: 'rgba(13,17,23,0.92)',
+                  border: '1px solid var(--color-border-default)',
+                  borderRadius: 8,
+                  padding: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  pointerEvents: 'none',
+                  zIndex: 4,
+                }}
+              >
+                <CellSwatch
+                  image={imageRef.current}
+                  tileSize={tileSize}
+                  pos={hoverCell}
+                  cols={cols}
+                  rows={rows}
+                  large
+                />
+                <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                    Cell {hoverCell[0]}, {hoverCell[1]}
+                  </div>
+                  <div>
+                    {Object.entries(textures).find(
+                      ([, p]) => Array.isArray(p) && p[0] === hoverCell[0] && p[1] === hoverCell[1]
+                    )?.[0] || 'Unmapped'}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="ps-tileset-editor__hint-row">

@@ -24,6 +24,7 @@ function propsEqual(prev, next) {
     prev.heights === next.heights &&
     prev.error === next.error &&
     prev.cameraSeed === next.cameraSeed &&
+    prev.skyboxBackground === next.skyboxBackground &&
     prev.onRender === next.onRender &&
     prev.onInit === next.onInit &&
     prev.onCellClick === next.onCellClick &&
@@ -41,9 +42,13 @@ export const MapCanvas = React.memo(function MapCanvas({
   cells,
   heights,
   cameraSeed,
+  skyboxBackground = null,
 }) {
   return (
-    <div className="map-canvas">
+    <div
+      className="map-canvas"
+      style={skyboxBackground ? { background: skyboxBackground } : undefined}
+    >
       {error && (
         <div className="map-canvas__error" role="alert">
           {error}
@@ -57,6 +62,7 @@ export const MapCanvas = React.memo(function MapCanvas({
         viewMode={viewMode}
         showControls={false}
         initialCamera={cameraSeed}
+        transparentBackground={Boolean(skyboxBackground)}
       />
     </div>
   );

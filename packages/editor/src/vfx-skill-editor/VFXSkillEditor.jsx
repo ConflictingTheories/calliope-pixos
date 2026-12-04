@@ -10,6 +10,33 @@ const DEFAULT_TRACKS = [
   { id: 't5', timeMs: 650, command: '@damage', args: '9999 [x=5] [y=5] [kind=crit]' },
 ];
 
+const VFX_PRESETS = {
+  'Crimson Flame': DEFAULT_TRACKS,
+  'Ice Nova': [
+    { id: 'i1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [pitch=28] [duration=300]' },
+    { id: 'i2', timeMs: 200, command: '@vfx', args: 'ice [x=5] [y=5] [z=1] [count=64]' },
+    { id: 'i3', timeMs: 420, command: '@hitstop', args: '110' },
+    { id: 'i4', timeMs: 460, command: '@damage', args: '4200 [x=5] [y=5] [kind=crit]' },
+  ],
+  'Thunder Strike': [
+    { id: 'th1', timeMs: 0, command: '@camera', args: 'zoom [distance=10] [pitch=22] [duration=250]' },
+    { id: 'th2', timeMs: 180, command: '@vfx', args: 'thunder [x=5] [y=5] [z=2] [count=54]' },
+    { id: 'th3', timeMs: 260, command: '@hitstop', args: '160' },
+    { id: 'th4', timeMs: 320, command: '@damage', args: '7777 [x=5] [y=5] [kind=crit]' },
+  ],
+  'Healing Wind': [
+    { id: 'h1', timeMs: 0, command: '@sprite', args: 'cleric anim [name=cast]' },
+    { id: 'h2', timeMs: 220, command: '@vfx', args: 'heal [x=5] [y=5] [z=0] [count=42]' },
+    { id: 'h3', timeMs: 480, command: '@damage', args: '+1800 [x=5] [y=5]' },
+  ],
+  'Void Slash': [
+    { id: 'v1', timeMs: 0, command: '@camera', args: 'zoom [distance=9] [pitch=20] [duration=220]' },
+    { id: 'v2', timeMs: 200, command: '@vfx', args: 'void [x=5] [y=5] [z=1] [count=72]' },
+    { id: 'v3', timeMs: 380, command: '@hitstop', args: '180' },
+    { id: 'v4', timeMs: 440, command: '@damage', args: '12500 [x=5] [y=5] [kind=crit]' },
+  ],
+};
+
 export function compileTracksToPxc(skillName, tracks) {
   const sorted = [...tracks].sort((a, b) => a.timeMs - b.timeMs);
   const lines = [`# Skill Cutaway: ${skillName}`, '@live3d on'];
@@ -257,9 +284,16 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   }
 }
 
-export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onExportPxc }) {
+export default function VFXSkillEditor({
+  initialSkillName = 'Crimson Flame',
+  initialTracks = null,
+  onSave,
+  onExportPxc,
+}) {
   const [skillName, setSkillName] = useState(initialSkillName);
-  const [tracks, setTracks] = useState(DEFAULT_TRACKS);
+  const [tracks, setTracks] = useState(() =>
+    Array.isArray(initialTracks) && initialTracks.length > 0 ? initialTracks : DEFAULT_TRACKS
+  );
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
@@ -350,7 +384,7 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <strong>VFX & Skill Timeline Editor</strong>
           <input
             type="text"
@@ -364,6 +398,35 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
               padding: '4px 8px',
             }}
           />
+          <select
+            aria-label="Load VFX preset"
+            value=""
+            onChange={e => {
+              const presetName = e.target.value;
+              const preset = VFX_PRESETS[presetName];
+              if (preset) {
+                setSkillName(presetName);
+                setTracks(preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` })));
+                setPlayheadMs(0);
+                setIsPlaying(true);
+              }
+            }}
+            style={{
+              background: '#1e293b',
+              color: '#cbd5e1',
+              border: '1px solid #475569',
+              borderRadius: 4,
+              padding: '4px 8px',
+              fontSize: 12,
+            }}
+          >
+            <option value="">Load preset…</option>
+            {Object.keys(VFX_PRESETS).map(name => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {['@camera', '@sprite', '@vfx', '@hitstop', '@damage'].map(cmd => (
@@ -384,6 +447,23 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
               + {cmd}
             </button>
           ))}
+          {onSave && (
+            <button
+              type="button"
+              onClick={() => onSave({ id: skillName, tracks })}
+              style={{
+                padding: '4px 10px',
+                background: '#059669',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontSize: 12,
+              }}
+            >
+              Save .vfx.json
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onExportPxc?.(pxcSource)}

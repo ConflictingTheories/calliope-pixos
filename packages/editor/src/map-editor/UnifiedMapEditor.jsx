@@ -217,10 +217,13 @@ function UnifiedMapEditor({
   const [cells, setCells] = useState([]);
   const [heights, setHeights] = useState([]);
 
-  // Available sprite/object/script types from package
+  // Available sprite/object/script/tileset/audio/mode assets from package
   const [availableSprites, setAvailableSprites] = useState([]);
   const [availableObjects, setAvailableObjects] = useState([]);
   const [availableScripts, setAvailableScripts] = useState([]);
+  const [availableTilesets, setAvailableTilesets] = useState([]);
+  const [availableAudio, setAvailableAudio] = useState([]);
+  const [availableModes, setAvailableModes] = useState([]);
   const [portalsByMap, setPortalsByMap] = useState({});
 
   // Sprites, Objects, Triggers, Lights, AnimatedTiles state
@@ -229,6 +232,7 @@ function UnifiedMapEditor({
   const [triggers, setTriggers] = useState({ selectTrigger: '', scripts: [] });
   const [lights, setLights] = useState([]);
   const [lightsEnabled, setLightsEnabled] = useState(true);
+  const [skyboxEnabled, setSkyboxEnabled] = useState(true);
   const [animatedTiles, setAnimatedTiles] = useState([]);
 
   // UI state
@@ -307,6 +311,9 @@ function UnifiedMapEditor({
     const spriteTypes = new Set();
     const objectTypes = new Set();
     const scriptPaths = new Set();
+    const tilesetNames = new Set();
+    const audioPaths = new Set();
+    const modeNames = new Set((manifest?.modes || []).map(m => (typeof m === 'string' ? m : m?.name)).filter(Boolean));
 
     try {
       let entries = [];
@@ -343,11 +350,19 @@ function UnifiedMapEditor({
         if (fullPath.endsWith('.pxs') || fullPath.endsWith('.pxc')) {
           scriptPaths.add(fullPath);
         }
+        const tsMatch = fullPath.match(/^tilesets\/([^/]+)\/tileset\.json$/);
+        if (tsMatch) tilesetNames.add(tsMatch[1]);
+        if (/\.(mp3|wav|ogg)$/i.test(fullPath)) audioPaths.add(fullPath);
+        const modeMatch = fullPath.match(/^modes\/([^/]+)\//);
+        if (modeMatch) modeNames.add(modeMatch[1]);
       });
 
       setAvailableSprites(Array.from(spriteTypes).sort());
       setAvailableObjects(Array.from(objectTypes).sort());
       setAvailableScripts(Array.from(scriptPaths).sort());
+      setAvailableTilesets(Array.from(tilesetNames).sort());
+      setAvailableAudio(Array.from(audioPaths).sort());
+      setAvailableModes(Array.from(modeNames).sort());
     } catch (err) {
       console.error('[MapEditor3D] Failed to discover package assets:', err);
     }
@@ -1593,7 +1608,7 @@ function UnifiedMapEditor({
     onOpenAsset(candidate);
   };
 
-  // Render script selector + open button
+  // Render script selector + quick-pick dropdown + open button
   const renderScriptConnector = (label, value, onChange, placeholder = 'scripts/event.pxs') => (
     <div className="map-editor__field">
       <label className="map-editor__label">{label}</label>
@@ -1605,6 +1620,24 @@ function UnifiedMapEditor({
           placeholder={placeholder}
           className="map-editor__code"
         />
+        {availableScripts.length > 0 && (
+          <select
+            aria-label={`${label} quick pick`}
+            className="ps-input"
+            style={{ maxWidth: 110, fontSize: 11 }}
+            value=""
+            onChange={e => {
+              if (e.target.value) onChange(e.target.value);
+            }}
+          >
+            <option value="">Pick…</option>
+            {availableScripts.map(p => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        )}
         {onOpenAsset && value?.trim() && (
           <Button
             size="sm"
@@ -2222,7 +2255,7 @@ function UnifiedMapEditor({
                     <span>Grid & View</span>
                   </div>
                   <div className="map-editor__panel-body">
-                    <div className="map-editor__row">
+                    <div className="map-editor__row" style={{ flexWrap: 'wrap' }}>
                       <label className="map-editor__toggle">
                         <input
                           type="checkbox"
@@ -2238,6 +2271,14 @@ function UnifiedMapEditor({
                           onChange={() => setLightsEnabled(v => !v)}
                         />
                         Preview lights
+                      </label>
+                      <label className="map-editor__toggle">
+                        <input
+                          type="checkbox"
+                          checked={skyboxEnabled}
+                          onChange={() => setSkyboxEnabled(v => !v)}
+                        />
+                        Preview skybox
                       </label>
                     </div>
                     <div className="map-editor__field">
@@ -2647,9 +2688,17 @@ function UnifiedMapEditor({
               {editorMode === 'skybox' && (
                 <div className="map-editor__panel">
                   <div className="map-editor__panel-header">
-                    <span>Sky & Mode</span>
+                    <span>Sky, Mode & References</span>
                   </div>
                   <div className="map-editor__panel-body">
+                    <label className="map-editor__toggle">
+                      <input
+                        type="checkbox"
+                        checked={skyboxEnabled}
+                        onChange={() => setSkyboxEnabled(v => !v)}
+                      />
+                      Preview skybox in viewport
+                    </label>
                     <div className="map-editor__field">
                       <label className="map-editor__label">Skybox Shader</label>
                       <div className="map-editor__skybox-grid">
@@ -2675,23 +2724,127 @@ function UnifiedMapEditor({
                         })}
                       </div>
                     </div>
+
+                    <div className="map-editor__field">
+                      <label className="map-editor__label">Tileset Reference</label>
+                      <div className="map-editor__script-row">
+                        {availableTilesets.length > 0 ? (
+                          <select
+                            className="ps-input"
+                            value={map?.tileset || ''}
+                            onChange={e => {
+                              setMap(prev => ({ ...(prev || {}), tileset: e.target.value }));
+                              setDirty(true);
+                            }}
+                          >
+                            {!availableTilesets.includes(map?.tileset) && map?.tileset && (
+                              <option value={map.tileset}>{map.tileset}</option>
+                            )}
+                            {availableTilesets.map(ts => (
+                              <option key={ts} value={ts}>
+                                {ts}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            value={map?.tileset || ''}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setMap(prev => ({ ...(prev || {}), tileset: val }));
+                              setDirty(true);
+                            }}
+                          />
+                        )}
+                        {onOpenAsset && map?.tileset && (
+                          <Button
+                            size="sm"
+                            appearance="ghost"
+                            title={`Open tilesets/${map.tileset}/tileset.json`}
+                            onClick={() => onOpenAsset(`tilesets/${map.tileset}/tileset.json`)}
+                          >
+                            <ExternalLink size={12} />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="map-editor__field">
                       <label className="map-editor__label">Default Game Mode</label>
-                      <Input
-                        value={map?.mode || ''}
-                        onChange={e => {
-                          const val = e.target.value;
-                          setMap(prev => ({ ...(prev || {}), mode: val }));
-                          setDirty(true);
-                        }}
-                        placeholder="e.g. explore, battle"
-                      />
+                      {availableModes.length > 0 ? (
+                        <select
+                          className="ps-input"
+                          value={map?.mode || ''}
+                          onChange={e => {
+                            setMap(prev => ({ ...(prev || {}), mode: e.target.value }));
+                            setDirty(true);
+                          }}
+                        >
+                          <option value="">— Default —</option>
+                          {availableModes.map(m => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input
+                          value={map?.mode || ''}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setMap(prev => ({ ...(prev || {}), mode: val }));
+                            setDirty(true);
+                          }}
+                          placeholder="e.g. explore, battle"
+                        />
+                      )}
                     </div>
-                    {map?.audioSrc && (
-                      <div className="map-editor__hint">
-                        BGM: <strong>{map.audioSrc}</strong>
+
+                    <div className="map-editor__field">
+                      <label className="map-editor__label">Background Music (BGM)</label>
+                      <div className="map-editor__script-row">
+                        {availableAudio.length > 0 ? (
+                          <select
+                            className="ps-input"
+                            value={map?.audioSrc || ''}
+                            onChange={e => {
+                              setMap(prev => ({ ...(prev || {}), audioSrc: e.target.value }));
+                              setDirty(true);
+                            }}
+                          >
+                            <option value="">— None —</option>
+                            {map?.audioSrc && !availableAudio.includes(map.audioSrc) && (
+                              <option value={map.audioSrc}>{map.audioSrc}</option>
+                            )}
+                            {availableAudio.map(a => (
+                              <option key={a} value={a}>
+                                {a}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            value={map?.audioSrc || ''}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setMap(prev => ({ ...(prev || {}), audioSrc: val }));
+                              setDirty(true);
+                            }}
+                            placeholder="audio/bgm.mp3"
+                          />
+                        )}
+                        {onOpenAsset && map?.audioSrc && (
+                          <Button
+                            size="sm"
+                            appearance="ghost"
+                            title={`Open ${map.audioSrc}`}
+                            onClick={() => onOpenAsset(map.audioSrc)}
+                          >
+                            <ExternalLink size={12} />
+                          </Button>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -2709,6 +2862,23 @@ function UnifiedMapEditor({
               </span>
             </div>
             <div className="map-editor__toolbar-group">
+              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+                <input
+                  type="checkbox"
+                  checked={skyboxEnabled}
+                  onChange={() => setSkyboxEnabled(v => !v)}
+                />
+                Skybox
+              </label>
+              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+                <input
+                  type="checkbox"
+                  checked={lightsEnabled}
+                  onChange={() => setLightsEnabled(v => !v)}
+                />
+                Lights
+              </label>
+              <span className="map-editor__statusbar-sep" />
               {LAYER_LEGEND.map(layer => (
                 <span key={layer.key} className="map-editor__legend">
                   <span className="map-editor__legend-dot" style={{ background: layer.color }} />
@@ -2728,6 +2898,12 @@ function UnifiedMapEditor({
             cells={cells}
             heights={heights}
             cameraSeed={cameraSeed}
+            skyboxBackground={
+              skyboxEnabled
+                ? SKYBOX_PRESETS.find(p => p.id === (map?.skyboxShader || 'cosmic'))?.bg ||
+                  SKYBOX_PRESETS[0].bg
+                : null
+            }
           />
 
           <div className="map-editor__statusbar">

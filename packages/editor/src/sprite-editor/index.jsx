@@ -4,24 +4,12 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * A spritesheet-frame editor for Pixospritz sprites. Replaces the old
- * long single-column layout with a professional split workspace:
- *
- *   ┌──────────────────────────────┬─────────────────┐
- *   │  Sheet canvas (pan/zoom/pick) │ Preview + info  │
- *   │                              │  (sticky)       │
- *   ├──────────────────────────────┴─────────────────┤
- *   │  Tabs: Frames · Animations · States · Sprite   │
- *   └────────────────────────────────────────────────┘
- *
- * Alignment fix: every frame is addressed in the SAME pixel space as
- * the spritesheet (x right, y down), and the preview crops the exact
- * frame rectangle from the sheet — so what you see is what the engine
- * draws. The preview draws against a fixed "footprint" box derived
- * from full sheet cell size and the draw offset, so frames never jump
- * between different anchor points.
- *
- * Z-up convention is preserved (Z is always "up"); X/Y never swap.
+ * Spritesheet-frame editor for PixoSpritz sprites:
+ *  - Viewport-sized canvas with clean pan/zoom/cell-picking (no double-offsetting)
+ *  - 8-way direction pill bar (S, SW, W, NW, N, NE, E, SE)
+ *  - Quick Slice Row & Auto-Fill 8 Directions generators
+ *  - Onion-skinning & step controls in sticky Preview rail
+ *  - Package image picker for Source sheet
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -55,8 +43,8 @@ function paintChecker(ctx, w, h, cell = 8) {
   }
 }
 
-/** Draw a single cropped frame into a canvas, preserving the cell's aspect. */
-function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
+/** Draw a single cropped frame (and optional onion-skin previous frame) into a canvas. */
+function drawFramePreview(canvas, image, frame, tile, boxScale, anchor, onionFrame = null) {
   if (!canvas) return;
   const size = canvas.width;
   const ctx = canvas.getContext('2d');
@@ -65,19 +53,11 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
   paintChecker(ctx, size, size, 10);
   if (!image || !frame || !tile) return;
   const [tw, th] = tile;
-  // Frame coords may be [x,y] (top-left) or {x,y}.
-  const fx = Array.isArray(frame) ? frame[0] : frame.x;
-  const fy = Array.isArray(frame) ? frame[1] : frame.y;
-  if (!Number.isFinite(fx) || !Number.isFinite(fy)) return;
 
-  // Fit the FULL cell inside the canvas (never clips) while keeping the
-  // cell's true aspect: a 32×16 frame stays 2:1, it is never squashed.
   const available = size * 0.82 * (boxScale || 1);
   const fit = Math.min(available / tw, available / th);
   const dw = tw * fit;
   const dh = th * fit;
-  // Clamp the anchor shift so the full cell stays inside the canvas — the
-  // preview must never clip, whatever draw offset the sprite declares.
   const maxShiftX = (size - dw) / 2;
   const maxShiftY = (size - dh) / 2;
   const shiftX = Math.max(-maxShiftX, Math.min(maxShiftX, (anchor?.[0] || 0) * fit));
@@ -85,38 +65,52 @@ function drawFramePreview(canvas, image, frame, tile, boxScale, anchor) {
   const ox = (size - dw) / 2 + shiftX;
   const oy = (size - dh) / 2 + shiftY;
 
-  // Shadow ground line so alignment reads at a glance.
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.beginPath();
   ctx.moveTo(size * 0.12, size * 0.86);
   ctx.lineTo(size * 0.88, size * 0.86);
   ctx.stroke();
 
-  const srcX = Math.max(0, Math.min(image.naturalWidth - 1, Math.floor(fx)));
-  const srcY = Math.max(0, Math.min(image.naturalHeight - 1, Math.floor(fy)));
-  const srcW = Math.max(1, Math.min(tw, image.naturalWidth - srcX));
-  const srcH = Math.max(1, Math.min(th, image.naturalHeight - srcY));
-  // Broken sheets (shorter than tileSize) must not stretch the crop to the
-  // full cell box: keep the source's own aspect and centre it.
-  const aspect = srcW / srcH;
-  const drawW = aspect >= dw / dh ? dw : dh * aspect;
-  const drawH = aspect >= dw / dh ? dw / aspect : dh;
-  ctx.drawImage(
-    image,
-    srcX,
-    srcY,
-    srcW,
-    srcH,
-    ox + (dw - drawW) / 2,
-    oy + (dh - drawH) / 2,
-    drawW,
-    drawH
-  );
+  const paintOne = (f, alpha) => {
+    const fx = Array.isArray(f) ? f[0] : f?.x;
+    const fy = Array.isArray(f) ? f[1] : f?.y;
+    if (!Number.isFinite(fx) || !Number.isFinite(fy)) return;
+    const srcX = Math.max(0, Math.min(image.naturalWidth - 1, Math.floor(fx)));
+    const srcY = Math.max(0, Math.min(image.naturalHeight - 1, Math.floor(fy)));
+    const srcW = Math.max(1, Math.min(tw, image.naturalWidth - srcX));
+    const srcH = Math.max(1, Math.min(th, image.naturalHeight - srcY));
+    const aspect = srcW / srcH;
+    const drawW = aspect >= dw / dh ? dw : dh * aspect;
+    const drawH = aspect >= dw / dh ? dw / aspect : dh;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(
+      image,
+      srcX,
+      srcY,
+      srcW,
+      srcH,
+      ox + (dw - drawW) / 2,
+      oy + (dh - drawH) / 2,
+      drawW,
+      drawH
+    );
+    ctx.restore();
+  };
+
+  if (onionFrame) paintOne(onionFrame, 0.28);
+  paintOne(frame, 1);
 }
 
-export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
+export default function SpriteEditor({
+  content,
+  onSave,
+  resolveSpriteImage,
+  listPackageImages,
+}) {
   const [spriteData, setSpriteData] = useState(null);
   const [spriteImage, setSpriteImage] = useState(null);
+  const [packageImages, setPackageImages] = useState([]);
   const [imageError, setImageError] = useState(null);
   const [error, setError] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -128,9 +122,8 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [animationSpeed, setAnimationSpeed] = useState(200);
   const [loop, setLoop] = useState(true);
-  const [camera, setCamera] = useState({ x: 0, y: 0, zoom: 2 });
-  // Interaction state is kept in refs so pointer handlers never read stale
-  // values; `panning` only drives the cursor class.
+  const [onionSkin, setOnionSkin] = useState(false);
+  const [camera, setCamera] = useState({ x: 12, y: 12, zoom: 2 });
   const [panning, setPanning] = useState(false);
   const [hover, setHover] = useState(null);
   const cameraRef = useRef(camera);
@@ -142,6 +135,54 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   const imageRef = useRef(null);
   const animationFrameRef = useRef(null);
   const playIndexRef = useRef(0);
+  const wrapperRef = useRef(null);
+  const [, setImageTick] = useState(0);
+
+  // Discover package images if helper is available
+  useEffect(() => {
+    if (!listPackageImages) return;
+    let cancelled = false;
+    Promise.resolve(listPackageImages())
+      .then(list => {
+        if (!cancelled && Array.isArray(list)) setPackageImages(list);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [listPackageImages]);
+
+  // Load image whenever src changes
+  const loadSheetImage = useCallback(
+    (srcPath, isCancelled) => {
+      if (!srcPath) {
+        imageRef.current = null;
+        setSpriteImage(null);
+        setImageError(null);
+        return;
+      }
+      if (!resolveSpriteImage) {
+        setImageError('This editor needs a package-backed resolver to load the sheet image.');
+        return;
+      }
+      resolveSpriteImage(srcPath)
+        .then(uri => {
+          if (isCancelled?.()) return;
+          const img = new Image();
+          img.onload = () => {
+            if (isCancelled?.()) return;
+            imageRef.current = img;
+            setSpriteImage(uri);
+            setImageError(null);
+            setImageTick(t => t + 1);
+          };
+          img.onerror = () => !isCancelled?.() && setImageError(`Could not decode ${srcPath}`);
+          img.src = uri;
+        })
+        .catch(e => !isCancelled?.() && setImageError(e.message));
+    },
+    [resolveSpriteImage]
+  );
 
   // ---- load document -------------------------------------------------
   useEffect(() => {
@@ -151,9 +192,6 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       const parsed = JSON.parse(content);
       const data = { ...parsed };
       data.frames ||= {};
-      // Frames are canonical `[x, y]` pixel offsets. Older data (or hand
-      // edits) may store `{ x, y }`; normalize so the renderer, preview,
-      // and field editors all address the same shape.
       const normalizeFrame = frame => {
         if (Array.isArray(frame)) return [Number(frame[0]) || 0, Number(frame[1]) || 0];
         if (frame && typeof frame === 'object') return [Number(frame.x) || 0, Number(frame.y) || 0];
@@ -170,34 +208,14 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       setSelectedDirection(prev => (data.frames[prev] ? prev : DIRECTIONS[0]));
       setSelectedAnimation(Object.keys(data.animations || {})[0] || '');
       setSelectedStateIndex(0);
-
-      if (data.src && resolveSpriteImage) {
-        resolveSpriteImage(data.src)
-          .then(uri => {
-            if (cancelled) return;
-            const img = new Image();
-            img.onload = () => {
-              if (cancelled) return;
-              imageRef.current = img;
-              setSpriteImage(uri);
-              setImageError(null);
-              setImageTick(t => t + 1);
-            };
-            img.onerror = () => !cancelled && setImageError(`Could not decode ${data.src}`);
-            img.src = uri;
-          })
-          .catch(e => !cancelled && setImageError(e.message));
-      } else if (data.src) {
-        setImageError('This editor needs a package-backed resolver to load the sheet image.');
-      }
+      loadSheetImage(data.src, () => cancelled);
     } catch (e) {
       setError('Failed to parse sprite data: ' + e.message);
     }
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [content, resolveSpriteImage]);
+  }, [content, loadSheetImage]);
 
   const tile = useMemo(() => {
     const t = spriteData?.tileSize;
@@ -217,12 +235,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
 
   const frameList = spriteData?.frames?.[selectedDirection] || [];
 
-  // Active animation order (falls back to all frames of the direction).
   const animOrder = useMemo(() => {
     const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
     if (anim && Array.isArray(anim.frames) && anim.frames.length) return anim.frames;
     return frameList.map((_, index) => index);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAnimation, spriteData?.animations, frameList.length, selectedDirection]);
 
   const mut = useCallback(updater => {
@@ -230,33 +246,38 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     setDirty(true);
   }, []);
 
-  // Re-render when the sheet image finishes decoding so cell metrics and
-  // overlays use its real dimensions instead of the fallback guess.
-  const [, setImageTick] = useState(0);
-
-  // ---- sheet rendering ----------------------------------------------
+  // ---- sheet rendering (viewport-sized canvas) ----------------------
   useEffect(() => {
     const canvas = canvasRef.current;
+    const wrap = wrapperRef.current;
     if (!canvas || !spriteData) return;
-    const pxW = Math.max(1, Math.round(sheet[0] * camera.zoom));
-    const pxH = Math.max(1, Math.round(sheet[1] * camera.zoom));
-    if (canvas.width !== pxW) canvas.width = pxW;
-    if (canvas.height !== pxH) canvas.height = pxH;
+
+    const w = Math.max(1, wrap?.clientWidth || canvas.clientWidth || 400);
+    const h = Math.max(1, wrap?.clientHeight || canvas.clientHeight || 240);
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    paintChecker(ctx, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, w, h);
 
     ctx.save();
     ctx.translate(camera.x, camera.y);
     ctx.scale(camera.zoom, camera.zoom);
 
+    // Sheet backdrop & border
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(0, 0, sheet[0], sheet[1]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1 / camera.zoom;
+    ctx.strokeRect(0, 0, sheet[0], sheet[1]);
+
     const img = imageRef.current;
     if (img) ctx.drawImage(img, 0, 0);
 
     // Cell grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 1 / camera.zoom;
     for (let x = 0; x <= sheet[0]; x += tile[0]) {
       ctx.beginPath();
@@ -270,7 +291,8 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       ctx.lineTo(sheet[0], y);
       ctx.stroke();
     }
-    // Origin marker (top-left of the sheet = 0,0)
+
+    // Origin marker
     ctx.strokeStyle = 'rgba(78,205,196,0.9)';
     ctx.lineWidth = 2 / camera.zoom;
     ctx.beginPath();
@@ -280,7 +302,7 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     ctx.lineTo(0, tile[1] * 0.6);
     ctx.stroke();
 
-    // Frame rectangles for the current direction.
+    // Frame rectangles for the current direction
     const currentIndex = animOrder[selectedFrame];
     frameList.forEach((frame, index) => {
       if (!Array.isArray(frame) || frame.length < 2) return;
@@ -289,15 +311,13 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       ctx.strokeStyle = selected ? '#4ecdc4' : 'rgba(80,220,180,0.85)';
       ctx.lineWidth = (selected ? 2.5 : 1) / camera.zoom;
       ctx.strokeRect(x, y, tile[0], tile[1]);
-      // Frame index label
       ctx.fillStyle = selected ? '#4ecdc4' : 'rgba(209,250,229,0.9)';
       ctx.font = `${Math.max(8, 10 / camera.zoom)}px system-ui, sans-serif`;
       ctx.fillText(String(index + 1), x + 2 / camera.zoom, y + 10 / camera.zoom);
     });
 
-    // Hovered cell highlight
     if (hover) {
-      ctx.strokeStyle = 'rgba(95,211,243,0.9)';
+      ctx.strokeStyle = 'rgba(95,211,243,0.95)';
       ctx.lineWidth = 1.5 / camera.zoom;
       ctx.strokeRect(hover.x, hover.y, tile[0], tile[1]);
     }
@@ -322,15 +342,26 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     const img = imageRef.current;
     const index = animOrder[selectedFrame] ?? selectedFrame;
     const frame = frameList[index];
+    const prevIdx =
+      onionSkin && animOrder.length > 1
+        ? animOrder[(selectedFrame - 1 + animOrder.length) % animOrder.length]
+        : null;
+    const onionFrame = prevIdx != null ? frameList[prevIdx] : null;
     const dirOffset = spriteData?.drawOffset?.[selectedDirection];
-    // The draw offset is in cell units (engine scale); preview shifts by
-    // a consistent fraction of the cell so alignment reads correctly and
-    // the full cell still fits inside the preview box.
     const anchor = Array.isArray(dirOffset)
       ? [Number(dirOffset[0]) || 0, -(Number(dirOffset[2]) || 0)]
       : null;
-    drawFramePreview(canvas, img, frame, tile, 1, anchor);
-  }, [spriteData, spriteImage, selectedDirection, selectedFrame, animOrder, tile, frameList]);
+    drawFramePreview(canvas, img, frame, tile, 1, anchor, onionFrame);
+  }, [
+    spriteData,
+    spriteImage,
+    selectedDirection,
+    selectedFrame,
+    animOrder,
+    tile,
+    frameList,
+    onionSkin,
+  ]);
 
   // ---- playback ------------------------------------------------------
   useEffect(() => {
@@ -380,33 +411,26 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   };
 
   // ---- canvas interaction (pan / zoom / pick) -----------------------
-  // One clear scheme, no modifiers needed:
-  //   • click a cell        → set the selected frame to that cell
-  //   • drag anywhere        → pan the sheet (a drag never moves a frame)
-  //   • wheel                → zoom about the pointer (the cursor cell stays put)
-  //   • right-click a cell   → also set the frame (no context menu)
-  // Decided by movement, not modifiers: a click that moves < 3px commits a
-  // frame; anything further is a pan. Shift/Alt still force a pan for
-  // users used to the map-editor modifier, but are not required.
   const cellFromEvent = event => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const sx = (event.clientX - rect.left) * (canvas.width / rect.width);
-    const sy = (event.clientY - rect.top) * (canvas.height / rect.height);
+    const sx = (event.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
+    const sy = (event.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
     const cam = cameraRef.current;
     const x = (sx - cam.x) / cam.zoom;
     const y = (sy - cam.y) / cam.zoom;
+    if (x < 0 || y < 0 || x >= sheet[0] || y >= sheet[1]) return null;
     return {
       x: Math.floor(x / tile[0]) * tile[0],
       y: Math.floor(y / tile[1]) * tile[1],
-      rawX: Math.floor(x),
-      rawY: Math.floor(y),
+      rawX: Math.floor(x / tile[0]) * tile[0],
+      rawY: Math.floor(y / tile[1]) * tile[1],
     };
   };
 
   const handlePointerDown = event => {
-    if (event.button === 2) return; // right-click handled on contextmenu
+    if (event.button === 2) return;
     didPan.current = false;
     dragRef.current = {
       x: event.clientX,
@@ -440,32 +464,27 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    // A click (no pan happened) commits the cell under the pointer.
     if (drag && !didPan.current) {
       const cell = cellFromEvent(event);
       if (cell) setFramePosition(selectedFrame, cell.rawX, cell.rawY);
     }
   };
 
-  // Keep pointer handlers stable across renders (they read tile/sheet via
-  // refs). Default the initial camera so the whole sheet fits the viewport
-  // instead of anchoring at (0,0) and overflowing the second scroll axis.
-  const wrapperRef = useRef(null);
   const fitCamera = useCallback(() => {
     const wrap = wrapperRef.current;
     if (!wrap) return;
-    const availW = Math.max(1, wrap.clientWidth - 24);
-    const availH = Math.max(1, wrap.clientHeight - 24);
+    const w = Math.max(1, wrap.clientWidth);
+    const h = Math.max(1, wrap.clientHeight);
+    const availW = Math.max(1, w - 24);
+    const availH = Math.max(1, h - 24);
     const zoom = Math.max(0.5, Math.min(12, Math.min(availW / sheet[0], availH / sheet[1]) * 0.92));
-    const x = Math.max(0, (wrap.clientWidth - sheet[0] * zoom) / 2);
-    const y = Math.max(0, (wrap.clientHeight - sheet[1] * zoom) / 2);
+    const x = (w - sheet[0] * zoom) / 2;
+    const y = (h - sheet[1] * zoom) / 2;
     setCamera({ x, y, zoom });
   }, [sheet]);
 
   useEffect(() => {
     fitCamera();
-    // Re-fit when the panel resizes (sidebars, drawers, window) so the sheet
-    // never becomes a thin sliver at the wall of a scroll area.
     const wrap = wrapperRef.current;
     if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => fitCamera());
@@ -478,9 +497,8 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const sx = (event.clientX - rect.left) * (canvas.width / rect.width);
-    const sy = (event.clientY - rect.top) * (canvas.height / rect.height);
-    // Zoom about the pointer so the cell under the cursor stays under it.
+    const sx = (event.clientX - rect.left) * (canvas.width / Math.max(1, rect.width));
+    const sy = (event.clientY - rect.top) * (canvas.height / Math.max(1, rect.height));
     const step = event.deltaY < 0 ? 1.25 : 0.8;
     setCamera(prev => {
       const zoom = Math.max(0.5, Math.min(12, prev.zoom * step));
@@ -556,8 +574,40 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     setSelectedFrame(selectedFrame + 1);
   };
 
-  const updateSpriteProperty = (property, value) =>
+  // Auto-slice current row across all columns
+  const sliceCurrentRow = () => {
+    const currentIndex = animOrder[selectedFrame] ?? selectedFrame;
+    const rowY = frameList[currentIndex]?.[1] ?? 0;
+    const cols = Math.max(1, Math.floor(sheet[0] / tile[0]));
+    const sliced = Array.from({ length: cols }, (_, c) => [c * tile[0], rowY]);
+    mut(current => ({
+      ...current,
+      frames: { ...current.frames, [selectedDirection]: sliced },
+    }));
+    setSelectedFrame(0);
+  };
+
+  // Auto-fill all 8 directions from sheet rows 0..7
+  const autoFill8Directions = () => {
+    const cols = Math.max(1, Math.floor(sheet[0] / tile[0]));
+    const rows = Math.max(1, Math.floor(sheet[1] / tile[1]));
+    mut(current => {
+      const frames = { ...current.frames };
+      DIRECTIONS.forEach((dir, rIdx) => {
+        const row = Math.min(rIdx, rows - 1);
+        frames[dir] = Array.from({ length: cols }, (_, c) => [c * tile[0], row * tile[1]]);
+      });
+      return { ...current, frames };
+    });
+    setSelectedFrame(0);
+  };
+
+  const updateSpriteProperty = (property, value) => {
     mut(current => ({ ...current, [property]: value }));
+    if (property === 'src') {
+      loadSheetImage(value, () => false);
+    }
+  };
 
   // ---- animation helpers -------------------------------------------
   const updateAnimation = (name, patch) =>
@@ -629,11 +679,6 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       f[1] + tile[1] > sheet[1]
   ).length;
 
-  const dirOptions = DIRECTIONS.map(dir => ({
-    label: `${DIRECTION_LABEL[dir]} (${dir}) · ${spriteData.frames?.[dir]?.length || 0}`,
-    value: dir,
-  }));
-
   const tabItems = [
     { key: 'frames', label: 'Frames', icon: '🎞️', badge: frameList.length },
     {
@@ -677,18 +722,30 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
         <div className="sprite-editor__left">
           <section className="sprite-editor__sheet-panel" aria-label="Spritesheet">
             <div className="sprite-editor__sheet-toolbar">
-              <SelectPicker
-                data={dirOptions}
-                value={selectedDirection}
-                cleanable={false}
-                onChange={value => {
-                  setSelectedDirection(value);
-                  setSelectedFrame(0);
-                  setIsPlaying(false);
-                }}
-                aria-label="Direction"
-                style={{ minWidth: 180 }}
-              />
+              <div className="sprite-editor__dirs" role="group" aria-label="Directions">
+                {DIRECTIONS.map(dir => {
+                  const count = spriteData.frames?.[dir]?.length || 0;
+                  const active = selectedDirection === dir;
+                  return (
+                    <button
+                      key={dir}
+                      type="button"
+                      className={`sprite-editor__dir-btn${active ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setSelectedDirection(dir);
+                        setSelectedFrame(0);
+                        setIsPlaying(false);
+                      }}
+                      title={`${DIRECTION_LABEL[dir]} (${count} frames)`}
+                      aria-pressed={active}
+                    >
+                      <span>{dir}</span>
+                      <span className="sprite-editor__dir-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="sprite-editor__zoom" role="group" aria-label="Zoom">
                 <Button
                   size="sm"
@@ -713,16 +770,14 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
               </div>
               <span className="sprite-editor__hover">
                 {hover
-                  ? `cell (${Math.floor(hover.rawX / tile[0])}, ${Math.floor(hover.rawY / tile[1])}) — click to set frame`
-                  : 'Click a cell to set the frame · Drag to pan · Wheel to zoom'}
+                  ? `cell (${Math.floor(hover.rawX / tile[0])}, ${Math.floor(hover.rawY / tile[1])})`
+                  : 'Click cell to set frame · Drag to pan · Wheel to zoom'}
               </span>
             </div>
             <div className="sprite-editor__canvas-wrap" ref={wrapperRef}>
               <canvas
                 ref={canvasRef}
                 className={`sprite-editor__canvas${panning ? ' is-panning' : ''}`}
-                width={Math.max(1, Math.round(sheet[0] * camera.zoom))}
-                height={Math.max(1, Math.round(sheet[1] * camera.zoom))}
                 aria-label="Spritesheet. Click a cell to set the selected frame, drag to pan, scroll to zoom."
                 onPointerDown={handlePointerDown}
                 onPointerUp={handlePointerUp}
@@ -812,6 +867,12 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       <Button size="sm" onClick={duplicateFrame}>
                         Duplicate
                       </Button>
+                      <Button size="sm" onClick={sliceCurrentRow} title="Slice all columns on this row">
+                        Slice Row
+                      </Button>
+                      <Button size="sm" onClick={autoFill8Directions} title="Auto-populate S..SE from sheet rows">
+                        Auto-Fill 8 Dirs
+                      </Button>
                       <Button
                         size="sm"
                         appearance="danger"
@@ -823,9 +884,17 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                     </div>
                   </div>
                 ) : (
-                  <p className="sprite-editor__empty">
-                    This direction has no frames yet — press <strong>+</strong> to add one.
-                  </p>
+                  <div className="sprite-editor__row">
+                    <p className="sprite-editor__empty">
+                      This direction has no frames yet — press <strong>+</strong> or auto-slice.
+                    </p>
+                    <Button size="sm" onClick={sliceCurrentRow}>
+                      Slice Row
+                    </Button>
+                    <Button size="sm" onClick={autoFill8Directions}>
+                      Auto-Fill 8 Dirs
+                    </Button>
+                  </div>
                 )}
                 {framesOutOfRange > 0 && (
                   <p className="sprite-editor__warn">
@@ -897,14 +966,28 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       />
                       Loop
                     </label>
-                    <Button size="sm" appearance="danger" onClick={removeAnimation}>
-                      Remove animation
-                    </Button>
+                    <div className="sprite-editor__frame-actions">
+                      {frameList.map((_, fIdx) => (
+                        <Button
+                          key={fIdx}
+                          size="sm"
+                          appearance="ghost"
+                          onClick={() => {
+                            const cur = spriteData.animations[selectedAnimation].frames || [];
+                            updateAnimation(selectedAnimation, { frames: [...cur, fIdx] });
+                          }}
+                        >
+                          + #{fIdx + 1}
+                        </Button>
+                      ))}
+                      <Button size="sm" appearance="danger" onClick={removeAnimation}>
+                        Remove animation
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <p className="sprite-editor__empty">
-                    Pick an animation or create one from the current direction's frames. Frame order
-                    lists sequence positions; the preview plays them in order.
+                    Pick an animation or create one from the current direction&apos;s frames.
                   </p>
                 )}
               </section>
@@ -1120,6 +1203,23 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       onChange={value => updateSpriteProperty('src', value)}
                     />
                   </label>
+                  {packageImages.length > 0 && (
+                    <label>
+                      <span>Pick sheet image</span>
+                      <select
+                        className="ps-input"
+                        value={spriteData.src || ''}
+                        onChange={e => updateSpriteProperty('src', e.target.value)}
+                      >
+                        <option value="">— Choose image —</option>
+                        {packageImages.map(imgPath => (
+                          <option key={imgPath} value={imgPath}>
+                            {imgPath}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <label>
                     <span>State</span>
                     <Input
@@ -1252,12 +1352,44 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
             </span>
           </div>
           <div className="sprite-editor__transport">
+            <Button
+              size="sm"
+              appearance="ghost"
+              onClick={() => {
+                setIsPlaying(false);
+                setSelectedFrame(f => (f - 1 + Math.max(1, animOrder.length)) % Math.max(1, animOrder.length));
+              }}
+              aria-label="Previous frame"
+            >
+              ◀
+            </Button>
             <Button size="sm" appearance={isPlaying ? 'primary' : 'default'} onClick={togglePlay}>
               {isPlaying ? '❚❚ Pause' : '▶ Play'}
             </Button>
+            <Button
+              size="sm"
+              appearance="ghost"
+              onClick={() => {
+                setIsPlaying(false);
+                setSelectedFrame(f => (f + 1) % Math.max(1, animOrder.length));
+              }}
+              aria-label="Next frame"
+            >
+              ▶
+            </Button>
+          </div>
+          <div className="sprite-editor__transport">
             <label className="sprite-editor__inline-check">
               <input type="checkbox" checked={loop} onChange={e => setLoop(e.target.checked)} />
               Loop
+            </label>
+            <label className="sprite-editor__inline-check">
+              <input
+                type="checkbox"
+                checked={onionSkin}
+                onChange={e => setOnionSkin(e.target.checked)}
+              />
+              Onion skin
             </label>
           </div>
           <label className="sprite-editor__speed">
@@ -1305,8 +1437,6 @@ function FrameThumb({ image, frame, tile }) {
     paintChecker(ctx, size, size, 6);
     if (!image || !frame || !tile) return;
     const [tw, th] = tile;
-    // Accept either [x,y] or {x,y} and clamp to the image so drawImage
-    // never throws on an out-of-range crop.
     const rawX = Array.isArray(frame) ? frame[0] : frame?.x;
     const rawY = Array.isArray(frame) ? frame[1] : frame?.y;
     if (!Number.isFinite(rawX) || !Number.isFinite(rawY)) return;

@@ -102,6 +102,7 @@ export default function WebGL3DCanvas({
   showControls = true,
   viewMode = '3D',
   interactive = true,
+  transparentBackground = false,
 }) {
   const canvasRef = useRef(null);
   const glRef = useRef(null);
@@ -142,6 +143,11 @@ export default function WebGL3DCanvas({
   useEffect(() => {
     viewModeRef.current = viewMode;
   }, [viewMode]);
+
+  const transparentBgRef = useRef(transparentBackground);
+  useEffect(() => {
+    transparentBgRef.current = transparentBackground;
+  }, [transparentBackground]);
 
   // When the host swaps maps the camera seed changes — reseed.
   useEffect(() => {
@@ -192,7 +198,11 @@ export default function WebGL3DCanvas({
     const canvas = canvasRef.current;
     if (!gl || !canvas) return;
 
-    gl.clearColor(0.047, 0.047, 0.07, 1.0);
+    if (transparentBgRef.current) {
+      gl.clearColor(0, 0, 0, 0);
+    } else {
+      gl.clearColor(0.047, 0.047, 0.07, 1.0);
+    }
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
 

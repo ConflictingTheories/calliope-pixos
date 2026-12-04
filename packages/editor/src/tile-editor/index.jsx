@@ -20,80 +20,130 @@ import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { CommandHistory } from '../core/commands/history.js';
 import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undo-precedence.js';
+import {
+  buildTileTriangles,
+  trianglesBounds,
+  makeIsoCamera,
+  paintTileTriangles,
+} from '../tileset-editor/tileGeometry.js';
 
 // Isometric tile preview with Z-up coordinate system (matching engine)
-// X: East/West, Y: North/South, Z: Up/Down
-function TilePreview({ components, geometryData, size = 180 }) {
+// Renders real atlas-textured triangles when tilesetData + atlasImage are
+// available, and falls back to layer wireframes otherwise.
+function TilePreview({ components, geometryData, tilesetData = null, atlasImage = null, size = 180 }) {
   const canvasRef = useRef(null);
-  const [rotation, setRotation] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
   const lastPointer = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-
+    const dpr = 2;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
     const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
 
-    // Clear with dark background
     ctx.fillStyle = '#0d1117';
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, size, size);
 
-    // Draw subtle grid
     ctx.strokeStyle = '#293241';
     ctx.lineWidth = 1;
-    const gridSize = width / 8;
+    const gridSize = size / 8;
     for (let i = 1; i < 8; i++) {
       ctx.beginPath();
       ctx.moveTo(i * gridSize, 0);
-      ctx.lineTo(i * gridSize, height);
+      ctx.lineTo(i * gridSize, size);
       ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(0, i * gridSize);
-      ctx.lineTo(width, i * gridSize);
+      ctx.lineTo(size, i * gridSize);
       ctx.stroke();
     }
 
     if (!components || components.length === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.font = '11px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('No layers', width / 2, height / 2);
+      ctx.fillText('No layers', size / 2, size / 2);
       return;
     }
 
-    // Z-up isometric projection (matching engine)
-    // Camera orbits around Z axis, looking down at ~30°
-    const cos = Math.cos(rotation);
-    const sin = Math.sin(rotation);
-    const scale = size * 0.28 * zoom;
-    const cx = width / 2;
-    const cy = height / 2 + 15;
+    // Try textured 3D rendering via tileGeometry.js when geometry + tileset exist
+    if (geometryData && tilesetData) {
+      const flatTile = componentsToArray(components);
+      const all = buildTileTriangles(flatTile, geometryData, tilesetData, {
+        imageSize: atlasImage ? [atlasImage.naturalWidth, atlasImage.naturalHeight] : undefined,
+      });
+      if (all.length > 0) {
+        const b = trianglesBounds(all);
+        const center = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2];
+        const { project } = makeIsoCamera({ ...camera });
+        const centered = p => project([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
+        let pMinX = Infinity;
+        let pMinY = Infinity;
+        let pMaxX = -Infinity;
+        let pMaxY = -Infinity;
+        for (const { tri } of all) {
+          for (const v of tri) {
+            const [sx, sy] = centered(v);
+            if (sx < pMinX) pMinX = sx;
+            if (sx > pMaxX) pMaxX = sx;
+            if (sy < pMinY) pMinY = sy;
+            if (sy > pMaxY) pMaxY = sy;
+          }
+        }
+        const projW = Math.max(1e-3, pMaxX - pMinX);
+        const projH = Math.max(1e-3, pMaxY - pMinY);
+        const scale = (size * 0.72) / Math.max(projW, projH);
+        const midX = (pMinX + pMaxX) / 2;
+        const midY = (pMinY + pMaxY) / 2;
 
-    // Project 3D point to 2D with Z-up coordinate system
+        paintTileTriangles(ctx, all, {
+          image: atlasImage,
+          project: p => centered(p),
+          cx: size / 2 - midX * scale,
+          cy: size / 2 + midY * scale,
+          scale,
+        });
+
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.font = '9px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${components.length} layer(s) · ${all.length} tri`, 6, size - 6);
+        ctx.textAlign = 'right';
+        ctx.fillText(atlasImage ? 'Textured' : 'Untextured', size - 6, size - 6);
+        return;
+      }
+    }
+
+    // Fallback wireframe/layer preview
+    const cos = Math.cos(camera.angleY);
+    const sin = Math.sin(camera.angleY);
+    const zoom = Math.max(0.65, Math.min(2, 6 / camera.distance));
+    const scale = size * 0.28 * zoom;
+    const cx = size / 2;
+    const cy = size / 2 + 15;
+
     const project = (x, y, z) => {
-      // Rotate around Z axis (vertical)
       const rx = x * cos - y * sin;
       const ry = x * sin + y * cos;
-      // Isometric projection: X/Y on ground plane, Z is up
       const px = cx + (rx - ry) * scale * 0.7;
       const py = cy - z * scale * 0.8 + (rx + ry) * scale * 0.25;
-      return [px, py, rx + ry]; // Include depth for sorting
+      return [px, py, rx + ry];
     };
 
-    // Draw ground plane reference
     ctx.strokeStyle = '#596579';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    const corners = [
+    [
       [0, 0, 0],
       [1, 0, 0],
       [1, 1, 0],
       [0, 1, 0],
-    ];
-    corners.forEach((c, i) => {
+    ].forEach((c, i) => {
       const [px, py] = project(c[0], c[1], c[2]);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
@@ -101,38 +151,27 @@ function TilePreview({ components, geometryData, size = 180 }) {
     ctx.closePath();
     ctx.stroke();
 
-    // Color palette for layers
     const layerColors = [
-      'rgba(125, 211, 252, 0.4)', // cyan
-      'rgba(167, 139, 250, 0.4)', // purple
-      'rgba(74, 222, 128, 0.4)', // green
-      'rgba(251, 191, 36, 0.4)', // amber
-      'rgba(244, 114, 182, 0.4)', // pink
+      'rgba(125, 211, 252, 0.4)',
+      'rgba(167, 139, 250, 0.4)',
+      'rgba(74, 222, 128, 0.4)',
+      'rgba(251, 191, 36, 0.4)',
+      'rgba(244, 114, 182, 0.4)',
     ];
 
-    // Draw each layer
     components.forEach((comp, idx) => {
-      // Z offset is now applied to Z coordinate (up direction)
       const zOff = (comp.zOffset || 0) * 0.1;
       const color = layerColors[idx % layerColors.length];
       const strokeColor = color.replace('0.4)', '0.8)');
+      const vertices = geometryData && comp.geometry && geometryData[comp.geometry]?.vertices;
 
-      // Get geometry data if available
-      let vertices = null;
-      if (geometryData && comp.geometry && geometryData[comp.geometry]) {
-        vertices = geometryData[comp.geometry].vertices;
-      }
-
+      ctx.fillStyle = color;
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 1.5;
       if (vertices && vertices.length > 0) {
-        // Draw actual geometry with Z offset applied to Z coordinate
-        ctx.fillStyle = color;
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 1.5;
-
         vertices.forEach(tri => {
           if (!tri || tri.length < 3) return;
           ctx.beginPath();
-          // Apply zOff to Z coordinate (third component, the up direction)
           const [p0x, p0y] = project(tri[0][0], tri[0][1], tri[0][2] + zOff);
           ctx.moveTo(p0x, p0y);
           for (let i = 1; i < 3; i++) {
@@ -144,12 +183,6 @@ function TilePreview({ components, geometryData, size = 180 }) {
           ctx.stroke();
         });
       } else {
-        // Draw placeholder tile shape on XY plane at Z = zOff
-        ctx.fillStyle = color;
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 1.5;
-
-        // Draw a simple flat square on the XY plane at height zOff
         ctx.beginPath();
         const [p1x, p1y] = project(0, 0, zOff);
         const [p2x, p2y] = project(1, 0, zOff);
@@ -163,68 +196,36 @@ function TilePreview({ components, geometryData, size = 180 }) {
         ctx.fill();
         ctx.stroke();
       }
-
-      // Draw layer label
-      const [labelX, labelY] = project(0.5, 0.5, zOff + 0.2);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.font = 'bold 9px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(comp.geometry || '?', labelX, labelY);
     });
 
-    // Draw axes (Z-up coordinate system)
-    ctx.lineWidth = 2;
-    const [ox, oy] = project(0, 0, 0);
-
-    // X axis (red) - East
-    ctx.strokeStyle = '#f87171';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    const [ax, ay] = project(0.3, 0, 0);
-    ctx.lineTo(ax, ay);
-    ctx.stroke();
-
-    // Y axis (green) - North
-    ctx.strokeStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    const [bx, by] = project(0, 0.3, 0);
-    ctx.lineTo(bx, by);
-    ctx.stroke();
-
-    // Z axis (blue) - Up
-    ctx.strokeStyle = '#3b82f6';
-    ctx.beginPath();
-    ctx.moveTo(ox, oy);
-    const [zx, zy] = project(0, 0, 0.3);
-    ctx.lineTo(zx, zy);
-    ctx.stroke();
-
-    // Draw info
     ctx.fillStyle = 'rgba(255,255,255,0.4)';
     ctx.font = '9px system-ui';
     ctx.textAlign = 'left';
-    ctx.fillText(`${components.length} layer(s)`, 6, height - 6);
+    ctx.fillText(`${components.length} layer(s)`, 6, size - 6);
     ctx.textAlign = 'right';
-    ctx.fillText('Z-up', width - 6, height - 6);
-  }, [components, geometryData, rotation, size, zoom]);
+    ctx.fillText('Z-up', size - 6, size - 6);
+  }, [components, geometryData, tilesetData, atlasImage, camera, size]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={size}
-      height={size}
       aria-label="Tile preview. Drag to rotate and scroll to zoom."
-      title="Drag to rotate · Scroll to zoom"
+      title="Drag to orbit · Scroll to zoom"
       onPointerDown={event => {
-        lastPointer.current = { x: event.clientX, pointerId: event.pointerId };
+        lastPointer.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
         event.currentTarget.setPointerCapture?.(event.pointerId);
       }}
       onPointerMove={event => {
         if (!lastPointer.current || lastPointer.current.pointerId !== event.pointerId) return;
-        const delta = event.clientX - lastPointer.current.x;
+        const dx = event.clientX - lastPointer.current.x;
+        const dy = event.clientY - lastPointer.current.y;
         lastPointer.current.x = event.clientX;
-        setRotation(value => value + delta * 0.01);
+        lastPointer.current.y = event.clientY;
+        setCamera(c => ({
+          ...c,
+          angleY: c.angleY - dx * 0.01,
+          angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX + dy * 0.01)),
+        }));
       }}
       onPointerUp={event => {
         lastPointer.current = null;
@@ -237,9 +238,14 @@ function TilePreview({ components, geometryData, size = 180 }) {
       }}
       onWheel={event => {
         event.preventDefault();
-        setZoom(value => Math.max(0.65, Math.min(1.8, value * (event.deltaY > 0 ? 0.9 : 1.1))));
+        setCamera(c => ({
+          ...c,
+          distance: Math.max(1.8, Math.min(14, c.distance * (event.deltaY > 0 ? 1.1 : 0.9))),
+        }));
       }}
       style={{
+        width: size,
+        height: size,
         borderRadius: '8px',
         background: 'var(--color-bg-primary)',
         border: '1px solid var(--color-border-default)',
@@ -315,7 +321,23 @@ export function coalesceTileEdit(prev, next) {
   };
 }
 
-function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
+function TileEditor({ content, onSave, geometryContent, textureList = [], tilesetData = null, atlasSrc = null }) {
+  const [atlasImage, setAtlasImage] = useState(null);
+  useEffect(() => {
+    if (!atlasSrc) {
+      setAtlasImage(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setAtlasImage(img);
+    };
+    img.src = atlasSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc]);
   // tiles: Object with named keys
   const [tiles, setTiles] = useState({});
   const [tileNames, setTileNames] = useState([]);
@@ -494,6 +516,34 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
       apply(after);
       pushHistory(
         `Remove layer ${compIdx + 1} from ${selectedTileName}`,
+        () => apply(before),
+        () => apply(after)
+      );
+    },
+    [selectedTileName, tiles, pushHistory]
+  );
+
+  // Reorder a component layer up or down (undoable)
+  const moveComponent = useCallback(
+    (compIdx, delta) => {
+      if (!selectedTileName) return;
+      const before = tiles[selectedTileName];
+      if (!before) return;
+      const list = parseTileComponents(before);
+      const target = compIdx + delta;
+      if (target < 0 || target >= list.length) return;
+      const nextList = [...list];
+      const [moved] = nextList.splice(compIdx, 1);
+      nextList.splice(target, 0, moved);
+      const after = componentsToArray(nextList);
+      const apply = arr =>
+        setTiles(prev => ({
+          ...prev,
+          [selectedTileName]: arr,
+        }));
+      apply(after);
+      pushHistory(
+        `Reorder ${selectedTileName} layer`,
         () => apply(before),
         () => apply(after)
       );
@@ -1052,7 +1102,12 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
               }}
             >
               {/* Preview */}
-              <TilePreview components={components} geometryData={geometryData} />
+              <TilePreview
+                components={components}
+                geometryData={geometryData}
+                tilesetData={tilesetData}
+                atlasImage={atlasImage}
+              />
 
               {/* Info */}
               <div style={{ flex: 1 }}>
@@ -1239,13 +1294,33 @@ function TileEditor({ content, onSave, geometryContent, textureList = [] }) {
                         >
                           Layer {compIdx + 1}
                         </span>
-                        <Button
-                          size="xs"
-                          appearance="danger"
-                          onClick={() => removeComponent(compIdx)}
-                        >
-                          Remove
-                        </Button>
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          <Button
+                            size="xs"
+                            appearance="ghost"
+                            disabled={compIdx === 0}
+                            onClick={() => moveComponent(compIdx, -1)}
+                            title="Move layer down"
+                          >
+                            ↑
+                          </Button>
+                          <Button
+                            size="xs"
+                            appearance="ghost"
+                            disabled={compIdx === components.length - 1}
+                            onClick={() => moveComponent(compIdx, 1)}
+                            title="Move layer up"
+                          >
+                            ↓
+                          </Button>
+                          <Button
+                            size="xs"
+                            appearance="danger"
+                            onClick={() => removeComponent(compIdx)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
                       </div>
 
                       <div

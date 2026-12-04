@@ -2002,6 +2002,8 @@ const App = () => {
 
       let geometryContent = null;
       let textureList = [];
+      let tilesetData = null;
+      let atlasSrc = null;
       try {
         const parentPath = entryPath.substring(0, entryPath.lastIndexOf('/'));
         const geometryPath = `${parentPath}/geometry.json`;
@@ -2013,9 +2015,30 @@ const App = () => {
         const tilesetEntry = findEntryByPath(`${parentPath}/tileset.json`);
         if (tilesetEntry) {
           const tileset = JSON.parse(await getData(tilesetEntry, true));
+          tilesetData = tileset;
           if (tileset.textures) {
             textureList = Object.keys(tileset.textures);
             debug('App', '[TileEditor] Loaded texture list:', textureList);
+          }
+          if (tileset.src) {
+            const packagePaths = [];
+            const collect = node => {
+              for (const child of node?.children || []) {
+                const p = getEntryFullPath(child);
+                if (!child.directory) packagePaths.push(p);
+                else collect(child);
+              }
+            };
+            collect(zip?.root);
+            const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
+              fromPath: `${parentPath}/tileset.json`,
+            });
+            const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
+            if (imageEntry) {
+              const ext = resolvedPath.split('.').pop().toLowerCase();
+              const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+              atlasSrc = toDataUri(await getData(imageEntry, false), mime);
+            }
           }
         }
       } catch (err) {
@@ -2030,11 +2053,11 @@ const App = () => {
           documentPath={entryPath}
           core={toolCore}
           text={tileContent}
-          initialProps={{ geometryContent, textureList }}
+          initialProps={{ geometryContent, textureList, tilesetData, atlasSrc }}
         />
       );
     },
-    [findEntryByPath, getData, getEntryFullPath, openTab, toolCore]
+    [findEntryByPath, getData, getEntryFullPath, openTab, toDataUri, toolCore, zip]
   );
 
   const renderGeometryEditor = useCallback(
@@ -2635,6 +2658,12 @@ const App = () => {
             <VFXSkillEditor
               key={fullPath}
               initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+              initialTracks={parsedVfx.tracks || null}
+              onSave={async vfxData => {
+                await writeFile(fullPath, JSON.stringify(vfxData, null, 2));
+                refreshPackageView();
+                reportSaveOk(fullPath, `Saved ${entry.name}`);
+              }}
               onExportPxc={async pxcSource => {
                 const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
                 await writeFile(pxcPath, pxcSource);
