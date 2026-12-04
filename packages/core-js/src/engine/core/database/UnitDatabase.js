@@ -142,11 +142,23 @@ export default class UnitDatabase {
    */
   computeStats(unit) {
     const lvFactor = 1 + (unit.level - 1) * 0.45;
-    const equipTotals = { HP: 0, SP: 0, ATK: 0, DEF: 0, INT: 0, RES: 0, HIT: 0, SPD: 0, MV: 0, JM: 0 };
+    const equipTotals = {
+      HP: 0,
+      SP: 0,
+      ATK: 0,
+      DEF: 0,
+      INT: 0,
+      RES: 0,
+      HIT: 0,
+      SPD: 0,
+      MV: 0,
+      JM: 0,
+    };
 
     for (const eq of unit.equipped || []) {
       if (!eq) continue;
-      const eff = typeof eq.getEffectiveStats === 'function' ? eq.getEffectiveStats() : eq.stats || {};
+      const eff =
+        typeof eq.getEffectiveStats === 'function' ? eq.getEffectiveStats() : eq.stats || {};
       for (const [k, v] of Object.entries(eff)) {
         equipTotals[k] = (equipTotals[k] || 0) + (Number(v) || 0);
       }
@@ -236,7 +248,9 @@ export default class UnitDatabase {
       assemblyBills: { ...this.assemblyBills },
       party: this.party.map(u => ({
         ...u,
-        equipped: u.equipped.map(eq => (eq && typeof eq.serialize === 'function' ? eq.serialize() : eq)),
+        equipped: u.equipped.map(eq =>
+          eq && typeof eq.serialize === 'function' ? eq.serialize() : eq
+        ),
       })),
     };
   }
@@ -244,7 +258,8 @@ export default class UnitDatabase {
   deserialize(data) {
     if (!data) return;
     if (typeof data.hl === 'number') this.hl = data.hl;
-    if (typeof data.hospitalHealedTotal === 'number') this.hospitalHealedTotal = data.hospitalHealedTotal;
+    if (typeof data.hospitalHealedTotal === 'number')
+      this.hospitalHealedTotal = data.hospitalHealedTotal;
     if (typeof data.customerRank === 'number') this.customerRank = data.customerRank;
     if (data.assemblyBills) this.assemblyBills = { ...this.assemblyBills, ...data.assemblyBills };
     if (Array.isArray(data.party)) {

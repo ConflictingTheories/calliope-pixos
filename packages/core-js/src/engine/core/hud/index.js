@@ -112,12 +112,12 @@ export default class Hud {
   drawButton = (text, x, y, w, h, colours) => {
     const { ctx } = this;
 
-    // Apply HUD style
+    // Apply HUD style with crisp system/monospace fallback
     this.applyStyle({
-      font: '20px invasion2000',
+      font: "bold 18px 'invasion2000', 'JetBrains Mono', ui-monospace, system-ui, sans-serif",
       textAlign: 'center',
       textBaseline: 'middle',
-      fillStyle: colours.background,
+      fillStyle: colours?.background || '#333',
       globalAlpha: 1.0,
     });
 
@@ -440,9 +440,13 @@ export default class Hud {
     // Draw cutscene elements first (backdrop and cutouts)
     this.drawCutsceneElements();
 
-    // Cache the textbox - only create new if text changes
-    // This allows the typewriter effect to progress across frames
-    const cacheKey = text + JSON.stringify(options);
+    // Cache the textbox - only create new if text changes.
+    // When options.typewriterEnabled === false (e.g. PxcPlayer incremental typing),
+    // reuse the existing box and update its text in place without restarting typewriter.
+    const cacheKey =
+      options.typewriterEnabled === false
+        ? 'pxc:' + JSON.stringify({ ...options, text: undefined })
+        : text + JSON.stringify(options);
     if (!this._cachedTextbox || this._cachedTextboxKey !== cacheKey) {
       this._cachedTextbox = new textScrollBox(this.engine.ctx);
       this._cachedTextbox.init(
@@ -455,6 +459,11 @@ export default class Hud {
       );
       this._cachedTextbox.setOptions(options);
       this._cachedTextboxKey = cacheKey;
+    } else if (options.typewriterEnabled === false && this._cachedTextbox.text !== text) {
+      this._cachedTextbox.text = text || '';
+      this._cachedTextbox.typewriterEnabled = false;
+      this._cachedTextbox.typewriterComplete = true;
+      this._cachedTextbox.dirty = true;
     }
 
     let txt = this._cachedTextbox;
@@ -504,8 +513,8 @@ export class textScrollBox {
     this.ctx = ctx;
     this.dirty = true; // indicates that variouse setting need update
     this.scrollY = 0;
-    this.fontSize = 24;
-    this.font = 'minecraftia';
+    this.fontSize = 20;
+    this.font = "'minecraftia', 'JetBrains Mono', ui-monospace, 'SF Mono', monospace";
     this.align = 'left';
     this.background = 'rgba(20, 30, 50, 0.92)';
     this.border = {

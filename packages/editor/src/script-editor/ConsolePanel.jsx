@@ -233,7 +233,9 @@ export default function ConsolePanel({
             <span className="console-empty-icon">📝</span>
             <span>No console output yet.</span>
             <span className="console-hint">
-              {readOnly ? 'Run a script to see output here.' : 'Run a script or enter a command below.'}
+              {readOnly
+                ? 'Run a script to see output here.'
+                : 'Run a script or enter a command below.'}
             </span>
           </div>
         ) : (

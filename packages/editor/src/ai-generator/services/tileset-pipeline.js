@@ -137,8 +137,7 @@ export function packSemanticTilesetAtlas(materials = {}, layout = ASSET_LAYOUTS.
     tileWidth,
     tileHeight
   );
-  const basePanel =
-    materials.basePanel || makeSolidTile(tileWidth, tileHeight, [120, 64, 180]);
+  const basePanel = materials.basePanel || makeSolidTile(tileWidth, tileHeight, [120, 64, 180]);
   const cliff = makeSeamlessTile(
     materials.cliff || makeSolidTile(tileWidth, tileHeight, [58, 48, 68]),
     tileWidth,
@@ -149,8 +148,7 @@ export function packSemanticTilesetAtlas(materials = {}, layout = ASSET_LAYOUTS.
     tileWidth,
     tileHeight
   );
-  const stairs =
-    materials.stairs || makeSolidTile(tileWidth, tileHeight, [110, 100, 126]);
+  const stairs = materials.stairs || makeSolidTile(tileWidth, tileHeight, [110, 100, 126]);
   const liquidBase = makeSeamlessTile(
     materials.liquid || makeSolidTile(tileWidth, tileHeight, [42, 118, 196]),
     tileWidth,
@@ -158,20 +156,132 @@ export function packSemanticTilesetAtlas(materials = {}, layout = ASSET_LAYOUTS.
   );
   const liquidFrames = synthesizeLiquidFrames(liquidBase, tileWidth, tileHeight, 4);
 
-  blitTile(atlas, sheetWidth, floor, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.FLOOR_PRIMARY.col, TILESET_SEMANTIC_SLOTS.FLOOR_PRIMARY.row);
-  blitTile(atlas, sheetWidth, floorAlt, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.FLOOR_ALT.col, TILESET_SEMANTIC_SLOTS.FLOOR_ALT.row);
-  blitTile(atlas, sheetWidth, trim, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.FLOOR_TRIM.col, TILESET_SEMANTIC_SLOTS.FLOOR_TRIM.row);
-  blitTile(atlas, sheetWidth, basePanel, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.FLOOR_BASE_PANEL.col, TILESET_SEMANTIC_SLOTS.FLOOR_BASE_PANEL.row);
-  blitTile(atlas, sheetWidth, cliff, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.CLIFF_PRIMARY.col, TILESET_SEMANTIC_SLOTS.CLIFF_PRIMARY.row);
-  blitTile(atlas, sheetWidth, cliffAlt, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.CLIFF_ALT.col, TILESET_SEMANTIC_SLOTS.CLIFF_ALT.row);
-  blitTile(atlas, sheetWidth, stairs, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.STAIRS_N.col, TILESET_SEMANTIC_SLOTS.STAIRS_N.row);
-  blitTile(atlas, sheetWidth, stairs, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.STAIRS_E.col, TILESET_SEMANTIC_SLOTS.STAIRS_E.row);
-  blitTile(atlas, sheetWidth, stairs, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.STAIRS_S.col, TILESET_SEMANTIC_SLOTS.STAIRS_S.row);
-  blitTile(atlas, sheetWidth, stairs, tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.STAIRS_W.col, TILESET_SEMANTIC_SLOTS.STAIRS_W.row);
-  blitTile(atlas, sheetWidth, liquidFrames[0], tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_0.col, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_0.row);
-  blitTile(atlas, sheetWidth, liquidFrames[1], tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_1.col, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_1.row);
-  blitTile(atlas, sheetWidth, liquidFrames[2], tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_2.col, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_2.row);
-  blitTile(atlas, sheetWidth, liquidFrames[3], tileWidth, tileHeight, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_3.col, TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_3.row);
+  blitTile(
+    atlas,
+    sheetWidth,
+    floor,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.FLOOR_PRIMARY.col,
+    TILESET_SEMANTIC_SLOTS.FLOOR_PRIMARY.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    floorAlt,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.FLOOR_ALT.col,
+    TILESET_SEMANTIC_SLOTS.FLOOR_ALT.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    trim,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.FLOOR_TRIM.col,
+    TILESET_SEMANTIC_SLOTS.FLOOR_TRIM.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    basePanel,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.FLOOR_BASE_PANEL.col,
+    TILESET_SEMANTIC_SLOTS.FLOOR_BASE_PANEL.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    cliff,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.CLIFF_PRIMARY.col,
+    TILESET_SEMANTIC_SLOTS.CLIFF_PRIMARY.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    cliffAlt,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.CLIFF_ALT.col,
+    TILESET_SEMANTIC_SLOTS.CLIFF_ALT.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    stairs,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.STAIRS_N.col,
+    TILESET_SEMANTIC_SLOTS.STAIRS_N.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    stairs,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.STAIRS_E.col,
+    TILESET_SEMANTIC_SLOTS.STAIRS_E.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    stairs,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.STAIRS_S.col,
+    TILESET_SEMANTIC_SLOTS.STAIRS_S.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    stairs,
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.STAIRS_W.col,
+    TILESET_SEMANTIC_SLOTS.STAIRS_W.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    liquidFrames[0],
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_0.col,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_0.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    liquidFrames[1],
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_1.col,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_1.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    liquidFrames[2],
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_2.col,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_2.row
+  );
+  blitTile(
+    atlas,
+    sheetWidth,
+    liquidFrames[3],
+    tileWidth,
+    tileHeight,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_3.col,
+    TILESET_SEMANTIC_SLOTS.LIQUID_FRAME_3.row
+  );
 
   const tilesetJson = {
     sheetSize: [sheetWidth, sheetHeight],

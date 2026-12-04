@@ -23,11 +23,28 @@ export default {
     this.lastKey = new Date().getTime();
     this.completed = false;
     this.direction = 1;
-    this.audio = await this.zone.engine.resourceManager.audioLoader.loadFromZip(
-      this.sprite.zip,
-      this.sprite.patrolSound ?? 'sewer-beat.mp3',
-      true
-    );
+    if (this.zone?.engine?.audioSystem && this.sprite?.zip?.file) {
+      const soundPath = this.sprite.patrolSound ?? 'sewer-beat.mp3';
+      const entry = this.sprite.zip.file(soundPath);
+      if (entry) {
+        try {
+          const buf = await entry.async('arraybuffer');
+          await this.zone.engine.audioSystem.decodeFromArrayBuffer(soundPath, buf);
+          this._audioTrackId = await this.zone.engine.audioSystem.play(
+            this.zone.engine.audioSystem.bufferCache.get(soundPath),
+            { channel: 'ambient', loop: true }
+          );
+        } catch {
+          // Fallback to legacy AudioLoader
+        }
+      }
+    } else {
+      this.audio = await this.zone.engine.resourceManager.audioLoader.loadFromZip(
+        this.sprite.zip,
+        this.sprite.patrolSound ?? 'sewer-beat.mp3',
+        true
+      );
+    }
     // Determine Path to Walk
     [this.hasMoves, this.moveList] = this.sprite.zone.world.pathFind(from, to);
     if (!this.hasMoves) {

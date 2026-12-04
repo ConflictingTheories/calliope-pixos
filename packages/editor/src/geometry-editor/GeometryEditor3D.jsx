@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Button, InputNumber, SelectPicker } from '../ui';
 
 const DEFAULT_TRIANGLE = [
@@ -323,3 +324,12 @@ export default function GeometryEditor3D({ content, onSave }) {
     </main>
   );
 }
+
+GeometryPreview.propTypes = {
+  shape: PropTypes.object,
+};
+
+GeometryEditor3D.propTypes = {
+  content: PropTypes.string,
+  onSave: PropTypes.func,
+};

@@ -32,10 +32,9 @@ describe('usePackageLoadOrientation', () => {
       onOpenOverview,
       onComplete,
     };
-    const { rerender } = renderHook(
-      current => usePackageLoadOrientation(current),
-      { initialProps: props }
-    );
+    const { rerender } = renderHook(current => usePackageLoadOrientation(current), {
+      initialProps: props,
+    });
 
     expect(onOpenOverview).not.toHaveBeenCalled();
     expect(onComplete).not.toHaveBeenCalled();

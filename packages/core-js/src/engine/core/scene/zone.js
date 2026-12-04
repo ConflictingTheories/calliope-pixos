@@ -93,7 +93,7 @@ export default class Zone extends Loadable {
     // Tile picking encodes the zone id in a single red channel byte.
     this.objId = world?.engine?.allocateZoneObjId
       ? world.engine.allocateZoneObjId()
-      : world?.engine?.nextObjectId?.() ?? 1;
+      : (world?.engine?.nextObjectId?.() ?? 1);
     /** @type {object} */
     this.data = {};
     /** @type {Object.<string, object>} */
@@ -224,7 +224,9 @@ export default class Zone extends Loadable {
       // Background audio (prefer WebAudio AudioSystem)
       if (this.audioSrc) {
         if (this.engine?.audioSystem && typeof this.engine.audioSystem.playMusic === 'function') {
-          this.engine.audioSystem.playMusic(this.audioSrc, { fadeIn: 0.5, loop: true }).catch(() => {});
+          this.engine.audioSystem
+            .playMusic(this.audioSrc, { fadeIn: 0.5, loop: true })
+            .catch(() => {});
         } else {
           this.audio = this.engine.resourceManager.audioLoader.load(this.audioSrc, true);
         }
@@ -313,7 +315,9 @@ export default class Zone extends Loadable {
     // If a .js trigger is present, it is rejected.
     const jsTriggerPath = `triggers/${trigger}.js`;
     const hasJsTrigger =
-      typeof zip.has === 'function' ? await zip.has(jsTriggerPath) : Boolean(await zip.file(jsTriggerPath));
+      typeof zip.has === 'function'
+        ? await zip.has(jsTriggerPath)
+        : Boolean(await zip.file(jsTriggerPath));
     if (hasJsTrigger) {
       throw new Error(
         `Blocked trigger '${trigger}': .js triggers are not allowed (sandbox-by-default). ` +
@@ -337,6 +341,17 @@ export default class Zone extends Loadable {
         if (typeof zip.has === 'function' && !(await zip.has(path))) return null;
         return zip.file(path);
       };
+      const modeJsonFile = await getOptionalFile(`modes/${modeName}/mode.json`);
+      if (modeJsonFile) {
+        try {
+          const modeJson = JSON.parse(await modeJsonFile.async('string'));
+          if (modeJson?.mappings && this.engine?.inputManager?.setModeMappings) {
+            this.engine.inputManager.setModeMappings(modeName, modeJson.mappings);
+          }
+        } catch (e) {
+          console.warn('Failed to parse mode.json for', modeName, e);
+        }
+      }
       const setupFile = await getOptionalFile(`modes/${modeName}/setup.pxs`);
       const updateFile = await getOptionalFile(`modes/${modeName}/update.pxs`);
       const teardownFile = await getOptionalFile(`modes/${modeName}/teardown.pxs`);
@@ -499,6 +514,12 @@ export default class Zone extends Loadable {
         );
         this.menus = menus;
         this.world.startMenu(this.menus);
+      } else if (
+        this.world &&
+        !this.world.eventList?.some(e => e.type === 'menu' && !e.completed)
+      ) {
+        // Zones without an interactive start menu should begin unpaused so sprites & modes tick.
+        this.world.isPaused = false;
       }
 
       // Tileset / map / cells
@@ -714,7 +735,12 @@ export default class Zone extends Loadable {
           // Create empty buffers
           this.cellVertexPosBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 3);
           this.cellVertexTexBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 2);
-          this.cellPickingId[j][i] = [(this.objId & 0xff) / 255, (j & 0xff) / 255, (i & 0xff) / 255, 255];
+          this.cellPickingId[j][i] = [
+            (this.objId & 0xff) / 255,
+            (j & 0xff) / 255,
+            (i & 0xff) / 255,
+            255,
+          ];
           this.walkability[k] = 0;
           continue;
         }
@@ -792,7 +818,14 @@ export default class Zone extends Loadable {
    * @param {number} [maxHeightDiff=Infinity]
    * @returns {Array<{x:number, y:number, z:number}>}
    */
-  getAoETiles = (originX, originY, targetX, targetY, patternDef = 'single', maxHeightDiff = Infinity) => {
+  getAoETiles = (
+    originX,
+    originY,
+    targetX,
+    targetY,
+    patternDef = 'single',
+    maxHeightDiff = Infinity
+  ) => {
     const def = typeof patternDef === 'string' ? { shape: patternDef } : patternDef || {};
     const shape = def.shape || 'single';
     const radius = def.radius ?? 1;
@@ -1310,7 +1343,8 @@ export default class Zone extends Loadable {
           gl.bindTexture(gl.TEXTURE_2D, ovTex);
           if (shaderProgram.uTileOverlayMap) gl.uniform1i(shaderProgram.uTileOverlayMap, 1);
           gl.uniform1f(shaderProgram.uUseTileOverlay, 1.0);
-          if (shaderProgram.uZoneSize) gl.uniform2f(shaderProgram.uZoneSize, this.size[0], this.size[1]);
+          if (shaderProgram.uZoneSize)
+            gl.uniform2f(shaderProgram.uZoneSize, this.size[0], this.size[1]);
           if (shaderProgram.uZoneBounds)
             gl.uniform2f(shaderProgram.uZoneBounds, this.bounds[0], this.bounds[1]);
           gl.activeTexture(gl.TEXTURE0);
@@ -1468,13 +1502,16 @@ export default class Zone extends Loadable {
    * @param {number} direction - The direction.
    * @returns {boolean|null} Whether walkable.
    */
-  isWalkable = (x, y, direction) => {
+  isWalkable = (x, y, direction = Direction.All) => {
     if (!this.isInZone(x, y)) return null;
+
+    const gx = Math.floor(x);
+    const gy = Math.floor(y);
 
     // sprites (values, not keys)
     for (const sId in this.spriteDict) {
       const s = this.spriteDict[sId];
-      if (s.pos.x !== x || s.pos.y !== y) continue;
+      if (Math.floor(s.pos.x) !== gx || Math.floor(s.pos.y) !== gy) continue;
       if (!s.walkable && !s.blocking && s.override) return true; // bypass/override
       if (!s.walkable && s.blocking) return false; // blocking
     }
@@ -1495,7 +1532,8 @@ export default class Zone extends Loadable {
 
     // tile walkability
     return (
-      (this.walkability[(y - this.bounds[1]) * this.size[0] + (x - this.bounds[0])] & direction) !==
+      (this.walkability[(gy - this.bounds[1]) * this.size[0] + (gx - this.bounds[0])] &
+        direction) !==
       0
     );
   };

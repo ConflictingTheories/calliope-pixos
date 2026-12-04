@@ -214,8 +214,18 @@ export default function EditorShell({
   );
 
   const hasIssues = validationState !== 'pending' && (errorCount > 0 || warningCount > 0);
-  const validationText = validationState === 'pending' ? 'Validation not run' : hasIssues ? `${errorCount} errors · ${warningCount} warnings` : 'Project valid';
-  const validationShort = validationState === 'pending' ? 'Not run' : hasIssues ? `${errorCount + warningCount} issues` : 'Valid';
+  const validationText =
+    validationState === 'pending'
+      ? 'Validation not run'
+      : hasIssues
+        ? `${errorCount} errors · ${warningCount} warnings`
+        : 'Project valid';
+  const validationShort =
+    validationState === 'pending'
+      ? 'Not run'
+      : hasIssues
+        ? `${errorCount + warningCount} issues`
+        : 'Valid';
 
   return (
     <div className={`editor-shell ${className}`.trim()}>
@@ -536,7 +546,9 @@ export default function EditorShell({
                         title={tab.id}
                       >
                         <span className="editor-tab__label">{tab.label}</span>
-                        {dirty && <span className="editor-tab__dirty" aria-label="Unsaved changes" />}
+                        {dirty && (
+                          <span className="editor-tab__dirty" aria-label="Unsaved changes" />
+                        )}
                       </button>
                       {onCloseTab && (
                         <button

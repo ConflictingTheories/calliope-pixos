@@ -56,7 +56,10 @@ export function primaryTextureForTile(layers, tileset, atlasPath) {
 export function fitInside(width, height, maxWidth, maxHeight) {
   if (!width || !height || !maxWidth || !maxHeight) return { width: 0, height: 0 };
   const scale = Math.min(maxWidth / width, maxHeight / height);
-  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
+  return {
+    width: Math.max(1, Math.floor(width * scale)),
+    height: Math.max(1, Math.floor(height * scale)),
+  };
 }
 
 /** Human-readable direction label for placement facing. */

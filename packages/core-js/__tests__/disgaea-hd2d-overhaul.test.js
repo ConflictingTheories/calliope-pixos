@@ -53,7 +53,7 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     const pf = new Pathfinder(mockZone);
     const unitMap = new Map([
       ['1,1', { team: 'player' }], // ally on (1,1) can pass through, cannot stop
-      ['0,1', { team: 'enemy' }],  // enemy blocks
+      ['0,1', { team: 'enemy' }], // enemy blocks
     ]);
 
     const tiles = pf.getReachableTiles(0, 0, 3, 1.5, { unitTeam: 'player', unitMap });
@@ -191,5 +191,19 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(fs.existsSync(path.join(demoRoot, 'data/items.json'))).toBe(true);
     expect(fs.existsSync(path.join(demoRoot, 'data/senators.json'))).toBe(true);
     expect(fs.existsSync(path.join(demoRoot, 'cutscenes/intro.pxc'))).toBe(true);
+  });
+
+  it('GeoGridSystem loads 2D per-cell attributes emitted by UnifiedMapEditor', () => {
+    const mockZone = { size: [2, 2], bounds: [0, 0, 2, 2], syncGeoOverlay: () => {} };
+    const geo = new GeoGridSystem(mockZone);
+    geo.loadFromAttributes([
+      [{ geoColor: 'red', geoSymbol: 'atk_up_50' }, { geoColor: 'blue' }],
+      [{ basePanel: true }, { geoColor: 'green', geoSymbol: 'null' }],
+    ]);
+    expect(geo.getColorAt(0, 0)).toBe(GEO_COLORS.RED);
+    expect(geo.getColorAt(1, 0)).toBe(GEO_COLORS.BLUE);
+    expect(geo.getColorAt(1, 1)).toBe(GEO_COLORS.GREEN);
+    expect(geo.symbols.size).toBe(2);
+    expect(mockZone.basePanel).toEqual([0, 1]);
   });
 });

@@ -27,7 +27,12 @@ function makePxslPreviewFriendly(source) {
   // in main. This keeps the package's concise `let name = value` syntax.
   const typeOf = (expression, valueTypes) => {
     const expr = expression.trim();
-    if (/\b(?:length|distance|dot|fresnel|pxsl_fresnel|noise|pxsl_noise|step|pulse|pxsl_pulse|sin|cos|tan|pow|exp|sqrt|abs|smoothstep)\s*\(/.test(expr)) return 'float';
+    if (
+      /\b(?:length|distance|dot|fresnel|pxsl_fresnel|noise|pxsl_noise|step|pulse|pxsl_pulse|sin|cos|tan|pow|exp|sqrt|abs|smoothstep)\s*\(/.test(
+        expr
+      )
+    )
+      return 'float';
     if (/\.(?:r|g|b|a)\b/.test(expr)) return 'float';
     if (/\.rgb\b/.test(expr)) return 'vec3';
     if (/\.rgba\b/.test(expr)) return 'vec4';
@@ -52,7 +57,9 @@ function makePxslPreviewFriendly(source) {
       return valueTypes.get(firstArgument) || 'float';
     }
     const identifiers = expr.match(/[A-Za-z_]\w*/g) || [];
-    return identifiers.map(name => valueTypes.get(name)).find(type => type?.startsWith('vec')) || 'float';
+    return (
+      identifiers.map(name => valueTypes.get(name)).find(type => type?.startsWith('vec')) || 'float'
+    );
   };
 
   const renamed = source
@@ -74,7 +81,9 @@ function makePxslPreviewFriendly(source) {
     const trimmed = line.trim();
     if (/^main\s*\{/.test(trimmed)) {
       valueTypes = new Map();
-      for (const [, name, type] of renamed.matchAll(/(?:input|uniform|output)\s+(\w+)\s*:\s*(\w+)/g)) {
+      for (const [, name, type] of renamed.matchAll(
+        /(?:input|uniform|output)\s+(\w+)\s*:\s*(\w+)/g
+      )) {
         valueTypes.set(name, type);
       }
       declarations = [];
@@ -102,7 +111,15 @@ function makePxslPreviewFriendly(source) {
       output.push(`${indent}${name} = ${expression};`);
       continue;
     }
-    if (inMain && trimmed && !trimmed.startsWith('//') && !trimmed.startsWith('/*') && !trimmed.startsWith('*') && !/[{}]$/.test(trimmed) && !trimmed.endsWith(';')) {
+    if (
+      inMain &&
+      trimmed &&
+      !trimmed.startsWith('//') &&
+      !trimmed.startsWith('/*') &&
+      !trimmed.startsWith('*') &&
+      !/[{}]$/.test(trimmed) &&
+      !trimmed.endsWith(';')
+    ) {
       output.push(`${line};`);
     } else {
       output.push(line);

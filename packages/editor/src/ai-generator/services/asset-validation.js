@@ -129,8 +129,10 @@ export function validateSpritesheetPixels(rgba, width, height, options = {}) {
   const layout = options.layout || ASSET_LAYOUTS.tacticalUnitSprite;
   const cols = options.cols ?? layout.cols ?? 4;
   const rows = options.rows ?? layout.views?.length ?? layout.rows ?? 2;
-  const expectedWidth = options.expectedWidth ?? (layout.frameWidth ? layout.frameWidth * cols : width);
-  const expectedHeight = options.expectedHeight ?? (layout.frameHeight ? layout.frameHeight * rows : height);
+  const expectedWidth =
+    options.expectedWidth ?? (layout.frameWidth ? layout.frameWidth * cols : width);
+  const expectedHeight =
+    options.expectedHeight ?? (layout.frameHeight ? layout.frameHeight * rows : height);
   const rules = layout.validation || {
     minOpaqueRatio: 0.03,
     maxOpaqueRatio: 0.85,
@@ -142,7 +144,9 @@ export function validateSpritesheetPixels(rgba, width, height, options = {}) {
   const warnings = [];
 
   if (width !== expectedWidth || height !== expectedHeight) {
-    errors.push(`Expected spritesheet dimensions ${expectedWidth}x${expectedHeight}, got ${width}x${height}`);
+    errors.push(
+      `Expected spritesheet dimensions ${expectedWidth}x${expectedHeight}, got ${width}x${height}`
+    );
   }
 
   const metrics = measureSpritesheetMetrics(rgba, width, height, { cols, rows });
@@ -239,7 +243,8 @@ export function validateCutscene(content) {
     warnings.push('Missing @backdrop (running in Live 3D Stage Mode)');
   }
   if (!hasCharacters && !hasStageMode) warnings.push('No @char definitions found');
-  if (!hasDialogue && !hasAction) errors.push('No dialogue or stage actions found - cutscene appears empty');
+  if (!hasDialogue && !hasAction)
+    errors.push('No dialogue or stage actions found - cutscene appears empty');
   if (!hasEnd) {
     errors.push('Missing @end command');
     content += '\n\n@end';
@@ -282,7 +287,8 @@ export function validateScript(content) {
     }
   }
   if (blockDepth > 0) errors.push(`Syntax error: ${blockDepth} unclosed block(s) missing "end"`);
-  if (repeatDepth > 0) errors.push(`Syntax error: ${repeatDepth} unclosed "repeat" block(s) missing "until"`);
+  if (repeatDepth > 0)
+    errors.push(`Syntax error: ${repeatDepth} unclosed "repeat" block(s) missing "until"`);
 
   // Check balanced parentheses
   let parens = 0;
@@ -410,7 +416,9 @@ export async function processSpritesheetImage(base64, layout) {
   const { sheetSize, tileSize, directions, framesPerDirection } = layout;
   const [expectedWidth, expectedHeight] = sheetSize;
   const cols = framesPerDirection || Math.max(1, Math.floor(expectedWidth / (tileSize?.[0] || 24)));
-  const rows = (Array.isArray(directions) ? directions.length : directions) || Math.max(1, Math.floor(expectedHeight / (tileSize?.[1] || 32)));
+  const rows =
+    (Array.isArray(directions) ? directions.length : directions) ||
+    Math.max(1, Math.floor(expectedHeight / (tileSize?.[1] || 32)));
   const cellW = tileSize?.[0] || Math.floor(expectedWidth / cols);
   const cellH = tileSize?.[1] || Math.floor(expectedHeight / rows);
 

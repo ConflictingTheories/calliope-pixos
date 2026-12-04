@@ -39,7 +39,9 @@ export class ObjectLoader {
       ];
       const available = await Promise.all(modelPaths.map(path => zip.has(path)));
       if (!available.some(Boolean)) {
-        console.warn(`Skipping model object "${model.id}": no model asset found for "${model.type}"`);
+        console.warn(
+          `Skipping model object "${model.id}": no model asset found for "${model.type}"`
+        );
         return null;
       }
     }

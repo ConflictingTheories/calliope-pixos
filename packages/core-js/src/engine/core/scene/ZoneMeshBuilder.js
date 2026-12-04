@@ -99,8 +99,10 @@ function emitCliffQuad(x, y, zTop, zBottom, side, uvRect, outVerts, outTex) {
  */
 function resolveCliffUVRect(tileset, fallbackTexId) {
   const texMap = tileset?.textures || {};
-  const texOffset =
-    texMap['cliff'] || texMap['wall'] || texMap['WALL_L'] || texMap[fallbackTexId] || [0, 0];
+  const texOffset = texMap['cliff'] ||
+    texMap['wall'] ||
+    texMap['WALL_L'] ||
+    texMap[fallbackTexId] || [0, 0];
   const sw = tileset?.sheetSize?.[0] || 256;
   const sh = tileset?.sheetSize?.[1] || 256;
   const ts = tileset?.tileSize || 16;

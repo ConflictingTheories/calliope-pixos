@@ -347,7 +347,13 @@ export default class PxcPlayer {
 
       case 'sprite': {
         const parts = remaining.split(/\s+/);
-        return { type: 'sprite', targetId: parts[0], subcmd: parts[1], params: parts.slice(2), args };
+        return {
+          type: 'sprite',
+          targetId: parts[0],
+          subcmd: parts[1],
+          params: parts.slice(2),
+          args,
+        };
       }
 
       case 'audio': {
@@ -413,7 +419,7 @@ export default class PxcPlayer {
           type: 'damage',
           x: Number(parts[0] ?? args.x ?? 0),
           y: Number(parts[1] ?? args.y ?? 0),
-          amount: parts[2] !== undefined ? parts[2] : args.amount ?? 0,
+          amount: parts[2] !== undefined ? parts[2] : (args.amount ?? 0),
           kind: parts[3] || args.type || 'damage',
           args,
         };
@@ -496,9 +502,10 @@ export default class PxcPlayer {
     // Keep absolute URLs intact, and resolve package paths relative to that
     // manifest so cutscene art/audio follows the same rules as map assets.
     if (this.engine?.manifestUrl) {
-      const url = /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(path) || path.startsWith('/')
-        ? path
-        : new URL(path, `${Resources.basePath.replace(/\/$/, '')}/`).href;
+      const url =
+        /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(path) || path.startsWith('/')
+          ? path
+          : new URL(path, `${Resources.basePath.replace(/\/$/, '')}/`).href;
       this.resourceCache[path] = url;
       return url;
     }
@@ -695,7 +702,11 @@ export default class PxcPlayer {
         break;
 
       case 'text':
-        await this.showDialogue({ speaker: event.args?.speaker || '', text: event.raw || '', meta: event.args });
+        await this.showDialogue({
+          speaker: event.args?.speaker || '',
+          text: event.raw || '',
+          meta: event.args,
+        });
         break;
 
       case 'sprite':
@@ -710,8 +721,7 @@ export default class PxcPlayer {
         this._vars = this._vars || this.variables || {};
         this.variables = this._vars;
         const num = Number(event.value);
-        this._vars[event.key] =
-          event.value !== '' && !Number.isNaN(num) ? num : event.value;
+        this._vars[event.key] = event.value !== '' && !Number.isNaN(num) ? num : event.value;
         break;
       }
 
@@ -808,7 +818,7 @@ export default class PxcPlayer {
     const ce = this.engine?.renderManager?.cameraEffects;
     if (subcmd === 'shake') {
       const intensity = Number(params[0] ?? args.intensity ?? 0.3);
-      const durationSec = (Number(params[1] ?? args.duration ?? 300)) / 1000;
+      const durationSec = Number(params[1] ?? args.duration ?? 300) / 1000;
       ce?.startShake?.({ intensity, duration: durationSec });
     } else if (subcmd === 'zoom') {
       const dist = Number(params[0] ?? args.distance ?? 10);
@@ -827,7 +837,7 @@ export default class PxcPlayer {
     if (subcmd === 'flash') {
       ce?.flash?.({
         color: args.color || [1, 1, 1, 1],
-        duration: (Number(params[0] ?? 200)) / 1000,
+        duration: Number(params[0] ?? 200) / 1000,
       });
     } else if (subcmd === 'clear') {
       em?.clearEffects?.();
@@ -843,7 +853,10 @@ export default class PxcPlayer {
     if (subcmd === 'animate' && params[0]) {
       spr.playAnimation?.(params[0]);
     } else if (subcmd === 'move' && params.length >= 2) {
-      spr.arcMoveTo?.({ x: Number(params[0]), y: Number(params[1]) }, { durationMs: Number(args.duration ?? 350) });
+      spr.arcMoveTo?.(
+        { x: Number(params[0]), y: Number(params[1]) },
+        { durationMs: Number(args.duration ?? 350) }
+      );
     }
   }
 
@@ -1076,34 +1089,61 @@ export default class PxcPlayer {
   async typeText(text) {
     const chars = text.split('');
     this.displayedText = '';
+    let skipLine = false;
 
-    for (let i = 0; i < chars.length; i++) {
-      if (!this.playbackMachine.matches('playing') || this.skipRequested) {
-        this.displayedText = text; // Show full text on skip
-        break;
+    const onInterrupt = e => {
+      if (e.type === 'keydown') {
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
       }
+      skipLine = true;
+    };
 
-      // Wait while paused
-      while (this.playbackMachine.matches('paused')) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
-      }
-      if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
-
-      this.displayedText += chars[i];
-
-      // Render the current state to HUD
-      this.renderDialogue();
-
-      // Calculate delay (longer for punctuation)
-      let delay = this.typewriterSpeed;
-      if (/[.,!?;:]/.test(chars[i])) {
-        delay += this.typewriterSpeed * 1.5;
-      }
-
-      await this.wait(delay);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('keydown', onInterrupt);
+      document.addEventListener('click', onInterrupt);
+      document.addEventListener('touchend', onInterrupt);
     }
 
+    try {
+      for (let i = 0; i < chars.length; i++) {
+        if (!this.playbackMachine.matches('playing') || this.skipRequested || skipLine) {
+          this.displayedText = text; // Show full text on skip
+          break;
+        }
+
+        // Wait while paused
+        while (this.playbackMachine.matches('paused')) {
+          await new Promise(resolve => setTimeout(resolve, 50));
+          if (this.skipRequested || skipLine || !this.playbackMachine.matches('playing')) break;
+        }
+        if (this.skipRequested || skipLine || !this.playbackMachine.matches('playing')) {
+          this.displayedText = text;
+          break;
+        }
+
+        this.displayedText += chars[i];
+
+        // Render the current state to HUD
+        this.renderDialogue();
+
+        // Calculate delay (longer for punctuation)
+        let delay = this.typewriterSpeed;
+        if (/[.,!?;:]/.test(chars[i])) {
+          delay += this.typewriterSpeed * 1.5;
+        }
+
+        await this.wait(delay);
+      }
+    } finally {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('keydown', onInterrupt);
+        document.removeEventListener('click', onInterrupt);
+        document.removeEventListener('touchend', onInterrupt);
+      }
+    }
+
+    this.displayedText = text;
     // Final render
     this.renderDialogue();
   }
@@ -1116,7 +1156,8 @@ export default class PxcPlayer {
 
     const style = this.dialogueStyle;
 
-    // Use HUD's scrollText for consistent rendering
+    // Use HUD's scrollText for consistent rendering (disable textScrollBox's
+    // own typewriter since PxcPlayer.typeText already animates character-by-character).
     if (this.engine.hud.scrollText) {
       const options = {
         portrait: this.portraitImage ? { image: this.portraitImage } : null,
@@ -1124,6 +1165,7 @@ export default class PxcPlayer {
         speakerColor: style.speakerColor,
         fontStyle: style.textColor,
         background: style.boxColor,
+        typewriterEnabled: false,
         border: {
           lineWidth: 2,
           style: style.borderColor,
@@ -1470,10 +1512,11 @@ export default class PxcPlayer {
     this.currentText = '';
     this.displayedText = '';
 
-    // Clear HUD backdrop
+    // Clear HUD backdrop & cached textbox
     if (this.engine?.hud) {
       this.engine.hud.setBackdrop(null);
       this.engine.hud.setCutouts([]);
+      this.engine.hud.clearTextboxCache?.();
     }
 
     // Revoke object URLs from cache

@@ -130,8 +130,27 @@ export default function RPGDatabaseEditor({
   };
 
   return (
-    <div className="rpg-db-editor" style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 12, gap: 12, color: '#e5e7eb', background: '#111827' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #374151', paddingBottom: 8 }}>
+    <div
+      className="rpg-db-editor"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        padding: 12,
+        gap: 12,
+        color: '#e5e7eb',
+        background: '#111827',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderBottom: '1px solid #374151',
+          paddingBottom: 8,
+        }}
+      >
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {Object.entries(TABLE_SCHEMAS).map(([key, schema]) => (
             <button
@@ -152,17 +171,46 @@ export default function RPGDatabaseEditor({
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={handleAddRow} style={{ padding: '4px 10px', background: '#059669', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+          <button
+            type="button"
+            onClick={handleAddRow}
+            style={{
+              padding: '4px 10px',
+              background: '#059669',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
             + Add Entry
           </button>
-          <button type="button" onClick={handleSave} style={{ padding: '4px 12px', background: dirty ? '#2563eb' : '#374151', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+          <button
+            type="button"
+            onClick={handleSave}
+            style={{
+              padding: '4px 12px',
+              background: dirty ? '#2563eb' : '#374151',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
             {dirty ? 'Save*' : 'Saved'}
           </button>
         </div>
       </div>
 
       <div style={{ display: 'flex', flex: 1, gap: 12, minHeight: 0 }}>
-        <div style={{ width: 220, borderRight: '1px solid #374151', paddingRight: 8, overflowY: 'auto' }}>
+        <div
+          style={{
+            width: 220,
+            borderRight: '1px solid #374151',
+            paddingRight: 8,
+            overflowY: 'auto',
+          }}
+        >
           {rows.map((row, idx) => (
             <div
               key={row.id || idx}
@@ -178,16 +226,27 @@ export default function RPGDatabaseEditor({
               <strong>{row.name || row.title || row.id || `Entry ${idx + 1}`}</strong>
             </div>
           ))}
-          {rows.length === 0 && <div style={{ color: '#9ca3af', fontSize: 12 }}>No entries yet.</div>}
+          {rows.length === 0 && (
+            <div style={{ color: '#9ca3af', fontSize: 12 }}>No entries yet.</div>
+          )}
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {selected ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 10,
+              }}
+            >
               {Object.entries(selected).map(([field, val]) => {
                 const isObj = val !== null && typeof val === 'object';
                 return (
-                  <label key={field} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+                  <label
+                    key={field}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}
+                  >
                     <span style={{ color: '#9ca3af', textTransform: 'uppercase' }}>{field}</span>
                     {isObj ? (
                       <textarea
@@ -200,7 +259,14 @@ export default function RPGDatabaseEditor({
                             // Wait for valid JSON
                           }
                         }}
-                        style={{ background: '#1f2937', color: '#e5e7eb', border: '1px solid #4b5563', borderRadius: 4, padding: 6, fontFamily: 'monospace' }}
+                        style={{
+                          background: '#1f2937',
+                          color: '#e5e7eb',
+                          border: '1px solid #4b5563',
+                          borderRadius: 4,
+                          padding: 6,
+                          fontFamily: 'monospace',
+                        }}
                       />
                     ) : (
                       <input
@@ -212,14 +278,31 @@ export default function RPGDatabaseEditor({
                             typeof val === 'number' ? Number(e.target.value) : e.target.value
                           )
                         }
-                        style={{ background: '#1f2937', color: '#e5e7eb', border: '1px solid #4b5563', borderRadius: 4, padding: 6 }}
+                        style={{
+                          background: '#1f2937',
+                          color: '#e5e7eb',
+                          border: '1px solid #4b5563',
+                          borderRadius: 4,
+                          padding: 6,
+                        }}
                       />
                     )}
                   </label>
                 );
               })}
               <div style={{ gridColumn: '1 / -1', marginTop: 8 }}>
-                <button type="button" onClick={handleDeleteRow} style={{ padding: '4px 10px', background: '#b91c1c', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+                <button
+                  type="button"
+                  onClick={handleDeleteRow}
+                  style={{
+                    padding: '4px 10px',
+                    background: '#b91c1c',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 4,
+                    cursor: 'pointer',
+                  }}
+                >
                   Delete Entry
                 </button>
               </div>

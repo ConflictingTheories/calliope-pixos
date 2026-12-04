@@ -45,7 +45,12 @@ import {
 import { LAYER_LEGEND, FACINGS } from './model/mapUi.js';
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
-import { createProgram, createTextureFromImage, defaultVertexShader, defaultFragmentShader } from '../shared/webgl-utils.js';
+import {
+  createProgram,
+  createTextureFromImage,
+  defaultVertexShader,
+  defaultFragmentShader,
+} from '../shared/webgl-utils.js';
 import { debug } from '../shared/debug-logger.js';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -55,17 +60,59 @@ function buildUnitCube() {
   const s = 0.5;
   const faces = [
     // front (z+)
-    [[-s, -s, s], [s, -s, s], [s, s, s], [-s, -s, s], [s, s, s], [-s, s, s]],
+    [
+      [-s, -s, s],
+      [s, -s, s],
+      [s, s, s],
+      [-s, -s, s],
+      [s, s, s],
+      [-s, s, s],
+    ],
     // back (z-)
-    [[-s, s, -s], [s, s, -s], [s, -s, -s], [-s, s, -s], [s, -s, -s], [-s, -s, -s]],
+    [
+      [-s, s, -s],
+      [s, s, -s],
+      [s, -s, -s],
+      [-s, s, -s],
+      [s, -s, -s],
+      [-s, -s, -s],
+    ],
     // top (y+)
-    [[-s, s, s], [s, s, s], [s, s, -s], [-s, s, s], [s, s, -s], [-s, s, -s]],
+    [
+      [-s, s, s],
+      [s, s, s],
+      [s, s, -s],
+      [-s, s, s],
+      [s, s, -s],
+      [-s, s, -s],
+    ],
     // bottom (y-)
-    [[-s, -s, -s], [s, -s, -s], [s, -s, s], [-s, -s, -s], [s, -s, s], [-s, -s, s]],
+    [
+      [-s, -s, -s],
+      [s, -s, -s],
+      [s, -s, s],
+      [-s, -s, -s],
+      [s, -s, s],
+      [-s, -s, s],
+    ],
     // right (x+)
-    [[s, -s, s], [s, -s, -s], [s, s, -s], [s, -s, s], [s, s, -s], [s, s, s]],
+    [
+      [s, -s, s],
+      [s, -s, -s],
+      [s, s, -s],
+      [s, -s, s],
+      [s, s, -s],
+      [s, s, s],
+    ],
     // left (x-)
-    [[-s, -s, s], [-s, s, s], [-s, s, -s], [-s, -s, s], [-s, s, -s], [-s, -s, -s]],
+    [
+      [-s, -s, s],
+      [-s, s, s],
+      [-s, s, -s],
+      [-s, -s, s],
+      [-s, s, -s],
+      [-s, -s, -s],
+    ],
   ];
   const positions = [];
   const normals = [];
@@ -676,21 +723,16 @@ function UnifiedMapEditor({
       gl.uniform1i(info.uIsHovered, 0);
       if (hoveredCell && inBounds(cells, hoveredCell.x, hoveredCell.y)) {
         const hz = heights[hoveredCell.y]?.[hoveredCell.x] || 0;
-        renderMarker(
-          gl,
-          info,
-          [hoveredCell.x, hoveredCell.y, hz + 0.02],
-          [0.31, 0.76, 0.97],
-          { size: 0.98, height: 0.05 }
-        );
+        renderMarker(gl, info, [hoveredCell.x, hoveredCell.y, hz + 0.02], [0.31, 0.76, 0.97], {
+          size: 0.98,
+          height: 0.05,
+        });
       }
 
       // 3) Placement markers.
       gl.uniform1i(info.uUseLights, lightsEnabled ? 1 : 0);
 
-      sprites.forEach(sprite =>
-        renderMarker(gl, info, sprite.pos, [0.37, 0.83, 0.55])
-      );
+      sprites.forEach(sprite => renderMarker(gl, info, sprite.pos, [0.37, 0.83, 0.55]));
       objects.forEach(obj => renderMarker(gl, info, obj.pos, [0.42, 0.66, 1.0]));
       animatedTiles.forEach(tile => renderMarker(gl, info, tile.pos, [0.91, 0.78, 0.35]));
       lights.forEach(light =>
@@ -702,7 +744,19 @@ function UnifiedMapEditor({
         )
       );
     },
-    [cells, heights, hoveredCell, tiles, geometry, tileset, sprites, objects, animatedTiles, lights, lightsEnabled]
+    [
+      cells,
+      heights,
+      hoveredCell,
+      tiles,
+      geometry,
+      tileset,
+      sprites,
+      objects,
+      animatedTiles,
+      lights,
+      lightsEnabled,
+    ]
   );
 
   const MARKER_CUBE = buildUnitCube();
@@ -720,11 +774,17 @@ function UnifiedMapEditor({
       const geom = geometry?.[geometryName];
       if (!geom || !Array.isArray(geom.vertices)) continue;
 
-      const uv = textureName ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current }) : null;
+      const uv = textureName
+        ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current })
+        : null;
 
       for (let t = 0; t < geom.vertices.length; t++) {
         const tri = geom.vertices[t];
-        const texTri = geom.surfaces?.[t] || [[0, 0], [1, 0], [1, 1]];
+        const texTri = geom.surfaces?.[t] || [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ];
 
         // Face normal
         const v1 = [tri[1][0] - tri[0][0], tri[1][1] - tri[0][1], tri[1][2] - tri[0][2]];
@@ -800,11 +860,7 @@ function UnifiedMapEditor({
       // Drag painting: once a stroke has started (click), every hovered cell
       // along the path is filled with Bresenham interpolation. No modifier is
       // needed — the tool (paint/erase) and the mouse button decide.
-      if (
-        editorModeMachine.matches('tiles') &&
-        paintingMachine.matches('painting') &&
-        cellCoords
-      ) {
+      if (editorModeMachine.matches('tiles') && paintingMachine.matches('painting') && cellCoords) {
         const { x, y } = cellCoords;
         if (!lastPaintedCell || lastPaintedCell.x !== x || lastPaintedCell.y !== y) {
           const isErase = currentTool === 'erase' || event?.buttons === 2;
@@ -946,7 +1002,9 @@ function UnifiedMapEditor({
   function screenToCell(screenX, screenY, camera, canvas) {
     if (!cells || cells.length === 0) return null;
 
-    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: canvas.width, height: canvas.height };
+    const rect = canvas.getBoundingClientRect
+      ? canvas.getBoundingClientRect()
+      : { width: canvas.width, height: canvas.height };
     const cssWidth = rect.width || canvas.width;
     const cssHeight = rect.height || canvas.height;
     if (!cssWidth || !cssHeight) return null;
@@ -1431,7 +1489,12 @@ function UnifiedMapEditor({
 
   // Available tiles for the palette (sorted for a stable grid).
   const tileOptions = useMemo(
-    () => (tiles ? Object.keys(tiles).sort().map(key => ({ label: key, value: key })) : []),
+    () =>
+      tiles
+        ? Object.keys(tiles)
+            .sort()
+            .map(key => ({ label: key, value: key }))
+        : [],
     [tiles]
   );
 
@@ -1455,9 +1518,9 @@ function UnifiedMapEditor({
         <div className="map-editor__empty-card">
           <h3>Tileset not loaded</h3>
           The map references tileset <code>{map?.tileset || 'unknown'}</code>, but its tiles or
-          geometry could not be found. Check that {
-          <code>tilesets/{map?.tileset || '<name>'}/tileset.json</code>
-          } exists and references a valid <code>src</code> atlas.
+          geometry could not be found. Check that{' '}
+          {<code>tilesets/{map?.tileset || '<name>'}/tileset.json</code>} exists and references a
+          valid <code>src</code> atlas.
           <p className="map-editor__hint">
             Grid is {cells[0]?.length || 0}×{cells.length} cells.
           </p>
@@ -1560,7 +1623,9 @@ function UnifiedMapEditor({
             }
           }}
         >
-          {opts.swatch && <span className="map-editor__swatch" style={{ background: opts.swatch }} />}
+          {opts.swatch && (
+            <span className="map-editor__swatch" style={{ background: opts.swatch }} />
+          )}
           <span className="map-editor__item-main">
             <span className="map-editor__list-item-title">{opts.title}</span>
             <span className="map-editor__list-item-meta">{opts.meta}</span>
@@ -1716,8 +1781,8 @@ function UnifiedMapEditor({
                 <div className="map-editor__panel-body">
                   <div className="map-editor__info-banner">
                     <span>
-                      Click a cell on the map to place. The <strong>brush height</strong> sets the
-                      Z position.
+                      Click a cell on the map to place. The <strong>brush height</strong> sets the Z
+                      position.
                     </span>
                   </div>
 
@@ -1742,8 +1807,7 @@ function UnifiedMapEditor({
                     <label className="map-editor__label" htmlFor="placement-type">
                       Type
                     </label>
-                    {(editorMode === 'sprites' ? availableSprites : availableObjects).length >
-                    0 ? (
+                    {(editorMode === 'sprites' ? availableSprites : availableObjects).length > 0 ? (
                       <SelectPicker
                         data={(editorMode === 'sprites' ? availableSprites : availableObjects).map(
                           type => ({ value: type, label: type })
@@ -1878,7 +1942,9 @@ function UnifiedMapEditor({
                 </div>
                 <div className="map-editor__panel-body">
                   <div className="map-editor__info-banner">
-                    <span>Click a cell to place a light; select one to edit color and intensity.</span>
+                    <span>
+                      Click a cell to place a light; select one to edit color and intensity.
+                    </span>
                   </div>
                   <div className="map-editor__scroll-list">
                     {lights.map((light, idx) =>
@@ -1892,9 +1958,7 @@ function UnifiedMapEditor({
                         editor: renderItemEditor(light, idx, updateLight, 'light'),
                       })
                     )}
-                    {lights.length === 0 && (
-                      <div className="map-editor__hint">No lights yet.</div>
-                    )}
+                    {lights.length === 0 && <div className="map-editor__hint">No lights yet.</div>}
                   </div>
                 </div>
               </div>
@@ -1913,7 +1977,10 @@ function UnifiedMapEditor({
                   ) : (
                     <>
                       <div className="map-editor__hint">
-                        Selected cell: <strong>x {selectedCell.x}, y {selectedCell.y}</strong>
+                        Selected cell:{' '}
+                        <strong>
+                          x {selectedCell.x}, y {selectedCell.y}
+                        </strong>
                       </div>
                       <label className="map-editor__toggle">
                         <input
@@ -2170,15 +2237,11 @@ function UnifiedMapEditor({
         <div className="map-editor__statusbar">
           <div className="map-editor__toolbar-group">
             <span>
-              Hover:{' '}
-              <strong>
-                {hoveredCell ? `${hoveredCell.x}, ${hoveredCell.y}` : '—'}
-              </strong>
+              Hover: <strong>{hoveredCell ? `${hoveredCell.x}, ${hoveredCell.y}` : '—'}</strong>
             </span>
             <span className="map-editor__statusbar-sep" />
             <span>
-              Brush:{' '}
-              <strong>{editorMode === 'tiles' ? selectedTile || '—' : editorMode}</strong>
+              Brush: <strong>{editorMode === 'tiles' ? selectedTile || '—' : editorMode}</strong>
             </span>
             <span className="map-editor__statusbar-sep" />
             <span>Z {currentHeight}</span>

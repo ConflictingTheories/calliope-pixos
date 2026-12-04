@@ -60,6 +60,54 @@ export default class GeoGridSystem {
       this.grid = new Uint8Array(w * h);
     }
 
+    // Support 2D per-cell attribute arrays emitted by UnifiedMapEditor
+    if (Array.isArray(attributesData)) {
+      const colorNameToId = {
+        none: 0,
+        red: GEO_COLORS.RED,
+        blue: GEO_COLORS.BLUE,
+        green: GEO_COLORS.GREEN,
+        yellow: GEO_COLORS.YELLOW,
+        purple: GEO_COLORS.PURPLE,
+        aqua: GEO_COLORS.AQUA,
+        null: 0,
+      };
+      for (let j = 0; j < Math.min(h, attributesData.length); j++) {
+        const row = attributesData[j];
+        if (!Array.isArray(row)) continue;
+        for (let i = 0; i < Math.min(w, row.length); i++) {
+          const cell = row[i];
+          if (!cell || typeof cell !== 'object') continue;
+          const colorId =
+            typeof cell.geoColor === 'number'
+              ? cell.geoColor
+              : (colorNameToId[String(cell.geoColor || '').toLowerCase()] ?? 0);
+          this.grid[j * w + i] = colorId;
+          if (cell.geoSymbol && cell.geoSymbol !== 'none') {
+            this.addSymbol({
+              id: `geo_sym_${i}_${j}`,
+              x: (this.zone?.bounds?.[0] || 0) + i,
+              y: (this.zone?.bounds?.[1] || 0) + j,
+              colorId,
+              effect: cell.geoSymbol,
+              isNull: cell.geoSymbol === 'null',
+            });
+          }
+          if (cell.basePanel && this.zone) {
+            this.zone.basePanel = [
+              (this.zone?.bounds?.[0] || 0) + i,
+              (this.zone?.bounds?.[1] || 0) + j,
+            ];
+          }
+        }
+      }
+      if (this.zone) {
+        this.zone.geoGrid = this.grid;
+        this.zone.syncGeoOverlay?.();
+      }
+      return;
+    }
+
     if (Array.isArray(attributesData.geoPanels)) {
       for (let j = 0; j < Math.min(h, attributesData.geoPanels.length); j++) {
         const row = attributesData.geoPanels[j];
@@ -78,6 +126,10 @@ export default class GeoGridSystem {
       for (const sym of attributesData.geoSymbols) {
         this.addSymbol(sym);
       }
+    }
+
+    if (Array.isArray(attributesData.basePanel) && this.zone) {
+      this.zone.basePanel = attributesData.basePanel;
     }
 
     if (this.zone) {

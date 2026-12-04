@@ -211,7 +211,8 @@ export function normalizeAndPinFrames(rgba, width, height, options = {}) {
   const rows = options.rows ?? layout.views?.length ?? layout.rows ?? 2;
   const frameWidth = options.frameWidth ?? layout.frameWidth ?? 64;
   const frameHeight = options.frameHeight ?? layout.frameHeight ?? 96;
-  const footBaselineY = options.footBaselineY ?? layout.footBaselineY ?? Math.round(frameHeight * 0.9167);
+  const footBaselineY =
+    options.footBaselineY ?? layout.footBaselineY ?? Math.round(frameHeight * 0.9167);
 
   const xCuts = findAlphaValleys(rgba, width, height, cols, 'x');
   const yCuts = findAlphaValleys(rgba, width, height, rows, 'y');
@@ -262,7 +263,10 @@ export function normalizeAndPinFrames(rgba, width, height, options = {}) {
   }
 
   // Reference height from Frame 0 (or median of non-empty frames)
-  const nonEmptyHeights = boxes.filter(b => !b.empty).map(b => b.h).sort((a, b) => a - b);
+  const nonEmptyHeights = boxes
+    .filter(b => !b.empty)
+    .map(b => b.h)
+    .sort((a, b) => a - b);
   const refH =
     !boxes[0]?.empty && boxes[0]?.h > 0
       ? boxes[0].h
@@ -312,7 +316,14 @@ export function normalizeAndPinFrames(rgba, width, height, options = {}) {
  * Quantize an RGBA spritesheet to a shared N-color palette seeded from Frame 0
  * (default 32 colors) using 5-bit RGB bucketing + nearest-palette mapping.
  */
-export function quantizePalette(rgba, width, height, maxColors = 32, frameWidth = width, frameHeight = height) {
+export function quantizePalette(
+  rgba,
+  width,
+  height,
+  maxColors = 32,
+  frameWidth = width,
+  frameHeight = height
+) {
   const out = new Uint8ClampedArray(rgba);
   const buckets = new Map();
 
@@ -412,8 +423,7 @@ export function measureSpritesheetMetrics(rgba, width, height, options = {}) {
     }
   }
 
-  const footYVariance =
-    footYs.length > 1 ? Math.max(...footYs) - Math.min(...footYs) : 0;
+  const footYVariance = footYs.length > 1 ? Math.max(...footYs) - Math.min(...footYs) : 0;
 
   return { cornersTransparent, frames, footYVariance };
 }

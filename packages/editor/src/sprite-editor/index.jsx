@@ -25,13 +25,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Button,
-  Input,
-  InputNumber,
-  SelectPicker,
-  Tabs,
-} from '../ui';
+import { Button, Input, InputNumber, SelectPicker, Tabs } from '../ui';
 import './sprite-editor.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
@@ -162,8 +156,7 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       // and field editors all address the same shape.
       const normalizeFrame = frame => {
         if (Array.isArray(frame)) return [Number(frame[0]) || 0, Number(frame[1]) || 0];
-        if (frame && typeof frame === 'object')
-          return [Number(frame.x) || 0, Number(frame.y) || 0];
+        if (frame && typeof frame === 'object') return [Number(frame.x) || 0, Number(frame.y) || 0];
         return [0, 0];
       };
       DIRECTIONS.forEach(dir => {
@@ -309,7 +302,18 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
       ctx.strokeRect(hover.x, hover.y, tile[0], tile[1]);
     }
     ctx.restore();
-  }, [spriteData, spriteImage, camera, selectedDirection, selectedFrame, animOrder, sheet, tile, hover, frameList]);
+  }, [
+    spriteData,
+    spriteImage,
+    camera,
+    selectedDirection,
+    selectedFrame,
+    animOrder,
+    sheet,
+    tile,
+    hover,
+    frameList,
+  ]);
 
   // ---- preview rendering --------------------------------------------
   useEffect(() => {
@@ -356,7 +360,15 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
     return () => {
       if (animationFrameRef.current) clearTimeout(animationFrameRef.current);
     };
-  }, [isPlaying, animationSpeed, spriteData, selectedAnimation, loop, animOrder.length, frameList.length]);
+  }, [
+    isPlaying,
+    animationSpeed,
+    spriteData,
+    selectedAnimation,
+    loop,
+    animOrder.length,
+    frameList.length,
+  ]);
 
   const togglePlay = () => {
     if (isPlaying) {
@@ -396,7 +408,12 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
   const handlePointerDown = event => {
     if (event.button === 2) return; // right-click handled on contextmenu
     didPan.current = false;
-    dragRef.current = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY };
+    dragRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
     setPanning(true);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
@@ -619,7 +636,12 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
 
   const tabItems = [
     { key: 'frames', label: 'Frames', icon: '🎞️', badge: frameList.length },
-    { key: 'animations', label: 'Animations', icon: '⏱️', badge: Object.keys(spriteData.animations || {}).length },
+    {
+      key: 'animations',
+      label: 'Animations',
+      icon: '⏱️',
+      badge: Object.keys(spriteData.animations || {}).length,
+    },
     { key: 'states', label: 'States', icon: '🔀', badge: (spriteData.states || []).length },
     { key: 'sprite', label: 'Sprite', icon: '⚙️' },
   ];
@@ -790,7 +812,12 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       <Button size="sm" onClick={duplicateFrame}>
                         Duplicate
                       </Button>
-                      <Button size="sm" appearance="danger" onClick={removeFrame} disabled={frameList.length <= 1}>
+                      <Button
+                        size="sm"
+                        appearance="danger"
+                        onClick={removeFrame}
+                        disabled={frameList.length <= 1}
+                      >
                         Remove
                       </Button>
                     </div>
@@ -802,8 +829,9 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                 )}
                 {framesOutOfRange > 0 && (
                   <p className="sprite-editor__warn">
-                    {framesOutOfRange} frame{spriteData.frames[selectedDirection].length === 1 ? '' : 's'} fall
-                    outside the sheet bounds.
+                    {framesOutOfRange} frame
+                    {spriteData.frames[selectedDirection].length === 1 ? '' : 's'} fall outside the
+                    sheet bounds.
                   </p>
                 )}
               </section>
@@ -815,7 +843,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                   <SelectPicker
                     data={[
                       { label: 'Directional frames (default)', value: '' },
-                      ...Object.keys(spriteData.animations || {}).map(name => ({ label: name, value: name })),
+                      ...Object.keys(spriteData.animations || {}).map(name => ({
+                        label: name,
+                        value: name,
+                      })),
                     ]}
                     value={selectedAnimation}
                     cleanable={false}
@@ -860,7 +891,9 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       <input
                         type="checkbox"
                         checked={spriteData.animations[selectedAnimation].loop !== false}
-                        onChange={event => updateAnimation(selectedAnimation, { loop: event.target.checked })}
+                        onChange={event =>
+                          updateAnimation(selectedAnimation, { loop: event.target.checked })
+                        }
                       />
                       Loop
                     </label>
@@ -902,7 +935,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                             value={spriteData.states[selectedStateIndex].name || ''}
                             onChange={value => {
                               const states = [...spriteData.states];
-                              states[selectedStateIndex] = { ...states[selectedStateIndex], name: value };
+                              states[selectedStateIndex] = {
+                                ...states[selectedStateIndex],
+                                name: value,
+                              };
                               mut(current => ({ ...current, states }));
                             }}
                           />
@@ -913,7 +949,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                             value={spriteData.states[selectedStateIndex].next || ''}
                             onChange={value => {
                               const states = [...spriteData.states];
-                              states[selectedStateIndex] = { ...states[selectedStateIndex], next: value };
+                              states[selectedStateIndex] = {
+                                ...states[selectedStateIndex],
+                                next: value,
+                              };
                               mut(current => ({ ...current, states }));
                             }}
                           />
@@ -925,7 +964,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                               const states = [...spriteData.states];
                               states[selectedStateIndex] = {
                                 ...states[selectedStateIndex],
-                                actions: [...(states[selectedStateIndex].actions || []), { type: 'dialogue', dialogue: '' }],
+                                actions: [
+                                  ...(states[selectedStateIndex].actions || []),
+                                  { type: 'dialogue', dialogue: '' },
+                                ],
                               };
                               mut(current => ({ ...current, states }));
                             }}
@@ -938,7 +980,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                               const states = [...spriteData.states];
                               states[selectedStateIndex] = {
                                 ...states[selectedStateIndex],
-                                actions: [...(states[selectedStateIndex].actions || []), { type: 'animate', animate: [] }],
+                                actions: [
+                                  ...(states[selectedStateIndex].actions || []),
+                                  { type: 'animate', animate: [] },
+                                ],
                               };
                               mut(current => ({ ...current, states }));
                             }}
@@ -949,7 +994,9 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                             size="sm"
                             appearance="danger"
                             onClick={() => {
-                              const states = spriteData.states.filter((_, i) => i !== selectedStateIndex);
+                              const states = spriteData.states.filter(
+                                (_, i) => i !== selectedStateIndex
+                              );
                               mut(current => ({ ...current, states }));
                               setSelectedStateIndex(Math.max(0, selectedStateIndex - 1));
                             }}
@@ -957,68 +1004,85 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                             Remove state
                           </Button>
                         </div>
-                        {(spriteData.states[selectedStateIndex].actions || []).map((action, actionIndex) => (
-                          <div className="sprite-editor__action" key={actionIndex}>
-                            <SelectPicker
-                              data={[
-                                { label: 'Dialogue', value: 'dialogue' },
-                                { label: 'Animation', value: 'animate' },
-                                ...(action.type && !['dialogue', 'animate'].includes(action.type)
-                                  ? [{ label: `${action.type} (custom)`, value: action.type }]
-                                  : []),
-                              ]}
-                              value={action.type || ''}
-                              cleanable={false}
-                              onChange={value => {
-                                const states = [...spriteData.states];
-                                const actions = [...(states[selectedStateIndex].actions || [])];
-                                actions[actionIndex] = { ...actions[actionIndex], type: value };
-                                states[selectedStateIndex] = { ...states[selectedStateIndex], actions };
-                                mut(current => ({ ...current, states }));
-                              }}
-                              block
-                            />
-                            {Object.entries(action)
-                              .filter(([key]) => key !== 'type')
-                              .map(([key, value]) => (
-                                <label key={key}>
-                                  <span>{key}</span>
-                                  <Input
-                                    value={typeof value === 'string' ? value : JSON.stringify(value)}
-                                    onChange={next => {
-                                      let parsed = next;
-                                      if (typeof value !== 'string') {
-                                        try {
-                                          parsed = JSON.parse(next);
-                                        } catch {
-                                          parsed = next;
-                                        }
+                        {(spriteData.states[selectedStateIndex].actions || []).map(
+                          (action, actionIndex) => (
+                            <div className="sprite-editor__action" key={actionIndex}>
+                              <SelectPicker
+                                data={[
+                                  { label: 'Dialogue', value: 'dialogue' },
+                                  { label: 'Animation', value: 'animate' },
+                                  ...(action.type && !['dialogue', 'animate'].includes(action.type)
+                                    ? [{ label: `${action.type} (custom)`, value: action.type }]
+                                    : []),
+                                ]}
+                                value={action.type || ''}
+                                cleanable={false}
+                                onChange={value => {
+                                  const states = [...spriteData.states];
+                                  const actions = [...(states[selectedStateIndex].actions || [])];
+                                  actions[actionIndex] = { ...actions[actionIndex], type: value };
+                                  states[selectedStateIndex] = {
+                                    ...states[selectedStateIndex],
+                                    actions,
+                                  };
+                                  mut(current => ({ ...current, states }));
+                                }}
+                                block
+                              />
+                              {Object.entries(action)
+                                .filter(([key]) => key !== 'type')
+                                .map(([key, value]) => (
+                                  <label key={key}>
+                                    <span>{key}</span>
+                                    <Input
+                                      value={
+                                        typeof value === 'string' ? value : JSON.stringify(value)
                                       }
-                                      const states = [...spriteData.states];
-                                      const actions = [...(states[selectedStateIndex].actions || [])];
-                                      actions[actionIndex] = { ...actions[actionIndex], [key]: parsed };
-                                      states[selectedStateIndex] = { ...states[selectedStateIndex], actions };
-                                      mut(current => ({ ...current, states }));
-                                    }}
-                                  />
-                                </label>
-                              ))}
-                            <Button
-                              size="sm"
-                              appearance="ghost"
-                              onClick={() => {
-                                const states = [...spriteData.states];
-                                states[selectedStateIndex] = {
-                                  ...states[selectedStateIndex],
-                                  actions: states[selectedStateIndex].actions.filter((_, i) => i !== actionIndex),
-                                };
-                                mut(current => ({ ...current, states }));
-                              }}
-                            >
-                              Remove action
-                            </Button>
-                          </div>
-                        ))}
+                                      onChange={next => {
+                                        let parsed = next;
+                                        if (typeof value !== 'string') {
+                                          try {
+                                            parsed = JSON.parse(next);
+                                          } catch {
+                                            parsed = next;
+                                          }
+                                        }
+                                        const states = [...spriteData.states];
+                                        const actions = [
+                                          ...(states[selectedStateIndex].actions || []),
+                                        ];
+                                        actions[actionIndex] = {
+                                          ...actions[actionIndex],
+                                          [key]: parsed,
+                                        };
+                                        states[selectedStateIndex] = {
+                                          ...states[selectedStateIndex],
+                                          actions,
+                                        };
+                                        mut(current => ({ ...current, states }));
+                                      }}
+                                    />
+                                  </label>
+                                ))}
+                              <Button
+                                size="sm"
+                                appearance="ghost"
+                                onClick={() => {
+                                  const states = [...spriteData.states];
+                                  states[selectedStateIndex] = {
+                                    ...states[selectedStateIndex],
+                                    actions: states[selectedStateIndex].actions.filter(
+                                      (_, i) => i !== actionIndex
+                                    ),
+                                  };
+                                  mut(current => ({ ...current, states }));
+                                }}
+                              >
+                                Remove action
+                              </Button>
+                            </div>
+                          )
+                        )}
                       </div>
                     )}
                   </>
@@ -1026,7 +1090,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                 <Button
                   size="sm"
                   onClick={() => {
-                    const states = [...(spriteData.states || []), { name: 'new-state', next: '', actions: [] }];
+                    const states = [
+                      ...(spriteData.states || []),
+                      { name: 'new-state', next: '', actions: [] },
+                    ];
                     mut(current => ({ ...current, states }));
                     setSelectedStateIndex(states.length - 1);
                   }}
@@ -1041,26 +1108,41 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                 <div className="sprite-editor__props-grid">
                   <label>
                     <span>Type</span>
-                    <Input value={spriteData.type || ''} onChange={value => updateSpriteProperty('type', value)} />
+                    <Input
+                      value={spriteData.type || ''}
+                      onChange={value => updateSpriteProperty('type', value)}
+                    />
                   </label>
                   <label>
                     <span>Source sheet</span>
-                    <Input value={spriteData.src || ''} onChange={value => updateSpriteProperty('src', value)} />
+                    <Input
+                      value={spriteData.src || ''}
+                      onChange={value => updateSpriteProperty('src', value)}
+                    />
                   </label>
                   <label>
                     <span>State</span>
-                    <Input value={spriteData.state || ''} onChange={value => updateSpriteProperty('state', value)} />
+                    <Input
+                      value={spriteData.state || ''}
+                      onChange={value => updateSpriteProperty('state', value)}
+                    />
                   </label>
                   <label>
                     <span>Gender</span>
-                    <Input value={spriteData.gender || ''} onChange={value => updateSpriteProperty('gender', value)} />
+                    <Input
+                      value={spriteData.gender || ''}
+                      onChange={value => updateSpriteProperty('gender', value)}
+                    />
                   </label>
                   <label>
                     <span>Sheet width (px)</span>
                     <InputNumber
                       value={sheet[0]}
                       onChange={value =>
-                        updateSpriteProperty('sheetSize', [value, spriteData.sheetSize?.[1] || sheet[1]])
+                        updateSpriteProperty('sheetSize', [
+                          value,
+                          spriteData.sheetSize?.[1] || sheet[1],
+                        ])
                       }
                     />
                   </label>
@@ -1069,7 +1151,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                     <InputNumber
                       value={sheet[1]}
                       onChange={value =>
-                        updateSpriteProperty('sheetSize', [spriteData.sheetSize?.[0] || sheet[0], value])
+                        updateSpriteProperty('sheetSize', [
+                          spriteData.sheetSize?.[0] || sheet[0],
+                          value,
+                        ])
                       }
                     />
                   </label>
@@ -1079,7 +1164,10 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       min={1}
                       value={tile[0]}
                       onChange={value =>
-                        updateSpriteProperty('tileSize', [value, spriteData.tileSize?.[1] || tile[1]])
+                        updateSpriteProperty('tileSize', [
+                          value,
+                          spriteData.tileSize?.[1] || tile[1],
+                        ])
                       }
                     />
                   </label>
@@ -1089,13 +1177,18 @@ export default function SpriteEditor({ content, onSave, resolveSpriteImage }) {
                       min={1}
                       value={tile[1]}
                       onChange={value =>
-                        updateSpriteProperty('tileSize', [spriteData.tileSize?.[0] || tile[0], value])
+                        updateSpriteProperty('tileSize', [
+                          spriteData.tileSize?.[0] || tile[0],
+                          value,
+                        ])
                       }
                     />
                   </label>
                 </div>
 
-                <h4 className="sprite-editor__section-title">Draw offset · {selectedDirection} (X, Y, Z-up)</h4>
+                <h4 className="sprite-editor__section-title">
+                  Draw offset · {selectedDirection} (X, Y, Z-up)
+                </h4>
                 <div className="sprite-editor__offsets">
                   {['X', 'Y', 'Z'].map((axis, index) => (
                     <label key={`draw-${axis}`}>

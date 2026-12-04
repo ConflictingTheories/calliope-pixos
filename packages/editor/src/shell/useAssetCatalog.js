@@ -249,7 +249,11 @@ export function buildAssetCatalog(zip, manifest, getData) {
             IMAGE_EXTS.has(extOf(cand.fullPath)) &&
             basenameOf(cand.fullPath).toLowerCase().includes(base.toLowerCase())
           ) {
-            links.push({ type: 'portrait', target: cand.fullPath, label: basenameOf(cand.fullPath) });
+            links.push({
+              type: 'portrait',
+              target: cand.fullPath,
+              label: basenameOf(cand.fullPath),
+            });
           }
         }
       } else if (cat === 'sprites') {
@@ -273,7 +277,8 @@ export function buildAssetCatalog(zip, manifest, getData) {
     // rather than signal in the related-assets panel.
     const safeLinks = links.filter(
       (link, index) =>
-        link.target !== e.fullPath && links.findIndex(other => other.target === link.target) === index
+        link.target !== e.fullPath &&
+        links.findIndex(other => other.target === link.target) === index
     );
 
     // Determine if this is a parent document (map.json, tileset.json)

@@ -77,12 +77,9 @@ describe('Deterministic Image Post-Processor & Validation Gate', () => {
     expect(result.metrics.cornersTransparent).toBe(true);
     expect(result.metrics.footYVariance).toBeLessThanOrEqual(2);
 
-    const gate = validateSpritesheetPixels(
-      result.rgba,
-      result.width,
-      result.height,
-      { layout: ASSET_LAYOUTS.tacticalUnitSprite }
-    );
+    const gate = validateSpritesheetPixels(result.rgba, result.width, result.height, {
+      layout: ASSET_LAYOUTS.tacticalUnitSprite,
+    });
     expect(gate.valid).toBe(true);
     expect(gate.errors).toEqual([]);
   });

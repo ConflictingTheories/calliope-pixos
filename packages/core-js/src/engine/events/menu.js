@@ -39,7 +39,7 @@ export default {
     this.options = options;
     this.completed = false;
     this.onOpen = menu?.start?.onOpen ?? null;
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
     this.touches = [];
     this.menuDict = menu ?? {};
     this.activeMenus = activeMenus ?? [];
@@ -51,19 +51,21 @@ export default {
     this.listenerId = this.engine.gamepad.attachListener(this.hookListener());
     this.speechOutput = true;
     // load voices and then play
-    window.speechSynthesis.onvoiceschanged = () => {};
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = () => {};
+    }
 
     // Register this menu as an active HUD element so it gets re-rendered each frame
     this.hudElementId = `menu-${Date.now()}`;
     this.engine.hud.registerElement(this.hudElementId, this);
   },
   /**
-   * Updates the menu state and renders active menu sections.
+   * Updates the menu state and handles input.
    * @param {number} time - Current timestamp for timing operations.
    * @returns {boolean} True if the menu event is completed.
    */
   tick: function (time) {
-    if (!this.loaded) return;
+    if (!this.loaded) return false;
     // Check for autoclose (manual triggers and sections implemented in dialogue.js)
     if (this.options && this.options.autoclose) {
       this.endTime = this.endTime
@@ -76,36 +78,26 @@ export default {
 
     // Handle Input
     this.checkInput(time);
-    // Draw Active Menus to Screen
-    Object.keys(this.menuDict)
-      .filter(key => this.activeMenus.includes(key))
-      .forEach(id => {
-        let section = this.menuDict[id];
-        let colors = section.colours;
-        if (section.active) {
-          colors['background'] = '#555';
-        }
-        this.engine.hud.drawButton(
-          section.text,
-          section.x,
-          section.y,
-          section.w,
-          section.h,
-          section.colours
-        );
-        if (section.prompt) {
-          if (this.speechOutput) {
+
+    if (this.speechOutput) {
+      Object.keys(this.menuDict)
+        .filter(key => this.activeMenus.includes(key))
+        .forEach(id => {
+          const section = this.menuDict[id];
+          if (section?.prompt && typeof this.engine.speechSynthesis === 'function') {
             this.engine.speechSynthesis(section.prompt);
           }
-          this.textbox = this.engine.hud.scrollText(section.prompt, this.scrolling, this.options);
-        }
-      });
-    // don't keep repeating speech
-    this.speechOutput = false;
+        });
+      this.speechOutput = false;
+    }
 
     if (this.completed) {
       this.unhookListener();
-      window.speechSynthesis.cancel();
+      this.engine.hud?.clearTextboxCache?.();
+      if (this.world) this.world.isPaused = false;
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
     }
     return this.completed;
   },
@@ -114,27 +106,26 @@ export default {
    * This is called by the HUD rendering system each frame to ensure UI stays visible.
    */
   render: function () {
-    if (!this.engine || !this.menuDict) return;
+    if (!this.engine || !this.menuDict || this.completed) return;
 
     // Draw Active Menus to Screen
     Object.keys(this.menuDict)
       .filter(key => this.activeMenus.includes(key))
       .forEach(id => {
-        let section = this.menuDict[id];
-        let colors = section.colours;
-        if (section.active) {
-          colors['background'] = '#555';
-        }
+        const section = this.menuDict[id];
+        if (!section) return;
+        const colors = section.active
+          ? { ...(section.colours || {}), background: '#555' }
+          : section.colours || { background: '#333', text: '#fff' };
         this.engine.hud.drawButton(
           section.text,
           section.x,
           section.y,
           section.w,
           section.h,
-          section.colours
+          colors
         );
-        if (section.prompt && !this.speechOutput) {
-          // Re-render textbox without speech synthesis on every frame
+        if (section.prompt) {
           this.textbox = this.engine.hud.scrollText(section.prompt, this.scrolling, this.options);
         }
       });
@@ -252,25 +243,40 @@ export default {
   },
   // Handle Keyboard & Input States
   checkInput: function (time) {
-    // Keyboard
-    if (time > this.lastKey + 200) {
-      switch (this.engine.keyboard.lastPressedCode()) {
-        case 'Escape':
-          if (this.quittable) {
-            this.completed = true;
-          }
-          break;
-        case 'Enter':
-          Object.keys(this.menuDict)
-            .filter(key => this.activeMenus.includes(key))
-            .map(id => {
-              let section = this.menuDict[id];
-              if (section.onEnter) section.trigger(this);
-            });
-          if (this.quittable || this.options.closeOnEnter) {
-            this.completed = true;
-          }
-          break;
+    if (time <= this.lastKey + 80) return;
+    const code = this.engine.keyboard.lastPressedCode();
+    if (!code) return;
+    switch (code) {
+      case 'Escape':
+        this.lastKey = time;
+        if (this.quittable) {
+          this.completed = true;
+        }
+        break;
+      case 'Enter':
+      case ' ': {
+        this.lastKey = time;
+        let navigated = false;
+        Object.keys(this.menuDict)
+          .filter(key => this.activeMenus.includes(key))
+          .forEach(id => {
+            const section = this.menuDict[id];
+            if (!section) return;
+            if (section.onEnter && typeof section.trigger === 'function') {
+              section.trigger(this);
+            } else if (
+              section.onEnter &&
+              Array.isArray(section.children) &&
+              section.children.length > 0
+            ) {
+              this.activeMenus = section.children;
+              navigated = true;
+            }
+          });
+        if (!navigated && (this.quittable || this.options.closeOnEnter)) {
+          this.completed = true;
+        }
+        break;
       }
     }
   },

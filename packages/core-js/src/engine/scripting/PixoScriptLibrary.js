@@ -165,10 +165,16 @@ export default class PixoScriptLibrary {
       },
       // world functions
       close_menu: () => {
-        const menuEvent = engine.spritz?.world?.eventList?.find(
+        const world = engine.spritz?.world;
+        const menuEvent = world?.eventList?.find(
           event => event.type === 'menu' && !event.completed
         );
-        if (menuEvent) menuEvent.completed = true;
+        if (menuEvent) {
+          menuEvent.completed = true;
+          menuEvent.unhookListener?.();
+        }
+        engine.hud?.clearTextboxCache?.();
+        if (world) world.isPaused = false;
       },
       remove_all_zones: () => {
         debug('PixoScript', 'removing all zones via lua');
@@ -456,6 +462,36 @@ export default class PixoScriptLibrary {
         }
       },
       move_sprite: (spriteId, location, running) => {
+        // Support relative (dx, dy) step calls from mode update loops (e.g. Disgaea hub)
+        if (typeof location === 'number' && typeof running === 'number') {
+          try {
+            const world = engine.world || engine.spritz?.world;
+            const zone = world?.currentZone || envScope.zone;
+            const sprite = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
+            if (!sprite || !sprite.pos) return false;
+            const dx = location;
+            const dy = running;
+            const nx = sprite.pos.x + dx;
+            const ny = sprite.pos.y + dy;
+            if (!zone || typeof zone.isWalkable !== 'function' || zone.isWalkable(nx, ny)) {
+              sprite.pos.x = nx;
+              sprite.pos.y = ny;
+              if (zone && typeof zone.getHeight === 'function') {
+                const h = zone.getHeight(nx, ny);
+                if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
+              }
+            }
+            if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+              sprite.setFacing?.(dx > 0 ? 'E' : 'W');
+            } else if (dy !== 0) {
+              sprite.setFacing?.(dy > 0 ? 'S' : 'N');
+            }
+            return true;
+          } catch (e) {
+            console.warn('move_sprite step failed', e);
+            return false;
+          }
+        }
         return () =>
           new Promise(resolve => {
             debug('PixoScript', 'moving sprite via lua', {
@@ -1524,7 +1560,8 @@ export default class PixoScriptLibrary {
       }
     };
 
-    lib.show_interaction_prompt = msg => emitHudEvent('interactionPrompt', { visible: true, text: String(msg || '') });
+    lib.show_interaction_prompt = msg =>
+      emitHudEvent('interactionPrompt', { visible: true, text: String(msg || '') });
     lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
     lib.show_action_menu = options => {
       const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
@@ -1539,7 +1576,11 @@ export default class PixoScriptLibrary {
       engine.hud?.damagePopups?.showCombo(Number(count) || 1, title || 'COMBO');
     };
     lib.show_banner = (text, color, durationMs) => {
-      engine.hud?.damagePopups?.showBanner(String(text || ''), color || '#3b82f6', durationMs ?? 1400);
+      engine.hud?.damagePopups?.showBanner(
+        String(text || ''),
+        color || '#3b82f6',
+        durationMs ?? 1400
+      );
     };
     lib.show_battle_results = results => {
       const r = results && typeof results.toObject === 'function' ? results.toObject() : results;
@@ -1669,14 +1710,19 @@ export default class PixoScriptLibrary {
       return null;
     };
     lib.run_scene = sceneActions => {
-      const raw = sceneActions && typeof sceneActions.toObject === 'function' ? sceneActions.toObject() : sceneActions;
+      const raw =
+        sceneActions && typeof sceneActions.toObject === 'function'
+          ? sceneActions.toObject()
+          : sceneActions;
       const list = Array.isArray(raw) ? raw : Object.values(raw || {});
       for (const act of list) {
         const a = act && typeof act.toObject === 'function' ? act.toObject() : act;
         if (!a) continue;
         if (a.action === 'dialogue' && Array.isArray(a.args)) {
           const lines = a.args[0];
-          const text = Array.isArray(lines) ? lines.join('\n') : Object.values(lines || {}).join('\n');
+          const text = Array.isArray(lines)
+            ? lines.join('\n')
+            : Object.values(lines || {}).join('\n');
           if (text) lib.show_message(text);
         }
       }

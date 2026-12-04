@@ -54,7 +54,15 @@ class Pixos extends Component {
     const w = this.props.width ?? 480;
     const h = this.props.height ?? 640;
     return (
-      <div style={{ margin: 0, width: '100%', height: '100%', minHeight: '240px', maxHeight: '1080px' }}>
+      <div
+        style={{
+          margin: 0,
+          width: '100%',
+          height: '100%',
+          minHeight: '240px',
+          maxHeight: '1080px',
+        }}
+      >
         <WebGLView
           class="pixos"
           key={`pixos-${updated}`}

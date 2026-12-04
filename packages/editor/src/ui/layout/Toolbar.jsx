@@ -24,16 +24,16 @@ import './Toolbar.css';
  * @param {boolean} props.collapsible - Whether toolbar can be collapsed
  * @param {boolean} props.defaultOpen - Initial open state
  */
-export function Toolbar({ 
-  title, 
-  children, 
-  className = '', 
+export function Toolbar({
+  title,
+  children,
+  className = '',
   collapsible = false,
   defaultOpen = true,
-  onToggle 
+  onToggle,
 }) {
   const [isOpen, setIsOpen] = React.useState(defaultOpen);
-  
+
   const handleToggle = () => {
     const next = !isOpen;
     setIsOpen(next);
@@ -42,8 +42,8 @@ export function Toolbar({
 
   return (
     <div className={`rs-toolbar ${className} ${!isOpen ? 'rs-toolbar--collapsed' : ''}`}>
-      <div 
-        className="rs-toolbar__header" 
+      <div
+        className="rs-toolbar__header"
         onClick={collapsible ? handleToggle : undefined}
         role={collapsible ? 'button' : undefined}
         tabIndex={collapsible ? 0 : undefined}
@@ -57,7 +57,7 @@ export function Toolbar({
           </span>
         )}
       </div>
-      <div 
+      <div
         id="toolbar-content"
         className="rs-toolbar__body"
         style={{ display: isOpen ? 'flex' : 'none' }}
@@ -156,11 +156,7 @@ export function ToolbarRow({ children, align = 'center', gap = 'md' }) {
  * @param {string} props.layout - Layout (vertical, horizontal)
  */
 export function ToolbarActions({ children, layout = 'vertical' }) {
-  return (
-    <div className={`rs-toolbar__actions rs-toolbar__actions--${layout}`}>
-      {children}
-    </div>
-  );
+  return <div className={`rs-toolbar__actions rs-toolbar__actions--${layout}`}>{children}</div>;
 }
 
 /**

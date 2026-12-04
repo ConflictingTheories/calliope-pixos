@@ -112,8 +112,12 @@ export default class Pathfinder {
         if (closedSet.has(neighborKey)) continue;
 
         if (!this.isWalkable(neighbor[0], neighbor[1])) continue;
-        if (!flying && blockedSet && blockedSet.has(neighborKey) && neighborKey !== endKey) continue;
-        if (!flying && !this.canTraverseZ(current.x, current.y, neighbor[0], neighbor[1], jumpUnits, dropUnits)) {
+        if (!flying && blockedSet && blockedSet.has(neighborKey) && neighborKey !== endKey)
+          continue;
+        if (
+          !flying &&
+          !this.canTraverseZ(current.x, current.y, neighbor[0], neighbor[1], jumpUnits, dropUnits)
+        ) {
           continue;
         }
 
@@ -293,7 +297,9 @@ export default class Pathfinder {
       dropUnits: rawDropUnits,
     } = opts;
     const effectiveJump =
-      jumpDm !== null && jumpDm !== undefined ? Number(jumpDm) / Math.max(1, dmPerUnitZ) : jumpUnits;
+      jumpDm !== null && jumpDm !== undefined
+        ? Number(jumpDm) / Math.max(1, dmPerUnitZ)
+        : jumpUnits;
     const dropUnits = rawDropUnits !== undefined ? rawDropUnits : effectiveJump * 1.5;
 
     const sx = startGrid[0];
@@ -329,9 +335,7 @@ export default class Pathfinder {
           const wx = this.zone.bounds[0] + nx;
           const wy = this.zone.bounds[1] + ny;
           const effects = this.zone.geoSystem.getActiveEffectsAt(wx, wy) || [];
-          const hasNoEntry = effects.some(
-            e => String(e?.effect || e).toLowerCase() === 'no_entry'
-          );
+          const hasNoEntry = effects.some(e => String(e?.effect || e).toLowerCase() === 'no_entry');
           if (hasNoEntry) continue;
         }
         if (!flying && !this.canTraverseZ(cur.x, cur.y, nx, ny, effectiveJump, dropUnits)) continue;

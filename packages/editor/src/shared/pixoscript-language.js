@@ -85,7 +85,8 @@ export const PIXOS_API = {
   },
   'pixos.hit_stop': {
     signature: 'hit_stop(ms: number)',
-    description: 'Freezes gameplay simulation for impact freeze-frames while camera shake continues.',
+    description:
+      'Freezes gameplay simulation for impact freeze-frames while camera shake continues.',
     category: 'FX',
   },
   'pixos.set_time_scale': {
@@ -97,7 +98,8 @@ export const PIXOS_API = {
   // Sprite v2, Lift/Throw, & Tactical Grid
   'pixos.play_sprite_anim': {
     signature: 'play_sprite_anim(spriteId: string, animName: string, opts?: table)',
-    description: 'Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).',
+    description:
+      'Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).',
     category: 'Sprite',
   },
   'pixos.lift_unit': {
@@ -124,7 +126,8 @@ export const PIXOS_API = {
   },
   'pixos.resolve_geo_chain': {
     signature: 'resolve_geo_chain(symbolId: string, x: number, y: number)',
-    description: 'Triggers a Geo Symbol destruction flood-fill chain and returns the chain timeline.',
+    description:
+      'Triggers a Geo Symbol destruction flood-fill chain and returns the chain timeline.',
     category: 'Tactics',
   },
   'pixos.get_geo_effects_at': {

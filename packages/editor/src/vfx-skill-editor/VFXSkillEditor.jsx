@@ -11,10 +11,7 @@ const DEFAULT_TRACKS = [
 
 export function compileTracksToPxc(skillName, tracks) {
   const sorted = [...tracks].sort((a, b) => a.timeMs - b.timeMs);
-  const lines = [
-    `# Skill Cutaway: ${skillName}`,
-    '@live3d on',
-  ];
+  const lines = [`# Skill Cutaway: ${skillName}`, '@live3d on'];
   let lastTime = 0;
   for (const step of sorted) {
     const delta = Math.max(0, (step.timeMs || 0) - lastTime);
@@ -50,15 +47,40 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
   };
 
   return (
-    <div className="vfx-skill-editor" style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: 12, gap: 12, color: '#e5e7eb', background: '#0f172a' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #334155', paddingBottom: 8 }}>
+    <div
+      className="vfx-skill-editor"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        padding: 12,
+        gap: 12,
+        color: '#e5e7eb',
+        background: '#0f172a',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderBottom: '1px solid #334155',
+          paddingBottom: 8,
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <strong>VFX & Skill Timeline Editor</strong>
           <input
             type="text"
             value={skillName}
             onChange={e => setSkillName(e.target.value)}
-            style={{ background: '#1e293b', color: '#fff', border: '1px solid #475569', borderRadius: 4, padding: '4px 8px' }}
+            style={{
+              background: '#1e293b',
+              color: '#fff',
+              border: '1px solid #475569',
+              borderRadius: 4,
+              padding: '4px 8px',
+            }}
           />
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -67,7 +89,15 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
               key={cmd}
               type="button"
               onClick={() => addKeyframe(cmd)}
-              style={{ padding: '4px 8px', background: '#334155', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}
+              style={{
+                padding: '4px 8px',
+                background: '#334155',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontSize: 12,
+              }}
             >
               + {cmd}
             </button>
@@ -75,7 +105,15 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
           <button
             type="button"
             onClick={() => onExportPxc?.(pxcSource)}
-            style={{ padding: '4px 10px', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}
+            style={{
+              padding: '4px 10px',
+              background: '#4f46e5',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontSize: 12,
+            }}
           >
             Export .pxc
           </button>
@@ -83,7 +121,16 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
       </div>
 
       {/* Dummy 3D/Iso Battlefield Preview + Scrubber */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#1e293b', padding: 10, borderRadius: 6 }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 12,
+          alignItems: 'center',
+          background: '#1e293b',
+          padding: 10,
+          borderRadius: 6,
+        }}
+      >
         <span style={{ fontSize: 12, minWidth: 90 }}>Playhead: {playheadMs}ms</span>
         <input
           type="range"
@@ -96,10 +143,17 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
         />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, flex: 1, minHeight: 0 }}>
-        <div style={{ overflowY: 'auto', border: '1px solid #334155', borderRadius: 6, padding: 8 }}>
+      <div
+        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, flex: 1, minHeight: 0 }}
+      >
+        <div
+          style={{ overflowY: 'auto', border: '1px solid #334155', borderRadius: 6, padding: 8 }}
+        >
           {tracks.map((step, idx) => (
-            <div key={step.id} style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+            <div
+              key={step.id}
+              style={{ display: 'flex', gap: 6, marginBottom: 6, alignItems: 'center' }}
+            >
               <input
                 type="number"
                 value={step.timeMs}
@@ -108,7 +162,14 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
                     prev.map((t, i) => (i === idx ? { ...t, timeMs: Number(e.target.value) } : t))
                   )
                 }
-                style={{ width: 70, background: '#1e293b', color: '#fff', border: '1px solid #475569', borderRadius: 4, padding: 4 }}
+                style={{
+                  width: 70,
+                  background: '#1e293b',
+                  color: '#fff',
+                  border: '1px solid #475569',
+                  borderRadius: 4,
+                  padding: 4,
+                }}
               />
               <code style={{ minWidth: 80, color: '#93c5fd' }}>{step.command}</code>
               <input
@@ -119,12 +180,26 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
                     prev.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
                   )
                 }
-                style={{ flex: 1, background: '#1e293b', color: '#fff', border: '1px solid #475569', borderRadius: 4, padding: 4 }}
+                style={{
+                  flex: 1,
+                  background: '#1e293b',
+                  color: '#fff',
+                  border: '1px solid #475569',
+                  borderRadius: 4,
+                  padding: 4,
+                }}
               />
               <button
                 type="button"
                 onClick={() => setTracks(prev => prev.filter((_, i) => i !== idx))}
-                style={{ background: '#7f1d1d', color: '#fff', border: 'none', borderRadius: 4, padding: '4px 8px', cursor: 'pointer' }}
+                style={{
+                  background: '#7f1d1d',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 4,
+                  padding: '4px 8px',
+                  cursor: 'pointer',
+                }}
               >
                 ×
               </button>
@@ -132,7 +207,18 @@ export default function VFXSkillEditor({ initialSkillName = 'Crimson Flame', onE
           ))}
         </div>
 
-        <pre style={{ margin: 0, padding: 10, background: '#020617', border: '1px solid #334155', borderRadius: 6, overflow: 'auto', fontSize: 12, color: '#a7f3d0' }}>
+        <pre
+          style={{
+            margin: 0,
+            padding: 10,
+            background: '#020617',
+            border: '1px solid #334155',
+            borderRadius: 6,
+            overflow: 'auto',
+            fontSize: 12,
+            color: '#a7f3d0',
+          }}
+        >
           {pxcSource}
         </pre>
       </div>

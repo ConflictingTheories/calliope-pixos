@@ -10,7 +10,6 @@
 ** Commercial use requires a purchased license.    **
 ** ----------------------------------------------- **
 \*                                                 */
-import GLEngine from '@Engine/core/index.js';
 
 /**
  * @callback KeyboardHookCallback
@@ -202,11 +201,15 @@ export default class Keyboard {
    * @returns {string|null} The last pressed key code, or null if none are found or all are ignored.
    */
   lastPressedCode(ignore = '') {
-    // This method's logic seems to be intended to return the *most recently pressed* key
-    // that is not in the ignore list, by repeatedly popping from `activeCodes`.
-    // This is a destructive operation on `activeCodes`.
-    let last = null;
     const lowerIgnore = ignore.toLowerCase();
+    // Prefer single-press queue so held keys are not corrupted and taps are never dropped
+    while (Keyboard._instance.justPressedCodes?.length > 0) {
+      const next = Keyboard._instance.justPressedCodes.pop();
+      if (lowerIgnore.indexOf(next.toLowerCase()) === -1) {
+        return next;
+      }
+    }
+    let last = null;
     while (Keyboard._instance.activeCodes.length > 0) {
       last = Keyboard._instance.activeCodes.pop();
       if (lowerIgnore.indexOf(last.toLowerCase()) === -1) {

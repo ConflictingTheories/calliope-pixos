@@ -26,7 +26,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber, Tabs } from '../ui';
-import { buildTileTriangles, trianglesBounds, makeIsoCamera, paintTileTriangles } from './tileGeometry.js';
+import {
+  buildTileTriangles,
+  trianglesBounds,
+  makeIsoCamera,
+  paintTileTriangles,
+} from './tileGeometry.js';
 import './tileset-editor.css';
 
 const clamp = (value, min, max) => {
@@ -149,14 +154,8 @@ export default function TilesetEditor({
   }, [imageAsset?.uri, imageAsset?.path, data?.src]);
 
   const tileSize = Math.max(1, Math.trunc(Number(data?.tileSize)) || 16);
-  const sheetW = Math.max(
-    1,
-    Number(data?.sheetSize?.[0]) || naturalSize?.[0] || 0 || tileSize
-  );
-  const sheetH = Math.max(
-    1,
-    Number(data?.sheetSize?.[1]) || naturalSize?.[1] || 0 || tileSize
-  );
+  const sheetW = Math.max(1, Number(data?.sheetSize?.[0]) || naturalSize?.[0] || 0 || tileSize);
+  const sheetH = Math.max(1, Number(data?.sheetSize?.[1]) || naturalSize?.[1] || 0 || tileSize);
   const cols = Math.max(1, Math.floor(sheetW / tileSize));
   const rows = Math.max(1, Math.floor(sheetH / tileSize));
 
@@ -266,11 +265,11 @@ export default function TilesetEditor({
     // Hovered / dragged rectangle
     const paintRect = dragRect
       ? {
-        c0: Math.min(dragRect.c0, dragRect.c1),
-        c1: Math.max(dragRect.c0, dragRect.c1),
-        r0: Math.min(dragRect.r0, dragRect.r1),
-        r1: Math.max(dragRect.r0, dragRect.r1),
-      }
+          c0: Math.min(dragRect.c0, dragRect.c1),
+          c1: Math.max(dragRect.c0, dragRect.c1),
+          r0: Math.min(dragRect.r0, dragRect.r1),
+          r1: Math.max(dragRect.r0, dragRect.r1),
+        }
       : hoverCell
         ? { c0: hoverCell[0], c1: hoverCell[0], r0: hoverCell[1], r1: hoverCell[1] }
         : null;
@@ -307,15 +306,12 @@ export default function TilesetEditor({
     setDirty(true);
   }, []);
 
-  const uniqueName = useCallback(
-    (base, map) => {
-      let index = Object.keys(map).length + 1;
-      let name = base || `TEXTURE_${index}`;
-      while (name in map) name = `${base || 'TEXTURE'}_${++index}`;
-      return name;
-    },
-    []
-  );
+  const uniqueName = useCallback((base, map) => {
+    let index = Object.keys(map).length + 1;
+    let name = base || `TEXTURE_${index}`;
+    while (name in map) name = `${base || 'TEXTURE'}_${++index}`;
+    return name;
+  }, []);
 
   const assign = useCallback(
     (c0, r0, c1, r1) => {
@@ -484,8 +480,8 @@ export default function TilesetEditor({
   }
   const activeLayer = layerSelection === '' ? undefined : Number(layerSelection);
 
-  const filteredNames = textureNames.filter(n =>
-    !filter || n.toLowerCase().includes(filter.toLowerCase())
+  const filteredNames = textureNames.filter(
+    n => !filter || n.toLowerCase().includes(filter.toLowerCase())
   );
   const selectedIssue = selectedTexture
     ? diagnostics.duplicate.has(selectedTexture)
@@ -500,7 +496,8 @@ export default function TilesetEditor({
     { key: 'textures', label: 'Textures', icon: '🎨', badge: textureNames.length },
     { key: 'setup', label: 'Setup', icon: '⚙️' },
   ];
-  if (issueCount > 0) tabItems.push({ key: 'issues', label: 'Issues', icon: '⚠️', badge: issueCount });
+  if (issueCount > 0)
+    tabItems.push({ key: 'issues', label: 'Issues', icon: '⚠️', badge: issueCount });
 
   return (
     <main className="ps-tileset-editor" aria-label="Tileset editor">
@@ -552,11 +549,7 @@ export default function TilesetEditor({
 
       <Tabs tabs={tabItems} activeKey={tab} onChange={setTab} ariaLabel="Tileset sections">
         <label className="ps-tileset-editor__label-toggle">
-          <input
-            type="checkbox"
-            checked={showLabels}
-            onChange={() => setShowLabels(v => !v)}
-          />
+          <input type="checkbox" checked={showLabels} onChange={() => setShowLabels(v => !v)} />
           Labels
         </label>
       </Tabs>
@@ -603,8 +596,9 @@ export default function TilesetEditor({
 
           {!imageAsset && (
             <div className="ps-tileset-editor__notice" role="status">
-              No atlas image resolved for <code>{data.src || '(no src)'}</code>. The grid still works
-              — pick the atlas from <strong>Setup → Image</strong> so swatches and the preview appear.
+              No atlas image resolved for <code>{data.src || '(no src)'}</code>. The grid still
+              works — pick the atlas from <strong>Setup → Image</strong> so swatches and the preview
+              appear.
             </div>
           )}
 
@@ -799,7 +793,9 @@ export default function TilesetEditor({
                     <span className="ps-tileset-editor__hint">
                       Atlas cell {coordinate[0]}, {coordinate[1]}
                       <br />
-                      {activeTileName ? `Shown as tile ${activeTileName}` : 'No tile uses this cell yet'}
+                      {activeTileName
+                        ? `Shown as tile ${activeTileName}`
+                        : 'No tile uses this cell yet'}
                     </span>
                   </div>
                 </div>
@@ -873,7 +869,11 @@ export default function TilesetEditor({
                   >
                     {placing ? 'Click a cell on the sheet…' : 'Place on sheet'}
                   </Button>
-                  <Button size="sm" appearance="danger" onClick={() => removeTexture(selectedTexture)}>
+                  <Button
+                    size="sm"
+                    appearance="danger"
+                    onClick={() => removeTexture(selectedTexture)}
+                  >
                     Remove mapping
                   </Button>
                 </div>
@@ -931,10 +931,7 @@ export default function TilesetEditor({
                 </select>
               </label>
             )}
-            <div
-              className={`ps-tileset-editor__notice${imageAsset ? ' is-ok' : ''}`}
-              role="status"
-            >
+            <div className={`ps-tileset-editor__notice${imageAsset ? ' is-ok' : ''}`} role="status">
               {imageAsset ? (
                 <>
                   ✓ Loaded <code>{imageAsset.path || data.src}</code>
@@ -1000,7 +997,9 @@ export default function TilesetEditor({
       {tab === 'issues' && (
         <section className="ps-tileset-editor__issues" aria-label="Tileset issues">
           {issueCount === 0 ? (
-            <p className="ps-tileset-editor__empty">No issues — every texture maps to a unique, in-range cell.</p>
+            <p className="ps-tileset-editor__empty">
+              No issues — every texture maps to a unique, in-range cell.
+            </p>
           ) : (
             <ul>
               {textureNames.map(name => {
@@ -1143,7 +1142,10 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 })
 
     // Fit exactly: project every vertex, then scale so the projected bounds
     // fill the canvas (with margin) and centre it there. No guessing.
-    let pMinX = Infinity, pMinY = Infinity, pMaxX = -Infinity, pMaxY = -Infinity;
+    let pMinX = Infinity,
+      pMinY = Infinity,
+      pMaxX = -Infinity,
+      pMaxY = -Infinity;
     for (const { tri } of all) {
       for (const v of tri) {
         const [sx, sy] = centered(v);

@@ -12,8 +12,10 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import JSZip from 'jszip';
 import { Modal, Button, Input, Radio, RadioGroup, Progress } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
+import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import './ExportDialog.css';
 
 const FORMATS = [
@@ -33,8 +35,8 @@ const FORMATS = [
  * @param {{
  *   open: boolean,
  *   onClose: () => void,
- *   zip: any,                    JSZip instance (fallback path)
- *   repository?: { exportProject: () => Promise<{bytes: Uint8Array}> },
+ *   zip: any,                    @zip.js/zip.js FS or JSZip instance
+ *   repository?: { exportProject?: () => Promise<{bytes: Uint8Array}>, list?: () => Promise<string[]>, read?: (p: string, opts?: object) => Promise<any>, getInfo?: () => Promise<{deterministic?: boolean}> },
  *   defaultFileName?: string
  * }} props
  */
@@ -58,13 +60,15 @@ export function ExportDialog({
     setProgress({ percent: 10, label: 'Preparing package…' });
     try {
       let blob;
-      if (repository && typeof repository.exportProject === 'function') {
-        // Deterministic path: sorted entries, stable bytes.
+      const repoInfo = repository?.getInfo ? await repository.getInfo().catch(() => null) : null;
+      if (repoInfo?.deterministic && typeof repository?.exportProject === 'function') {
+        // Canonical ZipProjectRepository deterministic path
         setProgress({ percent: 30, label: 'Building deterministic package…' });
         const { bytes } = await repository.exportProject();
         setProgress({ percent: 80, label: 'Finalizing…' });
         blob = new Blob([bytes], { type: 'application/zip' });
-      } else if (zip) {
+      } else if (zip && typeof zip.generateAsync === 'function') {
+        // JSZip instance
         setProgress({ percent: 30, label: 'Compressing…' });
         blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }, metadata => {
           setProgress({
@@ -72,6 +76,45 @@ export function ExportDialog({
             label: `Compressing… ${Math.round(metadata.percent)}%`,
           });
         });
+      } else if (zip && typeof zip.exportUint8Array === 'function') {
+        // @zip.js/zip.js FS instance — re-pack deterministically through JSZip
+        setProgress({ percent: 25, label: 'Reading package entries…' });
+        const rawBytes = await zip.exportUint8Array();
+        const loaded = await JSZip.loadAsync(rawBytes);
+        const fresh = new JSZip();
+        const paths = Object.keys(loaded.files)
+          .filter(p => !loaded.files[p].dir)
+          .sort();
+        for (const p of paths) {
+          const entryBytes = await loaded.files[p].async('uint8array');
+          fresh.file(p, entryBytes, {
+            date: DETERMINISTIC_DATE,
+            compression: 'DEFLATE',
+            createFolders: false,
+          });
+        }
+        setProgress({ percent: 60, label: 'Compressing package…' });
+        blob = await fresh.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      } else if (zip && typeof zip.exportBlob === 'function') {
+        setProgress({ percent: 45, label: 'Compressing package…' });
+        blob = await zip.exportBlob();
+      } else if (
+        repository &&
+        typeof repository.list === 'function' &&
+        typeof repository.read === 'function'
+      ) {
+        setProgress({ percent: 30, label: 'Packing repository files…' });
+        const paths = (await repository.list()).sort();
+        const fresh = new JSZip();
+        for (const p of paths) {
+          const bytes = await repository.read(p, { as: 'bytes' });
+          fresh.file(p, bytes, {
+            date: DETERMINISTIC_DATE,
+            compression: 'DEFLATE',
+            createFolders: false,
+          });
+        }
+        blob = await fresh.generateAsync({ type: 'blob', compression: 'DEFLATE' });
       } else {
         throw new Error('No package loaded to export.');
       }

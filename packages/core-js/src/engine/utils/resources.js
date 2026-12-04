@@ -16,8 +16,7 @@ const Resources = {
   setBasePath: path => {
     Resources.basePath = path.replace(/\/$/, '');
   },
-  packageRequestUrl: path =>
-    `${Resources.basePath}/${String(path).replace(/^\/+/, '')}`,
+  packageRequestUrl: path => `${Resources.basePath}/${String(path).replace(/^\/+/, '')}`,
   textureRequestUrl: src => {
     if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(src) || /^(?:data|blob):/i.test(src)) return src;
     if (src.startsWith('/')) return src;

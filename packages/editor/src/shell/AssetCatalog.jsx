@@ -130,7 +130,8 @@ export function AssetCatalog({
     lastSelectedId.current = selectedId;
     for (const category of categories) {
       const parent = (category.items || []).find(
-        item => item.path === selectedId || (item.managedItems || []).some(m => m.path === selectedId)
+        item =>
+          item.path === selectedId || (item.managedItems || []).some(m => m.path === selectedId)
       );
       if (!parent) continue;
       setExpanded(prev => (prev[category.key] ? prev : { ...prev, [category.key]: true }));
@@ -260,7 +261,11 @@ export function AssetCatalog({
             const items = category.items || [];
             const open = isExpanded(category.key);
             return (
-              <div key={category.key} className="asset-catalog__category" data-category={category.key}>
+              <div
+                key={category.key}
+                className="asset-catalog__category"
+                data-category={category.key}
+              >
                 <button
                   type="button"
                   className="asset-catalog__category-header"
@@ -290,7 +295,8 @@ export function AssetCatalog({
                     const label = item.displayName || item.name;
                     const managed = item.managedItems || [];
                     const hasManaged = managed.length > 0;
-                    const managedExpanded = Boolean(managedOpen[item.path]) || Boolean(normalizedSearch);
+                    const managedExpanded =
+                      Boolean(managedOpen[item.path]) || Boolean(normalizedSearch);
 
                     return (
                       <div
@@ -304,8 +310,9 @@ export function AssetCatalog({
                           onClick={() => onSelect?.(item.path)}
                           title={item.path}
                           aria-pressed={isSelected}
-                          aria-label={`${label}, ${item.path}, ${item.sync === 'warn' ? 'modified since export' : 'in sync with export'
-                            }`}
+                          aria-label={`${label}, ${item.path}, ${
+                            item.sync === 'warn' ? 'modified since export' : 'in sync with export'
+                          }`}
                         >
                           <span className="asset-catalog__item-icon" aria-hidden="true">
                             <CategoryIcon category={item.category} size={16} />
@@ -332,19 +339,24 @@ export function AssetCatalog({
                             <button
                               type="button"
                               className="asset-catalog__managed-toggle"
-                              onClick={() => setManagedOpen(prev => ({ ...prev, [item.path]: !managedExpanded }))}
+                              onClick={() =>
+                                setManagedOpen(prev => ({ ...prev, [item.path]: !managedExpanded }))
+                              }
                               aria-expanded={managedExpanded}
                               aria-controls={`managed-${item.path}`}
                               title="Show managed files"
                             >
                               <span
-                                className={`asset-catalog__managed-toggle-icon ${managedExpanded ? 'is-open' : ''
-                                  }`}
+                                className={`asset-catalog__managed-toggle-icon ${
+                                  managedExpanded ? 'is-open' : ''
+                                }`}
                                 aria-hidden="true"
                               >
                                 <ChevronRight size={12} />
                               </span>
-                              <span className="asset-catalog__managed-toggle-label">Managed files</span>
+                              <span className="asset-catalog__managed-toggle-label">
+                                Managed files
+                              </span>
                               <span className="asset-catalog__managed-count">{managed.length}</span>
                             </button>
                             <div
@@ -358,24 +370,33 @@ export function AssetCatalog({
                                   <button
                                     key={entry.path}
                                     type="button"
-                                    className={`asset-catalog__managed-item${managedSelected ? ' is-selected' : ''
-                                      }`}
+                                    className={`asset-catalog__managed-item${
+                                      managedSelected ? ' is-selected' : ''
+                                    }`}
                                     onClick={() => onSelect?.(entry.path)}
                                     title={`${entry.path} — edit by hand`}
                                     aria-pressed={managedSelected}
                                     aria-label={`${entry.displayName || entry.name}, ${entry.path}`}
                                   >
-                                    <span className="asset-catalog__managed-item-icon" aria-hidden="true">
+                                    <span
+                                      className="asset-catalog__managed-item-icon"
+                                      aria-hidden="true"
+                                    >
                                       <FileIcon className="asset-catalog__managed-item-icon-svg" />
                                     </span>
                                     <span className="asset-catalog__managed-item-label">
                                       <span className="asset-catalog__managed-item-name">
                                         {entry.name}
                                         {entry.label ? (
-                                          <span className="asset-catalog__managed-item-hint"> · {entry.label}</span>
+                                          <span className="asset-catalog__managed-item-hint">
+                                            {' '}
+                                            · {entry.label}
+                                          </span>
                                         ) : null}
                                       </span>
-                                      <code className="asset-catalog__managed-item-path">{entry.path}</code>
+                                      <code className="asset-catalog__managed-item-path">
+                                        {entry.path}
+                                      </code>
                                     </span>
                                     <SyncDot sync={entry.sync} />
                                   </button>

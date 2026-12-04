@@ -250,7 +250,13 @@ export function buildMapSaveDocument(meta, state = {}) {
   doc.scripts = scripts.length > 0 ? scripts : undefined;
 
   // Remove undefined / transient keys so the written JSON is clean.
-  for (const key of ['selectTrigger', 'scripts', 'parseError', 'cellsParseError', 'heightsParseError']) {
+  for (const key of [
+    'selectTrigger',
+    'scripts',
+    'parseError',
+    'cellsParseError',
+    'heightsParseError',
+  ]) {
     if (doc[key] === undefined) delete doc[key];
   }
   if (!Array.isArray(doc.attributes) || doc.attributes.length === 0) delete doc.attributes;
@@ -387,7 +393,11 @@ export function tileLayers(tileArray) {
   const layers = [];
   if (!Array.isArray(tileArray)) return layers;
   for (let i = 0; i < tileArray.length; i += 3) {
-    layers.push({ geometry: tileArray[i], texture: tileArray[i + 1], zOffset: tileArray[i + 2] ?? 0 });
+    layers.push({
+      geometry: tileArray[i],
+      texture: tileArray[i + 1],
+      zOffset: tileArray[i + 2] ?? 0,
+    });
   }
   return layers;
 }

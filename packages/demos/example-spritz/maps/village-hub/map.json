@@ -1,12 +1,7 @@
 {
   "name": "Village Hub",
   "description": "The central village where the hero begins their journey",
-  "bounds": [
-    0,
-    0,
-    21,
-    16
-  ],
+  "bounds": [0, 0, 21, 16],
   "tileset": "village",
   "audioSrc": "fields.mp3",
   "mode": "explore",
@@ -14,22 +9,14 @@
     {
       "id": "avatar",
       "type": "characters/male",
-      "pos": [
-        10,
-        8,
-        0
-      ],
+      "pos": [10, 8, 0],
       "facing": "Down",
       "bindCamera": true
     },
     {
       "id": "village-elder",
       "type": "characters/female",
-      "pos": [
-        5,
-        5,
-        0
-      ],
+      "pos": [5, 5, 0],
       "facing": "Right",
       "portraitSrc": "witch_portrait.gif",
       "selectTrigger": "sprite/village_elder"
@@ -37,11 +24,7 @@
     {
       "id": "knight-guard",
       "type": "npc/air-knight",
-      "pos": [
-        15,
-        5,
-        0
-      ],
+      "pos": [15, 5, 0],
       "facing": "Left",
       "portraitSrc": "air_portrait.gif",
       "selectTrigger": "sprite/knight_guard"
@@ -49,139 +32,79 @@
     {
       "id": "dungeon-portal",
       "type": "furniture/portal",
-      "pos": [
-        10,
-        2,
-        0
-      ],
+      "pos": [10, 2, 0],
       "facing": "Down",
-      "zones": [
-        "dungeon-entrance"
-      ],
+      "zones": ["dungeon-entrance"],
       "state": "open"
     },
     {
       "id": "fire-portal",
       "type": "furniture/portal",
-      "pos": [
-        3,
-        10,
-        0
-      ],
+      "pos": [3, 10, 0],
       "facing": "Down",
-      "zones": [
-        "fire-chamber"
-      ],
+      "zones": ["fire-chamber"],
       "state": "closed"
     },
     {
       "id": "water-portal",
       "type": "furniture/portal",
-      "pos": [
-        17,
-        10,
-        0
-      ],
+      "pos": [17, 10, 0],
       "facing": "Down",
-      "zones": [
-        "water-chamber"
-      ],
+      "zones": ["water-chamber"],
       "state": "closed"
     },
     {
       "id": "village-door",
       "type": "furniture/door",
-      "pos": [
-        10,
-        14,
-        0
-      ],
+      "pos": [10, 14, 0],
       "facing": "Down",
-      "zones": [
-        "boss-arena"
-      ],
+      "zones": ["boss-arena"],
       "state": "closed"
     },
     {
       "id": "treasure-chest-1",
       "type": "objects/chests/wood",
-      "pos": [
-        2,
-        2,
-        0
-      ],
+      "pos": [2, 2, 0],
       "facing": "South",
-      "inventory": [
-        "health_potion",
-        "gold_coin"
-      ]
+      "inventory": ["health_potion", "gold_coin"]
     },
     {
       "id": "treasure-chest-2",
       "type": "objects/chests/blue",
-      "pos": [
-        18,
-        2,
-        0
-      ],
+      "pos": [18, 2, 0],
       "facing": "South",
-      "inventory": [
-        "mana_potion",
-        "silver_key"
-      ]
+      "inventory": ["mana_potion", "silver_key"]
     },
     {
       "id": "village-tree-1",
       "type": "furniture/tree",
-      "pos": [
-        1,
-        7,
-        0
-      ],
+      "pos": [1, 7, 0],
       "facing": "Down"
     },
     {
       "id": "village-tree-2",
       "type": "furniture/tree",
-      "pos": [
-        19,
-        7,
-        0
-      ],
+      "pos": [19, 7, 0],
       "facing": "Down"
     },
     {
       "id": "village-fireplace",
       "type": "furniture/fireplace",
-      "pos": [
-        10,
-        5,
-        0
-      ],
+      "pos": [10, 5, 0],
       "facing": "Down"
     },
     {
       "id": "fire-effect",
       "type": "effects/fireplace",
-      "pos": [
-        10,
-        5,
-        0.5
-      ],
+      "pos": [10, 5, 0.5],
       "facing": "Up"
     },
     {
       "id": "particle-demo-portal",
       "type": "furniture/portal",
-      "pos": [
-        5,
-        12,
-        0
-      ],
+      "pos": [5, 12, 0],
       "facing": "Down",
-      "zones": [
-        "particle-demo"
-      ],
+      "zones": ["particle-demo"],
       "state": "open",
       "selectTrigger": "event/portal"
     }
@@ -189,75 +112,27 @@
   "lights": [
     {
       "id": "sun-light",
-      "pos": [
-        10,
-        7,
-        5
-      ],
-      "color": [
-        1,
-        0.95,
-        0.8
-      ],
-      "direction": [
-        0.5,
-        0.5,
-        1
-      ],
-      "attenuation": [
-        0.05,
-        0.05,
-        0.02
-      ],
+      "pos": [10, 7, 5],
+      "color": [1, 0.95, 0.8],
+      "direction": [0.5, 0.5, 1],
+      "attenuation": [0.05, 0.05, 0.02],
       "enabled": true
     },
     {
       "id": "fire-light",
-      "pos": [
-        10,
-        5,
-        1
-      ],
-      "color": [
-        1,
-        0.4,
-        0.1
-      ],
-      "direction": [
-        0,
-        0,
-        1
-      ],
-      "attenuation": [
-        0.1,
-        0.1,
-        0.05
-      ],
+      "pos": [10, 5, 1],
+      "color": [1, 0.4, 0.1],
+      "direction": [0, 0, 1],
+      "attenuation": [0.1, 0.1, 0.05],
       "density": 0.3,
       "enabled": true
     },
     {
       "id": "portal-light-north",
-      "pos": [
-        10,
-        2,
-        1
-      ],
-      "color": [
-        0.5,
-        0.2,
-        1
-      ],
-      "direction": [
-        0,
-        0.5,
-        0.5
-      ],
-      "attenuation": [
-        0.15,
-        0.1,
-        0.05
-      ],
+      "pos": [10, 2, 1],
+      "color": [0.5, 0.2, 1],
+      "direction": [0, 0.5, 0.5],
+      "attenuation": [0.15, 0.1, 0.05],
       "enabled": true
     }
   ],
@@ -315,50 +190,30 @@
       "id": "village-well",
       "type": "cube",
       "mtl": false,
-      "pos": [
-        7,
-        10,
-        0
-      ],
-      "useScale": [
-        0.5,
-        0.5,
-        0.5
-      ]
+      "pos": [7, 10, 0],
+      "useScale": [0.5, 0.5, 0.5]
     },
     {
       "id": "village-bench",
       "type": "chair",
       "mtl": true,
-      "pos": [
-        13,
-        10,
-        0
-      ]
+      "pos": [13, 10, 0]
     },
     {
       "id": "village-book",
       "type": "book",
       "mtl": true,
-      "pos": [
-        5,
-        6,
-        0.5
-      ]
+      "pos": [5, 6, 0.5]
     },
     {
       "id": "healing-apple",
       "type": "apple",
       "mtl": true,
-      "pos": [
-        15,
-        6,
-        0.5
-      ]
+      "pos": [15, 6, 0.5]
     }
   ],
   "menu": {
-    "-start": {
+    "start": {
       "text": "The Elemental Trials",
       "prompt": "A Hero's Journey Awaits...",
       "x": 100,
@@ -374,12 +229,9 @@
         "background": "#0f3460",
         "text": "#ffffff"
       },
-      "children": [
-        "start-game",
-        "options"
-      ]
+      "children": ["start-game", "options"]
     },
-    "-start-game": {
+    "start-game": {
       "text": "Begin Quest",
       "x": 100,
       "y": 220,
@@ -396,7 +248,7 @@
         "text": "#ffffff"
       }
     },
-    "-options": {
+    "options": {
       "text": "Options",
       "x": 100,
       "y": 290,

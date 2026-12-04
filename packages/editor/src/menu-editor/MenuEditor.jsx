@@ -75,6 +75,26 @@ export function normalizeMenusDocument(raw) {
       },
     };
   }
+  // Zone `map.menu` dictionary format: `{ start: { text, x, y, w, h, trigger, children }, ... }`
+  const entries = Object.entries(raw).filter(
+    ([, val]) => val && typeof val === 'object' && ('text' in val || 'x' in val || 'trigger' in val)
+  );
+  if (entries.length > 0) {
+    return {
+      isZoneMenu: true,
+      menus: {
+        'zone-menu': {
+          title: raw.start?.text || 'Zone Menu',
+          items: entries.map(([id, section]) => ({
+            id,
+            label: section.text || id,
+            action: typeof section.trigger === 'string' ? section.trigger : '',
+            _zoneMeta: section,
+          })),
+        },
+      },
+    };
+  }
   return { menus: { 'main-menu': BLANK_MENU() } };
 }
 
@@ -94,6 +114,7 @@ function sanitizeItems(items) {
     label: item?.label || '',
     action: item?.action || '',
     ...(item?.enabled === false ? { enabled: false } : {}),
+    ...(item?._zoneMeta ? { _zoneMeta: item._zoneMeta } : {}),
   }));
 }
 
@@ -130,10 +151,13 @@ export default function MenuEditor({ content, onSave }) {
     setDirty(true);
   };
 
-  const updateMenu = patch => mut(current => ({ ...current, [selectedMenuId]: { ...menu, ...patch } }));
+  const updateMenu = patch =>
+    mut(current => ({ ...current, [selectedMenuId]: { ...menu, ...patch } }));
 
   const updateItem = (index, patch) =>
-    updateMenu({ items: menu.items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+    updateMenu({
+      items: menu.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    });
 
   const addItem = () => {
     const id = uniqueItemId(menu.items, 'item');
@@ -276,7 +300,9 @@ export default function MenuEditor({ content, onSave }) {
       <header className="ps-menu-editor__header">
         <div>
           <h2>Menus</h2>
-          <p>Define title, pause, inventory and dialog menus. Each item maps to an engine action.</p>
+          <p>
+            Define title, pause, inventory and dialog menus. Each item maps to an engine action.
+          </p>
         </div>
         <div className="ps-menu-editor__header-actions">
           <span className={`ps-menu-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
@@ -340,13 +366,21 @@ export default function MenuEditor({ content, onSave }) {
                       className="ps-menu-editor__item-main"
                       onClick={() => setSelectedItem(index)}
                     >
-                      <span className="ps-menu-editor__item-label">{row.label || '(untitled)'}</span>
+                      <span className="ps-menu-editor__item-label">
+                        {row.label || '(untitled)'}
+                      </span>
                       <span className="ps-menu-editor__item-meta">
                         {row.action || 'no action'} · {row.id}
                       </span>
                     </button>
                     <div className="ps-menu-editor__item-actions">
-                      <Button size="xs" appearance="ghost" onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label="Move up">
+                      <Button
+                        size="xs"
+                        appearance="ghost"
+                        onClick={() => moveItem(index, -1)}
+                        disabled={index === 0}
+                        aria-label="Move up"
+                      >
                         ↑
                       </Button>
                       <Button
@@ -358,14 +392,21 @@ export default function MenuEditor({ content, onSave }) {
                       >
                         ↓
                       </Button>
-                      <Button size="xs" appearance="danger" onClick={() => removeItem(index)} aria-label="Remove item">
+                      <Button
+                        size="xs"
+                        appearance="danger"
+                        onClick={() => removeItem(index)}
+                        aria-label="Remove item"
+                      >
                         ✕
                       </Button>
                     </div>
                   </li>
                 ))}
                 {menu.items.length === 0 && (
-                  <li className="ps-menu-editor__empty">No items yet — add one to build this menu.</li>
+                  <li className="ps-menu-editor__empty">
+                    No items yet — add one to build this menu.
+                  </li>
                 )}
               </ol>
 
@@ -373,7 +414,10 @@ export default function MenuEditor({ content, onSave }) {
                 <div className="ps-menu-editor__item-editor" aria-label="Item properties">
                   <label>
                     <span>Label</span>
-                    <Input value={item.label} onChange={value => updateItem(selectedItem, { label: value })} />
+                    <Input
+                      value={item.label}
+                      onChange={value => updateItem(selectedItem, { label: value })}
+                    />
                   </label>
                   <label>
                     <span>ID</span>
@@ -403,7 +447,10 @@ export default function MenuEditor({ content, onSave }) {
                       type="checkbox"
                       checked={item.enabled !== false}
                       onChange={event =>
-                        updateItem(selectedItem, event.target.checked ? { enabled: true } : { enabled: false })
+                        updateItem(
+                          selectedItem,
+                          event.target.checked ? { enabled: true } : { enabled: false }
+                        )
                       }
                     />
                     Enabled
@@ -440,7 +487,12 @@ export default function MenuEditor({ content, onSave }) {
                   placeholder="Main Menu"
                 />
               </label>
-              <Button appearance="danger" size="sm" onClick={removeMenu} disabled={menuIds.length <= 1}>
+              <Button
+                appearance="danger"
+                size="sm"
+                onClick={removeMenu}
+                disabled={menuIds.length <= 1}
+              >
                 Delete this menu
               </Button>
             </div>
@@ -461,8 +513,9 @@ export default function MenuEditor({ content, onSave }) {
               {menu.items.map((row, index) => (
                 <li
                   key={index}
-                  className={`ps-menu-editor__preview-item${index === previewSelection ? ' is-selected' : ''}${row.enabled === false ? ' is-disabled' : ''
-                    }`}
+                  className={`ps-menu-editor__preview-item${index === previewSelection ? ' is-selected' : ''}${
+                    row.enabled === false ? ' is-disabled' : ''
+                  }`}
                   onMouseEnter={() => setPreviewSelection(index)}
                   onClick={() => setSelectedItem(index)}
                 >

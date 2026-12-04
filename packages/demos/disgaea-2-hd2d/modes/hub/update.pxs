@@ -24,3 +24,20 @@ end
 if pixos.is_action_pressed("cam_pitch") then
   pixos.camera_cycle_pitch()
 end
+
+if pixos.is_action_pressed("select") then
+  local pos = pixos.get_sprite_pos("adell")
+  if pos then
+    local ax, ay = pos[1], pos[2]
+    local function near(tx, ty)
+      return math.abs(ax - tx) + math.abs(ay - ty) <= 2.2
+    end
+    if near(5, 3) then
+      hub_talk_guide()
+    elseif near(3, 5) then
+      hub_talk_assembly()
+    elseif near(8, 5) then
+      hub_talk_item_world()
+    end
+  end
+end

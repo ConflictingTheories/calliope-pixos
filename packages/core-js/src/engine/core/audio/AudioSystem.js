@@ -354,7 +354,6 @@ export default class AudioSystem {
    */
   async playMusic(music, options = {}) {
     try {
-
       if (!this.context) await this.init();
 
       const { fadeIn = 2, fadeOut = 2, loop = true, loopStart = 0, loopEnd = 0 } = options;
@@ -371,7 +370,9 @@ export default class AudioSystem {
           setTimeout(() => {
             try {
               track.source.stop();
-            } catch (e) { }
+            } catch {
+              // Source already stopped
+            }
             this.musicTracks.delete(id);
           }, fadeOut * 1000);
         }
@@ -397,7 +398,9 @@ export default class AudioSystem {
 
       // Fade in
       gainNode.gain.linearRampToValueAtTime(1, this.context.currentTime + fadeIn);
-    } catch (e) { }
+    } catch (e) {
+      if (this.engine?.debug) console.warn('AudioSystem.playMusic failed:', e);
+    }
   }
 
   /**
@@ -427,7 +430,9 @@ export default class AudioSystem {
       setTimeout(() => {
         try {
           track.source.stop();
-        } catch (e) { }
+        } catch {
+          // Source already stopped
+        }
         this.musicTracks.delete(id);
       }, fadeOut * 1000);
     }

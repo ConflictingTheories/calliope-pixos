@@ -46,7 +46,7 @@ function secretScan() {
   ];
   const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => f && !f.startsWith('packages/server/src/pixopress/'))
+    .filter((f) => f && f !== 'scripts/verify.mjs' && !f.startsWith('packages/server/src/pixopress/'))
     .filter((f) => !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(f));
   const hits = [];
   for (const f of files) {

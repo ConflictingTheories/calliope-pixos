@@ -47,7 +47,13 @@ function TileSwatch({ tileName, layers, tileset, atlas, selected, onSelect, onIn
       title={`${tileName}\n${primary?.texture ?? 'no texture'}${layers ? ` · ${layers.length} layer${layers.length > 1 ? 's' : ''}` : ''}`}
       aria-pressed={selected}
     >
-      <canvas ref={canvasRef} width={40} height={40} className="map-palette__thumb" aria-hidden="true" />
+      <canvas
+        ref={canvasRef}
+        width={40}
+        height={40}
+        className="map-palette__thumb"
+        aria-hidden="true"
+      />
       <span className="map-palette__name">{tileName}</span>
     </button>
   );

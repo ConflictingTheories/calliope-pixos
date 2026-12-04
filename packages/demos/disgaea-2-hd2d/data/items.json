@@ -46,7 +46,18 @@
     "rank": 40,
     "level": 10,
     "price": 30000,
-    "stats": { "HP": 120, "SP": 60, "ATK": 35, "DEF": 45, "INT": 35, "RES": 45, "HIT": 35, "SPD": 35, "MV": 2, "JM": 12 },
+    "stats": {
+      "HP": 120,
+      "SP": 60,
+      "ATK": 35,
+      "DEF": 45,
+      "INT": 35,
+      "RES": 45,
+      "HIT": 35,
+      "SPD": 35,
+      "MV": 2,
+      "JM": 12
+    },
     "pop": 6,
     "specialists": []
   },

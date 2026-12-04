@@ -640,10 +640,7 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
     // drag down raises the camera to look from above (angleX += dy).
     camera.angleY -= dx * 0.005;
     camera.angleX += dy * 0.005;
-    camera.angleX = Math.max(
-      -Math.PI / 2 + 0.08,
-      Math.min(Math.PI / 2 - 0.08, camera.angleX)
-    );
+    camera.angleX = Math.max(-Math.PI / 2 + 0.08, Math.min(Math.PI / 2 - 0.08, camera.angleX));
   }
   function onPointerUp(e) {
     dragButtonRef.current = null;

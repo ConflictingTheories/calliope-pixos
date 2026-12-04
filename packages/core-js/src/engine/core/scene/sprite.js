@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { Vector, set } from '@Engine/utils/math/vector.js';
+import { Vector } from '@Engine/utils/math/vector.js';
 import { AABB } from '../../utils/math/collision.js';
 import { Direction } from '@Engine/utils/enums.js';
 import ActionQueue from '../queue/index.js';
@@ -30,7 +30,7 @@ export default class Sprite extends Loadable {
     this.engine = engine;
     this.objId = engine?.allocateObjId
       ? engine.allocateObjId('sprite')
-      : engine?.nextObjectId?.() ?? 1;
+      : (engine?.nextObjectId?.() ?? 1);
     this.templateLoaded = false;
     this.drawOffset = new Vector(0, 0, 0);
     this.hotspotOffset = new Vector(0, 0, 0);
@@ -51,7 +51,10 @@ export default class Sprite extends Loadable {
     this.animations = null;
     this.mirrorDiagonals = false;
     this._animCallback = null;
+    this._animEventCallback = null;
     this._animLoopOverride = null;
+    this._animElapsed = 0;
+    this._lastEventFrame = -1;
     this.carrying = null;
     this.carriedBy = null;
     this.carryHeight = 0.85;
@@ -330,6 +333,19 @@ export default class Sprite extends Loadable {
    * @param {string} name
    * @param {object} [opts]
    */
+  get carriedUnit() {
+    return this.carrying;
+  }
+  set carriedUnit(val) {
+    this.carrying = val;
+  }
+  get carrierUnit() {
+    return this.carriedBy;
+  }
+  set carrierUnit(val) {
+    this.carriedBy = val;
+  }
+
   playAnimation = (name, opts = {}) => {
     const resolved =
       this.animations && this.animations[name]
@@ -337,13 +353,38 @@ export default class Sprite extends Loadable {
         : this.animations && this.animations[this.defaultAnimation]
           ? this.defaultAnimation
           : name;
+    if (this.currentAnimation === resolved && !opts.force) {
+      if (typeof opts.onComplete === 'function') this._animCallback = opts.onComplete;
+      if (typeof opts.onEvent === 'function') this._animEventCallback = opts.onEvent;
+      return;
+    }
     this.currentAnimation = resolved;
     this.animFrame = 0;
+    this._animElapsed = 0;
+    this._lastEventFrame = -1;
     this._animCallback = typeof opts.onComplete === 'function' ? opts.onComplete : null;
+    this._animEventCallback = typeof opts.onEvent === 'function' ? opts.onEvent : null;
     this._animLoopOverride = opts.loop !== undefined ? Boolean(opts.loop) : null;
+    this._emitFrameEvent(0);
     if (this.vertexTexBuf && this.engine?.renderManager) {
       this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
     }
+  };
+
+  _emitFrameEvent = frameIdx => {
+    if (this._lastEventFrame === frameIdx) return;
+    this._lastEventFrame = frameIdx;
+    const anim = this.animations?.[this.currentAnimation];
+    const eventName = anim?.events?.[String(frameIdx)];
+    if (!eventName) return;
+    if (this._animEventCallback) this._animEventCallback(eventName, frameIdx, this);
+    if (typeof this.onFrameEvent === 'function') this.onFrameEvent(eventName, frameIdx, this);
+    this.engine?.eventSystem?.emit?.('sprite:frame_event', {
+      spriteId: this.id,
+      animation: this.currentAnimation,
+      frame: frameIdx,
+      event: eventName,
+    });
   };
 
   /**
@@ -422,9 +463,7 @@ export default class Sprite extends Loadable {
     );
 
     const anim =
-      this.animations?.[this.currentAnimation] ||
-      this.animations?.[this.defaultAnimation] ||
-      null;
+      this.animations?.[this.currentAnimation] || this.animations?.[this.defaultAnimation] || null;
 
     if (anim && anim.frames) {
       const mirrorFlag = anim.mirrorDiagonals ?? this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
@@ -455,11 +494,9 @@ export default class Sprite extends Loadable {
       return { frames: frames || [[0, 0]], mirrorX, anim };
     }
 
-    const v1Frames =
-      this.frames?.[sequence] ||
+    const v1Frames = this.frames?.[sequence] ||
       this.frames?.['N'] ||
-      (this.frames ? Object.values(this.frames)[0] : null) ||
-      [[0, 0]];
+      (this.frames ? Object.values(this.frames)[0] : null) || [[0, 0]];
     return { frames: v1Frames, mirrorX: false, anim: null };
   };
 
@@ -680,7 +717,11 @@ export default class Sprite extends Loadable {
 
     // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
     // render a subtle translucent silhouette so the player never loses track of units.
-    if (!isPickerPass && this.showOccludedSilhouette !== false && rm.shaderProgram?.uSilhouettePass) {
+    if (
+      !isPickerPass &&
+      this.showOccludedSilhouette !== false &&
+      rm.shaderProgram?.uSilhouettePass
+    ) {
       gl.depthFunc(gl.GREATER);
       gl.depthMask(false);
       gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
@@ -804,6 +845,40 @@ export default class Sprite extends Loadable {
    */
   tickOuter = time => {
     if (!this.loaded) return;
+
+    // Advance Sprite v2 named animation & fire frame events
+    const { frames, anim } = this._resolveAnimationFrames();
+    if (anim && frames.length > 0) {
+      const frameTime = anim.frameTime || 140;
+      const loop = this._animLoopOverride !== null ? this._animLoopOverride : anim.loop !== false;
+      const dt = this.engine?.timer?.deltaTime ?? 16.67;
+      this._animElapsed += dt;
+      if (this._animElapsed >= frameTime) {
+        const steps = Math.floor(this._animElapsed / frameTime);
+        this._animElapsed %= frameTime;
+        let nextFrame = this.animFrame + steps;
+        if (nextFrame >= frames.length) {
+          if (loop) {
+            nextFrame %= frames.length;
+            this._lastEventFrame = -1;
+          } else {
+            nextFrame = frames.length - 1;
+            if (this._animCallback) {
+              const cb = this._animCallback;
+              this._animCallback = null;
+              cb(this);
+            }
+          }
+        }
+        if (nextFrame !== this.animFrame) {
+          this.animFrame = nextFrame;
+          this._emitFrameEvent(nextFrame);
+          if (this.vertexTexBuf && this.engine?.renderManager) {
+            this.engine.renderManager.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+          }
+        }
+      }
+    }
 
     // Update carried tower stack position with subtle sway
     if (this.carriedBy) {
@@ -988,7 +1063,12 @@ export default class Sprite extends Loadable {
   dispose = () => {
     const gl = this.engine?.gl;
     if (gl) {
-      for (const buf of [this.vertexPosBuf, this.vertexTexBuf, this.speechVerBuf, this.speechTexBuf]) {
+      for (const buf of [
+        this.vertexPosBuf,
+        this.vertexTexBuf,
+        this.speechVerBuf,
+        this.speechTexBuf,
+      ]) {
         if (buf) gl.deleteBuffer(buf);
       }
       // Do NOT gl.deleteTexture() here: sprite textures and portraits are cached

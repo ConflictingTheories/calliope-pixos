@@ -14,7 +14,6 @@
 import { create, normalize, rotate, translate, set } from '../../utils/math/matrix4.js';
 import { Vector, negate, degToRad } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
-import RenderManager from './manager.js';
 import { subtractVectors } from '../../utils/math/matrix4.js';
 
 /**
@@ -516,7 +515,9 @@ export class Camera {
   pushCutaway = (opts = {}) => {
     this._cutawayStack = this._cutawayStack || [];
     this._cutawayStack.push({
-      target: this.cameraTarget ? [this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z] : [0, 0, 0],
+      target: this.cameraTarget
+        ? [this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z]
+        : [0, 0, 0],
       yaw: this.yaw,
       pitch: this.pitch,
       distance: this.cameraDistance,

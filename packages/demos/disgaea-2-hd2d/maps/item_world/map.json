@@ -2,38 +2,17 @@
   "name": "Item World — Floor 1",
   "description": "Procedural Netherworld dungeon inside your equipment.",
   "mode": "item_world",
-  "bounds": [
-    0,
-    0,
-    12,
-    12
-  ],
+  "bounds": [0, 0, 12, 12],
   "tileset": "netherworld",
   "audioSrc": "audio/music/netherworld_battle.wav",
   "lights": [
     {
       "id": "torch1",
-      "pos": [
-        6,
-        6,
-        4
-      ],
-      "color": [
-        1,
-        0.85,
-        0.65
-      ],
-      "attenuation": [
-        0.1,
-        0.05,
-        0.01
-      ],
+      "pos": [6, 6, 4],
+      "color": [1, 0.85, 0.65],
+      "attenuation": [0.1, 0.05, 0.01],
       "density": 0.05,
-      "scatteringCoefficients": [
-        0.4,
-        0.3,
-        0.2
-      ],
+      "scatteringCoefficients": [0.4, 0.3, 0.2],
       "enabled": true
     }
   ],
@@ -41,11 +20,7 @@
     {
       "id": "adell",
       "type": "adell",
-      "pos": [
-        1,
-        10,
-        0
-      ],
+      "pos": [1, 10, 0],
       "facing": "N",
       "team": "player",
       "classId": "adell",
@@ -54,11 +29,7 @@
     {
       "id": "rozalin",
       "type": "rozalin",
-      "pos": [
-        2,
-        10,
-        0
-      ],
+      "pos": [2, 10, 0],
       "facing": "N",
       "team": "player",
       "classId": "rozalin",
@@ -67,11 +38,7 @@
     {
       "id": "iw_enemy_1",
       "type": "prinny",
-      "pos": [
-        8,
-        3,
-        0
-      ],
+      "pos": [8, 3, 0],
       "facing": "S",
       "team": "enemy",
       "classId": "prinny",

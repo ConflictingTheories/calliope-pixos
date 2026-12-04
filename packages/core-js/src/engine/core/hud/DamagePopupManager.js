@@ -140,7 +140,8 @@ export default class DamagePopupManager {
       const t = p.elapsed / p.duration;
       const [sx, sy] = this.projectToScreen(p.x, p.y, p.z, w, h);
       // Bouncing arc in first 40%, then gentle float & fade
-      const bounce = t < 0.4 ? Math.abs(Math.sin((t / 0.4) * Math.PI * 1.5)) * 28 : 28 + (t - 0.4) * 20;
+      const bounce =
+        t < 0.4 ? Math.abs(Math.sin((t / 0.4) * Math.PI * 1.5)) * 28 : 28 + (t - 0.4) * 20;
       const alpha = t > 0.75 ? Math.max(0, 1 - (t - 0.75) / 0.25) : 1;
 
       ctx.save();

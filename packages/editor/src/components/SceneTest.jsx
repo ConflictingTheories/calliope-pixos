@@ -12,6 +12,8 @@
 \*                                                 */
 
 import { useState, useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
+import JSZip from 'jszip';
 
 /**
  * SceneTest: load a scene and play it, like Unity's Play mode.
@@ -108,24 +110,36 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
 
         const player = new SpritzPlayer();
 
-        // If the caller supplied an already-open zip we can play the map
-        // directly; otherwise fall back to the player's load-file flow.
-        if (zip && scope === 'game') {
-          const manifestText = await readPackageText(zip, 'manifest.json');
+        // SpritzPlayer/World expect a JSZip instance (.file/.async), whereas the
+        // editor uses a @zip.js/zip.js FS (.exportUint8Array). Materialize a
+        // JSZip snapshot of the live editor package when needed.
+        let runtimeZip = zip;
+        if (zip && typeof zip.file !== 'function') {
+          if (typeof zip.exportUint8Array === 'function') {
+            const bytes = await zip.exportUint8Array();
+            runtimeZip = await JSZip.loadAsync(bytes);
+          } else if (typeof zip.exportBlob === 'function') {
+            const blob = await zip.exportBlob();
+            runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
+          }
+        }
+
+        if (runtimeZip && scope === 'game') {
+          const manifestText = await readPackageText(runtimeZip, 'manifest.json');
           if (!manifestText) throw new Error('Package has no root manifest.json');
           const manifest = SpritzPlayer.prepareManifest(JSON.parse(manifestText)).manifest;
-          player.bundleGame = { zip, manifest };
-        } else if (zip && mapId) {
+          player.bundleGame = { zip: runtimeZip, manifest };
+        } else if (runtimeZip && mapId) {
           const mapPath = `maps/${mapId}/map.json`;
           const cellsPath = `maps/${mapId}/cells.json`;
-          const mapText = await readPackageText(zip, mapPath);
+          const mapText = await readPackageText(runtimeZip, mapPath);
           if (!mapText) throw new Error(`Map not found: ${mapPath}`);
-          const cellsText = await readPackageText(zip, cellsPath);
+          const cellsText = await readPackageText(runtimeZip, cellsPath);
 
           const mapJson = mapText ? JSON.parse(mapText) : null;
           if (mapJson && mode) mapJson.mode = mode;
           const cellsJson = cellsText ? JSON.parse(cellsText) : null;
-          player.bundleZip = zip;
+          player.bundleZip = runtimeZip;
           player.bundleMap = { id: mapId, mapJson, cellsJson };
         }
 
@@ -231,10 +245,23 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       {status === 'running' && (
         <div className="ps-scene-test-hint">
           Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>{' '}
-          {scope !== 'game' && <>in <strong>{mode || 'default'}</strong> mode. </>}Press{' '}
-          <strong>Esc</strong> or click Stop to return to the editor.
+          {scope !== 'game' && (
+            <>
+              in <strong>{mode || 'default'}</strong> mode.{' '}
+            </>
+          )}
+          Press <strong>Esc</strong> or click Stop to return to the editor.
         </div>
       )}
     </div>
   );
 }
+
+SceneTest.propTypes = {
+  mapId: PropTypes.string,
+  mode: PropTypes.string,
+  zip: PropTypes.object,
+  scope: PropTypes.string,
+  onClose: PropTypes.func,
+  onError: PropTypes.func,
+};

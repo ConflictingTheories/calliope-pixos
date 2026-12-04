@@ -17,7 +17,9 @@ const SHEET = {
   },
 };
 
-const images = [{ name: 'dungeon.png', path: 'tilesets/dungeon.png', uri: 'data:image/png;base64,' }];
+const images = [
+  { name: 'dungeon.png', path: 'tilesets/dungeon.png', uri: 'data:image/png;base64,' },
+];
 
 const renderEditor = (overrides = {}) =>
   render(

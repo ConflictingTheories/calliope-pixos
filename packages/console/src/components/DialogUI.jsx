@@ -22,7 +22,9 @@ export default function DialogUI() {
         if (world) {
           world._dialogUIActive = true;
         }
-      } catch (e) {}
+      } catch {
+        // Ignore polling errors if world is not ready
+      }
     };
     markActive();
     // Also check periodically in case world appears later
@@ -54,7 +56,9 @@ export default function DialogUI() {
         } else if (!world._pendingChoice && choice) {
           setChoice(null);
         }
-      } catch (e) {}
+      } catch {
+        // Ignore polling errors while world state updates
+      }
     }, 100);
 
     return () => clearInterval(interval);

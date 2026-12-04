@@ -42,7 +42,7 @@ export default {
     this.completed = false;
     this.lastText = false;
     this.speechOutput = true;
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
     this.loaded = true;
 
     // Section state for scrolling long text
@@ -127,11 +127,14 @@ export default {
       this.checkInput(time);
     }
 
-    // Dialogue
-    this.sprite.speak(this.displayText, false, this);
+    // Trigger one-time speech output if enabled (rendering is handled by HUD activeElements)
+    if (this.speechOutput) {
+      this.sprite.speak(this.displayText, false, this);
+    }
 
     // Callback on Completion
     if (this.completed) {
+      this.engine.hud?.clearTextboxCache?.();
       if (this.sprite.speech?.clearHud) {
         this.sprite.speech.clearHud();
       }
@@ -150,7 +153,7 @@ export default {
    * This is called by the HUD rendering system each frame to ensure dialogue stays visible.
    */
   render: function () {
-    if (!this.engine || !this.sprite || !this.displayText) return;
+    if (!this.engine || !this.sprite || !this.displayText || this.completed) return;
 
     // Re-render dialogue text
     this.sprite.speak(this.displayText, false, this);
@@ -158,36 +161,35 @@ export default {
 
   // Handle Keyboard
   checkInput: function (time) {
-    if (time > this.lastKey + 100) {
-      const keyCode = this.engine.keyboard.lastPressedCode();
-      const gamepadA = this.engine.gamepad.keyPressed('a');
+    if (time <= this.lastKey + 60) return;
+    const keyCode = this.engine.keyboard.lastPressedCode();
+    const gamepadA = this.engine.gamepad.keyPressed('a');
 
-      // Check for advance input (Enter or gamepad A)
-      if (keyCode === 'Enter' || gamepadA) {
+    // Check for advance input (Enter, Space, or gamepad A)
+    if (keyCode === 'Enter' || keyCode === ' ' || gamepadA) {
+      this.lastKey = time;
+      this._handleAdvance();
+      return;
+    }
+
+    // Check for skip input (Escape)
+    if (keyCode === 'Escape') {
+      this.lastKey = time;
+      this._handleSkip();
+      return;
+    }
+
+    // Check for section scroll (Arrow keys for section mode)
+    if (this.options.sections && this.sectionLines.length > 1) {
+      if (keyCode === 'ArrowUp') {
         this.lastKey = time;
-        this._handleAdvance();
+        this._prevSection();
         return;
       }
-
-      // Check for skip input (Escape)
-      if (keyCode === 'Escape') {
+      if (keyCode === 'ArrowDown') {
         this.lastKey = time;
-        this._handleSkip();
+        this._nextSection();
         return;
-      }
-
-      // Check for section scroll (Arrow keys for section mode)
-      if (this.options.sections && this.sectionLines.length > 1) {
-        if (keyCode === 'ArrowUp') {
-          this.lastKey = time;
-          this._prevSection();
-          return;
-        }
-        if (keyCode === 'ArrowDown') {
-          this.lastKey = time;
-          this._nextSection();
-          return;
-        }
       }
     }
   },

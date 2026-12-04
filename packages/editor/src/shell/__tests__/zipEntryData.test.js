@@ -18,16 +18,15 @@ describe('readZipEntryData', () => {
     zip.root.addText('maps/main/cells.json', JSON.stringify(cells));
 
     const entries = new Map(zip.root.children.map(entry => [entry.name, entry]));
-    const mapContent = JSON.parse(
-      await readZipEntryData(entries.get('maps/main/map.json'), true)
-    );
+    const mapContent = JSON.parse(await readZipEntryData(entries.get('maps/main/map.json'), true));
     const cellsContent = JSON.parse(
       await readZipEntryData(entries.get('maps/main/cells.json'), true)
     );
     const hydratedMap = { ...mapContent, cells: cellsContent };
 
     expect(hydratedMap).toEqual({ ...map, cells });
-    expect(new TextDecoder().decode(await readZipEntryData(entries.get('maps/main/map.json'))))
-      .toBe(JSON.stringify(map));
+    expect(
+      new TextDecoder().decode(await readZipEntryData(entries.get('maps/main/map.json')))
+    ).toBe(JSON.stringify(map));
   });
 });

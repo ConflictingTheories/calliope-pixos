@@ -12,7 +12,9 @@ describe('console package URLs', () => {
       'games/demo/manifest.json'
     );
     expect(resolveManifestUrl('?manifest=')).toBeNull();
-    expect(resolvePackageAssetUrl('games/forest/manifest.json')).toBe('/spritz/games/forest/manifest.json');
+    expect(resolvePackageAssetUrl('games/forest/manifest.json')).toBe(
+      '/spritz/games/forest/manifest.json'
+    );
     expect(resolvePackageAssetUrl('https://example.test/manifest.json')).toBe(
       'https://example.test/manifest.json'
     );

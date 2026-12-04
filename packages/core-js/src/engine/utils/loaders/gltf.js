@@ -145,7 +145,8 @@ export async function loadGLTFFromZip(zip, basePath) {
         buffers.push(decodeDataURI(buf.uri));
       } else {
         const binPath = `models/${buf.uri}`;
-        const binExists = typeof zip.has === 'function' ? await zip.has(binPath) : zip.file(binPath);
+        const binExists =
+          typeof zip.has === 'function' ? await zip.has(binPath) : zip.file(binPath);
         const binFile = binExists ? zip.file(binPath) : null;
         if (!binFile) throw new Error(`Missing buffer: ${buf.uri}`);
         buffers.push(await binFile.async('arraybuffer'));

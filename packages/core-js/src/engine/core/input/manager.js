@@ -126,7 +126,28 @@ export default class InputManager {
    * @param {ModeMappings} mappings - The mappings for the mode.
    */
   setModeMappings(mode, mappings) {
-    this.mappings[mode] = mappings;
+    if (!mappings) return;
+    if (mappings.actions) {
+      this.mappings[mode] = mappings;
+      return;
+    }
+    const normalizeKey = k => {
+      if (typeof k !== 'string') return k;
+      if (/^Key([A-Z])$/.test(k)) return RegExp.$1.toLowerCase();
+      if (k === 'Space') return ' ';
+      return k;
+    };
+    const actions = {};
+    for (const [action, keys] of Object.entries(mappings)) {
+      if (Array.isArray(keys)) {
+        actions[action] = { keyboard: keys.map(normalizeKey) };
+      } else if (typeof keys === 'string') {
+        actions[action] = { keyboard: normalizeKey(keys) };
+      } else if (keys && typeof keys === 'object') {
+        actions[action] = keys;
+      }
+    }
+    this.mappings[mode] = { actions };
   }
 
   /**
@@ -172,15 +193,20 @@ export default class InputManager {
    * Call this in the game loop.
    */
   update() {
-    const modeMappings = this.mappings[this.currentMode] || this.mappings['default'];
-    const actions = { ...this.mappings['default'].actions, ...modeMappings.actions };
+    const activeMode = this.engine?.modeManager?.getMode?.() || this.currentMode;
+    const modeMappings =
+      this.mappings[activeMode] || this.mappings[this.currentMode] || this.mappings['default'];
+    const actions = { ...this.mappings['default']?.actions, ...modeMappings?.actions };
 
     // Update action states
     for (const action in actions) {
       const mapping = actions[action];
+      if (!mapping) continue;
       let active = false;
 
       const checkKeyboard = key => {
+        if (Array.isArray(key)) return key.some(checkKeyboard);
+        if (typeof key !== 'string') return false;
         // Use isCodePressed for special keys like 'ArrowLeft', and isKeyPressed for others.
         if (key.length > 1) {
           return this.keyboard.isCodePressed(key);

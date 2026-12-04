@@ -3,13 +3,7 @@
   "version": "1.0.0",
   "description": "Disgaea 2-inspired HD-2D Tactical RPG featuring Holt Village Hub, Dark Assembly, Geo Chains, Lift/Throw Towers, Multi-Pose Sprites, and Procedural Item World.",
   "initialZones": ["holt_village"],
-  "maps": [
-    "holt_village",
-    "dark_assembly",
-    "zenon_vanguard",
-    "crimson_citadel",
-    "item_world"
-  ],
+  "maps": ["holt_village", "dark_assembly", "zenon_vanguard", "crimson_citadel", "item_world"],
   "modes": ["hub", "tactics", "assembly", "item_world"],
   "cutscenes": ["intro", "overlord_summon"],
   "data": ["classes", "skills", "items", "senators", "bills", "stages"],

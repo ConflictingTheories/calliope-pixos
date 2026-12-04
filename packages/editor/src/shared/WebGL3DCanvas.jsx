@@ -173,9 +173,7 @@ export default function WebGL3DCanvas({
     };
     observe();
     const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => observe())
-        : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => observe()) : null;
     observer?.observe(canvas);
     window.addEventListener('resize', observe);
 

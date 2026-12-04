@@ -116,7 +116,11 @@ export function atlasCellRect(tileset, textureName) {
  */
 export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
   const cz = Math.cos(angleX);
-  const eye = [distance * cz * Math.cos(angleY), distance * cz * Math.sin(angleY), distance * Math.sin(angleX)];
+  const eye = [
+    distance * cz * Math.cos(angleY),
+    distance * cz * Math.sin(angleY),
+    distance * Math.sin(angleX),
+  ];
   // forward = target(0,0,0) - eye
   const fLen = Math.hypot(eye[0], eye[1], eye[2]) || 1;
   const f = [-eye[0] / fLen, -eye[1] / fLen, -eye[2] / fLen];
@@ -138,7 +142,11 @@ export function makeIsoCamera({ angleY, angleX, distance = 8 }) {
     const dx = p[0] - eye[0];
     const dy = p[1] - eye[1];
     const dz = p[2] - eye[2];
-    return [dx * rx + dy * ry + dz * rz, dx * ux + dy * uy + dz * uz, dx * f[0] + dy * f[1] + dz * f[2]];
+    return [
+      dx * rx + dy * ry + dz * rz,
+      dx * ux + dy * uy + dz * uz,
+      dx * f[0] + dy * f[1] + dz * f[2],
+    ];
   };
   return { project, eye };
 }

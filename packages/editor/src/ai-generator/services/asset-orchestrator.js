@@ -801,7 +801,8 @@ export function synthesizeProceduralWav(description = '', type = 'sfx') {
       const freq = scale[(step * 3) % scale.length];
       const bass = scale[Math.floor(t * 2) % 3] * 0.5;
       const env = Math.exp(-((t * 4) % 1) * 2.5);
-      sample = (Math.sin(2 * Math.PI * freq * t) * 0.35 * env + Math.sin(2 * Math.PI * bass * t) * 0.25);
+      sample =
+        Math.sin(2 * Math.PI * freq * t) * 0.35 * env + Math.sin(2 * Math.PI * bass * t) * 0.25;
     } else if (desc.includes('hit') || desc.includes('slash') || desc.includes('crit')) {
       const env = Math.exp(-t * 14);
       const sweep = 480 * Math.exp(-t * 8) + 90;

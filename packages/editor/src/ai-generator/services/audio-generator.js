@@ -200,9 +200,10 @@ export function synthesizeScoreToWav(spec = {}) {
   const samples = new Float32Array(totalSamples);
 
   const mood = String(spec.mood || 'battle').toLowerCase();
-  const scale = mood.includes('town') || mood.includes('hub') || mood.includes('village')
-    ? [60, 62, 64, 67, 69, 72, 74, 76] // C major pentatonic
-    : [57, 60, 62, 63, 64, 67, 69, 72]; // A minor blues/netherworld
+  const scale =
+    mood.includes('town') || mood.includes('hub') || mood.includes('village')
+      ? [60, 62, 64, 67, 69, 72, 74, 76] // C major pentatonic
+      : [57, 60, 62, 63, 64, 67, 69, 72]; // A minor blues/netherworld
   const melody = spec.melody || [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 6, 5, 4, 3, 2, 0];
   const bass = spec.bass || [0, 0, 3, 3, 4, 4, 2, 0];
 
@@ -255,7 +256,8 @@ export function synthesizeScoreToWav(spec = {}) {
 export function synthesizeSfxToWav(preset = 'hit', options = {}) {
   const sampleRate = options.sampleRate ?? 22050;
   const kind = String(preset || 'hit').toLowerCase();
-  const durationSec = options.durationSec ?? (kind === 'explosion' || kind === 'levelup' ? 0.55 : 0.25);
+  const durationSec =
+    options.durationSec ?? (kind === 'explosion' || kind === 'levelup' ? 0.55 : 0.25);
   const totalSamples = Math.max(64, Math.floor(durationSec * sampleRate));
   const samples = new Float32Array(totalSamples);
 
@@ -274,14 +276,15 @@ export function synthesizeSfxToWav(preset = 'hit', options = {}) {
       const freq = kind === 'explosion' ? 110 * Math.exp(-u * 4) + 30 : 220 * Math.exp(-u * 6) + 55;
       val = (Math.sin(2 * Math.PI * freq * t) * 0.6 + rand() * 0.4) * Math.exp(-u * 5);
     } else if (kind === 'heal' || kind === 'levelup') {
-      const notes = kind === 'levelup' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25, 880];
+      const notes =
+        kind === 'levelup' ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25, 880];
       const f = notes[Math.min(notes.length - 1, Math.floor(u * notes.length))];
       val = Math.sin(2 * Math.PI * f * t) * (1 - u * 0.65) * 0.65;
     } else if (kind === 'magic') {
       const f = 320 + Math.sin(u * Math.PI * 6) * 180 + u * 520;
       val = (Math.sin(2 * Math.PI * f * t) * 0.7 + rand() * 0.15) * (1 - u);
     } else if (kind === 'select' || kind === 'cancel') {
-      const f = kind === 'select' ? (u < 0.4 ? 660 : 880) : (u < 0.4 ? 440 : 310);
+      const f = kind === 'select' ? (u < 0.4 ? 660 : 880) : u < 0.4 ? 440 : 310;
       val = (Math.sin(2 * Math.PI * f * t) >= 0 ? 1 : -1) * 0.35 * (1 - u);
     } else {
       // slash / generic

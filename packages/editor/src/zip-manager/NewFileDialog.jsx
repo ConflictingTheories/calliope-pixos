@@ -4,12 +4,13 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (UX Phase 2) In-app dialog for creating a new file, replacing
- * the blocking window.prompt().  Offers templates per file type
- * so a new script/map starts from something useful, not empty.
+ * In-app dialog for creating ANY supported PixoSpritz asset type
+ * (scripts, cutscenes, maps + sidecars, sprites, tilesets, modes,
+ * shaders, menus, RPG database, VFX, data, or importing binary
+ * images/audio/3D models into package folders).
  */
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Modal, Button, Input, SelectPicker } from '../ui';
 import './NewFileDialog.css';
 
@@ -17,62 +18,343 @@ const TEMPLATES = [
   {
     value: 'pxs',
     label: 'PixoScript (.pxs)',
-    placeholder: 'myscript.pxs',
-    content:
-      '-- New pixoscript\n-- Describe what this script does\n\nfunction onStart()\n  -- runs when the scene starts\nend\n',
+    placeholder: 'scripts/my_script.pxs',
+    defaultFolder: 'scripts/',
+    ext: '.pxs',
+    build: () => '-- New PixoScript\n\nfunction onStart()\n  pixos.log("Script started")\nend\n',
+  },
+  {
+    value: 'pxc',
+    label: 'Cutscene (.pxc)',
+    placeholder: 'cutscenes/intro.pxc',
+    defaultFolder: 'cutscenes/',
+    ext: '.pxc',
+    build: () =>
+      '# SpritzCut Cutscene\n@backdrop textures/backdrop.png\nHERO: [expression=neutral] The journey begins...\nwaitInput\n@end\n',
   },
   {
     value: 'map',
-    label: 'Map (.json)',
-    placeholder: 'maps/village.json',
-    content: '{\n  "name": "New Map",\n  "width": 20,\n  "height": 15,\n  "layers": []\n}\n',
+    label: 'Map / Zone (map.json + cells + heights)',
+    placeholder: 'village_square',
+    defaultFolder: 'maps/',
+    ext: '.json',
+    build: rawName => {
+      const slug =
+        rawName
+          .replace(/^maps\//i, '')
+          .replace(/\/map\.json$/i, '')
+          .replace(/\.json$/i, '')
+          .replace(/[^a-z0-9_-]/gi, '_') || 'new_map';
+      const rows = Array.from({ length: 10 }, () => Array(10).fill(0));
+      const cells = Array.from({ length: 10 }, () => Array(10).fill(0));
+      return {
+        primaryPath: `maps/${slug}/map.json`,
+        content: JSON.stringify(
+          {
+            name: slug,
+            bounds: [0, 0, 10, 10],
+            mode: 'explore',
+            tileset: 'default',
+            sprites: [],
+            lights: [],
+            portals: [],
+          },
+          null,
+          2
+        ),
+        extraFiles: [
+          { path: `maps/${slug}/cells.json`, content: JSON.stringify(cells) },
+          { path: `maps/${slug}/heights.json`, content: JSON.stringify(rows) },
+        ],
+        manifestPatch: m => ({
+          maps: [...new Set([...(m?.maps || []), slug])],
+        }),
+      };
+    },
+  },
+  {
+    value: 'sprite',
+    label: 'Sprite Definition (.json)',
+    placeholder: 'sprites/hero.json',
+    defaultFolder: 'sprites/',
+    ext: '.json',
+    build: rawName => {
+      const id =
+        rawName
+          .split('/')
+          .pop()
+          .replace(/\.json$/i, '') || 'hero';
+      return JSON.stringify(
+        {
+          id,
+          src: `textures/sprites/${id}.png`,
+          sheetSize: [128, 128],
+          tileSize: [32, 32],
+          defaultAnimation: 'idle',
+          animations: {
+            idle: {
+              frameTime: 220,
+              loop: true,
+              frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+            },
+            walk: {
+              frameTime: 140,
+              loop: true,
+              frames: {
+                S: [
+                  [0, 0],
+                  [32, 0],
+                ],
+                N: [
+                  [0, 32],
+                  [32, 32],
+                ],
+                E: [
+                  [0, 64],
+                  [32, 64],
+                ],
+                W: [
+                  [0, 96],
+                  [32, 96],
+                ],
+              },
+            },
+          },
+          frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
+        },
+        null,
+        2
+      );
+    },
+  },
+  {
+    value: 'tileset',
+    label: 'Tileset Studio (tileset.json + tiles + geometry)',
+    placeholder: 'dungeon',
+    defaultFolder: 'tilesets/',
+    ext: '.json',
+    build: rawName => {
+      const slug =
+        rawName
+          .replace(/^tilesets\//i, '')
+          .replace(/\/tileset\.json$/i, '')
+          .replace(/\.json$/i, '')
+          .replace(/[^a-z0-9_-]/gi, '_') || 'new_tileset';
+      return {
+        primaryPath: `tilesets/${slug}/tileset.json`,
+        content: JSON.stringify(
+          {
+            name: slug,
+            src: `textures/${slug}.png`,
+            tileSize: 32,
+            sheetSize: [256, 256],
+            textures: { floor: [0, 0], wall: [32, 0] },
+          },
+          null,
+          2
+        ),
+        extraFiles: [
+          {
+            path: `tilesets/${slug}/tiles.json`,
+            content: JSON.stringify(
+              { floor: ['flat', 'floor', 0], wall: ['cube', 'wall', 0] },
+              null,
+              2
+            ),
+          },
+          {
+            path: `tilesets/${slug}/geometry.json`,
+            content: JSON.stringify({ flat: { vertices: [] }, cube: { vertices: [] } }, null, 2),
+          },
+        ],
+      };
+    },
+  },
+  {
+    value: 'mode',
+    label: 'Game Mode (mode.json + setup + update)',
+    placeholder: 'battle',
+    defaultFolder: 'modes/',
+    ext: '.pxs',
+    build: rawName => {
+      const slug =
+        rawName
+          .replace(/^modes\//i, '')
+          .replace(/\/.*$/, '')
+          .replace(/[^a-z0-9_-]/gi, '_') || 'new_mode';
+      return {
+        primaryPath: `modes/${slug}/setup.pxs`,
+        content: `-- ${slug} mode setup\npixos.log("${slug} mode initialized")\n`,
+        extraFiles: [
+          {
+            path: `modes/${slug}/update.pxs`,
+            content: `-- ${slug} per-frame update\n`,
+          },
+          {
+            path: `modes/${slug}/mode.json`,
+            content: JSON.stringify(
+              { name: slug, picker: true, setup: 'setup.pxs', update: 'update.pxs', mappings: {} },
+              null,
+              2
+            ),
+          },
+        ],
+        manifestPatch: m => ({
+          modes: [...new Set([...(m?.modes || []), slug])],
+        }),
+      };
+    },
+  },
+  {
+    value: 'shader',
+    label: 'Shader (.pxsl)',
+    placeholder: 'shaders/custom.pxsl',
+    defaultFolder: 'shaders/',
+    ext: '.pxsl',
+    build: () =>
+      'precision mediump float;\nvarying vec2 vTexCoord;\nuniform sampler2D uSampler;\nuniform float uTime;\nvoid main() {\n  gl_FragColor = texture2D(uSampler, vTexCoord);\n}\n',
+  },
+  {
+    value: 'menu',
+    label: 'Menus Document (menus.json)',
+    placeholder: 'menus.json',
+    defaultFolder: '',
+    ext: '.json',
+    build: () =>
+      JSON.stringify(
+        {
+          menus: {
+            'main-menu': {
+              title: 'Main Menu',
+              items: [
+                { id: 'new-game', label: 'New Game', action: 'new_game' },
+                { id: 'options', label: 'Options', action: 'open_options' },
+              ],
+            },
+          },
+        },
+        null,
+        2
+      ),
+  },
+  {
+    value: 'rpg_db',
+    label: 'RPG Database (data/*.json)',
+    placeholder: 'data/classes.json',
+    defaultFolder: 'data/',
+    ext: '.json',
+    build: () => JSON.stringify({ entries: [] }, null, 2),
+  },
+  {
+    value: 'vfx',
+    label: 'VFX Skill (.vfx.json)',
+    placeholder: 'vfx/crimson_flame.vfx.json',
+    defaultFolder: 'vfx/',
+    ext: '.vfx.json',
+    build: rawName =>
+      JSON.stringify(
+        {
+          id:
+            rawName
+              .split('/')
+              .pop()
+              .replace(/\.vfx\.json$/i, '') || 'new_vfx',
+          durationMs: 900,
+          tracks: [],
+        },
+        null,
+        2
+      ),
   },
   {
     value: 'json',
     label: 'Data (.json)',
     placeholder: 'data/config.json',
-    content: '{\n}\n',
+    defaultFolder: 'data/',
+    ext: '.json',
+    build: () => '{\n}\n',
   },
   {
     value: 'txt',
     label: 'Text (.txt)',
     placeholder: 'notes.txt',
-    content: '',
+    defaultFolder: '',
+    ext: '.txt',
+    build: () => '',
   },
 ];
 
-export function NewFileDialog({ open, onClose, onCreate }) {
+const BINARY_FOLDERS = [
+  { value: 'textures/', label: 'textures/ (Images, Backdrops, Atlases)' },
+  { value: 'sprites/', label: 'sprites/ (Sprite Sheets)' },
+  { value: 'audio/', label: 'audio/ (Music & SFX)' },
+  { value: 'models/', label: 'models/ (OBJ, MTL, GLTF, GLB)' },
+];
+
+export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
   const [template, setTemplate] = useState('pxs');
   const [name, setName] = useState('');
+  const [importFolder, setImportFolder] = useState('textures/');
   const [error, setError] = useState(null);
+  const fileInputRef = useRef(null);
 
-  const selected = TEMPLATES.find(t => t.value === template);
+  const selected = TEMPLATES.find(t => t.value === template) || TEMPLATES[0];
 
   const handleCreate = () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Enter a file name.');
+      setError('Enter a file or asset name.');
       return;
     }
-    // Ensure the extension matches the template.
-    const ext =
-      template === 'map' || template === 'json' ? '.json' : template === 'txt' ? '.txt' : '.pxs';
-    const finalName = trimmed.toLowerCase().endsWith(ext) ? trimmed : trimmed + ext;
+    const built = selected.build(trimmed);
+    if (built && typeof built === 'object' && built.primaryPath) {
+      setError(null);
+      onCreate(
+        built.primaryPath,
+        built.content,
+        built.extraFiles || [],
+        built.manifestPatch || null
+      );
+      setName('');
+      onClose();
+      return;
+    }
+    let finalName = trimmed;
+    if (!finalName.includes('/') && selected.defaultFolder) {
+      finalName = `${selected.defaultFolder}${finalName}`;
+    }
+    if (!finalName.toLowerCase().endsWith(selected.ext)) {
+      finalName += selected.ext;
+    }
+    const manifestPatch =
+      selected.value === 'shader'
+        ? m => ({ shaders: [...new Set([...(m?.shaders || []), finalName])] })
+        : null;
     setError(null);
-    onCreate(finalName, selected.content);
+    onCreate(finalName, built, [], manifestPatch);
     setName('');
     onClose();
+  };
+
+  const handleBinaryImport = async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    if (onImportFiles) {
+      await onImportFiles(files, importFolder);
+      onClose();
+    }
   };
 
   return (
     <Modal open={open} onClose={onClose} size="sm">
       <Modal.Header onClose={onClose}>
-        <Modal.Title>New file</Modal.Title>
+        <Modal.Title>Add or Create Asset</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <div className="new-file-dialog">
           <div className="new-file-dialog__field">
-            <span className="new-file-dialog__label">Template</span>
+            <span className="new-file-dialog__label">Asset Type</span>
             <SelectPicker
               value={template}
               onChange={setTemplate}
@@ -82,7 +364,7 @@ export function NewFileDialog({ open, onClose, onCreate }) {
           </div>
           <div className="new-file-dialog__field">
             <label className="new-file-dialog__label" htmlFor="new-file-name">
-              File name
+              Name or Path
             </label>
             <Input
               id="new-file-name"
@@ -98,8 +380,40 @@ export function NewFileDialog({ open, onClose, onCreate }) {
             </p>
           )}
           <p className="new-file-dialog__hint">
-            Tip: use folders (e.g. <code>maps/village.json</code>) to keep the asset tree organized.
+            Maps, modes, and tilesets automatically create their required sidecar files and folders.
           </p>
+
+          {onImportFiles && (
+            <div
+              className="new-file-dialog__field"
+              style={{
+                marginTop: 8,
+                paddingTop: 12,
+                borderTop: '1px solid var(--color-border-subtle)',
+              }}
+            >
+              <span className="new-file-dialog__label">Or Import Binary Asset</span>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <SelectPicker
+                  value={importFolder}
+                  onChange={setImportFolder}
+                  data={BINARY_FOLDERS}
+                  style={{ flex: 1 }}
+                />
+                <Button appearance="ghost" onClick={() => fileInputRef.current?.click()}>
+                  Choose file…
+                </Button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".png,.gif,.jpg,.jpeg,.bmp,.webp,.wav,.mp3,.ogg,.obj,.mtl,.gltf,.glb"
+                hidden
+                onChange={handleBinaryImport}
+              />
+            </div>
+          )}
         </div>
       </Modal.Body>
       <Modal.Footer>
@@ -108,7 +422,7 @@ export function NewFileDialog({ open, onClose, onCreate }) {
             Cancel
           </Button>
           <Button appearance="primary" onClick={handleCreate}>
-            Create file
+            Create asset
           </Button>
         </div>
       </Modal.Footer>

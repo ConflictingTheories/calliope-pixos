@@ -3,6 +3,7 @@ dist
 build
 output
 coverage
+html
 .next
 packages/*/dist
 packages/*/build

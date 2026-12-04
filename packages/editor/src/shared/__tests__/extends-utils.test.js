@@ -32,10 +32,8 @@ describe('loadTilesetWithExtends', () => {
       JSON.stringify({ FLAT_ALL: { type: 1 }, WATER: { type: 0 } })
     );
 
-    const resolved = await loadTilesetWithExtends(
-      zip,
-      'sewer',
-      (entry, asText) => readZipEntryData(entry, asText)
+    const resolved = await loadTilesetWithExtends(zip, 'sewer', (entry, asText) =>
+      readZipEntryData(entry, asText)
     );
 
     expect(resolved.tiles).toEqual({
