@@ -1992,6 +1992,32 @@ const App = () => {
     [getData, zip, toDataUri, getEntryFullPath, openTab, refreshPackageView, writeFile]
   );
 
+  const buildTilesetSiblings = useCallback(
+    filePath => {
+      const idx = filePath.lastIndexOf('/');
+      const prefix = idx >= 0 ? `${filePath.substring(0, idx)}/` : '';
+      const tilesetPath = `${prefix}tileset.json`;
+      const tilesPath = `${prefix}tiles.json`;
+      const geoPath = `${prefix}geometry.json`;
+      return [
+        { id: 'tileset', label: 'Tileset', path: findEntryByPath(tilesetPath) ? tilesetPath : null },
+        { id: 'tiles', label: 'Tiles', path: findEntryByPath(tilesPath) ? tilesPath : null },
+        { id: 'geometry', label: 'Geometry 3D', path: findEntryByPath(geoPath) ? geoPath : null },
+      ];
+    },
+    [findEntryByPath]
+  );
+
+  const handleOpenSiblingPath = useCallback(
+    targetPath => {
+      const entry = findEntryByPath(targetPath);
+      if (entry && openFileRef.current) {
+        openFileRef.current(entry);
+      }
+    },
+    [findEntryByPath]
+  );
+
   // (P3-10) Tile editor migrated: sibling-file discovery goes through
   // the repository (not zip.root traversal); save via command bus.
   const renderTileEditor = useCallback(
@@ -2045,6 +2071,7 @@ const App = () => {
         console.warn('[TileEditor] Could not load sibling files:', err);
       }
 
+      const siblingLinks = buildTilesetSiblings(entryPath);
       openTab(
         entryPath,
         entry.name,
@@ -2053,11 +2080,28 @@ const App = () => {
           documentPath={entryPath}
           core={toolCore}
           text={tileContent}
-          initialProps={{ geometryContent, textureList, tilesetData, atlasSrc }}
+          initialProps={{
+            geometryContent,
+            textureList,
+            tilesetData,
+            atlasSrc,
+            siblingLinks,
+            onOpenSibling: handleOpenSiblingPath,
+          }}
         />
       );
     },
-    [findEntryByPath, getData, getEntryFullPath, openTab, toDataUri, toolCore, zip]
+    [
+      buildTilesetSiblings,
+      findEntryByPath,
+      getData,
+      getEntryFullPath,
+      handleOpenSiblingPath,
+      openTab,
+      toDataUri,
+      toolCore,
+      zip,
+    ]
   );
 
   const renderGeometryEditor = useCallback(
@@ -2073,12 +2117,15 @@ const App = () => {
       const EditorComponent = GeometryEditor3D;
       const geoTabId = getEntryFullPath(entry);
 
+      const siblingLinks = buildTilesetSiblings(geoTabId);
       openTab(
         geoTabId,
         entry.name,
         <EditorComponent
           key={geoTabId}
           content={editorContent}
+          siblingLinks={siblingLinks}
+          onOpenSibling={handleOpenSiblingPath}
           onSave={async obj => {
             try {
               const fullPath = getEntryFullPath(entry);
@@ -2093,7 +2140,7 @@ const App = () => {
         />
       );
     },
-    [getData, zip, getEntryFullPath, openTab]
+    [buildTilesetSiblings, getData, getEntryFullPath, handleOpenSiblingPath, openTab, writeFile]
   );
 
   const renderTilesetEditor = useCallback(
@@ -2156,6 +2203,7 @@ const App = () => {
       } catch (err) {
         console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
       }
+      const siblingLinks = buildTilesetSiblings(path);
       openTab(
         path,
         entry.name,
@@ -2166,6 +2214,8 @@ const App = () => {
           tiles={tiles}
           geometry={geometry}
           textureUsage={textureUsage}
+          siblingLinks={siblingLinks}
+          onOpenSibling={handleOpenSiblingPath}
           onSave={async next => {
             try {
               await writeFile(path, JSON.stringify(next, null, 2));
@@ -2180,9 +2230,11 @@ const App = () => {
     },
     [
       assets,
+      buildTilesetSiblings,
       findEntryByPath,
       getData,
       getEntryFullPath,
+      handleOpenSiblingPath,
       openTab,
       refreshPackageView,
       toDataUri,

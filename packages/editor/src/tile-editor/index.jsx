@@ -16,6 +16,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { collect } from 'react-recollect';
 import { InputNumber, Button, Message, SelectPicker, Input } from '../ui';
+import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { CommandHistory } from '../core/commands/history.js';
@@ -321,7 +322,7 @@ export function coalesceTileEdit(prev, next) {
   };
 }
 
-function TileEditor({ content, onSave, geometryContent, textureList = [], tilesetData = null, atlasSrc = null }) {
+function TileEditor({ content, onSave, geometryContent, textureList = [], tilesetData = null, atlasSrc = null, siblingLinks = null, onOpenSibling = null }) {
   const [atlasImage, setAtlasImage] = useState(null);
   useEffect(() => {
     if (!atlasSrc) {
@@ -949,9 +950,9 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                     padding: '10px',
                     marginBottom: '4px',
                     background: isSelected
-                      ? 'var(--color-border-default)'
-                      : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${isSelected ? 'rgba(125,211,252,0.5)' : 'transparent'}`,
+                      ? 'var(--color-bg-active, var(--color-border-default))'
+                      : 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+                    border: `1px solid ${isSelected ? 'var(--color-brand-secondary, rgba(125,211,252,0.5))' : 'transparent'}`,
                     borderRadius: '6px',
                     cursor: 'pointer',
                     transition: 'all 0.15s',
@@ -996,7 +997,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                         >
                           {name}
                         </div>
-                        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>
+                        <div style={{ color: 'var(--color-text-tertiary)', fontSize: '10px' }}>
                           {compCount} layer{compCount !== 1 ? 's' : ''}
                         </div>
                       </div>
@@ -1034,7 +1035,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
               style={{
                 textAlign: 'center',
                 padding: '20px',
-                color: 'rgba(255,255,255,0.4)',
+                color: 'var(--color-text-tertiary)',
                 fontSize: '12px',
               }}
             >
@@ -1111,41 +1112,57 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
 
               {/* Info */}
               <div style={{ flex: 1 }}>
-                <h4
+                <div
                   style={{
-                    margin: '0 0 8px 0',
-                    color: 'var(--color-text-primary)',
-                    fontSize: '18px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                    marginBottom: '8px',
                   }}
                 >
-                  {selectedTileName}
-                  {selectedTileNames.length > 1 && (
-                    <span
-                      style={{
-                        fontSize: '12px',
-                        color: 'var(--color-text-secondary)',
-                        marginLeft: '8px',
-                      }}
-                    >
-                      +{selectedTileNames.length - 1} more
-                    </span>
-                  )}
-                  <Button
-                    size="xs"
-                    onClick={() => {
-                      if (!showJson) {
-                        setJsonText(
-                          JSON.stringify({ [selectedTileName]: tiles[selectedTileName] }, null, 2)
-                        );
-                        setJsonError(null);
-                      }
-                      setShowJson(!showJson);
+                  <h4
+                    style={{
+                      margin: 0,
+                      color: 'var(--color-text-primary)',
+                      fontSize: '18px',
                     }}
-                    style={{ marginLeft: '12px' }}
                   >
-                    {showJson ? 'Visual' : 'JSON'}
-                  </Button>
-                </h4>
+                    {selectedTileName}
+                    {selectedTileNames.length > 1 && (
+                      <span
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--color-text-secondary)',
+                          marginLeft: '8px',
+                        }}
+                      >
+                        +{selectedTileNames.length - 1} more
+                      </span>
+                    )}
+                    <Button
+                      size="xs"
+                      onClick={() => {
+                        if (!showJson) {
+                          setJsonText(
+                            JSON.stringify({ [selectedTileName]: tiles[selectedTileName] }, null, 2)
+                          );
+                          setJsonError(null);
+                        }
+                        setShowJson(!showJson);
+                      }}
+                      style={{ marginLeft: '12px' }}
+                    >
+                      {showJson ? 'Visual' : 'JSON'}
+                    </Button>
+                  </h4>
+                  <TilesetSiblingSwitcher
+                    active="tiles"
+                    siblingLinks={siblingLinks}
+                    onOpenSibling={onOpenSibling}
+                  />
+                </div>
                 <div
                   style={{
                     color: 'var(--color-text-secondary)',
@@ -1335,7 +1352,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           <label
                             style={{
                               display: 'block',
-                              color: 'rgba(255,255,255,0.6)',
+                              color: 'var(--color-text-secondary)',
                               fontSize: '11px',
                               marginBottom: '4px',
                               fontWeight: 500,
@@ -1369,7 +1386,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           <label
                             style={{
                               display: 'block',
-                              color: 'rgba(255,255,255,0.6)',
+                              color: 'var(--color-text-secondary)',
                               fontSize: '11px',
                               marginBottom: '4px',
                               fontWeight: 500,
@@ -1402,7 +1419,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           <label
                             style={{
                               display: 'block',
-                              color: 'rgba(255,255,255,0.6)',
+                              color: 'var(--color-text-secondary)',
                               fontSize: '11px',
                               marginBottom: '4px',
                               fontWeight: 500,
@@ -1424,7 +1441,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           <label
                             style={{
                               display: 'block',
-                              color: 'rgba(255,255,255,0.6)',
+                              color: 'var(--color-text-secondary)',
                               fontSize: '11px',
                               marginBottom: '4px',
                               fontWeight: 500,
@@ -1451,7 +1468,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                       style={{
                         textAlign: 'center',
                         padding: '50px 20px',
-                        color: 'rgba(255,255,255,0.4)',
+                        color: 'var(--color-text-tertiary)',
                         fontSize: '12px',
                         background: 'var(--color-bg-secondary)',
                         borderRadius: '8px',
@@ -1473,7 +1490,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'rgba(255,255,255,0.4)',
+              color: 'var(--color-text-tertiary)',
               fontSize: '14px',
               textAlign: 'center',
             }}

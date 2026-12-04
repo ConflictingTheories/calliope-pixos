@@ -9,6 +9,8 @@ import MenuEditor from '../MenuEditor.jsx';
 import { NewFileDialog } from '../../zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from '../../zip-manager/ExportDialog.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
+import TilesetSiblingSwitcher from '../../shared/components/TilesetSiblingSwitcher.jsx';
+import { compileTracksToPxc, parsePxcToTracks } from '../../vfx-skill-editor/VFXSkillEditor.jsx';
 
 afterEach(() => {
   cleanup();
@@ -148,5 +150,42 @@ describe('Editor Overhaul Components', () => {
       URL.revokeObjectURL = origRevoke;
       window.HTMLAnchorElement.prototype.click = origAnchorClick;
     }
+  });
+
+  it('TilesetSiblingSwitcher switches between Tileset, Tiles, and Geometry 3D siblings', () => {
+    const onOpenSibling = vi.fn();
+    render(
+      <TilesetSiblingSwitcher
+        active="tileset"
+        siblingLinks={[
+          { id: 'tileset', label: 'Tileset', path: 'tilesets/dungeon/tileset.json' },
+          { id: 'tiles', label: 'Tiles', path: 'tilesets/dungeon/tiles.json' },
+          { id: 'geometry', label: 'Geometry 3D', path: null },
+        ]}
+        onOpenSibling={onOpenSibling}
+      />
+    );
+
+    const tilesetBtn = screen.getByRole('button', { name: 'Tileset' });
+    const tilesBtn = screen.getByRole('button', { name: 'Tiles' });
+    const geoBtn = screen.getByRole('button', { name: 'Geometry 3D' });
+
+    expect(tilesetBtn.disabled).toBe(true);
+    expect(geoBtn.disabled).toBe(true);
+    fireEvent.click(tilesBtn);
+    expect(onOpenSibling).toHaveBeenCalledWith('tilesets/dungeon/tiles.json');
+  });
+
+  it('VFXSkillEditor round-trips compileTracksToPxc and parsePxcToTracks', () => {
+    const tracks = [
+      { id: '1', timeMs: 0, command: '@camera', args: 'zoom [distance=10]' },
+      { id: '2', timeMs: 250, command: '@vfx', args: 'ice [x=5] [y=5] [z=1] [count=40]' },
+    ];
+    const pxc = compileTracksToPxc('Ice Nova', tracks);
+    const parsed = parsePxcToTracks(pxc);
+    expect(parsed.skillName).toBe('Ice Nova');
+    expect(parsed.tracks).toHaveLength(2);
+    expect(parsed.tracks[0]).toMatchObject({ timeMs: 0, command: '@camera', args: 'zoom [distance=10]' });
+    expect(parsed.tracks[1]).toMatchObject({ timeMs: 250, command: '@vfx', args: 'ice [x=5] [y=5] [z=1] [count=40]' });
   });
 });

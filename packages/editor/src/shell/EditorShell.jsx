@@ -276,6 +276,7 @@ export default function EditorShell({
               Open Package
             </Button>
           )}
+          <span className="editor-shell__header__divider" aria-hidden="true" />
           {onOpenCommandPalette && (
             <Button
               className="editor-shell__action--secondary"
@@ -354,6 +355,7 @@ export default function EditorShell({
             </Button>
           )}
 
+          <span className="editor-shell__header__divider" aria-hidden="true" />
           {onSave && (
             <Button
               appearance="subtle"

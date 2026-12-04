@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '../ui';
+import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 
 const DEFAULT_TRIANGLE = [
   [0, 0, 0],
@@ -361,7 +362,7 @@ function GeometryPreview({ shape }) {
 }
 
 /** Edit the package geometry JSON while previewing its triangles in 3D. */
-export default function GeometryEditor3D({ content, onSave }) {
+export default function GeometryEditor3D({ content, onSave, siblingLinks = null, onOpenSibling = null }) {
   const [geometry, setGeometry] = useState({});
   const [selectedName, setSelectedName] = useState('');
   const [newShapeName, setNewShapeName] = useState('');
@@ -485,7 +486,12 @@ export default function GeometryEditor3D({ content, onSave }) {
             Build 3D block meshes from presets or custom triangles with Z-up coordinates.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <TilesetSiblingSwitcher
+            active="geometry"
+            siblingLinks={siblingLinks}
+            onOpenSibling={onOpenSibling}
+          />
           <span
             style={{
               fontSize: 12,
@@ -741,4 +747,6 @@ GeometryPreview.propTypes = {
 GeometryEditor3D.propTypes = {
   content: PropTypes.string,
   onSave: PropTypes.func,
+  siblingLinks: PropTypes.array,
+  onOpenSibling: PropTypes.func,
 };

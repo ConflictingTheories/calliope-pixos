@@ -26,6 +26,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber, Tabs } from '../ui';
+import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import {
   buildTileTriangles,
   trianglesBounds,
@@ -69,6 +70,8 @@ export default function TilesetEditor({
   tiles = null,
   geometry = null,
   textureUsage = null,
+  siblingLinks = null,
+  onOpenSibling = null,
 }) {
   const [data, setData] = useState(null);
   const [dirty, setDirty] = useState(false);
@@ -524,6 +527,11 @@ export default function TilesetEditor({
           </p>
         </div>
         <div className="ps-tileset-editor__header-actions">
+          <TilesetSiblingSwitcher
+            active="tileset"
+            siblingLinks={siblingLinks}
+            onOpenSibling={onOpenSibling}
+          />
           <span
             className={`ps-tileset-editor__dirty${dirty ? ' is-dirty' : ''}`}
             role="status"

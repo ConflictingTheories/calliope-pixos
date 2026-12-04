@@ -81,10 +81,28 @@
 .editor-shell__header__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
   min-width: 0;
   overflow: visible;
+}
+
+.editor-shell__action--secondary {
+  padding-inline: 7px !important;
+  font-size: 11px !important;
+  color: var(--color-text-secondary) !important;
+}
+
+.editor-shell__action--secondary:hover {
+  color: var(--color-text-primary) !important;
+}
+
+.editor-shell__header__divider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border-default);
+  margin: 0 2px;
+  flex-shrink: 0;
 }
 
 /* Overflow menu for small screens */

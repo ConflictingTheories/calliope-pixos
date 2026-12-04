@@ -51,6 +51,39 @@ export function compileTracksToPxc(skillName, tracks) {
   return lines.join('\n');
 }
 
+export function parsePxcToTracks(pxcSource = '') {
+  const lines = String(pxcSource || '').split(/\r?\n/);
+  let skillName = '';
+  const tracks = [];
+  let currentTimeMs = 0;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const titleMatch = line.match(/^#\s*Skill Cutaway:\s*(.+)$/i);
+    if (titleMatch) {
+      skillName = titleMatch[1].trim();
+      continue;
+    }
+    if (line.startsWith('#')) continue;
+    const waitMatch = line.match(/^@wait\s+(\d+)/i);
+    if (waitMatch) {
+      currentTimeMs += Number(waitMatch[1]) || 0;
+      continue;
+    }
+    if (/^@(live3d|end)\b/i.test(line)) continue;
+    const cmdMatch = line.match(/^(@\S+)(?:\s+(.*))?$/);
+    if (cmdMatch) {
+      tracks.push({
+        id: `pxc_${tracks.length + 1}`,
+        timeMs: currentTimeMs,
+        command: cmdMatch[1],
+        args: (cmdMatch[2] || '').trim(),
+      });
+    }
+  }
+  return { skillName, tracks };
+}
+
 function parseBracketArgs(argsStr = '') {
   const result = { positional: [] };
   const tokens = String(argsStr).trim().split(/\s+/).filter(Boolean);
@@ -287,13 +320,22 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
 export default function VFXSkillEditor({
   initialSkillName = 'Crimson Flame',
   initialTracks = null,
+  initialPxcContent = '',
   onSave,
   onExportPxc,
 }) {
-  const [skillName, setSkillName] = useState(initialSkillName);
-  const [tracks, setTracks] = useState(() =>
-    Array.isArray(initialTracks) && initialTracks.length > 0 ? initialTracks : DEFAULT_TRACKS
+  const parsedPxc = useMemo(
+    () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
+    [initialPxcContent]
   );
+  const [skillName, setSkillName] = useState(
+    () => parsedPxc?.skillName || initialSkillName
+  );
+  const [tracks, setTracks] = useState(() => {
+    if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
+    if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
+    return DEFAULT_TRACKS;
+  });
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
@@ -391,9 +433,9 @@ export default function VFXSkillEditor({
             value={skillName}
             onChange={e => setSkillName(e.target.value)}
             style={{
-              background: '#1e293b',
-              color: '#fff',
-              border: '1px solid #475569',
+              background: 'var(--color-bg-surface)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
               borderRadius: 4,
               padding: '4px 8px',
             }}
@@ -412,9 +454,9 @@ export default function VFXSkillEditor({
               }
             }}
             style={{
-              background: '#1e293b',
-              color: '#cbd5e1',
-              border: '1px solid #475569',
+              background: 'var(--color-bg-surface)',
+              color: 'var(--color-text-secondary)',
+              border: '1px solid var(--color-border-default)',
               borderRadius: 4,
               padding: '4px 8px',
               fontSize: 12,
@@ -436,9 +478,9 @@ export default function VFXSkillEditor({
               onClick={() => addKeyframe(cmd)}
               style={{
                 padding: '4px 8px',
-                background: '#334155',
-                color: '#fff',
-                border: 'none',
+                background: 'var(--color-bg-elevated)',
+                color: 'var(--color-text-primary)',
+                border: '1px solid var(--color-border-default)',
                 borderRadius: 4,
                 cursor: 'pointer',
                 fontSize: 12,
@@ -453,7 +495,7 @@ export default function VFXSkillEditor({
               onClick={() => onSave({ id: skillName, tracks })}
               style={{
                 padding: '4px 10px',
-                background: '#059669',
+                background: 'var(--color-success, #059669)',
                 color: '#fff',
                 border: 'none',
                 borderRadius: 4,
@@ -469,7 +511,7 @@ export default function VFXSkillEditor({
             onClick={() => onExportPxc?.(pxcSource)}
             style={{
               padding: '4px 10px',
-              background: '#4f46e5',
+              background: 'var(--color-brand-primary, #4f46e5)',
               color: '#fff',
               border: 'none',
               borderRadius: 4,
@@ -488,10 +530,10 @@ export default function VFXSkillEditor({
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          background: '#1e293b',
+          background: 'var(--color-bg-surface)',
           padding: 10,
           borderRadius: 6,
-          border: '1px solid #334155',
+          border: '1px solid var(--color-border-default)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'center', background: '#090d1a', borderRadius: 4 }}>
@@ -513,7 +555,7 @@ export default function VFXSkillEditor({
               alignItems: 'center',
               gap: 4,
               padding: '4px 10px',
-              background: isPlaying ? '#b45309' : '#059669',
+              background: isPlaying ? 'var(--color-warning, #b45309)' : 'var(--color-success, #059669)',
               color: '#fff',
               border: 'none',
               borderRadius: 4,
@@ -536,9 +578,9 @@ export default function VFXSkillEditor({
               alignItems: 'center',
               gap: 4,
               padding: '4px 8px',
-              background: '#334155',
-              color: '#fff',
-              border: 'none',
+              background: 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
               borderRadius: 4,
               cursor: 'pointer',
               fontSize: 12,
@@ -569,7 +611,13 @@ export default function VFXSkillEditor({
         style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, flex: 1, minHeight: 0 }}
       >
         <div
-          style={{ overflowY: 'auto', border: '1px solid #334155', borderRadius: 6, padding: 8 }}
+          style={{
+            overflowY: 'auto',
+            background: 'var(--color-bg-surface)',
+            border: '1px solid var(--color-border-default)',
+            borderRadius: 6,
+            padding: 8,
+          }}
         >
           {tracks.map((step, idx) => {
             const active = playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350;
@@ -583,7 +631,7 @@ export default function VFXSkillEditor({
                   alignItems: 'center',
                   padding: '3px 4px',
                   borderRadius: 4,
-                  background: active ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
+                  background: active ? 'var(--color-brand-secondary-muted, rgba(56, 189, 248, 0.14))' : 'transparent',
                 }}
               >
                 <input
@@ -596,14 +644,14 @@ export default function VFXSkillEditor({
                   }
                   style={{
                     width: 70,
-                    background: '#1e293b',
-                    color: '#fff',
-                    border: '1px solid #475569',
+                    background: 'var(--color-bg-elevated)',
+                    color: 'var(--color-text-primary)',
+                    border: '1px solid var(--color-border-default)',
                     borderRadius: 4,
                     padding: 4,
                   }}
                 />
-                <code style={{ minWidth: 80, color: '#93c5fd' }}>{step.command}</code>
+                <code style={{ minWidth: 80, color: 'var(--color-brand-secondary, #93c5fd)' }}>{step.command}</code>
                 <input
                   type="text"
                   value={step.args}
@@ -614,9 +662,9 @@ export default function VFXSkillEditor({
                   }
                   style={{
                     flex: 1,
-                    background: '#1e293b',
-                    color: '#fff',
-                    border: '1px solid #475569',
+                    background: 'var(--color-bg-elevated)',
+                    color: 'var(--color-text-primary)',
+                    border: '1px solid var(--color-border-default)',
                     borderRadius: 4,
                     padding: 4,
                   }}
@@ -625,9 +673,9 @@ export default function VFXSkillEditor({
                   type="button"
                   onClick={() => setTracks(prev => prev.filter((_, i) => i !== idx))}
                   style={{
-                    background: '#7f1d1d',
-                    color: '#fff',
-                    border: 'none',
+                    background: 'var(--color-error-quiet, #7f1d1d)',
+                    color: 'var(--color-error, #fca5a5)',
+                    border: '1px solid var(--color-error, #ef4444)',
                     borderRadius: 4,
                     padding: '4px 8px',
                     cursor: 'pointer',
@@ -644,12 +692,12 @@ export default function VFXSkillEditor({
           style={{
             margin: 0,
             padding: 10,
-            background: '#020617',
-            border: '1px solid #334155',
+            background: 'var(--color-bg-elevated)',
+            border: '1px solid var(--color-border-default)',
             borderRadius: 6,
             overflow: 'auto',
             fontSize: 12,
-            color: '#a7f3d0',
+            color: 'var(--color-success, #a7f3d0)',
           }}
         >
           {pxcSource}
