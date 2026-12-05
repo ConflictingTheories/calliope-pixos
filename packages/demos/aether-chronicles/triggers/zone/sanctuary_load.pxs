@@ -1,0 +1,6 @@
+-- Sanctuary Zone Load
+pixos.show_banner("PRECURSOR ECO SANCTUARY", "#38bdf8", 1600)
+if not pixos.get_flag("intro_seen") then
+  pixos.set_flag("intro_seen", true)
+  pixos.play_cutscene("cutscenes/sanctuary_intro.pxc")
+end

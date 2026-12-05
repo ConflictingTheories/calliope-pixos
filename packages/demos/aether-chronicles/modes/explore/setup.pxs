@@ -1,0 +1,17 @@
+-- Aether Chronicles Explore Mode Setup
+ExploreState = ExploreState or {
+  speed = 0.08,
+  cooldown = 0,
+  particleTick = 0
+}
+
+pixos.register_mode('explore', {
+  picker = false,
+  setup = function(params)
+    pixos.bind_camera('kael')
+    pixos.play_music('audio/music/sanctuary_theme.wav', { fadeIn = 0.8, loop = true })
+    return {}
+  end,
+  teardown = function(params)
+  end
+})

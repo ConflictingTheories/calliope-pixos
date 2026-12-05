@@ -1,0 +1,14 @@
+-- Aether Chronicles Tactics Mode Setup
+TacticsState = TacticsState or { cooldown = 0 }
+
+pixos.register_mode('tactics', {
+  picker = true,
+  setup = function(params)
+        pixos.bind_camera('kael')
+    pixos.show_banner('AETHER SPIRE — TACTICAL TRIAL', '#a855f7', 1600)
+    pixos.crossfade_music('audio/music/spire_battle.wav', { loop = true })
+    return {}
+  end,
+  teardown = function(params)
+  end
+})

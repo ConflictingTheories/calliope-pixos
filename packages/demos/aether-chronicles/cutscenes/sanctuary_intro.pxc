@@ -1,0 +1,19 @@
+@char Kael sprite=sprites/kael.json
+@char Lyra sprite=sprites/lyra.json
+@char Pip sprite=sprites/pip.json
+@camera zoom 11
+Lyra: Look at the Blue Eco Fountain, Kael. Its resonance hasn't been this strong in centuries.
+Kael: Precursor energy... just like the Garden archives described.
+Pip: Hey, no slacking off, dood! The Sentinel at the Aether Spire is powering up!
+? Head straight to the Aether Spire -> spire_ready
+? Ask Lyra about the Geo Panels -> geo_info
+
+@label spire_ready
+Lyra: Step into the northern Rune Portal whenever you're ready. I've got your back!
+@camera pop 260
+@end
+
+@label geo_info
+Lyra: Inside the Spire, Red and Blue Geo Panels amplify attacks and EXP. Shatter a Geo Symbol to trigger a chain!
+@camera pop 260
+@end

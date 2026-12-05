@@ -1,0 +1,27 @@
+-- Aether Chronicles Tactics Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if TacticsState.cooldown > 0 then
+    TacticsState.cooldown = math.max(0, TacticsState.cooldown - 16.67)
+  end
+  local pos = pixos.get_sprite_pos('kael')
+  if pos then
+    local dx, dy = 0, 0
+    local spd = 0.08
+    if pixos.is_action_held('move_up') then dy = -spd
+    elseif pixos.is_action_held('move_down') then dy = spd end
+    if pixos.is_action_held('move_left') then dx = -spd
+    elseif pixos.is_action_held('move_right') then dx = spd end
+    if (dx ~= 0 or dy ~= 0) and pixos.can_walk(pos.x + dx, pos.y + dy, 'kael') then
+      pixos.move_sprite('kael', dx, dy)
+    end
+  end
+  if TacticsState.cooldown <= 0 and pixos.is_action_pressed('interact') then
+    TacticsState.cooldown = 350
+    if pos and math.abs(pos.x - 6) < 1.8 and math.abs(pos.y - 10) < 1.8 then
+      pixos.set_zone('eco_sanctuary')
+      pixos.set_mode('explore')
+    end
+  end
+end

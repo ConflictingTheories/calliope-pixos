@@ -1,0 +1,6 @@
+@char Kael sprite=sprites/kael.json
+@char Lyra sprite=sprites/lyra.json
+@camera shake 0.3 250
+Lyra: The Sentinel's core is stabilized! The Eco Bastion is safe!
+Kael: Let's head back to the Sanctuary.
+@end

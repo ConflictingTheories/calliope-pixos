@@ -587,6 +587,12 @@ export class Camera {
     this.cameraDistance = 26.0;
     this.zNear = 1.0;
     this.zFar = 160.0;
+    if (!this.pitch || Math.abs(this.pitch) < 0.05) {
+      this.pitch = (35 * Math.PI) / 180;
+    }
+    if (!this.yaw || Math.abs(this.yaw) < 0.01) {
+      this.yaw = (45 * Math.PI) / 180;
+    }
     this.updateViewFromAngles?.();
   };
 

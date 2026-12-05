@@ -1,0 +1,118 @@
+{
+  "GRASS": [
+    "FLAT",
+    "GRASS",
+    0
+  ],
+  "FLOWER": [
+    "FLAT",
+    "FLOWER",
+    0
+  ],
+  "COBBLE": [
+    "FLAT",
+    "COBBLE",
+    0
+  ],
+  "PRECURSOR": [
+    "FLAT",
+    "PRECURSOR",
+    0
+  ],
+  "BRIDGE": [
+    "FLAT",
+    "BRIDGE",
+    0
+  ],
+  "WATER": [
+    "FLAT_BLOCKED",
+    "WATER",
+    -0.3
+  ],
+  "ECO_BLUE": [
+    "FLAT",
+    "ECO_BLUE",
+    0
+  ],
+  "ECO_GOLD": [
+    "FLAT",
+    "ECO_GOLD",
+    0
+  ],
+  "GEO_RED": [
+    "FLAT",
+    "GEO_RED",
+    0
+  ],
+  "GEO_BLUE": [
+    "FLAT",
+    "GEO_BLUE",
+    0
+  ],
+  "MARBLE": [
+    "FLAT",
+    "MARBLE",
+    0
+  ],
+  "LAVA": [
+    "FLAT_BLOCKED",
+    "LAVA",
+    -0.3
+  ],
+  "RUNE_PAD": [
+    "FLAT",
+    "RUNE_PAD",
+    0
+  ],
+  "WALL": [
+    "WALL_T",
+    "MOSS_WALL",
+    1.5,
+    "WALL_B",
+    "MOSS_WALL",
+    1.5,
+    "WALL_L",
+    "MOSS_WALL",
+    1.5,
+    "WALL_R",
+    "MOSS_WALL",
+    1.5,
+    "FLAT",
+    "MOSS_WALL",
+    1.5
+  ],
+  "CLIFF_STEP": [
+    "WALL_T",
+    "CLIFF",
+    0.5,
+    "WALL_B",
+    "CLIFF",
+    0.5,
+    "WALL_L",
+    "CLIFF",
+    0.5,
+    "WALL_R",
+    "CLIFF",
+    0.5,
+    "FLAT",
+    "PRECURSOR",
+    0.5
+  ],
+  "PILLAR": [
+    "WALL_T",
+    "GOLD_TRIM",
+    2.0,
+    "WALL_B",
+    "GOLD_TRIM",
+    2.0,
+    "WALL_L",
+    "GOLD_TRIM",
+    2.0,
+    "WALL_R",
+    "GOLD_TRIM",
+    2.0,
+    "FLAT",
+    "ECO_GOLD",
+    2.0
+  ]
+}

@@ -94,6 +94,7 @@ import {
   localDownloadTarget,
 } from './svrn-publish/index.js';
 import elementalTrialsPackageUrl from '../../demos/example-spritz/elemental-trials.pxz?url';
+import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
  * Primary React component that drives the editor UI.
@@ -2926,6 +2927,19 @@ const App = () => {
     }
   }, [handleLoadPackageFile, toast]);
 
+  const handleLoadAetherChroniclesDemo = useCallback(async () => {
+    try {
+      const response = await fetch(aetherChroniclesPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'aether-chronicles.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Aether Chronicles: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
+
   // Hidden file input change -> load the chosen package.
   const handlePackageFileInputChange = useCallback(
     e => {
@@ -3846,18 +3860,53 @@ const App = () => {
       try {
         const fs = zipService.createZipFileSystem();
         const files = template.files || {};
-        for (const [path, content] of Object.entries(files)) {
-          const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
-          fs.root.addText(path, text);
+        const ensureDir = (root, segments) => {
+          let node = root;
+          for (const seg of segments) {
+            if (!seg) continue;
+            let child = node.children?.find(c => c.directory && c.name === seg);
+            if (!child) {
+              child = node.addDirectory(seg);
+            }
+            node = child;
+          }
+          return node;
+        };
+        const findNested = (root, targetPath) => {
+          const parts = targetPath.split('/').filter(Boolean);
+          let node = root;
+          for (let i = 0; i < parts.length; i++) {
+            const seg = parts[i];
+            const isLast = i === parts.length - 1;
+            const child = node.children?.find(c =>
+              isLast ? !c.directory && c.name === seg : c.directory && c.name === seg
+            );
+            if (!child) return null;
+            node = child;
+          }
+          return node;
+        };
+        for (const [rawPath, content] of Object.entries(files)) {
+          const parts = rawPath.split('/').filter(Boolean);
+          const fileName = parts.pop();
+          if (!fileName) continue;
+          const parent = ensureDir(fs.root, parts);
+          if (typeof content === 'string' && content.startsWith('data:') && content.includes(';base64,')) {
+            parent.addData64URI(fileName, content);
+          } else {
+            const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+            parent.addText(fileName, text);
+          }
         }
         setZip(fs);
         toast(`Loaded template: ${template.name}`);
         setTimeout(() => {
-          const firstMap = Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
+          const firstMap = Object.keys(files).find(
+            p => p.startsWith('maps/') && p.endsWith('/map.json')
+          ) || Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
           if (firstMap) {
-            const entry = fs.root.children.find(
-              c => c.name === firstMap || firstMap.endsWith(c.name)
-            );
+            const entry = findNested(fs.root, firstMap) ||
+              fs.root.children.find(c => c.name === firstMap || firstMap.endsWith(c.name));
             if (entry && openFileRef.current) openFileRef.current(entry);
           }
         }, 150);
@@ -3869,6 +3918,11 @@ const App = () => {
   );
 
   const handleCreateBlankProject = useCallback(() => {
+    const blankTemplate = templatesData?.templates?.find(t => t.id === 'blank');
+    if (blankTemplate) {
+      handleLoadTemplate(blankTemplate);
+      return;
+    }
     const floorRow = Array(10).fill('FLOOR');
     const blank = {
       name: 'Blank Project',
@@ -4246,6 +4300,14 @@ const App = () => {
                 onClick={() => zipFileInputRef.current?.click()}
               >
                 Open package
+              </Button>
+              <Button
+                appearance="default"
+                size="lg"
+                className="editor-empty-state__btn--demo"
+                onClick={handleLoadAetherChroniclesDemo}
+              >
+                Try Aether Chronicles (HD-2D)
               </Button>
               <Button
                 appearance="default"

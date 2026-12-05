@@ -1,0 +1,62 @@
+-- Aether Chronicles Explore Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  if ExploreState.cooldown > 0 then
+    ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
+  end
+
+  -- Continuous Blue Eco Fountain & Brazier particles
+  ExploreState.particleTick = ExploreState.particleTick + 1
+  if ExploreState.particleTick % 6 == 0 then
+    pixos.emit_particles({ 8.5, 5.5, 0.9 }, {
+      count = 6,
+      life = 1100,
+      speed = 0.04,
+      spread = 0.3,
+      size = 0.09,
+      color = { 0.35, 0.85, 1.0 },
+      gravity = { 0, 0, -0.0025 },
+      drag = 0.99
+    })
+  end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  local pos = pixos.get_sprite_pos('kael')
+  if pos then
+    local dx, dy = 0, 0
+    local spd = ExploreState.speed
+    if pixos.is_action_held('move_up') then dy = -spd
+    elseif pixos.is_action_held('move_down') then dy = spd end
+    if pixos.is_action_held('move_left') then dx = -spd
+    elseif pixos.is_action_held('move_right') then dx = spd end
+
+    if dx ~= 0 or dy ~= 0 then
+      local nx, ny = pos.x + dx, pos.y + dy
+      if pixos.can_walk(nx, ny, 'kael') then
+        pixos.move_sprite('kael', dx, dy)
+      end
+    end
+  end
+
+  if ExploreState.cooldown <= 0 and pixos.is_action_pressed('interact') then
+    ExploreState.cooldown = 350
+    if pos then
+      -- Check proximity to Lyra (6, 6), Pip (11, 6), Chest (2, 13), or Portal (8, 2)
+      if math.abs(pos.x - 6) < 1.8 and math.abs(pos.y - 6) < 1.8 then
+        pixos.play_cutscene('cutscenes/sanctuary_intro.pxc')
+      elseif math.abs(pos.x - 11) < 1.8 and math.abs(pos.y - 6) < 1.8 then
+        pixos.show_dialogue('Pip', 'The Blue Eco fountain is surging, dood! Step into the northern Rune Portal to enter the Aether Spire!')
+      elseif math.abs(pos.x - 2) < 1.8 and math.abs(pos.y - 13) < 1.8 then
+        pixos.show_dialogue('Treasure Chest', 'Obtained Precursor Eco Core & 3x Aether Potions!')
+      elseif math.abs(pos.x - 8) < 1.8 and math.abs(pos.y - 2) < 1.8 then
+        pixos.set_zone('aether_spire')
+        pixos.set_mode('tactics')
+      end
+    end
+  end
+end

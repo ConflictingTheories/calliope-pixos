@@ -35,6 +35,11 @@ async function fetchWithProgress(url, onProgress) {
 
 const BUILTIN_DEMOS = [
   {
+    id: 'aether-chronicles',
+    label: 'Aether Chronicles (HD-2D)',
+    manifest: 'demos/aether-chronicles/manifest.json',
+  },
+  {
     id: 'disgaea-2-hd2d',
     label: 'Disgaea 2 HD-2D Benchmark',
     manifest: 'demos/disgaea-2-hd2d/manifest.json',

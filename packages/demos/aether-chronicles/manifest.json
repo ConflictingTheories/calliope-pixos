@@ -1,0 +1,96 @@
+{
+  "title": "Aether Chronicles: Eco Bastion",
+  "version": "1.0.0",
+  "format": "pixozine",
+  "formatVersion": "1.1.0",
+  "description": "An Octopath-inspired HD-2D mini-RPG blending Jak & Daxter Precursor ruins, FF8/Star Ocean 3 sci-fantasy, and Disgaea 2 tactical Geo Chains.",
+  "author": "PixoSpritz",
+  "initialZones": [
+    "eco_sanctuary"
+  ],
+  "maps": [
+    "eco_sanctuary",
+    "aether_spire"
+  ],
+  "modes": [
+    "explore",
+    "tactics"
+  ],
+  "tilesets": [
+    "precursor"
+  ],
+  "sprites": [
+    "kael",
+    "lyra",
+    "pip",
+    "sentinel",
+    "fountain",
+    "chest",
+    "portal",
+    "torch"
+  ],
+  "models": [
+    "obelisk"
+  ],
+  "textures": [
+    "textures/precursor_tiles.png",
+    "textures/sprites/kael.png",
+    "textures/sprites/lyra.png",
+    "textures/sprites/pip.png",
+    "textures/sprites/sentinel.png",
+    "textures/sprites/fountain.png",
+    "textures/sprites/chest.png",
+    "textures/sprites/portal.png",
+    "textures/sprites/torch.png",
+    "textures/portraits/kael.png",
+    "textures/portraits/lyra.png",
+    "textures/portraits/pip.png",
+    "textures/portraits/sentinel.png"
+  ],
+  "audio": [
+    "audio/music/sanctuary_theme.wav",
+    "audio/music/spire_battle.wav",
+    "audio/sfx/chime.wav",
+    "audio/sfx/hit.wav"
+  ],
+  "scripts": [
+    "scripts/zone/sanctuary_load.pxs",
+    "scripts/zone/spire_load.pxs",
+    "scripts/sprite/fountain_particles.pxs",
+    "scripts/sprite/torch_particles.pxs",
+    "scripts/sprite/lyra_talk.pxs",
+    "scripts/sprite/pip_talk.pxs",
+    "scripts/sprite/chest_open.pxs",
+    "scripts/sprite/portal_warp.pxs"
+  ],
+  "cutscenes": [
+    "cutscenes/sanctuary_intro.pxc",
+    "cutscenes/spire_victory.pxc"
+  ],
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.7,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "saveConfig": {
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true
+  },
+  "triggers": [
+    "triggers/zone/sanctuary_load.pxs",
+    "triggers/zone/spire_load.pxs",
+    "triggers/sprite/fountain_particles.pxs",
+    "triggers/sprite/torch_particles.pxs",
+    "triggers/sprite/lyra_talk.pxs",
+    "triggers/sprite/pip_talk.pxs",
+    "triggers/sprite/chest_open.pxs",
+    "triggers/sprite/portal_warp.pxs"
+  ]
+}
