@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
+import './GeometryEditor3D.css';
 
 const DEFAULT_TRIANGLE = [
   [0, 0, 0],
   [1, 0, 0],
   [0, 1, 0],
+];
+
+const CAMERA_PRESETS = [
+  { id: 'iso', label: 'Iso', angleY: 0.72, angleX: 0.55, zoom: 1 },
+  { id: 'top', label: 'Top', angleY: 0, angleX: 1.4, zoom: 1.05 },
+  { id: 'front', label: 'Front', angleY: 0, angleX: 0.15, zoom: 1.05 },
+  { id: 'side', label: 'Side', angleY: Math.PI / 2, angleX: 0.15, zoom: 1.05 },
 ];
 
 const SHAPE_PRESETS = {
@@ -42,7 +50,6 @@ const SHAPE_PRESETS = {
   BLOCK: {
     label: 'Full Cube',
     vertices: [
-      // Top
       [
         [0, 0, 1],
         [1, 0, 1],
@@ -53,7 +60,6 @@ const SHAPE_PRESETS = {
         [1, 1, 1],
         [0, 1, 1],
       ],
-      // Front (y=1)
       [
         [0, 1, 0],
         [1, 1, 0],
@@ -64,7 +70,6 @@ const SHAPE_PRESETS = {
         [1, 1, 1],
         [0, 1, 1],
       ],
-      // Right (x=1)
       [
         [1, 0, 0],
         [1, 1, 0],
@@ -75,7 +80,6 @@ const SHAPE_PRESETS = {
         [1, 1, 1],
         [1, 0, 1],
       ],
-      // Left (x=0)
       [
         [0, 0, 0],
         [0, 0, 1],
@@ -86,7 +90,6 @@ const SHAPE_PRESETS = {
         [0, 1, 1],
         [0, 1, 0],
       ],
-      // Back (y=0)
       [
         [0, 0, 0],
         [1, 0, 1],
@@ -191,7 +194,17 @@ const SHAPE_PRESETS = {
   },
 };
 
-function GeometryPreview({ shape }) {
+const roundCoord = v => Math.round(v * 1000) / 1000;
+
+function formatTriSummary(tri) {
+  if (!Array.isArray(tri)) return '';
+  return tri
+    .slice(0, 3)
+    .map(p => `(${p[0] ?? 0},${p[1] ?? 0},${p[2] ?? 0})`)
+    .join(' ');
+}
+
+function GeometryPreview({ shape, highlightedTriangle = null }) {
   const canvasRef = useRef(null);
   const [angleY, setAngleY] = useState(0.72);
   const [angleX, setAngleX] = useState(0.55);
@@ -240,7 +253,6 @@ function GeometryPreview({ shape }) {
       return [cx + rx * scale, cy - rz * scale, depth];
     };
 
-    // Ground cell outline
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -257,7 +269,6 @@ function GeometryPreview({ shape }) {
     ctx.closePath();
     ctx.stroke();
 
-    // Painter's sort triangles
     const tris = (shape?.vertices || [])
       .map((tri, index) => {
         if (!Array.isArray(tri) || tri.length < 3) return null;
@@ -269,20 +280,22 @@ function GeometryPreview({ shape }) {
       .sort((a, b) => a.depth - b.depth);
 
     for (const { projected, index } of tris) {
+      const isHighlighted = highlightedTriangle === index;
       ctx.beginPath();
       projected.forEach(([sx, sy], vi) => {
         if (vi === 0) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
       });
       ctx.closePath();
-      ctx.fillStyle = `hsla(${(index * 47 + 190) % 360}, 75%, 58%, 0.38)`;
-      ctx.strokeStyle = '#60a5fa';
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = isHighlighted
+        ? 'rgba(78, 205, 196, 0.55)'
+        : `hsla(${(index * 47 + 190) % 360}, 65%, 56%, 0.34)`;
+      ctx.strokeStyle = isHighlighted ? '#fde047' : '#60a5fa';
+      ctx.lineWidth = isHighlighted ? 2.5 : 1.4;
       ctx.fill();
       ctx.stroke();
     }
 
-    // Z-up axes gizmo at origin
     const [ox, oy] = project([0, 0, 0]);
     const axes = [
       { pt: [0.35, 0, 0], color: '#f87171', label: 'X' },
@@ -305,14 +318,15 @@ function GeometryPreview({ shape }) {
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillText('Drag to orbit · Scroll to zoom · Z-up', 10, height - 10);
-  }, [shape, angleX, angleY, zoom]);
+  }, [shape, angleX, angleY, zoom, highlightedTriangle]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="geo-editor__preview-card">
       <canvas
         ref={canvasRef}
-        width={480}
-        height={320}
+        width={460}
+        height={300}
+        className="geo-editor__canvas"
         aria-label="Projected geometry preview"
         onPointerDown={e => {
           dragRef.current = { x: e.clientX, y: e.clientY };
@@ -336,19 +350,26 @@ function GeometryPreview({ shape }) {
           e.preventDefault();
           setZoom(z => Math.max(0.5, Math.min(2.4, z * (e.deltaY > 0 ? 0.9 : 1.1))));
         }}
-        style={{
-          width: '100%',
-          maxWidth: 480,
-          border: '1px solid var(--color-border-default, #475569)',
-          borderRadius: 6,
-          cursor: 'grab',
-          touchAction: 'none',
-        }}
       />
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div className="geo-editor__cam-bar">
+        <span className="geo-editor__bar-label">Camera</span>
+        {CAMERA_PRESETS.map(cam => (
+          <Button
+            key={cam.id}
+            size="xs"
+            appearance="ghost"
+            onClick={() => {
+              setAngleY(cam.angleY);
+              setAngleX(cam.angleX);
+              setZoom(cam.zoom);
+            }}
+          >
+            {cam.label}
+          </Button>
+        ))}
         <Button
           size="xs"
-          appearance="ghost"
+          appearance="subtle"
           onClick={() => {
             setAngleY(0.72);
             setAngleX(0.55);
@@ -374,6 +395,8 @@ export default function GeometryEditor3D({
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [selectedName, setSelectedName] = useState('');
+  const [selectedTriangle, setSelectedTriangle] = useState(0);
+  const [shapeFilter, setShapeFilter] = useState('');
   const [newShapeName, setNewShapeName] = useState('');
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -391,6 +414,7 @@ export default function GeometryEditor3D({
       setHistory([JSON.parse(JSON.stringify(source))]);
       setHistoryIndex(0);
       setSelectedName(Object.keys(source)[0] || '');
+      setSelectedTriangle(0);
       setError('');
       setDirty(false);
     } catch (cause) {
@@ -451,12 +475,20 @@ export default function GeometryEditor3D({
   }, []);
 
   const names = Object.keys(geometry);
+  const filteredNames = useMemo(() => {
+    const q = shapeFilter.trim().toLowerCase();
+    if (!q) return names;
+    return names.filter(n => n.toLowerCase().includes(q));
+  }, [names, shapeFilter]);
+
   const shape = geometry[selectedName];
 
-  useEffect(
-    () => setSurfacesText(JSON.stringify(shape?.surfaces || [], null, 2)),
-    [selectedName, shape?.surfaces]
-  );
+  useEffect(() => {
+    setSurfacesText(JSON.stringify(shape?.surfaces || [], null, 2));
+    setSelectedTriangle(prev =>
+      shape?.vertices?.length ? Math.min(prev, shape.vertices.length - 1) : 0
+    );
+  }, [selectedName, shape?.surfaces, shape?.vertices?.length]);
 
   const updateShape = (nextShape, name = selectedName) => {
     commitGeometry(current => ({ ...current, [name]: nextShape }));
@@ -473,6 +505,35 @@ export default function GeometryEditor3D({
         : triangle
     );
     updateShape({ ...shape, vertices });
+  };
+
+  const transformShape = mode => {
+    if (!shape?.vertices) return;
+    const vertices = shape.vertices.map(tri => {
+      const mapped = tri.map(([x, y, z]) => {
+        if (mode === 'rot90') return [roundCoord(1 - y), roundCoord(x), roundCoord(z)];
+        if (mode === 'mirrorX') return [roundCoord(1 - x), roundCoord(y), roundCoord(z)];
+        if (mode === 'mirrorY') return [roundCoord(x), roundCoord(1 - y), roundCoord(z)];
+        return [x, y, z];
+      });
+      if (mode === 'mirrorX' || mode === 'mirrorY' || mode === 'flip') {
+        return [mapped[0], mapped[2], mapped[1]];
+      }
+      return mapped;
+    });
+    updateShape({ ...shape, vertices });
+  };
+
+  const duplicateShape = () => {
+    if (!shape || !selectedName) return;
+    let suffix = 2;
+    let nextName = `${selectedName}_COPY`;
+    while (nextName in geometry) nextName = `${selectedName}_COPY_${suffix++}`;
+    commitGeometry(current => ({
+      ...current,
+      [nextName]: JSON.parse(JSON.stringify(shape)),
+    }));
+    setSelectedName(nextName);
   };
 
   const handleSave = useCallback(() => {
@@ -523,42 +584,20 @@ export default function GeometryEditor3D({
         };
     commitGeometry({ ...geometry, [name]: nextShape });
     setSelectedName(name);
+    setSelectedTriangle(0);
     setNewShapeName('');
   };
 
   return (
-    <main
-      ref={rootRef}
-      style={{
-        height: '100%',
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        color: 'var(--color-text-primary)',
-        background: 'var(--color-bg-base)',
-      }}
-      aria-label="Geometry editor"
-    >
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          padding: '10px 16px',
-          borderBottom: '1px solid var(--color-border-default)',
-          background: 'var(--color-bg-surface)',
-          flexShrink: 0,
-        }}
-      >
+    <main ref={rootRef} className="geo-editor" aria-label="Geometry editor">
+      <header className="geo-editor__header">
         <div>
-          <h2 style={{ margin: 0, fontSize: 16 }}>Tile Geometry ({names.length} shapes)</h2>
-          <p style={{ color: 'var(--color-text-secondary)', margin: '2px 0 0', fontSize: 12 }}>
+          <h2 className="geo-editor__title">Tile Geometry ({names.length} shapes)</h2>
+          <p className="geo-editor__subtitle">
             Build 3D block meshes from presets or custom triangles with Z-up coordinates.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="geo-editor__header-actions">
           <TilesetSiblingSwitcher
             active="geometry"
             siblingLinks={siblingLinks}
@@ -575,41 +614,29 @@ export default function GeometryEditor3D({
           >
             Redo
           </Button>
-          <span
-            style={{
-              fontSize: 12,
-              color: dirty ? 'var(--color-brand-warm)' : 'var(--color-text-tertiary)',
-            }}
-          >
+          <span className={`geo-editor__status${dirty ? ' is-dirty' : ''}`}>
             {dirty ? '● Unsaved' : '✓ Saved'}
           </span>
-          <Button appearance="primary" size="sm" disabled={!names.length || !!error} onClick={handleSave}>
+          <Button
+            appearance="primary"
+            size="sm"
+            disabled={!names.length || !!error}
+            onClick={handleSave}
+          >
             Save geometry
           </Button>
         </div>
       </header>
 
       {error && (
-        <p role="alert" style={{ padding: '8px 16px', margin: 0, color: 'var(--color-error)' }}>
+        <p role="alert" className="geo-editor__error">
           {error}
         </p>
       )}
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        {/* Left: Shape list + 1-click presets */}
-        <aside
-          style={{
-            width: 240,
-            borderRight: '1px solid var(--color-border-default)',
-            background: 'var(--color-bg-surface)',
-            display: 'flex',
-            flexDirection: 'column',
-            padding: 10,
-            gap: 10,
-            overflowY: 'auto',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 6 }}>
+      <div className="geo-editor__body">
+        <aside className="geo-editor__sidebar">
+          <div className="geo-editor__create-row">
             <Input
               size="xs"
               value={newShapeName}
@@ -622,7 +649,7 @@ export default function GeometryEditor3D({
             </Button>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          <div className="geo-editor__presets">
             {Object.entries(SHAPE_PRESETS).map(([key, p]) => (
               <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
                 + {p.label}
@@ -630,33 +657,29 @@ export default function GeometryEditor3D({
             ))}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, overflowY: 'auto' }}>
-            {names.map(name => (
+          <input
+            type="search"
+            className="ps-input"
+            value={shapeFilter}
+            onChange={e => setShapeFilter(e.target.value)}
+            placeholder="Filter shapes…"
+            aria-label="Filter geometry shapes"
+            style={{ padding: '4px 8px', fontSize: 12 }}
+          />
+
+          <div className="geo-editor__shape-list">
+            {filteredNames.map(name => (
               <button
                 key={name}
                 type="button"
-                onClick={() => setSelectedName(name)}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '7px 10px',
-                  borderRadius: 6,
-                  border:
-                    name === selectedName
-                      ? '1px solid var(--color-brand-secondary)'
-                      : '1px solid var(--color-border-subtle)',
-                  background:
-                    name === selectedName ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-base)',
-                  color: 'var(--color-text-primary)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textAlign: 'left',
+                onClick={() => {
+                  setSelectedName(name);
+                  setSelectedTriangle(0);
                 }}
+                className={`geo-editor__shape-btn${name === selectedName ? ' is-selected' : ''}`}
               >
                 <span>{name}</span>
-                <span style={{ fontSize: 10, opacity: 0.7 }}>
+                <span className="geo-editor__shape-count">
                   {geometry[name]?.vertices?.length || 0} tri
                 </span>
               </button>
@@ -664,159 +687,175 @@ export default function GeometryEditor3D({
           </div>
         </aside>
 
-        {/* Main: 3D Orbit Preview + Vertex/UV Inspector */}
         {shape ? (
-          <div
-            style={{
-              flex: 1,
-              overflow: 'auto',
-              padding: 16,
-              display: 'grid',
-              gridTemplateColumns: 'minmax(300px, 480px) minmax(300px, 1fr)',
-              gap: 16,
-              alignItems: 'start',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <GeometryPreview shape={shape} />
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                  Type
-                  <InputNumber
-                    value={shape.type ?? 0}
-                    onChange={type => updateShape({ ...shape, type })}
-                    style={{ width: 80 }}
+          <div className="geo-editor__workspace">
+            <div className="geo-editor__stage-col">
+              <GeometryPreview shape={shape} highlightedTriangle={selectedTriangle} />
+
+              <div className="geo-editor__meta-card">
+                <div className="geo-editor__transform-bar">
+                  <span className="geo-editor__bar-label">Transform</span>
+                  <Button
+                    size="xs"
+                    appearance="default"
+                    onClick={() => transformShape('rot90')}
+                    title="Rotate 90° clockwise around Z axis"
+                  >
+                    Rotate 90° Z
+                  </Button>
+                  <Button size="xs" appearance="default" onClick={() => transformShape('mirrorX')}>
+                    Mirror X
+                  </Button>
+                  <Button size="xs" appearance="default" onClick={() => transformShape('mirrorY')}>
+                    Mirror Y
+                  </Button>
+                  <Button size="xs" appearance="ghost" onClick={() => transformShape('flip')}>
+                    Flip winding
+                  </Button>
+                </div>
+
+                <div className="geo-editor__meta-row">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    Type
+                    <InputNumber
+                      value={shape.type ?? 0}
+                      onChange={type => updateShape({ ...shape, type })}
+                      style={{ width: 80 }}
+                    />
+                  </label>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Button size="sm" appearance="subtle" onClick={duplicateShape}>
+                      Duplicate shape
+                    </Button>
+                    <Button
+                      size="sm"
+                      appearance="danger"
+                      onClick={() => {
+                        const next = { ...geometry };
+                        delete next[selectedName];
+                        commitGeometry(next);
+                        setSelectedName(Object.keys(next)[0] || '');
+                      }}
+                    >
+                      Remove {selectedName}
+                    </Button>
+                  </div>
+                </div>
+
+                <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+                  Surface UVs (JSON)
+                  <textarea
+                    value={surfacesText}
+                    onChange={event => setSurfacesText(event.target.value)}
+                    onBlur={() => {
+                      try {
+                        updateShape({ ...shape, surfaces: JSON.parse(surfacesText) });
+                        setError('');
+                      } catch (cause) {
+                        setError(`Invalid surface UV JSON: ${cause.message}`);
+                      }
+                    }}
+                    rows={5}
+                    spellCheck="false"
+                    className="geo-editor__uv-textarea"
                   />
                 </label>
-                <Button
-                  size="sm"
-                  appearance="danger"
-                  onClick={() => {
-                    const next = { ...geometry };
-                    delete next[selectedName];
-                    setGeometry(next);
-                    setSelectedName(Object.keys(next)[0] || '');
-                    setDirty(true);
-                  }}
-                >
-                  Remove {selectedName}
-                </Button>
               </div>
-              <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
-                Surface UVs (JSON)
-                <textarea
-                  value={surfacesText}
-                  onChange={event => setSurfacesText(event.target.value)}
-                  onBlur={() => {
-                    try {
-                      updateShape({ ...shape, surfaces: JSON.parse(surfacesText) });
-                      setError('');
-                    } catch (cause) {
-                      setError(`Invalid surface UV JSON: ${cause.message}`);
-                    }
-                  }}
-                  rows={6}
-                  spellCheck="false"
-                  style={{
-                    width: '100%',
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    background: 'var(--color-bg-surface)',
-                    color: 'var(--color-text-primary)',
-                    border: '1px solid var(--color-border-default)',
-                    borderRadius: 6,
-                    padding: 8,
-                  }}
-                />
-              </label>
             </div>
 
-            <section aria-label="Geometry vertices">
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 8,
-                }}
-              >
+            <section className="geo-editor__triangles-panel" aria-label="Geometry vertices">
+              <div className="geo-editor__triangles-head">
                 <strong>Triangles ({shape.vertices?.length || 0})</strong>
                 <Button
                   size="sm"
-                  onClick={() =>
-                    updateShape({
-                      ...shape,
-                      vertices: [
-                        ...(shape.vertices || []),
-                        DEFAULT_TRIANGLE.map(point => [...point]),
-                      ],
-                    })
-                  }
+                  onClick={() => {
+                    const nextVerts = [
+                      ...(shape.vertices || []),
+                      DEFAULT_TRIANGLE.map(point => [...point]),
+                    ];
+                    updateShape({ ...shape, vertices: nextVerts });
+                    setSelectedTriangle(nextVerts.length - 1);
+                  }}
                 >
                   + Add triangle
                 </Button>
               </div>
-              <div style={{ display: 'grid', gap: 8 }}>
-                {(shape.vertices || []).map((triangle, triangleIndex) => (
-                  <fieldset
+              {(shape.vertices || []).map((triangle, triangleIndex) => {
+                const isOpen = selectedTriangle === triangleIndex;
+                return (
+                  <div
                     key={triangleIndex}
-                    style={{
-                      border: '1px solid var(--color-border-default)',
-                      borderRadius: 6,
-                      padding: 10,
-                      background: 'var(--color-bg-surface)',
-                    }}
+                    className={`geo-editor__tri-card${isOpen ? ' is-selected' : ''}`}
                   >
-                    <legend style={{ fontSize: 11, fontWeight: 600 }}>
-                      Triangle {triangleIndex + 1}
-                    </legend>
-                    {triangle.map((point, vertexIndex) => (
-                      <div
-                        key={vertexIndex}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '65px repeat(3, minmax(60px, 1fr))',
-                          gap: 6,
-                          alignItems: 'center',
-                          marginBottom: 6,
-                        }}
-                      >
-                        <span style={{ fontSize: 11 }}>Vertex {vertexIndex + 1}</span>
-                        {['X', 'Y', 'Z'].map((axis, axisIndex) => (
-                          <label key={axis} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
-                            {axis}
-                            <InputNumber
-                              step={0.05}
-                              value={point[axisIndex] ?? 0}
-                              onChange={value =>
-                                updateVertex(triangleIndex, vertexIndex, axisIndex, value)
-                              }
-                            />
-                          </label>
-                        ))}
-                      </div>
-                    ))}
-                    <Button
-                      appearance="danger"
-                      size="xs"
-                      onClick={() =>
-                        updateShape({
-                          ...shape,
-                          vertices: shape.vertices.filter((_, index) => index !== triangleIndex),
-                        })
-                      }
+                    <button
+                      type="button"
+                      className="geo-editor__tri-summary"
+                      aria-expanded={isOpen}
+                      onClick={() => setSelectedTriangle(isOpen ? -1 : triangleIndex)}
                     >
-                      Remove triangle
-                    </Button>
-                  </fieldset>
-                ))}
-              </div>
+                      <span className="geo-editor__tri-title">
+                        {isOpen ? '▾' : '▸'} Triangle {triangleIndex + 1}
+                      </span>
+                      <span className="geo-editor__tri-coords">{formatTriSummary(triangle)}</span>
+                    </button>
+                    {isOpen && (
+                      <div className="geo-editor__tri-body">
+                        {triangle.map((point, vertexIndex) => (
+                          <div key={vertexIndex} className="geo-editor__vertex-row">
+                            <span className="geo-editor__vertex-label">
+                              Vertex {vertexIndex + 1}
+                            </span>
+                            {['X', 'Y', 'Z'].map((axis, axisIndex) => (
+                              <label key={axis} className="geo-editor__axis-field">
+                                {axis}
+                                <InputNumber
+                                  step={0.05}
+                                  value={point[axisIndex] ?? 0}
+                                  onChange={value =>
+                                    updateVertex(triangleIndex, vertexIndex, axisIndex, value)
+                                  }
+                                />
+                              </label>
+                            ))}
+                          </div>
+                        ))}
+                        <div className="geo-editor__tri-actions">
+                          <Button
+                            appearance="subtle"
+                            size="xs"
+                            onClick={() => {
+                              const copy = JSON.parse(JSON.stringify(triangle));
+                              const nextVerts = [...shape.vertices];
+                              nextVerts.splice(triangleIndex + 1, 0, copy);
+                              updateShape({ ...shape, vertices: nextVerts });
+                              setSelectedTriangle(triangleIndex + 1);
+                            }}
+                          >
+                            Duplicate triangle
+                          </Button>
+                          <Button
+                            appearance="danger"
+                            size="xs"
+                            onClick={() => {
+                              const nextVerts = shape.vertices.filter(
+                                (_, index) => index !== triangleIndex
+                              );
+                              updateShape({ ...shape, vertices: nextVerts });
+                              setSelectedTriangle(Math.max(0, triangleIndex - 1));
+                            }}
+                          >
+                            Remove triangle
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </section>
           </div>
         ) : (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6 }}>
-            Select or create a geometry shape to begin.
-          </div>
+          <div className="geo-editor__empty">Select or create a geometry shape to begin.</div>
         )}
       </div>
     </main>
@@ -825,10 +864,12 @@ export default function GeometryEditor3D({
 
 GeometryPreview.propTypes = {
   shape: PropTypes.object,
+  highlightedTriangle: PropTypes.number,
 };
 
 GeometryEditor3D.propTypes = {
   content: PropTypes.string,
+  documentPath: PropTypes.string,
   onSave: PropTypes.func,
   siblingLinks: PropTypes.array,
   onOpenSibling: PropTypes.func,

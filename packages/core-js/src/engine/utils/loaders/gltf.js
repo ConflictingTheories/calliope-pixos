@@ -139,15 +139,25 @@ export async function loadGLTFFromZip(zip, basePath) {
     const text = await gltfFile.async('string');
     gltf = JSON.parse(text);
 
-    // Load buffers
+    // Load buffers (resolve relative to the .gltf folder first, then models/)
+    const baseDir = basePath.includes('/') ? basePath.slice(0, basePath.lastIndexOf('/')) : '';
     for (const buf of gltf.buffers || []) {
       if (buf.uri.startsWith('data:')) {
         buffers.push(decodeDataURI(buf.uri));
       } else {
-        const binPath = `models/${buf.uri}`;
-        const binExists =
-          typeof zip.has === 'function' ? await zip.has(binPath) : zip.file(binPath);
-        const binFile = binExists ? zip.file(binPath) : null;
+        const candidates = [
+          baseDir ? `${baseDir}/${buf.uri}` : buf.uri,
+          `models/${buf.uri}`,
+          buf.uri,
+        ];
+        let binFile = null;
+        for (const candidate of candidates) {
+          const exists = typeof zip.has === 'function' ? await zip.has(candidate) : zip.file(candidate);
+          if (exists) {
+            binFile = zip.file(candidate);
+            if (binFile) break;
+          }
+        }
         if (!binFile) throw new Error(`Missing buffer: ${buf.uri}`);
         buffers.push(await binFile.async('arraybuffer'));
       }
@@ -177,11 +187,13 @@ export function parseGLTF(gltf, buffers) {
   }
 
   // Meshes
-  for (const mesh of gltf.meshes || []) {
-    for (const prim of mesh.primitives) {
-      const attributes = prim.attributes;
+  for (let meshIdx = 0; meshIdx < (gltf.meshes || []).length; meshIdx++) {
+    const mesh = gltf.meshes[meshIdx];
+    for (const prim of mesh.primitives || []) {
+      const attributes = prim.attributes || {};
       const meshData = {
-        name: mesh.name || 'mesh',
+        name: mesh.name || `mesh_${meshIdx}`,
+        meshIndex: meshIdx,
         materialIndex: prim.material ?? 0,
         positions: null,
         normals: null,
@@ -271,32 +283,126 @@ export function parseGLTF(gltf, buffers) {
     animations.push(animData);
   }
 
-  // Node transforms (flatten hierarchy for now)
-  const nodes = [];
-  const processNode = (nodeIndex, parentMatrix) => {
-    const node = gltf.nodes[nodeIndex];
-    // TODO: compose TRS into matrix, multiply by parent
-    // For now, store TRS directly
-    nodes.push({
-      name: node.name || `node_${nodeIndex}`,
-      translation: node.translation || [0, 0, 0],
-      rotation: node.rotation || [0, 0, 0, 1], // quaternion
-      scale: node.scale || [1, 1, 1],
-      mesh: node.mesh,
-      skin: node.skin,
-      children: node.children || [],
-    });
-    for (const child of node.children || []) {
-      processNode(child, parentMatrix);
-    }
-  };
-
-  const scene = gltf.scenes[gltf.scene || 0];
-  for (const nodeIndex of scene.nodes || []) {
-    processNode(nodeIndex, null);
-  }
+  // Node transforms indexed by original glTF node index so animation targetNode matches
+  const nodes = (gltf.nodes || []).map((node, nodeIndex) => ({
+    index: nodeIndex,
+    name: node.name || `node_${nodeIndex}`,
+    translation: node.translation ? [...node.translation] : [0, 0, 0],
+    rotation: node.rotation ? [...node.rotation] : [0, 0, 0, 1], // quaternion [x,y,z,w]
+    scale: node.scale ? [...node.scale] : [1, 1, 1],
+    mesh: node.mesh,
+    skin: node.skin,
+    children: node.children || [],
+  }));
 
   return { meshes, materials, nodes, skins, animations };
 }
 
-export default { parseGLB, parseGLTF, loadGLTFFromZip };
+/**
+ * Sample a single animation sampler at time `t`.
+ */
+function sampleGLTFTrack(sampler, t, stride) {
+  const { input, output, interpolation } = sampler;
+  if (!input || input.length === 0 || !output || output.length === 0) return null;
+  const isCubic = interpolation === 'CUBICSPLINE';
+  const block = isCubic ? stride * 3 : stride;
+  const valueOffset = isCubic ? stride : 0;
+
+  if (t <= input[0] || input.length === 1) {
+    return output.slice(valueOffset, valueOffset + stride);
+  }
+  const last = input.length - 1;
+  if (t >= input[last]) {
+    const base = last * block + valueOffset;
+    return output.slice(base, base + stride);
+  }
+
+  let i = 0;
+  while (i < last - 1 && input[i + 1] <= t) i++;
+  const t0 = input[i];
+  const t1 = input[i + 1];
+  const alpha = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+  const aBase = i * block + valueOffset;
+  const bBase = (i + 1) * block + valueOffset;
+
+  if (interpolation === 'STEP') {
+    return output.slice(aBase, aBase + stride);
+  }
+
+  const out = new Array(stride);
+  if (stride === 4) {
+    // Normalized linear quaternion interpolation (shortest-arc)
+    let dot = 0;
+    for (let k = 0; k < 4; k++) dot += output[aBase + k] * output[bBase + k];
+    const sign = dot < 0 ? -1 : 1;
+    let lenSq = 0;
+    for (let k = 0; k < 4; k++) {
+      out[k] = output[aBase + k] + (sign * output[bBase + k] - output[aBase + k]) * alpha;
+      lenSq += out[k] * out[k];
+    }
+    const len = Math.sqrt(lenSq) || 1;
+    for (let k = 0; k < 4; k++) out[k] /= len;
+    return out;
+  }
+
+  for (let k = 0; k < stride; k++) {
+    out[k] = output[aBase + k] + (output[bBase + k] - output[aBase + k]) * alpha;
+  }
+  return out;
+}
+
+/**
+ * Evaluate a GLTF animation clip at `timeSec` and return per-node TRS overrides.
+ * @param {Array} animations - Parsed glTF animations
+ * @param {Array} nodes - Parsed glTF nodes
+ * @param {string|number} animNameOrIndex - Clip name or index
+ * @param {number} timeSec - Elapsed time in seconds
+ * @param {boolean} [loop=true] - Whether to wrap time at duration
+ * @returns {Map<number, {translation:number[], rotation:number[], scale:number[]}>}
+ */
+export function evaluateGLTFAnimation(animations, nodes, animNameOrIndex, timeSec, loop = true) {
+  const pose = new Map();
+  if (!Array.isArray(animations) || animations.length === 0) return pose;
+  let clip = null;
+  if (typeof animNameOrIndex === 'number') {
+    clip = animations[animNameOrIndex] || null;
+  } else if (typeof animNameOrIndex === 'string' && animNameOrIndex) {
+    clip = animations.find(a => a.name === animNameOrIndex) || null;
+  }
+  if (!clip) clip = animations[0];
+  if (!clip) return pose;
+
+  const duration = clip.duration || 0;
+  const t =
+    duration > 0
+      ? loop
+        ? ((timeSec % duration) + duration) % duration
+        : Math.max(0, Math.min(timeSec, duration))
+      : 0;
+
+  for (const ch of clip.channels || []) {
+    const sampler = clip.samplers?.[ch.sampler];
+    if (!sampler || ch.targetNode == null) continue;
+    const stride = ch.targetPath === 'rotation' ? 4 : 3;
+    if (ch.targetPath !== 'translation' && ch.targetPath !== 'rotation' && ch.targetPath !== 'scale') {
+      continue;
+    }
+    const val = sampleGLTFTrack(sampler, t, stride);
+    if (!val) continue;
+    const baseNode = nodes?.[ch.targetNode] || {
+      translation: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+    };
+    const entry = pose.get(ch.targetNode) || {
+      translation: [...(baseNode.translation || [0, 0, 0])],
+      rotation: [...(baseNode.rotation || [0, 0, 0, 1])],
+      scale: [...(baseNode.scale || [1, 1, 1])],
+    };
+    entry[ch.targetPath] = val;
+    pose.set(ch.targetNode, entry);
+  }
+  return pose;
+}
+
+export default { parseGLB, parseGLTF, loadGLTFFromZip, evaluateGLTFAnimation };

@@ -412,9 +412,9 @@ function StoryboardEditor({
           padding: '6px 8px',
           marginBottom: '4px',
           background: isSelected
-            ? `linear-gradient(135deg, ${visual.color}22, ${visual.color}11)`
-            : 'rgba(255,255,255,0.02)',
-          border: `1px solid ${isSelected ? visual.color + '66' : isDropTarget ? 'var(--color-warning)' : 'var(--color-border-subtle)'}`,
+            ? 'var(--color-accent-primary-quiet)'
+            : 'var(--color-bg-surface)',
+          border: `1px solid ${isSelected ? 'var(--color-accent-primary)' : isDropTarget ? 'var(--color-warning)' : 'var(--color-border-subtle)'}`,
           borderRadius: '6px',
           cursor: 'pointer',
           opacity: isDragging ? 0.5 : 1,
@@ -480,14 +480,14 @@ function StoryboardEditor({
               <div
                 style={{
                   fontSize: '11px',
-                  color: 'rgba(255,255,255,0.7)',
+                  color: 'var(--color-text-secondary)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                 }}
               >
                 {ev.content || (
-                  <span style={{ opacity: 0.4, fontStyle: 'italic' }}>Enter dialogue...</span>
+                  <span style={{ opacity: 0.5, fontStyle: 'italic' }}>Enter dialogue...</span>
                 )}
               </div>
             </>
@@ -501,21 +501,21 @@ function StoryboardEditor({
             <div
               style={{
                 fontSize: '10px',
-                color: 'rgba(255,255,255,0.7)',
+                color: 'var(--color-text-secondary)',
                 fontFamily: 'monospace',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
               }}
             >
-              {ev.command || <span style={{ opacity: 0.4 }}>@command...</span>}
+              {ev.command || <span style={{ opacity: 0.5 }}>@command...</span>}
             </div>
           )}
           {ev.type === 'comment' && (
             <div
               style={{
                 fontSize: '10px',
-                color: 'rgba(255,255,255,0.6)',
+                color: 'var(--color-text-tertiary)',
                 fontStyle: 'italic',
                 fontFamily: 'monospace',
                 whiteSpace: 'nowrap',
@@ -523,7 +523,7 @@ function StoryboardEditor({
                 textOverflow: 'ellipsis',
               }}
             >
-              {ev.content || <span style={{ opacity: 0.4 }}># comment...</span>}
+              {ev.content || <span style={{ opacity: 0.5 }}># comment...</span>}
             </div>
           )}
         </div>
@@ -537,7 +537,7 @@ function StoryboardEditor({
           style={{
             background: 'transparent',
             border: 'none',
-            color: 'rgba(239,68,68,0.6)',
+            color: 'var(--color-error)',
             cursor: 'pointer',
             padding: '0 4px',
             fontSize: '14px',
@@ -564,7 +564,7 @@ function StoryboardEditor({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'rgba(255,255,255,0.3)',
+            color: 'var(--color-text-tertiary)',
             fontSize: '12px',
             fontStyle: 'italic',
             textAlign: 'center',
@@ -588,7 +588,8 @@ function StoryboardEditor({
           minHeight: 0,
           overflow: 'auto',
           padding: '8px',
-          background: 'rgba(0,0,0,0.2)',
+          background: 'var(--color-bg-elevated)',
+          border: '1px solid var(--color-border-subtle)',
           borderRadius: '6px',
         }}
       >
@@ -606,8 +607,9 @@ function StoryboardEditor({
               key={type}
               onClick={() => updateEvent(selectedIndex, 'type', type)}
               style={{
-                background: ev.type === type ? vis.color + '33' : 'rgba(255,255,255,0.05)',
-                border: `1px solid ${ev.type === type ? vis.color : 'transparent'}`,
+                background:
+                  ev.type === type ? 'var(--color-accent-primary-quiet)' : 'var(--color-bg-surface)',
+                border: `1px solid ${ev.type === type ? 'var(--color-accent-primary)' : 'var(--color-border-subtle)'}`,
                 borderRadius: '4px',
                 padding: '4px 8px',
                 cursor: 'pointer',
@@ -639,8 +641,8 @@ function StoryboardEditor({
                 style={{
                   width: '100%',
                   padding: '8px 10px',
-                  background: 'rgba(0,0,0,0.3)',
-                  border: '1px solid rgba(125,211,252,0.2)',
+                  background: 'var(--color-bg-base)',
+                  border: '1px solid var(--color-border-default)',
                   borderRadius: '4px',
                   color: visual.color,
                   fontSize: '13px',
@@ -681,8 +683,8 @@ function StoryboardEditor({
                   style={{
                     flex: 1,
                     padding: '5px 8px',
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(125,211,252,0.2)',
+                    background: 'var(--color-bg-base)',
+                    border: '1px solid var(--color-border-default)',
                     borderRadius: '4px',
                     color: 'var(--color-text-primary)',
                     fontSize: '11px',
@@ -714,12 +716,12 @@ function StoryboardEditor({
                       padding: '4px 6px',
                       background:
                         ev.meta?.expression === expr
-                          ? 'rgba(125,211,252,0.2)'
-                          : 'rgba(255,255,255,0.05)',
+                          ? 'var(--color-accent-primary-quiet)'
+                          : 'var(--color-bg-surface)',
                       border:
                         ev.meta?.expression === expr
-                          ? '1px solid rgba(125,211,252,0.4)'
-                          : '1px solid transparent',
+                          ? '1px solid var(--color-accent-primary)'
+                          : '1px solid var(--color-border-subtle)',
                       borderRadius: '4px',
                       cursor: 'pointer',
                       fontSize: '14px',
@@ -741,8 +743,8 @@ function StoryboardEditor({
                 width: '100%',
                 minHeight: '80px',
                 padding: '10px',
-                background: 'rgba(0,0,0,0.3)',
-                border: '1px solid rgba(255,255,255,0.1)',
+                background: 'var(--color-bg-base)',
+                border: '1px solid var(--color-border-default)',
                 borderRadius: '4px',
                 color: 'var(--color-text-primary)',
                 fontSize: '13px',
@@ -772,14 +774,14 @@ function StoryboardEditor({
                   flex: 1,
                   padding: '12px',
                   background: !ev.command?.includes('waitInput')
-                    ? 'rgba(251,191,36,0.2)'
-                    : 'rgba(255,255,255,0.05)',
+                    ? 'var(--color-warning-quiet)'
+                    : 'var(--color-bg-surface)',
                   border: !ev.command?.includes('waitInput')
-                    ? '1px solid rgba(251,191,36,0.4)'
-                    : '1px solid transparent',
+                    ? '1px solid var(--color-warning)'
+                    : '1px solid var(--color-border-subtle)',
                   borderRadius: '6px',
                   color: !ev.command?.includes('waitInput')
-                    ? 'var(--color-warning)'
+                    ? 'var(--color-warning-text)'
                     : 'var(--color-text-secondary)',
                   cursor: 'pointer',
                   fontSize: '12px',
@@ -796,14 +798,14 @@ function StoryboardEditor({
                   flex: 1,
                   padding: '12px',
                   background: ev.command?.includes('waitInput')
-                    ? 'rgba(251,191,36,0.2)'
-                    : 'rgba(255,255,255,0.05)',
+                    ? 'var(--color-warning-quiet)'
+                    : 'var(--color-bg-surface)',
                   border: ev.command?.includes('waitInput')
-                    ? '1px solid rgba(251,191,36,0.4)'
-                    : '1px solid transparent',
+                    ? '1px solid var(--color-warning)'
+                    : '1px solid var(--color-border-subtle)',
                   borderRadius: '6px',
                   color: ev.command?.includes('waitInput')
-                    ? 'var(--color-warning)'
+                    ? 'var(--color-warning-text)'
                     : 'var(--color-text-secondary)',
                   cursor: 'pointer',
                   fontSize: '12px',
@@ -864,8 +866,8 @@ function StoryboardEditor({
                   onClick={() => updateEvent(selectedIndex, 'command', cmd)}
                   style={{
                     padding: '6px 10px',
-                    background: 'rgba(167,139,250,0.15)',
-                    border: '1px solid rgba(167,139,250,0.3)',
+                    background: 'var(--color-bg-surface)',
+                    border: '1px solid var(--color-border-default)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     fontSize: '14px',
@@ -886,8 +888,8 @@ function StoryboardEditor({
               style={{
                 width: '100%',
                 padding: '10px',
-                background: 'rgba(0,0,0,0.3)',
-                border: '1px solid rgba(167,139,250,0.3)',
+                background: 'var(--color-bg-base)',
+                border: '1px solid var(--color-border-default)',
                 borderRadius: '4px',
                 color: 'var(--color-text-primary)',
                 fontSize: '12px',
@@ -912,8 +914,8 @@ function StoryboardEditor({
               style={{
                 width: '100%',
                 padding: '10px',
-                background: 'rgba(0,0,0,0.3)',
-                border: '1px solid rgba(255,255,255,0.15)',
+                background: 'var(--color-bg-base)',
+                border: '1px solid var(--color-border-default)',
                 borderRadius: '4px',
                 color: 'var(--color-text-primary)',
                 fontSize: '12px',
@@ -948,7 +950,8 @@ function StoryboardEditor({
           alignItems: 'center',
           gap: '8px',
           padding: '4px 8px',
-          background: 'rgba(0,0,0,0.2)',
+          background: 'var(--color-bg-elevated)',
+          border: '1px solid var(--color-border-subtle)',
           borderRadius: '6px',
           fontSize: '11px',
           color: 'var(--color-text-secondary)',
@@ -975,7 +978,8 @@ function StoryboardEditor({
           minHeight: '120px',
           overflowY: 'auto',
           padding: '4px',
-          background: 'rgba(0,0,0,0.15)',
+          background: 'var(--color-bg-base)',
+          border: '1px solid var(--color-border-subtle)',
           borderRadius: '6px',
         }}
       >
@@ -989,9 +993,9 @@ function StoryboardEditor({
               width: '100%',
               padding: '6px',
               background: 'transparent',
-              border: '1px dashed rgba(125,211,252,0.3)',
+              border: '1px dashed var(--color-border-strong)',
               borderRadius: '4px',
-              color: 'rgba(125,211,252,0.6)',
+              color: 'var(--color-accent-primary)',
               cursor: 'pointer',
               fontSize: '16px',
               transition: 'all 0.15s',
@@ -1007,13 +1011,14 @@ function StoryboardEditor({
                 left: 0,
                 right: 0,
                 marginBottom: '4px',
-                background: 'rgba(10,15,26,0.98)',
-                border: '1px solid rgba(255,255,255,0.1)',
+                background: 'var(--color-bg-elevated)',
+                border: '1px solid var(--color-border-default)',
                 borderRadius: '6px',
                 padding: '4px',
                 display: 'flex',
                 gap: '4px',
                 zIndex: 10,
+                boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
               }}
             >
               {Object.entries(EVENT_VISUALS).map(([type, vis]) => (
@@ -1023,8 +1028,8 @@ function StoryboardEditor({
                   style={{
                     flex: 1,
                     padding: '8px 4px',
-                    background: `${vis.color}15`,
-                    border: `1px solid ${vis.color}40`,
+                    background: 'var(--color-bg-surface)',
+                    border: '1px solid var(--color-border-default)',
                     borderRadius: '4px',
                     cursor: 'pointer',
                     color: vis.color,

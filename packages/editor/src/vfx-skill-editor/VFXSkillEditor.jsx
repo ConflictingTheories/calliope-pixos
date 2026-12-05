@@ -966,6 +966,24 @@ export default function VFXSkillEditor({
                   )}
                   <Button
                     size="xs"
+                    appearance="ghost"
+                    aria-label="Duplicate keyframe"
+                    title="Duplicate keyframe (+100ms)"
+                    onClick={() => {
+                      const copy = {
+                        ...step,
+                        id: `t_${Date.now()}_${tracks.length}`,
+                        timeMs: (step.timeMs || 0) + 100,
+                      };
+                      const next = [...tracks];
+                      next.splice(idx + 1, 0, copy);
+                      commitState(skillName, next);
+                    }}
+                  >
+                    ⧉
+                  </Button>
+                  <Button
+                    size="xs"
                     appearance="danger"
                     aria-label="Delete keyframe"
                     onClick={() =>

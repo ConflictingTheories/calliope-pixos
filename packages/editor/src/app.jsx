@@ -3037,10 +3037,11 @@ const App = () => {
     openFileRef.current = openFile;
   }, [openFile]);
 
-  // Load manifest.json into manifestData whenever zip changes
+  // Load manifest.json and project-log.json whenever zip changes
   useEffect(() => {
     if (!zip) {
       setManifestData(null);
+      setUpdateLog([]);
       return;
     }
     const manifestEntry = findEntryByPath('manifest.json');
@@ -3056,7 +3057,22 @@ const App = () => {
         }
       })();
     }
-  }, [zip, findEntryByPath]);
+    const logEntry = findEntryByPath('project-log.json');
+    if (logEntry) {
+      (async () => {
+        try {
+          const txt = await getData(logEntry, true);
+          const parsed = JSON.parse(txt || '[]');
+          setUpdateLog(Array.isArray(parsed) ? parsed : []);
+        } catch (e) {
+          console.warn('Failed to parse project-log.json:', e);
+          setUpdateLog([]);
+        }
+      })();
+    } else {
+      setUpdateLog([]);
+    }
+  }, [zip, findEntryByPath, getData]);
 
   const handleSaveManifest = useCallback(
     async newManifest => {
@@ -3869,6 +3885,7 @@ const App = () => {
           modes: ['explore'],
           tilesets: ['default'],
           scripts: ['scripts/main.pxs'],
+          cutscenes: ['cutscenes/intro.pxc'],
         },
         'tilesets/default/tileset.json': {
           name: 'default',
@@ -3917,6 +3934,23 @@ const App = () => {
           objects: [],
         },
         'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
+        'modes/explore/setup.pxs':
+          '-- Explore mode setup\nfunction onStart()\n  pixos.set_flag("started", true)\nend\n',
+        'modes/explore/update.pxs':
+          '-- Explore mode per-frame update\nfunction onUpdate(dt)\nend\n',
+        'menus.json': {
+          menus: {
+            pause: {
+              title: 'Paused',
+              items: [
+                { id: 'resume', label: 'Resume', action: 'close_menu' },
+                { id: 'save', label: 'Save Game', action: 'save_game' },
+              ],
+            },
+          },
+        },
+        'cutscenes/intro.pxc':
+          '# Intro Cutscene\nHERO: Ready to explore this world!\n',
         'scripts/main.pxs':
           '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
       },

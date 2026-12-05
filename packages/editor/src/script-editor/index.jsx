@@ -449,30 +449,56 @@ function FlagQuickInsert({ content, onInsert }) {
   return (
     <select
       aria-label="Insert PixoScript snippet or flag"
+      className="ps-input"
       value=""
       onChange={e => {
         if (e.target.value) onInsert(e.target.value);
       }}
       style={{
-        background: 'var(--color-bg-surface, #161b22)',
-        color: 'var(--color-text-secondary, #9ca3af)',
-        border: '1px solid var(--color-border-default, #30363d)',
-        borderRadius: 4,
-        padding: '3px 6px',
-        fontSize: 11,
+        width: 'auto',
+        minWidth: 168,
+        height: 28,
+        padding: '2px 8px',
+        fontSize: 12,
       }}
     >
-      <option value="">Insert API / Flag…</option>
-      <option value='pixos.set_flag("flag_name", true)'>pixos.set_flag(key, val)</option>
-      <option value='pixos.has_flag("flag_name")'>pixos.has_flag(key)</option>
-      <option value='pixos.sprite_dialogue("npc", "Hello!")'>pixos.sprite_dialogue(id, text)</option>
-      <option value='pixos.move_sprite("hero", 0, 0, 0)'>pixos.move_sprite(id, x, y, z)</option>
-      <option value='pixos.play_sfx("audio/sfx.wav")'>pixos.play_sfx(path)</option>
-      {flags.map(f => (
-        <option key={f} value={`pixos.has_flag("${f}")`}>
-          Flag: {f}
+      <option value="">Insert Hook / API…</option>
+      <optgroup label="Lifecycle Hooks">
+        <option value={'function onStart()\n  -- runs when scene starts\nend\n'}>onStart()</option>
+        <option value={'function onUpdate(dt)\n  -- runs every frame\nend\n'}>onUpdate(dt)</option>
+        <option value={'function onInteract(actor)\n  -- runs on player interaction\nend\n'}>
+          onInteract(actor)
         </option>
-      ))}
+        <option value={'function onEnter(zone)\n  -- runs when entering trigger\nend\n'}>
+          onEnter(zone)
+        </option>
+      </optgroup>
+      <optgroup label="World, Entities & Cutscenes">
+        <option value='pixos.sprite_dialogue("npc", "Hello!")'>
+          pixos.sprite_dialogue(id, text)
+        </option>
+        <option value='pixos.move_sprite("hero", 0, 0, 0)'>pixos.move_sprite(id, x, y, z)</option>
+        <option value='pixos.load_zone("maps/main/map.json")'>pixos.load_zone(mapPath)</option>
+        <option value='pixos.play_cutscene("cutscenes/intro.pxc")'>
+          pixos.play_cutscene(path)
+        </option>
+      </optgroup>
+      <optgroup label="Menus, Flags & Audio">
+        <option value='pixos.show_menu("pause")'>pixos.show_menu(menuId)</option>
+        <option value='pixos.set_flag("flag_name", true)'>pixos.set_flag(key, val)</option>
+        <option value='pixos.has_flag("flag_name")'>pixos.has_flag(key)</option>
+        <option value='pixos.play_sfx("audio/sfx.wav")'>pixos.play_sfx(path)</option>
+        <option value='pixos.play_bgm("audio/theme.ogg")'>pixos.play_bgm(path)</option>
+      </optgroup>
+      {flags.length > 0 && (
+        <optgroup label="Detected Flags">
+          {flags.map(f => (
+            <option key={f} value={`pixos.has_flag("${f}")`}>
+              Flag: {f}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   );
 }

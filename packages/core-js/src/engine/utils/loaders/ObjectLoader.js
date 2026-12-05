@@ -67,14 +67,26 @@ export class ObjectLoader {
 
     if (gltfData) {
       console.log(`ObjectLoader: Loading GLTF model ${model.id}`);
-      // Convert GLTF meshes to engine format
-      // For now, store raw mesh data; renderer will handle WebGL buffers
       instance.gltfMeshes = gltfData.meshes;
       instance.gltfMaterials = gltfData.materials;
       instance.gltfNodes = gltfData.nodes;
       instance.gltfSkins = gltfData.skins;
       instance.gltfAnimations = gltfData.animations;
       instance.isGLTF = true;
+      instance.templateLoaded = true;
+
+      if (model.animation !== undefined) instance.animation = model.animation;
+      if (model.animationLoop !== undefined) instance.animationLoop = Boolean(model.animationLoop);
+      if (typeof model.animationSpeed === 'number') instance.animationSpeed = model.animationSpeed;
+      if (model.animationAutoplay !== undefined)
+        instance.animationAutoplay = Boolean(model.animationAutoplay);
+
+      if (runConfigure) runConfigure(instance);
+      if (afterLoad) {
+        await afterLoad(instance);
+      } else {
+        instance.loaded = true;
+      }
       return instance;
     }
 

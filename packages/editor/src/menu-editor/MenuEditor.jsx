@@ -40,6 +40,8 @@ const ENGINE_ACTIONS = [
   { value: 'load_game', label: 'Load Game (load_game)' },
   { value: 'load_map', label: 'Load Map (load_map)' },
   { value: 'open_menu', label: 'Open Submenu (open_menu)' },
+  { value: 'script:scripts/on_menu.pxs', label: 'Run PixoScript (script:…)' },
+  { value: 'cutscene:cutscenes/intro.pxc', label: 'Play Cutscene (cutscene:…)' },
   { value: 'quit', label: 'Quit Game (quit)' },
 ];
 
@@ -242,13 +244,47 @@ export default function MenuEditor({ content, onSave }) {
     setPreviewSelection(next);
   };
 
-  const addMenu = () => {
-    let id = 'menu-2';
+  const duplicateItem = index => {
+    const src = menu.items[index];
+    if (!src) return;
+    const id = uniqueItemId(menu.items, `${src.id}-copy`);
+    const copy = { ...src, id, label: `${src.label || 'Item'} (Copy)` };
+    const nextItems = [...menu.items];
+    nextItems.splice(index + 1, 0, copy);
+    updateMenu({ items: nextItems });
+    setSelectedItem(index + 1);
+    setPreviewSelection(index + 1);
+  };
+
+  const addMenu = (preset = null) => {
+    let baseId = preset?.id || 'menu-2';
+    let id = baseId;
     let n = 2;
-    while (menus[id]) id = `menu-${++n}`;
-    mut(current => ({ ...current, [id]: { title: 'New Menu', items: [] } }));
+    while (menus[id]) id = `${baseId.replace(/-\d+$/, '')}-${++n}`;
+    const nextMenu = preset
+      ? { title: preset.title, items: JSON.parse(JSON.stringify(preset.items)) }
+      : { title: 'New Menu', items: [] };
+    mut(current => ({ ...current, [id]: nextMenu }));
     setSelectedMenuId(id);
     setSelectedItem(0);
+    setPreviewSelection(0);
+  };
+
+  const duplicateMenu = () => {
+    if (!menu || !selectedMenuId) return;
+    let id = `${selectedMenuId}-copy`;
+    let n = 2;
+    while (menus[id]) id = `${selectedMenuId}-copy-${n++}`;
+    mut(current => ({
+      ...current,
+      [id]: {
+        ...JSON.parse(JSON.stringify(menu)),
+        title: `${menu.title || selectedMenuId} (Copy)`,
+      },
+    }));
+    setSelectedMenuId(id);
+    setSelectedItem(0);
+    setPreviewSelection(0);
   };
 
   // The menu id is a *key*, so renaming happens once (on blur / Enter) —
@@ -409,8 +445,29 @@ export default function MenuEditor({ content, onSave }) {
               <small>{menus[id].items.length} items</small>
             </button>
           ))}
-          <Button size="sm" appearance="ghost" onClick={addMenu}>
+          <Button size="sm" appearance="ghost" onClick={() => addMenu()}>
             + Add menu
+          </Button>
+          <Button
+            size="xs"
+            appearance="subtle"
+            onClick={() =>
+              addMenu({
+                id: 'pause-menu',
+                title: 'Paused',
+                items: [
+                  { id: 'resume', label: 'Resume', action: 'resume' },
+                  { id: 'save', label: 'Save Game', action: 'save_game' },
+                  { id: 'settings', label: 'Settings', action: 'open_settings' },
+                  { id: 'quit', label: 'Quit to Title', action: 'quit' },
+                ],
+              })
+            }
+          >
+            + Pause preset
+          </Button>
+          <Button size="xs" appearance="subtle" onClick={duplicateMenu}>
+            Duplicate menu
           </Button>
         </nav>
 
@@ -462,6 +519,15 @@ export default function MenuEditor({ content, onSave }) {
                         aria-label="Move down"
                       >
                         ↓
+                      </Button>
+                      <Button
+                        size="xs"
+                        appearance="ghost"
+                        onClick={() => duplicateItem(index)}
+                        aria-label="Duplicate item"
+                        title="Duplicate item"
+                      >
+                        ⧉
                       </Button>
                       <Button
                         size="xs"

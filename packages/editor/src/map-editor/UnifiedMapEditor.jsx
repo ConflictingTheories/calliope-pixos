@@ -56,6 +56,13 @@ import { commands } from '../shell/commands/commands.js';
 import { AssetPicker } from '../shared/components/AssetPicker.jsx';
 import { loadTilesetWithExtends } from '../shared/extends-utils.js';
 import { readZipEntryData } from '../shell/zipEntryData.js';
+import {
+  discoverPackageModels,
+  extractGltfAnimations,
+  parseObjPreviewMesh,
+  parseGltfPreviewMesh,
+  evaluateGLTFAnimation,
+} from './model/mapModels.js';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -328,9 +335,14 @@ function UnifiedMapEditor({
     }
   }, [zip, map?.tileset, reloadActiveTileset]);
 
-  // Available sprite/object/script/tileset/audio/mode assets from package
+  // Available sprite/object/model/script/tileset/audio/mode assets from package
   const [availableSprites, setAvailableSprites] = useState([]);
   const [availableObjects, setAvailableObjects] = useState([]);
+  const [availableModelAssets, setAvailableModelAssets] = useState([]);
+  const [gltfAnimationsByType, setGltfAnimationsByType] = useState({});
+  const zipEntryMapRef = useRef(new Map());
+  const modelMeshCacheRef = useRef(new Map());
+  const [modelMeshVersion, setModelMeshVersion] = useState(0);
   const [availableScripts, setAvailableScripts] = useState([]);
   const [availableTilesets, setAvailableTilesets] = useState([]);
   const [availableAudio, setAvailableAudio] = useState([]);
@@ -384,6 +396,10 @@ function UnifiedMapEditor({
   // Entity selection & placement inputs
   const [selectedSprite, setSelectedSprite] = useState(null);
   const [spriteTypeInput, setSpriteTypeInput] = useState('');
+  const [objectTypeInput, setObjectTypeInput] = useState('');
+  const [objectAnimInput, setObjectAnimInput] = useState('');
+  const [objectAnimLoop, setObjectAnimLoop] = useState(true);
+  const [objectAnimSpeed, setObjectAnimSpeed] = useState(1);
   const [spriteIdInput, setSpriteIdInput] = useState('');
   const [spriteFacing, setSpriteFacing] = useState('Down');
   const [selectedObject, setSelectedObject] = useState(null);
@@ -437,28 +453,39 @@ function UnifiedMapEditor({
     mapPathRef.current = documentPath || content?.__path || entryName || null;
   }, [content, entryName, documentPath]);
 
-  // Discover available sprite, object, and script files from package
+  // Discover available sprite, 3D model (.obj/.gltf/.glb), object, and script files from package
   useEffect(() => {
-    if (!zip) return;
+    if (!zip) return undefined;
+    let cancelled = false;
 
     const spriteTypes = new Set();
-    const objectTypes = new Set();
     const scriptPaths = new Set();
     const tilesetNames = new Set();
     const audioPaths = new Set();
-    const modeNames = new Set((manifest?.modes || []).map(m => (typeof m === 'string' ? m : m?.name)).filter(Boolean));
+    const modeNames = new Set(
+      (manifest?.modes || []).map(m => (typeof m === 'string' ? m : m?.name)).filter(Boolean)
+    );
 
     try {
       let entries = [];
+      const entryMap = new Map();
       if (typeof zip.entries === 'function') {
         entries = Array.from(zip.entries());
+        for (const e of entries) {
+          if (!e.directory) {
+            const p = String(e.fullName || e.name || '').replace(/^\/+/, '');
+            if (p) entryMap.set(p, e);
+          }
+        }
       } else if (zip.root) {
         const buildList = (node, path = '', list = []) => {
           if (node.children) {
             node.children.forEach(child => {
               const fullPath = path ? `${path}/${child.name}` : child.name;
               if (!child.directory) {
-                list.push({ name: child.name, fullName: fullPath });
+                const item = { name: child.name, fullName: fullPath, entry: child };
+                list.push(item);
+                entryMap.set(fullPath, child);
               }
               buildList(child, fullPath, list);
             });
@@ -467,6 +494,8 @@ function UnifiedMapEditor({
         };
         entries = buildList(zip.root);
       }
+      zipEntryMapRef.current = entryMap;
+      modelMeshCacheRef.current.clear();
 
       entries.forEach(entry => {
         const fullPath = entry.fullName || entry.name;
@@ -474,9 +503,7 @@ function UnifiedMapEditor({
 
         if (fullPath.startsWith('sprites/') && fullPath.endsWith('.json')) {
           const typePath = fullPath.replace('sprites/', '').replace('.json', '');
-          if (typePath.startsWith('objects/') || typePath.startsWith('furniture/')) {
-            objectTypes.add(typePath);
-          } else {
+          if (!typePath.startsWith('objects/') && !typePath.startsWith('furniture/')) {
             spriteTypes.add(typePath);
           }
         }
@@ -490,16 +517,106 @@ function UnifiedMapEditor({
         if (modeMatch) modeNames.add(modeMatch[1]);
       });
 
+      const modelAssets = discoverPackageModels(entries);
+      setAvailableModelAssets(modelAssets);
+      setAvailableObjects(modelAssets.map(m => m.type));
+      setObjectTypeInput(prev =>
+        prev && modelAssets.some(m => m.type === prev) ? prev : modelAssets[0]?.type || prev
+      );
       setAvailableSprites(Array.from(spriteTypes).sort());
-      setAvailableObjects(Array.from(objectTypes).sort());
       setAvailableScripts(Array.from(scriptPaths).sort());
       setAvailableTilesets(Array.from(tilesetNames).sort());
       setAvailableAudio(Array.from(audioPaths).sort());
       setAvailableModes(Array.from(modeNames).sort());
+
+      // Extract embedded animation clip metadata for all .gltf/.glb models
+      const gltfModels = modelAssets.filter(m => m.format === 'gltf' || m.format === 'glb');
+      if (gltfModels.length > 0) {
+        (async () => {
+          const animMap = {};
+          for (const m of gltfModels) {
+            try {
+              const rawEntry = entryMap.get(m.path);
+              if (!rawEntry) continue;
+              const data = await readZipEntryData(rawEntry, m.format === 'gltf');
+              animMap[m.type] = extractGltfAnimations(data, m.format === 'glb');
+            } catch {
+              animMap[m.type] = [];
+            }
+          }
+          if (!cancelled) setGltfAnimationsByType(animMap);
+        })();
+      } else {
+        setGltfAnimationsByType({});
+      }
     } catch (err) {
       console.error('[MapEditor3D] Failed to discover package assets:', err);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [zip]);
+
+  // Load lightweight 3D preview meshes for placed .obj/.gltf/.glb objects
+  useEffect(() => {
+    if (!zip || !objects.length || !availableModelAssets.length) return undefined;
+    let cancelled = false;
+    const entryMap = zipEntryMapRef.current;
+    const cache = modelMeshCacheRef.current;
+    const needed = new Set(objects.map(o => o?.type).filter(Boolean));
+
+    (async () => {
+      let loadedAny = false;
+      for (const type of needed) {
+        if (cache.has(type)) continue;
+        const asset = availableModelAssets.find(m => m.type === type);
+        if (!asset || asset.format === 'sprite') {
+          cache.set(type, null);
+          continue;
+        }
+        const rawEntry = entryMap.get(asset.path);
+        if (!rawEntry) {
+          cache.set(type, null);
+          continue;
+        }
+        try {
+          if (asset.format === 'obj') {
+            const txt = await readZipEntryData(rawEntry, true);
+            cache.set(type, parseObjPreviewMesh(txt));
+          } else if (asset.format === 'glb') {
+            const bytes = await readZipEntryData(rawEntry, false);
+            cache.set(type, parseGltfPreviewMesh(bytes, true));
+          } else if (asset.format === 'gltf') {
+            const txt = await readZipEntryData(rawEntry, true);
+            const dir = asset.path.includes('/') ? asset.path.slice(0, asset.path.lastIndexOf('/') + 1) : '';
+            const parsedJson = JSON.parse(txt || '{}');
+            const extBufs = [];
+            for (const buf of parsedJson.buffers || []) {
+              if (buf.uri && !buf.uri.startsWith('data:')) {
+                const binEntry = entryMap.get(`${dir}${buf.uri}`) || entryMap.get(`models/${buf.uri}`);
+                const binBytes = binEntry ? await readZipEntryData(binEntry, false) : null;
+                extBufs.push(
+                  binBytes
+                    ? binBytes.buffer.slice(binBytes.byteOffset, binBytes.byteOffset + binBytes.byteLength)
+                    : new ArrayBuffer(0)
+                );
+              } else {
+                extBufs.push(new ArrayBuffer(0));
+              }
+            }
+            cache.set(type, parseGltfPreviewMesh(txt, false, extBufs));
+          }
+          loadedAny = true;
+        } catch {
+          cache.set(type, null);
+        }
+      }
+      if (!cancelled && loadedAny) setModelMeshVersion(v => v + 1);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, objects, availableModelAssets]);
 
   // Discover portals across all maps in manifest for seamless portal linking
   useEffect(() => {
@@ -1048,15 +1165,21 @@ function UnifiedMapEditor({
           isSel ? { size: 0.48, height: 0.9 } : portal ? { size: 0.42, height: 0.8 } : undefined
         );
       });
-      objects.forEach((obj, idx) =>
-        renderMarker(
-          gl,
-          info,
-          obj.pos,
-          selectedObject === idx ? [1.0, 0.9, 0.35] : [0.42, 0.66, 1.0],
-          selectedObject === idx ? { size: 0.48, height: 0.9 } : undefined
-        )
-      );
+      objects.forEach((obj, idx) => {
+        const isSel = selectedObject === idx;
+        const previewMesh = modelMeshCacheRef.current.get(obj.type);
+        if (previewMesh && previewMesh.vertexCount > 0) {
+          renderModelPreviewMesh(gl, info, obj, previewMesh, isSel);
+        } else {
+          renderMarker(
+            gl,
+            info,
+            obj.pos,
+            isSel ? [1.0, 0.9, 0.35] : [0.42, 0.66, 1.0],
+            isSel ? { size: 0.48, height: 0.9 } : undefined
+          );
+        }
+      });
       animatedTiles.forEach(tile => renderMarker(gl, info, tile.pos, [0.91, 0.78, 0.35]));
       lights.forEach((light, idx) =>
         renderMarker(
@@ -1088,6 +1211,7 @@ function UnifiedMapEditor({
       animatedTiles,
       lights,
       lightsEnabled,
+      modelMeshVersion,
     ]
   );
 
@@ -1185,6 +1309,114 @@ function UnifiedMapEditor({
       scratch.uvs[i * 2] = 0;
       scratch.uvs[i * 2 + 1] = 0;
     }
+    gl.uniform1i(info.uUseTexture, 0);
+    gl.uniform3f(info.uColor, color[0], color[1], color[2]);
+    bindTriangleBuffers(
+      gl,
+      info,
+      scratch.positions.subarray(0, vCount * 3),
+      scratch.normals.subarray(0, vCount * 3),
+      scratch.uvs.subarray(0, vCount * 2)
+    );
+    gl.drawArrays(gl.TRIANGLES, 0, vCount);
+  }
+
+  function renderModelPreviewMesh(gl, info, obj, mesh, isSelected) {
+    const [x = 0, y = 0, z = 0] = Array.isArray(obj.pos) ? obj.pos : [];
+    const vCount = mesh.vertexCount;
+    if (!vCount) return;
+    ensureScratchCapacity(vCount);
+    const scratch = scratchRef.current;
+
+    const scaleArr = Array.isArray(obj.scale)
+      ? obj.scale
+      : typeof obj.scale === 'number'
+        ? [obj.scale, obj.scale, obj.scale]
+        : [1, 1, 1];
+    let sx = scaleArr[0] ?? 1;
+    let sy = scaleArr[1] ?? 1;
+    let sz = scaleArr[2] ?? 1;
+
+    const rotDeg = Array.isArray(obj.rotation) ? obj.rotation : [0, 0, 0];
+    const facingYaw =
+      obj.facing === 'Up'
+        ? Math.PI
+        : obj.facing === 'Left'
+          ? -Math.PI / 2
+          : obj.facing === 'Right'
+            ? Math.PI / 2
+            : 0;
+    const rx = ((rotDeg[0] ?? 0) * Math.PI) / 180;
+    const ry = ((rotDeg[1] ?? 0) * Math.PI) / 180;
+    let rz = ((rotDeg[2] ?? 0) * Math.PI) / 180 + facingYaw;
+
+    let animTx = 0;
+    let animTy = 0;
+    let animTz = 0;
+    if (mesh.animations?.length > 0 && (obj.animation || obj.animationAutoplay !== false)) {
+      const speed = typeof obj.animationSpeed === 'number' ? obj.animationSpeed : 1;
+      const timeSec = ((typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000) * speed;
+      const pose = evaluateGLTFAnimation(
+        mesh.animations,
+        mesh.nodes,
+        obj.animation || 0,
+        timeSec,
+        obj.animationLoop !== false
+      );
+      const firstPose = pose instanceof Map ? pose.values().next().value : pose ? Object.values(pose)[0] : null;
+      if (firstPose) {
+        if (firstPose.translation) {
+          animTx = firstPose.translation[0] || 0;
+          animTy = -(firstPose.translation[2] || 0);
+          animTz = firstPose.translation[1] || 0;
+        }
+        if (firstPose.scale) {
+          sx *= firstPose.scale[0] ?? 1;
+          sy *= firstPose.scale[2] ?? 1;
+          sz *= firstPose.scale[1] ?? 1;
+        }
+        if (firstPose.rotation) {
+          const [, qy, , qw] = firstPose.rotation;
+          rz += 2 * Math.atan2(qy || 0, qw ?? 1);
+        }
+      }
+    }
+
+    const cx = Math.cos(rx), sxR = Math.sin(rx);
+    const cy = Math.cos(ry), syR = Math.sin(ry);
+    const cz = Math.cos(rz), szR = Math.sin(rz);
+
+    for (let i = 0; i < vCount; i++) {
+      const px = mesh.positions[i * 3] * sx;
+      const py = mesh.positions[i * 3 + 1] * sy;
+      const pz = mesh.positions[i * 3 + 2] * sz;
+
+      const y1 = py * cx - pz * sxR;
+      const z1 = py * sxR + pz * cx;
+      const x2 = px * cy + z1 * syR;
+      const z2 = -px * syR + z1 * cy;
+      const x3 = x2 * cz - y1 * szR;
+      const y3 = x2 * szR + y1 * cz;
+
+      scratch.positions[i * 3] = x3 + x + 0.5 + animTx;
+      scratch.positions[i * 3 + 1] = y3 + y + 0.5 + animTy;
+      scratch.positions[i * 3 + 2] = z2 + z + animTz;
+
+      const nx = mesh.normals[i * 3];
+      const ny = mesh.normals[i * 3 + 1];
+      const nz = mesh.normals[i * 3 + 2];
+      scratch.normals[i * 3] = nx * cz - ny * szR;
+      scratch.normals[i * 3 + 1] = nx * szR + ny * cz;
+      scratch.normals[i * 3 + 2] = nz;
+      scratch.uvs[i * 2] = 0;
+      scratch.uvs[i * 2 + 1] = 0;
+    }
+
+    const color = isSelected
+      ? [1.0, 0.9, 0.35]
+      : mesh.baseColor
+        ? [mesh.baseColor[0] ?? 0.55, mesh.baseColor[1] ?? 0.78, mesh.baseColor[2] ?? 1.0]
+        : [0.42, 0.66, 1.0];
     gl.uniform1i(info.uUseTexture, 0);
     gl.uniform3f(info.uColor, color[0], color[1], color[2]);
     bindTriangleBuffers(
@@ -1436,6 +1668,12 @@ function UnifiedMapEditor({
       currentHeight,
       editorModeMachine,
       spriteTypeInput,
+      objectTypeInput,
+      objectAnimInput,
+      objectAnimLoop,
+      objectAnimSpeed,
+      availableModelAssets,
+      gltfAnimationsByType,
       spriteIdInput,
       spriteFacing,
       portalTargetMapInput,
@@ -1944,12 +2182,25 @@ function UnifiedMapEditor({
 
   function addObject(x, y) {
     const id = spriteIdInput.trim() || `object_${objects.length + 1}`;
-    const type = spriteTypeInput || availableObjects[0] || 'furniture/chest';
+    const type = objectTypeInput || availableModelAssets[0]?.type || availableObjects[0] || 'furniture/chest';
+    const matchedModel = availableModelAssets.find(m => m.type === type);
+    const isGltf = matchedModel?.format === 'gltf' || matchedModel?.format === 'glb';
+    const clips = isGltf ? gltfAnimationsByType[type] || [] : [];
+    const chosenAnim = isGltf ? objectAnimInput || clips[0]?.name || '' : '';
     const newObject = {
       id,
       type,
       pos: [x, y, currentHeight],
       facing: spriteFacing,
+      ...(matchedModel?.mtl ? { mtl: matchedModel.mtl } : {}),
+      ...(chosenAnim
+        ? {
+            animation: chosenAnim,
+            animationAutoplay: true,
+            animationLoop: objectAnimLoop,
+            animationSpeed: objectAnimSpeed,
+          }
+        : {}),
     };
     const newObjects = [...objects, newObject];
     setObjects(newObjects);
@@ -2203,27 +2454,200 @@ function UnifiedMapEditor({
             <Input value={item.id || ''} onChange={e => updateFn(idx, { id: e.target.value })} />
           </div>
 
-          {kind !== 'light' && (
-            <div className="map-editor__field">
-              <label className="map-editor__label">Sprite / Asset Type</label>
-              <div className="map-editor__script-row">
-                <Input
-                  value={item.type || ''}
-                  onChange={e => updateFn(idx, { type: e.target.value })}
-                />
-                {onOpenAsset && item.type && (
-                  <Button
-                    size="sm"
-                    appearance="ghost"
-                    title={`Open sprites/${item.type}.json`}
-                    onClick={() => onOpenAsset(`sprites/${item.type}.json`)}
-                  >
-                    <ExternalLink size={12} />
-                  </Button>
+          {kind !== 'light' && (() => {
+            const matchedModel =
+              kind === 'objects' ? availableModelAssets.find(m => m.type === item.type) : null;
+            const openPath = matchedModel?.path || `sprites/${item.type}.json`;
+            const isGltfModel =
+              kind === 'objects' &&
+              (matchedModel?.format === 'gltf' || matchedModel?.format === 'glb' || Boolean(item.animation));
+            const modelClips = isGltfModel ? gltfAnimationsByType[item.type] || [] : [];
+            const scaleArr = Array.isArray(item.scale)
+              ? item.scale
+              : typeof item.scale === 'number'
+                ? [item.scale, item.scale, item.scale]
+                : [1, 1, 1];
+            const rotArr = Array.isArray(item.rotation) ? item.rotation : [0, 0, 0];
+
+            return (
+              <>
+                <div className="map-editor__field">
+                  <label className="map-editor__label">
+                    {kind === 'objects' ? 'Model / Object Asset' : 'Sprite / Asset Type'}
+                  </label>
+                  <div className="map-editor__script-row">
+                    {kind === 'objects' && availableModelAssets.length > 0 ? (
+                      <select
+                        className="ps-input"
+                        aria-label="Object model asset"
+                        value={item.type || ''}
+                        onChange={e => {
+                          const nextType = e.target.value;
+                          const nextModel = availableModelAssets.find(m => m.type === nextType);
+                          const nextClips = gltfAnimationsByType[nextType] || [];
+                          const patch = {
+                            type: nextType,
+                            mtl: nextModel?.mtl || undefined,
+                          };
+                          if (nextModel?.format === 'gltf' || nextModel?.format === 'glb') {
+                            patch.animation = nextClips[0]?.name || '';
+                            if (patch.animation) {
+                              patch.animationAutoplay = item.animationAutoplay !== false;
+                              patch.animationLoop = item.animationLoop !== false;
+                              patch.animationSpeed = item.animationSpeed ?? 1;
+                            }
+                          } else {
+                            patch.animation = undefined;
+                          }
+                          updateFn(idx, patch);
+                        }}
+                      >
+                        {item.type && !availableModelAssets.some(m => m.type === item.type) && (
+                          <option value={item.type}>{item.type}</option>
+                        )}
+                        {availableModelAssets.map(m => (
+                          <option key={m.type} value={m.type}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        value={item.type || ''}
+                        onChange={e => updateFn(idx, { type: e.target.value })}
+                      />
+                    )}
+                    {onOpenAsset && item.type && (
+                      <Button
+                        size="sm"
+                        appearance="ghost"
+                        title={`Open ${openPath}`}
+                        onClick={() => onOpenAsset(openPath)}
+                      >
+                        <ExternalLink size={12} />
+                      </Button>
+                    )}
+                  </div>
+                  {kind === 'objects' && (matchedModel?.format === 'obj' || item.mtl) && (
+                    <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                      Material (.mtl): <code>{item.mtl || matchedModel?.mtl || 'none'}</code>
+                    </div>
+                  )}
+                </div>
+
+                {kind === 'objects' && (
+                  <>
+                    <div className="map-editor__field">
+                      <label className="map-editor__label">Scale X / Y / Z</label>
+                      <div className="map-editor__row">
+                        {['X', 'Y', 'Z'].map((axis, i) => (
+                          <InputNumber
+                            key={axis}
+                            step={0.1}
+                            min={0.05}
+                            value={scaleArr[i] ?? 1}
+                            onChange={v => {
+                              const next = [...scaleArr];
+                              next[i] = v;
+                              updateFn(idx, { scale: next });
+                            }}
+                            aria-label={`${axis} scale`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="map-editor__field">
+                      <label className="map-editor__label">Rotation X / Y / Z (°)</label>
+                      <div className="map-editor__row">
+                        {['X', 'Y', 'Z'].map((axis, i) => (
+                          <InputNumber
+                            key={axis}
+                            step={15}
+                            value={rotArr[i] ?? 0}
+                            onChange={v => {
+                              const next = [...rotArr];
+                              next[i] = v;
+                              updateFn(idx, { rotation: next });
+                            }}
+                            aria-label={`${axis} rotation`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </>
                 )}
-              </div>
-            </div>
-          )}
+
+                {isGltfModel && (
+                  <div className="map-editor__divider">
+                    <div className="map-editor__section-title">
+                      <span>GLTF Animation ({modelClips.length})</span>
+                    </div>
+                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <label className="map-editor__label" htmlFor="inspector-gltf-anim">
+                        Clip
+                      </label>
+                      <select
+                        id="inspector-gltf-anim"
+                        className="ps-input"
+                        value={item.animation || ''}
+                        onChange={e =>
+                          updateFn(idx, {
+                            animation: e.target.value || undefined,
+                            ...(e.target.value
+                              ? {
+                                  animationAutoplay: item.animationAutoplay !== false,
+                                  animationLoop: item.animationLoop !== false,
+                                  animationSpeed: item.animationSpeed ?? 1,
+                                }
+                              : {}),
+                          })
+                        }
+                      >
+                        <option value="">— None (static) —</option>
+                        {item.animation && !modelClips.some(c => c.name === item.animation) && (
+                          <option value={item.animation}>{item.animation}</option>
+                        )}
+                        {modelClips.map(c => (
+                          <option key={c.index} value={c.name}>
+                            {c.name}{c.duration > 0 ? ` (${c.duration.toFixed(2)}s)` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="map-editor__row" style={{ flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+                      <label className="map-editor__toggle">
+                        <input
+                          type="checkbox"
+                          checked={item.animationAutoplay !== false}
+                          onChange={e => updateFn(idx, { animationAutoplay: e.target.checked })}
+                        />
+                        Autoplay
+                      </label>
+                      <label className="map-editor__toggle">
+                        <input
+                          type="checkbox"
+                          checked={item.animationLoop !== false}
+                          onChange={e => updateFn(idx, { animationLoop: e.target.checked })}
+                        />
+                        Loop
+                      </label>
+                    </div>
+                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <label className="map-editor__label">Playback Speed</label>
+                      <InputNumber
+                        min={0}
+                        step={0.1}
+                        value={item.animationSpeed ?? 1}
+                        onChange={v => updateFn(idx, { animationSpeed: v })}
+                        aria-label="GLTF animation speed"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {kind !== 'light' && (
             <div className="map-editor__field">
@@ -2447,6 +2871,13 @@ function UnifiedMapEditor({
   const renderPlacedItem = (item, idx, opts) => {
     const selected = opts.selected === idx;
     const chips = [];
+    const matchedModel = availableModelAssets.find(m => m.type === item.type);
+    if (matchedModel && matchedModel.format !== 'sprite') {
+      chips.push({ label: matchedModel.format.toUpperCase(), warn: false });
+    }
+    if (item.animation) {
+      chips.push({ label: `▶ ${item.animation}`, warn: false });
+    }
     if (isPortalSprite(item)) {
       const target = item.zones?.[0];
       chips.push({
@@ -2983,13 +3414,38 @@ function UnifiedMapEditor({
 
                     <div className="map-editor__field">
                       <label className="map-editor__label" htmlFor="placement-type">
-                        Type
+                        {editorMode === 'objects' ? 'Model / Object Asset' : 'Type'}
                       </label>
-                      {(editorMode === 'sprites' ? availableSprites : availableObjects).length > 0 ? (
+                      {editorMode === 'objects' ? (
+                        availableModelAssets.length > 0 ? (
+                          <select
+                            id="placement-type"
+                            className="ps-input"
+                            value={objectTypeInput}
+                            onChange={e => {
+                              const nextType = e.target.value;
+                              setObjectTypeInput(nextType);
+                              const clips = gltfAnimationsByType[nextType] || [];
+                              setObjectAnimInput(clips[0]?.name || '');
+                            }}
+                          >
+                            {availableModelAssets.map(m => (
+                              <option key={m.type} value={m.type}>
+                                {m.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            id="placement-type"
+                            value={objectTypeInput}
+                            onChange={e => setObjectTypeInput(e.target.value)}
+                            placeholder="e.g. furniture/chest or models/tree"
+                          />
+                        )
+                      ) : availableSprites.length > 0 ? (
                         <SelectPicker
-                          data={(editorMode === 'sprites' ? availableSprites : availableObjects).map(
-                            type => ({ value: type, label: type })
-                          )}
+                          data={availableSprites.map(type => ({ value: type, label: type }))}
                           value={spriteTypeInput}
                           onChange={v => setSpriteTypeInput(v)}
                           cleanable={false}
@@ -3000,10 +3456,68 @@ function UnifiedMapEditor({
                           id="placement-type"
                           value={spriteTypeInput}
                           onChange={e => setSpriteTypeInput(e.target.value)}
-                          placeholder="e.g. characters/male, furniture/chest"
+                          placeholder="e.g. characters/male"
                         />
                       )}
                     </div>
+
+                    {editorMode === 'objects' && (() => {
+                      const activeModel = availableModelAssets.find(m => m.type === objectTypeInput);
+                      if (!activeModel || (activeModel.format !== 'gltf' && activeModel.format !== 'glb')) {
+                        return null;
+                      }
+                      const clips = gltfAnimationsByType[activeModel.type] || [];
+                      return (
+                        <div className="map-editor__divider">
+                          <div className="map-editor__section-title">
+                            <span>GLTF Animation ({clips.length})</span>
+                          </div>
+                          {clips.length > 0 ? (
+                            <>
+                              <div className="map-editor__field" style={{ marginTop: 6 }}>
+                                <label className="map-editor__label" htmlFor="placement-gltf-anim">
+                                  Default Clip
+                                </label>
+                                <select
+                                  id="placement-gltf-anim"
+                                  className="ps-input"
+                                  value={objectAnimInput}
+                                  onChange={e => setObjectAnimInput(e.target.value)}
+                                >
+                                  <option value="">— None (static) —</option>
+                                  {clips.map(c => (
+                                    <option key={c.index} value={c.name}>
+                                      {c.name}{c.duration > 0 ? ` (${c.duration.toFixed(2)}s)` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="map-editor__row" style={{ alignItems: 'center', marginTop: 6 }}>
+                                <label className="map-editor__toggle">
+                                  <input
+                                    type="checkbox"
+                                    checked={objectAnimLoop}
+                                    onChange={e => setObjectAnimLoop(e.target.checked)}
+                                  />
+                                  Loop
+                                </label>
+                                <InputNumber
+                                  min={0}
+                                  step={0.1}
+                                  value={objectAnimSpeed}
+                                  onChange={v => setObjectAnimSpeed(v)}
+                                  aria-label="Default GLTF animation speed"
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                              No embedded animation clips in this {activeModel.format.toUpperCase()} model.
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <div className="map-editor__field">
                       <label className="map-editor__label">Facing</label>

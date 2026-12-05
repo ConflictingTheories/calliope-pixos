@@ -434,14 +434,22 @@ export default function TilesetEditor({
   };
 
   const removeTexture = name => {
-    setData(current => {
+    commitData(current => {
       if (!current?.textures?.[name]) return current;
       const next = { ...current.textures };
       delete next[name];
       return { ...current, textures: next };
     });
     setSelectedTexture(prev => (prev === name ? '' : prev));
-    setDirty(true);
+  };
+
+  const duplicateTexture = name => {
+    const pos = textures[name];
+    if (!pos) return;
+    const nextName = uniqueName(`${name}_COPY`, textures);
+    const nextCol = Math.min(cols - 1, (pos[0] ?? 0) + 1);
+    patch({ textures: { ...textures, [nextName]: [nextCol, pos[1] ?? 0] } });
+    setSelectedTexture(nextName);
   };
 
   const addTexture = () => {
@@ -929,13 +937,24 @@ export default function TilesetEditor({
                   />
                 </label>
               </div>
-              <Button
-                size="sm"
-                appearance="danger"
-                onClick={() => removeTexture(selectedTexture)}
-              >
-                Remove mapping
-              </Button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Button
+                  size="sm"
+                  appearance="subtle"
+                  style={{ flex: 1 }}
+                  onClick={() => duplicateTexture(selectedTexture)}
+                >
+                  Duplicate
+                </Button>
+                <Button
+                  size="sm"
+                  appearance="danger"
+                  style={{ flex: 1 }}
+                  onClick={() => removeTexture(selectedTexture)}
+                >
+                  Remove mapping
+                </Button>
+              </div>
             </aside>
           )}
         </section>
@@ -1463,7 +1482,16 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 })
         }}
         onContextMenu={event => event.preventDefault()}
       />
-      <span className="ps-tileset-editor__3d-hint">{'Drag to orbit \u00b7 scroll to zoom'}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="ps-tileset-editor__3d-hint">{'Drag to orbit \u00b7 scroll to zoom'}</span>
+        <Button
+          size="xs"
+          appearance="ghost"
+          onClick={() => setCamera({ angleY: 0.72, angleX: 0.62, distance: 6 })}
+        >
+          Reset
+        </Button>
+      </div>
     </div>
   );
 }

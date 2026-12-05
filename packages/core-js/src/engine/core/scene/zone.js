@@ -1436,6 +1436,7 @@ export default class Zone extends Loadable {
     if (!this.loaded || isPaused) return;
     this.checkInput(time);
     for (const s of this.spriteList) s.tickOuter(time);
+    for (const o of this.objectList) o.tickOuter(time);
   };
 
   /**

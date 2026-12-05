@@ -17,6 +17,7 @@ import { Direction } from '@Engine/utils/enums.js';
 import ActionQueue from '../queue/index.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
 import { rotate, translate } from '@Engine/utils/math/matrix4.js';
+import { evaluateGLTFAnimation } from '@Engine/utils/loaders/gltf.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
 
@@ -51,6 +52,15 @@ export default class ModelObject extends Loadable {
     this.blocking = true; // default - cannot passthrough
     this.override = false;
     this.isSelected = false;
+    // GLTF animation state
+    this.animation = null;
+    this.animationLoop = true;
+    this.animationSpeed = 1;
+    this.animationAutoplay = true;
+    this.animationPlaying = false;
+    this.animationTime = 0;
+    this._lastAnimTickMs = null;
+    this._gltfPose = null;
   }
 
   /**
@@ -166,7 +176,9 @@ export default class ModelObject extends Loadable {
     this.zone = instanceData.zone;
     if (instanceData.id) this.id = instanceData.id;
     if (instanceData.pos) {
-      this.pos = instanceData.pos;
+      this.pos = Array.isArray(instanceData.pos)
+        ? new Vector(instanceData.pos[0] ?? 0, instanceData.pos[1] ?? 0, instanceData.pos[2])
+        : instanceData.pos;
       if (this.pos && (this.pos.z === null || this.pos.z === undefined)) {
         try {
           const hx = this.pos.x + (this.hotspotOffset?.x ?? 0);
@@ -186,49 +198,87 @@ export default class ModelObject extends Loadable {
     if (instanceData.scatteringCoefficients)
       this.scatteringCoefficients = instanceData.scatteringCoefficients;
     if (instanceData.direction) this.direction = instanceData.direction;
-    if (instanceData.rotation) this.rotation = instanceData.rotation;
+    if (instanceData.rotation) {
+      this.rotation = Array.isArray(instanceData.rotation)
+        ? new Vector(instanceData.rotation[0] ?? 0, instanceData.rotation[1] ?? 0, instanceData.rotation[2] ?? 0)
+        : instanceData.rotation;
+    }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
-    let mesh = instanceData.mesh;
 
-    // Validate mesh exists before processing
-    if (!mesh || !mesh.vertices) {
-      console.warn(`ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`);
-      return;
+    if (this.isGLTF && Array.isArray(this.gltfMeshes) && this.gltfMeshes.length > 0) {
+      let maxX = null, minX = null, maxY = null, minY = null, maxZ = null, minZ = null;
+      for (const m of this.gltfMeshes) {
+        const pts = m.positions || [];
+        for (let i = 0; i < pts.length; i += 3) {
+          const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+          if (maxX == null || x > maxX) maxX = x;
+          if (minX == null || x < minX) minX = x;
+          if (maxY == null || y > maxY) maxY = y;
+          if (minY == null || y < minY) minY = y;
+          if (maxZ == null || z > maxZ) maxZ = z;
+          if (minZ == null || z < minZ) minZ = z;
+        }
+      }
+      const sx = Math.max(0.001, (maxX ?? 1) - (minX ?? 0));
+      const sy = Math.max(0.001, (maxY ?? 1) - (minY ?? 0));
+      const sz = Math.max(0.001, (maxZ ?? 1) - (minZ ?? 0));
+      this.size = new Vector(sx, sz, sy);
+      const norm = 1 / Math.max(sx, sz, 0.001);
+      this.scale = new Vector(norm, norm, norm);
+      if (Array.isArray(instanceData.scale)) {
+        this.scale = new Vector(
+          norm * (instanceData.scale[0] ?? 1),
+          norm * (instanceData.scale[1] ?? 1),
+          norm * (instanceData.scale[2] ?? 1)
+        );
+      } else if (instanceData.useScale) {
+        this.scale = instanceData.useScale;
+      }
+      this.drawOffset = new Vector(0.5, 0.5, 0);
+      if (this.gltfAnimations?.length > 0 && this.animationAutoplay !== false) {
+        this.playAnimation(this.animation ?? this.gltfAnimations[0].name, {
+          loop: this.animationLoop,
+          speed: this.animationSpeed,
+        });
+      }
+    } else {
+      let mesh = instanceData.mesh;
+      if (!mesh || !mesh.vertices) {
+        console.warn(`ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`);
+        return;
+      }
+
+      let maxX, minX = null;
+      let maxY, minY = null;
+      let maxZ, minZ = null;
+      for (let i = 0; i < mesh.vertices.length; i = i + 3) {
+        let v = mesh.vertices.slice(i, i + 3);
+        if (maxX == null || v[0] > maxX) maxX = v[0];
+        if (minX == null || v[0] < minX) minX = v[0];
+        if (maxY == null || v[1] > maxY) maxY = v[1];
+        if (minY == null || v[1] < minY) minY = v[1];
+        if (maxZ == null || v[2] > maxZ) maxZ = v[2];
+        if (minZ == null || v[2] < minZ) minZ = v[2];
+      }
+
+      let size = new Vector(maxX - minX, maxZ - minZ, maxY - minY);
+      this.size = size;
+      const norm = 1 / Math.max(size.x, size.z, 0.001);
+      this.scale = new Vector(norm, norm, norm);
+      if (Array.isArray(instanceData.scale)) {
+        this.scale = new Vector(
+          norm * (instanceData.scale[0] ?? 1),
+          norm * (instanceData.scale[1] ?? 1),
+          norm * (instanceData.scale[2] ?? 1)
+        );
+      } else if (instanceData.useScale) {
+        this.scale = instanceData.useScale;
+      }
+      this.drawOffset = new Vector(0.5, 0.5, 0);
+      this.mesh = mesh;
+      this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);
     }
-
-    // Mesh bounds
-    let maxX,
-      minX = null;
-    let maxY,
-      minY = null;
-    let maxZ,
-      minZ = null;
-    for (let i = 0; i < mesh.vertices.length; i = i + 3) {
-      let v = mesh.vertices.slice(i, i + 3);
-      // calculate size
-      if (maxX == null || v[0] > maxX) maxX = v[0];
-      if (minX == null || v[0] < minX) minX = v[0];
-      if (maxY == null || v[1] > maxY) maxY = v[1];
-      if (minY == null || v[1] < minY) minY = v[1];
-      if (maxZ == null || v[2] > maxZ) maxZ = v[2];
-      if (minZ == null || v[2] < minZ) minZ = v[2];
-    }
-
-    // normalize x, y to fit in tile (todo)
-    let size = new Vector(maxX - minX, maxZ - minZ, maxY - minY);
-    this.size = size;
-    this.scale = new Vector(
-      1 / Math.max(size.x, size.z),
-      1 / Math.max(size.x, size.z),
-      1 / Math.max(size.x, size.z)
-    );
-    if (instanceData.useScale) this.scale = instanceData.useScale;
-    this.drawOffset = new Vector(0.5, 0.5, 0);
-
-    // mesh buffers - using modern ObjHelper
-    this.mesh = mesh;
-    this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);
 
     // Speech bubble
     if (this.enableSpeech) {
@@ -394,53 +444,75 @@ export default class ModelObject extends Loadable {
         }
 
         buffers.materialIndex = meshData.materialIndex || 0;
+        buffers.meshIndex = meshData.meshIndex ?? this._gltfBuffers.length;
         this._gltfBuffers.push(buffers);
       }
     }
 
-    // Draw each mesh
+    // Draw each mesh (applying evaluated GLTF node animation TRS when active)
     for (const buffers of this._gltfBuffers) {
-      // Bind position
+      const ownerNode = (this.gltfNodes || []).find(n => n.mesh === buffers.meshIndex);
+      const animTrs = ownerNode && this._gltfPose ? this._gltfPose.get(ownerNode.index) : null;
+      const trs = animTrs || ownerNode || null;
+
+      rm.mvPushMatrix();
+      let effScale = this.scale;
+      if (trs) {
+        if (trs.translation && (trs.translation[0] || trs.translation[1] || trs.translation[2])) {
+          translate(rm.uModelMat, rm.uModelMat, trs.translation);
+        }
+        if (trs.rotation && trs.rotation.length === 4) {
+          const [qx, qy, qz, qw] = trs.rotation;
+          const clampedW = Math.max(-1, Math.min(1, qw));
+          const angle = 2 * Math.acos(clampedW);
+          const s = Math.sqrt(Math.max(0, 1 - clampedW * clampedW));
+          if (angle > 1e-5 && s > 1e-5) {
+            rotate(rm.uModelMat, rm.uModelMat, angle, [qx / s, qy / s, qz / s]);
+          }
+        }
+        if (trs.scale && trs.scale.length === 3) {
+          effScale = new Vector(
+            this.scale.x * trs.scale[0],
+            this.scale.y * trs.scale[1],
+            this.scale.z * trs.scale[2]
+          );
+        }
+      }
+
       if (buffers.position) {
         rm.bindBuffer(buffers.position, rm.shaderProgram.aVertexPosition);
       }
-      // Bind normal
       if (buffers.normal) {
         rm.bindBuffer(buffers.normal, rm.shaderProgram.aVertexNormal);
       }
-      // Bind UV
       if (buffers.uv) {
         rm.bindBuffer(buffers.uv, rm.shaderProgram.aTextureCoord);
       }
 
-      // Apply PBR material
       const mat = (this.gltfMaterials || [])[buffers.materialIndex];
       if (mat) {
-        // Base color as diffuse
         const bc = mat.baseColor || [1, 1, 1, 1];
         gl.uniform3fv(rm.shaderProgram.uDiffuse, [bc[0], bc[1], bc[2]]);
-        // Metallic/roughness affect specular
         const metallic = mat.metallic ?? 1.0;
         const roughness = mat.roughness ?? 1.0;
         gl.uniform3fv(rm.shaderProgram.uSpecular, [metallic * 0.5, metallic * 0.5, metallic * 0.5]);
         gl.uniform1f(rm.shaderProgram.uSpecularExponent, (1 - roughness) * 100 + 2);
-        gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0); // No texture yet, use color
+        gl.uniform1f(rm.shaderProgram.useDiffuse, 0.0);
       }
 
-      // Set matrices
       rm.shaderProgram.setMatrixUniforms({
         isSelected: this.isSelected,
-        scale: this.scale,
+        scale: effScale,
         sampler: 0.0,
       });
 
-      // Draw
       if (buffers.index) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.index);
         gl.drawElements(gl.TRIANGLES, buffers.indexCount, buffers.indexType, 0);
       } else if (buffers.position) {
         gl.drawArrays(gl.TRIANGLES, 0, buffers.positionCount);
       }
+      rm.mvPopMatrix();
     }
   };
 
@@ -739,8 +811,66 @@ export default class ModelObject extends Loadable {
    * @param {number} time
    * @returns
    */
+  /**
+   * Return available GLTF animation clip names on this object.
+   * @returns {string[]}
+   */
+  getAnimationNames = () => (this.gltfAnimations || []).map(a => a.name);
+
+  /**
+   * Play a GLTF animation clip by name or index.
+   */
+  playAnimation = (clipNameOrIndex, { loop = this.animationLoop, speed = this.animationSpeed, reset = true } = {}) => {
+    if (!this.isGLTF || !Array.isArray(this.gltfAnimations) || this.gltfAnimations.length === 0) {
+      return false;
+    }
+    this.animation = clipNameOrIndex;
+    this.animationLoop = Boolean(loop);
+    this.animationSpeed = Number.isFinite(speed) ? speed : 1;
+    this.animationPlaying = true;
+    if (reset) this.animationTime = 0;
+    this._lastAnimTickMs = null;
+    this._gltfPose = evaluateGLTFAnimation(
+      this.gltfAnimations,
+      this.gltfNodes,
+      this.animation,
+      this.animationTime,
+      this.animationLoop
+    );
+    return true;
+  };
+
+  /**
+   * Pause / stop GLTF animation playback.
+   */
+  stopAnimation = () => {
+    this.animationPlaying = false;
+    this._lastAnimTickMs = null;
+  };
+
+  /**
+   * Advance GLTF animation clock and update evaluated node TRS pose.
+   */
+  updateGLTFAnimation = timeMs => {
+    if (!this.isGLTF || !this.animationPlaying || !this.gltfAnimations?.length) return;
+    if (this._lastAnimTickMs == null) {
+      this._lastAnimTickMs = timeMs;
+    }
+    const dtSec = Math.max(0, Math.min(0.25, (timeMs - this._lastAnimTickMs) / 1000));
+    this._lastAnimTickMs = timeMs;
+    this.animationTime += dtSec * (this.animationSpeed ?? 1);
+    this._gltfPose = evaluateGLTFAnimation(
+      this.gltfAnimations,
+      this.gltfNodes,
+      this.animation,
+      this.animationTime,
+      this.animationLoop
+    );
+  };
+
   tickOuter = time => {
     if (!this.loaded) return;
+    this.updateGLTFAnimation(time);
     // Sort activities by increasing startTime, then by id
     this.actionList.sort((a, b) => {
       let dt = a.startTime - b.startTime;
