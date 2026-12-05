@@ -27,6 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber, Tabs } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
+import { keymap } from '../shell/commands/keymap.js';
 import {
   buildTileTriangles,
   trianglesBounds,
@@ -75,6 +76,8 @@ export default function TilesetEditor({
   onOpenSibling = null,
 }) {
   const [data, setData] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -101,6 +104,7 @@ export default function TilesetEditor({
   const imageRef = useRef(null); // decoded HTMLImageElement
   const dragRef = useRef(null);
   const wrapRef = useRef(null);
+  const rootRef = useRef(null);
 
   // Parse the document
   useEffect(() => {
@@ -109,6 +113,8 @@ export default function TilesetEditor({
       parsed.textures &&= { ...parsed.textures };
       parsed.textures ||= {};
       setData(parsed);
+      setHistory([JSON.parse(JSON.stringify(parsed))]);
+      setHistoryIndex(0);
       setSelectedTexture(Object.keys(parsed.textures)[0] || '');
       setError('');
       setSaveError('');
@@ -118,6 +124,56 @@ export default function TilesetEditor({
       setError(`Invalid tileset JSON: ${cause.message}`);
     }
   }, [content]);
+
+  const commitData = useCallback(
+    updater => {
+      setData(current => {
+        if (!current) return current;
+        const next = typeof updater === 'function' ? updater(current) : updater;
+        if (!next) return current;
+        setHistory(prev => {
+          const trimmed = prev.slice(0, historyIndex + 1);
+          const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
+          setHistoryIndex(updated.length - 1);
+          return updated;
+        });
+        return next;
+      });
+      setDirty(true);
+    },
+    [historyIndex]
+  );
+
+  const undo = useCallback(() => {
+    if (historyIndex <= 0) return;
+    const nextIdx = historyIndex - 1;
+    setData(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const redo = useCallback(() => {
+    if (historyIndex >= history.length - 1) return;
+    const nextIdx = historyIndex + 1;
+    setData(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(rootRef.current?.offsetParent);
+    const offs = [
+      keymap.register('tileset.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('tileset.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('tileset.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
 
   // Locate the atlas image asset from the package's image list.
   const imageAsset = useMemo(() => {
@@ -305,10 +361,12 @@ export default function TilesetEditor({
   ]);
 
   // ---- mutation helpers --------------------------------------------
-  const patch = useCallback(partial => {
-    setData(current => (current ? { ...current, ...partial } : current));
-    setDirty(true);
-  }, []);
+  const patch = useCallback(
+    partial => {
+      commitData(current => (current ? { ...current, ...partial } : current));
+    },
+    [commitData]
+  );
 
   const uniqueName = useCallback((base, map) => {
     let index = Object.keys(map).length + 1;
@@ -325,7 +383,7 @@ export default function TilesetEditor({
       const minR = Math.max(0, Math.min(r0, r1));
       const maxR = Math.min(rows - 1, Math.max(r0, r1));
       if (minC > maxC || minR > maxR) return;
-      setData(current => {
+      commitData(current => {
         if (!current) return current;
         const next = { ...current.textures };
         if (minC === maxC && minR === maxR) {
@@ -345,14 +403,13 @@ export default function TilesetEditor({
         }
         return { ...current, textures: next };
       });
-      setDirty(true);
       setPlacing(false);
     },
-    [selectedTexture, cols, rows]
+    [selectedTexture, cols, rows, commitData]
   );
 
   const setTextureCoordinate = (name, axis, value) => {
-    setData(current => {
+    commitData(current => {
       if (!current?.textures?.[name]) return current;
       const pos = [...current.textures[name]];
       pos[axis] = clamp(value, 0, (axis === 0 ? cols : rows) - 1);
@@ -361,13 +418,12 @@ export default function TilesetEditor({
         textures: { ...current.textures, [name]: pos },
       };
     });
-    setDirty(true);
   };
 
   const renameTexture = (from, raw) => {
     const clean = String(raw || '').trim();
     if (!clean || clean === from) return;
-    setData(current => {
+    commitData(current => {
       if (!current?.textures?.[from] || clean in current.textures) return current;
       const next = { ...current.textures };
       next[clean] = next[from];
@@ -375,7 +431,6 @@ export default function TilesetEditor({
       return { ...current, textures: next };
     });
     setSelectedTexture(clean);
-    setDirty(true);
   };
 
   const removeTexture = name => {
@@ -545,7 +600,7 @@ export default function TilesetEditor({
     tabItems.push({ key: 'issues', label: 'Issues', icon: '⚠️', badge: issueCount });
 
   return (
-    <main className="ps-tileset-editor" aria-label="Tileset editor">
+    <main className="ps-tileset-editor" aria-label="Tileset editor" ref={rootRef}>
       <header className="ps-tileset-editor__header">
         <div className="ps-tileset-editor__title">
           <h2>{data.name || 'Tileset'}</h2>
@@ -561,6 +616,17 @@ export default function TilesetEditor({
             siblingLinks={siblingLinks}
             onOpenSibling={onOpenSibling}
           />
+          <Button size="sm" appearance="ghost" disabled={historyIndex <= 0} onClick={undo}>
+            Undo
+          </Button>
+          <Button
+            size="sm"
+            appearance="ghost"
+            disabled={historyIndex >= history.length - 1}
+            onClick={redo}
+          >
+            Redo
+          </Button>
           <span
             className={`ps-tileset-editor__dirty${dirty ? ' is-dirty' : ''}`}
             role="status"

@@ -94,10 +94,14 @@ The map editor has two top-level modes in the toolbar:
 - **Pick** (`I`): Sample the tile from an existing cell
 - **Fill** (`F`): Flood-fill contiguous matching cells with the selected tile
 - **Rect** (`R`): Click two opposite corners to fill a rectangular region
+- **Line** (`M`): Click start and end points to paint a Bresenham line of tiles
+- **Height** (`H`): Raise or lower cell elevation by click or line
 
 ### View Modes & Undo/Redo
 
 - **2D / 3D View**: Toggle between top-down 2D and isometric 3D views
+- **Grid / Lights** (`G` / `L`): Toggle cell grid overlay and light gizmos
+- **Copy / Paste Cell** (`Ctrl+C` / `Ctrl+V`): Copy tile, height, and attributes from the selected cell to another
 - **Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y**: Undo and redo stroke-level map edits
 - **Clear attributes**: Reset geo panel, geo symbol, and base panel flags from the Cell Inspector
 
@@ -266,6 +270,11 @@ The left Assets drawer shows the project files grouped by category:
 - `I`: Pick (Eyedropper) tool
 - `F`: Flood Fill tool
 - `R`: Rectangle Fill tool
+- `M`: Line tool
+- `H`: Height tool
+- `G`: Toggle Grid overlay
+- `L`: Toggle Light gizmos
+- `Ctrl+C` / `Ctrl+V`: Copy / Paste selected cell
 - `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`: Undo / Redo map stroke
 
 ---

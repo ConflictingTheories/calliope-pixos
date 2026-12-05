@@ -16,8 +16,9 @@
  * Existing data is migrated on load: a bare `{ id, title, items }` or a
  * `{ menus: [...] }` array is normalised into the canonical shape.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Tabs } from '../ui';
+import { keymap } from '../shell/commands/keymap.js';
 import './menu-editor.css';
 
 const BLANK_MENU = () => ({
@@ -139,12 +140,17 @@ export default function MenuEditor({ content, onSave }) {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [previewSelection, setPreviewSelection] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const rootRef = useRef(null);
 
   useEffect(() => {
     try {
       const parsed = content ? JSON.parse(content) : null;
       const doc = normalizeMenusDocument(parsed);
       setMenus(doc.menus);
+      setHistory([JSON.parse(JSON.stringify(doc.menus))]);
+      setHistoryIndex(0);
       setSelectedMenuId(previous =>
         previous && doc.menus[previous] ? previous : Object.keys(doc.menus)[0] || ''
       );
@@ -160,9 +166,50 @@ export default function MenuEditor({ content, onSave }) {
   const menu = menus?.[selectedMenuId];
 
   const mut = updater => {
-    setMenus(current => (current ? updater(current) : current));
+    setMenus(current => {
+      if (!current) return current;
+      const next = updater(current);
+      setHistory(prev => {
+        const trimmed = prev.slice(0, historyIndex + 1);
+        const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
+        setHistoryIndex(updated.length - 1);
+        return updated;
+      });
+      return next;
+    });
     setDirty(true);
   };
+
+  const undo = () => {
+    if (historyIndex <= 0) return;
+    const nextIdx = historyIndex - 1;
+    setMenus(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  };
+
+  const redo = () => {
+    if (historyIndex >= history.length - 1) return;
+    const nextIdx = historyIndex + 1;
+    setMenus(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  };
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(rootRef.current?.offsetParent);
+    const offs = [
+      keymap.register('menu.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('menu.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('menu.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
 
   const updateMenu = patch =>
     mut(current => ({ ...current, [selectedMenuId]: { ...menu, ...patch } }));
@@ -309,7 +356,7 @@ export default function MenuEditor({ content, onSave }) {
   ];
 
   return (
-    <div className="ps-menu-editor">
+    <div className="ps-menu-editor" ref={rootRef}>
       <header className="ps-menu-editor__header">
         <div>
           <h2>Menus</h2>
@@ -318,6 +365,17 @@ export default function MenuEditor({ content, onSave }) {
           </p>
         </div>
         <div className="ps-menu-editor__header-actions">
+          <Button size="sm" appearance="ghost" disabled={historyIndex <= 0} onClick={undo}>
+            Undo
+          </Button>
+          <Button
+            size="sm"
+            appearance="ghost"
+            disabled={historyIndex >= history.length - 1}
+            onClick={redo}
+          >
+            Redo
+          </Button>
           <span className={`ps-menu-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
             {dirty ? '● Unsaved' : '✓ Saved'}
           </span>

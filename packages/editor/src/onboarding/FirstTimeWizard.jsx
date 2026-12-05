@@ -2,51 +2,159 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui';
 import './FirstTimeWizard.css';
 
-const steps = [
-  {
-    title: 'Welcome to Pixospritz!',
-    content: (
-      <>
-        <p>
-          Let’s get you started making your first game. This wizard will guide you through the
-          basics.
-        </p>
-      </>
-    ),
-  },
-  {
-    title: 'Create a Project',
-    content: (
-      <>
-        <p>
-          Click <b>New Project</b> to create a blank game, or choose a template to start from an
-          example.
-        </p>
-      </>
-    ),
-  },
-  {
-    title: 'Explore the Editor',
-    content: (
-      <>
-        <p>Use the sidebar to access maps, sprites, scripts, and more. Hover any tool for tips.</p>
-      </>
-    ),
-  },
-  {
-    title: 'Need Help?',
-    content: (
-      <>
-        <p>Check the Help menu or documentation panel for guides and tutorials at any time.</p>
-      </>
-    ),
-  },
-];
-
-export default function FirstTimeWizard({ onClose }) {
+export default function FirstTimeWizard({
+  onClose,
+  onTryDemo,
+  onCreateBlank,
+  onOpenPackage,
+  onOpenShortcuts,
+}) {
   const [step, setStep] = useState(0);
+  const [checklist, setChecklist] = useState({
+    openedWorld: false,
+    paintedMap: false,
+    testedScene: false,
+  });
   const returnFocusRef = useRef(null);
   const dialogRef = useRef(null);
+
+  const toggleCheck = key => setChecklist(prev => ({ ...prev, [key]: !prev[key] }));
+
+  const steps = [
+    {
+      title: 'Welcome to Pixospritz!',
+      content: (
+        <>
+          <p>
+            Build isometric 2.5D worlds, sprites, cutscenes, and PixoScript logic inside a single{' '}
+            <code>.pxz</code> package.
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+            {onTryDemo && (
+              <Button
+                appearance="primary"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onTryDemo();
+                }}
+              >
+                Try Elemental Trials
+              </Button>
+            )}
+            {onCreateBlank && (
+              <Button
+                appearance="default"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onCreateBlank();
+                }}
+              >
+                New Blank Project
+              </Button>
+            )}
+            {onOpenPackage && (
+              <Button
+                appearance="ghost"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onOpenPackage();
+                }}
+              >
+                Open .pxz Package
+              </Button>
+            )}
+          </div>
+        </>
+      ),
+    },
+    {
+      title: 'Paint & Build Maps',
+      content: (
+        <>
+          <p>
+            Open any <code>maps/*/map.json</code> to paint 3D tiles, adjust elevation, and place
+            entities or portals.
+          </p>
+          <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '12px', lineHeight: 1.6 }}>
+            <li>
+              <b>P / E / I / F / R / M / H</b>: Paint, Erase, Pick, Fill, Rect, Line, Height
+            </li>
+            <li>
+              <b>G / L</b>: Toggle grid &amp; light gizmos · <b>Ctrl+C / Ctrl+V</b>: Copy cell
+            </li>
+            <li>
+              <b>Ctrl+Z / Ctrl+Shift+Z</b>: Undo &amp; redo strokes
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    {
+      title: 'Wire Scripts, Cutscenes & Menus',
+      content: (
+        <>
+          <p>
+            Use the left tool rail and Asset Picker to jump between maps, sprites, SpritzCut
+            cutscenes (<code>.pxc</code>), and PixoScript (<code>.pxs</code>).
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+              <input
+                type="checkbox"
+                checked={checklist.openedWorld}
+                onChange={() => toggleCheck('openedWorld')}
+              />
+              Open World Overview or a map
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+              <input
+                type="checkbox"
+                checked={checklist.paintedMap}
+                onChange={() => toggleCheck('paintedMap')}
+              />
+              Paint tiles or place an entity with a script hook
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+              <input
+                type="checkbox"
+                checked={checklist.testedScene}
+                onChange={() => toggleCheck('testedScene')}
+              />
+              Press Play (Ctrl+T) to test your scene live
+            </label>
+          </div>
+        </>
+      ),
+    },
+    {
+      title: 'Shortcuts & Help',
+      content: (
+        <>
+          <p>
+            Press <b>Ctrl+K</b> for the Command Palette or <b>Shift+?</b> anytime for the full
+            keyboard shortcut reference.
+          </p>
+          {onOpenShortcuts && (
+            <div style={{ marginTop: '10px' }}>
+              <Button
+                appearance="default"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onOpenShortcuts();
+                }}
+              >
+                View Keyboard Shortcuts
+              </Button>
+            </div>
+          )}
+        </>
+      ),
+    },
+  ];
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement;

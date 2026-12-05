@@ -22,6 +22,7 @@ import Editor, { loader } from '@monaco-editor/react';
 import { monaco } from '../monaco-setup.js';
 import { registerSpritzCutLanguage } from '../shared/spritzcut-language.js';
 import CutscenePlayer from './CutscenePlayer';
+import { keymap } from '../shell/commands/keymap.js';
 
 // Configure Monaco to use local bundle
 loader.config({ monaco });
@@ -898,6 +899,33 @@ function StoryboardEditor({
       }}
       onKeyDown={e => e.stopPropagation()}
     >
+      {/* Timeline scrubber bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '4px 8px',
+          background: 'rgba(0,0,0,0.2)',
+          borderRadius: '6px',
+          fontSize: '11px',
+          color: 'var(--color-text-secondary)',
+        }}
+      >
+        <span>
+          Step {selectedIndex !== null ? selectedIndex + 1 : 1}/{events.length}
+        </span>
+        <input
+          type="range"
+          aria-label="Timeline step scrubber"
+          min={0}
+          max={Math.max(0, events.length - 1)}
+          value={selectedIndex !== null ? selectedIndex : 0}
+          onChange={e => setSelectedIndex(Number(e.target.value))}
+          style={{ flex: 1 }}
+        />
+      </div>
+
       {/* Timeline - scrollable list of event cards */}
       <div
         style={{
@@ -1118,6 +1146,22 @@ function CutsceneTool({
       setDirty(true);
     }
   }
+
+  // Undo/redo refs for global keymap
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(containerRef.current?.offsetParent);
+    const offs = [
+      keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
 
   // Reparse when content changes (only on initial load)
   useEffect(() => {

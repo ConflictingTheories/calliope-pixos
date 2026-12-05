@@ -51,6 +51,8 @@ import {
 } from '../shared/webgl-utils.js';
 import { debug } from '../shared/debug-logger.js';
 import { keymap } from '../shell/commands/keymap.js';
+import { commands } from '../shell/commands/commands.js';
+import { AssetPicker } from '../shared/components/AssetPicker.jsx';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -208,6 +210,7 @@ function UnifiedMapEditor({
   documentPath,
   manifest = null,
   onOpenAsset = null,
+  onCreateAsset = null,
   onTestScene = null,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
@@ -251,6 +254,10 @@ function UnifiedMapEditor({
   const rootRef = useRef(null);
   const strokeActiveRef = useRef(false);
   const [rectStart, setRectStart] = useState(null);
+  const [lineStart, setLineStart] = useState(null);
+  const [copiedCell, setCopiedCell] = useState(null);
+  const copyRef = useRef(null);
+  const pasteRef = useRef(null);
 
   // Explicit state machines
   const editorModeMachine = useMemo(() => createEditorModeMachine(), []);
@@ -531,7 +538,7 @@ function UnifiedMapEditor({
     img.src = textureAtlas;
   }, [textureAtlas]);
 
-  // Keyboard shortcuts wired into the shell keymap (priority over shell bus when active)
+  // Keyboard shortcuts wired into the shell keymap + command registry (priority over shell bus when active)
   useEffect(() => {
     const isMapActive = () => {
       const el = rootRef.current;
@@ -543,33 +550,124 @@ function UnifiedMapEditor({
       setTool(toolMachine, tool);
       paintToolChange(paintingMachine);
       setRectStart(null);
+      setLineStart(null);
     };
 
+    const modeIds = [
+      'tiles',
+      'sprites',
+      'objects',
+      'animatedTiles',
+      'lights',
+      'portals',
+      'attributes',
+      'triggers',
+      'skybox',
+    ];
+
     const offs = [
-      keymap.register('map.tool.select', 'v', () => selectTileTool('select'), {
+      commands.register({
+        id: 'map.tool.select',
+        title: 'Map: Select tool',
+        group: 'map',
+        shortcut: 'v',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('select'),
       }),
-      keymap.register('map.tool.paint', 'p', () => selectTileTool('paint'), {
+      commands.register({
+        id: 'map.tool.paint',
+        title: 'Map: Paint tool',
+        group: 'map',
+        shortcut: 'p',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('paint'),
       }),
-      keymap.register('map.tool.erase', 'e', () => selectTileTool('erase'), {
+      commands.register({
+        id: 'map.tool.erase',
+        title: 'Map: Erase tool',
+        group: 'map',
+        shortcut: 'e',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('erase'),
       }),
-      keymap.register('map.tool.pick', 'i', () => selectTileTool('pick'), {
+      commands.register({
+        id: 'map.tool.pick',
+        title: 'Map: Pick tile',
+        group: 'map',
+        shortcut: 'i',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('pick'),
       }),
-      keymap.register('map.tool.fill', 'f', () => selectTileTool('fill'), {
+      commands.register({
+        id: 'map.tool.fill',
+        title: 'Map: Flood fill',
+        group: 'map',
+        shortcut: 'f',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('fill'),
       }),
-      keymap.register('map.tool.rect', 'r', () => selectTileTool('rect'), {
+      commands.register({
+        id: 'map.tool.rect',
+        title: 'Map: Rectangle fill',
+        group: 'map',
+        shortcut: 'r',
         when: isTilesActive,
-        priority: 5,
+        run: () => selectTileTool('rect'),
       }),
+      commands.register({
+        id: 'map.tool.line',
+        title: 'Map: Line tool',
+        group: 'map',
+        shortcut: 'm',
+        when: isTilesActive,
+        run: () => selectTileTool('line'),
+      }),
+      commands.register({
+        id: 'map.tool.height',
+        title: 'Map: Height paint tool',
+        group: 'map',
+        shortcut: 'h',
+        when: isTilesActive,
+        run: () => selectTileTool('height'),
+      }),
+      commands.register({
+        id: 'map.toggle.grid',
+        title: 'Map: Toggle grid',
+        group: 'map',
+        shortcut: 'g',
+        when: isMapActive,
+        run: () => setShowGrid(v => !v),
+      }),
+      commands.register({
+        id: 'map.toggle.lights',
+        title: 'Map: Toggle lights preview',
+        group: 'map',
+        shortcut: 'l',
+        when: isMapActive,
+        run: () => setLightsEnabled(v => !v),
+      }),
+      commands.register({
+        id: 'map.copy-cell',
+        title: 'Map: Copy selected cell',
+        group: 'map',
+        shortcut: 'ctrl+c',
+        when: isMapActive,
+        run: () => copyRef.current?.(),
+      }),
+      commands.register({
+        id: 'map.paste-cell',
+        title: 'Map: Paste cell',
+        group: 'map',
+        shortcut: 'ctrl+v',
+        when: isMapActive,
+        run: () => pasteRef.current?.(),
+      }),
+      ...modeIds.map((modeId, idx) =>
+        keymap.register(`map.mode.${idx + 1}`, String(idx + 1), () => setEditorMode(editorModeMachine, modeId), {
+          when: isMapActive,
+          priority: 5,
+        })
+      ),
       keymap.register('map.undo', 'ctrl+z', () => undoRef.current?.(), {
         when: () => isMapActive() && historyIndexRef.current > 0,
         priority: 10,
@@ -595,6 +693,7 @@ function UnifiedMapEditor({
       if (!editorModeMachine.matches('tiles')) {
         strokeActiveRef.current = false;
         setRectStart(null);
+        setLineStart(null);
         paintEnd(paintingMachine);
       }
     });
@@ -1029,7 +1128,7 @@ function UnifiedMapEditor({
 
       if (
         editorModeMachine.matches('tiles') &&
-        (currentTool === 'paint' || currentTool === 'erase') &&
+        (currentTool === 'paint' || currentTool === 'erase' || currentTool === 'height') &&
         paintingMachine.matches('painting') &&
         cellCoords
       ) {
@@ -1037,7 +1136,10 @@ function UnifiedMapEditor({
         if (!lastPaintedCell || lastPaintedCell.x !== x || lastPaintedCell.y !== y) {
           const isErase = currentTool === 'erase' || event?.buttons === 2;
           const opts = { replaceTop: strokeActiveRef.current };
-          if (isErase) {
+          if (currentTool === 'height') {
+            if (lastPaintedCell) paintHeightLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+            else paintHeightCell(x, y, opts);
+          } else if (isErase) {
             if (lastPaintedCell) eraseLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
             else eraseCell(x, y, opts);
           } else if (lastPaintedCell) {
@@ -1149,6 +1251,18 @@ function UnifiedMapEditor({
             paintRect(rectStart.x, rectStart.y, x, y);
             setRectStart(null);
           }
+        } else if (currentTool === 'line' && isLeft) {
+          if (!lineStart) {
+            setLineStart({ x, y });
+            setSelectedCell({ x, y });
+          } else {
+            paintLine(lineStart.x, lineStart.y, x, y);
+            setLineStart(null);
+          }
+        } else if (currentTool === 'height' && isLeft) {
+          paintHeightCell(x, y);
+          strokeActiveRef.current = true;
+          paintStart(paintingMachine, { x, y });
         } else if (currentTool === 'erase') {
           eraseCell(x, y);
           strokeActiveRef.current = true;
@@ -1260,6 +1374,23 @@ function UnifiedMapEditor({
     setCells(newCells);
     setHeights(newHeights);
     pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function paintHeightCell(x, y, options = {}) {
+    const newHeights = heights.map((row, rowIdx) =>
+      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
+    );
+    setHeights(newHeights);
+    pushHistory(cells, newHeights, attributes, {}, options);
+  }
+
+  function paintHeightLine(x0, y0, x1, y1, options = {}) {
+    const newHeights = heights.map(row => [...row]);
+    lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
+      if (inBounds(cells, cx, cy)) newHeights[cy][cx] = currentHeight;
+    });
+    setHeights(newHeights);
+    pushHistory(cells, newHeights, attributes, {}, options);
   }
 
   function lineCells(x0, y0, x1, y1) {
@@ -1487,6 +1618,37 @@ function UnifiedMapEditor({
 
   undoRef.current = undo;
   redoRef.current = redo;
+
+  copyRef.current = () => {
+    const target = selectedCell || hoveredCell;
+    if (!target || !inBounds(cells, target.x, target.y)) return;
+    setCopiedCell({
+      tile: cells[target.y][target.x],
+      height: heights[target.y]?.[target.x] ?? 0,
+      attr: attributes[target.y]?.[target.x] ? { ...attributes[target.y][target.x] } : {},
+    });
+    toast.info(`Copied cell (${target.x}, ${target.y})`);
+  };
+
+  pasteRef.current = () => {
+    if (!copiedCell) return;
+    const target = hoveredCell || selectedCell;
+    if (!target || !inBounds(cells, target.x, target.y)) return;
+    const newCells = cells.map((row, ry) =>
+      ry === target.y ? row.map((c, cx) => (cx === target.x ? copiedCell.tile : c)) : row
+    );
+    const newHeights = heights.map((row, ry) =>
+      ry === target.y ? row.map((h, cx) => (cx === target.x ? copiedCell.height : h)) : row
+    );
+    const newAttrs = attributes.map((row, ry) =>
+      ry === target.y ? row.map((a, cx) => (cx === target.x ? { ...copiedCell.attr } : a)) : row
+    );
+    setCells(newCells);
+    setHeights(newHeights);
+    setAttributes(newAttrs);
+    pushHistory(newCells, newHeights, newAttrs);
+    toast.info(`Pasted cell at (${target.x}, ${target.y})`);
+  };
 
   async function handleSave() {
     const mapData = buildMapSaveDocument(map, {
@@ -1740,48 +1902,27 @@ function UnifiedMapEditor({
     onOpenAsset(candidate);
   };
 
-  // Render script selector + quick-pick dropdown + open button
+  // Render script selector using unified AssetPicker (supports pick, open, and inline create)
   const renderScriptConnector = (label, value, onChange, placeholder = 'scripts/event.pxs') => (
-    <div className="map-editor__field">
-      <label className="map-editor__label">{label}</label>
-      <div className="map-editor__script-row">
-        <Input
-          list="map-editor-scripts-list"
-          value={value || ''}
-          onChange={e => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="map-editor__code"
-        />
-        {availableScripts.length > 0 && (
-          <select
-            aria-label={`${label} quick pick`}
-            className="ps-input"
-            style={{ maxWidth: 110, fontSize: 11 }}
-            value=""
-            onChange={e => {
-              if (e.target.value) onChange(e.target.value);
-            }}
-          >
-            <option value="">Pick…</option>
-            {availableScripts.map(p => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        )}
-        {onOpenAsset && value?.trim() && (
-          <Button
-            size="sm"
-            appearance="ghost"
-            title={`Open ${value}`}
-            onClick={() => openScriptPath(value)}
-          >
-            <ExternalLink size={12} />
-          </Button>
-        )}
-      </div>
-    </div>
+    <AssetPicker
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={availableScripts}
+      placeholder={placeholder}
+      onOpenAsset={onOpenAsset ? () => openScriptPath(value) : null}
+      onCreateAsset={onCreateAsset}
+      resolveOpenPath={raw => {
+        const clean = String(raw || '').trim();
+        if (!clean) return '';
+        return clean.endsWith('.pxs') || clean.endsWith('.pxc')
+          ? clean
+          : clean.startsWith('scripts/') || clean.startsWith('triggers/')
+            ? `${clean}.pxs`
+            : `scripts/${clean}.pxs`;
+      }}
+      createDefaultPath={`scripts/${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pxs`}
+    />
   );
 
   // Contextual Inspector for Sprite / Object / Portal / Light
@@ -1955,10 +2096,10 @@ function UnifiedMapEditor({
 
           {kind !== 'light' && (
             <>
-              <div className="map-editor__divider">
-                <div className="map-editor__section-title">
+              <details className="map-editor__divider" open={Object.keys(behaviors).length > 0}>
+                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
                   <span>Behaviors ({Object.keys(behaviors).length})</span>
-                </div>
+                </summary>
                 <div className="map-editor__chips" style={{ marginTop: 6 }}>
                   {BUILT_IN_BEHAVIORS.map(b => {
                     const active = Boolean(behaviors[b.id]);
@@ -1989,12 +2130,15 @@ function UnifiedMapEditor({
                     );
                   })}
                 </div>
-              </div>
+              </details>
 
-              <div className="map-editor__divider">
-                <div className="map-editor__section-title">
-                  <span>Script Hooks</span>
-                </div>
+              <details
+                className="map-editor__divider"
+                open={Object.values(scripts).some(v => Boolean(v))}
+              >
+                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
+                  <span>Script Hooks ({Object.values(scripts).filter(Boolean).length})</span>
+                </summary>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
                   {SCRIPT_HOOKS.map(hook =>
                     renderScriptConnector(
@@ -2010,7 +2154,7 @@ function UnifiedMapEditor({
                     )
                   )}
                 </div>
-              </div>
+              </details>
             </>
           )}
         </div>

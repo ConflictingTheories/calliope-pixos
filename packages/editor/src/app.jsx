@@ -1945,6 +1945,31 @@ const App = () => {
               toast(`Linked asset not found: ${assetPath}`);
             }
           }}
+          onCreateAsset={async assetPath => {
+            if (!zip || !assetPath) {
+              toast.info('Open or create a package first to create linked assets.');
+              return;
+            }
+            const clean = String(assetPath).trim().replace(/^\/+/, '');
+            const existing = findEntryByPath(clean);
+            if (existing) {
+              if (openFileRef.current) openFileRef.current(existing);
+              return;
+            }
+            let starter = '';
+            if (clean.endsWith('.pxs')) {
+              starter = `-- ${clean}\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Hello!")\nend\n`;
+            } else if (clean.endsWith('.pxc')) {
+              starter = `# ${clean}\nHERO: Ready!\n`;
+            } else if (clean.endsWith('.json')) {
+              starter = '{\n}\n';
+            }
+            await writeFile(clean, starter);
+            refreshPackageView();
+            toast(`Created ${clean}`);
+            const created = findEntryByPath(clean);
+            if (created && openFileRef.current) openFileRef.current(created);
+          }}
           onTestScene={() => {
             const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
             setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
@@ -3990,7 +4015,14 @@ const App = () => {
         onChange={handleAssetFileInputChange}
       />
       <ConfirmDialog />
-      {showWizard && <FirstTimeWizard onClose={handleWizardClose} />}
+      {showWizard && (
+        <FirstTimeWizard
+          onClose={handleWizardClose}
+          onTryDemo={handleLoadBundledDemo}
+          onOpenPackage={() => zipFileInputRef.current?.click()}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+        />
+      )}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">

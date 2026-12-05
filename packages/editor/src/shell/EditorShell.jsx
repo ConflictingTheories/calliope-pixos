@@ -416,16 +416,6 @@ export default function EditorShell({
                     Export package
                   </Button>
                 )}
-                {onToggleConsole && (
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    onClick={() => onToggleConsole(!showConsole)}
-                    aria-expanded={showConsole}
-                  >
-                    {showConsole ? 'Hide console' : 'Show console'}
-                  </Button>
-                )}
                 {onOpenWorld && (
                   <Button appearance="subtle" size="sm" onClick={onOpenWorld}>
                     <Globe size={13} aria-hidden="true" />
@@ -441,21 +431,6 @@ export default function EditorShell({
                   <Button appearance="subtle" size="sm" onClick={onOpenSettings}>
                     <Settings size={13} aria-hidden="true" />
                     Project settings
-                  </Button>
-                )}
-                {onOpenCommandPalette && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenCommandPalette}>
-                    Commands
-                  </Button>
-                )}
-                {onOpenShortcutHelp && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenShortcutHelp}>
-                    Shortcuts
-                  </Button>
-                )}
-                {onOpenGettingStarted && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenGettingStarted}>
-                    Getting started
                   </Button>
                 )}
               </div>

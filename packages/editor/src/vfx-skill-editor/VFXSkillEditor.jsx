@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Play, Pause, RotateCcw } from 'lucide-react';
+import { keymap } from '../shell/commands/keymap.js';
 
 const DEFAULT_TRACKS = [
   { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=12] [pitch=24] [duration=350]' },
@@ -98,6 +99,16 @@ function parseBracketArgs(argsStr = '') {
   return result;
 }
 
+function formatBracketArgs(positional = [], params = {}) {
+  const parts = positional.filter(Boolean);
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== '' && v !== undefined && v !== null) {
+      parts.push(`[${k}=${v}]`);
+    }
+  }
+  return parts.join(' ');
+}
+
 function getVfxPalette(kind = 'fire') {
   const k = String(kind).toLowerCase();
   if (k.includes('ice') || k.includes('water') || k.includes('frost')) {
@@ -123,7 +134,6 @@ function seededRand(seed) {
 function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   ctx.clearRect(0, 0, width, height);
 
-  // Camera state
   let zoom = 1.0;
   let shakeX = 0;
   let shakeY = 0;
@@ -154,7 +164,6 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     }
   }
 
-  // Background gradient
   const bg = ctx.createLinearGradient(0, 0, 0, height);
   bg.addColorStop(0, '#090d1a');
   bg.addColorStop(1, '#111827');
@@ -165,7 +174,6 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   ctx.translate(width / 2 + shakeX, height * 0.56 + shakeY);
   ctx.scale(zoom, zoom);
 
-  // Isometric battlefield grid (9x9)
   const tileW = 36;
   const tileH = 18;
   const iso = (gx, gy, gz = 0) => ({
@@ -198,7 +206,6 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     }
   }
 
-  // Caster sprite at (2, 5)
   const casterPos = iso(2 - 4, 5 - 4);
   let casterLift = 0;
   let casterGlow = false;
@@ -212,10 +219,9 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     }
   }
 
-  // Caster shadow & body
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
-  ctx.ellipse(casterPos.x, casterPos.y + 4, 10, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse?.(casterPos.x, casterPos.y + 4, 10, 5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = casterGlow ? '#38bdf8' : '#60a5fa';
@@ -223,16 +229,14 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   ctx.fillStyle = '#e0f2fe';
   ctx.fillRect(casterPos.x - 5, casterPos.y - 21 - casterLift, 10, 8);
 
-  // Target dummy at (5, 5)
   const targetPos = iso(5 - 4, 5 - 4);
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
-  ctx.ellipse(targetPos.x, targetPos.y + 4, 10, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse?.(targetPos.x, targetPos.y + 4, 10, 5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#f87171';
   ctx.fillRect(targetPos.x - 8, targetPos.y - 24, 16, 24);
 
-  // Active @vfx particle bursts
   for (const step of sorted) {
     if (step.command !== '@vfx') continue;
     const elapsed = playheadMs - (step.timeMs || 0);
@@ -248,9 +252,8 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     const palette = getVfxPalette(parsed.positional[0] || 'fire');
     const progress = elapsed / lifetime;
 
-    // Expanding shockwave ring
     ctx.beginPath();
-    ctx.ellipse(
+    ctx.ellipse?.(
       origin.x,
       origin.y + gz * 12,
       12 + progress * 48,
@@ -264,7 +267,6 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Particles
     for (let i = 0; i < count; i++) {
       const angle = seededRand(i * 3 + 1) * Math.PI * 2;
       const speed = 24 + seededRand(i * 7 + 2) * 58;
@@ -282,7 +284,6 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     ctx.globalAlpha = 1;
   }
 
-  // Active @damage popups
   for (const step of sorted) {
     if (step.command !== '@damage') continue;
     const elapsed = playheadMs - (step.timeMs || 0);
@@ -317,6 +318,276 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   }
 }
 
+function TypedArgsEditor({ step, onChangeArgs }) {
+  const parsed = parseBracketArgs(step.args);
+  const inputStyle = {
+    background: 'var(--color-bg-elevated)',
+    color: 'var(--color-text-primary)',
+    border: '1px solid var(--color-border-default)',
+    borderRadius: 4,
+    padding: '2px 5px',
+    fontSize: 11,
+    width: 58,
+  };
+
+  if (step.command === '@camera') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+        <label style={{ fontSize: 10 }}>
+          Dist{' '}
+          <input
+            type="number"
+            aria-label="Camera distance"
+            value={Number(parsed.distance ?? 12)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([parsed.positional[0] || 'zoom'], {
+                  distance: e.target.value,
+                  pitch: parsed.pitch ?? 24,
+                  duration: parsed.duration ?? 350,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Pitch{' '}
+          <input
+            type="number"
+            aria-label="Camera pitch"
+            value={Number(parsed.pitch ?? 24)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([parsed.positional[0] || 'zoom'], {
+                  distance: parsed.distance ?? 12,
+                  pitch: e.target.value,
+                  duration: parsed.duration ?? 350,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Dur(ms){' '}
+          <input
+            type="number"
+            aria-label="Camera duration"
+            value={Number(parsed.duration ?? 350)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([parsed.positional[0] || 'zoom'], {
+                  distance: parsed.distance ?? 12,
+                  pitch: parsed.pitch ?? 24,
+                  duration: e.target.value,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@vfx') {
+    const kind = parsed.positional[0] || 'fire';
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+        <select
+          aria-label="VFX effect"
+          value={kind}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([e.target.value], {
+                x: parsed.x ?? 5,
+                y: parsed.y ?? 5,
+                z: parsed.z ?? 1,
+                count: parsed.count ?? 48,
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 82 }}
+        >
+          {['fire', 'ice', 'thunder', 'heal', 'void', 'sparks'].map(k => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
+        </select>
+        <label style={{ fontSize: 10 }}>
+          X{' '}
+          <input
+            type="number"
+            aria-label="VFX X"
+            value={Number(parsed.x ?? 5)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([kind], {
+                  x: e.target.value,
+                  y: parsed.y ?? 5,
+                  z: parsed.z ?? 1,
+                  count: parsed.count ?? 48,
+                })
+              )
+            }
+            style={{ ...inputStyle, width: 42 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Y{' '}
+          <input
+            type="number"
+            aria-label="VFX Y"
+            value={Number(parsed.y ?? 5)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([kind], {
+                  x: parsed.x ?? 5,
+                  y: e.target.value,
+                  z: parsed.z ?? 1,
+                  count: parsed.count ?? 48,
+                })
+              )
+            }
+            style={{ ...inputStyle, width: 42 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }}>
+          Count{' '}
+          <input
+            type="number"
+            aria-label="VFX particle count"
+            value={Number(parsed.count ?? 48)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([kind], {
+                  x: parsed.x ?? 5,
+                  y: parsed.y ?? 5,
+                  z: parsed.z ?? 1,
+                  count: e.target.value,
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (step.command === '@hitstop') {
+    return (
+      <label style={{ fontSize: 10, flex: 1 }}>
+        Duration (ms){' '}
+        <input
+          type="number"
+          aria-label="Hitstop duration"
+          value={Number(parsed.positional[0] ?? 120)}
+          onChange={e => onChangeArgs(String(e.target.value))}
+          style={inputStyle}
+        />
+      </label>
+    );
+  }
+
+  if (step.command === '@damage') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+        <label style={{ fontSize: 10 }}>
+          Amount{' '}
+          <input
+            type="text"
+            aria-label="Damage amount"
+            value={parsed.positional[0] || '9999'}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([e.target.value], {
+                  x: parsed.x ?? 5,
+                  y: parsed.y ?? 5,
+                  kind: parsed.kind || '',
+                })
+              )
+            }
+            style={{ ...inputStyle, width: 64 }}
+          />
+        </label>
+        <select
+          aria-label="Damage kind"
+          value={parsed.kind || ''}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([parsed.positional[0] || '9999'], {
+                x: parsed.x ?? 5,
+                y: parsed.y ?? 5,
+                kind: e.target.value,
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 72 }}
+        >
+          <option value="">normal</option>
+          <option value="crit">crit</option>
+          <option value="heal">heal</option>
+        </select>
+      </div>
+    );
+  }
+
+  if (step.command === '@sprite') {
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+        <input
+          type="text"
+          aria-label="Sprite ID"
+          placeholder="sprite"
+          value={parsed.positional[0] || 'adell'}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([e.target.value, parsed.positional[1] || 'anim'], {
+                name: parsed.name ?? 'skill',
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 72 }}
+        />
+        <input
+          type="text"
+          aria-label="Animation name"
+          placeholder="anim"
+          value={parsed.name ?? 'skill'}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs(
+                [parsed.positional[0] || 'adell', parsed.positional[1] || 'anim'],
+                { name: e.target.value }
+              )
+            )
+          }
+          style={{ ...inputStyle, width: 72 }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <input
+      type="text"
+      value={step.args}
+      onChange={e => onChangeArgs(e.target.value)}
+      style={{
+        flex: 1,
+        background: 'var(--color-bg-elevated)',
+        color: 'var(--color-text-primary)',
+        border: '1px solid var(--color-border-default)',
+        borderRadius: 4,
+        padding: 4,
+      }}
+    />
+  );
+}
+
 export default function VFXSkillEditor({
   documentPath = null,
   initialSkillName = 'Crimson Flame',
@@ -329,19 +600,82 @@ export default function VFXSkillEditor({
     () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
     [initialPxcContent]
   );
-  const [skillName, setSkillName] = useState(
-    () => parsedPxc?.skillName || initialSkillName
-  );
-  const [tracks, setTracks] = useState(() => {
+  const initialTracksResolved = useMemo(() => {
     if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;
-  });
+  }, [initialTracks, parsedPxc]);
+
+  const [skillName, setSkillName] = useState(() => parsedPxc?.skillName || initialSkillName);
+  const [tracks, setTracks] = useState(initialTracksResolved);
+  const [history, setHistory] = useState(() => [
+    {
+      skillName: parsedPxc?.skillName || initialSkillName,
+      tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
+    },
+  ]);
+  const [historyIndex, setHistoryIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const [rawMode, setRawMode] = useState(false);
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
+  const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
+
+  const commitState = useCallback(
+    (nextName, nextTracks) => {
+      const snap = {
+        skillName: nextName,
+        tracks: JSON.parse(JSON.stringify(nextTracks)),
+      };
+      setSkillName(nextName);
+      setTracks(nextTracks);
+      setHistory(prev => {
+        const trimmed = prev.slice(0, historyIndex + 1);
+        const updated = [...trimmed, snap].slice(-40);
+        setHistoryIndex(updated.length - 1);
+        return updated;
+      });
+      setDirty(true);
+    },
+    [historyIndex]
+  );
+
+  const undo = useCallback(() => {
+    if (historyIndex <= 0) return;
+    const nextIdx = historyIndex - 1;
+    const snap = history[nextIdx];
+    setSkillName(snap.skillName);
+    setTracks(JSON.parse(JSON.stringify(snap.tracks)));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const redo = useCallback(() => {
+    if (historyIndex >= history.length - 1) return;
+    const nextIdx = historyIndex + 1;
+    const snap = history[nextIdx];
+    setSkillName(snap.skillName);
+    setTracks(JSON.parse(JSON.stringify(snap.tracks)));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(rootRef.current?.offsetParent);
+    const offs = [
+      keymap.register('vfx.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('vfx.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('vfx.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
 
   useEffect(() => {
     if (!documentPath) return;
@@ -369,7 +703,6 @@ export default function VFXSkillEditor({
     [tracks]
   );
 
-  // Playback loop
   useEffect(() => {
     if (!isPlaying) {
       lastFrameRef.current = null;
@@ -382,9 +715,7 @@ export default function VFXSkillEditor({
       lastFrameRef.current = now;
       setPlayheadMs(prev => {
         const next = prev + dt;
-        if (next >= maxTimeMs) {
-          return 0;
-        }
+        if (next >= maxTimeMs) return 0;
         return Math.round(next);
       });
       rafId = requestAnimationFrame(tick);
@@ -395,7 +726,6 @@ export default function VFXSkillEditor({
     };
   }, [isPlaying, maxTimeMs]);
 
-  // Render live canvas frame whenever playhead or tracks change
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -406,10 +736,10 @@ export default function VFXSkillEditor({
 
   const addKeyframe = useCallback(
     command => {
-      setTracks(prev => [
-        ...prev,
+      const nextTracks = [
+        ...tracks,
         {
-          id: `t_${Date.now()}_${prev.length}`,
+          id: `t_${Date.now()}_${tracks.length}`,
           timeMs: playheadMs,
           command,
           args:
@@ -417,16 +747,21 @@ export default function VFXSkillEditor({
               ? '120'
               : command === '@vfx'
                 ? 'sparks [x=5] [y=5] [z=1] [count=36]'
-                : '',
+                : command === '@camera'
+                  ? 'zoom [distance=12] [pitch=24] [duration=350]'
+                  : command === '@damage'
+                    ? '999 [x=5] [y=5]'
+                    : 'adell anim [name=skill]',
         },
-      ]);
-      setDirty(true);
+      ];
+      commitState(skillName, nextTracks);
     },
-    [playheadMs]
+    [playheadMs, tracks, skillName, commitState]
   );
 
   return (
     <div
+      ref={rootRef}
       className="vfx-skill-editor"
       style={{
         display: 'flex',
@@ -450,11 +785,12 @@ export default function VFXSkillEditor({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <strong>VFX & Skill Timeline Editor</strong>
+          <strong>VFX &amp; Skill Timeline Editor</strong>
           <input
             type="text"
+            aria-label="Skill name"
             value={skillName}
-            onChange={e => setSkillName(e.target.value)}
+            onChange={e => commitState(e.target.value, tracks)}
             style={{
               background: 'var(--color-bg-surface)',
               color: 'var(--color-text-primary)',
@@ -470,8 +806,10 @@ export default function VFXSkillEditor({
               const presetName = e.target.value;
               const preset = VFX_PRESETS[presetName];
               if (preset) {
-                setSkillName(presetName);
-                setTracks(preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` })));
+                commitState(
+                  presetName,
+                  preset.map((step, i) => ({ ...step, id: `p_${Date.now()}_${i}` }))
+                );
                 setPlayheadMs(0);
                 setIsPlaying(true);
               }
@@ -512,6 +850,56 @@ export default function VFXSkillEditor({
               + {cmd}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setRawMode(v => !v)}
+            aria-pressed={rawMode}
+            style={{
+              padding: '4px 8px',
+              background: rawMode ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontSize: 12,
+            }}
+          >
+            {rawMode ? 'Typed' : 'Raw'}
+          </button>
+          <button
+            type="button"
+            disabled={historyIndex <= 0}
+            onClick={undo}
+            style={{
+              padding: '4px 8px',
+              background: 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
+              borderRadius: 4,
+              cursor: historyIndex <= 0 ? 'default' : 'pointer',
+              opacity: historyIndex <= 0 ? 0.5 : 1,
+              fontSize: 12,
+            }}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={historyIndex >= history.length - 1}
+            onClick={redo}
+            style={{
+              padding: '4px 8px',
+              background: 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
+              borderRadius: 4,
+              cursor: historyIndex >= history.length - 1 ? 'default' : 'pointer',
+              opacity: historyIndex >= history.length - 1 ? 0.5 : 1,
+              fontSize: 12,
+            }}
+          >
+            Redo
+          </button>
           {onSave && (
             <button
               type="button"
@@ -655,21 +1043,25 @@ export default function VFXSkillEditor({
                   gap: 6,
                   marginBottom: 6,
                   alignItems: 'center',
-                  padding: '3px 4px',
+                  padding: '4px 6px',
                   borderRadius: 4,
-                  background: active ? 'var(--color-brand-secondary-muted, rgba(56, 189, 248, 0.14))' : 'transparent',
+                  background: active
+                    ? 'var(--color-brand-secondary-muted, rgba(56, 189, 248, 0.14))'
+                    : 'transparent',
                 }}
               >
                 <input
                   type="number"
+                  aria-label="Time in ms"
                   value={step.timeMs}
                   onChange={e =>
-                    setTracks(prev =>
-                      prev.map((t, i) => (i === idx ? { ...t, timeMs: Number(e.target.value) } : t))
+                    commitState(
+                      skillName,
+                      tracks.map((t, i) => (i === idx ? { ...t, timeMs: Number(e.target.value) } : t))
                     )
                   }
                   style={{
-                    width: 70,
+                    width: 68,
                     background: 'var(--color-bg-elevated)',
                     color: 'var(--color-text-primary)',
                     border: '1px solid var(--color-border-default)',
@@ -677,27 +1069,48 @@ export default function VFXSkillEditor({
                     padding: 4,
                   }}
                 />
-                <code style={{ minWidth: 80, color: 'var(--color-brand-secondary, #93c5fd)' }}>{step.command}</code>
-                <input
-                  type="text"
-                  value={step.args}
-                  onChange={e =>
-                    setTracks(prev =>
-                      prev.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
-                    )
-                  }
-                  style={{
-                    flex: 1,
-                    background: 'var(--color-bg-elevated)',
-                    color: 'var(--color-text-primary)',
-                    border: '1px solid var(--color-border-default)',
-                    borderRadius: 4,
-                    padding: 4,
-                  }}
-                />
+                <code style={{ minWidth: 74, color: 'var(--color-brand-secondary, #93c5fd)' }}>
+                  {step.command}
+                </code>
+                {rawMode ? (
+                  <input
+                    type="text"
+                    value={step.args}
+                    onChange={e =>
+                      commitState(
+                        skillName,
+                        tracks.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
+                      )
+                    }
+                    style={{
+                      flex: 1,
+                      background: 'var(--color-bg-elevated)',
+                      color: 'var(--color-text-primary)',
+                      border: '1px solid var(--color-border-default)',
+                      borderRadius: 4,
+                      padding: 4,
+                    }}
+                  />
+                ) : (
+                  <TypedArgsEditor
+                    step={step}
+                    onChangeArgs={nextArgs =>
+                      commitState(
+                        skillName,
+                        tracks.map((t, i) => (i === idx ? { ...t, args: nextArgs } : t))
+                      )
+                    }
+                  />
+                )}
                 <button
                   type="button"
-                  onClick={() => setTracks(prev => prev.filter((_, i) => i !== idx))}
+                  aria-label="Delete keyframe"
+                  onClick={() =>
+                    commitState(
+                      skillName,
+                      tracks.filter((_, i) => i !== idx)
+                    )
+                  }
                   style={{
                     background: 'var(--color-error-quiet, #7f1d1d)',
                     color: 'var(--color-error, #fca5a5)',
@@ -734,6 +1147,10 @@ export default function VFXSkillEditor({
 }
 
 VFXSkillEditor.propTypes = {
+  documentPath: PropTypes.string,
   initialSkillName: PropTypes.string,
+  initialTracks: PropTypes.array,
+  initialPxcContent: PropTypes.string,
+  onSave: PropTypes.func,
   onExportPxc: PropTypes.func,
 };

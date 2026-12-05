@@ -78,7 +78,7 @@ export function setEditorMode(machine, mode) {
 
 /** Build a tool machine. */
 export function createToolMachine() {
-  const toolStates = ['select', 'paint', 'erase', 'pick', 'fill', 'rect'];
+  const toolStates = ['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'];
   const states = {};
   for (const from of toolStates) {
     states[from] = { on: {} };
@@ -96,7 +96,7 @@ export function createToolMachine() {
 }
 
 export function setTool(machine, tool) {
-  if (!['select', 'paint', 'erase', 'pick', 'fill', 'rect'].includes(tool)) {
+  if (!['select', 'paint', 'erase', 'pick', 'fill', 'rect', 'line', 'height'].includes(tool)) {
     console.warn(`[mapEditorMachines] unknown tool "${tool}"`);
     return { handled: false };
   }

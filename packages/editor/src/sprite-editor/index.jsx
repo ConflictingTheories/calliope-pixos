@@ -1081,6 +1081,67 @@ export default function SpriteEditor({
                         Remove animation
                       </Button>
                     </div>
+                    {(spriteData.animations[selectedAnimation].frames || []).length > 0 && (
+                      <div
+                        style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}
+                        aria-label="Animation sequence reorder"
+                      >
+                        {(spriteData.animations[selectedAnimation].frames || []).map((fIdx, seqIdx, arr) => (
+                          <span
+                            key={`${seqIdx}-${fIdx}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 2,
+                              padding: '2px 6px',
+                              borderRadius: 4,
+                              background: 'var(--color-bg-elevated)',
+                              border: '1px solid var(--color-border-subtle)',
+                              fontSize: 11,
+                            }}
+                          >
+                            <span>#{fIdx + 1}</span>
+                            <button
+                              type="button"
+                              aria-label={`Move step ${seqIdx + 1} left`}
+                              disabled={seqIdx === 0}
+                              onClick={() => {
+                                const next = [...arr];
+                                [next[seqIdx - 1], next[seqIdx]] = [next[seqIdx], next[seqIdx - 1]];
+                                updateAnimation(selectedAnimation, { frames: next });
+                              }}
+                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
+                            >
+                              ◀
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Move step ${seqIdx + 1} right`}
+                              disabled={seqIdx === arr.length - 1}
+                              onClick={() => {
+                                const next = [...arr];
+                                [next[seqIdx], next[seqIdx + 1]] = [next[seqIdx + 1], next[seqIdx]];
+                                updateAnimation(selectedAnimation, { frames: next });
+                              }}
+                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
+                            >
+                              ▶
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove step ${seqIdx + 1}`}
+                              onClick={() => {
+                                const next = arr.filter((_, i) => i !== seqIdx);
+                                updateAnimation(selectedAnimation, { frames: next });
+                              }}
+                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="sprite-editor__empty">

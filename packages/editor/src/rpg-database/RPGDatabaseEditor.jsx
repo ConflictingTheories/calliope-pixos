@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
+import { keymap } from '../shell/commands/keymap.js';
 
 const TABLE_SCHEMAS = {
   classes: {
@@ -79,6 +80,8 @@ export default function RPGDatabaseEditor({
   documentPath = null,
   filePath = 'data/classes.json',
   content = '[]',
+  packageFiles = null,
+  onOpenAsset = null,
   onSave,
 }) {
   const parsed = useMemo(() => {
@@ -90,38 +93,83 @@ export default function RPGDatabaseEditor({
   }, [content]);
 
   const initialKey = detectTableKey(filePath, parsed);
-  const [tableKey, setTableKey] = useState(initialKey);
-  const [rows, setRows] = useState(() => {
+  const initialRows = useMemo(() => {
     if (Array.isArray(parsed)) return parsed;
     if (parsed && Array.isArray(parsed[initialKey])) return parsed[initialKey];
     return [];
-  });
+  }, [parsed, initialKey]);
+
+  const [tableKey, setTableKey] = useState(initialKey);
+  const [rows, setRows] = useState(initialRows);
+  const [history, setHistory] = useState(() => [JSON.parse(JSON.stringify(initialRows))]);
+  const [historyIndex, setHistoryIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const rootRef = useRef(null);
 
   const selected = rows[selectedIndex] || null;
 
-  const updateRowField = (field, value) => {
-    setRows(prev =>
-      prev.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row))
-    );
+  const commitRows = useCallback(
+    nextRows => {
+      setRows(nextRows);
+      setHistory(prev => {
+        const trimmed = prev.slice(0, historyIndex + 1);
+        const updated = [...trimmed, JSON.parse(JSON.stringify(nextRows))].slice(-40);
+        setHistoryIndex(updated.length - 1);
+        return updated;
+      });
+      setDirty(true);
+    },
+    [historyIndex]
+  );
+
+  const undo = useCallback(() => {
+    if (historyIndex <= 0) return;
+    const nextIdx = historyIndex - 1;
+    setRows(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
     setDirty(true);
+  }, [history, historyIndex]);
+
+  const redo = useCallback(() => {
+    if (historyIndex >= history.length - 1) return;
+    const nextIdx = historyIndex + 1;
+    setRows(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(rootRef.current?.offsetParent);
+    const offs = [
+      keymap.register('rpgdb.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('rpgdb.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('rpgdb.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
+
+  const updateRowField = (field, value) => {
+    commitRows(rows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row)));
   };
 
   const handleAddRow = () => {
     const schema = TABLE_SCHEMAS[tableKey] || TABLE_SCHEMAS.classes;
     const next = [...rows, schema.defaultRow()];
-    setRows(next);
+    commitRows(next);
     setSelectedIndex(next.length - 1);
-    setDirty(true);
   };
 
   const handleDeleteRow = () => {
     if (!selected) return;
     const next = rows.filter((_, idx) => idx !== selectedIndex);
-    setRows(next);
+    commitRows(next);
     setSelectedIndex(Math.max(0, selectedIndex - 1));
-    setDirty(true);
   };
 
   const handleSave = useCallback(() => {
@@ -149,8 +197,23 @@ export default function RPGDatabaseEditor({
     return () => document.removeEventListener('px:shell-save', onShellSave);
   }, [dirty, effectivePath, handleSave]);
 
+  const resolveCrossRef = (field, val) => {
+    if (!val || typeof val !== 'string') return null;
+    if (field === 'cutawayScript' || field === 'script') {
+      const exists = Array.isArray(packageFiles) ? packageFiles.includes(val) : null;
+      return { targetPath: val, exists };
+    }
+    if (field === 'mapId') {
+      const targetPath = `maps/${val}/map.json`;
+      const exists = Array.isArray(packageFiles) ? packageFiles.includes(targetPath) : null;
+      return { targetPath, exists };
+    }
+    return null;
+  };
+
   return (
     <div
+      ref={rootRef}
       className="rpg-db-editor"
       style={{
         display: 'flex',
@@ -158,8 +221,8 @@ export default function RPGDatabaseEditor({
         height: '100%',
         padding: 12,
         gap: 12,
-        color: '#e5e7eb',
-        background: '#111827',
+        color: 'var(--color-text-primary)',
+        background: 'var(--color-bg-base)',
       }}
     >
       <div
@@ -167,8 +230,10 @@ export default function RPGDatabaseEditor({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderBottom: '1px solid #374151',
+          borderBottom: '1px solid var(--color-border-default)',
           paddingBottom: 8,
+          gap: 8,
+          flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -180,9 +245,12 @@ export default function RPGDatabaseEditor({
               style={{
                 padding: '4px 10px',
                 borderRadius: 4,
-                border: '1px solid #4b5563',
-                background: tableKey === key ? '#4f46e5' : '#1f2937',
-                color: '#fff',
+                border: '1px solid var(--color-border-default)',
+                background:
+                  tableKey === key
+                    ? 'var(--color-brand-primary, #4f46e5)'
+                    : 'var(--color-bg-surface)',
+                color: tableKey === key ? '#fff' : 'var(--color-text-primary)',
                 cursor: 'pointer',
               }}
             >
@@ -193,10 +261,42 @@ export default function RPGDatabaseEditor({
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
+            disabled={historyIndex <= 0}
+            onClick={undo}
+            style={{
+              padding: '4px 8px',
+              background: 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
+              borderRadius: 4,
+              cursor: historyIndex <= 0 ? 'default' : 'pointer',
+              opacity: historyIndex <= 0 ? 0.5 : 1,
+            }}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={historyIndex >= history.length - 1}
+            onClick={redo}
+            style={{
+              padding: '4px 8px',
+              background: 'var(--color-bg-elevated)',
+              color: 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
+              borderRadius: 4,
+              cursor: historyIndex >= history.length - 1 ? 'default' : 'pointer',
+              opacity: historyIndex >= history.length - 1 ? 0.5 : 1,
+            }}
+          >
+            Redo
+          </button>
+          <button
+            type="button"
             onClick={handleAddRow}
             style={{
               padding: '4px 10px',
-              background: '#059669',
+              background: 'var(--color-success, #059669)',
               color: '#fff',
               border: 'none',
               borderRadius: 4,
@@ -210,9 +310,11 @@ export default function RPGDatabaseEditor({
             onClick={handleSave}
             style={{
               padding: '4px 12px',
-              background: dirty ? '#2563eb' : '#374151',
-              color: '#fff',
-              border: 'none',
+              background: dirty
+                ? 'var(--color-brand-primary, #2563eb)'
+                : 'var(--color-bg-elevated)',
+              color: dirty ? '#fff' : 'var(--color-text-primary)',
+              border: '1px solid var(--color-border-default)',
               borderRadius: 4,
               cursor: 'pointer',
             }}
@@ -226,7 +328,7 @@ export default function RPGDatabaseEditor({
         <div
           style={{
             width: 220,
-            borderRight: '1px solid #374151',
+            borderRight: '1px solid var(--color-border-default)',
             paddingRight: 8,
             overflowY: 'auto',
           }}
@@ -240,14 +342,15 @@ export default function RPGDatabaseEditor({
                 borderRadius: 4,
                 marginBottom: 4,
                 cursor: 'pointer',
-                background: idx === selectedIndex ? '#374151' : 'transparent',
+                background:
+                  idx === selectedIndex ? 'var(--color-bg-elevated)' : 'transparent',
               }}
             >
               <strong>{row.name || row.title || row.id || `Entry ${idx + 1}`}</strong>
             </div>
           ))}
           {rows.length === 0 && (
-            <div style={{ color: '#9ca3af', fontSize: 12 }}>No entries yet.</div>
+            <div style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>No entries yet.</div>
           )}
         </div>
 
@@ -262,12 +365,20 @@ export default function RPGDatabaseEditor({
             >
               {Object.entries(selected).map(([field, val]) => {
                 const isObj = val !== null && typeof val === 'object';
+                const xref = !isObj ? resolveCrossRef(field, val) : null;
                 return (
                   <label
                     key={field}
                     style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}
                   >
-                    <span style={{ color: '#9ca3af', textTransform: 'uppercase' }}>{field}</span>
+                    <span
+                      style={{
+                        color: 'var(--color-text-secondary)',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {field}
+                    </span>
                     {isObj ? (
                       <textarea
                         rows={3}
@@ -280,32 +391,60 @@ export default function RPGDatabaseEditor({
                           }
                         }}
                         style={{
-                          background: '#1f2937',
-                          color: '#e5e7eb',
-                          border: '1px solid #4b5563',
+                          background: 'var(--color-bg-surface)',
+                          color: 'var(--color-text-primary)',
+                          border: '1px solid var(--color-border-default)',
                           borderRadius: 4,
                           padding: 6,
                           fontFamily: 'monospace',
                         }}
                       />
                     ) : (
-                      <input
-                        type={typeof val === 'number' ? 'number' : 'text'}
-                        value={val ?? ''}
-                        onChange={e =>
-                          updateRowField(
-                            field,
-                            typeof val === 'number' ? Number(e.target.value) : e.target.value
-                          )
-                        }
-                        style={{
-                          background: '#1f2937',
-                          color: '#e5e7eb',
-                          border: '1px solid #4b5563',
-                          borderRadius: 4,
-                          padding: 6,
-                        }}
-                      />
+                      <>
+                        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                          <input
+                            type={typeof val === 'number' ? 'number' : 'text'}
+                            value={val ?? ''}
+                            onChange={e =>
+                              updateRowField(
+                                field,
+                                typeof val === 'number' ? Number(e.target.value) : e.target.value
+                              )
+                            }
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              background: 'var(--color-bg-surface)',
+                              color: 'var(--color-text-primary)',
+                              border: '1px solid var(--color-border-default)',
+                              borderRadius: 4,
+                              padding: 6,
+                            }}
+                          />
+                          {xref && onOpenAsset && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenAsset(xref.targetPath)}
+                              style={{
+                                padding: '5px 8px',
+                                background: 'var(--color-bg-elevated)',
+                                color: 'var(--color-text-primary)',
+                                border: '1px solid var(--color-border-default)',
+                                borderRadius: 4,
+                                cursor: 'pointer',
+                                fontSize: 11,
+                              }}
+                            >
+                              Open
+                            </button>
+                          )}
+                        </div>
+                        {xref && xref.exists === false && (
+                          <span style={{ color: 'var(--color-warning, #f59e0b)', fontSize: 11 }}>
+                            Missing in package: {xref.targetPath}
+                          </span>
+                        )}
+                      </>
                     )}
                   </label>
                 );
@@ -316,7 +455,7 @@ export default function RPGDatabaseEditor({
                   onClick={handleDeleteRow}
                   style={{
                     padding: '4px 10px',
-                    background: '#b91c1c',
+                    background: 'var(--color-error, #b91c1c)',
                     color: '#fff',
                     border: 'none',
                     borderRadius: 4,
@@ -328,7 +467,9 @@ export default function RPGDatabaseEditor({
               </div>
             </div>
           ) : (
-            <div style={{ color: '#9ca3af' }}>Select or create an entry to edit.</div>
+            <div style={{ color: 'var(--color-text-secondary)' }}>
+              Select or create an entry to edit.
+            </div>
           )}
         </div>
       </div>
@@ -337,7 +478,10 @@ export default function RPGDatabaseEditor({
 }
 
 RPGDatabaseEditor.propTypes = {
+  documentPath: PropTypes.string,
   filePath: PropTypes.string,
   content: PropTypes.oneOfType([PropTypes.string, PropTypes.array, PropTypes.object]),
+  packageFiles: PropTypes.arrayOf(PropTypes.string),
+  onOpenAsset: PropTypes.func,
   onSave: PropTypes.func,
 };

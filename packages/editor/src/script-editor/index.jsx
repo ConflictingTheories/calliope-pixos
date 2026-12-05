@@ -12,7 +12,7 @@
  * back to the underlying entry.
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { collect } from 'react-recollect';
 import Editor, { loader } from '@monaco-editor/react';
 import { Button } from '../ui';
@@ -291,6 +291,19 @@ function ScriptEditor({
               Unsaved changes (Ctrl+S to save)
             </span>
           )}
+          {(lang === 'pixoscript' || lang === 'lua') && (
+            <FlagQuickInsert
+              content={content}
+              onInsert={snippet => {
+                const ed = editorRef.current;
+                if (ed && typeof ed.trigger === 'function') {
+                  ed.trigger('keyboard', 'type', { text: snippet });
+                } else {
+                  handleEditorChange(`${content}${content.endsWith('\n') ? '' : '\n'}${snippet}`);
+                }
+              }}
+            />
+          )}
           {/* (UX Phase 2) Live validation pill (finding A5.1/A5.2) — the
               manual "click to validate" ritual is replaced by continuous
               linting; the pill reflects the current marker counts. */}
@@ -312,6 +325,46 @@ function ScriptEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+function FlagQuickInsert({ content, onInsert }) {
+  const flags = useMemo(() => {
+    const found = new Set();
+    const re = /pixos\.(?:set_flag|get_flag|has_flag)\(["']([^"']+)["']/g;
+    let m;
+    while ((m = re.exec(content || '')) !== null) found.add(m[1]);
+    return Array.from(found);
+  }, [content]);
+
+  return (
+    <select
+      aria-label="Insert PixoScript snippet or flag"
+      value=""
+      onChange={e => {
+        if (e.target.value) onInsert(e.target.value);
+      }}
+      style={{
+        background: 'var(--color-bg-surface, #161b22)',
+        color: 'var(--color-text-secondary, #9ca3af)',
+        border: '1px solid var(--color-border-default, #30363d)',
+        borderRadius: 4,
+        padding: '3px 6px',
+        fontSize: 11,
+      }}
+    >
+      <option value="">Insert API / Flag…</option>
+      <option value='pixos.set_flag("flag_name", true)'>pixos.set_flag(key, val)</option>
+      <option value='pixos.has_flag("flag_name")'>pixos.has_flag(key)</option>
+      <option value='pixos.sprite_dialogue("npc", "Hello!")'>pixos.sprite_dialogue(id, text)</option>
+      <option value='pixos.move_sprite("hero", 0, 0, 0)'>pixos.move_sprite(id, x, y, z)</option>
+      <option value='pixos.play_sfx("audio/sfx.wav")'>pixos.play_sfx(path)</option>
+      {flags.map(f => (
+        <option key={f} value={`pixos.has_flag("${f}")`}>
+          Flag: {f}
+        </option>
+      ))}
+    </select>
   );
 }
 

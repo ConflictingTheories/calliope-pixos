@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
+import { keymap } from '../shell/commands/keymap.js';
 
 const DEFAULT_TRIANGLE = [
   [0, 0, 0],
@@ -370,11 +371,14 @@ export default function GeometryEditor3D({
   onOpenSibling = null,
 }) {
   const [geometry, setGeometry] = useState({});
+  const [history, setHistory] = useState([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [selectedName, setSelectedName] = useState('');
   const [newShapeName, setNewShapeName] = useState('');
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [surfacesText, setSurfacesText] = useState('[]');
+  const rootRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -384,15 +388,67 @@ export default function GeometryEditor3D({
           ? parsed.geometry
           : parsed;
       setGeometry(source);
+      setHistory([JSON.parse(JSON.stringify(source))]);
+      setHistoryIndex(0);
       setSelectedName(Object.keys(source)[0] || '');
       setError('');
       setDirty(false);
     } catch (cause) {
       setError(`Invalid geometry JSON: ${cause.message}`);
       setGeometry({});
+      setHistory([]);
+      setHistoryIndex(-1);
       setSelectedName('');
     }
   }, [content]);
+
+  const commitGeometry = useCallback(
+    updater => {
+      setGeometry(current => {
+        const next = typeof updater === 'function' ? updater(current) : updater;
+        setHistory(prev => {
+          const trimmed = prev.slice(0, historyIndex + 1);
+          const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
+          setHistoryIndex(updated.length - 1);
+          return updated;
+        });
+        return next;
+      });
+      setDirty(true);
+    },
+    [historyIndex]
+  );
+
+  const undo = useCallback(() => {
+    if (historyIndex <= 0) return;
+    const nextIdx = historyIndex - 1;
+    setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const redo = useCallback(() => {
+    if (historyIndex >= history.length - 1) return;
+    const nextIdx = historyIndex + 1;
+    setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
+    setHistoryIndex(nextIdx);
+    setDirty(true);
+  }, [history, historyIndex]);
+
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+  undoRef.current = undo;
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isActive = () => Boolean(rootRef.current?.offsetParent);
+    const offs = [
+      keymap.register('geometry.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('geometry.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('geometry.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+    ];
+    return () => offs.forEach(off => off());
+  }, []);
 
   const names = Object.keys(geometry);
   const shape = geometry[selectedName];
@@ -403,8 +459,7 @@ export default function GeometryEditor3D({
   );
 
   const updateShape = (nextShape, name = selectedName) => {
-    setGeometry(current => ({ ...current, [name]: nextShape }));
-    setDirty(true);
+    commitGeometry(current => ({ ...current, [name]: nextShape }));
   };
 
   const updateVertex = (triangleIndex, vertexIndex, axis, value) => {
@@ -466,14 +521,14 @@ export default function GeometryEditor3D({
           ],
           type: 0,
         };
-    setGeometry({ ...geometry, [name]: nextShape });
+    commitGeometry({ ...geometry, [name]: nextShape });
     setSelectedName(name);
     setNewShapeName('');
-    setDirty(true);
   };
 
   return (
     <main
+      ref={rootRef}
       style={{
         height: '100%',
         minHeight: 0,
@@ -509,6 +564,17 @@ export default function GeometryEditor3D({
             siblingLinks={siblingLinks}
             onOpenSibling={onOpenSibling}
           />
+          <Button size="xs" appearance="ghost" disabled={historyIndex <= 0} onClick={undo}>
+            Undo
+          </Button>
+          <Button
+            size="xs"
+            appearance="ghost"
+            disabled={historyIndex >= history.length - 1}
+            onClick={redo}
+          >
+            Redo
+          </Button>
           <span
             style={{
               fontSize: 12,
