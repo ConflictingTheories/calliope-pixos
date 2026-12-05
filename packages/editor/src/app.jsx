@@ -53,7 +53,7 @@ const AudioPreview = getTool('audio-preview').component;
 const ModelPreview = getTool('model-preview').component;
 const UnifiedMapEditor = getTool('map-editor').component;
 const CutsceneTool = getTool('cutscene-tool').component;
-const GeometryEditor3D = getTool('geometry-editor-3d').component;
+const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator').component;
 const MenuEditorTool = getTool('menu-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
@@ -120,13 +120,44 @@ const App = () => {
     tabsRef.current = tabs;
   }, [tabs]);
 
-  // Dirty paths from the project store -> dirty-dot indicators.
-  const [dirtyPaths, setDirtyPaths] = useState([]);
-  // Mirror for the closeTab callback (avoids stale state).
+  // Dirty paths from the project store (plus direct-tool dirty tabs) -> dirty-dot indicators.
+  const [storeDirtyPaths, setStoreDirtyPaths] = useState([]);
+  const [directDirtyPaths, setDirectDirtyPaths] = useState([]);
+  const dirtyPaths = useMemo(
+    () => Array.from(new Set([...storeDirtyPaths, ...directDirtyPaths])),
+    [storeDirtyPaths, directDirtyPaths]
+  );
+  // Mirror for the closeTab / beforeunload callbacks (avoids stale state).
   const dirtyPathsRef = useRef([]);
   useEffect(() => {
     dirtyPathsRef.current = dirtyPaths;
   }, [dirtyPaths]);
+  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty'.
+  useEffect(() => {
+    const onToolDirty = e => {
+      const { path, dirty } = e?.detail || {};
+      if (!path) return;
+      setDirectDirtyPaths(prev => {
+        const has = prev.includes(path);
+        if (dirty && !has) return [...prev, path];
+        if (!dirty && has) return prev.filter(p => p !== path);
+        return prev;
+      });
+    };
+    document.addEventListener('px:tool-dirty', onToolDirty);
+    return () => document.removeEventListener('px:tool-dirty', onToolDirty);
+  }, []);
+  // Guard against accidental tab/window close when unsaved changes exist.
+  useEffect(() => {
+    const handleBeforeUnload = e => {
+      if (dirtyPathsRef.current.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
   // Per-tab blob URLs for binary previews (revoked on tab close).
   const previewUrlsRef = useRef(new Map());
   useEffect(() => {
@@ -161,6 +192,7 @@ const App = () => {
       });
       return remaining;
     });
+    setDirectDirtyPaths(prev => prev.filter(p => p !== id));
     const url = previewUrlsRef.current.get(id);
     if (url) {
       revokePreviewUrl(url);
@@ -269,7 +301,13 @@ const App = () => {
   const [supportPanelPinned, setSupportPanelPinned] = useState(false);
   const [supportMenuOpen, setSupportMenuOpen] = useState(false);
   const [hideTitleBar, setHideTitleBar] = useState(false);
-  const [showWizard, setShowWizard] = useState(false);
+  const [showWizard, setShowWizard] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_wizard_seen') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const supportFabRef = useRef(null);
 
   // Console State
@@ -370,7 +408,7 @@ const App = () => {
     });
     const offPublish = commands.register({
       id: 'svrn.publish',
-      title: 'Publish to SVRN…',
+      title: 'Export SVRN Bundle…',
       group: 'publish',
       run: () => setSvrnPublishOpen(true),
     });
@@ -633,7 +671,7 @@ const App = () => {
     if (!store || typeof store.on !== 'function') return undefined;
     const sync = () => {
       try {
-        setDirtyPaths(store.dirtyDocuments());
+        setStoreDirtyPaths(store.dirtyDocuments());
       } catch {
         /* store unavailable */
       }
@@ -2123,6 +2161,7 @@ const App = () => {
         entry.name,
         <EditorComponent
           key={geoTabId}
+          documentPath={geoTabId}
           content={editorContent}
           siblingLinks={siblingLinks}
           onOpenSibling={handleOpenSiblingPath}
@@ -2209,6 +2248,7 @@ const App = () => {
         entry.name,
         <TilesetEditor
           key={path}
+          documentPath={path}
           content={content}
           images={images}
           tiles={tiles}
@@ -2438,6 +2478,7 @@ const App = () => {
         entry.name,
         <CutsceneTool
           key={cutsceneTabId}
+          documentPath={cutsceneTabId}
           content={cutsceneContent}
           fileExtension={fileExtension}
           assetLoader={assetLoader}
@@ -2709,6 +2750,7 @@ const App = () => {
             entry.name,
             <VFXSkillEditor
               key={fullPath}
+              documentPath={fullPath}
               initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
               initialTracks={parsedVfx.tracks || null}
               onSave={async vfxData => {
@@ -2779,7 +2821,8 @@ const App = () => {
         const fs = await loadZipFile(file);
         setTabs([]);
         setActiveTabId(null);
-        setDirtyPaths([]);
+        setStoreDirtyPaths([]);
+        setDirectDirtyPaths([]);
         setZip(fs);
         setPendingPackageOverview(true);
         toast(`Loaded package: ${file.name}`);
@@ -3345,6 +3388,7 @@ const App = () => {
           'VFX & Skill Editor',
           <VFXSkillEditor
             key="vfx-skill-editor"
+            documentPath="vfx-skill-editor"
             initialSkillName="Crimson Flame"
             onExportPxc={async pxcSource => {
               if (!zip) {
@@ -3368,6 +3412,7 @@ const App = () => {
           'RPG Database',
           <RPGDatabaseEditor
             key="rpg-database-editor"
+            documentPath="rpg-database-editor"
             filePath="data/classes.json"
             content="[]"
             onSave={async serialized => {
@@ -3385,7 +3430,7 @@ const App = () => {
         );
         return;
       }
-      if (toolId === 'geometry-editor-3d') {
+      if (resolvedToolId === 'geometry-editor') {
         const defaultGeo = JSON.stringify(
           {
             block: {
@@ -3410,10 +3455,11 @@ const App = () => {
           2
         );
         openTab(
-          'geometry-editor-3d',
-          'Geometry 3D',
+          'geometry-editor',
+          '3D Block Geometry',
           <GeometryEditor3D
-            key="geometry-editor-3d"
+            key="geometry-editor"
+            documentPath="geometry-editor"
             content={defaultGeo}
             onSave={async obj => {
               if (!zip) {
@@ -3436,6 +3482,7 @@ const App = () => {
           'Cutscene Editor',
           <CutsceneTool
             key="cutscene-tool"
+            documentPath="cutscene-tool"
             content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
             fileExtension=".pxc"
             assets={assets}
@@ -3826,6 +3873,7 @@ const App = () => {
                 appearance="ghost"
                 size="lg"
                 onClick={() => {
+                  const floorRow = Array(10).fill('FLOOR');
                   const blank = {
                     name: 'Blank Project',
                     files: {
@@ -3834,30 +3882,61 @@ const App = () => {
                         version: '1.0.0',
                         description: 'A new PixoSpritz game',
                         author: '',
+                        format: 'pixozine',
+                        formatVersion: '1.1.0',
                         initialZones: ['main'],
                         maps: ['main'],
                         modes: ['explore'],
+                        tilesets: ['default'],
+                        scripts: ['scripts/main.pxs'],
+                      },
+                      'tilesets/default/tileset.json': {
+                        name: 'default',
+                        tileSize: 16,
+                        sheetSize: [64, 64],
+                        textures: {
+                          FLOOR: [0, 0],
+                          WALL: [1, 0],
+                        },
+                      },
+                      'tilesets/default/geometry.json': {
+                        FLAT: {
+                          vertices: [
+                            [[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+                            [[0, 0, 0], [1, 1, 0], [0, 1, 0]],
+                          ],
+                          surfaces: [
+                            [[0, 0], [1, 0], [1, 1]],
+                            [[0, 0], [1, 1], [0, 1]],
+                          ],
+                        },
+                        BLOCK: {
+                          vertices: [
+                            [[0, 0, 1], [1, 0, 1], [1, 1, 1]],
+                            [[0, 0, 1], [1, 1, 1], [0, 1, 1]],
+                          ],
+                          surfaces: [
+                            [[0, 0], [1, 0], [1, 1]],
+                            [[0, 0], [1, 1], [0, 1]],
+                          ],
+                        },
+                      },
+                      'tilesets/default/tiles.json': {
+                        FLOOR: ['FLAT', 'FLOOR', 0],
+                        WALL: ['BLOCK', 'WALL', 0],
                       },
                       'maps/main/map.json': {
+                        id: 'main',
                         name: 'Main Map',
                         bounds: [0, 0, 10, 10],
                         mode: 'explore',
                         tileset: 'default',
                         sprites: [],
                         portals: [],
+                        lights: [],
+                        objects: [],
                       },
-                      'maps/main/cells.json': [
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-                      ],
+                      'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
                       'scripts/main.pxs':
                         '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
                     },

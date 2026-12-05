@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, InputNumber, SelectPicker, Tabs } from '../ui';
+import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
@@ -136,6 +137,13 @@ export default function SpriteEditor({
   const animationFrameRef = useRef(null);
   const playIndexRef = useRef(0);
   const wrapperRef = useRef(null);
+  const rootRef = useRef(null);
+  const spriteDataRef = useRef(null);
+  spriteDataRef.current = spriteData;
+  const historyRef = useRef([]);
+  const historyIndexRef = useRef(-1);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [historyLength, setHistoryLength] = useState(0);
   const [, setImageTick] = useState(0);
 
   // Discover package images if helper is available
@@ -201,7 +209,12 @@ export default function SpriteEditor({
         if (!Array.isArray(data.frames[dir])) data.frames[dir] = [];
         else data.frames[dir] = data.frames[dir].map(normalizeFrame);
       });
+      spriteDataRef.current = data;
       setSpriteData(data);
+      historyRef.current = [JSON.parse(JSON.stringify(data))];
+      historyIndexRef.current = 0;
+      setHistoryIndex(0);
+      setHistoryLength(1);
       setError(null);
       setDirty(false);
       setSelectedFrame(0);
@@ -242,8 +255,72 @@ export default function SpriteEditor({
   }, [selectedAnimation, spriteData?.animations, frameList.length, selectedDirection]);
 
   const mut = useCallback(updater => {
-    setSpriteData(current => (current ? updater(current) : current));
+    const current = spriteDataRef.current;
+    if (!current) return;
+    const next = updater(current);
+    if (!next) return;
+    const trimmed = historyRef.current.slice(0, historyIndexRef.current + 1);
+    trimmed.push(JSON.parse(JSON.stringify(next)));
+    if (trimmed.length > 100) trimmed.shift();
+    historyRef.current = trimmed;
+    historyIndexRef.current = trimmed.length - 1;
+    setHistoryIndex(historyIndexRef.current);
+    setHistoryLength(trimmed.length);
+    spriteDataRef.current = next;
+    setSpriteData(next);
     setDirty(true);
+  }, []);
+
+  const undo = useCallback(() => {
+    if (historyIndexRef.current <= 0) return false;
+    historyIndexRef.current -= 1;
+    const snap = JSON.parse(JSON.stringify(historyRef.current[historyIndexRef.current]));
+    spriteDataRef.current = snap;
+    setSpriteData(snap);
+    setHistoryIndex(historyIndexRef.current);
+    setDirty(true);
+    return true;
+  }, []);
+
+  const redo = useCallback(() => {
+    if (historyIndexRef.current >= historyRef.current.length - 1) return false;
+    historyIndexRef.current += 1;
+    const snap = JSON.parse(JSON.stringify(historyRef.current[historyIndexRef.current]));
+    spriteDataRef.current = snap;
+    setSpriteData(snap);
+    setHistoryIndex(historyIndexRef.current);
+    setDirty(true);
+    return true;
+  }, []);
+
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  const redoRef = useRef(redo);
+  redoRef.current = redo;
+
+  useEffect(() => {
+    const isSpriteActive = () => {
+      const el = rootRef.current;
+      if (!el) return false;
+      const panel = el.closest('[role="tabpanel"]');
+      if (panel && panel.hidden) return false;
+      return el.offsetParent !== null;
+    };
+    const unsubs = [
+      keymap.register('sprite.undo', 'ctrl+z', () => undoRef.current?.(), {
+        when: isSpriteActive,
+        priority: 10,
+      }),
+      keymap.register('sprite.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isSpriteActive,
+        priority: 10,
+      }),
+      keymap.register('sprite.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+        when: isSpriteActive,
+        priority: 10,
+      }),
+    ];
+    return () => unsubs.forEach(off => off());
   }, []);
 
   // ---- sheet rendering (viewport-sized canvas) ----------------------
@@ -692,7 +769,7 @@ export default function SpriteEditor({
   ];
 
   return (
-    <div className="sprite-editor">
+    <div className="sprite-editor" ref={rootRef}>
       <header className="sprite-editor__header">
         <div className="sprite-editor__title">
           <h2>{spriteData.type ? `Sprite · ${spriteData.type}` : 'Sprite'}</h2>
@@ -702,6 +779,26 @@ export default function SpriteEditor({
           </p>
         </div>
         <div className="sprite-editor__header-actions">
+          <Button
+            size="sm"
+            appearance="ghost"
+            onClick={undo}
+            disabled={historyIndex <= 0}
+            aria-label="Undo"
+            title="Undo (Ctrl+Z)"
+          >
+            Undo
+          </Button>
+          <Button
+            size="sm"
+            appearance="ghost"
+            onClick={redo}
+            disabled={historyIndex >= historyLength - 1}
+            aria-label="Redo"
+            title="Redo (Ctrl+Shift+Z)"
+          >
+            Redo
+          </Button>
           <span className={`sprite-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
             {dirty ? '● Unsaved' : '✓ Saved'}
           </span>

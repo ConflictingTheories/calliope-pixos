@@ -65,6 +65,7 @@ function paintChecker(ctx, width, height, cell = 8) {
 
 export default function TilesetEditor({
   content,
+  documentPath = null,
   images = [],
   onSave,
   tiles = null,
@@ -465,6 +466,34 @@ export default function TilesetEditor({
     setZoom(Math.max(1, Math.min(12, Math.floor(next * 2) / 2 || 1)));
   };
 
+  const handleSave = useCallback(async () => {
+    if (!data) return;
+    setSaveError('');
+    try {
+      await onSave?.(data);
+      setDirty(false);
+    } catch (cause) {
+      setSaveError(cause?.message || 'Save failed');
+    }
+  }, [data, onSave]);
+
+  useEffect(() => {
+    if (!documentPath) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
+    );
+  }, [documentPath, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const tabId = e?.detail?.tabId;
+      if (tabId && documentPath && tabId !== documentPath) return;
+      if (dirty) handleSave();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [dirty, documentPath, handleSave]);
+
   if (!data)
     return (
       <div role="alert" className="ps-tileset-editor__fatal">
@@ -542,15 +571,7 @@ export default function TilesetEditor({
           <Button
             appearance="primary"
             disabled={!dirty}
-            onClick={async () => {
-              setSaveError('');
-              try {
-                await onSave?.(data);
-                setDirty(false);
-              } catch (cause) {
-                setSaveError(cause?.message || 'Save failed');
-              }
-            }}
+            onClick={handleSave}
           >
             Save tileset
           </Button>

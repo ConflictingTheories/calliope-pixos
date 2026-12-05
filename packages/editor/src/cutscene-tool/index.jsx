@@ -985,11 +985,19 @@ function StoryboardEditor({
   );
 }
 
-function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', assetLoader }) {
+function CutsceneTool({
+  content,
+  documentPath = null,
+  onSave,
+  assets = [],
+  fileExtension = '.pxc',
+  assetLoader,
+}) {
   // Maintain events state; parse input content in an effect
   const [events, setEvents] = useState([
     { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
   ]);
+  const [dirty, setDirty] = useState(false);
   const [error, setError] = useState(null);
 
   // History for undo/redo
@@ -1086,6 +1094,7 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
       setHistoryIndex(updated.length - 1);
       return updated;
     });
+    setDirty(true);
   }
 
   // Undo last action
@@ -1095,6 +1104,7 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
       setEvents(prevState);
       setTextContent(serializeEvents(prevState));
       setHistoryIndex(historyIndex - 1);
+      setDirty(true);
     }
   }
 
@@ -1105,6 +1115,7 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
       setEvents(nextState);
       setTextContent(serializeEvents(nextState));
       setHistoryIndex(historyIndex + 1);
+      setDirty(true);
     }
   }
 
@@ -1230,7 +1241,7 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
     return editorMode === 'text' ? textContent : serializeEvents(events);
   }, [events, textContent, editorMode]);
 
-  function handleSave() {
+  const handleSave = useCallback(() => {
     if (onSave) {
       // Save as DSL script for .pxc files, JSON for others
       if (fileExtension === '.pxc') {
@@ -1239,10 +1250,28 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
       } else {
         onSave(events);
       }
+      setDirty(false);
     } else {
       debug('CutsceneTool', 'Cutscene saved:', JSON.stringify(events, null, 2));
     }
-  }
+  }, [onSave, fileExtension, editorMode, textContent, events]);
+
+  useEffect(() => {
+    if (!documentPath) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
+    );
+  }, [documentPath, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const tabId = e?.detail?.tabId;
+      if (tabId && documentPath && tabId !== documentPath) return;
+      if (dirty) handleSave();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [dirty, documentPath, handleSave]);
 
   return (
     <div
@@ -1690,6 +1719,7 @@ function CutsceneTool({ content, onSave, assets = [], fileExtension = '.pxc', as
                   language="spritzcut"
                   onChange={value => {
                     setTextContent(value || '');
+                    setDirty(true);
                     try {
                       const parsed = parseDSLToEvents(value || '');
                       setEvents(parsed);

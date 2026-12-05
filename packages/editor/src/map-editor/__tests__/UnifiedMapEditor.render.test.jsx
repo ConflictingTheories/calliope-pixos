@@ -118,4 +118,24 @@ describe('UnifiedMapEditor (overhauled)', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Sprites/i }));
     expect(screen.getByText(/Place sprite/i)).toBeTruthy();
   });
+
+  it('exposes Fill and Rect tools in the tile toolbar', () => {
+    mount();
+    expect(screen.getByRole('button', { name: /Fill/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Rect/i })).toBeTruthy();
+  });
+
+  it('offers actionable recovery buttons for missing map data and missing tileset', () => {
+    const onOpenAsset = vi.fn();
+    const first = mount({ tiles: {}, geometry: {}, onOpenAsset });
+    const openBtn = screen.getByRole('button', { name: /Open tilesets\/test\/tileset\.json/i });
+    fireEvent.click(openBtn);
+    expect(onOpenAsset).toHaveBeenCalledWith('tilesets/test/tileset.json');
+    first.unmount();
+
+    mount({ content: { tileset: 'test', bounds: [0, 0, 3, 3], sprites: [] } });
+    const createBtn = screen.getByRole('button', { name: /Create \d+×\d+ grid/i });
+    fireEvent.click(createBtn);
+    expect(screen.queryByText(/No map data/i)).toBeNull();
+  });
 });

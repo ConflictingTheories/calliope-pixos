@@ -17,6 +17,8 @@ const TOOLS = [
   { id: 'paint', label: 'Paint', glyph: '✎', key: 'P' },
   { id: 'erase', label: 'Erase', glyph: '⌫', key: 'E' },
   { id: 'pick', label: 'Pick', glyph: '◎', key: 'I' },
+  { id: 'fill', label: 'Fill', glyph: '▧', key: 'F' },
+  { id: 'rect', label: 'Rect', glyph: '▭', key: 'R' },
 ];
 
 /** One palette swatch — renders its atlas thumbnail onto a small canvas. */

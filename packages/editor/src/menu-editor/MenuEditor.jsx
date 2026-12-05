@@ -29,6 +29,19 @@ const BLANK_MENU = () => ({
   ],
 });
 
+const ENGINE_ACTIONS = [
+  { value: 'new_game', label: 'New Game (new_game)' },
+  { value: 'continue', label: 'Continue (continue)' },
+  { value: 'open_settings', label: 'Open Settings (open_settings)' },
+  { value: 'close_menu', label: 'Close Menu (close_menu)' },
+  { value: 'resume', label: 'Resume (resume)' },
+  { value: 'save_game', label: 'Save Game (save_game)' },
+  { value: 'load_game', label: 'Load Game (load_game)' },
+  { value: 'load_map', label: 'Load Map (load_map)' },
+  { value: 'open_menu', label: 'Open Submenu (open_menu)' },
+  { value: 'quit', label: 'Quit Game (quit)' },
+];
+
 const SLUG = value =>
   String(value || '')
     .trim()
@@ -436,11 +449,33 @@ export default function MenuEditor({ content, onSave }) {
                   </label>
                   <label>
                     <span>Action</span>
-                    <Input
-                      value={item.action}
-                      onChange={value => updateItem(selectedItem, { action: value })}
-                      placeholder="e.g. new_game, open_settings"
-                    />
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <Input
+                        value={item.action}
+                        onChange={value => updateItem(selectedItem, { action: value })}
+                        placeholder="e.g. new_game, open_settings"
+                      />
+                      <select
+                        aria-label="Choose engine action preset"
+                        className="ps-input"
+                        style={{ maxWidth: 180 }}
+                        value={
+                          ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''
+                        }
+                        onChange={event => {
+                          if (event.target.value) {
+                            updateItem(selectedItem, { action: event.target.value });
+                          }
+                        }}
+                      >
+                        <option value="">Presets…</option>
+                        {ENGINE_ACTIONS.map(act => (
+                          <option key={act.value} value={act.value}>
+                            {act.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </label>
                   <label className="ps-menu-editor__inline-check">
                     <input

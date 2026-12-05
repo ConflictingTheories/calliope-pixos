@@ -362,7 +362,13 @@ function GeometryPreview({ shape }) {
 }
 
 /** Edit the package geometry JSON while previewing its triangles in 3D. */
-export default function GeometryEditor3D({ content, onSave, siblingLinks = null, onOpenSibling = null }) {
+export default function GeometryEditor3D({
+  content,
+  documentPath = null,
+  onSave,
+  siblingLinks = null,
+  onOpenSibling = null,
+}) {
   const [geometry, setGeometry] = useState({});
   const [selectedName, setSelectedName] = useState('');
   const [newShapeName, setNewShapeName] = useState('');
@@ -421,10 +427,21 @@ export default function GeometryEditor3D({ content, onSave, siblingLinks = null,
   }, [names.length, error, geometry, onSave]);
 
   useEffect(() => {
-    const onShellSave = () => dirty && handleSave();
+    if (!documentPath) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
+    );
+  }, [documentPath, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const tabId = e?.detail?.tabId;
+      if (tabId && documentPath && tabId !== documentPath) return;
+      if (dirty) handleSave();
+    };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, handleSave]);
+  }, [dirty, documentPath, handleSave]);
 
   const addShape = (presetKey = null) => {
     let suffix = names.length + 1;

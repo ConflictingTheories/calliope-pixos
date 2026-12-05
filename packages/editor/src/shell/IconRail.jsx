@@ -62,7 +62,7 @@ const TOOLS = [
     Icon: Boxes,
     label: 'Tileset',
     group: 'build',
-    title: '3D Block & Tileset Studio',
+    title: 'Tileset Atlas',
   },
   {
     id: 'tile-editor',
@@ -72,11 +72,11 @@ const TOOLS = [
     title: 'Tile Definition Editor',
   },
   {
-    id: 'geometry-editor-3d',
+    id: 'geometry-editor',
     Icon: Box,
-    label: 'Geo 3D',
+    label: 'Blocks',
     group: 'build',
-    title: '3D Block Geometry Editor',
+    title: '3D Block Geometry',
   },
   {
     id: 'script-editor',
@@ -96,7 +96,7 @@ const TOOLS = [
   {
     id: 'cutscene-tool',
     Icon: Clapperboard,
-    label: 'Scene',
+    label: 'Cutscene',
     group: 'compose',
     title: 'Cutscene & Dialogue Editor',
   },

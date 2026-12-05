@@ -318,6 +318,7 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
 }
 
 export default function VFXSkillEditor({
+  documentPath = null,
   initialSkillName = 'Crimson Flame',
   initialTracks = null,
   initialPxcContent = '',
@@ -336,10 +337,31 @@ export default function VFXSkillEditor({
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;
   });
+  const [dirty, setDirty] = useState(false);
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
   const lastFrameRef = useRef(null);
+
+  useEffect(() => {
+    if (!documentPath) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty } })
+    );
+  }, [documentPath, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const tabId = e?.detail?.tabId;
+      if (tabId && documentPath && tabId !== documentPath) return;
+      if (dirty && onSave) {
+        onSave({ id: skillName, tracks });
+        setDirty(false);
+      }
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [dirty, documentPath, onSave, skillName, tracks]);
 
   const pxcSource = useMemo(() => compileTracksToPxc(skillName, tracks), [skillName, tracks]);
   const maxTimeMs = useMemo(
@@ -398,6 +420,7 @@ export default function VFXSkillEditor({
                 : '',
         },
       ]);
+      setDirty(true);
     },
     [playheadMs]
   );
@@ -492,7 +515,10 @@ export default function VFXSkillEditor({
           {onSave && (
             <button
               type="button"
-              onClick={() => onSave({ id: skillName, tracks })}
+              onClick={() => {
+                onSave({ id: skillName, tracks });
+                setDirty(false);
+              }}
               style={{
                 padding: '4px 10px',
                 background: 'var(--color-success, #059669)',
@@ -503,7 +529,7 @@ export default function VFXSkillEditor({
                 fontSize: 12,
               }}
             >
-              Save .vfx.json
+              {dirty ? 'Save .vfx.json*' : 'Save .vfx.json'}
             </button>
           )}
           <button

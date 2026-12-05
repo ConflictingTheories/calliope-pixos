@@ -50,6 +50,7 @@ import {
   defaultFragmentShader,
 } from '../shared/webgl-utils.js';
 import { debug } from '../shared/debug-logger.js';
+import { keymap } from '../shell/commands/keymap.js';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -247,6 +248,9 @@ function UnifiedMapEditor({
 
   const [dirty, setDirty] = useState(false);
   const mapPathRef = useRef(null);
+  const rootRef = useRef(null);
+  const strokeActiveRef = useRef(false);
+  const [rectStart, setRectStart] = useState(null);
 
   // Explicit state machines
   const editorModeMachine = useMemo(() => createEditorModeMachine(), []);
@@ -279,6 +283,19 @@ function UnifiedMapEditor({
   // History
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const historyRef = useRef([]);
+  const historyIndexRef = useRef(-1);
+  const undoRef = useRef(null);
+  const redoRef = useRef(null);
+
+  useEffect(() => {
+    if (!mapPathRef.current) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', {
+        detail: { path: mapPathRef.current, dirty },
+      })
+    );
+  }, [dirty]);
 
   // WebGL state
   const glRef = useRef(null);
@@ -514,54 +531,80 @@ function UnifiedMapEditor({
     img.src = textureAtlas;
   }, [textureAtlas]);
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts wired into the shell keymap (priority over shell bus when active)
   useEffect(() => {
-    const handleKeyDown = e => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') {
-        return;
-      }
-
-      switch (e.key.toLowerCase()) {
-        case 'v':
-          setTool(toolMachine, 'select');
-          paintToolChange(paintingMachine);
-          break;
-        case 'p':
-          setTool(toolMachine, 'paint');
-          paintToolChange(paintingMachine);
-          break;
-        case 'e':
-          setTool(toolMachine, 'erase');
-          paintToolChange(paintingMachine);
-          break;
-        case 'i':
-          setTool(toolMachine, 'pick');
-          paintToolChange(paintingMachine);
-          break;
-        default:
-          break;
-      }
+    const isMapActive = () => {
+      const el = rootRef.current;
+      if (!el || !el.isConnected) return false;
+      return !el.closest('[hidden]');
+    };
+    const isTilesActive = () => isMapActive() && editorModeMachine.matches('tiles');
+    const selectTileTool = tool => {
+      setTool(toolMachine, tool);
+      paintToolChange(paintingMachine);
+      setRectStart(null);
     };
 
+    const offs = [
+      keymap.register('map.tool.select', 'v', () => selectTileTool('select'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.tool.paint', 'p', () => selectTileTool('paint'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.tool.erase', 'e', () => selectTileTool('erase'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.tool.pick', 'i', () => selectTileTool('pick'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.tool.fill', 'f', () => selectTileTool('fill'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.tool.rect', 'r', () => selectTileTool('rect'), {
+        when: isTilesActive,
+        priority: 5,
+      }),
+      keymap.register('map.undo', 'ctrl+z', () => undoRef.current?.(), {
+        when: () => isMapActive() && historyIndexRef.current > 0,
+        priority: 10,
+      }),
+      keymap.register('map.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: () => isMapActive() && historyIndexRef.current < historyRef.current.length - 1,
+        priority: 10,
+      }),
+      keymap.register('map.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+        when: () => isMapActive() && historyIndexRef.current < historyRef.current.length - 1,
+        priority: 10,
+      }),
+    ];
+
     const handleMouseUp = () => {
+      strokeActiveRef.current = false;
       paintEnd(paintingMachine);
     };
 
-    window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('mouseup', handleMouseUp);
 
     const modeUnsub = editorModeMachine.on(() => {
       if (!editorModeMachine.matches('tiles')) {
+        strokeActiveRef.current = false;
+        setRectStart(null);
         paintEnd(paintingMachine);
       }
     });
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      offs.forEach(off => off());
       window.removeEventListener('mouseup', handleMouseUp);
       modeUnsub();
     };
-  }, []);
+  }, [editorModeMachine, paintingMachine, toolMachine]);
 
   // Initialize WebGL program
   const handleWebGLInit = useCallback(
@@ -986,21 +1029,23 @@ function UnifiedMapEditor({
 
       if (
         editorModeMachine.matches('tiles') &&
-        currentTool !== 'select' &&
+        (currentTool === 'paint' || currentTool === 'erase') &&
         paintingMachine.matches('painting') &&
         cellCoords
       ) {
         const { x, y } = cellCoords;
         if (!lastPaintedCell || lastPaintedCell.x !== x || lastPaintedCell.y !== y) {
           const isErase = currentTool === 'erase' || event?.buttons === 2;
+          const opts = { replaceTop: strokeActiveRef.current };
           if (isErase) {
-            if (lastPaintedCell) eraseLine(lastPaintedCell.x, lastPaintedCell.y, x, y);
-            else eraseCell(x, y);
+            if (lastPaintedCell) eraseLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+            else eraseCell(x, y, opts);
           } else if (lastPaintedCell) {
-            paintLine(lastPaintedCell.x, lastPaintedCell.y, x, y);
+            paintLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
           } else {
-            paintCell(x, y);
+            paintCell(x, y, opts);
           }
+          strokeActiveRef.current = true;
           paintMove(paintingMachine, { x, y });
         }
       }
@@ -1094,11 +1139,23 @@ function UnifiedMapEditor({
         const isRight = event.button === 2 || event.type === 'contextmenu';
         if (currentTool === 'pick' || (isRight && currentTool !== 'erase')) {
           pickCell(x, y);
+        } else if (currentTool === 'fill' && isLeft) {
+          fillCell(x, y);
+        } else if (currentTool === 'rect' && isLeft) {
+          if (!rectStart) {
+            setRectStart({ x, y });
+            setSelectedCell({ x, y });
+          } else {
+            paintRect(rectStart.x, rectStart.y, x, y);
+            setRectStart(null);
+          }
         } else if (currentTool === 'erase') {
           eraseCell(x, y);
+          strokeActiveRef.current = true;
           paintStart(paintingMachine, { x, y });
         } else if (currentTool === 'paint' && isLeft) {
           paintCell(x, y);
+          strokeActiveRef.current = true;
           paintStart(paintingMachine, { x, y });
         }
       }
@@ -1193,20 +1250,16 @@ function UnifiedMapEditor({
     return null;
   }
 
-  function paintCell(x, y) {
+  function paintCell(x, y, options = {}) {
     const newCells = cells.map((row, rowIdx) =>
       row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? selectedTile : cell))
     );
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
     );
-    const newAttributes = attributes.map((row, rowIdx) =>
-      row.map((attr, colIdx) => (rowIdx === y && colIdx === x ? {} : attr))
-    );
     setCells(newCells);
     setHeights(newHeights);
-    setAttributes(newAttributes);
-    pushHistory(newCells, newHeights, newAttributes);
+    pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
   function lineCells(x0, y0, x1, y1) {
@@ -1234,54 +1287,88 @@ function UnifiedMapEditor({
     return out;
   }
 
-  function paintLine(x0, y0, x1, y1) {
+  function paintLine(x0, y0, x1, y1, options = {}) {
     const newCells = cells.map(row => [...row]);
     const newHeights = heights.map(row => [...row]);
-    const newAttributes = attributes.map(row => row.map(a => ({ ...a })));
     lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
       if (cy >= 0 && cy < newCells.length && cx >= 0 && cx < newCells[0].length) {
         newCells[cy][cx] = selectedTile;
         newHeights[cy][cx] = currentHeight;
-        newAttributes[cy][cx] = {};
       }
     });
     setCells(newCells);
     setHeights(newHeights);
-    setAttributes(newAttributes);
-    pushHistory(newCells, newHeights, newAttributes);
+    pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
-  function eraseLine(x0, y0, x1, y1) {
+  function eraseLine(x0, y0, x1, y1, options = {}) {
     const newCells = cells.map(row => [...row]);
     const newHeights = heights.map(row => [...row]);
-    const newAttributes = attributes.map(row => row.map(a => ({ ...a })));
     for (const [cx, cy] of lineCells(x0, y0, x1, y1)) {
       if (inBounds(newCells, cx, cy)) {
         newCells[cy][cx] = 'EMPTY';
         newHeights[cy][cx] = 0;
-        newAttributes[cy][cx] = {};
       }
     }
     setCells(newCells);
     setHeights(newHeights);
-    setAttributes(newAttributes);
-    pushHistory(newCells, newHeights, newAttributes);
+    pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
-  function eraseCell(x, y) {
+  function eraseCell(x, y, options = {}) {
     const newCells = cells.map((row, rowIdx) =>
       row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? 'EMPTY' : cell))
     );
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? 0 : h))
     );
-    const newAttributes = attributes.map((row, rowIdx) =>
-      row.map((attr, colIdx) => (rowIdx === y && colIdx === x ? {} : attr))
+    setCells(newCells);
+    setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function fillCell(startX, startY) {
+    if (!inBounds(cells, startX, startY)) return;
+    const targetTile = cells[startY][startX];
+    const targetHeight = heights[startY]?.[startX] ?? 0;
+    if (targetTile === selectedTile && targetHeight === currentHeight) return;
+    const newCells = cells.map(row => [...row]);
+    const newHeights = heights.map(row => [...row]);
+    const visited = new Set();
+    const queue = [[startX, startY]];
+    while (queue.length > 0) {
+      const [cx, cy] = queue.shift();
+      const key = `${cx},${cy}`;
+      if (visited.has(key) || !inBounds(newCells, cx, cy)) continue;
+      if (newCells[cy][cx] !== targetTile) continue;
+      visited.add(key);
+      newCells[cy][cx] = selectedTile;
+      newHeights[cy][cx] = currentHeight;
+      queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    }
+    setCells(newCells);
+    setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes);
+  }
+
+  function paintRect(x0, y0, x1, y1) {
+    const minX = Math.max(0, Math.min(x0, x1));
+    const maxX = Math.min((cells[0]?.length || 1) - 1, Math.max(x0, x1));
+    const minY = Math.max(0, Math.min(y0, y1));
+    const maxY = Math.min(cells.length - 1, Math.max(y0, y1));
+    const newCells = cells.map((row, ry) =>
+      ry >= minY && ry <= maxY
+        ? row.map((c, cx) => (cx >= minX && cx <= maxX ? selectedTile : c))
+        : [...row]
+    );
+    const newHeights = heights.map((row, ry) =>
+      ry >= minY && ry <= maxY
+        ? row.map((h, cx) => (cx >= minX && cx <= maxX ? currentHeight : h))
+        : [...row]
     );
     setCells(newCells);
     setHeights(newHeights);
-    setAttributes(newAttributes);
-    pushHistory(newCells, newHeights, newAttributes);
+    pushHistory(newCells, newHeights, attributes);
   }
 
   function pickCell(x, y) {
@@ -1339,7 +1426,7 @@ function UnifiedMapEditor({
     pushHistory(newCells, newHeights, newAttributes);
   }
 
-  function pushHistory(newCells, newHeights, newAttributes, extras = {}) {
+  function pushHistory(newCells, newHeights, newAttributes, extras = {}, options = {}) {
     const snapshot = {
       cells: JSON.parse(JSON.stringify(newCells)),
       heights: JSON.parse(JSON.stringify(newHeights)),
@@ -1350,10 +1437,20 @@ function UnifiedMapEditor({
       triggers: JSON.parse(JSON.stringify(extras.triggers ?? triggers)),
       lights: JSON.parse(JSON.stringify(extras.lights ?? lights)),
     };
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push(snapshot);
+    const prevHistory = historyRef.current;
+    const prevIndex = historyIndexRef.current;
+    let newHistory;
+    if (options.replaceTop && prevIndex > 0) {
+      newHistory = [...prevHistory.slice(0, prevIndex), snapshot];
+    } else {
+      newHistory = prevHistory.slice(0, prevIndex + 1);
+      newHistory.push(snapshot);
+    }
+    const nextIndex = newHistory.length - 1;
+    historyRef.current = newHistory;
+    historyIndexRef.current = nextIndex;
     setHistory(newHistory);
-    setHistoryIndex(newHistory.length - 1);
+    setHistoryIndex(nextIndex);
     setDirty(true);
   }
 
@@ -1369,18 +1466,27 @@ function UnifiedMapEditor({
   }
 
   function undo() {
-    if (historyIndex > 0) {
-      restoreSnapshot(history[historyIndex - 1]);
-      setHistoryIndex(historyIndex - 1);
+    const idx = historyIndexRef.current;
+    if (idx > 0) {
+      const nextIdx = idx - 1;
+      restoreSnapshot(historyRef.current[nextIdx]);
+      historyIndexRef.current = nextIdx;
+      setHistoryIndex(nextIdx);
     }
   }
 
   function redo() {
-    if (historyIndex < history.length - 1) {
-      restoreSnapshot(history[historyIndex + 1]);
-      setHistoryIndex(historyIndex + 1);
+    const idx = historyIndexRef.current;
+    if (idx < historyRef.current.length - 1) {
+      const nextIdx = idx + 1;
+      restoreSnapshot(historyRef.current[nextIdx]);
+      historyIndexRef.current = nextIdx;
+      setHistoryIndex(nextIdx);
     }
   }
+
+  undoRef.current = undo;
+  redoRef.current = redo;
 
   async function handleSave() {
     const mapData = buildMapSaveDocument(map, {
@@ -1567,20 +1673,39 @@ function UnifiedMapEditor({
   );
 
   if (!cells.length) {
+    const defaultTile = (tiles && Object.keys(tiles)[0]) || 'FLOOR';
+    const createDefaultGrid = () => {
+      const w = Math.max(1, newMapWidth || 10);
+      const h = Math.max(1, newMapHeight || 10);
+      const nextCells = Array.from({ length: h }, () => Array(w).fill(defaultTile));
+      const nextHeights = Array.from({ length: h }, () => Array(w).fill(0));
+      const nextAttrs = Array.from({ length: h }, () => Array.from({ length: w }, () => ({})));
+      setCells(nextCells);
+      setHeights(nextHeights);
+      setAttributes(nextAttrs);
+      setMap(prev => ({ ...(prev || {}), bounds: [0, 0, w, h] }));
+      pushHistory(nextCells, nextHeights, nextAttrs);
+    };
     return (
-      <div className="map-editor__empty">
+      <div className="map-editor__empty" ref={rootRef}>
         <div className="map-editor__empty-card">
           <h3>No map data</h3>
           This document has no tile grid. Open <code>maps/&lt;id&gt;/map.json</code> alongside its{' '}
-          <code>cells.json</code> sidecar.
+          <code>cells.json</code> sidecar, or create a blank grid now.
+          <div style={{ marginTop: 12 }}>
+            <Button size="sm" appearance="primary" onClick={createDefaultGrid}>
+              Create {newMapWidth || 10}×{newMapHeight || 10} grid
+            </Button>
+          </div>
         </div>
       </div>
     );
   }
 
   if (!tiles || Object.keys(tiles).length === 0) {
+    const tilesetPath = map?.tileset ? `tilesets/${map.tileset}/tileset.json` : null;
     return (
-      <div className="map-editor__empty">
+      <div className="map-editor__empty" ref={rootRef}>
         <div className="map-editor__empty-card">
           <h3>Tileset not loaded</h3>
           The map references tileset <code>{map?.tileset || 'unknown'}</code>, but its tiles or
@@ -1590,6 +1715,13 @@ function UnifiedMapEditor({
           <p className="map-editor__hint">
             Grid is {cells[0]?.length || 0}×{cells.length} cells.
           </p>
+          {onOpenAsset && tilesetPath && (
+            <div style={{ marginTop: 12 }}>
+              <Button size="sm" appearance="primary" onClick={() => onOpenAsset(tilesetPath)}>
+                Open {tilesetPath}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -2007,9 +2139,27 @@ function UnifiedMapEditor({
             <span>
               Cell ({selectedCell.x}, {selectedCell.y})
             </span>
-            <Button size="sm" appearance="ghost" onClick={() => setSelectedCell(null)}>
-              Close
-            </Button>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <Button
+                size="sm"
+                appearance="ghost"
+                onClick={() => {
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) =>
+                      j === selectedCell.y && i === selectedCell.x ? {} : attr
+                    )
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+                title="Reset all attributes on this cell"
+              >
+                Clear attributes
+              </Button>
+              <Button size="sm" appearance="ghost" onClick={() => setSelectedCell(null)}>
+                Close
+              </Button>
+            </div>
           </div>
           <div className="map-editor__panel-body">
             <div className="map-editor__hint">
@@ -2138,7 +2288,7 @@ function UnifiedMapEditor({
   const targetPortalsForNew = portalTargetMapInput ? portalsByMap[portalTargetMapInput] || [] : [];
 
   return (
-    <div className="map-editor">
+    <div className="map-editor" ref={rootRef}>
       <ConfirmDialog />
       <datalist id="map-editor-scripts-list">
         {availableScripts.map(p => (

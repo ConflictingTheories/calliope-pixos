@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 
 const TABLE_SCHEMAS = {
@@ -76,6 +76,7 @@ function detectTableKey(filePath, initialData) {
 }
 
 export default function RPGDatabaseEditor({
+  documentPath = null,
   filePath = 'data/classes.json',
   content = '[]',
   onSave,
@@ -123,11 +124,30 @@ export default function RPGDatabaseEditor({
     setDirty(true);
   };
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     const serialized = JSON.stringify(rows, null, 2);
     if (typeof onSave === 'function') onSave(serialized);
     setDirty(false);
-  };
+  }, [rows, onSave]);
+
+  const effectivePath = documentPath || filePath;
+
+  useEffect(() => {
+    if (!effectivePath) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectivePath, dirty } })
+    );
+  }, [effectivePath, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const tabId = e?.detail?.tabId;
+      if (tabId && effectivePath && tabId !== effectivePath) return;
+      if (dirty) handleSave();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [dirty, effectivePath, handleSave]);
 
   return (
     <div

@@ -310,9 +310,15 @@ export default function ProjectOverview({
 
         {mapsData.length === 0 ? (
           <div className="project-overview__map-card">
-            <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>
-              No maps found in this package. Click &quot;New Asset&quot; to create your first map.
+            <p style={{ margin: '0 0 10px', color: 'var(--color-text-secondary)' }}>
+              No maps found in this package yet. Create a map to start building your world.
             </p>
+            {onAddAsset && (
+              <Button appearance="primary" size="sm" onClick={onAddAsset}>
+                <Plus size={13} aria-hidden="true" />
+                Create First Map
+              </Button>
+            )}
           </div>
         ) : (
           <div className="project-overview__map-grid">
@@ -462,15 +468,37 @@ export default function ProjectOverview({
               ✓ All declared maps, assets, and entry points verified with no semantic errors.
             </li>
           ) : (
-            validationReport.issues.map((issue, idx) => (
-              <li
-                key={idx}
-                className={`project-overview__diagnostics-item is-${issue.severity || 'warning'}`}
-              >
-                <strong>[{issue.code || 'issue'}]</strong> {issue.path ? `${issue.path}: ` : ''}
-                {issue.message}
-              </li>
-            ))
+            validationReport.issues.map((issue, idx) => {
+              const targetPath =
+                issue.path && allFiles.includes(issue.path)
+                  ? issue.path
+                  : issue.path && allFiles.includes(`maps/${issue.path}/map.json`)
+                    ? `maps/${issue.path}/map.json`
+                    : null;
+              const isManifest = issue.path === 'manifest.json' || issue.code === 'manifest-missing';
+              return (
+                <li
+                  key={idx}
+                  className={`project-overview__diagnostics-item is-${issue.severity || 'warning'}`}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                >
+                  <span>
+                    <strong>[{issue.code || 'issue'}]</strong> {issue.path ? `${issue.path}: ` : ''}
+                    {issue.message}
+                  </span>
+                  {targetPath && onOpenMap && (
+                    <Button size="xs" appearance="ghost" onClick={() => onOpenMap(targetPath)}>
+                      Open
+                    </Button>
+                  )}
+                  {!targetPath && isManifest && onOpenSettings && (
+                    <Button size="xs" appearance="ghost" onClick={onOpenSettings}>
+                      Settings
+                    </Button>
+                  )}
+                </li>
+              );
+            })
           )}
         </ul>
       </div>

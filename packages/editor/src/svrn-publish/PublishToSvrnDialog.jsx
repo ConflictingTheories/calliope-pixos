@@ -43,13 +43,12 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
   return (
     <Modal open={open} onClose={handleClose} size="md">
       <Modal.Header onClose={handleClose}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Publish to SVRN</h2>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Export SVRN Bundle</h2>
       </Modal.Header>
       <p style={{ margin: '0 0 12px', color: 'var(--text-secondary, #9a9aa5)', fontSize: 13 }}>
         Packages the current project as a versioned <code>.svrn</code> bundle (game files + manifest
         with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and downloads
-        it. When the SVRN hub launches, this same flow will upload the bundle straight to your
-        creator profile — playable embeds included.
+        it locally. Direct upload to the SVRN hub will be enabled once the hub launches.
       </p>
       <div style={{ display: 'grid', gap: 10 }}>
         <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>

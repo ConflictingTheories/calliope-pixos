@@ -75,262 +75,108 @@ The Map Editor allows you to create and edit game maps in both 2D and 3D views.
 
 ### Opening a Map
 
-1. In the file browser, navigate to `maps/`
-2. Double-click a map file (e.g., `village/map.json`)
+1. In the Assets drawer, navigate to `maps/`
+2. Click a map file (e.g., `maps/village/map.json`)
 3. The map editor will open
 
 ### Editor Modes
 
-The map editor has several modes accessible via the toolbar:
+The map editor has two top-level modes in the toolbar:
 
-- **Tiles Mode** - Paint tiles on the map
-- **Sprites Mode** - Place sprites/characters
-- **Objects Mode** - Place interactive objects
-- **Triggers Mode** - Define trigger zones
-- **Lights Mode** - Place light sources
-- **Animated Tiles Mode** - Add animated tile effects
-- **Attributes Mode** - Edit cell properties
+- **Tiles** — Paint tiles, adjust cell heights, and edit per-cell attributes (geo panels, geo symbols, base panel)
+- **Entities** — Place and inspect sprites, portals, objects, lights, and triggers
 
-### Tools
+### Tile Tools
 
-#### Paint Tool
+- **Select** (`V`): Inspect cell properties, tile, height, and attributes
+- **Paint** (`P`): Click or drag to paint the selected tile (preserves existing cell attributes)
+- **Erase** (`E`): Click or drag to clear tiles (preserves existing cell attributes)
+- **Pick** (`I`): Sample the tile from an existing cell
+- **Fill** (`F`): Flood-fill contiguous matching cells with the selected tile
+- **Rect** (`R`): Click two opposite corners to fill a rectangular region
 
-- **Left-click**: Paint selected tile
-- **Right-click**: Erase tile
-- **Shift + Drag**: Draw straight lines
-- **Ctrl + Click**: Pick tile from map
+### View Modes & Undo/Redo
 
-#### Sprite/Object Placement
-
-1. Select Sprite/Object mode
-2. Choose sprite/object type from palette
-3. Click on map to place
-4. Right-click to remove
-
-#### Height Editing (3D Mode)
-
-1. Switch to 3D view
-2. Select height tool
-3. Click and drag to adjust height
-4. Use mouse wheel for fine adjustment
-
-### View Modes
-
-- **2D View**: Top-down tile view
-- **3D View**: Isometric 3D preview
-
-Toggle between views using the view mode button.
-
-### Layers
-
-Maps support multiple layers:
-
-- **Base Layer**: Ground tiles
-- **Overlay Layer**: Decorative tiles
-- **Object Layer**: Interactive objects
-- **Sprite Layer**: Characters/NPCs
-
-Switch layers using the layer selector.
+- **2D / 3D View**: Toggle between top-down 2D and isometric 3D views
+- **Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y**: Undo and redo stroke-level map edits
+- **Clear attributes**: Reset geo panel, geo symbol, and base panel flags from the Cell Inspector
 
 ### Saving Maps
 
-- **Ctrl+S**: Save current map
-- Maps are automatically saved to the project archive
-- Changes are reflected immediately in the preview
+- **Ctrl+S**: Save the active map (writes `map.json` along with `cells.json`, `heights.json`, and `attributes.json` sidecars)
+- **Ctrl+Shift+S**: Save all modified documents
 
 ---
 
 ## Sprite Editor
 
-The Sprite Editor allows you to create and edit sprite animations.
+The Sprite Editor is a spritesheet frame and animation mapper for PixoSpritz character and NPC definitions.
 
-### Creating a Sprite
+### Opening or Creating a Sprite
 
-1. Navigate to `sprites/` in the file browser
-2. Click "New Sprite"
-3. Enter sprite name and dimensions
-4. The sprite editor will open
+1. Navigate to `sprites/` in the Assets drawer
+2. Click a sprite JSON file or use **New Asset** to create one
+3. Choose the source sheet image under the **Sprite** tab
 
-### Drawing Tools
+### Frame & Direction Mapping
 
-The sprite editor includes:
+- **8-Way Directions**: Switch between `S`, `SW`, `W`, `NW`, `N`, `NE`, `E`, `SE`
+- **Sheet Canvas**: Click any grid cell to assign the selected frame, drag to pan, scroll to zoom
+- **Quick Slice Row**: Slice all columns on the current row into frames
+- **Auto-Fill 8 Dirs**: Auto-populate all 8 directions from sheet rows 0–7
+- **Undo / Redo**: `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` (or header Undo/Redo buttons)
 
-- **Pencil Tool** (`P`): Draw single pixels
-- **Brush Tool** (`B`): Draw with brush size
-- **Eraser Tool** (`E`): Erase pixels
-- **Fill Tool** (`F`): Fill area with color
-- **Eyedropper Tool** (`I`): Pick color from canvas
-- **Line Tool** (`L`): Draw straight lines
-- **Rectangle Tool** (`R`): Draw rectangles
-- **Ellipse Tool** (`O`): Draw ellipses
-- **Selection Tool** (`S`): Select and move regions
+### Animation & State Setup
 
-### Animation Setup
-
-1. Click "Add Animation" button
-2. Enter animation name (e.g., "walk", "idle")
-3. Set frame count and duration
-4. Draw frames sequentially
-5. Use playback controls to preview
-
-### Animation Properties
-
-- **Frame Rate**: Frames per second
-- **Loop**: Whether animation loops
-- **Direction**: 8-directional support (N, NE, E, SE, S, SW, W, NW)
-
-### Sprite Properties
-
-- **Anchor Point**: Sprite pivot point
-- **Collision Box**: Define collision bounds
-- **Hotspot**: Interaction point
-- **Draw Offset**: Visual offset per direction
-
-### Exporting Sprites
-
-Sprites are automatically saved to the project. Export options:
-
-- PNG sequence
-- GIF animation
-- Sprite sheet
+- **Frames**: Add, duplicate, remove, or fine-tune frame coordinates
+- **Animations**: Define named animations with custom frame order, FPS speed, and loop toggle
+- **States**: Configure interaction states with dialogue and animation actions
+- **Sprite**: Set sheet dimensions, cell size, per-direction draw offsets, and hotspot offsets
+- **Preview Rail**: Step through frames, toggle looping, and enable **Onion skin**
 
 ---
 
-## Tileset Editor
+## Tileset Atlas & 3D Block Geometry
 
-The Tileset Editor manages tile definitions and properties.
+The **Tileset Atlas** (`tileset.json`), **Tile Editor** (`tiles.json`), and **3D Block Geometry** (`geometry.json`) editors work together with a shared sibling switcher in the header.
 
-### Creating a Tileset
+### Tileset Atlas (`tileset.json`)
 
-1. Navigate to `tilesets/` in the file browser
-2. Click "New Tileset"
-3. Import tile image or create new
-4. Define tile size (e.g., 32x32)
-
-### Tile Properties
-
-For each tile, you can set:
-
-- **Walkability**: Which directions are walkable
-  - North, South, East, West
-  - Diagonal directions
-- **Collision**: Whether tile blocks movement
-- **Height**: Z-height for 3D rendering
-- **Tags**: Custom tags for filtering
-- **Auto-tile Rules**: Smart tile placement
-
-### Auto-tiling
-
-Auto-tiling automatically selects tile variants based on neighbors:
-
-1. Select tile with auto-tile enabled
-2. Define connection rules
-3. Tiles will update automatically when placed
-
-### Tile Variants
-
-Tiles can have multiple variants:
-
-- Different visual styles
-- Seasonal variants
-- Damaged/broken states
+- **Sheet**: View the atlas image, click a cell to assign the selected texture, drag to map a rectangle, or use **Auto-slice row** and the zoom magnifier
+- **Textures**: Search texture mappings, rename textures, edit column/row coordinates, and inspect the live 3D tile preview
+- **Setup**: Configure tileset name, atlas image path, tile size, and sheet dimensions
+- **Issues**: Flagged duplicate cells, out-of-range coordinates, or malformed entries with one-click **Place on free cell**
 
 ---
 
 ## Cutscene Editor
 
-The Cutscene Editor creates scripted sequences using a visual timeline.
-
-### Creating a Cutscene
-
-1. Navigate to `cutscenes/` in the file browser
-2. Click "New Cutscene"
-3. Enter cutscene name
-4. The timeline editor opens
+The Cutscene Editor creates scripted sequences using SpritzCut DSL (`.pxc`) with a live preview stage and dual **Code** / **Visual** modes.
 
 ### Event Types
 
-Cutscenes support various event types:
+- **Dialogue** (`SPEAKER: text`): Show speaker name, expression, and dialogue text
+- **Cutin** (`*SPEAKER: text`): Display character cutin portrait
+- **Wait** (`wait <ms>` or `waitInput`): Pause for a duration or wait for player input
+- **Action** (`@backdrop`, `@char`, `@do`, `@transition`, `@action`): Execute stage, audio, and camera commands
+- **Comment** (`# ...`): Scene headers and notes
 
-- **Dialogue**: Show text dialogue
-- **Cutin**: Display character portrait
-- **Wait**: Pause for duration
-- **Action**: Execute script action
-- **Transition**: Screen transition effect
-- **Load Zone**: Change to different zone
-- **Camera**: Camera movement/effects
+### Preview & Export
 
-### Timeline Interface
-
-- **Timeline**: Horizontal timeline showing events
-- **Tracks**: Separate tracks for parallel events
-- **Playhead**: Current playback position
-- **Scrubbing**: Drag playhead to preview
-
-### Adding Events
-
-1. Click "Add Event" button
-2. Select event type
-3. Configure event properties
-4. Drag to position on timeline
-
-### Event Properties
-
-#### Dialogue Event
-
-- **Speaker**: Character name
-- **Text**: Dialogue content
-- **Portrait**: Character portrait
-- **Duration**: Display duration
-
-#### Camera Event
-
-- **Type**: Pan, zoom, shake, follow
-- **Target**: Position or entity
-- **Duration**: Animation duration
-- **Easing**: Easing function
-
-#### Transition Event
-
-- **Effect**: Fade, wipe, pixelate, dissolve
-- **Direction**: In/out
-- **Duration**: Transition duration
-
-### DSL Mode
-
-Cutscenes can also be edited as text using the DSL:
-
-```pxc
-transition fade out 500
-load_zone village fade 500
-transition fade in 500
-dialogue "Hero" "Welcome to the village!"
-wait 1000
-cutin hero happy left
-dialogue "Hero" "This is my home."
-```
-
-### Preview
-
-- **Play Button**: Preview cutscene
-- **Pause**: Pause playback
-- **Stop**: Stop and reset
-- **Scrub**: Drag playhead to jump to position
+- **Preview Stage**: Play, Stop, Skip, adjust text speed, and toggle Auto-advance
+- **Export**: Record cutscene playback to WebM video
 
 ---
 
 ## Script Editor
 
-The Script Editor provides a Monaco-based code editor for PixoScript.
+The Script Editor provides a Monaco-based code editor for PixoScript (`.pxs`) and JSON files.
 
 ### Features
 
-- **Syntax Highlighting**: PixoScript syntax support
-- **Autocomplete**: IntelliSense for engine APIs
-- **Error Detection**: Real-time error checking
-- **Code Folding**: Collapse code blocks
-- **Multi-cursor**: Edit multiple locations
-- **Find & Replace**: Search across files
+- **Syntax Highlighting & Autocomplete**: PixoScript syntax and engine API suggestions
+- **Command Palette** (`Ctrl+K`) & **Shortcut Help** (`Shift+?`)
+- **Debug Console**: Inspect runtime logs from scripts and scene tests
 
 ### Writing Scripts
 
@@ -383,43 +229,18 @@ The editor includes a debug console:
 
 ## Asset Management
 
-### File Browser
+### Assets Drawer
 
-The left sidebar shows the project file tree:
+The left Assets drawer shows the project files grouped by category:
 
-- **Folders**: Expand/collapse with arrow
-- **Files**: Double-click to open
-- **Context Menu**: Right-click for options
+- **Maps**, **Sprites**, **Tilesets**, **Scripts**, **Cutscenes**, **Audio**, **Textures**, **Models**
+- Drag and drop `.pxz`/`.zip` packages to load, or drop asset files to add them to the open package
+- Dirty tabs show an unsaved indicator (`●`) and prompt before closing with unsaved changes
 
-### Importing Assets
+### Export & SVRN Bundle
 
-1. Right-click target folder
-2. Select "Import File"
-3. Choose file from disk
-4. Asset is added to project
-
-Supported formats:
-
-- **Images**: PNG, GIF, JPEG, BMP
-- **Audio**: MP3, OGG, WAV
-- **Models**: OBJ
-- **Text**: JSON, TXT, PXS, PXC
-
-### Exporting Assets
-
-1. Right-click asset
-2. Select "Export"
-3. Choose destination
-4. File is saved to disk
-
-### Asset Properties
-
-Right-click any asset → "Properties":
-
-- File size
-- Dimensions (images)
-- Duration (audio)
-- Last modified
+- **Export package**: Save as `.pxz` (PixoSpritz package) or `.zip`
+- **Export SVRN Bundle**: Package a deterministic `.svrn` bundle locally with pinned player version metadata
 
 ---
 
@@ -427,51 +248,25 @@ Right-click any asset → "Properties":
 
 ### Global Shortcuts
 
-- `Ctrl+S`: Save current file
-- `Ctrl+O`: Open file
-- `Ctrl+N`: New file
+- `Ctrl+S`: Save active document
+- `Ctrl+Shift+S`: Save all unsaved documents
 - `Ctrl+Z`: Undo
-- `Ctrl+Y`: Redo
-- `Ctrl+F`: Find
-- `Ctrl+H`: Find & Replace
-- `Ctrl+/`: Toggle comment
-- `F11`: Toggle fullscreen
-- `Esc`: Close current panel
+- `Ctrl+Shift+Z` / `Ctrl+Y`: Redo
+- `Ctrl+K`: Open Command Palette
+- `Ctrl+T`: Test Scene
+- `Ctrl+Tab` / `Ctrl+Shift+Tab`: Next / previous open tab
+- `Ctrl+W`: Close active tab
+- `Shift+?`: Show Keyboard Shortcuts reference
 
-### Map Editor
+### Map Editor (Tile Mode)
 
-- `1-9`: Select tool
-- `Space`: Pan view
-- `Ctrl+Scroll`: Zoom
-- `G`: Toggle grid
-- `L`: Toggle layers panel
-
-### Sprite Editor
-
-- `P`: Pencil tool
-- `B`: Brush tool
-- `E`: Eraser tool
-- `F`: Fill tool
-- `I`: Eyedropper tool
-- `L`: Line tool
-- `R`: Rectangle tool
-- `O`: Ellipse tool
-- `S`: Selection tool
-- `Ctrl+A`: Select all
-- `Ctrl+C`: Copy
-- `Ctrl+V`: Paste
-- `Ctrl+X`: Cut
-- `Delete`: Delete selection
-
-### Script Editor
-
-- `Ctrl+Space`: Autocomplete
-- `F1`: Show command palette
-- `Ctrl+K Ctrl+S`: Keyboard shortcuts
-- `Alt+Up/Down`: Move line
-- `Shift+Alt+Up/Down`: Copy line
-- `Ctrl+/`: Toggle line comment
-- `Shift+Alt+A`: Toggle block comment
+- `V`: Select / Inspect tool
+- `P`: Paint tool
+- `E`: Erase tool
+- `I`: Pick (Eyedropper) tool
+- `F`: Flood Fill tool
+- `R`: Rectangle Fill tool
+- `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`: Undo / Redo map stroke
 
 ---
 

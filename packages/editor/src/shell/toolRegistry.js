@@ -109,7 +109,7 @@ export const TOOLS = [
   }),
   defineTool({
     id: 'tileset-editor',
-    title: '3D Block & Tileset Studio',
+    title: 'Tileset Atlas',
     load: () => import('../tileset-editor/TilesetEditor.jsx'),
     matches: n =>
       n === 'tileset.json' ||
@@ -132,23 +132,13 @@ export const TOOLS = [
   }),
   defineTool({
     id: 'geometry-editor',
-    title: 'Geometry Editor 3D',
+    title: '3D Block Geometry',
     load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
     matches: n =>
       n === 'geometry.json' ||
       n.endsWith('/geometry.json') ||
       (n.endsWith('.json') && n.includes('geometry')),
     chunk: 'tool-geometry',
-  }),
-  defineTool({
-    id: 'geometry-editor-3d',
-    title: 'Geometry Editor 3D',
-    load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
-    matches: n =>
-      n === 'geometry.json' ||
-      n.endsWith('/geometry.json') ||
-      (n.endsWith('.json') && n.includes('geometry')),
-    chunk: 'tool-3d',
   }),
   defineTool({
     id: 'sprite-editor',
@@ -197,8 +187,13 @@ export const TOOLS = [
 /** JSON files fall back to the script editor when no specialist matches. */
 export const FALLBACK_TOOL_ID = 'script-editor';
 
+const TOOL_ALIASES = {
+  'geometry-editor-3d': 'geometry-editor',
+};
+
 export function getTool(id) {
-  return TOOLS.find(t => t.id === id) || null;
+  const canonicalId = TOOL_ALIASES[id] || id;
+  return TOOLS.find(t => t.id === canonicalId) || null;
 }
 
 /**

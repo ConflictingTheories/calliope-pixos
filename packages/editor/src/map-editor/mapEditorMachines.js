@@ -78,44 +78,25 @@ export function setEditorMode(machine, mode) {
 
 /** Build a tool machine. */
 export function createToolMachine() {
+  const toolStates = ['select', 'paint', 'erase', 'pick', 'fill', 'rect'];
+  const states = {};
+  for (const from of toolStates) {
+    states[from] = { on: {} };
+    for (const to of toolStates) {
+      if (from !== to) {
+        states[from].on[`SET_TOOL_${to.toUpperCase()}`] = { target: to };
+      }
+    }
+  }
   return createMachine({
     initial: 'paint',
     context: { previousTool: null },
-    states: {
-      select: {
-        on: {
-          SET_TOOL_PAINT: { target: 'paint' },
-          SET_TOOL_ERASE: { target: 'erase' },
-          SET_TOOL_PICK: { target: 'pick' },
-        },
-      },
-      paint: {
-        on: {
-          SET_TOOL_SELECT: { target: 'select' },
-          SET_TOOL_ERASE: { target: 'erase' },
-          SET_TOOL_PICK: { target: 'pick' },
-        },
-      },
-      erase: {
-        on: {
-          SET_TOOL_SELECT: { target: 'select' },
-          SET_TOOL_PAINT: { target: 'paint' },
-          SET_TOOL_PICK: { target: 'pick' },
-        },
-      },
-      pick: {
-        on: {
-          SET_TOOL_SELECT: { target: 'select' },
-          SET_TOOL_PAINT: { target: 'paint' },
-          SET_TOOL_ERASE: { target: 'erase' },
-        },
-      },
-    },
+    states,
   });
 }
 
 export function setTool(machine, tool) {
-  if (!['select', 'paint', 'erase', 'pick'].includes(tool)) {
+  if (!['select', 'paint', 'erase', 'pick', 'fill', 'rect'].includes(tool)) {
     console.warn(`[mapEditorMachines] unknown tool "${tool}"`);
     return { handled: false };
   }
