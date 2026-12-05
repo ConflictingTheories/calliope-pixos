@@ -1,10 +1,42 @@
 {
-  "grass": { "geometry": 0, "texture": "grass" },
-  "cobble": { "geometry": 0, "texture": "cobble" },
-  "cliff": { "geometry": 0, "texture": "cliff" },
-  "citadel": { "geometry": 0, "texture": "citadel" },
-  "crimson": { "geometry": 0, "texture": "crimson" },
-  "base": { "geometry": 0, "texture": "base" },
-  "gold": { "geometry": 0, "texture": "gold" },
-  "lava": { "geometry": 1, "texture": "lava" }
+  "grass": [
+    "0",
+    "grass",
+    0
+  ],
+  "cobble": [
+    "0",
+    "cobble",
+    0
+  ],
+  "cliff": [
+    "0",
+    "cliff",
+    0
+  ],
+  "citadel": [
+    "0",
+    "citadel",
+    0
+  ],
+  "crimson": [
+    "0",
+    "crimson",
+    0
+  ],
+  "base": [
+    "0",
+    "base",
+    0
+  ],
+  "gold": [
+    "0",
+    "gold",
+    0
+  ],
+  "lava": [
+    "1",
+    "lava",
+    0
+  ]
 }

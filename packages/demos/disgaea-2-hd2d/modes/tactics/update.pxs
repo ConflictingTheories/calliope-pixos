@@ -13,6 +13,29 @@ if pixos.is_action_pressed("cam_left") then pixos.camera_snap_yaw(-90) end
 if pixos.is_action_pressed("cam_right") then pixos.camera_snap_yaw(90) end
 if pixos.is_action_pressed("cam_pitch") then pixos.camera_cycle_pitch() end
 
+-- Handle Battle Command Menu selection
+local chosen = pixos.consume_menu_action()
+if chosen and tactics_state.phase == "player" then
+  local active = tactics_state.units[tactics_state.selectedUnitId]
+  if chosen == "Move" and active then
+    tactics_state.substate = "move_target"
+    tactics_highlight_range(active.x, active.y, active.mv, 1)
+  elseif (chosen == "Attack" or chosen == "Crimson Flame") and active then
+    tactics_state.substate = "attack_target"
+    tactics_highlight_range(active.x, active.y, 4, 2)
+  elseif chosen == "Undo Move" and active and active.moved and not active.acted then
+    active.x = active.prevX
+    active.y = active.prevY
+    active.moved = false
+    pixos.set_sprite_pos(active.id, active.x, active.y, 0)
+    pixos.clear_tile_overlay(1)
+    tactics_state.substate = "cursor"
+  elseif chosen == "End Turn" then
+    tactics_state.phase = "enemy"
+    pixos.show_banner("ENEMY TURN", "#ef4444", 1100)
+  end
+end
+
 -- Select / Confirm on cursor
 if pixos.is_action_pressed("select") and tactics_state.phase == "player" then
   local cx = tactics_state.cursor.x

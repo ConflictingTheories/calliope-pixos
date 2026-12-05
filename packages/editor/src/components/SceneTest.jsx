@@ -16,6 +16,7 @@ import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { Pause, Play, RotateCcw, Square, Terminal, X } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
+import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -86,10 +87,16 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
     };
   }, [status, paused]);
 
-  // Escape key closes Play mode
+  // Escape key closes Play mode (unless dialogue/menu is open; Shift+Escape always exits)
   useEffect(() => {
     const onKey = e => {
       if (e.key === 'Escape') {
+        if (!e.shiftKey) {
+          const w = typeof window !== 'undefined' ? window.__pixosWorld : null;
+          if (w?._pendingMessage || w?._pendingChoice || document.querySelector('.pixos-hud-action-menu')) {
+            return;
+          }
+        }
         e.stopPropagation();
         onClose?.();
       }
@@ -97,6 +104,13 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  // Auto-focus HUD canvas once running so keyboard controls work immediately
+  useEffect(() => {
+    if (status === 'running') {
+      hudRef.current?.focus();
+    }
+  }, [status]);
 
   // Capture live engine logs during playtest
   useEffect(() => {
@@ -361,6 +375,10 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
               <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
               <input ref={fileRef} type="file" hidden />
+              <TacticalHudOverlay
+                renderDialogue={true}
+                controlsHint="WASD: Move · E: Interact · Q/R: Rotate · C: Pitch · B: Battle · Shift+Esc: Exit"
+              />
             </div>
           )}
 

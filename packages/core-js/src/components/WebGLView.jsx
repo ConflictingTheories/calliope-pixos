@@ -16,6 +16,7 @@ import PropTypes from 'prop-types';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
+import TacticalHudOverlay from './TacticalHudOverlay.jsx';
 //
 const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, manifest }) => {
   // Canvas
@@ -461,6 +462,10 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
+          <TacticalHudOverlay
+            renderDialogue={false}
+            controlsHint="WASD: Move · E: Interact · Q/R: Rotate Cam · C: Pitch · B: Battle"
+          />
         </div>
       </div>
       {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}

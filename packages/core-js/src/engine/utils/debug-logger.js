@@ -87,6 +87,35 @@ export function removeLogListener(callback) {
   }
 }
 
+function safeFormatArg(value) {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return String(value);
+  }
+  if (value instanceof Error) {
+    return value.stack || value.message || String(value);
+  }
+  if (typeof Node !== 'undefined' && value instanceof Node) {
+    return `[${value.nodeName || 'Node'}]`;
+  }
+  const seen = new WeakSet();
+  try {
+    return JSON.stringify(value, (_key, val) => {
+      if (typeof val === 'bigint') return String(val);
+      if (typeof val === 'function') return `[Function ${val.name || 'anonymous'}]`;
+      if (typeof val === 'object' && val !== null) {
+        if (seen.has(val)) return '[Circular]';
+        if (typeof Node !== 'undefined' && val instanceof Node) {
+          return `[${val.nodeName || 'Node'}]`;
+        }
+        seen.add(val);
+      }
+      return val;
+    });
+  } catch (_err) {
+    return Object.prototype.toString.call(value);
+  }
+}
+
 function notifyListeners(level, component, args) {
   if (listeners.length > 0) {
     const message = {
@@ -94,9 +123,15 @@ function notifyListeners(level, component, args) {
       component,
       args,
       timestamp: Date.now(),
-      text: args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '),
+      text: args.map(safeFormatArg).join(' '),
     };
-    listeners.forEach(fn => fn(message));
+    listeners.forEach(fn => {
+      try {
+        fn(message);
+      } catch (_err) {
+        // Keep engine logging non-fatal when UI listeners fail
+      }
+    });
   }
 }
 

@@ -1,14 +1,130 @@
 -- Aether Chronicles Tactics Mode Setup
-TacticsState = TacticsState or { cooldown = 0 }
+TacticsState = {
+  turn = 1,
+  phase = 'player',
+  substate = 'menu', -- 'menu' | 'move' | 'done'
+  combo = 0,
+  cooldown = 0,
+  units = {
+    kael = { id = 'kael', name = 'Kael', team = 'player', x = 6, y = 9, hp = 180, maxHp = 180, sp = 60, maxSp = 60, atk = 52 },
+    lyra = { id = 'lyra', name = 'Lyra', team = 'player', x = 7, y = 9, hp = 130, maxHp = 130, sp = 95, maxSp = 95, atk = 46 },
+    pip  = { id = 'pip',  name = 'Pip',  team = 'player', x = 5, y = 9, hp = 110, maxHp = 110, sp = 45, maxSp = 45, atk = 38 },
+    sentinel = { id = 'sentinel', name = 'Precursor Sentinel', team = 'enemy', x = 6, y = 2, hp = 320, maxHp = 320, sp = 99, maxSp = 99, atk = 44 }
+  }
+}
+
+function tactics_sync_hud()
+  for _, u in pairs(TacticsState.units) do
+    pixos.update_health_bar(u.name, u.hp, u.maxHp)
+    if u.maxSp then pixos.update_mp_bar(u.name, u.sp, u.maxSp) end
+  end
+end
+
+function tactics_open_menu(unitId)
+  local u = TacticsState.units[unitId] or TacticsState.units.kael
+  TacticsState.activeUnit = unitId
+  pixos.show_action_menu({
+    unit = u.name,
+    items = { 'Aether Slash', 'Starlight Flare', 'Blazing Knuckle', 'Advance Forward', 'End Turn' }
+  })
+end
+
+function tactics_perform_vfx_skill(attackerId, skillName)
+  local attacker = TacticsState.units[attackerId]
+  local target = TacticsState.units.sentinel
+  if not attacker or target.hp <= 0 then return end
+
+  TacticsState.combo = TacticsState.combo + 1
+  local mult = 1.0 + (TacticsState.combo - 1) * 0.15
+  local dmg = math.floor((attacker.atk * 1.35) * mult)
+  local tx, ty = target.x + 0.5, target.y + 0.5
+
+  -- Play multi-pose attack or skill animation on attacker
+  if skillName == 'Aether Slash' then
+    pixos.play_sprite_anim(attackerId, 'attack')
+    pixos.emit_particles({ tx, ty, 0.8 }, {
+      count = 36, life = 900, speed = 0.08, spread = 1.1, size = 0.14,
+      color = { 0.35, 0.9, 1.0 }, gravity = { 0, 0, -0.001 }, drag = 0.95
+    })
+  elseif skillName == 'Starlight Flare' then
+    attacker.sp = math.max(0, attacker.sp - 18)
+    dmg = math.floor(dmg * 1.35)
+    pixos.play_sprite_anim('lyra', 'skill')
+    pixos.emit_particles({ tx, ty, 1.6 }, {
+      count = 48, life = 1100, speed = 0.07, spread = 1.4, size = 0.16,
+      color = { 0.78, 0.45, 1.0 }, gravity = { 0, 0, -0.002 }, drag = 0.96
+    })
+  elseif skillName == 'Blazing Knuckle' then
+    attacker.sp = math.max(0, attacker.sp - 12)
+    dmg = math.floor(dmg * 1.25)
+    pixos.play_sprite_anim(attackerId, 'skill')
+    pixos.emit_particles({ tx, ty, 0.9 }, {
+      count = 44, life = 950, speed = 0.09, spread = 1.3, size = 0.15,
+      color = { 1.0, 0.42, 0.18 }, gravity = { 0, 0, 0.001 }, drag = 0.94
+    })
+  end
+
+  pixos.play_sfx('audio/sfx/hit.wav')
+  pixos.hit_stop(85)
+  pixos.screen_shake(0.38, 240)
+  target.hp = math.max(0, target.hp - dmg)
+  pixos.play_sprite_anim('sentinel', 'hit')
+  pixos.show_damage_number(target.x, target.y, dmg, { type = TacticsState.combo >= 2 and 'crit' or 'damage' })
+  if TacticsState.combo >= 2 then
+    pixos.show_combo(TacticsState.combo, 'AETHER CHAIN')
+  end
+  tactics_sync_hud()
+
+  if target.hp <= 0 then
+    pixos.emit_particles({ tx, ty, 1.0 }, {
+      count = 60, life = 1400, speed = 0.1, spread = 1.8, size = 0.16,
+      color = { 1.0, 0.88, 0.35 }, gravity = { 0, 0, -0.0015 }, drag = 0.95
+    })
+    pixos.show_banner('VICTORY! SENTINEL STABILIZED!', '#eab308', 2200)
+    pixos.play_cutscene('cutscenes/spire_victory.pxc')
+    TacticsState.substate = 'done'
+  else
+    tactics_open_menu('kael')
+  end
+end
+
+function tactics_enemy_turn()
+  local sentinel = TacticsState.units.sentinel
+  if sentinel.hp <= 0 then return end
+  TacticsState.phase = 'enemy'
+  pixos.show_banner('ENEMY TURN - PRECURSOR SENTINEL', '#ef4444', 1200)
+  pixos.play_sprite_anim('sentinel', 'attack')
+  local kael = TacticsState.units.kael
+  pixos.emit_particles({ kael.x + 0.5, kael.y + 0.5, 0.8 }, {
+    count = 32, life = 850, speed = 0.07, spread = 1.0, size = 0.13,
+    color = { 1.0, 0.25, 0.3 }, gravity = { 0, 0, 0 }, drag = 0.94
+  })
+  pixos.play_sfx('audio/sfx/hit.wav')
+  pixos.screen_shake(0.28, 200)
+  local edmg = 28
+  kael.hp = math.max(10, kael.hp - edmg)
+  pixos.play_sprite_anim('kael', 'hit')
+  pixos.show_damage_number(kael.x, kael.y, edmg, { type = 'damage' })
+  TacticsState.combo = 0
+  tactics_sync_hud()
+  TacticsState.phase = 'player'
+  pixos.show_banner('PLAYER TURN', '#38bdf8', 1100)
+  tactics_open_menu('kael')
+end
 
 pixos.register_mode('tactics', {
   picker = true,
   setup = function(params)
-        pixos.bind_camera('kael')
-    pixos.show_banner('AETHER SPIRE — TACTICAL TRIAL', '#a855f7', 1600)
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('kael')
+    pixos.hide_interaction_prompt()
+    pixos.show_banner('AETHER SPIRE - TACTICAL TRIAL', '#a855f7', 1600)
     pixos.crossfade_music('audio/music/spire_battle.wav', { loop = true })
+    tactics_sync_hud()
+    tactics_open_menu('kael')
     return {}
   end,
   teardown = function(params)
+    pixos.hide_action_menu()
   end
 })

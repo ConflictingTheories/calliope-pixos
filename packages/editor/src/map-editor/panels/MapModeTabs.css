@@ -25,6 +25,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
   appearance: none;
   border: 0;
   background: transparent;

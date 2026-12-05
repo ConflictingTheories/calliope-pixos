@@ -191,36 +191,59 @@ export class Camera {
    * Sets the camera position and angle to default values.
    */
   setCamera = () => {
-    // Legacy behavior preserved for engine scenes: build view matrix from
-    // cameraAngle/cameraVector and cameraOffset so existing scene code
-    // that expects this transform continues to render.
-    // Reset view matrix to identity before applying legacy transforms so
-    // transforms do not accumulate across frames.
+    // Smoothly follow bound sprite target (pixos.bind_camera) if set
+    const world = this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
+    const targetId = world?._cameraTarget;
+    if (targetId) {
+      const sprite =
+        world.currentZone?.getSpriteById?.(targetId) || world.spriteDict?.[targetId];
+      if (sprite?.pos) {
+        const tx = sprite.pos.x ?? 8;
+        const ty = sprite.pos.y ?? 8;
+        const tz = (sprite.pos.z ?? 0) - 1;
+        this.cameraPosition.x += (tx - this.cameraPosition.x) * 0.14;
+        this.cameraPosition.y += (ty - this.cameraPosition.y) * 0.14;
+        this.cameraPosition.z += (tz - this.cameraPosition.z) * 0.14;
+      }
+    }
+
+    // Smoothly tween legacy yaw/pitch offsets when snapYaw / cyclePitchPreset are invoked
+    if (typeof this._legacyYawTarget === 'number') {
+      this._legacyYawDeg = (this._legacyYawDeg ?? 0) + (this._legacyYawTarget - (this._legacyYawDeg ?? 0)) * 0.18;
+    }
+    if (typeof this._legacyPitchTarget === 'number') {
+      this._legacyPitchDeg =
+        (this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x) +
+        (this._legacyPitchTarget - (this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x)) * 0.18;
+    }
+    const pitchDeg =
+      typeof this._legacyPitchDeg === 'number'
+        ? this._legacyPitchDeg
+        : this.cameraAngle * this.cameraVector.x;
+    const yawDeg =
+      typeof this._legacyYawDeg === 'number'
+        ? this._legacyYawDeg
+        : this.cameraAngle * this.cameraVector.z;
+    const zoomDist = this._legacyZoomDist ?? -15.0;
+
     set(create(), this.uViewMat);
-    translate(this.uViewMat, this.uViewMat, [0.0, 0.0, -15.0]);
-    rotate(
-      this.uViewMat,
-      this.uViewMat,
-      degToRad(this.cameraAngle * this.cameraVector.x),
-      [1, 0, 0]
-    );
+    translate(this.uViewMat, this.uViewMat, [0.0, 0.0, zoomDist]);
+    rotate(this.uViewMat, this.uViewMat, degToRad(pitchDeg), [1, 0, 0]);
     rotate(
       this.uViewMat,
       this.uViewMat,
       degToRad(this.cameraAngle * this.cameraVector.y),
       [0, 1, 0]
     );
-    rotate(
-      this.uViewMat,
-      this.uViewMat,
-      degToRad(this.cameraAngle * this.cameraVector.z),
-      [0, 0, 1]
-    );
+    rotate(this.uViewMat, this.uViewMat, degToRad(yawDeg), [0, 0, 1]);
     negate(this.cameraPosition, this.cameraOffset);
     translate(this.uViewMat, this.uViewMat, this.cameraOffset.toArray());
 
-    // Update cameraDir based on cameraVector.z for sprite rendering
-    this.cameraDir = Direction.adjustCameraDirection(this.cameraVector);
+    // Update cameraDir based on active yaw for 8-direction sprite facing
+    const normYaw = ((yawDeg % 360) + 360) % 360;
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const oct = Math.round(normYaw / 45) % 8;
+    this.cameraDir = this._legacyYawTarget !== undefined ? dirs[oct] : Direction.adjustCameraDirection(this.cameraVector);
   };
 
   /**
@@ -484,7 +507,11 @@ export class Camera {
    * @param {number} [durationMs=220]
    */
   snapYaw = (deltaDeg = 90, durationMs = 220) => {
-    this._rigManaged = true;
+    if (!this._rigManaged) {
+      const base = this._legacyYawTarget ?? 0;
+      this._legacyYawTarget = Math.round((base + deltaDeg) / 90) * 90;
+      return;
+    }
     const currentDeg = (this.yaw * 180) / Math.PI;
     // Snap target to nearest 45 + 90*k
     const base = this._rigTween ? this._rigTween.targetYawDeg : currentDeg;
@@ -499,6 +526,12 @@ export class Camera {
    * Cycles pitch between Standard Tactical (30°), High Overview (65°), and Dramatic Low (15°).
    */
   cyclePitchPreset = (durationMs = 220) => {
+    if (!this._rigManaged) {
+      const legacyPresets = [45, 65, 25];
+      this._legacyPitchIdx = ((this._legacyPitchIdx ?? 0) + 1) % legacyPresets.length;
+      this._legacyPitchTarget = legacyPresets[this._legacyPitchIdx];
+      return;
+    }
     this._rigManaged = true;
     const presets = [30, 65, 15];
     this._pitchPresetIdx = ((this._pitchPresetIdx ?? 0) + 1) % presets.length;
@@ -582,18 +615,11 @@ export class Camera {
    * Applies HD-2D diorama projection defaults (26° FOV, 26-unit camera distance, 1..160 Z range).
    */
   applyHD2DPreset = () => {
-    this._rigManaged = true;
-    this.fov = 26;
-    this.cameraDistance = 26.0;
+    this.fov = 34;
+    this._legacyPitchTarget = 42;
+    this._legacyZoomDist = -16.5;
     this.zNear = 1.0;
     this.zFar = 160.0;
-    if (!this.pitch || Math.abs(this.pitch) < 0.05) {
-      this.pitch = (35 * Math.PI) / 180;
-    }
-    if (!this.yaw || Math.abs(this.yaw) < 0.01) {
-      this.yaw = (45 * Math.PI) / 180;
-    }
-    this.updateViewFromAngles?.();
   };
 
   /**

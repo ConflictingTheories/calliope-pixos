@@ -27,11 +27,11 @@ export class GamePad {
       /** @type {boolean} */
       this.dirty = true;
       /** @type {boolean} */
-      this.showTrace = true;
+      this.showTrace = false;
       /** @type {boolean} */
-      this.showDebug = true;
+      this.showDebug = false;
       /** @type {number} */
-      this.opacity = 0.4;
+      this.opacity = 0.85;
       /** @type {string} */
       this.font = 'minecraftia';
 
@@ -56,22 +56,22 @@ export class GamePad {
       // Bind preventDefault to this instance
       this.preventDefault = this.preventDefault.bind(this);
 
-      // Button Colours
+      // Button Colours (Sleek retro-modern HD-2D palette)
       /** @type {Object.<string, string>} */
       this.colours = {
-        red: `rgba(255,0,0,${this.opacity})`,
-        green: `rgba(5,220,30,${this.opacity})`,
-        blue: `rgba(5,30,220,${this.opacity})`,
-        purple: `rgba(240,5,240,${this.opacity})`,
-        yellow: `rgba(240,240,5,${this.opacity})`,
-        cyan: `rgba(5,240,240,${this.opacity})`,
-        black: `rgba(5,5,5,${this.opacity})`,
-        white: `rgba(250,250,250,${this.opacity})`,
+        red: `rgba(239, 68, 68, ${this.opacity})`,
+        green: `rgba(34, 197, 94, ${this.opacity})`,
+        blue: `rgba(59, 130, 246, ${this.opacity})`,
+        purple: `rgba(168, 85, 247, ${this.opacity})`,
+        yellow: `rgba(245, 158, 11, ${this.opacity})`,
+        cyan: `rgba(56, 189, 248, ${this.opacity})`,
+        black: `rgba(15, 23, 42, ${this.opacity})`,
+        white: `rgba(248, 250, 252, ${this.opacity})`,
         joystick: {
-          base: `rgba(0,0,0,${this.opacity})`,
-          dust: `rgba(0,0,0,${this.opacity})`,
-          stick: `rgba(214,214,214,1)`,
-          ball: `rgba(245,245,245,1)`,
+          base: `rgba(15, 23, 42, 0.78)`,
+          dust: `rgba(30, 41, 59, 0.9)`,
+          stick: `rgba(56, 189, 248, 0.45)`,
+          ball: `rgba(226, 232, 240, 0.95)`,
         },
       };
       GamePad._instance = this;
@@ -87,44 +87,50 @@ export class GamePad {
    * Initializes the gamepad with layout and controller setup.
    */
   init() {
+    const cw = this.engine.gp.canvas.width || 900;
+    const ch = this.engine.gp.canvas.height || 200;
+
     // Font
-    this.fontSize = this.engine.gp.canvas.width / 12;
+    this.fontSize = Math.max(12, Math.round(ch * 0.08));
 
-    // Joystick Radius
-    this.radius = this.engine.gp.canvas.width / 12;
+    // Joystick Radius sized to fit cleanly inside the 200px gamepad bar
+    this.radius = Math.min(cw / 16, ch * 0.24);
 
-    // Button placement
-    this.buttonOffset = { x: this.radius * 2.5, y: 105 };
+    // Button placement centered vertically
+    this.buttonOffset = { x: this.radius * 2.6, y: ch / 2 };
 
-    // Button Layouts
+    const btnR = Math.max(18, Math.round(this.radius * 0.56));
+    const spread = this.radius * 1.15;
+
+    // Button Layouts (ABXY Diamond)
     let buttonsLayout = [
       {
-        x: -this.radius - this.radius / 2 + this.radius / 4,
-        y: -this.radius / 4,
-        r: (3 / 4) * this.radius,
+        x: 0,
+        y: spread,
+        r: btnR,
+        color: this.colours.yellow,
+        name: 'y',
+      },
+      {
+        x: -spread,
+        y: 0,
+        r: btnR,
         color: this.colours.red,
         name: 'b',
       },
       {
-        x: this.radius - this.radius / 2,
-        y: -(this.radius + this.radius / 2),
-        r: (3 / 4) * this.radius,
-        color: this.colours.green,
-        name: 'a',
-      },
-      {
-        x: this.radius - this.radius / 2,
-        y: this.radius,
-        r: (3 / 4) * this.radius,
+        x: spread,
+        y: 0,
+        r: btnR,
         color: this.colours.blue,
         name: 'x',
       },
       {
-        x: this.radius * 3 - this.radius / 2 - this.radius / 4,
-        y: 0 - this.radius / 4,
-        r: (3 / 4) * this.radius,
-        color: this.colours.yellow,
-        name: 'y',
+        x: 0,
+        y: -spread,
+        r: btnR,
+        color: this.colours.green,
+        name: 'a',
       },
     ];
     if (this.start) {
@@ -194,11 +200,27 @@ export class GamePad {
     this.width = this.engine.gp.canvas.width;
     this.height = this.engine.gp.canvas.height;
 
-    // Recalculate joystick radius based on new canvas width
-    this.radius = this.width / 12;
+    // Recalculate joystick radius based on new canvas dimensions
+    this.radius = Math.min(this.width / 16, this.height * 0.24);
 
     // Recalculate button offset
-    this.buttonOffset = { x: this.radius * 2.5, y: 105 };
+    this.buttonOffset = { x: this.radius * 2.6, y: this.height / 2 };
+
+    if (this.controller) {
+      this.controller.width = this.width;
+      this.controller.height = this.height;
+      this.controller.radius = this.radius;
+      this.controller.layout.x = this.width - this.buttonOffset.x;
+      this.controller.layout.y = this.height / 2;
+      if (this.controller.stick) {
+        this.controller.stick.width = this.width;
+        this.controller.stick.height = this.height;
+        this.controller.stick.radius = this.radius;
+      }
+      if (this.controller.buttons) {
+        this.controller.buttons.radius = this.radius;
+      }
+    }
 
     // Reinitialize controller with new dimensions
     this.controller.init();

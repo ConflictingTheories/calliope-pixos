@@ -19,6 +19,20 @@ import { ActionLoader, EventLoader } from '../../utils/loaders/index.js';
 import { Vector } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
 
+const KNOWN_AVATAR_ACTIONS = new Set([
+  'animate',
+  'changezone',
+  'chat',
+  'dialogue',
+  'face',
+  'greeting',
+  'interact',
+  'move',
+  'patrol',
+  'prompt',
+  'script',
+]);
+
 /**
  * @typedef {object} ActionMapping
  * @property {string} [keyboard] - Keyboard key for the action.
@@ -137,14 +151,20 @@ export default class InputManager {
       if (k === 'Space') return ' ';
       return k;
     };
+    const defaultActions = this.mappings['default']?.actions || {};
     const actions = {};
     for (const [action, keys] of Object.entries(mappings)) {
+      if (keys === null || keys === false) {
+        actions[action] = null;
+        continue;
+      }
+      const base = defaultActions[action] || {};
       if (Array.isArray(keys)) {
-        actions[action] = { keyboard: keys.map(normalizeKey) };
+        actions[action] = { ...base, keyboard: keys.map(normalizeKey) };
       } else if (typeof keys === 'string') {
-        actions[action] = { keyboard: normalizeKey(keys) };
+        actions[action] = { ...base, keyboard: normalizeKey(keys) };
       } else if (keys && typeof keys === 'object') {
-        actions[action] = keys;
+        actions[action] = { ...base, ...keys };
       }
     }
     this.mappings[mode] = { actions };
@@ -528,7 +548,9 @@ export default class InputManager {
               }
               return null; // Don't create action for camera controls
             }
-            return new ActionLoader(this.engine, action, [], avatar);
+            return KNOWN_AVATAR_ACTIONS.has(action)
+              ? new ActionLoader(this.engine, action, [], avatar)
+              : null;
         }
       }
     }

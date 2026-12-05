@@ -16,6 +16,7 @@ const includeDirs = [
   'sprites',
   'textures',
   'tilesets',
+  'triggers',
 ];
 
 function walk(dir, base, zip) {

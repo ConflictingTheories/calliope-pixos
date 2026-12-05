@@ -214,12 +214,29 @@
 
 /* Responsive adjustments */
 @media (max-width: 900px) {
+  .App {
+    padding: 8px;
+  }
+
   .console-frame {
-    padding: 16px;
+    padding: 12px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .screen-container {
+    width: 100%;
+  }
+
+  .console-header {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .console-title {
     font-size: 11px;
+    min-width: 0;
   }
 }
 

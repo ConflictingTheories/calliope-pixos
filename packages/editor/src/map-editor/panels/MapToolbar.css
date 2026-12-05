@@ -61,6 +61,11 @@
   justify-content: center;
   padding: 5px 4px;
   font-size: 11px;
+  gap: 3px;
+}
+
+.map-segmented--full .map-segmented__btn kbd {
+  display: none;
 }
 
 .map-segmented__btn {

@@ -5,23 +5,57 @@ return function(time, params)
   if TacticsState.cooldown > 0 then
     TacticsState.cooldown = math.max(0, TacticsState.cooldown - 16.67)
   end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if pixos.is_action_pressed('explore') then
+    pixos.hide_action_menu()
+    pixos.set_zone('eco_sanctuary')
+    pixos.set_mode('explore')
+    return
+  end
+
+  -- Handle Battle Command Menu selection
+  local chosen = pixos.consume_menu_action()
+  if chosen and TacticsState.phase == 'player' then
+    if chosen == 'Aether Slash' or chosen == 'Starlight Flare' or chosen == 'Blazing Knuckle' then
+      tactics_perform_vfx_skill('kael', chosen)
+    elseif chosen == 'Advance Forward' then
+      local p = pixos.get_sprite_pos('kael')
+      if p and pixos.can_walk(p[1], p[2] - 2, 'kael') then
+        pixos.move_sprite('kael', 0, -2)
+        TacticsState.units.kael.y = TacticsState.units.kael.y - 2
+      end
+      tactics_open_menu('kael')
+    elseif chosen == 'End Turn' then
+      tactics_enemy_turn()
+    end
+    return
+  end
+
+  -- Allow walking Kael around the arena & reopening menu with E
   local pos = pixos.get_sprite_pos('kael')
   if pos then
     local dx, dy = 0, 0
-    local spd = 0.08
+    local spd = 0.085
     if pixos.is_action_held('move_up') then dy = -spd
     elseif pixos.is_action_held('move_down') then dy = spd end
     if pixos.is_action_held('move_left') then dx = -spd
     elseif pixos.is_action_held('move_right') then dx = spd end
-    if (dx ~= 0 or dy ~= 0) and pixos.can_walk(pos.x + dx, pos.y + dy, 'kael') then
+    if (dx ~= 0 or dy ~= 0) and pixos.can_walk(pos[1] + dx, pos[2] + dy, 'kael') then
       pixos.move_sprite('kael', dx, dy)
     end
   end
   if TacticsState.cooldown <= 0 and pixos.is_action_pressed('interact') then
     TacticsState.cooldown = 350
-    if pos and math.abs(pos.x - 6) < 1.8 and math.abs(pos.y - 10) < 1.8 then
+    if pos and math.abs(pos[1] - 6) < 1.8 and math.abs(pos[2] - 10) < 1.8 then
+      pixos.hide_action_menu()
       pixos.set_zone('eco_sanctuary')
       pixos.set_mode('explore')
+    elseif TacticsState.substate ~= 'done' then
+      tactics_open_menu('kael')
     end
   end
 end

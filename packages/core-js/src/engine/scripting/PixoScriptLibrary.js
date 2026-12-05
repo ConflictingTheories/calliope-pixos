@@ -474,7 +474,11 @@ export default class PixoScriptLibrary {
             const dy = running;
             const nx = sprite.pos.x + dx;
             const ny = sprite.pos.y + dy;
-            if (!zone || typeof zone.isWalkable !== 'function' || zone.isWalkable(nx, ny)) {
+            if (
+              !zone ||
+              typeof zone.isWalkable !== 'function' ||
+              zone.isWalkable(nx, ny, undefined, spriteId)
+            ) {
               sprite.pos.x = nx;
               sprite.pos.y = ny;
               if (zone && typeof zone.getHeight === 'function') {
@@ -486,6 +490,9 @@ export default class PixoScriptLibrary {
               sprite.setFacing?.(dx > 0 ? 'E' : 'W');
             } else if (dy !== 0) {
               sprite.setFacing?.(dy > 0 ? 'S' : 'N');
+            }
+            if (dx !== 0 || dy !== 0) {
+              sprite.playAnimation?.('walk');
             }
             return true;
           } catch (e) {
@@ -1591,6 +1598,7 @@ export default class PixoScriptLibrary {
     const emitHudEvent = (type, payload) => {
       const world = engine.world || engine.spritz?.world;
       if (world) {
+        if (typeof window !== 'undefined') window.__pixosWorld = world;
         world._tacticalHudState = world._tacticalHudState || {};
         world._tacticalHudState[type] = payload;
       }
@@ -1612,6 +1620,16 @@ export default class PixoScriptLibrary {
       emitHudEvent('actionMenu', { visible: true, options: opts });
     };
     lib.hide_action_menu = () => emitHudEvent('actionMenu', { visible: false });
+    lib.consume_menu_action = () => {
+      const world = engine.world || engine.spritz?.world;
+      const action =
+        world?._selectedMenuAction ||
+        (typeof window !== 'undefined' ? window.__pixosSelectedMenuAction : null) ||
+        null;
+      if (world) world._selectedMenuAction = null;
+      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+      return action;
+    };
     lib.show_damage_number = (x, y, dmg, opts) => {
       const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
       engine.hud?.damagePopups?.spawn(Number(x) || 0, Number(y) || 0, dmg, o);

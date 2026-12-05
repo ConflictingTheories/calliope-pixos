@@ -50,6 +50,11 @@ export default defineConfig({
             }
             if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
               res.setHeader('Content-Type', getContentType(filePath));
+              if (req.method === 'HEAD') {
+                res.statusCode = 200;
+                res.end();
+                return;
+              }
               res.end(fs.readFileSync(filePath));
               return;
             }

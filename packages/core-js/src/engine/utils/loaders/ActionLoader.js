@@ -50,7 +50,13 @@ export class ActionLoader {
     debug('Loader', { afterLoad, runConfigure });
     // New Instance (assigns properties loaded by type)
     let instance = new Action(this.type, this.sprite, this.callback);
-    const actionModule = await import('../../actions/' + type + '.js');
+    let actionModule;
+    try {
+      actionModule = await import('../../actions/' + type + '.js');
+    } catch (_err) {
+      debug('Loader', 'No built-in action module for: ' + type);
+      return null;
+    }
     Object.assign(instance, actionModule.default);
     instance.templateLoaded = true;
     debug('Loader', 'Notifying in Action: ' + type);

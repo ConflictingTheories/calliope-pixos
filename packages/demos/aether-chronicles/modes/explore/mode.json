@@ -25,8 +25,21 @@
       "Enter",
       " "
     ],
+    "cam_left": [
+      "q"
+    ],
+    "cam_right": [
+      "r"
+    ],
+    "cam_pitch": [
+      "c"
+    ],
+    "battle": [
+      "b"
+    ],
     "cancel": [
       "Escape"
-    ]
+    ],
+    "bind_camera": null
   }
 }

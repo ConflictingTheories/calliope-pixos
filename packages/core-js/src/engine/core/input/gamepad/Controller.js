@@ -35,7 +35,7 @@ export class Controller {
     /** @type {number} */
     this.height = ctx.canvas.height;
     /** @type {number} */
-    this.radius = ctx.canvas.width / 10;
+    this.radius = gamepad?.radius || Math.min(this.width / 16, this.height * 0.24);
     /** @type {Object.<string, any>} */
     this.touches = touches;
     /** @type {boolean} */
@@ -47,7 +47,7 @@ export class Controller {
     /** @type {Object.<string, string>} */
     this.colours = colours;
     /** @type {Object} */
-    this.layout = { x: this.width - this.buttonOffset.x, y: this.height - this.buttonOffset.y };
+    this.layout = { x: this.width - this.buttonOffset.x, y: this.height / 2 };
     /** @type {ControllerStick} */
     this.stick = new ControllerStick(
       this.ctx,

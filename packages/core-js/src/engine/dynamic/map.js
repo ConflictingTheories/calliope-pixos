@@ -63,37 +63,41 @@ export async function loadMap(json, cells, zip, heights = null) {
     };
   });
 
-  let $scripts = await Promise.all(
-    (json.scripts ?? []).map(async script => {
-      // Lua Scripting
-      try {
-        let file = zip.file(`triggers/${script.trigger}.pxs`);
-        if (!file) file = zip.file(`triggers/${script.trigger}.pxs`);
-        let luaScript = await file.async('string');
-        debug('Map', 'lua script', luaScript);
+  let $scripts = (
+    await Promise.all(
+      (json.scripts ?? []).map(async script => {
+        // Lua Scripting
+        try {
+          let file = zip.file(`triggers/${script.trigger}.pxs`);
+          if (!file) file = zip.file(`scripts/${script.trigger}.pxs`);
+          if (!file) return null;
+          let luaScript = await file.async('string');
+          debug('Map', 'lua script', luaScript);
 
-        // defer execution of lua until trigger is called
-        let result = (_this => {
-          let interpreter = new PixoScriptInterpreter(_this.engine);
-          interpreter.setScope({ _this, zone: this, subject: _this });
-          interpreter.initLibrary();
-          interpreter.run('print("hello world lua - zone")');
-          return {
-            id: script.id,
-            trigger: async () => {
-              debug('Map', 'running actual trigger');
-              return interpreter.run(luaScript);
-            },
-          };
-        }).bind(this)(this);
-        debug('Map', 'zone trigger Lua eval response', result);
+          // defer execution of lua until trigger is called
+          let result = (_this => {
+            let interpreter = new PixoScriptInterpreter(_this.engine);
+            interpreter.setScope({ _this, zone: this, subject: _this });
+            interpreter.initLibrary();
+            interpreter.run('print("hello world lua - zone")');
+            return {
+              id: script.id,
+              trigger: async () => {
+                debug('Map', 'running actual trigger');
+                return interpreter.run(luaScript);
+              },
+            };
+          }).bind(this)(this);
+          debug('Map', 'zone trigger Lua eval response', result);
 
-        return result;
-      } catch (e) {
-        console.error(e);
-      }
-    })
-  );
+          return result;
+        } catch (e) {
+          console.error(e);
+          return null;
+        }
+      })
+    )
+  ).filter(Boolean);
 
   let $objects = (json.objects ?? []).map(object => {
     return {
@@ -153,19 +157,52 @@ export function dynamicCells(cells, Tileset) {
   let result = [];
   let missingTiles = new Set();
 
-  cells.forEach((row, i) => {
-    let len = row.length;
-    row.forEach((cell, j) => {
-      const tileData = Tileset[cell];
+  // Unwrap { cells: [...] } wrapper format (used by e.g. disgaea-2-hd2d)
+  let rawCells = cells;
+  if (rawCells && !Array.isArray(rawCells) && Array.isArray(rawCells.cells)) {
+    rawCells = rawCells.cells;
+  }
+  if (!Array.isArray(rawCells)) {
+    console.warn('[dynamicCells] Expected cells array, got:', typeof rawCells);
+    return [];
+  }
+
+  // Handle flat tuple array: [[height, tileKey, geoFlags], ...]
+  const isFlatTupleArray =
+    rawCells.length > 0 &&
+    Array.isArray(rawCells[0]) &&
+    rawCells[0].length === 3 &&
+    typeof rawCells[0][0] === 'number' &&
+    typeof rawCells[0][1] === 'string';
+
+  if (isFlatTupleArray) {
+    rawCells.forEach((cellTuple, idx) => {
+      const tileKey = cellTuple[1];
+      const tileData = Tileset[tileKey];
       if (!tileData) {
-        missingTiles.add(cell);
-        // Provide a fallback empty tile
-        result[i * len + j] = ['FLAT_ALL', 'FLOOR', 0];
+        missingTiles.add(tileKey);
+        result[idx] = ['FLAT_ALL', 'FLOOR', 0];
       } else {
-        result[i * len + j] = tileData;
+        result[idx] = tileData;
       }
     });
-  });
+  } else {
+    rawCells.forEach((row, i) => {
+      if (!Array.isArray(row)) return;
+      let len = row.length;
+      row.forEach((cell, j) => {
+        const tileKey = Array.isArray(cell) ? cell[1] : cell;
+        const tileData = Tileset[tileKey];
+        if (!tileData) {
+          missingTiles.add(tileKey);
+          // Provide a fallback empty tile
+          result[i * len + j] = ['FLAT_ALL', 'FLOOR', 0];
+        } else {
+          result[i * len + j] = tileData;
+        }
+      });
+    });
+  }
 
   // Log missing tiles once
   if (missingTiles.size > 0) {

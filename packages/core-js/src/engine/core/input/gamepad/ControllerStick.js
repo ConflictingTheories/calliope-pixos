@@ -56,9 +56,9 @@ export class ControllerStick {
    * Initializes the stick position and resets map values.
    */
   init = () => {
-    let { layout, width } = this;
-    this.x = width - layout.x;
-    this.y = layout.y + (3 * this.radius) / 8;
+    let { layout, height } = this;
+    this.x = this.radius * 2.6;
+    this.y = height / 2;
     this.dx = this.x;
     this.dy = this.y;
     this.gamepad.map['x-dir'] = 0;
@@ -71,29 +71,48 @@ export class ControllerStick {
    */
   draw = () => {
     let { ctx } = this;
+    ctx.save();
+
+    // Outer recessed bezel
     ctx.fillStyle = this.colours.joystick.base;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, 2 * Math.PI, false);
     ctx.fill();
+    ctx.stroke();
     ctx.closePath();
 
+    // Inner track ring
     ctx.fillStyle = this.colours.joystick.dust;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius - 5, 0, 2 * Math.PI, false);
+    ctx.arc(this.x, this.y, this.radius * 0.72, 0, 2 * Math.PI, false);
     ctx.fill();
     ctx.closePath();
 
-    ctx.fillStyle = this.colours.joystick.stick;
+    // Crosshair guides
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(this.x, this.y, 10, 0, 2 * Math.PI, false);
-    ctx.fill();
+    ctx.moveTo(this.x - this.radius * 0.55, this.y);
+    ctx.lineTo(this.x + this.radius * 0.55, this.y);
+    ctx.moveTo(this.x, this.y - this.radius * 0.55);
+    ctx.lineTo(this.x, this.y + this.radius * 0.55);
+    ctx.stroke();
     ctx.closePath();
 
+    // Thumbstick cap
+    const knobR = Math.max(14, this.radius * 0.48);
     ctx.fillStyle = this.colours.joystick.ball;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(this.dx, this.dy, this.radius - 10, 0, 2 * Math.PI, false);
+    ctx.arc(this.dx, this.dy, knobR, 0, 2 * Math.PI, false);
     ctx.fill();
+    ctx.stroke();
     ctx.closePath();
+
+    ctx.restore();
   };
   /**
    * Manages the event state for the joystick.
@@ -118,46 +137,38 @@ export class ControllerStick {
     let dx = parseInt(touch.x - this.x);
     let dy = parseInt(touch.y - this.y);
     let dist = parseInt(Math.sqrt(dx * dx + dy * dy));
+    if (type === 'mouseup' || type === 'touchend' || type === 'touchcancel') {
+      if (touches[id].id === 'stick') {
+        delete touches[id].id;
+        this.reset();
+      }
+      return;
+    }
+
     // Start
-    if (dist < this.radius * 1.2) {
-      if (!type) {
+    if (dist < this.radius * 1.3) {
+      if (!type || type === 'mousedown' || type === 'touchstart') {
         touches[id].id = 'stick';
-      } else {
-        switch (type) {
-          case 'mousedown':
-            touches[id].id = 'stick';
-            break;
-        }
       }
     }
-    // Stop
-    if (dist < this.radius * 2.5) {
-      if (!type) {
-        touches[id].id = 'stick';
+    // Move (clamp smoothly within maxTravel)
+    if (touches[id].id === 'stick') {
+      const maxTravel = this.radius * 0.65;
+      const rawDist = Math.hypot(dx, dy);
+      if (rawDist > maxTravel && rawDist > 0) {
+        const scale = maxTravel / rawDist;
+        this.dx = this.x + dx * scale;
+        this.dy = this.y + dy * scale;
       } else {
-        if (touches[id].id == 'stick')
-          switch (type) {
-            case 'mouseup':
-              delete touches[id].id;
-              this.reset();
-              break;
-          }
-      }
-    }
-    // Move
-    if (touches[id].id == 'stick') {
-      if (Math.abs(parseInt(dx)) < this.radius / 2) {
         this.dx = this.x + dx;
-      }
-      if (Math.abs(parseInt(dy)) < this.radius / 2) {
         this.dy = this.y + dy;
       }
-      map['x-axis'] = (this.dx - this.x) / (this.radius / 2);
-      map['y-axis'] = (this.dy - this.y) / (this.radius / 2);
-      map['x-dir'] = Math.round(map['x-axis']);
-      map['y-dir'] = Math.round(map['y-axis']);
+      map['x-axis'] = (this.dx - this.x) / maxTravel;
+      map['y-axis'] = (this.dy - this.y) / maxTravel;
+      map['x-dir'] = Math.abs(map['x-axis']) > 0.35 ? Math.sign(map['x-axis']) : 0;
+      map['y-dir'] = Math.abs(map['y-axis']) > 0.35 ? Math.sign(map['y-axis']) : 0;
 
-      if (dist > this.radius * 2.5) {
+      if (dist > this.radius * 3.0) {
         this.reset();
         delete touches[id].id;
       }

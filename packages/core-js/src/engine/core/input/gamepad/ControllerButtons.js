@@ -69,7 +69,7 @@ export class ControllerButtons {
       var y = layout.y - button.y;
       if (button.r) {
         let r = button.r;
-        buttonsLayout[n]['hit'] = { x: [x - r, x + r * 2], y: [y - r, y + r * 2], active: false };
+        buttonsLayout[n]['hit'] = { x: [x - r, x + r], y: [y - r, y + r], active: false };
       } else {
         button.x = width / 3 - button.w;
         if (this.start && this.select) {
@@ -104,31 +104,35 @@ export class ControllerButtons {
 
       if (button.r) {
         var r = button.r;
+        ctx.save();
 
-        if (button.hit) {
-          if (button.hit.active) {
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(x, y, r + 5, 0, 2 * Math.PI, false);
-            ctx.fill();
-            ctx.closePath();
-          }
+        if (button.hit && button.hit.active) {
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          ctx.arc(x, y, r + 6, 0, 2 * Math.PI, false);
+          ctx.fill();
+          ctx.closePath();
+          ctx.globalAlpha = 1;
         }
 
-        ctx.fillStyle = color;
+        // Sleek dark slate backing + colored rim
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI, false);
         ctx.fill();
         ctx.closePath();
+
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255,255,255,1)';
+        ctx.fillStyle = button.hit?.active ? color : 'rgba(248, 250, 252, 0.95)';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = 'minecraftia 12px';
-        ctx.fillText(button.name, x, y);
+        ctx.font = `bold ${Math.max(12, Math.round(r * 0.62))}px minecraftia, sans-serif`;
+        ctx.fillText(button.name.toUpperCase(), x, y + 1);
+        ctx.restore();
       } else {
         var w = button.w;
         let h = button.h;
@@ -201,25 +205,23 @@ export class ControllerButtons {
         dist = 0;
       }
     }
-    if (dist < this.radius && touches[id].id != 'stick') {
-      if (!type) {
+    const hitRadius = button.r ? button.r * 1.35 : this.radius;
+    if (type === 'mouseup' || type === 'touchend' || type === 'touchcancel') {
+      if (touches[id].id === name) {
+        delete touches[id].id;
+        this.reset(n);
+      }
+      return;
+    }
+    if (dist < hitRadius && touches[id].id !== 'stick') {
+      if (!type || type === 'mousedown' || type === 'touchstart') {
         touches[id].id = name;
-      } else {
-        switch (type) {
-          case 'mousedown':
-            touches[id].id = name;
-            break;
-          case 'mouseup':
-            delete touches[id].id;
-            this.reset(n);
-            break;
-        }
       }
     }
-    if (touches[id].id == name) {
+    if (touches[id].id === name) {
       this.gamepad.map[name] = 1;
       button.hit.active = true;
-      if (dist > this.radius) {
+      if (dist > hitRadius * 1.2) {
         button.hit.active = false;
         this.gamepad.map[name] = 0;
         delete touches[id].id;

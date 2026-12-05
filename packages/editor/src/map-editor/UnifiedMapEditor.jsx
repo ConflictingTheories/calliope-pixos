@@ -436,7 +436,7 @@ function UnifiedMapEditor({
   const cameraSeed = useMemo(
     () => ({
       distance: 25,
-      angleX: -0.55,
+      angleX: 0.65,
       angleY: 0.5,
       centerX: (cells[0]?.length || 16) / 2,
       centerY: (cells.length || 16) / 2,
@@ -2799,6 +2799,32 @@ function UnifiedMapEditor({
 
           {kind !== 'light' && (
             <>
+              <div className="map-editor__divider">
+                <div className="map-editor__section-title">
+                  <span>Quick Links (Interact · VFX · Cutscene)</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                  {renderScriptConnector(
+                    'Interact Trigger (selectTrigger)',
+                    item.selectTrigger || '',
+                    val => updateFn(idx, { selectTrigger: val.trim() || undefined }),
+                    'sprite/npc_talk'
+                  )}
+                  {renderScriptConnector(
+                    'Step / Particle Script (onStep)',
+                    item.onStep || '',
+                    val => updateFn(idx, { onStep: val.trim() || undefined }),
+                    'sprite/fountain_particles'
+                  )}
+                  {renderScriptConnector(
+                    'Cutscene (.pxc)',
+                    item.cutscene || '',
+                    val => updateFn(idx, { cutscene: val.trim() || undefined }),
+                    'cutscenes/intro.pxc'
+                  )}
+                </div>
+              </div>
+
               <details className="map-editor__divider" open={Object.keys(behaviors).length > 0}>
                 <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
                   <span>Behaviors ({Object.keys(behaviors).length})</span>

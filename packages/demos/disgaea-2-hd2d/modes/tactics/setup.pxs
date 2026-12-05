@@ -62,6 +62,7 @@ function tactics_execute_skill(attackerId, targetId, tx, ty, dmg, isCrit, skillN
 
   pixos.camera_push_cutaway({ target = { tx, ty, 1 }, distance = 9, durationMs = 240 })
   pixos.play_sprite_anim(attackerId, skillName and "skill" or "attack")
+  pixos.emit_particles({ tx + 0.5, ty + 0.5, 0.8 }, { count = 34, life = 900, speed = 0.08, spread = 1.2, size = 0.14, color = { 1.0, 0.45, 0.2 }, gravity = { 0, 0, -0.001 }, drag = 0.95 })
   pixos.hit_stop(85)
   pixos.screen_shake(0.35, 240)
   pixos.show_damage_number(tx, ty, finalDmg, { type = isCrit and "crit" or "damage" })
@@ -83,6 +84,7 @@ function tactics_execute_skill(attackerId, targetId, tx, ty, dmg, isCrit, skillN
   for _, sym in pairs(tactics_state.geoSymbols) do
     if sym.alive and sym.x == tx and sym.y == ty then
       sym.alive = false
+      pixos.emit_particles({ tx + 0.5, ty + 0.5, 1.2 }, { count = 48, life = 1100, speed = 0.09, spread = 1.6, size = 0.16, color = { 0.35, 0.75, 1.0 }, gravity = { 0, 0, 0.001 }, drag = 0.95 })
       local chain = pixos.resolve_geo_chain(sym.id, tx, ty)
       if chain and chain.comboCount and chain.comboCount > 0 then
         tactics_state.bonusGauge = math.min(9, tactics_state.bonusGauge + (chain.bonusGaugeDelta or 1))
