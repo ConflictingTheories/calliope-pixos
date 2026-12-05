@@ -77,7 +77,7 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
     );
 
     useEffect(() => {
-      const offs = commandDefs.map(def => commands.register(def));
+      const offs = commandDefs.map(def => commands.register(def, { allowMultiple: true }));
       return () => offs.forEach(off => off());
     }, [commands]);
 

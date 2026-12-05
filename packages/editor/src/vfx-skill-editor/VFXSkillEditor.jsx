@@ -2,6 +2,8 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import { keymap } from '../shell/commands/keymap.js';
+import { Button } from '../ui';
+import './VFXSkillEditor.css';
 
 const DEFAULT_TRACKS = [
   { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=12] [pitch=24] [duration=350]' },
@@ -617,6 +619,7 @@ export default function VFXSkillEditor({
   const [historyIndex, setHistoryIndex] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [rawMode, setRawMode] = useState(false);
+  const [showDsl, setShowDsl] = useState(true);
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
@@ -760,44 +763,17 @@ export default function VFXSkillEditor({
   );
 
   return (
-    <div
-      ref={rootRef}
-      className="vfx-skill-editor"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        padding: 12,
-        gap: 10,
-        color: 'var(--color-text-primary)',
-        background: 'var(--color-bg-base)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottom: '1px solid var(--color-border-default)',
-          paddingBottom: 8,
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <strong>VFX &amp; Skill Timeline Editor</strong>
+    <div ref={rootRef} className="vfx-skill-editor">
+      <div className="vfx-skill-editor__topbar">
+        <div className="vfx-skill-editor__identity">
+          <span className="vfx-skill-editor__title">VFX &amp; Skill Timeline</span>
           <input
             type="text"
             aria-label="Skill name"
             value={skillName}
             onChange={e => commitState(e.target.value, tracks)}
-            style={{
-              background: 'var(--color-bg-surface)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              padding: '4px 8px',
-            }}
+            className="ps-input"
+            style={{ width: 180 }}
           />
           <select
             aria-label="Load VFX preset"
@@ -814,14 +790,8 @@ export default function VFXSkillEditor({
                 setIsPlaying(true);
               }
             }}
-            style={{
-              background: 'var(--color-bg-surface)',
-              color: 'var(--color-text-secondary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              padding: '4px 8px',
-              fontSize: 12,
-            }}
+            className="ps-input"
+            style={{ width: 148 }}
           >
             <option value="">Load preset…</option>
             {Object.keys(VFX_PRESETS).map(name => (
@@ -831,316 +801,189 @@ export default function VFXSkillEditor({
             ))}
           </select>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {['@camera', '@sprite', '@vfx', '@hitstop', '@damage'].map(cmd => (
-            <button
-              key={cmd}
-              type="button"
-              onClick={() => addKeyframe(cmd)}
-              style={{
-                padding: '4px 8px',
-                background: 'var(--color-bg-elevated)',
-                color: 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                borderRadius: 4,
-                cursor: 'pointer',
-                fontSize: 12,
-              }}
-            >
-              + {cmd}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setRawMode(v => !v)}
-            aria-pressed={rawMode}
-            style={{
-              padding: '4px 8px',
-              background: rawMode ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontSize: 12,
-            }}
-          >
-            {rawMode ? 'Typed' : 'Raw'}
-          </button>
-          <button
-            type="button"
-            disabled={historyIndex <= 0}
-            onClick={undo}
-            style={{
-              padding: '4px 8px',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: historyIndex <= 0 ? 'default' : 'pointer',
-              opacity: historyIndex <= 0 ? 0.5 : 1,
-              fontSize: 12,
-            }}
-          >
+
+        <div className="vfx-skill-editor__actions">
+          <Button size="sm" appearance="default" disabled={historyIndex <= 0} onClick={undo}>
             Undo
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            appearance="default"
             disabled={historyIndex >= history.length - 1}
             onClick={redo}
-            style={{
-              padding: '4px 8px',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: historyIndex >= history.length - 1 ? 'default' : 'pointer',
-              opacity: historyIndex >= history.length - 1 ? 0.5 : 1,
-              fontSize: 12,
-            }}
           >
             Redo
-          </button>
+          </Button>
           {onSave && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              appearance="primary"
               onClick={() => {
                 onSave({ id: skillName, tracks });
                 setDirty(false);
               }}
-              style={{
-                padding: '4px 10px',
-                background: 'var(--color-success, #059669)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 4,
-                cursor: 'pointer',
-                fontSize: 12,
-              }}
             >
               {dirty ? 'Save .vfx.json*' : 'Save .vfx.json'}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            appearance={onSave ? 'default' : 'primary'}
             onClick={() => onExportPxc?.(pxcSource)}
-            style={{
-              padding: '4px 10px',
-              background: 'var(--color-brand-primary, #4f46e5)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontSize: 12,
-            }}
           >
             Export .pxc
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* Live Battlefield Preview + Transport Controls */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          background: 'var(--color-bg-surface)',
-          padding: 10,
-          borderRadius: 6,
-          border: '1px solid var(--color-border-default)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'center', background: '#090d1a', borderRadius: 4 }}>
-          <canvas
-            ref={canvasRef}
-            width={560}
-            height={220}
-            aria-label="VFX Live Preview"
-            style={{ width: '100%', maxWidth: 560, height: 220, display: 'block', borderRadius: 4 }}
-          />
+      <div className="vfx-skill-editor__subbar">
+        <div className="vfx-skill-editor__keyframes-add">
+          <span className="vfx-skill-editor__subbar-label">Add keyframe</span>
+          {['@camera', '@sprite', '@vfx', '@hitstop', '@damage'].map(cmd => (
+            <Button key={cmd} size="xs" appearance="default" onClick={() => addKeyframe(cmd)}>
+              + {cmd}
+            </Button>
+          ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setIsPlaying(p => !p)}
-            aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '4px 10px',
-              background: isPlaying ? 'var(--color-warning, #b45309)' : 'var(--color-success, #059669)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontSize: 12,
-            }}
+        <div className="vfx-skill-editor__actions">
+          <Button
+            size="xs"
+            appearance={rawMode ? 'primary' : 'default'}
+            aria-pressed={rawMode}
+            onClick={() => setRawMode(v => !v)}
           >
-            {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-            {isPlaying ? 'Pause' : 'Play'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlaying(false);
-              setPlayheadMs(0);
-            }}
-            aria-label="Replay preview"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '4px 8px',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontSize: 12,
-            }}
+            {rawMode ? 'Typed' : 'Raw'}
+          </Button>
+          <Button
+            size="xs"
+            appearance="ghost"
+            aria-pressed={showDsl}
+            onClick={() => setShowDsl(v => !v)}
           >
-            <RotateCcw size={12} />
-            Reset
-          </button>
-          <span style={{ fontSize: 12, minWidth: 105, fontVariantNumeric: 'tabular-nums' }}>
-            Playhead: {playheadMs}ms
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={maxTimeMs}
-            step={25}
-            value={playheadMs}
-            onChange={e => {
-              setIsPlaying(false);
-              setPlayheadMs(Number(e.target.value));
-            }}
-            style={{ flex: 1 }}
-          />
+            {showDsl ? 'Hide .pxc' : 'Show .pxc'}
+          </Button>
         </div>
       </div>
 
-      <div
-        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, flex: 1, minHeight: 0 }}
-      >
-        <div
-          style={{
-            overflowY: 'auto',
-            background: 'var(--color-bg-surface)',
-            border: '1px solid var(--color-border-default)',
-            borderRadius: 6,
-            padding: 8,
-          }}
-        >
-          {tracks.map((step, idx) => {
-            const active = playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350;
-            return (
-              <div
-                key={step.id}
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  marginBottom: 6,
-                  alignItems: 'center',
-                  padding: '4px 6px',
-                  borderRadius: 4,
-                  background: active
-                    ? 'var(--color-brand-secondary-muted, rgba(56, 189, 248, 0.14))'
-                    : 'transparent',
-                }}
-              >
-                <input
-                  type="number"
-                  aria-label="Time in ms"
-                  value={step.timeMs}
-                  onChange={e =>
-                    commitState(
-                      skillName,
-                      tracks.map((t, i) => (i === idx ? { ...t, timeMs: Number(e.target.value) } : t))
-                    )
-                  }
-                  style={{
-                    width: 68,
-                    background: 'var(--color-bg-elevated)',
-                    color: 'var(--color-text-primary)',
-                    border: '1px solid var(--color-border-default)',
-                    borderRadius: 4,
-                    padding: 4,
-                  }}
-                />
-                <code style={{ minWidth: 74, color: 'var(--color-brand-secondary, #93c5fd)' }}>
-                  {step.command}
-                </code>
-                {rawMode ? (
+      <div className="vfx-skill-editor__body">
+        <div className="vfx-skill-editor__stage-card">
+          <div className="vfx-skill-editor__canvas-wrap">
+            <canvas
+              ref={canvasRef}
+              width={560}
+              height={220}
+              aria-label="VFX Live Preview"
+              style={{ width: '100%', maxWidth: 560, height: 220, display: 'block' }}
+            />
+          </div>
+          <div className="vfx-skill-editor__transport">
+            <Button
+              size="sm"
+              appearance="primary"
+              onClick={() => setIsPlaying(p => !p)}
+              aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+            >
+              {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+              {isPlaying ? 'Pause' : 'Play'}
+            </Button>
+            <Button
+              size="sm"
+              appearance="default"
+              onClick={() => {
+                setIsPlaying(false);
+                setPlayheadMs(0);
+              }}
+              aria-label="Replay preview"
+            >
+              <RotateCcw size={12} />
+              Reset
+            </Button>
+            <span className="vfx-skill-editor__playhead">Playhead: {playheadMs}ms</span>
+            <input
+              type="range"
+              min={0}
+              max={maxTimeMs}
+              step={25}
+              value={playheadMs}
+              onChange={e => {
+                setIsPlaying(false);
+                setPlayheadMs(Number(e.target.value));
+              }}
+              style={{ flex: 1 }}
+            />
+          </div>
+        </div>
+
+        <div className={`vfx-skill-editor__split${showDsl ? '' : ' is-single'}`}>
+          <div className="vfx-skill-editor__tracks">
+            {tracks.map((step, idx) => {
+              const active =
+                playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350;
+              return (
+                <div
+                  key={step.id}
+                  className={`vfx-skill-editor__track-row${active ? ' is-active' : ''}`}
+                >
                   <input
-                    type="text"
-                    value={step.args}
+                    type="number"
+                    aria-label="Time in ms"
+                    value={step.timeMs}
                     onChange={e =>
                       commitState(
                         skillName,
-                        tracks.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
+                        tracks.map((t, i) =>
+                          i === idx ? { ...t, timeMs: Number(e.target.value) } : t
+                        )
                       )
                     }
-                    style={{
-                      flex: 1,
-                      background: 'var(--color-bg-elevated)',
-                      color: 'var(--color-text-primary)',
-                      border: '1px solid var(--color-border-default)',
-                      borderRadius: 4,
-                      padding: 4,
-                    }}
+                    className="ps-input"
+                    style={{ width: 72, padding: '3px 6px' }}
                   />
-                ) : (
-                  <TypedArgsEditor
-                    step={step}
-                    onChangeArgs={nextArgs =>
+                  <code className="vfx-skill-editor__cmd-badge">{step.command}</code>
+                  {rawMode ? (
+                    <input
+                      type="text"
+                      value={step.args}
+                      onChange={e =>
+                        commitState(
+                          skillName,
+                          tracks.map((t, i) => (i === idx ? { ...t, args: e.target.value } : t))
+                        )
+                      }
+                      className="ps-input"
+                      style={{ flex: 1, padding: '3px 6px' }}
+                    />
+                  ) : (
+                    <TypedArgsEditor
+                      step={step}
+                      onChangeArgs={nextArgs =>
+                        commitState(
+                          skillName,
+                          tracks.map((t, i) => (i === idx ? { ...t, args: nextArgs } : t))
+                        )
+                      }
+                    />
+                  )}
+                  <Button
+                    size="xs"
+                    appearance="danger"
+                    aria-label="Delete keyframe"
+                    onClick={() =>
                       commitState(
                         skillName,
-                        tracks.map((t, i) => (i === idx ? { ...t, args: nextArgs } : t))
+                        tracks.filter((_, i) => i !== idx)
                       )
                     }
-                  />
-                )}
-                <button
-                  type="button"
-                  aria-label="Delete keyframe"
-                  onClick={() =>
-                    commitState(
-                      skillName,
-                      tracks.filter((_, i) => i !== idx)
-                    )
-                  }
-                  style={{
-                    background: 'var(--color-error-quiet, #7f1d1d)',
-                    color: 'var(--color-error, #fca5a5)',
-                    border: '1px solid var(--color-error, #ef4444)',
-                    borderRadius: 4,
-                    padding: '4px 8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  >
+                    ×
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
 
-        <pre
-          style={{
-            margin: 0,
-            padding: 10,
-            background: 'var(--color-bg-elevated)',
-            border: '1px solid var(--color-border-default)',
-            borderRadius: 6,
-            overflow: 'auto',
-            fontSize: 12,
-            color: 'var(--color-success, #a7f3d0)',
-          }}
-        >
-          {pxcSource}
-        </pre>
+          {showDsl && <pre className="vfx-skill-editor__pxc">{pxcSource}</pre>}
+        </div>
       </div>
     </div>
   );

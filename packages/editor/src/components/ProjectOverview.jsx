@@ -44,7 +44,10 @@ export default function ProjectOverview({
   const [linkSourceMap, setLinkSourceMap] = useState('');
   const [linkTargetMap, setLinkTargetMap] = useState('');
   const [linkPortalId, setLinkPortalId] = useState('');
+  const [bidirectionalLink, setBidirectionalLink] = useState(true);
   const [linkingBusy, setLinkingBusy] = useState(false);
+  const [graphLinkMode, setGraphLinkMode] = useState(false);
+  const [graphLinkFrom, setGraphLinkFrom] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -314,20 +317,7 @@ export default function ProjectOverview({
         </div>
 
         {onCreatePortalLink && mapsData.length > 0 && (
-          <div
-            className="project-overview__portal-builder"
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: 8,
-              padding: '10px 12px',
-              marginBottom: 12,
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--color-bg-elevated)',
-              border: '1px solid var(--color-border-default)',
-            }}
-          >
+          <div className="project-overview__portal-builder">
             <strong style={{ fontSize: 12, color: 'var(--color-text-primary)' }}>
               Link Maps:
             </strong>
@@ -335,14 +325,6 @@ export default function ProjectOverview({
               aria-label="Source map"
               value={linkSourceMap || mapsData[0]?.id || ''}
               onChange={e => setLinkSourceMap(e.target.value)}
-              style={{
-                padding: '4px 8px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--color-bg-base)',
-                color: 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                fontSize: 12,
-              }}
             >
               {mapsData.map(m => (
                 <option key={m.id} value={m.id}>
@@ -355,14 +337,6 @@ export default function ProjectOverview({
               aria-label="Target map"
               value={linkTargetMap || mapsData[Math.min(1, mapsData.length - 1)]?.id || ''}
               onChange={e => setLinkTargetMap(e.target.value)}
-              style={{
-                padding: '4px 8px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--color-bg-base)',
-                color: 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                fontSize: 12,
-              }}
             >
               {mapsData.map(m => (
                 <option key={m.id} value={m.id}>
@@ -376,16 +350,26 @@ export default function ProjectOverview({
               value={linkPortalId}
               onChange={e => setLinkPortalId(e.target.value)}
               placeholder="Portal ID (optional)"
-              style={{
-                padding: '4px 8px',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--color-bg-base)',
-                color: 'var(--color-text-primary)',
-                border: '1px solid var(--color-border-default)',
-                fontSize: 12,
-                width: 150,
-              }}
+              style={{ width: 140 }}
             />
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 11,
+                color: 'var(--color-text-secondary)',
+                cursor: 'pointer',
+              }}
+              title="Also create a matching return portal in the target map"
+            >
+              <input
+                type="checkbox"
+                checked={bidirectionalLink}
+                onChange={e => setBidirectionalLink(e.target.checked)}
+              />
+              Two-way
+            </label>
             <Button
               size="sm"
               appearance="secondary"
@@ -401,6 +385,13 @@ export default function ProjectOverview({
                     targetMapId: dst,
                     portalId: linkPortalId.trim() || `portal_to_${dst}`,
                   });
+                  if (bidirectionalLink && src !== dst) {
+                    await onCreatePortalLink({
+                      sourceMapId: dst,
+                      targetMapId: src,
+                      portalId: `portal_to_${src}`,
+                    });
+                  }
                   setLinkPortalId('');
                 } finally {
                   setLinkingBusy(false);
@@ -412,6 +403,255 @@ export default function ProjectOverview({
             </Button>
           </div>
         )}
+
+        {mapsData.length > 0 &&
+          (() => {
+            const incomingCount = new Map(mapsData.map(m => [m.id, 0]));
+            mapsData.forEach(m => {
+              (m.portals || []).forEach(p => {
+                if (p.targetMap && incomingCount.has(p.targetMap) && p.targetMap !== m.id) {
+                  incomingCount.set(p.targetMap, (incomingCount.get(p.targetMap) || 0) + 1);
+                }
+              });
+            });
+            const orphanIds = new Set(
+              mapsData
+                .filter(m => !initialZones.includes(m.id) && (incomingCount.get(m.id) || 0) === 0)
+                .map(m => m.id)
+            );
+
+            const count = mapsData.length;
+            const nodeW = 148;
+            const nodeH = 48;
+            const gapX = 72;
+            const gapY = 64;
+            const padX = 24;
+            const padY = 28;
+            const cols = Math.max(1, Math.min(4, count));
+            const rows = Math.ceil(count / cols);
+            const svgW = Math.max(460, padX * 2 + cols * nodeW + (cols - 1) * gapX);
+            const svgH = padY * 2 + rows * nodeH + Math.max(0, rows - 1) * gapY;
+            const positions = new Map();
+            mapsData.forEach((m, i) => {
+              const col = i % cols;
+              const row = Math.floor(i / cols);
+              const x = padX + col * (nodeW + gapX);
+              const y = padY + row * (nodeH + gapY);
+              positions.set(m.id, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 });
+            });
+
+            const pairCounts = new Map();
+            const edges = [];
+            mapsData.forEach(m => {
+              (m.portals || []).forEach((p, idx) => {
+                const from = positions.get(m.id);
+                const to = p.targetMap ? positions.get(p.targetMap) : null;
+                if (from && to && m.id !== p.targetMap) {
+                  const pairKey = [m.id, p.targetMap].sort().join('::');
+                  const seen = pairCounts.get(pairKey) || 0;
+                  pairCounts.set(pairKey, seen + 1);
+                  edges.push({
+                    key: `${m.id}-${p.id}-${idx}`,
+                    from,
+                    to,
+                    dangling: false,
+                    label: p.id || `→ ${p.targetMap}`,
+                    curveSign: seen % 2 === 0 ? 1 : -1,
+                    curveOffset: 22 + Math.floor(seen / 2) * 14,
+                  });
+                } else if (from && p.targetMap && !to) {
+                  edges.push({
+                    key: `${m.id}-${p.id}-${idx}`,
+                    from,
+                    to: { cx: from.cx + 52, cy: from.cy + 38 },
+                    dangling: true,
+                    label: `${p.targetMap}?`,
+                    curveSign: 1,
+                    curveOffset: 10,
+                  });
+                }
+              });
+            });
+
+            return (
+              <div className="project-overview__topology">
+                <div className="project-overview__topology-head">
+                  <span className="project-overview__topology-title">
+                    {graphLinkMode
+                      ? graphLinkFrom
+                        ? `Link mode: click destination map to link from “${graphLinkFrom}”`
+                        : 'Link mode: click source map node, then destination map node'
+                      : 'World Topology Graph (click any map node to open)'}
+                  </span>
+                  <div className="project-overview__topology-legend">
+                    {onCreatePortalLink && mapsData.length > 1 && (
+                      <Button
+                        size="xs"
+                        appearance={graphLinkMode ? 'primary' : 'subtle'}
+                        onClick={() => {
+                          setGraphLinkMode(v => !v);
+                          setGraphLinkFrom(null);
+                        }}
+                      >
+                        {graphLinkMode ? 'Done Linking' : 'Link on Graph'}
+                      </Button>
+                    )}
+                    <span>★ Entry</span>
+                    <span>→ Portal link</span>
+                    {orphanIds.size > 0 && (
+                      <span style={{ color: 'var(--color-warning-text)' }}>
+                        ⚠ {orphanIds.size} unreachable zone{orphanIds.size === 1 ? '' : 's'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <svg
+                  width={svgW}
+                  height={svgH}
+                  viewBox={`0 0 ${svgW} ${svgH}`}
+                  role="img"
+                  aria-label="World topology graph"
+                  style={{ display: 'block', maxWidth: '100%' }}
+                >
+                  <defs>
+                    <marker
+                      id="px-topo-arrow"
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="7"
+                      refY="4"
+                      orient="auto"
+                    >
+                      <path d="M0,1 L7,4 L0,7 Z" fill="var(--color-brand-secondary)" />
+                    </marker>
+                    <marker
+                      id="px-topo-arrow-warn"
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="7"
+                      refY="4"
+                      orient="auto"
+                    >
+                      <path d="M0,1 L7,4 L0,7 Z" fill="var(--color-error)" />
+                    </marker>
+                  </defs>
+                  {edges.map(e => {
+                    const dx = e.to.cx - e.from.cx;
+                    const dy = e.to.cy - e.from.cy;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    const nx = (-dy / dist) * e.curveOffset * e.curveSign;
+                    const ny = (dx / dist) * e.curveOffset * e.curveSign;
+                    const mx = (e.from.cx + e.to.cx) / 2 + nx;
+                    const my = (e.from.cy + e.to.cy) / 2 + ny;
+                    const d = `M ${e.from.cx} ${e.from.cy} Q ${mx} ${my} ${e.to.cx} ${e.to.cy}`;
+                    return (
+                      <g key={e.key}>
+                        <path
+                          d={d}
+                          aria-label={e.label}
+                          fill="none"
+                          stroke={
+                            e.dangling ? 'var(--color-error)' : 'var(--color-brand-secondary)'
+                          }
+                          strokeWidth={1.6}
+                          strokeDasharray={e.dangling ? '4 3' : undefined}
+                          strokeOpacity={0.78}
+                          markerEnd={
+                            e.dangling ? 'url(#px-topo-arrow-warn)' : 'url(#px-topo-arrow)'
+                          }
+                        />
+                      </g>
+                    );
+                  })}
+                  {mapsData.map(m => {
+                    const pos = positions.get(m.id);
+                    if (!pos) return null;
+                    const isInit = initialZones.includes(m.id);
+                    const isOrphan = orphanIds.has(m.id);
+                    const isLinkOrigin = graphLinkMode && graphLinkFrom === m.id;
+                    return (
+                      <g
+                        key={m.id}
+                        className={`project-overview__topo-node${isLinkOrigin ? ' is-link-origin' : ''}`}
+                        transform={`translate(${pos.x}, ${pos.y})`}
+                        onClick={async () => {
+                          if (graphLinkMode && onCreatePortalLink) {
+                            if (!graphLinkFrom) {
+                              setGraphLinkFrom(m.id);
+                            } else if (graphLinkFrom === m.id) {
+                              setGraphLinkFrom(null);
+                            } else {
+                              setLinkingBusy(true);
+                              try {
+                                await onCreatePortalLink({
+                                  sourceMapId: graphLinkFrom,
+                                  targetMapId: m.id,
+                                  portalId: `portal_to_${m.id}`,
+                                });
+                                if (bidirectionalLink) {
+                                  await onCreatePortalLink({
+                                    sourceMapId: m.id,
+                                    targetMapId: graphLinkFrom,
+                                    portalId: `portal_to_${graphLinkFrom}`,
+                                  });
+                                }
+                              } finally {
+                                setLinkingBusy(false);
+                                setGraphLinkFrom(null);
+                              }
+                            }
+                            return;
+                          }
+                          onOpenMap?.(m.entry || m.path);
+                        }}
+                      >
+                        <rect
+                          width={nodeW}
+                          height={nodeH}
+                          rx={8}
+                          fill="var(--color-bg-elevated)"
+                          stroke={
+                            isLinkOrigin
+                              ? 'var(--color-brand-accent)'
+                              : isInit
+                                ? 'var(--color-brand-secondary)'
+                                : isOrphan
+                                  ? 'var(--color-warning)'
+                                  : 'var(--color-border-strong)'
+                          }
+                          strokeWidth={isLinkOrigin ? 2.4 : isInit || isOrphan ? 1.8 : 1.2}
+                          strokeDasharray={isLinkOrigin ? '4 2' : undefined}
+                        />
+                        <text
+                          x={nodeW / 2}
+                          y={20}
+                          textAnchor="middle"
+                          fill="var(--color-text-primary)"
+                          fontSize={11}
+                          fontWeight={600}
+                        >
+                          {(m.name || m.id).slice(0, 18)}
+                        </text>
+                        <text
+                          x={nodeW / 2}
+                          y={36}
+                          textAnchor="middle"
+                          fill={
+                            isOrphan ? 'var(--color-warning-text)' : 'var(--color-text-tertiary)'
+                          }
+                          fontSize={9}
+                        >
+                          {isInit ? '★ START · ' : isOrphan ? '⚠ UNREACHABLE · ' : ''}
+                          {(m.portals || []).length} portal
+                          {(m.portals || []).length === 1 ? '' : 's'}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            );
+          })()}
 
         {mapsData.length === 0 ? (
           <div className="project-overview__map-card">
@@ -429,13 +669,17 @@ export default function ProjectOverview({
           <div className="project-overview__map-grid">
             {mapsData.map(m => {
               const isInitial = initialZones.includes(m.id);
+              const hasIncoming = mapsData.some(
+                other => other.id !== m.id && (other.portals || []).some(p => p.targetMap === m.id)
+              );
+              const isOrphan = !isInitial && !hasIncoming;
               const portals = m.portals || [];
               const sprites = m.sprites || [];
 
               return (
                 <div
                   key={m.id}
-                  className={`project-overview__map-card${isInitial ? ' is-initial' : ''}`}
+                  className={`project-overview__map-card${isInitial ? ' is-initial' : ''}${isOrphan ? ' is-orphan' : ''}`}
                 >
                   <div className="project-overview__map-header">
                     <span className="project-overview__map-name">
@@ -445,6 +689,14 @@ export default function ProjectOverview({
                     {isInitial && (
                       <span className="project-overview__tag-initial">
                         <Star size={11} aria-hidden="true" /> START ZONE
+                      </span>
+                    )}
+                    {isOrphan && (
+                      <span
+                        className="project-overview__tag-orphan"
+                        title="No portal from another map leads to this zone"
+                      >
+                        <AlertTriangle size={11} aria-hidden="true" /> UNREACHABLE
                       </span>
                     )}
                   </div>

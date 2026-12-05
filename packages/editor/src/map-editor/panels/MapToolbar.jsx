@@ -71,6 +71,13 @@ export function MapToolbar({
 }) {
   const [filter, setFilter] = useState('');
   const isTilesMode = editorMode === 'tiles';
+  const showHeightControl =
+    isTilesMode ||
+    editorMode === 'sprites' ||
+    editorMode === 'objects' ||
+    editorMode === 'animatedTiles' ||
+    editorMode === 'lights' ||
+    editorMode === 'portals';
 
   const visibleTiles = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -83,18 +90,20 @@ export function MapToolbar({
     return cache;
   }, [tiles]);
 
+  if (!isTilesMode && !showHeightControl) {
+    return null;
+  }
+
   return (
     <div className="map-toolbar">
-      <div className="map-toolbar__row map-toolbar__row--tools">
-        <div className="map-segmented map-segmented--full" role="group" aria-label="Tile tools">
-          {TOOLS.map(tool => {
-            const disabled = !isTilesMode && tool.id !== 'select';
-            return (
+      {isTilesMode && (
+        <div className="map-toolbar__row map-toolbar__row--tools">
+          <div className="map-segmented map-segmented--full" role="group" aria-label="Tile tools">
+            {TOOLS.map(tool => (
               <button
                 key={tool.id}
                 type="button"
                 className={`map-segmented__btn${currentTool === tool.id ? ' is-active' : ''}`}
-                disabled={disabled}
                 onClick={() => onSelectTool(tool.id)}
                 title={`${tool.label} tool (${tool.key})`}
                 aria-pressed={currentTool === tool.id}
@@ -105,38 +114,40 @@ export function MapToolbar({
                 <span>{tool.label}</span>
                 <kbd>{tool.key}</kbd>
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="map-toolbar__field">
-        <label className="map-toolbar__label" htmlFor="map-height-input">
-          Brush height (Z)
-        </label>
-        <div className="map-toolbar__row">
-          <InputNumber
-            id="map-height-input"
-            value={currentHeight}
-            step={0.5}
-            onChange={v => onHeightChange(Math.round(v * 2) / 2)}
-            aria-label="Brush height"
-          />
-          <div className="map-toolbar__steppers">
-            {[-1, -0.5, 0.5, 1].map(delta => (
-              <button
-                key={delta}
-                type="button"
-                className="map-chip"
-                onClick={() => onHeightChange(Math.round((currentHeight + delta) * 2) / 2)}
-                title={`${delta > 0 ? '+' : ''}${delta}`}
-              >
-                {delta > 0 ? `+${delta}` : delta}
-              </button>
             ))}
           </div>
         </div>
-      </div>
+      )}
+
+      {showHeightControl && (
+        <div className="map-toolbar__field">
+          <label className="map-toolbar__label" htmlFor="map-height-input">
+            {isTilesMode ? 'Brush height (Z)' : 'Placement elevation (Z)'}
+          </label>
+          <div className="map-toolbar__row">
+            <InputNumber
+              id="map-height-input"
+              value={currentHeight}
+              step={0.5}
+              onChange={v => onHeightChange(Math.round(v * 2) / 2)}
+              aria-label="Brush height"
+            />
+            <div className="map-toolbar__steppers">
+              {[-1, -0.5, 0.5, 1].map(delta => (
+                <button
+                  key={delta}
+                  type="button"
+                  className="map-chip"
+                  onClick={() => onHeightChange(Math.round((currentHeight + delta) * 2) / 2)}
+                  title={`${delta > 0 ? '+' : ''}${delta}`}
+                >
+                  {delta > 0 ? `+${delta}` : delta}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {isTilesMode && (
         <div className="map-toolbar__palette">

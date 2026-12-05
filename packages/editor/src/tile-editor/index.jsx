@@ -208,52 +208,75 @@ function TilePreview({ components, geometryData, tilesetData = null, atlasImage 
   }, [components, geometryData, tilesetData, atlasImage, camera, size]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-label="Tile preview. Drag to rotate and scroll to zoom."
-      title="Drag to orbit · Scroll to zoom"
-      onPointerDown={event => {
-        lastPointer.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      }}
-      onPointerMove={event => {
-        if (!lastPointer.current || lastPointer.current.pointerId !== event.pointerId) return;
-        const dx = event.clientX - lastPointer.current.x;
-        const dy = event.clientY - lastPointer.current.y;
-        lastPointer.current.x = event.clientX;
-        lastPointer.current.y = event.clientY;
-        setCamera(c => ({
-          ...c,
-          angleY: c.angleY - dx * 0.01,
-          angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX + dy * 0.01)),
-        }));
-      }}
-      onPointerUp={event => {
-        lastPointer.current = null;
-        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-      }}
-      onPointerCancel={() => {
-        lastPointer.current = null;
-      }}
-      onWheel={event => {
-        event.preventDefault();
-        setCamera(c => ({
-          ...c,
-          distance: Math.max(1.8, Math.min(14, c.distance * (event.deltaY > 0 ? 1.1 : 0.9))),
-        }));
-      }}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '8px',
-        background: 'var(--color-bg-primary)',
-        border: '1px solid var(--color-border-default)',
-        cursor: 'grab',
-        touchAction: 'none',
-      }}
-    />
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <canvas
+        ref={canvasRef}
+        aria-label="Tile preview. Drag to rotate and scroll to zoom."
+        title="Drag to orbit · Scroll to zoom"
+        onPointerDown={event => {
+          lastPointer.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        }}
+        onPointerMove={event => {
+          if (!lastPointer.current || lastPointer.current.pointerId !== event.pointerId) return;
+          const dx = event.clientX - lastPointer.current.x;
+          const dy = event.clientY - lastPointer.current.y;
+          lastPointer.current.x = event.clientX;
+          lastPointer.current.y = event.clientY;
+          setCamera(c => ({
+            ...c,
+            angleY: c.angleY - dx * 0.01,
+            angleX: Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, c.angleX + dy * 0.01)),
+          }));
+        }}
+        onPointerUp={event => {
+          lastPointer.current = null;
+          if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
+        onPointerCancel={() => {
+          lastPointer.current = null;
+        }}
+        onWheel={event => {
+          event.preventDefault();
+          setCamera(c => ({
+            ...c,
+            distance: Math.max(1.8, Math.min(14, c.distance * (event.deltaY > 0 ? 1.1 : 0.9))),
+          }));
+        }}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: '8px',
+          background: 'var(--color-bg-base)',
+          border: '1px solid var(--color-border-default)',
+          cursor: 'grab',
+          touchAction: 'none',
+          display: 'block',
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => setCamera({ angleY: 0.72, angleX: 0.62, distance: 6 })}
+        title="Reset isometric camera"
+        aria-label="Reset tile camera"
+        style={{
+          position: 'absolute',
+          top: 6,
+          right: 6,
+          padding: '2px 6px',
+          fontSize: '10px',
+          borderRadius: '4px',
+          border: '1px solid rgba(255,255,255,0.18)',
+          background: 'rgba(13, 17, 23, 0.75)',
+          color: '#e6edf3',
+          cursor: 'pointer',
+        }}
+      >
+        Reset
+      </button>
+    </div>
   );
 }
 
@@ -320,6 +343,84 @@ export function coalesceTileEdit(prev, next) {
     redo: next.redo,
     bytes: (prev.bytes || 0) + (next.bytes || 0),
   };
+}
+
+function AtlasTextureThumb({ atlasImage, tilesetData, textureName, selected, onClick }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !atlasImage || !tilesetData?.textures?.[textureName]) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const tileSize = tilesetData.tileSize || 16;
+    const coords = tilesetData.textures[textureName];
+    const col = Array.isArray(coords) ? coords[0] : (coords?.x ?? 0);
+    const row = Array.isArray(coords) ? coords[1] : (coords?.y ?? 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 28, 28);
+    ctx.drawImage(atlasImage, col * tileSize, row * tileSize, tileSize, tileSize, 0, 0, 28, 28);
+  }, [atlasImage, tilesetData, textureName]);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={textureName}
+      aria-label={`Texture swatch ${textureName}`}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '4px',
+        padding: '2px 5px 2px 2px',
+        borderRadius: '4px',
+        border: selected
+          ? '1px solid var(--color-brand-secondary)'
+          : '1px solid var(--color-border-subtle)',
+        background: selected ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-elevated)',
+        color: selected ? 'var(--color-brand-secondary)' : 'var(--color-text-secondary)',
+        fontSize: '10px',
+        cursor: 'pointer',
+      }}
+    >
+      <canvas ref={canvasRef} width={28} height={28} style={{ width: 20, height: 20, imageRendering: 'pixelated', borderRadius: 2 }} />
+      <span>{textureName}</span>
+    </button>
+  );
+}
+
+function TileRowThumb({ atlasImage, tilesetData, textureName }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !atlasImage || !tilesetData?.textures?.[textureName]) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const tileSize = tilesetData.tileSize || 16;
+    const coords = tilesetData.textures[textureName];
+    const col = Array.isArray(coords) ? coords[0] : (coords?.x ?? 0);
+    const row = Array.isArray(coords) ? coords[1] : (coords?.y ?? 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 24, 24);
+    ctx.drawImage(atlasImage, col * tileSize, row * tileSize, tileSize, tileSize, 0, 0, 24, 24);
+  }, [atlasImage, tilesetData, textureName]);
+
+  if (!atlasImage || !tilesetData?.textures?.[textureName]) return null;
+  return (
+    <canvas
+      ref={canvasRef}
+      width={24}
+      height={24}
+      aria-hidden="true"
+      style={{
+        width: 22,
+        height: 22,
+        borderRadius: 4,
+        border: '1px solid var(--color-border-subtle)',
+        imageRendering: 'pixelated',
+        flexShrink: 0,
+      }}
+    />
+  );
 }
 
 function TileEditor({ content, onSave, geometryContent, textureList = [], tilesetData = null, atlasSrc = null, siblingLinks = null, onOpenSibling = null }) {
@@ -550,6 +651,71 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
       );
     },
     [selectedTileName, tiles, pushHistory]
+  );
+
+  // Duplicate a single layer in-place (undoable)
+  const duplicateComponent = useCallback(
+    compIdx => {
+      if (!selectedTileName) return;
+      const before = tiles[selectedTileName];
+      if (!before) return;
+      const list = parseTileComponents(before);
+      const src = list[compIdx];
+      if (!src) return;
+      const copy = { ...src, zOffset: (src.zOffset ?? 0) + 1 };
+      const nextList = [...list];
+      nextList.splice(compIdx + 1, 0, copy);
+      const after = componentsToArray(nextList);
+      const apply = arr => setTiles(prev => ({ ...prev, [selectedTileName]: arr }));
+      apply(after);
+      pushHistory(
+        `Duplicate layer ${compIdx + 1} in ${selectedTileName}`,
+        () => apply(before),
+        () => apply(after)
+      );
+    },
+    [selectedTileName, tiles, pushHistory]
+  );
+
+  // Apply a visual preset stack (undoable)
+  const applyPreset = useCallback(
+    presetId => {
+      if (!selectedTileName) return;
+      const before = tiles[selectedTileName];
+      if (!before) return;
+      const flatGeom =
+        geometryNames.find(g => /flat/i.test(g)) || geometryNames[0] || 'FLAT_ALL';
+      const wallGeom =
+        geometryNames.find(g => /wall|block|cube/i.test(g)) || geometryNames[1] || flatGeom;
+      const floorTex = textureList.find(t => /floor|grass|ground/i.test(t)) || textureList[0] || 'FLOOR';
+      const wallTex = textureList.find(t => /wall|brick|stone/i.test(t)) || textureList[1] || floorTex;
+
+      let nextList;
+      if (presetId === 'floor') {
+        nextList = [{ geometry: flatGeom, texture: floorTex, zOffset: 0, flags: null }];
+      } else if (presetId === 'raised') {
+        nextList = [{ geometry: wallGeom, texture: wallTex, zOffset: 1, flags: null }];
+      } else if (presetId === 'wall_cap') {
+        nextList = [
+          { geometry: wallGeom, texture: wallTex, zOffset: 0, flags: null },
+          { geometry: flatGeom, texture: floorTex, zOffset: 1, flags: null },
+        ];
+      } else {
+        nextList = [
+          { geometry: wallGeom, texture: wallTex, zOffset: 0, flags: null },
+          { geometry: wallGeom, texture: wallTex, zOffset: 1, flags: null },
+        ];
+      }
+      const after = componentsToArray(nextList);
+      const apply = arr => setTiles(prev => ({ ...prev, [selectedTileName]: arr }));
+      apply(after);
+      pushHistory(
+        `Apply ${presetId} preset to ${selectedTileName}`,
+        () => apply(before),
+        () => apply(after)
+      );
+    },
+    [selectedTileName, tiles, geometryNames, textureList, pushHistory]
   );
 
   // Add a new tile (undoable)
@@ -986,19 +1152,29 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           setRenamingTile(name);
                           setRenameValue(name);
                         }}
-                        style={{ flex: 1 }}
+                        style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}
                       >
-                        <div
-                          style={{
-                            color: 'var(--color-text-primary)',
-                            fontSize: '12px',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {name}
-                        </div>
-                        <div style={{ color: 'var(--color-text-tertiary)', fontSize: '10px' }}>
-                          {compCount} layer{compCount !== 1 ? 's' : ''}
+                        <TileRowThumb
+                          atlasImage={atlasImage}
+                          tilesetData={tilesetData}
+                          textureName={parseTileComponents(tileArr || [])[0]?.texture}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              color: 'var(--color-text-primary)',
+                              fontSize: '12px',
+                              fontWeight: 500,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {name}
+                          </div>
+                          <div style={{ color: 'var(--color-text-tertiary)', fontSize: '10px' }}>
+                            {compCount} layer{compCount !== 1 ? 's' : ''}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -1099,7 +1275,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                 gap: '20px',
                 alignItems: 'flex-start',
                 flexShrink: 0,
-                background: 'rgba(0,0,0,0.15)',
+                background: 'var(--color-bg-elevated)',
               }}
             >
               {/* Preview */}
@@ -1111,7 +1287,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
               />
 
               {/* Info */}
-              <div style={{ flex: 1 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
                     display: 'flex',
@@ -1167,23 +1343,41 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                   style={{
                     color: 'var(--color-text-secondary)',
                     fontSize: '11px',
-                    marginBottom: '12px',
-                    fontFamily: 'monospace',
+                    marginBottom: '10px',
+                    fontFamily: 'var(--font-mono)',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   [{selectedTileArray.map(v => (typeof v === 'string' ? `"${v}"` : v)).join(', ')}]
                 </div>
-                <Button
-                  appearance="ghost"
-                  size="sm"
-                  onClick={addComponent}
-                  style={{
-                    color: 'var(--color-text-secondary)',
-                    borderColor: 'var(--color-border-default)',
-                  }}
-                >
-                  + Add Layer
-                </Button>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                  <Button
+                    appearance="primary"
+                    size="sm"
+                    onClick={addComponent}
+                  >
+                    + Add Layer
+                  </Button>
+                  <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginLeft: 4 }}>
+                    Presets:
+                  </span>
+                  {[
+                    { id: 'floor', label: 'Floor' },
+                    { id: 'raised', label: 'Raised (+1)' },
+                    { id: 'wall_cap', label: 'Wall + Cap' },
+                    { id: 'stack', label: '2-Tier Stack' },
+                  ].map(preset => (
+                    <Button
+                      key={preset.id}
+                      size="xs"
+                      appearance="subtle"
+                      onClick={() => applyPreset(preset.id)}
+                      title={`Compose ${preset.label} stack from tileset geometry & textures`}
+                    >
+                      {preset.label}
+                    </Button>
+                  ))}
+                </div>
                 {!geometryContent && (
                   <div
                     style={{ color: 'var(--color-warning)', fontSize: '10px', marginTop: '10px' }}
@@ -1214,7 +1408,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                     style={{
                       flex: 1,
                       minHeight: '300px',
-                      background: 'rgba(0,0,0,0.3)',
+                      background: 'var(--color-bg-base)',
                       color: 'var(--color-text-primary)',
                       border: '1px solid var(--color-border-default)',
                       borderRadius: '6px',
@@ -1332,6 +1526,14 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           </Button>
                           <Button
                             size="xs"
+                            appearance="ghost"
+                            onClick={() => duplicateComponent(compIdx)}
+                            title="Duplicate layer at Z+1"
+                          >
+                            ⧉
+                          </Button>
+                          <Button
+                            size="xs"
                             appearance="danger"
                             onClick={() => removeComponent(compIdx)}
                           >
@@ -1412,6 +1614,29 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                               placeholder="FLOOR"
                             />
                           )}
+                          {atlasImage && tilesetData?.textures && textureList.length > 0 && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '4px',
+                                marginTop: '6px',
+                                maxHeight: '76px',
+                                overflowY: 'auto',
+                              }}
+                            >
+                              {textureList.slice(0, 16).map(texName => (
+                                <AtlasTextureThumb
+                                  key={texName}
+                                  atlasImage={atlasImage}
+                                  tilesetData={tilesetData}
+                                  textureName={texName}
+                                  selected={comp.texture === texName}
+                                  onClick={() => updateComponent(compIdx, 'texture', texName)}
+                                />
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {/* Z Offset */}
@@ -1434,6 +1659,33 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                             step={0.5}
                             style={{ width: '100%' }}
                           />
+                          <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                            {[-1, -0.5, 0.5, 1].map(delta => (
+                              <button
+                                key={delta}
+                                type="button"
+                                onClick={() =>
+                                  updateComponent(
+                                    compIdx,
+                                    'zOffset',
+                                    Math.round(((comp.zOffset ?? 0) + delta) * 2) / 2
+                                  )
+                                }
+                                style={{
+                                  flex: 1,
+                                  padding: '2px 4px',
+                                  fontSize: '10px',
+                                  borderRadius: '4px',
+                                  border: '1px solid var(--color-border-default)',
+                                  background: 'var(--color-bg-elevated)',
+                                  color: 'var(--color-text-secondary)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {delta > 0 ? `+${delta}` : delta}
+                              </button>
+                            ))}
+                          </div>
                         </div>
 
                         {/* Flags (optional) */}

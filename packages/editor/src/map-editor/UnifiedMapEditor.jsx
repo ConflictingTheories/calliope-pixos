@@ -39,6 +39,7 @@ import {
   hexToRgb,
   textureCellUV,
   inBounds,
+  resolveAssetPath,
 } from './model/mapDocument.js';
 import { LAYER_LEGEND, FACINGS } from './model/mapUi.js';
 import '../shell/ResizablePanel.css';
@@ -53,6 +54,8 @@ import { debug } from '../shared/debug-logger.js';
 import { keymap } from '../shell/commands/keymap.js';
 import { commands } from '../shell/commands/commands.js';
 import { AssetPicker } from '../shared/components/AssetPicker.jsx';
+import { loadTilesetWithExtends } from '../shared/extends-utils.js';
+import { readZipEntryData } from '../shell/zipEntryData.js';
 
 const IDENTITY_4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -201,10 +204,10 @@ async function readZipTextSafe(zip, targetPath) {
 function UnifiedMapEditor({
   content,
   onSave,
-  tileset,
-  geometry,
-  tiles,
-  textureAtlas,
+  tileset: propTileset,
+  geometry: propGeometry,
+  tiles: propTiles,
+  textureAtlas: propTextureAtlas,
   zip,
   entryName,
   documentPath,
@@ -216,10 +219,114 @@ function UnifiedMapEditor({
   const { confirm, ConfirmDialog } = useConfirm();
   const toast = useToast();
 
+  // Live tileset/geometry/tiles state — stays in sync when tiles.json,
+  // geometry.json, or tileset.json are edited in another tab or when the
+  // map's tileset reference changes.
+  const [tileset, setLiveTileset] = useState(propTileset);
+  const [geometry, setLiveGeometry] = useState(propGeometry);
+  const [tiles, setLiveTiles] = useState(propTiles);
+  const [textureAtlas, setLiveTextureAtlas] = useState(propTextureAtlas);
+
+  useEffect(() => {
+    setLiveTileset(propTileset);
+  }, [propTileset]);
+  useEffect(() => {
+    setLiveGeometry(propGeometry);
+  }, [propGeometry]);
+  useEffect(() => {
+    setLiveTiles(propTiles);
+  }, [propTiles]);
+  useEffect(() => {
+    setLiveTextureAtlas(propTextureAtlas);
+  }, [propTextureAtlas]);
+
   // Map state
   const [map, setMap] = useState(null);
   const [cells, setCells] = useState([]);
   const [heights, setHeights] = useState([]);
+
+  const reloadActiveTileset = useCallback(
+    async targetTilesetName => {
+      const tsName = targetTilesetName || map?.tileset || propTileset?.name;
+      if (!zip || !tsName) return;
+      try {
+        const resolved = await loadTilesetWithExtends(zip, tsName, readZipEntryData);
+        if (!resolved) return;
+        setLiveTileset(resolved);
+        setLiveGeometry(resolved.geometry || {});
+        setLiveTiles(resolved.tiles || {});
+
+        if (resolved.src) {
+          const allEntries = [];
+          const walk = (node, prefix = '') => {
+            for (const child of node?.children || []) {
+              const p = prefix ? `${prefix}/${child.name}` : child.name;
+              if (p.includes('__MACOSX') || child.name.startsWith('._')) continue;
+              if (child.directory) walk(child, p);
+              else allEntries.push({ entry: child, path: child.fullName?.includes('/') ? child.fullName : p });
+            }
+          };
+          walk(zip.root || zip);
+          const resolvedPath = resolveAssetPath(
+            resolved.src,
+            allEntries.map(e => e.path),
+            { fromPath: documentPath || `tilesets/${tsName}/tileset.json` }
+          );
+          const texMatch = resolvedPath ? allEntries.find(e => e.path === resolvedPath) : null;
+          if (texMatch) {
+            const bytes = await readZipEntryData(texMatch.entry, false);
+            if (bytes && bytes.length) {
+              const ext = resolvedPath.split('.').pop().toLowerCase();
+              const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+              let binary = '';
+              const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+              for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
+              setLiveTextureAtlas(`data:${mime};base64,${btoa(binary)}`);
+            }
+          }
+        }
+      } catch (err) {
+        debug('MapEditor3D', 'Failed to hot-reload tileset:', err);
+      }
+    },
+    [zip, map?.tileset, propTileset?.name, documentPath]
+  );
+
+  // Hot-reload tiles, geometry, and tileset atlas whenever those files are saved anywhere in the editor
+  useEffect(() => {
+    if (!zip) return undefined;
+    const onPackageFileSaved = event => {
+      const savedPath = String(event?.detail?.path || '').toLowerCase();
+      if (!savedPath) return;
+      const isTilesetAsset =
+        savedPath.endsWith('/tiles.json') ||
+        savedPath === 'tiles.json' ||
+        savedPath.endsWith('/geometry.json') ||
+        savedPath === 'geometry.json' ||
+        savedPath.endsWith('/tileset.json') ||
+        savedPath === 'tileset.json' ||
+        (tileset?.src && savedPath.endsWith(String(tileset.src).toLowerCase().split('/').pop()));
+      if (isTilesetAsset) {
+        reloadActiveTileset();
+      }
+    };
+    document.addEventListener('px:package-file-saved', onPackageFileSaved);
+    return () => document.removeEventListener('px:package-file-saved', onPackageFileSaved);
+  }, [zip, tileset?.src, reloadActiveTileset]);
+
+  // Also reload if the user switches the map's Tileset Reference in Sky & Mode
+  const initialTilesetNameRef = useRef(propTileset?.name || null);
+  useEffect(() => {
+    if (!zip || !map?.tileset) return;
+    if (initialTilesetNameRef.current === null) {
+      initialTilesetNameRef.current = map.tileset;
+      return;
+    }
+    if (map.tileset !== initialTilesetNameRef.current) {
+      initialTilesetNameRef.current = map.tileset;
+      reloadActiveTileset(map.tileset);
+    }
+  }, [zip, map?.tileset, reloadActiveTileset]);
 
   // Available sprite/object/script/tileset/audio/mode assets from package
   const [availableSprites, setAvailableSprites] = useState([]);
@@ -283,6 +390,7 @@ function UnifiedMapEditor({
   const [selectedLight, setSelectedLight] = useState(null);
   const [portalTargetMapInput, setPortalTargetMapInput] = useState('');
   const [portalTargetPortalInput, setPortalTargetPortalInput] = useState('');
+  const [entityFilter, setEntityFilter] = useState('');
 
   // Dialog state
   const [newMapWidth, setNewMapWidth] = useState(17);
@@ -566,8 +674,9 @@ function UnifiedMapEditor({
       'skybox',
     ];
 
+    const registerMapCmd = def => commands.register(def, { allowMultiple: true });
     const offs = [
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.select',
         title: 'Map: Select tool',
         group: 'map',
@@ -575,7 +684,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('select'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.paint',
         title: 'Map: Paint tool',
         group: 'map',
@@ -583,7 +692,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('paint'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.erase',
         title: 'Map: Erase tool',
         group: 'map',
@@ -591,7 +700,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('erase'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.pick',
         title: 'Map: Pick tile',
         group: 'map',
@@ -599,7 +708,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('pick'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.fill',
         title: 'Map: Flood fill',
         group: 'map',
@@ -607,7 +716,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('fill'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.rect',
         title: 'Map: Rectangle fill',
         group: 'map',
@@ -615,7 +724,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('rect'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.line',
         title: 'Map: Line tool',
         group: 'map',
@@ -623,7 +732,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('line'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.tool.height',
         title: 'Map: Height paint tool',
         group: 'map',
@@ -631,7 +740,7 @@ function UnifiedMapEditor({
         when: isTilesActive,
         run: () => selectTileTool('height'),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.toggle.grid',
         title: 'Map: Toggle grid',
         group: 'map',
@@ -639,7 +748,7 @@ function UnifiedMapEditor({
         when: isMapActive,
         run: () => setShowGrid(v => !v),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.toggle.lights',
         title: 'Map: Toggle lights preview',
         group: 'map',
@@ -647,7 +756,7 @@ function UnifiedMapEditor({
         when: isMapActive,
         run: () => setLightsEnabled(v => !v),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.copy-cell',
         title: 'Map: Copy selected cell',
         group: 'map',
@@ -655,7 +764,7 @@ function UnifiedMapEditor({
         when: isMapActive,
         run: () => copyRef.current?.(),
       }),
-      commands.register({
+      registerMapCmd({
         id: 'map.paste-cell',
         title: 'Map: Paste cell',
         group: 'map',
@@ -683,6 +792,15 @@ function UnifiedMapEditor({
       }),
     ];
 
+    const onExternalMode = event => {
+      if (!isMapActive()) return;
+      const mode = event?.detail?.mode;
+      if (mode && modeIds.includes(mode)) {
+        setEditorMode(editorModeMachine, mode);
+      }
+    };
+    document.addEventListener('px:map-mode', onExternalMode);
+
     const handleMouseUp = () => {
       strokeActiveRef.current = false;
       paintEnd(paintingMachine);
@@ -701,6 +819,7 @@ function UnifiedMapEditor({
 
     return () => {
       offs.forEach(off => off());
+      document.removeEventListener('px:map-mode', onExternalMode);
       window.removeEventListener('mouseup', handleMouseUp);
       modeUnsub();
     };
@@ -859,10 +978,15 @@ function UnifiedMapEditor({
       }
       scratchRef.current.vertexCount = 0;
 
+      const missingCells = [];
       for (let y = 0; y < cells.length; y++) {
         for (let x = 0; x < cells[y].length; x++) {
           const tileType = cells[y][x];
           if (!tileType || tileType === 'EMPTY') continue;
+          if (!tiles?.[tileType]) {
+            missingCells.push([x, y, heights[y]?.[x] || 0]);
+            continue;
+          }
           emitTile(x, y, tileType, heights[y]?.[x] || 0);
         }
       }
@@ -881,6 +1005,14 @@ function UnifiedMapEditor({
         if (hasTexture) gl.uniform3f(info.uColor, 1, 1, 1);
         else gl.uniform3f(info.uColor, 0.62, 0.62, 0.66);
         gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+      }
+
+      // Highlight cells referencing undefined tiles in tiles.json
+      for (const [mx, my, mz] of missingCells) {
+        renderMarker(gl, info, [mx, my, mz + 0.04], [0.95, 0.25, 0.25], {
+          size: 0.72,
+          height: 0.14,
+        });
       }
 
       // 2) Hovered cell outline
@@ -959,6 +1091,26 @@ function UnifiedMapEditor({
     ]
   );
 
+  function ensureScratchCapacity(requiredVerts) {
+    const scratch = scratchRef.current;
+    const currentCap = scratch.positions.length / 3;
+    if (requiredVerts <= currentCap) return;
+    let nextCap = Math.max(currentCap || 36, 256);
+    while (nextCap < requiredVerts) nextCap *= 2;
+    const nextPositions = new Float32Array(nextCap * 3);
+    const nextNormals = new Float32Array(nextCap * 3);
+    const nextUvs = new Float32Array(nextCap * 2);
+    const used = scratch.vertexCount || 0;
+    if (used > 0) {
+      nextPositions.set(scratch.positions.subarray(0, used * 3));
+      nextNormals.set(scratch.normals.subarray(0, used * 3));
+      nextUvs.set(scratch.uvs.subarray(0, used * 2));
+    }
+    scratch.positions = nextPositions;
+    scratch.normals = nextNormals;
+    scratch.uvs = nextUvs;
+  }
+
   function emitTile(x, y, tileType, cellHeight) {
     const tileData = tiles?.[tileType];
     if (!tileData || !Array.isArray(tileData)) return;
@@ -970,6 +1122,8 @@ function UnifiedMapEditor({
       const heightOffset = cellHeight + (tileData[i + 2] || 0);
       const geom = geometry?.[geometryName];
       if (!geom || !Array.isArray(geom.vertices)) continue;
+
+      ensureScratchCapacity(scratch.vertexCount + geom.vertices.length * 3);
 
       const uv = textureName
         ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current })
@@ -1390,11 +1544,33 @@ function UnifiedMapEditor({
     return candidates.find(k => Object.prototype.hasOwnProperty.call(tiles, k)) || baseTile;
   }
 
+  function refreshAutotileNeighbors(grid, cx, cy, stem) {
+    if (!autotileEnabled || !tiles || !stem) return grid;
+    const dirs = [
+      [0, -1],
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+    ];
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      const nVal = grid[ny]?.[nx];
+      if (typeof nVal === 'string' && nVal !== 'EMPTY' && nVal.startsWith(stem)) {
+        grid[ny][nx] = resolveAutotileVariant(nx, ny, stem, grid);
+      }
+    }
+    return grid;
+  }
+
   function paintCell(x, y, options = {}) {
-    const targetTile = resolveAutotileVariant(x, y, selectedTile, cells);
-    const newCells = cells.map((row, rowIdx) =>
-      row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? targetTile : cell))
-    );
+    const newCells = cells.map(row => [...row]);
+    if (inBounds(newCells, x, y)) {
+      const targetTile = resolveAutotileVariant(x, y, selectedTile, newCells);
+      newCells[y][x] = targetTile;
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      refreshAutotileNeighbors(newCells, x, y, stem);
+    }
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
     );
@@ -1474,9 +1650,14 @@ function UnifiedMapEditor({
   }
 
   function eraseCell(x, y, options = {}) {
+    const prevTile = cells[y]?.[x];
     const newCells = cells.map((row, rowIdx) =>
       row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? 'EMPTY' : cell))
     );
+    if (autotileEnabled && typeof prevTile === 'string' && prevTile !== 'EMPTY') {
+      const stem = prevTile.replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      refreshAutotileNeighbors(newCells, x, y, stem);
+    }
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? 0 : h))
     );
@@ -1967,6 +2148,39 @@ function UnifiedMapEditor({
     const targetPortals = targetMap ? portalsByMap[targetMap] || [] : [];
     const availableMaps = manifest?.maps || Object.keys(portalsByMap);
 
+    const duplicateEntity = () => {
+      const copy = JSON.parse(JSON.stringify(item));
+      copy.id = `${item.id || kind}_copy`;
+      copy.pos = [
+        Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + 1),
+        pos[1] ?? 0,
+        pos[2] ?? 0,
+      ];
+      if (kind === 'light') {
+        const nextLights = [...lights, copy];
+        setLights(nextLights);
+        setSelectedLight(nextLights.length - 1);
+        pushHistory(cells, heights, attributes, { lights: nextLights });
+      } else if (kind === 'objects') {
+        const nextObjects = [...objects, copy];
+        setObjects(nextObjects);
+        setSelectedObject(nextObjects.length - 1);
+        pushHistory(cells, heights, attributes, { objects: nextObjects });
+      } else {
+        const nextSprites = [...sprites, copy];
+        setSprites(nextSprites);
+        setSelectedSprite(nextSprites.length - 1);
+        pushHistory(cells, heights, attributes, { sprites: nextSprites });
+      }
+      toast.success(`Duplicated "${copy.id}"`);
+    };
+
+    const nudgePos = (dx, dy) => {
+      const nx = Math.max(0, Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + dx));
+      const ny = Math.max(0, Math.min(cells.length - 1, (pos[1] ?? 0) + dy));
+      updateFn(idx, { pos: [nx, ny, pos[2] ?? 0] });
+    };
+
     return (
       <div className="map-editor__panel">
         <div className="map-editor__panel-header">
@@ -1974,9 +2188,14 @@ function UnifiedMapEditor({
             {isPortal ? 'Portal' : kind === 'light' ? 'Light' : kind === 'objects' ? 'Object' : 'Sprite'}:{' '}
             {item.id}
           </span>
-          <Button size="sm" appearance="danger" onClick={() => removeFn(idx)}>
-            Remove
-          </Button>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
+              Duplicate
+            </Button>
+            <Button size="sm" appearance="danger" onClick={() => removeFn(idx)}>
+              Remove
+            </Button>
+          </div>
         </div>
         <div className="map-editor__panel-body">
           <div className="map-editor__field">
@@ -2030,6 +2249,39 @@ function UnifiedMapEditor({
                   aria-label={`${axis} position`}
                 />
               ))}
+            </div>
+            <div className="map-editor__row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 4 }}>
+              <Button size="xs" appearance="ghost" onClick={() => nudgePos(-1, 0)} title="Nudge West">
+                ←
+              </Button>
+              <Button size="xs" appearance="ghost" onClick={() => nudgePos(1, 0)} title="Nudge East">
+                →
+              </Button>
+              <Button size="xs" appearance="ghost" onClick={() => nudgePos(0, -1)} title="Nudge North">
+                ↑
+              </Button>
+              <Button size="xs" appearance="ghost" onClick={() => nudgePos(0, 1)} title="Nudge South">
+                ↓
+              </Button>
+              {selectedCell &&
+                (selectedCell.x !== pos[0] || selectedCell.y !== pos[1]) && (
+                  <Button
+                    size="xs"
+                    appearance="subtle"
+                    onClick={() =>
+                      updateFn(idx, {
+                        pos: [
+                          selectedCell.x,
+                          selectedCell.y,
+                          heights[selectedCell.y]?.[selectedCell.x] ?? pos[2] ?? 0,
+                        ],
+                      })
+                    }
+                    title={`Move to selected cell (${selectedCell.x}, ${selectedCell.y})`}
+                  >
+                    Move to ({selectedCell.x}, {selectedCell.y})
+                  </Button>
+                )}
             </div>
           </div>
 
@@ -2167,19 +2419,21 @@ function UnifiedMapEditor({
                   <span>Script Hooks ({Object.values(scripts).filter(Boolean).length})</span>
                 </summary>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
-                  {SCRIPT_HOOKS.map(hook =>
-                    renderScriptConnector(
-                      hook,
-                      scripts[hook] || '',
-                      val => {
-                        const nextScripts = { ...scripts };
-                        if (val.trim()) nextScripts[hook] = val.trim();
-                        else delete nextScripts[hook];
-                        updateFn(idx, { scripts: nextScripts });
-                      },
-                      `scripts/${hook}.pxs`
-                    )
-                  )}
+                  {SCRIPT_HOOKS.map(hook => (
+                    <React.Fragment key={hook}>
+                      {renderScriptConnector(
+                        hook,
+                        scripts[hook] || '',
+                        val => {
+                          const nextScripts = { ...scripts };
+                          if (val.trim()) nextScripts[hook] = val.trim();
+                          else delete nextScripts[hook];
+                          updateFn(idx, { scripts: nextScripts });
+                        },
+                        `scripts/${hook}.pxs`
+                      )}
+                    </React.Fragment>
+                  ))}
                 </div>
               </details>
             </>
@@ -2681,23 +2935,28 @@ function UnifiedMapEditor({
                         onClick={async () => {
                           const npcId = (spriteIdInput || `npc_${sprites.length + 1}`).trim();
                           const scriptPath = `scripts/${npcId}.pxs`;
+                          const chosenType = spriteTypeInput || availableSprites[0] || 'characters/npc';
                           const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
                           const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
                           const cz = heights[cy]?.[cx] ?? 0;
                           const newNpc = {
                             id: npcId,
-                            type: spriteTypeInput || availableSprites[0] || 'characters/npc',
+                            type: chosenType,
                             pos: [cx, cy, cz],
                             facing: spriteFacing || 'Down',
-                            scripts: [scriptPath],
+                            scripts: { onInteract: scriptPath },
                           };
                           const nextSprites = [...sprites, newNpc];
                           setSprites(nextSprites);
                           setSelectedSprite(nextSprites.length - 1);
-                          setDirty(true);
+                          setSelectedCell({ x: cx, y: cy });
+                          pushHistory(cells, heights, attributes, { sprites: nextSprites });
                           setSpriteIdInput('');
                           if (onCreateAsset) {
                             try {
+                              if (!availableSprites.includes(chosenType)) {
+                                await onCreateAsset(`sprites/${chosenType}.json`, { open: false });
+                              }
                               await onCreateAsset(scriptPath);
                             } catch {
                               /* ignore if cancelled */
@@ -2764,22 +3023,40 @@ function UnifiedMapEditor({
                           {placementList.length})
                         </span>
                       </div>
+                      {placementList.length > 4 && (
+                        <input
+                          type="search"
+                          className="map-toolbar__filter"
+                          value={entityFilter}
+                          onChange={e => setEntityFilter(e.target.value)}
+                          placeholder={`Filter ${editorMode}…`}
+                          aria-label={`Filter placed ${editorMode}`}
+                          style={{ marginTop: 6 }}
+                        />
+                      )}
                       <div className="map-editor__scroll-list">
-                        {placementList.map((item, idx) =>
-                          renderPlacedItem(item, idx, {
-                            selected: placementSelected,
-                            swatch:
-                              editorMode === 'sprites'
-                                ? isPortalSprite(item)
-                                  ? '#c084fc'
-                                  : '#5fd38d'
-                                : '#6aa9ff',
-                            title: item.id,
-                            meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
-                            onToggle: placementSetSelected,
-                            onRemove: () => placementRemove(idx),
+                        {placementList
+                          .map((item, idx) => ({ item, idx }))
+                          .filter(({ item }) => {
+                            const q = entityFilter.trim().toLowerCase();
+                            if (!q) return true;
+                            return `${item.id || ''} ${item.type || ''}`.toLowerCase().includes(q);
                           })
-                        )}
+                          .map(({ item, idx }) =>
+                            renderPlacedItem(item, idx, {
+                              selected: placementSelected,
+                              swatch:
+                                editorMode === 'sprites'
+                                  ? isPortalSprite(item)
+                                    ? '#c084fc'
+                                    : '#5fd38d'
+                                  : '#6aa9ff',
+                              title: item.id,
+                              meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
+                              onToggle: placementSetSelected,
+                              onRemove: () => placementRemove(idx),
+                            })
+                          )}
                         {placementList.length === 0 && (
                           <div className="map-editor__hint">
                             Nothing placed yet — click the map to add one.
@@ -3233,10 +3510,36 @@ function UnifiedMapEditor({
         <div className="map-editor__main">
           <div className="map-editor__toolbar-strip">
             <div className="map-editor__toolbar-group">
+              <span
+                className="map-editor__meta-pill"
+                style={{ textTransform: 'capitalize', color: 'var(--color-brand-secondary)' }}
+              >
+                {editorMode === 'animatedTiles'
+                  ? 'Animated'
+                  : editorMode === 'attributes'
+                    ? 'Cells'
+                    : editorMode === 'triggers'
+                      ? 'Logic'
+                      : editorMode === 'skybox'
+                        ? 'Sky & Mode'
+                        : editorMode}
+              </span>
               <span>
-                {currentTool === 'select'
-                  ? 'Click any entity or cell in the preview to inspect'
-                  : 'Alt+Click preview to pick & inspect any entity'}
+                {editorMode === 'tiles'
+                  ? currentTool === 'select'
+                    ? 'Click any entity or cell in the preview to inspect'
+                    : 'Click/drag to paint · Alt+Click to inspect any entity'
+                  : editorMode === 'sprites'
+                    ? 'Click empty cell to add actor · click marker to edit scripts'
+                    : editorMode === 'objects'
+                      ? 'Click empty cell to place prop · click marker to edit behaviors'
+                      : editorMode === 'portals'
+                        ? 'Click cell to place doorway · click purple marker to link map'
+                        : editorMode === 'lights'
+                          ? 'Click cell to place light · click amber marker to tune color'
+                          : editorMode === 'attributes'
+                            ? 'Click any cell to edit walkability, geo panels & events'
+                            : 'Edit map-wide settings in the left dock'}
               </span>
             </div>
             <div className="map-editor__toolbar-group">

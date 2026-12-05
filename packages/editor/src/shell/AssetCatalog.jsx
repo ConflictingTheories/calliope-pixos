@@ -345,7 +345,9 @@ export function AssetCatalog({
                     const managed = item.managedItems || [];
                     const hasManaged = managed.length > 0;
                     const managedExpanded =
-                      Boolean(managedOpen[item.path]) || Boolean(normalizedSearch);
+                      managedOpen[item.path] !== undefined
+                        ? Boolean(managedOpen[item.path])
+                        : Boolean(normalizedSearch);
                     const thumbSrc =
                       thumbnails?.get(item.path) ||
                       (item.links || [])

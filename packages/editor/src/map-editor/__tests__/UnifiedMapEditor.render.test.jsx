@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
 import UnifiedMapEditor from '../UnifiedMapEditor.jsx';
 
@@ -137,5 +137,29 @@ describe('UnifiedMapEditor (overhauled)', () => {
     const createBtn = screen.getByRole('button', { name: /Create \d+×\d+ grid/i });
     fireEvent.click(createBtn);
     expect(screen.queryByText(/No map data/i)).toBeNull();
+  });
+
+  it('switches modes via px:map-mode custom event and creates NPCs', () => {
+    const { onSave } = mount();
+    act(() => {
+      document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: 'portals' } }));
+    });
+    expect(screen.getByRole('tab', { name: /Portals/i }).getAttribute('aria-selected')).toBe('true');
+
+    act(() => {
+      document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: 'sprites' } }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: /\+ New NPC/i }));
+    fireEvent.click(screen.getByRole('button', { name: /save map/i }));
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.sprites.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('allows opening multiple UnifiedMapEditor tabs concurrently without duplicate command errors', () => {
+    const first = mount({ documentPath: 'maps/map_a/map.json' });
+    const second = mount({ documentPath: 'maps/map_b/map.json' });
+    expect(screen.getAllByRole('tablist', { name: /map editor mode/i })).toHaveLength(2);
+    second.unmount();
+    first.unmount();
   });
 });

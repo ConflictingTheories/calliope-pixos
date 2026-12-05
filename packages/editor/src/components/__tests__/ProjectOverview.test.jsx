@@ -74,8 +74,9 @@ describe('ProjectOverview component', () => {
     });
 
     expect(screen.getByText(/Grid-based tactical arena/i)).toBeTruthy();
-    expect(screen.getByText('Battle Arena')).toBeTruthy();
-    expect(screen.getByText('Town Hub')).toBeTruthy();
+    expect(screen.getAllByText('Battle Arena').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Town Hub').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('img', { name: /World topology graph/i })).toBeTruthy();
   });
 
   it('identifies initial start zone and displays portal linkages', async () => {
@@ -91,7 +92,7 @@ describe('ProjectOverview component', () => {
     expect(screen.getByText(/broken_portal/i)).toBeTruthy();
   });
 
-  it('invokes callbacks on button clicks', async () => {
+  it('invokes callbacks on button clicks and topology node clicks', async () => {
     const zip = createMockZip();
     const onOpenMap = vi.fn();
     const onOpenSettings = vi.fn();
@@ -123,5 +124,13 @@ describe('ProjectOverview component', () => {
     const exportBtn = screen.getByRole('button', { name: /Export/i });
     fireEvent.click(exportBtn);
     expect(onExport).toHaveBeenCalled();
+
+    const topoSvg = screen.getByRole('img', { name: /World topology graph/i });
+    const hubText = Array.from(topoSvg.querySelectorAll('text')).find(
+      el => el.textContent === 'Town Hub'
+    );
+    expect(hubText).toBeTruthy();
+    fireEvent.click(hubText.closest('g'));
+    expect(onOpenMap).toHaveBeenCalled();
   });
 });

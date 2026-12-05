@@ -450,43 +450,43 @@ const App = () => {
       id: 'project.mode-editor',
       title: 'Mode Editor…',
       group: 'project',
-      run: () => setModeEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('mode-editor') ?? setModeEditorOpen(true),
     });
     const offNetworkEditor = commands.register({
       id: 'project.network-editor',
       title: 'Network & Multiplayer…',
       group: 'project',
-      run: () => setNetworkEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('network-editor') ?? setNetworkEditorOpen(true),
     });
     const offUpdateTracker = commands.register({
       id: 'project.update-tracker',
       title: 'Update History…',
       group: 'project',
-      run: () => setUpdateTrackerOpen(true),
+      run: () => handleRailToolSelectRef.current?.('update-tracker') ?? setUpdateTrackerOpen(true),
     });
     const offShaderEditor = commands.register({
       id: 'tools.shader-editor',
       title: 'Shader Editor…',
       group: 'tools',
-      run: () => setShaderEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('shader-editor') ?? setShaderEditorOpen(true),
     });
     const offPortalEditor = commands.register({
       id: 'tools.portal-editor',
       title: 'Portal Editor…',
       group: 'tools',
-      run: () => setPortalEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('portal-editor') ?? setPortalEditorOpen(true),
     });
     const offBehaviorEditor = commands.register({
       id: 'tools.behavior-editor',
       title: 'Behavior Editor…',
       group: 'tools',
-      run: () => setBehaviorEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('behavior-editor') ?? setBehaviorEditorOpen(true),
     });
     const offLightEditor = commands.register({
       id: 'tools.light-editor',
       title: 'Light Editor…',
       group: 'tools',
-      run: () => setLightEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('light-editor') ?? setLightEditorOpen(true),
     });
     const offSceneTest = commands.register({
       id: 'tools.scene-test',
@@ -494,6 +494,9 @@ const App = () => {
       group: 'tools',
       shortcut: 'ctrl+t',
       run: () => {
+        for (const tabId of dirtyPathsRef.current) {
+          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+        }
         setSceneTestScope('scene');
         setSceneTestOpen(true);
       },
@@ -502,13 +505,13 @@ const App = () => {
       id: 'tools.menu-editor',
       title: 'Menu Editor…',
       group: 'tools',
-      run: () => setMenuEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('menu-editor') ?? setMenuEditorOpen(true),
     });
     const offSkyboxEditor = commands.register({
       id: 'tools.skybox-editor',
       title: 'Skybox presets…',
       group: 'tools',
-      run: () => setSkyboxEditorOpen(true),
+      run: () => handleRailToolSelectRef.current?.('skybox-editor') ?? setSkyboxEditorOpen(true),
     });
     // (UX Phase 2) Shortcut reference (finding A3.1).
     const offShortcuts = commands.register({
@@ -949,6 +952,11 @@ const App = () => {
       }
 
       await parentFolder.addBlob(fileName, blob);
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(
+          new CustomEvent('px:package-file-saved', { detail: { path: filePath } })
+        );
+      }
     },
     [zip]
   );
@@ -1974,7 +1982,7 @@ const App = () => {
               toast(`Linked asset not found: ${assetPath}`);
             }
           }}
-          onCreateAsset={async assetPath => {
+          onCreateAsset={async (assetPath, options = {}) => {
             if (!zip || !assetPath) {
               toast.info('Open or create a package first to create linked assets.');
               return;
@@ -1982,7 +1990,7 @@ const App = () => {
             const clean = String(assetPath).trim().replace(/^\/+/, '');
             const existing = findEntryByPath(clean);
             if (existing) {
-              if (openFileRef.current) openFileRef.current(existing);
+              if (options.open !== false && openFileRef.current) openFileRef.current(existing);
               return;
             }
             let starter = '';
@@ -1990,6 +1998,23 @@ const App = () => {
               starter = `-- ${clean}\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Hello!")\nend\n`;
             } else if (clean.endsWith('.pxc')) {
               starter = `# ${clean}\nHERO: Ready!\n`;
+            } else if (clean.startsWith('sprites/') && clean.endsWith('.json')) {
+              const spriteName = clean.replace(/^sprites\//, '').replace(/\.json$/i, '');
+              starter = JSON.stringify(
+                {
+                  name: spriteName,
+                  src: 'sprites/characters/male.png',
+                  size: [16, 24],
+                  frames: {
+                    Down: [[0, 0]],
+                    Up: [[0, 1]],
+                    Left: [[0, 2]],
+                    Right: [[0, 3]],
+                  },
+                },
+                null,
+                2
+              );
             } else if (clean.endsWith('.json')) {
               starter = '{\n}\n';
             }
@@ -1997,7 +2022,7 @@ const App = () => {
             refreshPackageView();
             toast(`Created ${clean}`);
             const created = findEntryByPath(clean);
-            if (created && openFileRef.current) openFileRef.current(created);
+            if (options.open !== false && created && openFileRef.current) openFileRef.current(created);
           }}
           onTestScene={() => {
             const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
@@ -2958,12 +2983,12 @@ const App = () => {
       const modeMatch = path.match(/^modes\/([^/]+)\/(?:setup|update|teardown)\.pxs$/i);
       if (modeMatch) {
         setSelectedMode(modeMatch[1]);
-        setModeEditorOpen(true);
+        handleRailToolSelectRef.current?.('mode-editor');
         return;
       }
       if (/^shaders\/.*\.pxsl$/i.test(path)) {
         setSelectedShader(path);
-        setShaderEditorOpen(true);
+        handleRailToolSelectRef.current?.('shader-editor');
         return;
       }
       // Resolve sidecars to the document that owns them before choosing a
@@ -3386,16 +3411,59 @@ const App = () => {
         );
         return;
       }
-      if (toolId === 'portal-editor') {
-        setPortalEditorOpen(true);
-        return;
-      }
-      if (toolId === 'light-editor') {
-        setLightEditorOpen(true);
-        return;
-      }
-      if (toolId === 'behavior-editor') {
-        setBehaviorEditorOpen(true);
+      if (toolId === 'portal-editor' || toolId === 'light-editor' || toolId === 'behavior-editor') {
+        const modeMap = {
+          'portal-editor': 'portals',
+          'light-editor': 'lights',
+          'behavior-editor': 'objects',
+        };
+        const targetMode = modeMap[toolId];
+        const mapTab = tabsRef.current.find(tab => {
+          try {
+            return resolveToolForFile(tab.id)?.id === 'map-editor';
+          } catch {
+            return false;
+          }
+        });
+        if (mapTab) {
+          setActiveTabId(mapTab.id);
+          setTimeout(() => {
+            document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: targetMode } }));
+          }, 0);
+          return;
+        }
+        if (zip) {
+          const mapTool = getTool('map-editor');
+          const candidates = [];
+          const walk = node => {
+            if (!node?.children) return;
+            for (const child of node.children) {
+              if (child.directory) walk(child);
+              else {
+                const candidatePath = child.fullName || getEntryFullPath(child) || child.name;
+                if (mapTool?.matches?.(candidatePath)) {
+                  candidates.push({ entry: child, path: candidatePath.toLowerCase() });
+                }
+              }
+            }
+          };
+          walk(zip.root || zip);
+          if (candidates.length > 0 && openFileRef.current) {
+            const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
+            const chosen =
+              (initialZone && candidates.find(c => c.path === `maps/${initialZone}/map.json`)) ||
+              candidates.find(c => c.path.endsWith('/map.json')) ||
+              candidates[0];
+            openFileRef.current(chosen.entry);
+            setTimeout(() => {
+              document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: targetMode } }));
+            }, 60);
+            return;
+          }
+        }
+        if (toolId === 'portal-editor') setPortalEditorOpen(true);
+        else if (toolId === 'light-editor') setLightEditorOpen(true);
+        else setBehaviorEditorOpen(true);
         return;
       }
       if (toolId === 'network-editor') {
@@ -3784,6 +3852,81 @@ const App = () => {
     [toast]
   );
 
+  const handleCreateBlankProject = useCallback(() => {
+    const floorRow = Array(10).fill('FLOOR');
+    const blank = {
+      name: 'Blank Project',
+      files: {
+        'manifest.json': {
+          title: 'New Pixos Game',
+          version: '1.0.0',
+          description: 'A new PixoSpritz game',
+          author: '',
+          format: 'pixozine',
+          formatVersion: '1.1.0',
+          initialZones: ['main'],
+          maps: ['main'],
+          modes: ['explore'],
+          tilesets: ['default'],
+          scripts: ['scripts/main.pxs'],
+        },
+        'tilesets/default/tileset.json': {
+          name: 'default',
+          tileSize: 16,
+          sheetSize: [64, 64],
+          textures: {
+            FLOOR: [0, 0],
+            WALL: [1, 0],
+          },
+        },
+        'tilesets/default/geometry.json': {
+          FLAT: {
+            vertices: [
+              [[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+              [[0, 0, 0], [1, 1, 0], [0, 1, 0]],
+            ],
+            surfaces: [
+              [[0, 0], [1, 0], [1, 1]],
+              [[0, 0], [1, 1], [0, 1]],
+            ],
+          },
+          BLOCK: {
+            vertices: [
+              [[0, 0, 1], [1, 0, 1], [1, 1, 1]],
+              [[0, 0, 1], [1, 1, 1], [0, 1, 1]],
+            ],
+            surfaces: [
+              [[0, 0], [1, 0], [1, 1]],
+              [[0, 0], [1, 1], [0, 1]],
+            ],
+          },
+        },
+        'tilesets/default/tiles.json': {
+          FLOOR: ['FLAT', 'FLOOR', 0],
+          WALL: ['BLOCK', 'WALL', 0],
+        },
+        'maps/main/map.json': {
+          id: 'main',
+          name: 'Main Map',
+          bounds: [0, 0, 10, 10],
+          mode: 'explore',
+          tileset: 'default',
+          sprites: [],
+          portals: [],
+          lights: [],
+          objects: [],
+        },
+        'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
+        'scripts/main.pxs':
+          '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
+      },
+    };
+    handleLoadTemplate(blank);
+  }, [handleLoadTemplate]);
+
+  const handleRailToolSelectRef = useRef(handleRailToolSelect);
+  handleRailToolSelectRef.current = handleRailToolSelect;
+
   // Delete the currently selected asset (active tab) with preventive reference check.
   const handleAssetDelete = useCallback(async () => {
     const targetId = activeTabId;
@@ -3986,6 +4129,12 @@ const App = () => {
         onOpenWorld={openOverviewTab}
         onOpenSettings={() => setProjectSettingsOpen(true)}
         onPlay={() => {
+          if (dirtyPathsRef.current.length > 0) {
+            for (const tabId of dirtyPathsRef.current) {
+              document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+            }
+            toast.info('Saved pending edits before playtesting');
+          }
           if (errorCount > 0) {
             toast.warning(`Package has ${errorCount} validation error(s) — check Problems dock.`);
           }
@@ -3996,6 +4145,12 @@ const App = () => {
           setSceneTestOpen(true);
         }}
         onPlayGame={() => {
+          if (dirtyPathsRef.current.length > 0) {
+            for (const tabId of dirtyPathsRef.current) {
+              document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+            }
+            toast.info('Saved pending edits before playtesting');
+          }
           setActiveSceneMapId(null);
           setActiveSceneModeId(null);
           setSceneTestScope('game');
@@ -4069,80 +4224,32 @@ const App = () => {
               <Button
                 appearance="ghost"
                 size="lg"
-                onClick={() => {
-                  const floorRow = Array(10).fill('FLOOR');
-                  const blank = {
-                    name: 'Blank Project',
-                    files: {
-                      'manifest.json': {
-                        title: 'New Pixos Game',
-                        version: '1.0.0',
-                        description: 'A new PixoSpritz game',
-                        author: '',
-                        format: 'pixozine',
-                        formatVersion: '1.1.0',
-                        initialZones: ['main'],
-                        maps: ['main'],
-                        modes: ['explore'],
-                        tilesets: ['default'],
-                        scripts: ['scripts/main.pxs'],
-                      },
-                      'tilesets/default/tileset.json': {
-                        name: 'default',
-                        tileSize: 16,
-                        sheetSize: [64, 64],
-                        textures: {
-                          FLOOR: [0, 0],
-                          WALL: [1, 0],
-                        },
-                      },
-                      'tilesets/default/geometry.json': {
-                        FLAT: {
-                          vertices: [
-                            [[0, 0, 0], [1, 0, 0], [1, 1, 0]],
-                            [[0, 0, 0], [1, 1, 0], [0, 1, 0]],
-                          ],
-                          surfaces: [
-                            [[0, 0], [1, 0], [1, 1]],
-                            [[0, 0], [1, 1], [0, 1]],
-                          ],
-                        },
-                        BLOCK: {
-                          vertices: [
-                            [[0, 0, 1], [1, 0, 1], [1, 1, 1]],
-                            [[0, 0, 1], [1, 1, 1], [0, 1, 1]],
-                          ],
-                          surfaces: [
-                            [[0, 0], [1, 0], [1, 1]],
-                            [[0, 0], [1, 1], [0, 1]],
-                          ],
-                        },
-                      },
-                      'tilesets/default/tiles.json': {
-                        FLOOR: ['FLAT', 'FLOOR', 0],
-                        WALL: ['BLOCK', 'WALL', 0],
-                      },
-                      'maps/main/map.json': {
-                        id: 'main',
-                        name: 'Main Map',
-                        bounds: [0, 0, 10, 10],
-                        mode: 'explore',
-                        tileset: 'default',
-                        sprites: [],
-                        portals: [],
-                        lights: [],
-                        objects: [],
-                      },
-                      'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
-                      'scripts/main.pxs':
-                        '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
-                    },
-                  };
-                  handleLoadTemplate(blank);
-                }}
+                onClick={handleCreateBlankProject}
               >
                 Create a blank project
               </Button>
+            </div>
+            <div className="editor-empty-state__loop" aria-label="PixoSpritz workflow">
+              <div className="editor-empty-state__loop-step">
+                <span className="editor-empty-state__loop-num">01 · World</span>
+                <strong>Paint &amp; Link Maps</strong>
+                <span>Build 2.5D zones and connect doorways in the World Graph.</span>
+              </div>
+              <div className="editor-empty-state__loop-step">
+                <span className="editor-empty-state__loop-num">02 · Craft</span>
+                <strong>Sprites &amp; Tilesets</strong>
+                <span>Slice 8-direction animations and compose 3D tile blocks.</span>
+              </div>
+              <div className="editor-empty-state__loop-step">
+                <span className="editor-empty-state__loop-num">03 · Direct</span>
+                <strong>Scripts &amp; Cutscenes</strong>
+                <span>Wire NPC hooks in PixoScript and stage dialogue in SpritzCut.</span>
+              </div>
+              <div className="editor-empty-state__loop-step">
+                <span className="editor-empty-state__loop-num">04 · Ship</span>
+                <strong>Playtest &amp; Publish</strong>
+                <span>Test live with Ctrl+T and export a single .pxz package.</span>
+              </div>
             </div>
             <div className="editor-empty-state__quickstart">
               <h3 className="editor-empty-state__quickstart-title">Or start from a template</h3>
@@ -4192,6 +4299,7 @@ const App = () => {
           onClose={handleWizardClose}
           onTryDemo={handleLoadBundledDemo}
           onOpenPackage={() => zipFileInputRef.current?.click()}
+          onCreateBlank={handleCreateBlankProject}
           onOpenShortcuts={() => setShortcutsOpen(true)}
         />
       )}

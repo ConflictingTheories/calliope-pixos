@@ -1,0 +1,196 @@
+/*
+ * ---------------------------------------------------------------
+ *       PixoSpritz – Editor – VFX & Skill Timeline Editor
+ * ---------------------------------------------------------------
+ * Spacious 2-tier Forge studio layout with live preview stage,
+ * structured keyframe tracks, and toggleable .pxc DSL output.
+ */
+
+.vfx-skill-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  overflow: hidden;
+}
+
+.vfx-skill-editor__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.vfx-skill-editor__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 16px;
+  background: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__keyframes-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__subbar-label {
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+  margin-right: 4px;
+}
+
+.vfx-skill-editor__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.vfx-skill-editor__stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__canvas-wrap {
+  display: flex;
+  justify-content: center;
+  background: #090d1a;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.vfx-skill-editor__transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vfx-skill-editor__playhead {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+  min-width: 112px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vfx-skill-editor__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.vfx-skill-editor__split.is-single {
+  grid-template-columns: 1fr;
+}
+
+.vfx-skill-editor__tracks {
+  overflow-y: auto;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vfx-skill-editor__track-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.vfx-skill-editor__track-row.is-active {
+  background: var(--color-brand-secondary-muted);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 45%, transparent);
+}
+
+.vfx-skill-editor__cmd-badge {
+  min-width: 74px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-brand-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__pxc {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-success-text);
+}
+
+@media (max-width: 900px) {
+  .vfx-skill-editor__split {
+    grid-template-columns: 1fr;
+  }
+}

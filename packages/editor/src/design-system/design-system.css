@@ -124,12 +124,17 @@
    * ============================================================ */
   --color-success: #22c55e;
   --color-success-quiet: rgba(34, 197, 94, 0.12);
+  --color-success-text: #4ade80;
   --color-warning: #f59e0b;
   --color-warning-quiet: rgba(245, 158, 11, 0.12);
+  --color-warning-text: #fcd34d;
   --color-error: #ef4444;
   --color-error-quiet: rgba(239, 68, 68, 0.12);
+  --color-error-text: #fca5a5;
   --color-info: #3b82f6;
   --color-info-quiet: rgba(59, 130, 246, 0.12);
+  --color-info-text: #7dd3fc;
+  --color-bg-selected: var(--color-brand-secondary-muted);
 
   /* Legacy status names */
   --status-success: var(--color-success);
@@ -357,4 +362,10 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
+
+  --color-success-text: #15803d;
+  --color-warning-text: #b45309;
+  --color-error-text: #b91c1c;
+  --color-info-text: #0369a1;
+  --color-bg-selected: rgba(13, 148, 136, 0.14);
 }

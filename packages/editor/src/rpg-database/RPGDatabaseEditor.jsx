@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
+import { Button } from '../ui';
 import { keymap } from '../shell/commands/keymap.js';
+import './RPGDatabaseEditor.css';
 
 const TABLE_SCHEMAS = {
   classes: {
@@ -104,6 +106,7 @@ export default function RPGDatabaseEditor({
   const [history, setHistory] = useState(() => [JSON.parse(JSON.stringify(initialRows))]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [filterText, setFilterText] = useState('');
   const [dirty, setDirty] = useState(false);
   const rootRef = useRef(null);
 
@@ -165,6 +168,18 @@ export default function RPGDatabaseEditor({
     setSelectedIndex(next.length - 1);
   };
 
+  const handleDuplicateRow = () => {
+    if (!selected) return;
+    const copy = JSON.parse(JSON.stringify(selected));
+    copy.id = `${copy.id || 'entry'}_copy`;
+    if (copy.name) copy.name = `${copy.name} (Copy)`;
+    if (copy.title) copy.title = `${copy.title} (Copy)`;
+    const next = [...rows];
+    next.splice(selectedIndex + 1, 0, copy);
+    commitRows(next);
+    setSelectedIndex(selectedIndex + 1);
+  };
+
   const handleDeleteRow = () => {
     if (!selected) return;
     const next = rows.filter((_, idx) => idx !== selectedIndex);
@@ -211,265 +226,166 @@ export default function RPGDatabaseEditor({
     return null;
   };
 
+  const filteredRows = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    return rows
+      .map((row, idx) => ({ row, idx }))
+      .filter(({ row }) => {
+        if (!q) return true;
+        return `${row.name || ''} ${row.title || ''} ${row.id || ''}`.toLowerCase().includes(q);
+      });
+  }, [rows, filterText]);
+
   return (
-    <div
-      ref={rootRef}
-      className="rpg-db-editor"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        padding: 12,
-        gap: 12,
-        color: 'var(--color-text-primary)',
-        background: 'var(--color-bg-base)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottom: '1px solid var(--color-border-default)',
-          paddingBottom: 8,
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+    <div ref={rootRef} className="rpg-db-editor">
+      <div className="rpg-db-editor__topbar">
+        <div className="rpg-db-editor__tabs" role="tablist" aria-label="Database tables">
           {Object.entries(TABLE_SCHEMAS).map(([key, schema]) => (
             <button
               key={key}
               type="button"
+              role="tab"
+              aria-selected={tableKey === key}
+              className={`rpg-db-editor__tab${tableKey === key ? ' is-active' : ''}`}
               onClick={() => setTableKey(key)}
-              style={{
-                padding: '4px 10px',
-                borderRadius: 4,
-                border: '1px solid var(--color-border-default)',
-                background:
-                  tableKey === key
-                    ? 'var(--color-brand-primary, #4f46e5)'
-                    : 'var(--color-bg-surface)',
-                color: tableKey === key ? '#fff' : 'var(--color-text-primary)',
-                cursor: 'pointer',
-              }}
             >
               {schema.label}
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            disabled={historyIndex <= 0}
-            onClick={undo}
-            style={{
-              padding: '4px 8px',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: historyIndex <= 0 ? 'default' : 'pointer',
-              opacity: historyIndex <= 0 ? 0.5 : 1,
-            }}
-          >
+        <div className="rpg-db-editor__actions">
+          <Button size="sm" appearance="subtle" disabled={historyIndex <= 0} onClick={undo}>
             Undo
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            size="sm"
+            appearance="subtle"
             disabled={historyIndex >= history.length - 1}
             onClick={redo}
-            style={{
-              padding: '4px 8px',
-              background: 'var(--color-bg-elevated)',
-              color: 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: historyIndex >= history.length - 1 ? 'default' : 'pointer',
-              opacity: historyIndex >= history.length - 1 ? 0.5 : 1,
-            }}
           >
             Redo
-          </button>
-          <button
-            type="button"
-            onClick={handleAddRow}
-            style={{
-              padding: '4px 10px',
-              background: 'var(--color-success, #059669)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-            }}
-          >
+          </Button>
+          <Button size="sm" appearance="default" onClick={handleAddRow}>
             + Add Entry
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            style={{
-              padding: '4px 12px',
-              background: dirty
-                ? 'var(--color-brand-primary, #2563eb)'
-                : 'var(--color-bg-elevated)',
-              color: dirty ? '#fff' : 'var(--color-text-primary)',
-              border: '1px solid var(--color-border-default)',
-              borderRadius: 4,
-              cursor: 'pointer',
-            }}
-          >
+          </Button>
+          <Button size="sm" appearance={dirty ? 'primary' : 'subtle'} onClick={handleSave}>
             {dirty ? 'Save*' : 'Saved'}
-          </button>
+          </Button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, gap: 12, minHeight: 0 }}>
-        <div
-          style={{
-            width: 220,
-            borderRight: '1px solid var(--color-border-default)',
-            paddingRight: 8,
-            overflowY: 'auto',
-          }}
-        >
-          {rows.map((row, idx) => (
-            <div
-              key={row.id || idx}
-              onClick={() => setSelectedIndex(idx)}
-              style={{
-                padding: '6px 8px',
-                borderRadius: 4,
-                marginBottom: 4,
-                cursor: 'pointer',
-                background:
-                  idx === selectedIndex ? 'var(--color-bg-elevated)' : 'transparent',
-              }}
-            >
-              <strong>{row.name || row.title || row.id || `Entry ${idx + 1}`}</strong>
+      <div className="rpg-db-editor__workspace">
+        <aside className="rpg-db-editor__sidebar">
+          <div className="rpg-db-editor__sidebar-head">
+            <div className="rpg-db-editor__sidebar-title">
+              <span>{TABLE_SCHEMAS[tableKey]?.label || 'Entries'}</span>
+              <span>{rows.length}</span>
             </div>
-          ))}
-          {rows.length === 0 && (
-            <div style={{ color: 'var(--color-text-secondary)', fontSize: 12 }}>No entries yet.</div>
-          )}
-        </div>
+            <input
+              type="search"
+              value={filterText}
+              onChange={e => setFilterText(e.target.value)}
+              placeholder="Filter entries…"
+              aria-label="Filter database entries"
+              className="ps-input"
+              style={{ padding: '5px 8px', fontSize: 12 }}
+            />
+          </div>
+          <div className="rpg-db-editor__list">
+            {filteredRows.map(({ row, idx }) => (
+              <button
+                key={row.id || idx}
+                type="button"
+                className={`rpg-db-editor__row${idx === selectedIndex ? ' is-selected' : ''}`}
+                onClick={() => setSelectedIndex(idx)}
+              >
+                <span className="rpg-db-editor__row-title">
+                  {row.name || row.title || row.id || `Entry ${idx + 1}`}
+                </span>
+                {row.id && <span className="rpg-db-editor__row-sub">{row.id}</span>}
+              </button>
+            ))}
+            {rows.length === 0 && (
+              <div className="rpg-db-editor__empty">No entries yet. Click + Add Entry to begin.</div>
+            )}
+          </div>
+        </aside>
 
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div className="rpg-db-editor__detail">
           {selected ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                gap: 10,
-              }}
-            >
-              {Object.entries(selected).map(([field, val]) => {
-                const isObj = val !== null && typeof val === 'object';
-                const xref = !isObj ? resolveCrossRef(field, val) : null;
-                return (
-                  <label
-                    key={field}
-                    style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}
-                  >
-                    <span
-                      style={{
-                        color: 'var(--color-text-secondary)',
-                        textTransform: 'uppercase',
-                      }}
+            <div className="rpg-db-editor__detail-card">
+              <div className="rpg-db-editor__detail-header">
+                <h3>{selected.name || selected.title || selected.id || 'Selected Entry'}</h3>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Button size="sm" appearance="subtle" onClick={handleDuplicateRow}>
+                    Duplicate
+                  </Button>
+                  <Button size="sm" appearance="danger" onClick={handleDeleteRow}>
+                    Delete Entry
+                  </Button>
+                </div>
+              </div>
+              <div className="rpg-db-editor__fields">
+                {Object.entries(selected).map(([field, val]) => {
+                  const isObj = val !== null && typeof val === 'object';
+                  const xref = !isObj ? resolveCrossRef(field, val) : null;
+                  return (
+                    <label
+                      key={field}
+                      className={`rpg-db-editor__field${isObj ? ' rpg-db-editor__field--wide' : ''}`}
                     >
-                      {field}
-                    </span>
-                    {isObj ? (
-                      <textarea
-                        rows={3}
-                        value={JSON.stringify(val, null, 2)}
-                        onChange={e => {
-                          try {
-                            updateRowField(field, JSON.parse(e.target.value));
-                          } catch {
-                            // Wait for valid JSON
-                          }
-                        }}
-                        style={{
-                          background: 'var(--color-bg-surface)',
-                          color: 'var(--color-text-primary)',
-                          border: '1px solid var(--color-border-default)',
-                          borderRadius: 4,
-                          padding: 6,
-                          fontFamily: 'monospace',
-                        }}
-                      />
-                    ) : (
-                      <>
-                        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                          <input
-                            type={typeof val === 'number' ? 'number' : 'text'}
-                            value={val ?? ''}
-                            onChange={e =>
-                              updateRowField(
-                                field,
-                                typeof val === 'number' ? Number(e.target.value) : e.target.value
-                              )
+                      <span className="rpg-db-editor__field-label">{field}</span>
+                      {isObj ? (
+                        <textarea
+                          rows={4}
+                          className="ps-input ps-code"
+                          value={JSON.stringify(val, null, 2)}
+                          onChange={e => {
+                            try {
+                              updateRowField(field, JSON.parse(e.target.value));
+                            } catch {
+                              // Wait for valid JSON
                             }
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              background: 'var(--color-bg-surface)',
-                              color: 'var(--color-text-primary)',
-                              border: '1px solid var(--color-border-default)',
-                              borderRadius: 4,
-                              padding: 6,
-                            }}
-                          />
-                          {xref && onOpenAsset && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenAsset(xref.targetPath)}
-                              style={{
-                                padding: '5px 8px',
-                                background: 'var(--color-bg-elevated)',
-                                color: 'var(--color-text-primary)',
-                                border: '1px solid var(--color-border-default)',
-                                borderRadius: 4,
-                                cursor: 'pointer',
-                                fontSize: 11,
-                              }}
-                            >
-                              Open
-                            </button>
+                          }}
+                        />
+                      ) : (
+                        <>
+                          <div className="rpg-db-editor__xref-row">
+                            <input
+                              type={typeof val === 'number' ? 'number' : 'text'}
+                              className="ps-input"
+                              value={val ?? ''}
+                              onChange={e =>
+                                updateRowField(
+                                  field,
+                                  typeof val === 'number' ? Number(e.target.value) : e.target.value
+                                )
+                              }
+                            />
+                            {xref && onOpenAsset && (
+                              <Button
+                                size="sm"
+                                appearance="subtle"
+                                onClick={() => onOpenAsset(xref.targetPath)}
+                              >
+                                Open
+                              </Button>
+                            )}
+                          </div>
+                          {xref && xref.exists === false && (
+                            <span className="rpg-db-editor__missing">
+                              Missing in package: {xref.targetPath}
+                            </span>
                           )}
-                        </div>
-                        {xref && xref.exists === false && (
-                          <span style={{ color: 'var(--color-warning, #f59e0b)', fontSize: 11 }}>
-                            Missing in package: {xref.targetPath}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </label>
-                );
-              })}
-              <div style={{ gridColumn: '1 / -1', marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={handleDeleteRow}
-                  style={{
-                    padding: '4px 10px',
-                    background: 'var(--color-error, #b91c1c)',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 4,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Delete Entry
-                </button>
+                        </>
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             </div>
           ) : (
-            <div style={{ color: 'var(--color-text-secondary)' }}>
-              Select or create an entry to edit.
-            </div>
+            <div className="rpg-db-editor__empty">Select or create an entry to edit.</div>
           )}
         </div>
       </div>

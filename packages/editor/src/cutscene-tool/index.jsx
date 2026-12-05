@@ -658,6 +658,46 @@ function StoryboardEditor({
               </datalist>
             </div>
 
+            {/* Portrait / Sprite selector */}
+            {Array.isArray(portraitOptions) && portraitOptions.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <label
+                  style={{
+                    fontSize: '11px',
+                    color: 'var(--color-text-secondary)',
+                    minWidth: '54px',
+                  }}
+                >
+                  Portrait
+                </label>
+                <select
+                  aria-label="Portrait sprite"
+                  value={ev.meta?.sprite || ''}
+                  onChange={e =>
+                    updateEvent(selectedIndex, 'meta', {
+                      sprite: e.target.value,
+                    })
+                  }
+                  style={{
+                    flex: 1,
+                    padding: '5px 8px',
+                    background: 'rgba(0,0,0,0.3)',
+                    border: '1px solid rgba(125,211,252,0.2)',
+                    borderRadius: '4px',
+                    color: 'var(--color-text-primary)',
+                    fontSize: '11px',
+                  }}
+                >
+                  <option value="">None</option>
+                  {portraitOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Expression quick-select */}
             <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
               {Object.entries(EXPRESSION_EMOJIS)
@@ -816,6 +856,8 @@ function StoryboardEditor({
                 { label: '🔊', cmd: '@do playSfx [name=]', title: 'Play sound' },
                 { label: '🌀', cmd: '@transition ', title: 'Transition' },
                 { label: '🔇', cmd: '@do stopBgm', title: 'Stop music' },
+                { label: '🔀', cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch', title: 'Dialogue choice' },
+                { label: '🏷️', cmd: '@label yes_branch', title: 'Branch label' },
               ].map(({ label, cmd, title }) => (
                 <button
                   key={cmd}
@@ -1038,6 +1080,23 @@ function CutsceneTool({
   const [autoAdvance, setAutoAdvance] = useState(false);
   // Editor mode: 'text' or 'visual'
   const [editorMode, setEditorMode] = useState('text');
+  // Sync Monaco theme with Forge Dark / Studio Light
+  const [editorThemeMode, setEditorThemeMode] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'vs'
+      : 'spritzcut-dark'
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const syncTheme = () => {
+      setEditorThemeMode(
+        document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'spritzcut-dark'
+      );
+    };
+    const obs = new MutationObserver(syncTheme);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
   // Text content for text editor
   const [textContent, setTextContent] = useState('');
 
@@ -1362,8 +1421,8 @@ function CutsceneTool({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            background: 'var(--color-bg-primary)',
-            border: '1px solid var(--color-border-subtle)',
+            background: 'var(--color-bg-surface)',
+            border: '1px solid var(--color-border-default)',
             borderRadius: '10px',
             overflow: 'hidden',
           }}
@@ -1373,6 +1432,7 @@ function CutsceneTool({
             style={{
               padding: '8px 12px',
               borderBottom: '1px solid var(--color-border-subtle)',
+              background: 'var(--color-bg-elevated)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -1391,7 +1451,7 @@ function CutsceneTool({
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <label style={{ fontSize: '11px', color: 'rgba(255,255,255,0.7)' }}>Speed</label>
+                <label style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Speed</label>
                 <input
                   type="range"
                   min="8"
@@ -1403,7 +1463,7 @@ function CutsceneTool({
                 <span
                   style={{
                     fontSize: '11px',
-                    color: 'rgba(255,255,255,0.7)',
+                    color: 'var(--color-text-secondary)',
                     width: '28px',
                     textAlign: 'right',
                   }}
@@ -1414,7 +1474,7 @@ function CutsceneTool({
               <label
                 style={{
                   fontSize: '11px',
-                  color: 'rgba(255,255,255,0.7)',
+                  color: 'var(--color-text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -1436,10 +1496,10 @@ function CutsceneTool({
                 disabled={isExporting}
                 style={{
                   padding: '4px 10px',
-                  background: isExporting ? 'rgba(251,191,36,0.2)' : 'rgba(34,197,94,0.15)',
-                  border: `1px solid ${isExporting ? 'rgba(251,191,36,0.4)' : 'rgba(34,197,94,0.4)'}`,
+                  background: isExporting ? 'var(--color-warning-quiet)' : 'var(--color-success-quiet)',
+                  border: `1px solid ${isExporting ? 'var(--color-warning)' : 'var(--color-success)'}`,
                   borderRadius: '4px',
-                  color: isExporting ? 'var(--color-warning)' : 'var(--color-success)',
+                  color: isExporting ? 'var(--color-warning-text)' : 'var(--color-success-text)',
                   fontSize: '11px',
                   fontWeight: 600,
                   cursor: isExporting ? 'wait' : 'pointer',
@@ -1471,7 +1531,7 @@ function CutsceneTool({
               alignItems: 'center',
               justifyContent: 'center',
               padding: '8px',
-              background: 'var(--color-bg-primary)',
+              background: 'var(--color-bg-base)',
               position: 'relative',
             }}
           >
@@ -1631,8 +1691,8 @@ function CutsceneTool({
           style={{
             flex: 1,
             minWidth: 0,
-            background: 'var(--color-bg-primary)',
-            border: '1px solid var(--color-border-subtle)',
+            background: 'var(--color-bg-surface)',
+            border: '1px solid var(--color-border-default)',
             borderRadius: '10px',
             display: 'flex',
             flexDirection: 'column',
@@ -1648,6 +1708,7 @@ function CutsceneTool({
             style={{
               padding: '8px 12px',
               borderBottom: '1px solid var(--color-border-subtle)',
+              background: 'var(--color-bg-elevated)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -1683,22 +1744,22 @@ function CutsceneTool({
           <details
             style={{
               margin: '8px',
-              background: 'rgba(125,211,252,0.05)',
-              border: '1px solid rgba(125,211,252,0.15)',
+              background: 'var(--color-bg-elevated)',
+              border: '1px solid var(--color-border-default)',
               borderRadius: '6px',
-              padding: '6px',
+              padding: '6px 8px',
               flexShrink: 0,
             }}
           >
             <summary
               style={{
-                color: 'var(--color-text-primary)',
-                fontSize: '10px',
+                color: 'var(--color-text-secondary)',
+                fontSize: '11px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 userSelect: 'none',
                 textTransform: 'uppercase',
-                letterSpacing: '0.5px',
+                letterSpacing: '0.04em',
               }}
             >
               Quick Insert Commands
@@ -1707,8 +1768,8 @@ function CutsceneTool({
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '3px',
-                marginTop: '6px',
+                gap: '4px',
+                marginTop: '8px',
               }}
             >
               {[
@@ -1720,20 +1781,24 @@ function CutsceneTool({
                 { label: '⌨️ Input', template: 'waitInput' },
                 { label: '🌀 Transition', template: '@transition fadeOutBackdrop [duration=600]' },
                 { label: '⚡ Action', template: '@action HERO moveTo [x=40,duration=600]' },
+                { label: '🔀 Choice', template: '@choice "Yes" -> yes_branch | "No" -> no_branch' },
+                { label: '🏷️ Label', template: '@label yes_branch' },
+                { label: '↪️ Jump', template: '@jump yes_branch' },
                 { label: '💬 Comment', template: '# Comment or scene header' },
               ].map(({ label, template }) => (
                 <button
                   key={label}
                   onClick={() => insertTemplate(template)}
                   style={{
-                    background: 'rgba(125,211,252,0.1)',
-                    border: '1px solid rgba(125,211,252,0.2)',
+                    background: 'var(--color-bg-surface)',
+                    border: '1px solid var(--color-border-default)',
                     color: 'var(--color-text-primary)',
-                    padding: '3px 4px',
-                    borderRadius: '3px',
+                    padding: '4px 6px',
+                    borderRadius: '4px',
                     cursor: 'pointer',
-                    fontSize: '9px',
+                    fontSize: '11px',
                     fontWeight: 500,
+                    textAlign: 'left',
                   }}
                   title={template}
                 >
@@ -1757,7 +1822,7 @@ function CutsceneTool({
             {editorMode === 'text' && (
               <div style={{ flex: 1, minHeight: 0, borderRadius: '6px', overflow: 'hidden' }}>
                 <Editor
-                  theme="spritzcut-dark"
+                  theme={editorThemeMode}
                   height="100%"
                   value={textContent}
                   language="spritzcut"

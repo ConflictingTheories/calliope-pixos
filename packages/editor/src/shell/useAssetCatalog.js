@@ -96,7 +96,7 @@ const CUTSCENE_EXTS = new Set(['pxc']);
 const PARENT_DOCUMENTS = ['map.json', 'tileset.json'];
 
 /** Sidecar file names that are folded into their parent document. */
-const SIDECAR_FILES = ['cells.json', 'heights.json'];
+const SIDECAR_FILES = ['cells.json', 'heights.json', 'attributes.json'];
 
 /** Sidecar file names (for quick lookup); exported for the shell. */
 export const SIDECARS = new Set(SIDECAR_FILES);
@@ -105,11 +105,18 @@ export const SIDECARS = new Set(SIDECAR_FILES);
 export const SIDECAR_LABELS = {
   'cells.json': 'Cell grid',
   'heights.json': 'Height grid',
+  'attributes.json': 'Cell attributes',
 };
 
 function extOf(name) {
   const i = name.lastIndexOf('.');
   return i < 0 ? '' : name.slice(i + 1).toLowerCase();
+}
+
+function stemOf(name) {
+  const base = basenameOf(name);
+  const i = base.lastIndexOf('.');
+  return (i < 0 ? base : base.slice(0, i)).toLowerCase();
 }
 
 function basenameOf(path) {
@@ -215,8 +222,43 @@ export function buildAssetCatalog(zip, manifest, getData) {
     const cat = categorizePath(e.fullPath, manifestCategories);
     const links = [];
     const basename = basenameOf(e.fullPath).toLowerCase();
-    const isSidecar = SIDECARS.has(basename);
+    const ext = extOf(e.fullPath);
     const dir = dirOf(e.fullPath);
+    const siblings = byDir.get(dir) || [];
+    const siblingObjs = siblings.filter(p => extOf(p) === 'obj');
+
+    // Determine if this file is a managed sidecar:
+    // 1. Known JSON sidecars (cells.json, heights.json, attributes.json)
+    // 2. .mtl material library paired with a .obj in the same directory
+    // 3. Companion texture in a dedicated model folder (same stem as .obj or single-.obj models/ subfolder)
+    let isSidecar = SIDECARS.has(basename);
+    let sidecarLabel = SIDECAR_LABELS[basename] || null;
+    let parentPath = null;
+
+    if (isSidecar) {
+      parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p)) || null;
+    } else if (ext === 'mtl' && siblingObjs.length > 0) {
+      const mtlStem = stemOf(e.fullPath);
+      const exactObj = siblingObjs.find(p => stemOf(p) === mtlStem);
+      parentPath = exactObj || (siblingObjs.length === 1 ? siblingObjs[0] : null);
+      if (parentPath) {
+        isSidecar = true;
+        sidecarLabel = 'Material library';
+      }
+    } else if (IMAGE_EXTS.has(ext) && siblingObjs.length > 0) {
+      const imgStem = stemOf(e.fullPath);
+      const exactObj = siblingObjs.find(p => stemOf(p) === imgStem);
+      const inModelSubfolder = /(^|\/)models\/[^/]+\//i.test(e.fullPath);
+      if (exactObj) {
+        parentPath = exactObj;
+        isSidecar = true;
+        sidecarLabel = 'Model texture';
+      } else if (inModelSubfolder && siblingObjs.length === 1) {
+        parentPath = siblingObjs[0];
+        isSidecar = true;
+        sidecarLabel = 'Model texture';
+      }
+    }
 
     // Derive linkages by category + content heuristics. Sidecars are part
     // of their parent document (managed by the GUI) and never get their
@@ -225,7 +267,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
       if (cat === 'maps') {
         // Link the map document to its own sibling geometry/ressources
         // (excluding the managed grids, which live under "Managed files").
-        for (const cand of byDir.get(dir) || []) {
+        for (const cand of siblings) {
           if (cand === e.fullPath) continue;
           // Texture: an atlas or background image in the same folder.
           if (IMAGE_EXTS.has(extOf(cand))) {
@@ -234,7 +276,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
         }
       } else if (cat === 'tilesets') {
         // Texture: same dir images.
-        for (const cand of byDir.get(dir) || []) {
+        for (const cand of siblings) {
           if (IMAGE_EXTS.has(extOf(cand))) {
             links.push({ type: 'texture', target: cand, label: basenameOf(cand) });
           }
@@ -256,15 +298,15 @@ export function buildAssetCatalog(zip, manifest, getData) {
         }
       } else if (cat === 'sprites') {
         // Sprite json may reference a texture/atlas image in the same folder.
-        for (const cand of byDir.get(dir) || []) {
+        for (const cand of siblings) {
           if (IMAGE_EXTS.has(extOf(cand))) {
             links.push({ type: 'texture', target: cand, label: basenameOf(cand) });
           }
         }
       } else if (cat === 'objects') {
         // Object may reference a model (.obj/.gltf) in the same folder.
-        for (const cand of byDir.get(dir) || []) {
-          if (MODEL_EXTS.has(extOf(cand))) {
+        for (const cand of siblings) {
+          if (MODEL_EXTS.has(extOf(cand)) && extOf(cand) !== 'mtl') {
             links.push({ type: 'model', target: cand, label: basenameOf(cand) });
           }
         }
@@ -279,14 +321,8 @@ export function buildAssetCatalog(zip, manifest, getData) {
         links.findIndex(other => other.target === link.target) === index
     );
 
-    // Determine if this is a parent document (map.json, tileset.json)
-    const isParentDoc = PARENT_DOCUMENTS.includes(basename);
-
-    // Find the parent document that owns this sidecar (if any).
-    let parentPath = null;
-    if (isSidecar) {
-      parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p)) || null;
-    }
+    // Determine if this is a parent document (map.json, tileset.json, or .obj)
+    const isParentDoc = PARENT_DOCUMENTS.includes(basename) || ext === 'obj';
 
     items.set(e.fullPath, {
       path: e.fullPath,
@@ -299,6 +335,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
       displayName: e.name,
       managedBy: null,
       isSidecar,
+      sidecarLabel,
       isParentDoc,
       parentPath,
     });
@@ -316,7 +353,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
     parent.managedBy ||= [];
     parent.managedBy.push({
       path,
-      label: SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
+      label: item.sidecarLabel || SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
     });
   }
 

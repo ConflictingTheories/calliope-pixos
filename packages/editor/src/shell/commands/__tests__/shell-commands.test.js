@@ -81,4 +81,29 @@ describe('CommandRegistry', () => {
     expect(() => reg.register({ id: 'a', title: 'A2', run: () => {} })).toThrow(/duplicate/);
     expect(() => reg.register({ id: 'b' })).toThrow();
   });
+
+  it('supports allowMultiple for multi-tab tools and dispatches to active guard', () => {
+    const reg = new CommandRegistry();
+    const run1 = vi.fn();
+    const run2 = vi.fn();
+    let active = 1;
+    const off1 = reg.register({ id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 1, run: run1 }, { allowMultiple: true });
+    const off2 = reg.register({ id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 2, run: run2 }, { allowMultiple: true });
+
+    expect(reg.list()).toHaveLength(1);
+    expect(reg.execute('tab.cmd')).toBe(true);
+    expect(run1).toHaveBeenCalledTimes(1);
+    expect(run2).not.toHaveBeenCalled();
+
+    active = 2;
+    expect(reg.execute('tab.cmd')).toBe(true);
+    expect(run2).toHaveBeenCalledTimes(1);
+
+    off2();
+    active = 1;
+    expect(reg.execute('tab.cmd')).toBe(true);
+    expect(run1).toHaveBeenCalledTimes(2);
+    off1();
+    expect(reg.get('tab.cmd')).toBeNull();
+  });
 });

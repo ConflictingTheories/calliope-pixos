@@ -67,7 +67,24 @@ function ScriptEditor({
   // (UX Phase 2) Live diagnostics: { errors, warnings } for the pill.
   const [diagCounts, setDiagCounts] = useState({ errors: 0, warnings: 0 });
   const [runStatus, setRunStatus] = useState(null);
+  const [editorThemeMode, setEditorThemeMode] = useState(() =>
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'light'
+      : 'dark'
+  );
   const lintTimer = useRef(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const syncTheme = () =>
+      setEditorThemeMode(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
   // Map file extensions to appropriate languages
   const getLanguage = useCallback(langOrExt => {
@@ -158,8 +175,10 @@ function ScriptEditor({
       editorRef.current = editor;
       monacoRef.current = monacoInstance;
 
-      // Apply custom theme based on language
-      if (lang === 'pixoscript') {
+      // Apply theme matching both language and Studio Dark/Light mode
+      if (editorThemeMode === 'light') {
+        monacoInstance.editor.setTheme('vs');
+      } else if (lang === 'pixoscript') {
         monacoInstance.editor.setTheme('pixoscript-dark');
       } else if (lang === 'spritzcut') {
         monacoInstance.editor.setTheme('spritzcut-dark');
@@ -283,9 +302,9 @@ function ScriptEditor({
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          background: 'var(--bg-primary, #0f0f1e)',
-          borderRadius: '8px',
-          border: '1px solid rgba(255,255,255,0.1)',
+          background: 'var(--color-bg-surface)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--color-border-default)',
         }}
       >
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
@@ -298,31 +317,39 @@ function ScriptEditor({
                 position: 'absolute',
                 top: '8px',
                 left: '62px',
-                color: '#6e7681',
-                fontSize: '14px',
-                fontFamily: 'monospace',
+                color: 'var(--color-text-tertiary)',
+                fontSize: '13px',
+                fontFamily: 'var(--font-mono)',
                 pointerEvents: 'none',
                 userSelect: 'none',
                 zIndex: 1,
               }}
             >
-              please start your edits :)
+              {lang === 'json'
+                ? '// Start editing JSON… (Ctrl+S to save)'
+                : '-- Start writing PixoScript… (Ctrl+S to save)'}
             </div>
           )}
           <Editor
             theme={
-              lang === 'pixoscript'
-                ? 'pixoscript-dark'
-                : lang === 'spritzcut'
-                  ? 'spritzcut-dark'
-                  : 'vs-dark'
+              editorThemeMode === 'light'
+                ? 'vs'
+                : lang === 'pixoscript'
+                  ? 'pixoscript-dark'
+                  : lang === 'spritzcut'
+                    ? 'spritzcut-dark'
+                    : 'vs-dark'
             }
             height="100%"
             value={content}
             language={lang}
             onChange={handleEditorChange}
             onMount={handleEditorMount}
-            loading={<div style={{ padding: '2rem', color: '#888' }}>Loading editor...</div>}
+            loading={
+              <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
+                Loading editor…
+              </div>
+            }
             options={{
               minimap: { enabled: false },
               fontSize: 14,
@@ -338,11 +365,13 @@ function ScriptEditor({
         </div>
         <div
           style={{
-            padding: '10px',
-            borderTop: '1px solid rgba(255,255,255,0.1)',
+            padding: '8px 12px',
+            borderTop: '1px solid var(--color-border-default)',
+            background: 'var(--color-bg-elevated)',
             display: 'flex',
             alignItems: 'center',
-            gap: '1rem',
+            gap: '10px',
+            flexWrap: 'wrap',
             flexShrink: 0,
           }}
         >
@@ -356,8 +385,8 @@ function ScriptEditor({
             ▶ Run Check
           </Button>
           {hasChanges && (
-            <span style={{ color: '#888', fontSize: '12px' }}>
-              Unsaved changes (Ctrl+S to save)
+            <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px' }}>
+              Unsaved changes (Ctrl+S)
             </span>
           )}
           {runStatus && (

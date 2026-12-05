@@ -57,8 +57,34 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const [showLogs, setShowLogs] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
+  const [aspectPreset, setAspectPreset] = useState('fit'); // 'fit' | '16:10' | '16:9' | '4:3'
+  const [fps, setFps] = useState(null);
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
+
+  // Live FPS telemetry while playtesting
+  useEffect(() => {
+    if (status !== 'running' || paused) {
+      setFps(null);
+      return undefined;
+    }
+    let rafId = null;
+    let frames = 0;
+    let last = performance.now();
+    const tick = now => {
+      frames += 1;
+      if (now - last >= 500) {
+        setFps(Math.round((frames * 1000) / (now - last)));
+        frames = 0;
+        last = now;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
+  }, [status, paused]);
 
   // Escape key closes Play mode
   useEffect(() => {
@@ -247,10 +273,28 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             {status === 'running' && !paused && (
               <span className="ps-badge ps-badge-live">● LIVE</span>
             )}
+            {status === 'running' && !paused && fps != null && (
+              <span className="ps-badge" title="Playtest frame rate" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {fps} FPS
+              </span>
+            )}
             {status === 'running' && paused && <span className="ps-badge">PAUSED</span>}
             {status === 'loading' && <span className="ps-badge">Loading…</span>}
           </span>
           <div className="ps-scene-test-controls">
+            <select
+              aria-label="Viewport aspect ratio"
+              className="ps-input"
+              value={aspectPreset}
+              onChange={e => setAspectPreset(e.target.value)}
+              style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
+              title="Preview viewport framing"
+            >
+              <option value="fit">Fit</option>
+              <option value="16:10">16:10</option>
+              <option value="16:9">16:9</option>
+              <option value="4:3">4:3</option>
+            </select>
             {status === 'running' && (
               <button type="button" className="ps-btn" onClick={togglePause} title="Pause / Resume">
                 {paused ? <Play size={13} /> : <Pause size={13} />}
@@ -287,7 +331,19 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               </button>
             </div>
           ) : (
-            <div className="ps-scene-test-stage">
+            <div
+              className="ps-scene-test-stage"
+              style={
+                aspectPreset === 'fit'
+                  ? undefined
+                  : {
+                      aspectRatio: aspectPreset.replace(':', ' / '),
+                      maxHeight: '100%',
+                      maxWidth: '100%',
+                      margin: 'auto',
+                    }
+              }
+            >
               <canvas
                 ref={canvasRef}
                 className="ps-scene-test-canvas"

@@ -4,15 +4,25 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * (P2-09) Filterable command palette (Ctrl/Cmd+K).  Renders
- * commands from the CommandRegistry; execution goes through the
- * registry so shortcuts and palette stay in sync.
+ * (P2-09) Filterable command palette (Ctrl/Cmd+K). Renders
+ * commands from the CommandRegistry with category badges and
+ * keyboard hints; execution goes through the registry so
+ * shortcuts and palette stay in sync.
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { commands } from './commands.js';
 import { Input } from '../../ui';
 import './command-palette.css';
+
+const GROUP_DISPLAY = {
+  shell: 'Workspace',
+  project: 'Project',
+  tools: 'Tools',
+  map: 'Map',
+  publish: 'Publish',
+  general: 'General',
+};
 
 export function CommandPalette({ open, onClose, registry = commands }) {
   const [query, setQuery] = useState('');
@@ -42,7 +52,7 @@ export function CommandPalette({ open, onClose, registry = commands }) {
   const onKeyDown = e => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex(i => Math.min(i + 1, items.length - 1));
+      setActiveIndex(i => Math.min(i + 1, Math.max(0, items.length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex(i => Math.max(i - 1, 0));
@@ -66,19 +76,21 @@ export function CommandPalette({ open, onClose, registry = commands }) {
         <Input
           ref={inputRef}
           className="px-command-palette-input"
-          placeholder="Type a command…"
+          placeholder="Type a command or tool…"
           value={query}
           onChange={e => {
-            setQuery(e.target.value);
+            setQuery(typeof e === 'string' ? e : e.target.value);
             setActiveIndex(0);
           }}
           onKeyDown={onKeyDown}
           aria-label="Filter commands"
         />
-        <ul className="px-command-palette-list">
+        <ul className="px-command-palette-list" role="listbox" aria-label="Commands">
           {items.map((item, i) => (
             <li
               key={item.id}
+              role="option"
+              aria-selected={i === activeIndex}
               className={`px-command-palette-item${i === activeIndex ? ' active' : ''}${item.enabled === false ? ' disabled' : ''}`}
               onMouseDown={e => {
                 e.preventDefault();
@@ -86,12 +98,25 @@ export function CommandPalette({ open, onClose, registry = commands }) {
               }}
               onMouseEnter={() => setActiveIndex(i)}
             >
-              <span className="px-command-palette-title">{item.title}</span>
+              <span className="px-command-palette-main">
+                {item.group && (
+                  <span className="px-command-palette-group">
+                    {GROUP_DISPLAY[item.group] || item.group}
+                  </span>
+                )}
+                <span className="px-command-palette-title">{item.title}</span>
+              </span>
               {item.shortcut && <kbd className="px-command-palette-shortcut">{item.shortcut}</kbd>}
             </li>
           ))}
           {items.length === 0 && <li className="px-command-palette-empty">No matching commands</li>}
         </ul>
+        <div className="px-command-palette-footer" aria-hidden="true">
+          <span>↑↓ Navigate</span>
+          <span>↵ Run</span>
+          <span>Esc Close</span>
+          <span className="px-command-palette-count">{items.length} commands</span>
+        </div>
       </div>
     </div>
   );

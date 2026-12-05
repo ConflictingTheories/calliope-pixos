@@ -12,6 +12,7 @@
 
 import React from 'react';
 import {
+  Bot,
   Globe,
   Map as MapIcon,
   Palette,
@@ -145,7 +146,7 @@ const TOOLS = [
   },
   {
     id: 'ai-generator',
-    Icon: Sparkles,
+    Icon: Bot,
     label: 'AI',
     group: 'assist',
     title: 'AI Asset Generator',

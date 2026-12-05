@@ -15,11 +15,11 @@ select,
 textarea {
   font-family: inherit;
   font-size: var(--font-size-base);
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
   padding: 6px 10px;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -38,8 +38,8 @@ textarea::placeholder {
 
 /* RSuite Dark Theme Overrides - Minimal & Clean */
 .rs-picker {
-  background: rgba(0, 0, 0, 0.3) !important;
-  border: 1px solid var(--color-border) !important;
+  background: var(--color-bg-base) !important;
+  border: 1px solid var(--color-border-default) !important;
   border-radius: var(--radius-md) !important;
 }
 
@@ -118,10 +118,10 @@ textarea::placeholder {
 
 /* RSuite Inputs */
 .rs-input {
-  background: rgba(0, 0, 0, 0.3) !important;
-  border: 1px solid var(--color-border) !important;
-  border-radius: var(--radius-sm) !important;
-  color: var(--text-primary) !important;
+  background: var(--color-bg-base) !important;
+  border: 1px solid var(--color-border-default) !important;
+  border-radius: var(--radius-md) !important;
+  color: var(--color-text-primary) !important;
   font-size: var(--font-size-base) !important;
 }
 
@@ -239,20 +239,25 @@ textarea::placeholder {
 .ps-tab-embed {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  padding: 16px 20px;
   overflow: auto;
   background: var(--color-bg-base);
 }
 
 .ps-tab-embed > .ps-modal,
-.ps-tab-embed > .ps-modal.ps-modal-wide {
+.ps-tab-embed > .ps-modal.ps-modal-wide,
+.ps-tab-embed > .ps-modal.ps-mode-editor,
+.ps-tab-embed > .ps-modal.ps-shader-editor {
   width: 100%;
-  max-width: 960px;
+  max-width: 1280px;
   max-height: none;
   margin: 0 auto;
   flex: 1 1 auto;
+  box-shadow: none;
+  border-color: var(--color-border-default);
 }
 
 .ps-modal {
@@ -260,11 +265,11 @@ textarea::placeholder {
   max-height: calc(100vh - 40px);
   display: flex;
   flex-direction: column;
-  background: var(--color-bg-panel, #1a1a20);
-  color: var(--color-text-primary, #ececf1);
-  border: 1px solid var(--color-border-strong, #3d3d46);
-  border-radius: 10px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-4);
   overflow: hidden;
 }
 
@@ -276,23 +281,25 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border-default, #333338);
-  background: var(--color-bg-elevated, #222229);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
 }
 
 .ps-modal-header h2 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .ps-modal-body {
-  padding: 16px 18px;
+  padding: 18px 20px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  flex: 1;
 }
 
 .ps-modal-footer {
@@ -300,25 +307,25 @@ textarea::placeholder {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--color-border-default, #333338);
-  background: var(--color-bg-surface, #16161b);
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
 }
 
 .ps-btn-icon {
   background: transparent;
   border: 1px solid transparent;
-  color: var(--color-text-secondary, #a0a0aa);
+  color: var(--color-text-secondary);
   font-size: 20px;
   line-height: 1;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
 .ps-btn-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text-primary, #ececf1);
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
 }
 
 .ps-field {
@@ -330,26 +337,26 @@ textarea::placeholder {
 .ps-field-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-primary, #ececf1);
+  color: var(--color-text-primary);
 }
 
 .ps-field-hint {
   font-size: 11px;
-  color: var(--color-text-secondary, #9a9aa6);
+  color: var(--color-text-secondary);
 }
 
 .ps-required {
-  color: #f87171;
+  color: var(--color-error);
 }
 
 .ps-input {
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--color-border-default, #333338);
-  border-radius: 6px;
-  color: var(--color-text-primary, #ececf1);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
   font-size: 13px;
 }
 
