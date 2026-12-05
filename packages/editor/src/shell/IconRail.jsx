@@ -159,6 +159,14 @@ const TOOLS = [
   },
 ];
 
+const GROUP_LABELS = {
+  navigate: 'Navigate',
+  build: 'Build',
+  compose: 'Compose',
+  inspect: 'Inspect',
+  assist: 'Assist',
+};
+
 /**
  * Icon rail for tool switching.
  * @param {Object} props
@@ -174,12 +182,18 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
     <div className="icon-rail">
       {onSelectTool &&
         TOOLS.map(({ id, Icon, label, group, title }) => {
-          const showSeparator = lastGroup && group !== lastGroup;
+          const isNewGroup = group !== lastGroup;
+          const showSeparator = Boolean(lastGroup && isNewGroup);
           lastGroup = group;
           const isActive = activeTool === id;
           return (
             <React.Fragment key={id}>
               {showSeparator && <div className="icon-rail__separator" role="separator" />}
+              {isNewGroup && GROUP_LABELS[group] && (
+                <div className="icon-rail__group-label" aria-hidden="true">
+                  {GROUP_LABELS[group]}
+                </div>
+              )}
               <button
                 type="button"
                 data-tool={id}

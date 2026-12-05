@@ -20,7 +20,7 @@ const PREVIEW = {
   neon: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
 };
 
-export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybox }) {
+export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybox, embedded = false }) {
   const [mapId, setMapId] = useState(maps[0] || '');
   const [shader, setShader] = useState('cosmic');
   const [currentSkybox, setCurrentSkybox] = useState('');
@@ -59,7 +59,7 @@ export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybo
   };
 
   return (
-    <div className="ps-modal-overlay">
+    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
       <section
         className="ps-modal ps-modal-wide ps-skybox-editor"
         role="dialog"

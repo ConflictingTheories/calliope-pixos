@@ -241,6 +241,7 @@ function UnifiedMapEditor({
 
   // UI state
   const [selectedTile, setSelectedTile] = useState('FLOOR');
+  const [autotileEnabled, setAutotileEnabled] = useState(false);
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState(null);
@@ -1364,9 +1365,35 @@ function UnifiedMapEditor({
     return null;
   }
 
+  function resolveAutotileVariant(x, y, baseTile, grid) {
+    if (!autotileEnabled || !baseTile || !tiles) return baseTile;
+    const stem = String(baseTile).replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+    const same = (cx, cy) => {
+      const val = grid[cy]?.[cx];
+      return typeof val === 'string' && val.startsWith(stem);
+    };
+    const n = same(x, y - 1);
+    const s = same(x, y + 1);
+    const e = same(x + 1, y);
+    const w = same(x - 1, y);
+    const candidates = [];
+    if (!n && !w) candidates.push(`${stem}_NW`);
+    if (!n && !e) candidates.push(`${stem}_NE`);
+    if (!s && !w) candidates.push(`${stem}_SW`);
+    if (!s && !e) candidates.push(`${stem}_SE`);
+    if (!n) candidates.push(`${stem}_N`);
+    if (!s) candidates.push(`${stem}_S`);
+    if (!e) candidates.push(`${stem}_E`);
+    if (!w) candidates.push(`${stem}_W`);
+    if (!n || !s || !e || !w) candidates.push(`${stem}_EDGE`);
+    candidates.push(baseTile);
+    return candidates.find(k => Object.prototype.hasOwnProperty.call(tiles, k)) || baseTile;
+  }
+
   function paintCell(x, y, options = {}) {
+    const targetTile = resolveAutotileVariant(x, y, selectedTile, cells);
     const newCells = cells.map((row, rowIdx) =>
-      row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? selectedTile : cell))
+      row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? targetTile : cell))
     );
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
@@ -2448,6 +2475,26 @@ function UnifiedMapEditor({
             {cells[0]?.length || 0}×{cells.length}
           </span>
           <span className="map-editor__meta-pill">{tileset?.name || map?.tileset || 'tileset'}</span>
+          {(() => {
+            if (!tiles || !Object.keys(tiles).length || !cells.length) return null;
+            const unknown = new Set();
+            for (const row of cells) {
+              for (const cell of row || []) {
+                if (cell && !Object.prototype.hasOwnProperty.call(tiles, cell)) unknown.add(cell);
+              }
+            }
+            if (unknown.size === 0) return null;
+            const list = Array.from(unknown).slice(0, 6).join(', ');
+            return (
+              <span
+                className="map-editor__meta-pill"
+                style={{ color: 'var(--color-warning)', borderColor: 'var(--color-warning)' }}
+                title={`Undefined tile key(s) in tiles.json: ${list}`}
+              >
+                ⚠ {unknown.size} missing tile{unknown.size > 1 ? 's' : ''}
+              </span>
+            );
+          })()}
         </div>
 
         <div className="map-editor__topbar-center">
@@ -2540,6 +2587,8 @@ function UnifiedMapEditor({
               currentHeight={currentHeight}
               onHeightChange={setCurrentHeight}
               onInspectTile={name => setSelectedTile(name)}
+              autotileEnabled={autotileEnabled}
+              onToggleAutotile={setAutotileEnabled}
             />
 
             <div id="map-mode-panel" role="tabpanel" aria-labelledby={`map-mode-${editorMode}`}>
@@ -2625,6 +2674,41 @@ function UnifiedMapEditor({
                         inspect its scripts & behaviors.
                       </span>
                     </div>
+                    {editorMode === 'sprites' && (
+                      <Button
+                        size="sm"
+                        appearance="primary"
+                        onClick={async () => {
+                          const npcId = (spriteIdInput || `npc_${sprites.length + 1}`).trim();
+                          const scriptPath = `scripts/${npcId}.pxs`;
+                          const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
+                          const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
+                          const cz = heights[cy]?.[cx] ?? 0;
+                          const newNpc = {
+                            id: npcId,
+                            type: spriteTypeInput || availableSprites[0] || 'characters/npc',
+                            pos: [cx, cy, cz],
+                            facing: spriteFacing || 'Down',
+                            scripts: [scriptPath],
+                          };
+                          const nextSprites = [...sprites, newNpc];
+                          setSprites(nextSprites);
+                          setSelectedSprite(nextSprites.length - 1);
+                          setDirty(true);
+                          setSpriteIdInput('');
+                          if (onCreateAsset) {
+                            try {
+                              await onCreateAsset(scriptPath);
+                            } catch {
+                              /* ignore if cancelled */
+                            }
+                          }
+                        }}
+                        title="Create NPC script stub, place sprite on map, and open inspector"
+                      >
+                        + New NPC (Sprite + Script)
+                      </Button>
+                    )}
 
                     <div className="map-editor__field">
                       <label className="map-editor__label" htmlFor="placement-id">

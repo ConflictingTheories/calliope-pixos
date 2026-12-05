@@ -66,6 +66,8 @@ export function MapToolbar({
   currentHeight,
   onHeightChange,
   onInspectTile,
+  autotileEnabled = false,
+  onToggleAutotile,
 }) {
   const [filter, setFilter] = useState('');
   const isTilesMode = editorMode === 'tiles';
@@ -142,6 +144,26 @@ export function MapToolbar({
             <label className="map-toolbar__label" htmlFor="map-palette-filter">
               Tile palette
             </label>
+            {onToggleAutotile && (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                }}
+                title="Auto-pick directional edge/corner tile variants when painting"
+              >
+                <input
+                  type="checkbox"
+                  checked={autotileEnabled}
+                  onChange={e => onToggleAutotile(e.target.checked)}
+                />
+                Autotile
+              </label>
+            )}
             <span className="map-toolbar__count">{Object.keys(tiles || {}).length}</span>
           </div>
           <input

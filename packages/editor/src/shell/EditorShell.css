@@ -105,9 +105,9 @@
   flex-shrink: 0;
 }
 
-/* Overflow menu for small screens */
+/* Overflow menu */
 .editor-shell__overflow-menu {
-  display: none;
+  display: inline-flex;
   position: relative;
   flex: 0 0 auto;
 }

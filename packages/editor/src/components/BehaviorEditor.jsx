@@ -70,7 +70,7 @@ const BUILT_IN_BEHAVIORS = [
 
 const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
 
-export default function BehaviorEditor({ object, onSave, onClose }) {
+export default function BehaviorEditor({ object, onSave, onClose, embedded = false }) {
   const [behaviors, setBehaviors] = useState(object?.behaviors || {});
   const [scripts, setScripts] = useState(object?.scripts || {});
   const [showAdd, setShowAdd] = useState(false);
@@ -156,7 +156,7 @@ export default function BehaviorEditor({ object, onSave, onClose }) {
   };
 
   return (
-    <div className="ps-modal-overlay">
+    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Behaviors: {object?.id || 'Object'}</h2>

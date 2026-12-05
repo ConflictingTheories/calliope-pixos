@@ -48,6 +48,7 @@ import LightEditor from './components/LightEditor.jsx';
 import SceneTest from './components/SceneTest.jsx';
 import MenuEditor from './components/MenuEditor.jsx';
 import NetworkEditor from './components/NetworkEditor.jsx';
+import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
 const ModelPreview = getTool('model-preview').component;
@@ -376,8 +377,28 @@ const App = () => {
   // (P2-09) Shell command infrastructure: palette visibility, the single
   // global keydown dispatcher, and the core command registrations.
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   // (UX Phase 2) Shortcut help dialog state.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Dark / Studio Light theme toggle.
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('pixospritz_theme') || 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('pixospritz_theme', theme);
+    } catch {
+      /* ignore */
+    }
+  }, [theme]);
+  const handleToggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
   const saveStatus = useSaveStatus();
   // (Publishing vertical) "Publish to SVRN" dialog state.
   const [svrnPublishOpen, setSvrnPublishOpen] = useState(false);
@@ -405,6 +426,13 @@ const App = () => {
       group: 'shell',
       shortcut: 'ctrl+k',
       run: () => setPaletteOpen(true),
+    });
+    const offGlobalSearch = commands.register({
+      id: 'shell.global-search',
+      title: 'Search project content',
+      group: 'shell',
+      shortcut: 'ctrl+p',
+      run: () => setGlobalSearchOpen(true),
     });
     const offPublish = commands.register({
       id: 'svrn.publish',
@@ -521,6 +549,7 @@ const App = () => {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       offPalette();
+      offGlobalSearch();
       offPublish();
       offProjectSettings();
       offShaderEditor();
@@ -2744,24 +2773,25 @@ const App = () => {
           );
           return;
         }
-        // if (/(?:^|/)data/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(fullLower)) {
-        //   const text = await getData(entry, true);
-        //   openTab(
-        //     fullPath,
-        //     entry.name,
-        //     <RPGDatabaseEditor
-        //       key={fullPath}
-        //       filePath={fullPath}
-        //       content={text}
-        //       onSave={async serialized => {
-        //         await writeFile(fullPath, serialized);
-        //         refreshPackageView();
-        //         reportSaveOk(fullPath, `Saved ${entry.name}`);
-        //       }}
-        //     />
-        //   );
-        //   return;
-        // }
+        if (/(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(fullLower)) {
+          const text = await getData(entry, true);
+          openTab(
+            fullPath,
+            entry.name,
+            <RPGDatabaseEditor
+              key={fullPath}
+              documentPath={fullPath}
+              filePath={fullPath}
+              content={text}
+              onSave={async serialized => {
+                await writeFile(fullPath, serialized);
+                refreshPackageView();
+                reportSaveOk(fullPath, `Saved ${entry.name}`);
+              }}
+            />
+          );
+          return;
+        }
         if (fullLower.endsWith('.vfx.json')) {
           const text = await getData(entry, true);
           let parsedVfx = {};
@@ -3193,10 +3223,35 @@ const App = () => {
         }}
         onExport={() => setExportDialogOpen(true)}
         onAddAsset={() => setNewFileDialogOpen(true)}
+        onCreatePortalLink={async ({ sourceMapId, targetMapId, portalId }) => {
+          const mapPath = `maps/${sourceMapId}/map.json`;
+          const entry = findEntryByPath(mapPath);
+          if (!entry) {
+            toast.error(`Source map not found: ${sourceMapId}`);
+            return;
+          }
+          const raw = await getData(entry, true);
+          const mapObj = JSON.parse(raw || '{}');
+          const nextSprites = [
+            ...(mapObj.sprites || []),
+            {
+              id: portalId,
+              type: 'furniture/portal',
+              pos: [1, 1, 0],
+              zones: [targetMapId],
+              facing: 'Down',
+            },
+          ];
+          const updated = { ...mapObj, sprites: nextSprites };
+          await writeFile(mapPath, JSON.stringify(updated, null, 2));
+          if (activeMapPath === mapPath) setActiveMapData(updated);
+          refreshPackageView();
+          toast.success(`Linked ${sourceMapId} -> ${targetMapId} via ${portalId}`);
+        }}
       />,
       'tool'
     );
-  }, [zip, findEntryByPath, openFile, openTab]);
+  }, [zip, findEntryByPath, getData, writeFile, activeMapPath, refreshPackageView, openFile, openTab, toast]);
 
   usePackageLoadOrientation({
     zip,
@@ -3273,15 +3328,62 @@ const App = () => {
         return;
       }
       if (toolId === 'mode-editor') {
-        setModeEditorOpen(true);
+        openTab(
+          'mode-editor',
+          'Game Modes',
+          <ModeEditor
+            key={`mode-editor-${selectedMode || 'default'}`}
+            embedded
+            mode={selectedMode || null}
+            modes={manifestData?.modes || []}
+            readScript={readPackageText}
+            onSave={handleSaveMode}
+            onDelete={handleDeleteMode}
+            onPreview={handlePreviewMode}
+            onClose={() => {
+              setSelectedMode(null);
+              doCloseTab('mode-editor');
+            }}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'skybox-editor') {
-        setSkyboxEditorOpen(true);
+        openTab(
+          'skybox-editor',
+          'Skybox Presets',
+          <SkyboxEditor
+            key="skybox-editor"
+            embedded
+            maps={manifestData?.maps || []}
+            readMapSkybox={readMapSkybox}
+            onApply={handleApplySkybox}
+            onClose={() => doCloseTab('skybox-editor')}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'shader-editor') {
-        setShaderEditorOpen(true);
+        openTab(
+          'shader-editor',
+          'Shader Editor',
+          <ShaderEditor
+            key={`shader-editor-${selectedShader || 'default'}`}
+            embedded
+            shader={selectedShader || null}
+            shaders={manifestData?.shaders || []}
+            readShader={readPackageText}
+            onSave={handleSaveShader}
+            onDelete={handleDeleteShader}
+            onClose={() => {
+              setSelectedShader(null);
+              doCloseTab('shader-editor');
+            }}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'portal-editor') {
@@ -3297,11 +3399,52 @@ const App = () => {
         return;
       }
       if (toolId === 'network-editor') {
-        setNetworkEditorOpen(true);
+        openTab(
+          'network-editor',
+          'Network & Multiplayer',
+          <NetworkEditor
+            key="network-editor"
+            embedded
+            network={manifestData?.network}
+            onSave={async network => {
+              const nextManifest = {
+                ...(manifestData || {
+                  title: 'Untitled Game',
+                  version: '1.0.0',
+                  initialZones: ['main'],
+                  maps: ['main'],
+                  modes: ['explore'],
+                }),
+                network,
+              };
+              await handleSaveManifest(nextManifest);
+              doCloseTab('network-editor');
+            }}
+            onClose={() => doCloseTab('network-editor')}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'update-tracker') {
-        setUpdateTrackerOpen(true);
+        openTab(
+          'update-tracker',
+          'Update History',
+          <UpdateTracker
+            key="update-tracker"
+            embedded
+            entries={updateLog}
+            onAdd={entry => {
+              const next = [...updateLog, entry];
+              setUpdateLog(next);
+              if (zip) {
+                writeFile('project-log.json', JSON.stringify(next, null, 2)).catch(() => {});
+              }
+            }}
+            onClose={() => doCloseTab('update-tracker')}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'menu-editor') {
@@ -3641,7 +3784,7 @@ const App = () => {
     [toast]
   );
 
-  // Delete the currently selected asset (active tab) with confirmation.
+  // Delete the currently selected asset (active tab) with preventive reference check.
   const handleAssetDelete = useCallback(async () => {
     const targetId = activeTabId;
     if (!targetId) {
@@ -3653,7 +3796,12 @@ const App = () => {
       toast('Selected asset not found.');
       return;
     }
-    const ok = await confirm(`Delete "${entry.name}"? This cannot be undone.`);
+    const catalogItem = catalogWithSync.byPath.get(targetId);
+    const refs = (catalogItem?.referencedBy || []).map(r => r.label || r.path);
+    const refWarning = refs.length > 0
+      ? ` Warning: Referenced by ${refs.slice(0, 4).join(', ')}${refs.length > 4 ? ` (+${refs.length - 4} more)` : ''}. Deleting this may break those assets.`
+      : '';
+    const ok = await confirm(`Delete ${entry.name}? This cannot be undone.${refWarning}`);
     if (!ok) return;
     try {
       await zip.remove(entry);
@@ -3670,7 +3818,7 @@ const App = () => {
     } catch (err) {
       toast(`Failed to delete: ${err.message}`);
     }
-  }, [activeTabId, findEntryByPath, confirm, zip, toast]);
+  }, [activeTabId, findEntryByPath, catalogWithSync, confirm, zip, toast]);
 
   const hasContent = tabs.length > 0;
   const activeTab = tabs.find(t => t.id === activeTabId) || null;
@@ -3808,15 +3956,39 @@ const App = () => {
         onExport={() => setExportDialogOpen(true)}
         onOpenPackage={() => zipFileInputRef.current?.click()}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        onOpenSkyboxEditor={() => {
-          setActiveTool('skybox-editor');
-          setSkyboxEditorOpen(true);
+        onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onConsoleExecute={cmd => {
+          consoleState.info(`> ${cmd}`);
+          if (cmd.trim() === 'help') {
+            consoleState.info('Commands: help, clear, state(), validate()');
+          } else if (cmd.trim() === 'clear') {
+            consoleState.clear();
+          } else if (cmd.trim() === 'state()') {
+            consoleState.info(JSON.stringify({
+              package: manifestData?.title || null,
+              activeTabId,
+              dirtyCount: dirtyPaths.length,
+              errors: errorCount,
+              warnings: warningCount,
+            }));
+          } else if (cmd.trim() === 'validate()') {
+            validatePackage();
+            consoleState.info('Package validation triggered.');
+          } else {
+            consoleState.debug(`[Scratchpad] Evaluated: ${cmd}`);
+          }
         }}
+        onOpenSkyboxEditor={() => handleRailToolSelect('skybox-editor')}
         onOpenShortcutHelp={() => setShortcutsOpen(true)}
         onOpenGettingStarted={() => setShowWizard(true)}
         onOpenWorld={openOverviewTab}
         onOpenSettings={() => setProjectSettingsOpen(true)}
         onPlay={() => {
+          if (errorCount > 0) {
+            toast.warning(`Package has ${errorCount} validation error(s) — check Problems dock.`);
+          }
           const mapId = activeTabId?.includes('maps/') ? activeTabId.split('/')[1] : null;
           setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
           setActiveSceneModeId(null);
@@ -4024,6 +4196,16 @@ const App = () => {
         />
       )}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <GlobalSearchModal
+        open={globalSearchOpen}
+        onClose={() => setGlobalSearchOpen(false)}
+        zip={zip}
+        readText={entry => getData(entry, true)}
+        onSelectPath={path => {
+          const entry = findEntryByPath(path);
+          if (entry) openFile(entry);
+        }}
+      />
       <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">
         <Modal.Header onClose={() => setPendingCloseTab(null)}>

@@ -28,7 +28,7 @@ const CHANGE_TYPES = [
   { id: 'other', label: 'Other', icon: '📝' },
 ];
 
-export default function UpdateTracker({ entries = [], onAdd, onClose }) {
+export default function UpdateTracker({ entries = [], onAdd, onClose, embedded = false }) {
   const [filter, setFilter] = useState('all');
   const [showAdd, setShowAdd] = useState(false);
   const [newType, setNewType] = useState('map');
@@ -67,7 +67,7 @@ export default function UpdateTracker({ entries = [], onAdd, onClose }) {
   const getTypeInfo = id => CHANGE_TYPES.find(t => t.id === id) || CHANGE_TYPES[6];
 
   return (
-    <div className="ps-modal-overlay">
+    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Update History</h2>

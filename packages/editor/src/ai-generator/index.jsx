@@ -415,13 +415,46 @@ function AIGenerator({
 
       {/* Main Content */}
       <div className="ai-generator-content">
-        {/* Provider Warning — only for cloud providers missing a key */}
+        {/* Provider Warning — with instant local template fallback */}
         {!isConfigured && (
           <Message type="warning" showIcon className="ai-warning">
-            <span>
-              No usable provider. Start a local model server (Ollama, llama.cpp, or LM Studio) or
-              add a cloud API key in the Setup tab.
-            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span>
+                No AI server detected. Start a local model server (Ollama, llama.cpp, or LM Studio)
+                or add a cloud API key in the Setup tab — or generate from a local starter template
+                below:
+              </span>
+              {writeFile && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  <Button
+                    size="xs"
+                    appearance="primary"
+                    onClick={async () => {
+                      const path = `scripts/npc_starter_${Date.now().toString().slice(-4)}.pxs`;
+                      const content = `-- Starter NPC script\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Welcome, traveler!")\nend\n`;
+                      await writeFile(path, content);
+                      onFileGenerated?.({ path, type: 'script' });
+                      refreshFolder?.();
+                    }}
+                  >
+                    + Starter NPC Script (.pxs)
+                  </Button>
+                  <Button
+                    size="xs"
+                    appearance="default"
+                    onClick={async () => {
+                      const path = `cutscenes/intro_${Date.now().toString().slice(-4)}.pxc`;
+                      const content = `# Starter Cutscene\nHERO: What is this place?\nELDER: Welcome to the crossroads.\n`;
+                      await writeFile(path, content);
+                      onFileGenerated?.({ path, type: 'cutscene' });
+                      refreshFolder?.();
+                    }}
+                  >
+                    + Starter Cutscene (.pxc)
+                  </Button>
+                </div>
+              )}
+            </div>
           </Message>
         )}
 

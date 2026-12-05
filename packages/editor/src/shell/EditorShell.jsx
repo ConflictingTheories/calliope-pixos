@@ -27,13 +27,16 @@ import {
   Gamepad2,
   Globe,
   Keyboard,
+  Moon,
   MoreHorizontal,
   PanelLeft,
   PanelRight,
   Play,
   RefreshCw,
   Save,
+  Search,
   Settings,
+  Sun,
   Terminal,
   Trash2,
 } from 'lucide-react';
@@ -66,12 +69,16 @@ export default function EditorShell({
   onAssetsDropFiles,
   onOpenPackage,
   onOpenCommandPalette,
+  onOpenGlobalSearch,
   onOpenSkyboxEditor,
   onOpenShortcutHelp,
   onOpenGettingStarted,
   onOpenWorld,
   onOpenSettings,
   onOpenAsText,
+  theme = 'dark',
+  onToggleTheme,
+  onConsoleExecute,
   consoleState,
   activeTabLabel = 'No file open',
   tabs = [],
@@ -93,10 +100,30 @@ export default function EditorShell({
   const toast = useToast();
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
   const [isNarrow, setIsNarrow] = useState(
     () =>
       typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 900px)').matches)
   );
+
+  useEffect(() => {
+    if (!moreMenuOpen) return undefined;
+    const onDocDown = e => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreMenuOpen]);
 
   const isDirty = dirtyPaths.length > 0;
   const errorCount = project?.errorCount ?? 0;
@@ -104,11 +131,13 @@ export default function EditorShell({
   const validationState = project?.validationState || 'pending';
   const hasOverflowActions = Boolean(
     onOpenCommandPalette ||
+      onOpenGlobalSearch ||
       onOpenSkyboxEditor ||
       onOpenShortcutHelp ||
       onOpenGettingStarted ||
       onOpenWorld ||
       onOpenSettings ||
+      onToggleTheme ||
       onExport ||
       onValidate ||
       onToggleConsole
@@ -290,6 +319,19 @@ export default function EditorShell({
               Commands
             </Button>
           )}
+          {onOpenGlobalSearch && (
+            <Button
+              className="editor-shell__action--secondary"
+              appearance="subtle"
+              size="sm"
+              onClick={onOpenGlobalSearch}
+              aria-label="Search project content"
+              title="Search across scripts, cutscenes & files (Ctrl+P)"
+            >
+              <Search size={14} aria-hidden="true" />
+              Search
+            </Button>
+          )}
           {onOpenShortcutHelp && (
             <Button
               className="editor-shell__action--secondary"
@@ -400,41 +442,127 @@ export default function EditorShell({
             </Button>
           )}
           {hasOverflowActions && (
-            <details className="editor-shell__overflow-menu">
-              <summary aria-label="More editor actions">
+            <div className="editor-shell__overflow-menu" ref={moreMenuRef}>
+              <Button
+                appearance="subtle"
+                size="sm"
+                aria-label="More editor actions"
+                aria-haspopup="menu"
+                aria-expanded={moreMenuOpen}
+                onClick={() => setMoreMenuOpen(v => !v)}
+              >
                 <MoreHorizontal size={14} aria-hidden="true" />
                 More
-              </summary>
-              <div className="editor-shell__overflow-menu__items" aria-label="More editor actions">
-                {onValidate && (
-                  <Button appearance="subtle" size="sm" onClick={onValidate}>
-                    Validate package
-                  </Button>
-                )}
-                {onExport && (
-                  <Button appearance="subtle" size="sm" onClick={handleExport} disabled={!zip}>
-                    Export package
-                  </Button>
-                )}
-                {onOpenWorld && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenWorld}>
-                    <Globe size={13} aria-hidden="true" />
-                    World overview
-                  </Button>
-                )}
-                {onOpenSkyboxEditor && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenSkyboxEditor}>
-                    Skybox editor
-                  </Button>
-                )}
-                {onOpenSettings && (
-                  <Button appearance="subtle" size="sm" onClick={onOpenSettings}>
-                    <Settings size={13} aria-hidden="true" />
-                    Project settings
-                  </Button>
-                )}
-              </div>
-            </details>
+              </Button>
+              {moreMenuOpen && (
+                <div
+                  className="editor-shell__overflow-menu__items"
+                  role="menu"
+                  aria-label="More editor actions"
+                >
+                  {onOpenGlobalSearch && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenGlobalSearch();
+                      }}
+                    >
+                      <Search size={13} aria-hidden="true" />
+                      Search content (Ctrl+P)
+                    </Button>
+                  )}
+                  {onValidate && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onValidate();
+                      }}
+                    >
+                      Validate package
+                    </Button>
+                  )}
+                  {onExport && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      disabled={!zip}
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        handleExport();
+                      }}
+                    >
+                      Export package
+                    </Button>
+                  )}
+                  {onOpenWorld && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenWorld();
+                      }}
+                    >
+                      <Globe size={13} aria-hidden="true" />
+                      World overview
+                    </Button>
+                  )}
+                  {onOpenSkyboxEditor && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenSkyboxEditor();
+                      }}
+                    >
+                      Skybox editor
+                    </Button>
+                  )}
+                  {onOpenSettings && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenSettings();
+                      }}
+                    >
+                      <Settings size={13} aria-hidden="true" />
+                      Project settings
+                    </Button>
+                  )}
+                  {onToggleTheme && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onToggleTheme();
+                      }}
+                    >
+                      {theme === 'light' ? (
+                        <Moon size={13} aria-hidden="true" />
+                      ) : (
+                        <Sun size={13} aria-hidden="true" />
+                      )}
+                      {theme === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme'}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           <button
@@ -854,8 +982,9 @@ export default function EditorShell({
             <ConsolePanel
               messages={consoleState?.messages || []}
               onClear={consoleState?.clear}
+              onExecute={onConsoleExecute}
               isRunning={consoleState?.isRunning}
-              readOnly
+              readOnly={!onConsoleExecute}
             />
           ) : (
             <div className="editor-shell__problems" role="tabpanel">

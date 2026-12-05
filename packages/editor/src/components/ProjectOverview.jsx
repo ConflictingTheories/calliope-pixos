@@ -35,11 +35,16 @@ export default function ProjectOverview({
   onTestScene,
   onExport,
   onAddAsset,
+  onCreatePortalLink,
 }) {
   const [manifest, setManifest] = useState(null);
   const [mapsData, setMapsData] = useState([]);
   const [allFiles, setAllFiles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [linkSourceMap, setLinkSourceMap] = useState('');
+  const [linkTargetMap, setLinkTargetMap] = useState('');
+  const [linkPortalId, setLinkPortalId] = useState('');
+  const [linkingBusy, setLinkingBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -307,6 +312,106 @@ export default function ProjectOverview({
             Doorway portals connect maps into a shared, traversable game world.
           </span>
         </div>
+
+        {onCreatePortalLink && mapsData.length > 0 && (
+          <div
+            className="project-overview__portal-builder"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 12px',
+              marginBottom: 12,
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--color-bg-elevated)',
+              border: '1px solid var(--color-border-default)',
+            }}
+          >
+            <strong style={{ fontSize: 12, color: 'var(--color-text-primary)' }}>
+              Link Maps:
+            </strong>
+            <select
+              aria-label="Source map"
+              value={linkSourceMap || mapsData[0]?.id || ''}
+              onChange={e => setLinkSourceMap(e.target.value)}
+              style={{
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--color-bg-base)',
+                color: 'var(--color-text-primary)',
+                border: '1px solid var(--color-border-default)',
+                fontSize: 12,
+              }}
+            >
+              {mapsData.map(m => (
+                <option key={m.id} value={m.id}>
+                  From: {m.name || m.id}
+                </option>
+              ))}
+            </select>
+            <ArrowRight size={13} aria-hidden="true" />
+            <select
+              aria-label="Target map"
+              value={linkTargetMap || mapsData[Math.min(1, mapsData.length - 1)]?.id || ''}
+              onChange={e => setLinkTargetMap(e.target.value)}
+              style={{
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--color-bg-base)',
+                color: 'var(--color-text-primary)',
+                border: '1px solid var(--color-border-default)',
+                fontSize: 12,
+              }}
+            >
+              {mapsData.map(m => (
+                <option key={m.id} value={m.id}>
+                  To: {m.name || m.id}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              aria-label="Portal ID"
+              value={linkPortalId}
+              onChange={e => setLinkPortalId(e.target.value)}
+              placeholder="Portal ID (optional)"
+              style={{
+                padding: '4px 8px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--color-bg-base)',
+                color: 'var(--color-text-primary)',
+                border: '1px solid var(--color-border-default)',
+                fontSize: 12,
+                width: 150,
+              }}
+            />
+            <Button
+              size="sm"
+              appearance="secondary"
+              disabled={linkingBusy}
+              onClick={async () => {
+                const src = linkSourceMap || mapsData[0]?.id;
+                const dst = linkTargetMap || mapsData[Math.min(1, mapsData.length - 1)]?.id;
+                if (!src || !dst) return;
+                setLinkingBusy(true);
+                try {
+                  await onCreatePortalLink({
+                    sourceMapId: src,
+                    targetMapId: dst,
+                    portalId: linkPortalId.trim() || `portal_to_${dst}`,
+                  });
+                  setLinkPortalId('');
+                } finally {
+                  setLinkingBusy(false);
+                }
+              }}
+            >
+              <Plus size={12} aria-hidden="true" />
+              Create Portal Link
+            </Button>
+          </div>
+        )}
 
         {mapsData.length === 0 ? (
           <div className="project-overview__map-card">

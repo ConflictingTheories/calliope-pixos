@@ -35,6 +35,7 @@ export default function ModeEditor({
   onPreview,
   onClose,
   onDelete,
+  embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const normalizedModes = modes.map(normalizeMode).filter(Boolean);
@@ -140,7 +141,7 @@ export default function ModeEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className="ps-modal-overlay">
+      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <section
           className="ps-modal ps-modal-wide ps-mode-editor"
           role="dialog"

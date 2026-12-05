@@ -82,6 +82,7 @@ export function MapModeTabs({
               {mode.glyph}
             </span>
             <span className="map-mode-tabs__label">{mode.label}</span>
+            <kbd className="map-mode-tabs__key" aria-hidden="true">{index + 1}</kbd>
             {count !== '—' && <span className="map-mode-tabs__count">{count}</span>}
           </button>
         );

@@ -62,6 +62,7 @@ export default function ShaderEditor({
   onSave,
   onClose,
   onDelete,
+  embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const [editing, setEditing] = useState(() => normalizeShader(shader));
@@ -162,7 +163,7 @@ export default function ShaderEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className="ps-modal-overlay">
+      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <section
           className="ps-modal ps-modal-wide ps-shader-editor"
           role="dialog"

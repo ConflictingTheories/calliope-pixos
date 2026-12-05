@@ -26,7 +26,7 @@ import { useConfirm } from '../shared/hooks/useConfirm.jsx';
  * - enabled: on/off
  */
 
-export default function LightEditor({ lights = [], onAdd, onUpdate, onDelete, onClose }) {
+export default function LightEditor({ lights = [], onAdd, onUpdate, onDelete, onClose, embedded = false }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const [selectedId, setSelectedId] = useState(null);
   const selected = lights.find(l => l.id === selectedId);
@@ -81,7 +81,7 @@ export default function LightEditor({ lights = [], onAdd, onUpdate, onDelete, on
   return (
     <>
       <ConfirmDialog />
-      <div className="ps-modal-overlay">
+      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <div className="ps-modal">
           <div className="ps-modal-header">
             <h2>Lights</h2>

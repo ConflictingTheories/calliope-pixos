@@ -29,7 +29,7 @@ const DEFAULT_NETWORK = {
 /**
  * NetworkEditor: configure multiplayer & WebSocket sync settings in manifest.json.
  */
-export default function NetworkEditor({ network, onSave, onClose }) {
+export default function NetworkEditor({ network, onSave, onClose, embedded = false }) {
   const [config, setConfig] = useState({ ...DEFAULT_NETWORK });
   const [testStatus, setTestStatus] = useState(null);
   const [error, setError] = useState('');
@@ -98,7 +98,7 @@ export default function NetworkEditor({ network, onSave, onClose }) {
 
   return (
     <div
-      className="ps-modal-overlay"
+      className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}
       role="dialog"
       aria-modal="true"
       aria-label="Network & Multiplayer Settings"

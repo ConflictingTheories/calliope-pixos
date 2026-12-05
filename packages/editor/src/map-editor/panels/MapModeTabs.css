@@ -75,3 +75,12 @@
   color: var(--color-brand-secondary);
   background: color-mix(in srgb, var(--color-brand-secondary) 16%, transparent);
 }
+
+.map-mode-tabs__key {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  opacity: 0.55;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--color-bg-surface);
+}

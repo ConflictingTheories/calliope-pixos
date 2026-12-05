@@ -31,6 +31,7 @@ export default function PortalEditor({
   onUpdate,
   onDelete,
   onClose,
+  embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const [selectedId, setSelectedId] = useState(null);
@@ -76,7 +77,7 @@ export default function PortalEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className="ps-modal-overlay">
+      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <div className="ps-modal ps-modal-wide">
           <div className="ps-modal-header">
             <h2>Portals</h2>

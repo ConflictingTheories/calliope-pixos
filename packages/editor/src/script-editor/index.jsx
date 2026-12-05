@@ -66,6 +66,7 @@ function ScriptEditor({
   const monacoRef = useRef(null);
   // (UX Phase 2) Live diagnostics: { errors, warnings } for the pill.
   const [diagCounts, setDiagCounts] = useState({ errors: 0, warnings: 0 });
+  const [runStatus, setRunStatus] = useState(null);
   const lintTimer = useRef(null);
 
   // Map file extensions to appropriate languages
@@ -172,6 +173,68 @@ function ScriptEditor({
   /**
    * Saves the current content state by invoking the onSave callback if provided.
    */
+  const handleFormat = useCallback(() => {
+    const language = getLanguage(lang);
+    if (language === 'json') {
+      try {
+        const formatted = JSON.stringify(JSON.parse(content), null, 2);
+        handleEditorChange(formatted);
+        setRunStatus({ ok: true, text: 'Formatted JSON' });
+      } catch (err) {
+        setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
+      }
+      return;
+    }
+    if (language === 'pixoscript' || language === 'lua') {
+      let indent = 0;
+      const formatted = (content || '')
+        .split(/\r?\n/)
+        .map(raw => {
+          const line = raw.trim();
+          if (!line) return '';
+          if (/^(?:end|else|elseif|until)\b/.test(line)) indent = Math.max(0, indent - 1);
+          const out = `${'  '.repeat(indent)}${line}`;
+          if (
+            /^(?:function\b|local\s+function\b|if\b.*\bthen\s*$|for\b.*\bdo\s*$|while\b.*\bdo\s*$|else\b|elseif\b.*\bthen\s*$|repeat\b)/.test(
+              line
+            )
+          ) {
+            indent += 1;
+          }
+          return out;
+        })
+        .join('\n');
+      handleEditorChange(formatted);
+      setRunStatus({ ok: true, text: 'Formatted PixoScript' });
+      return;
+    }
+    const ed = editorRef.current;
+    ed?.getAction?.('editor.action.formatDocument')?.run?.();
+  }, [content, lang, getLanguage, handleEditorChange]);
+
+  const handleRunCheck = useCallback(() => {
+    const language = getLanguage(lang);
+    if (language === 'json') {
+      try {
+        JSON.parse(content || '{}');
+        setRunStatus({ ok: true, text: 'Valid JSON' });
+      } catch (err) {
+        setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
+      }
+      return;
+    }
+    runLint(content, editorRef.current, monacoRef.current);
+    const diags = lintPixoScript(content || '');
+    const errs = diags.filter(d => d.severity === 'error');
+    if (errs.length > 0) {
+      setRunStatus({ ok: false, text: `Line ${errs[0].line}: ${errs[0].message}` });
+    } else if (diags.length > 0) {
+      setRunStatus({ ok: true, text: `Checked (${diags.length} warning${diags.length > 1 ? 's' : ''})` });
+    } else {
+      setRunStatus({ ok: true, text: 'Script syntax & APIs verified' });
+    }
+  }, [content, lang, getLanguage, runLint]);
+
   const saveChanges = useCallback(async () => {
     if (onSave) {
       try {
@@ -286,9 +349,26 @@ function ScriptEditor({
           <Button appearance="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
             {hasChanges ? 'Save Changes *' : 'Save Changes'}
           </Button>
+          <Button appearance="subtle" size="sm" onClick={handleFormat} title="Format code indentation">
+            Format
+          </Button>
+          <Button appearance="subtle" size="sm" onClick={handleRunCheck} title="Run syntax & API check">
+            ▶ Run Check
+          </Button>
           {hasChanges && (
             <span style={{ color: '#888', fontSize: '12px' }}>
               Unsaved changes (Ctrl+S to save)
+            </span>
+          )}
+          {runStatus && (
+            <span
+              role="status"
+              style={{
+                fontSize: '12px',
+                color: runStatus.ok ? 'var(--color-success)' : 'var(--color-error)',
+              }}
+            >
+              {runStatus.text}
             </span>
           )}
           {(lang === 'pixoscript' || lang === 'lua') && (

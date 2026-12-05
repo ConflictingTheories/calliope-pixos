@@ -94,3 +94,15 @@
   margin: 3px 8px;
   flex-shrink: 0;
 }
+
+.icon-rail__group-label {
+  font-size: 8.5px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+  text-align: center;
+  padding: 2px 2px 1px;
+  user-select: none;
+  pointer-events: none;
+}

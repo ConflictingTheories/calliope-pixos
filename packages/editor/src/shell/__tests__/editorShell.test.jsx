@@ -159,7 +159,7 @@ describe('EditorShell interactions', () => {
 
       expect(screen.getByRole('button', { name: 'Open Package' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'Play Scene' })).toBeVisible();
-      expect(screen.getByText('More', { selector: 'summary' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'More editor actions' })).toBeVisible();
       expect(screen.getByRole('dialog', { name: 'Project assets' })).toBeInTheDocument();
       expect(screen.queryByRole('dialog', { name: 'Inspector' })).not.toBeInTheDocument();
 

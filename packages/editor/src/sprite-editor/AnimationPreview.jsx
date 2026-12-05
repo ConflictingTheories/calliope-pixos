@@ -46,6 +46,8 @@ function AnimationPreview({
   const [speed, setSpeed] = useState(initialSpeed);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [pingPong, setPingPong] = useState(false);
+  const [previewScale, setPreviewScale] = useState(scale);
+  const [showTileBackdrop, setShowTileBackdrop] = useState(false);
   const [direction_, setDirection] = useState(1); // 1 = forward, -1 = backward
 
   // Load sprite sheet image
@@ -180,13 +182,25 @@ function AnimationPreview({
     setCurrentFrame(Math.max(0, frames.length - 1));
   };
 
-  const canvasWidth = frameWidth * scale;
-  const canvasHeight = frameHeight * scale;
+  const canvasWidth = frameWidth * previewScale;
+  const canvasHeight = frameHeight * previewScale;
 
   return (
     <div className="animation-preview">
       {/* Preview Canvas */}
-      <div className="animation-preview-canvas-container">
+      <div
+        className="animation-preview-canvas-container"
+        style={
+          showTileBackdrop
+            ? {
+                background:
+                  'repeating-conic-gradient(#262a36 0% 25%, #1d202b 0% 50%) 50% / 16px 16px',
+                borderRadius: 6,
+                padding: 8,
+              }
+            : undefined
+        }
+      >
         <canvas
           ref={canvasRef}
           width={canvasWidth}
@@ -257,6 +271,29 @@ function AnimationPreview({
               onChange={e => setPingPong(e.target.checked)}
             />
             Ping-Pong
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showTileBackdrop}
+              onChange={e => setShowTileBackdrop(e.target.checked)}
+            />
+            Tile Backdrop
+          </label>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            Scale:
+            <select
+              aria-label="Preview scale"
+              value={previewScale}
+              onChange={e => setPreviewScale(Number(e.target.value))}
+              style={{ fontSize: 11, padding: '1px 4px' }}
+            >
+              {[1, 2, 3, 4].map(s => (
+                <option key={s} value={s}>
+                  {s}x{s === 1 ? ' (Game)' : ''}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
       </div>

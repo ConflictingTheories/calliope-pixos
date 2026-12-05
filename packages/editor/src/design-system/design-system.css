@@ -320,3 +320,41 @@
     --motion-slow: 0s;
   }
 }
+
+/* ============================================================
+ * STUDIO LIGHT THEME (color-accurate workspace for pixel artists)
+ * ============================================================ */
+[data-theme='light'] {
+  --color-brand-primary: #18181f;
+  --color-brand-primary-hover: #000000;
+  --color-brand-primary-active: #2e2e3a;
+  --color-brand-primary-muted: rgba(24, 24, 31, 0.1);
+  --color-on-brand-primary: #ffffff;
+
+  --color-brand-secondary: #0d9488;
+  --color-brand-secondary-hover: #0f766e;
+  --color-brand-secondary-muted: rgba(13, 148, 136, 0.12);
+
+  --color-bg-base: #f4f4f7;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #ebebf0;
+  --color-bg-hover: #e2e2ea;
+  --color-bg-active: #d6d6e2;
+  --color-bg-inverse: #12121a;
+
+  --color-text-primary: #14141c;
+  --color-text-secondary: #525264;
+  --color-text-tertiary: #78788c;
+  --color-text-inverse: #ffffff;
+
+  --color-border-subtle: rgba(18, 18, 28, 0.08);
+  --color-border-default: rgba(18, 18, 28, 0.14);
+  --color-border-strong: rgba(18, 18, 28, 0.24);
+
+  --btn-ghost-hover: rgba(18, 18, 28, 0.05);
+  --btn-subtle-hover: rgba(18, 18, 28, 0.09);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
