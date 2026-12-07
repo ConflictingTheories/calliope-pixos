@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  base: './',
   build: {
     outDir: 'build',
     sourcemap: false,
@@ -18,8 +19,6 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src'),
       '@Components': path.resolve(__dirname, '../core-js/src/components'),
       '@Engine': path.resolve(__dirname, '../core-js/src/engine'),
-      '@Sprites': path.resolve(__dirname, '../core-js/src/sprites'),
-      '@Tilesets': path.resolve(__dirname, '../core-js/src/tilesets'),
       '@Spritz': path.resolve(__dirname, '../core-js/src/spritz'),
       'pixospritz-core': path.resolve(__dirname, '../core-js/src/index.jsx'),
     },

@@ -73,15 +73,6 @@ function findZipEntry(zip, target) {
   return walk(zip.root);
 }
 
-/**
- * Read text content from a zip.js FS entry.
- * @param {Object} entry - zip.js FS entry (has .data.getData)
- * @returns {Promise<string>}
- */
-async function readZipEntryText(entry) {
-  return readZipEntry(entry, 'string');
-}
-
 async function readZipEntry(entry, type = 'string') {
   if (!entry || !entry.data || typeof entry.data.getData !== 'function') {
     throw new Error('readZipEntry: entry missing data.getData');
@@ -211,6 +202,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         scriptsNotExecuted: true,
         title: prepared.manifest.title,
         formatVersion: prepared.manifest.formatVersion,
+        manifest: prepared.manifest,
         migration: prepared.migration,
         graphHash: graph.hash,
         assetCount: graph.nodes.length,
@@ -499,7 +491,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     hudCanvas.style.left = '0';
     hudCanvas.style.width = '100%';
     hudCanvas.style.height = '100%';
-    hudCanvas.style.pointerEvents = 'none';
+    hudCanvas.style.pointerEvents = 'auto';
 
     const mipmapCanvas = document.createElement('canvas');
     const gamepadCanvas = document.createElement('canvas');
@@ -534,7 +526,8 @@ export default class SpritzPlayer extends DynamicSpritz {
     // Create player (SpritzProvider)
     const player = new SpritzPlayer();
     player.manifest = prepared.manifest;
-    player.bundleZip = zip; // Provide zip for asset loading
+    player.bundleZip = zip;
+    player.bundleGame = { zip, manifest: prepared.manifest };
 
     // Error handler
     engine.triggerError = err => {
@@ -577,6 +570,12 @@ export default class SpritzPlayer extends DynamicSpritz {
       // Remove listeners
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
+      hudCanvas.removeEventListener('touchstart', onTouch);
+      hudCanvas.removeEventListener('touchmove', onTouch);
+      hudCanvas.removeEventListener('touchend', onTouch);
+      hudCanvas.removeEventListener('mousedown', onTouch);
+      hudCanvas.removeEventListener('mouseup', onTouch);
+      hudCanvas.removeEventListener('mousemove', onTouch);
       // Remove DOM
       if (container.parentNode === el) {
         el.removeChild(container);

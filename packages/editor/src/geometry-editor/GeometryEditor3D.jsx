@@ -468,7 +468,9 @@ export default function GeometryEditor3D({
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
       keymap.register('geometry.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('geometry.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('geometry.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isActive,
+      }),
       keymap.register('geometry.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
     ];
     return () => offs.forEach(off => off());

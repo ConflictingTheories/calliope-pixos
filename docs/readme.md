@@ -1,66 +1,29 @@
-# Pixospritz - Main README
+# PixoSpritz Documentation Index
 
-## Overview
+Welcome to the authoritative documentation for the **PixoSpritz** game engine, editor studio, and `.pxz` / Pixozine format.
 
-Pixospritz is a modular, extensible game engine and storytelling platform. It supports cross-platform, cross-publisher, and multi-game integration, allowing players to merge standalone titles into persistent experiences. The engine is built in JavaScript/WebGL and supports runtime extensibility, Lua scripting, and package-based content.
+## Getting Started & Editor
 
-## Key Features
+- [Getting Started Guide](GETTING_STARTED.md) — Create a package, paint a zone, wire NPCs and portals, and run your game in under 10 minutes.
+- [Editor Guide](website/EDITOR_GUIDE.md) — Complete walkthrough of the Studio Perspectives (`World | Story | Craft | Code`), Map Editor, Sprite/Tileset/3D Block Editors, Cutscene Director, RPG Database, VFX & Shader Editors.
+- [Tutorials](website/TUTORIALS.md) — Step-by-step project tutorials from first zone to published `.pxz`.
+- [FAQ](website/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
+- [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
+- [Local-First AI Generator](ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
 
-- **Package-based design:** Game content is distributed in packages, supporting standalone and episodic play, and dynamic interoperability.
-- **Rendering pipeline:** Modern WebGL pipeline with custom shaders, skyboxes, tiles, 3D models, sprites, and transitions. Skybox shaders can be switched programmatically, via Lua, or by zone/manifest config.
-- **Lua scripting:** Full engine API access from Lua, including actions, events, triggers, callbacks, rendering, audio, and game state.
-- **Zone/manifest extensibility:** Zones and manifests can specify rendering, audio, and gameplay configuration, including skybox shaders and other effects.
-- **Actions, events, triggers, callbacks:** Modular logic units for gameplay, story, and UI, all extensible via Lua and engine plugins.
-- **Gamepad support:** Customizable button/axis mapping, vibration feedback, and multi-controller support.
-- **Editor integration:** Optional built-in editor for game development and debugging.
-- **Networked multiplayer:** Optional network layer for shared world states and real-time multiplayer.
+## Formats & Specifications
 
-## Example: Lua Scripting
+- [Specifications Index](specifications/README.md) — Canonical `.pxz` / Pixozine archive specification and JSON schemas (`packages/specs`).
+- [SpritzCut DSL (`.pxc`) Reference](specifications/cutscenes.md) — Cutscene syntax for characters, portraits, backdrops, dialogue, cut-ins, transitions, and audio.
 
-```lua
-function on_zone_enter(zone, player)
-  engine:set_skybox_shader('morning')
-  player:chat('Welcome to the morning zone!')
-  if player.stats.hp < 50 then
-    engine:open_menu('healMenu')
-  end
-end
-```
+## Scripting (PixoScript / Lua)
 
-## Documentation
+- [PixoScript Engine API Reference](scripting/PIXOSCRIPT_REFERENCE.md) — `pixos.*` runtime API, mode lifecycles (`setup.pxs`, `update.pxs`, `teardown.pxs`), HD-2D tactical camera, Geo Chains, and sandbox rules.
+- [PixoScript Standard Library](scripting/stdlib.md) — Lua base, math, string, table, coroutine, debug, and sandboxed modules.
 
-See the `documentation/specifications/` folder for detailed specs on:
+## Architecture, Parity & Contributing
 
-- Architecture
-- Sprites
-- Tilesets
-- Models
-- Scenes
-- Actions
-- Events
-- Triggers
-- Callbacks
-- Gamepad
-- Avatar
-- Menus
-- Maps
-
-Each spec includes:
-
-- Introduction and context
-- Format and template examples
-- Engine features and extensibility
-- Tips and best practices
-- Lua scripting integration (where applicable)
-
-## Getting Started
-
-1. Clone the repo and install dependencies.
-2. Create or import a package with assets, zones, and scripts.
-3. Configure zones, scenes, and manifests for your game.
-4. Use Lua scripting and engine APIs for custom logic.
-5. Run the engine and start building your story!
-
-## Contributing
-
-Contributions are welcome! Please see the documentation for guidelines and API references.
+- [Cross-Platform Engine Parity (JS / C / ARM)](arm/cross-platform-parity.md) — Spec alignment between WebGL2 (`packages/core-js`) and native C/OpenGL (`packages/core-c`).
+- [Package Architecture Summary](../packages/SUMMARY.md) — Overview of every package in the monorepo.
+- [Contribution Guide](contributions/Readme.md) — Workflow, linting, testing, and PR expectations.
+- [Editor UX Audit Archive](audits/EDITOR_UX_AUDIT.md) — Historical UX assessment and Phase 1–3 implementation status.

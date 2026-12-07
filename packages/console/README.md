@@ -32,19 +32,18 @@ npm run test
 
 ```
 src/
-├── App.js         # Main React application
-├── index.js       # Entry point
-└── ...
-public/
-├── index.html     # HTML template
-└── pixospritz/    # Sample game content
+├── App.jsx            # Main React 18 player shell
+├── index.jsx          # Vite entry point
+├── utils/             # URL & dimension helpers
+└── index.css          # Player chrome & kiosk styling
+index.html             # Vite HTML entry
 ```
 
 ## Dependencies
 
-- `pixospritz-core` - Core engine
-- `pixoscript` - Scripting engine
-- React 17
+- `pixospritz-core` — Core WebGL2 engine & `SpritzPlayer`
+- `pixospritz-specs` — Manifest validation and inspection
+- React 18 & Vite
 
 ## Game Loading Modes
 

@@ -1,11 +1,12 @@
 import './App.css';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import PixosClient from 'pixospritz-core';
 import SpritzPlayer from '@Spritz/player.js';
 import ErrorBoundary from './components/ErrorBoundary';
 import DialogUI from './components/DialogUI';
 import { resolveManifestUrl, resolvePackageAssetUrl } from './manifest-url.js';
 import './components/DialogUI.css';
+import pkg from '../package.json';
 
 const PHASE = {
   IDLE: 'idle',
@@ -14,6 +15,24 @@ const PHASE = {
   READY: 'ready',
   ERROR: 'error',
 };
+
+const BUILTIN_DEMOS = [
+  {
+    id: 'aether-chronicles',
+    label: 'Aether Chronicles (HD-2D)',
+    manifest: 'demos/aether-chronicles/manifest.json',
+  },
+  {
+    id: 'disgaea-2-hd2d',
+    label: 'Tactical RPG Showcase (HD-2D)',
+    manifest: 'demos/disgaea-2-hd2d/manifest.json',
+  },
+  {
+    id: 'example-spritz',
+    label: 'The Elemental Trials',
+    manifest: 'demos/example-spritz/manifest.json',
+  },
+];
 
 async function fetchWithProgress(url, onProgress) {
   const res = await fetch(url);
@@ -32,24 +51,6 @@ async function fetchWithProgress(url, onProgress) {
   }
   return new Blob(chunks).text();
 }
-
-const BUILTIN_DEMOS = [
-  {
-    id: 'aether-chronicles',
-    label: 'Aether Chronicles (HD-2D)',
-    manifest: 'demos/aether-chronicles/manifest.json',
-  },
-  {
-    id: 'disgaea-2-hd2d',
-    label: 'Disgaea 2 HD-2D Benchmark',
-    manifest: 'demos/disgaea-2-hd2d/manifest.json',
-  },
-  {
-    id: 'example-spritz',
-    label: 'Example Spritz',
-    manifest: 'demos/example-spritz/manifest.json',
-  },
-];
 
 function resolveViewportDimensions(manifest) {
   const display = manifest?.display || {};
@@ -70,6 +71,14 @@ function resolveViewportDimensions(manifest) {
   return { width: 1280, height: 720 };
 }
 
+function basenameOf(filePath) {
+  return (
+    String(filePath || 'game.pxz')
+      .split(/[\\/]/)
+      .pop() || 'game.pxz'
+  );
+}
+
 function App() {
   const [phase, setPhase] = useState(PHASE.IDLE);
   const [progress, setProgress] = useState(null);
@@ -80,90 +89,177 @@ function App() {
   const [gameTitle, setGameTitle] = useState('');
   const [viewport, setViewport] = useState({ width: 1280, height: 720 });
   const [manifestInput, setManifestInput] = useState('');
+  const [standaloneMode, setStandaloneMode] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [showControls, setShowControls] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const requestId = useRef(0);
+  const frameRef = useRef(null);
 
-  useEffect(() => {
-    const url = resolveManifestUrl();
-    if (url) loadManifest(url);
-    else setPhase(PHASE.READY);
-    return () => {
-      requestId.current += 1;
-    };
-    // The console only reads the optional auto-launch URL once on startup.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const showError = (error, code = 'LOAD_FAILED') => {
+  const showError = useCallback((error, code = 'LOAD_FAILED') => {
     setProblem({
       code: error.code || code,
       message: error.message || String(error),
       issues: error.issues,
     });
     setPhase(PHASE.ERROR);
+  }, []);
+
+  const loadManifest = useCallback(
+    async rawUrl => {
+      const url = rawUrl.trim();
+      if (!url) return;
+      const currentRequest = ++requestId.current;
+      setProblem(null);
+      setGameFile(null);
+      setPhase(PHASE.FETCHING);
+      setProgress(null);
+      try {
+        const text = await fetchWithProgress(resolvePackageAssetUrl(url), value => {
+          if (requestId.current === currentRequest) setProgress(value);
+        });
+        if (requestId.current !== currentRequest) return;
+        let manifest;
+        try {
+          manifest = JSON.parse(text);
+        } catch (error) {
+          error.code = 'BAD_JSON';
+          error.message = `Manifest is not valid JSON: ${error.message}`;
+          throw error;
+        }
+        setPhase(PHASE.VALIDATING);
+        const prepared = SpritzPlayer.prepareManifest(manifest);
+        if (requestId.current !== currentRequest) return;
+        setManifestUrl(url);
+        setGameTitle(prepared.manifest.title || url);
+        setViewport(resolveViewportDimensions(prepared.manifest));
+        setManifestOk(true);
+        setProgress(100);
+        setPhase(PHASE.READY);
+      } catch (error) {
+        if (requestId.current === currentRequest) showError(error);
+      }
+    },
+    [showError]
+  );
+
+  const loadPackage = useCallback(
+    async file => {
+      if (!file) return;
+      const currentRequest = ++requestId.current;
+      setProblem(null);
+      setPhase(PHASE.VALIDATING);
+      setProgress(null);
+      try {
+        const report = await SpritzPlayer.inspectArchive(await file.arrayBuffer());
+        if (requestId.current !== currentRequest) return;
+        if (!report.valid) {
+          const errors = (report.issues || []).filter(issue => issue.severity === 'error');
+          const error = new Error(
+            errors[0]?.message || 'This archive is not a valid PixoSpritz game package.'
+          );
+          error.code = 'INVALID_PACKAGE';
+          error.issues = report.issues;
+          throw error;
+        }
+        setManifestUrl(null);
+        setGameFile(file);
+        setGameTitle(report.title || file.name);
+        if (report.manifest) {
+          setViewport(resolveViewportDimensions(report.manifest));
+        }
+        setManifestOk(true);
+        setPhase(PHASE.READY);
+      } catch (error) {
+        if (requestId.current === currentRequest) showError(error, 'INVALID_PACKAGE');
+      }
+    },
+    [showError]
+  );
+
+  const loadLocalPath = useCallback(
+    async filePath => {
+      const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!desktop?.readLocalFile || !filePath) return;
+      try {
+        const bytes = await desktop.readLocalFile(filePath);
+        const file = new File([bytes], basenameOf(filePath), {
+          type: 'application/x-pixozine+zip',
+          lastModified: Date.now(),
+        });
+        await loadPackage(file);
+      } catch (error) {
+        showError(error, 'DESKTOP_READ_FAILED');
+      }
+    },
+    [loadPackage, showError]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    const unsub = desktop?.onLoadGame ? desktop.onLoadGame(p => loadLocalPath(p)) : null;
+
+    async function boot() {
+      if (desktop?.getBundledGame) {
+        try {
+          const bundled = await desktop.getBundledGame();
+          if (active && bundled?.path) {
+            setStandaloneMode(true);
+            await loadLocalPath(bundled.path);
+            return;
+          }
+        } catch {
+          // Fall through to normal launcher boot
+        }
+      }
+      const url = resolveManifestUrl();
+      if (!active) return;
+      if (url) await loadManifest(url);
+      else setPhase(PHASE.READY);
+    }
+
+    boot();
+    return () => {
+      active = false;
+      requestId.current += 1;
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [loadLocalPath, loadManifest]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    const sys = typeof window !== 'undefined' ? window.__pixosEngine?.audioSystem : null;
+    if (sys?.setChannelMuted) {
+      sys.setChannelMuted('master', next);
+      sys.setChannelMuted('music', next);
+      sys.setChannelMuted('sfx', next);
+    }
   };
 
-  async function loadManifest(rawUrl) {
-    const url = rawUrl.trim();
-    if (!url) return;
-    const currentRequest = ++requestId.current;
-    setProblem(null);
-    setGameFile(null);
-    setPhase(PHASE.FETCHING);
-    setProgress(null);
-    try {
-      const text = await fetchWithProgress(resolvePackageAssetUrl(url), value => {
-        if (requestId.current === currentRequest) setProgress(value);
-      });
-      if (requestId.current !== currentRequest) return;
-      let manifest;
-      try {
-        manifest = JSON.parse(text);
-      } catch (error) {
-        error.code = 'BAD_JSON';
-        error.message = `Manifest is not valid JSON: ${error.message}`;
-        throw error;
-      }
-      setPhase(PHASE.VALIDATING);
-      const prepared = SpritzPlayer.prepareManifest(manifest);
-      if (requestId.current !== currentRequest) return;
-      setManifestUrl(url);
-      setGameTitle(prepared.manifest.title || url);
-      setViewport(resolveViewportDimensions(prepared.manifest));
-      setManifestOk(true);
-      setProgress(100);
-      setPhase(PHASE.READY);
-    } catch (error) {
-      if (requestId.current === currentRequest) showError(error);
+  const toggleFullscreen = async () => {
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    if (desktop?.toggleFullscreen) {
+      await desktop.toggleFullscreen();
+      return;
     }
-  }
-
-  async function loadPackage(file) {
-    if (!file) return;
-    const currentRequest = ++requestId.current;
-    setProblem(null);
-    setPhase(PHASE.VALIDATING);
-    setProgress(null);
-    try {
-      const report = await SpritzPlayer.inspectArchive(await file.arrayBuffer());
-      if (requestId.current !== currentRequest) return;
-      if (!report.valid) {
-        const errors = (report.issues || []).filter(issue => issue.severity === 'error');
-        const error = new Error(
-          errors[0]?.message || 'This archive is not a valid PixoSpritz game package.'
-        );
-        error.code = 'INVALID_PACKAGE';
-        error.issues = report.issues;
-        throw error;
-      }
-      setManifestUrl(null);
-      setGameFile(file);
-      setGameTitle(report.title || file.name);
-      setManifestOk(true);
-      setPhase(PHASE.READY);
-    } catch (error) {
-      if (requestId.current === currentRequest) showError(error, 'INVALID_PACKAGE');
+    const target = frameRef.current || document.documentElement;
+    if (!document.fullscreenElement && target?.requestFullscreen) {
+      await target.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen().catch(() => {});
     }
-  }
+  };
 
   function returnToLauncher() {
     requestId.current += 1;
@@ -173,14 +269,32 @@ function App() {
     setGameFile(null);
     setGameTitle('');
     setProgress(null);
+    setShowControls(false);
     setPhase(PHASE.READY);
   }
+
+  const handleDrop = event => {
+    event.preventDefault();
+    setDragActive(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file && /\.(pxz|zip|svrn)$/i.test(file.name)) {
+      loadPackage(file);
+    }
+  };
 
   const loading = phase === PHASE.FETCHING || phase === PHASE.VALIDATING || phase === PHASE.IDLE;
   const showProgress = progress !== null ? progress : phase === PHASE.FETCHING ? 15 : 90;
 
   return (
-    <div className="App">
+    <div
+      className={`App${standaloneMode ? ' is-standalone' : ''}${dragActive ? ' is-drag-active' : ''}`}
+      onDragOver={e => {
+        e.preventDefault();
+        setDragActive(true);
+      }}
+      onDragLeave={() => setDragActive(false)}
+      onDrop={handleDrop}
+    >
       {loading && (
         <div className="loading-screen">
           <div className="loading-logo">
@@ -218,9 +332,11 @@ function App() {
                   ))}
               </ul>
             )}
-            <button className="launcher-button secondary" onClick={returnToLauncher}>
-              Back to game library
-            </button>
+            {!standaloneMode && (
+              <button className="launcher-button secondary" onClick={returnToLauncher}>
+                Back to game library
+              </button>
+            )}
           </div>
         </main>
       )}
@@ -232,7 +348,8 @@ function App() {
             <p className="launcher-kicker">PIXOSPRITZ CONSOLE</p>
             <h1 id="launcher-heading">Choose a game to play</h1>
             <p className="launcher-copy">
-              Open a PixoSpritz game package or load a hosted game from its manifest URL.
+              Open or drop a <code>.pxz</code> game package, or load a hosted game from its manifest
+              URL.
             </p>
             <label className="package-picker">
               <span className="package-icon" aria-hidden="true">
@@ -240,7 +357,7 @@ function App() {
               </span>
               <span>
                 <strong>Open a game package</strong>
-                <small>Select a .pxz or .zip file from your device</small>
+                <small>Select or drop a .pxz or .zip file from your device</small>
               </span>
               <input
                 type="file"
@@ -294,30 +411,86 @@ function App() {
             </div>
           </section>
           <p className="launcher-footnote">
-            Packages are checked before they are opened. Scripts run only after the game starts.
+            Packages are validated before opening. Scripts run only after the game starts.
           </p>
         </main>
       )}
 
       {phase === PHASE.READY && manifestOk && (
-        <div className="console-frame">
+        <div ref={frameRef} className={`console-frame${standaloneMode ? ' is-standalone' : ''}`}>
           <div className="console-header">
             <div className="console-title">
               <span className="title-pixos">Pixo</span>
               <span className="title-spritz">Spritz</span>
               <span className="title-version">
                 {' '}
-                Console v1.0{gameTitle ? ` · ${gameTitle}` : ''}
+                Console v{pkg.version}
+                {gameTitle ? ` · ${gameTitle}` : ''}
               </span>
             </div>
             <div className="console-status">
               <div className="status-indicator active" />
               <span className="status-text">PLAYING</span>
-              <button className="launcher-button compact" onClick={returnToLauncher}>
-                Load another game
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={toggleMute}
+                aria-pressed={muted}
+                title={muted ? 'Unmute audio' : 'Mute audio'}
+              >
+                {muted ? 'Unmute' : 'Mute'}
               </button>
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={() => setShowControls(v => !v)}
+                aria-expanded={showControls}
+              >
+                Controls
+              </button>
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+              </button>
+              {!standaloneMode && (
+                <button
+                  type="button"
+                  className="launcher-button compact"
+                  onClick={returnToLauncher}
+                >
+                  Library
+                </button>
+              )}
             </div>
           </div>
+
+          {showControls && (
+            <div className="console-controls-popover" role="dialog" aria-label="Game controls">
+              <strong>Controls</strong>
+              <ul>
+                <li>
+                  <span>Move</span>
+                  <span>WASD / Arrow Keys / Gamepad D-Pad</span>
+                </li>
+                <li>
+                  <span>Interact / Confirm</span>
+                  <span>E / Enter / Space</span>
+                </li>
+                <li>
+                  <span>Camera Rotate / Pitch</span>
+                  <span>Q / R · C</span>
+                </li>
+                <li>
+                  <span>Menu / Back</span>
+                  <span>Escape</span>
+                </li>
+              </ul>
+            </div>
+          )}
+
           <div
             className="screen-container"
             style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}

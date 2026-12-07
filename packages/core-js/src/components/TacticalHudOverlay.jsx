@@ -221,12 +221,13 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
           {unitList.map(u => {
             const hpPct = u.maxHp > 0 ? Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100)) : 0;
             const spPct = u.maxSp > 0 ? Math.max(0, Math.min(100, (u.sp / u.maxSp) * 100)) : 0;
-            const isEnemy = /enemy|sentinel|laharl|skull/i.test(u.id);
+            const isEnemy =
+              u.faction === 'enemy' ||
+              u.team === 'enemy' ||
+              Boolean(u.isEnemy) ||
+              /enemy|sentinel|boss|foe/i.test(u.id);
             return (
-              <div
-                key={u.id}
-                className={`pixos-hud-unit-card ${isEnemy ? 'enemy' : ''}`}
-              >
+              <div key={u.id} className={`pixos-hud-unit-card ${isEnemy ? 'enemy' : ''}`}>
                 <div className="pixos-hud-unit-header">
                   <span>{u.id.replace(/_/g, ' ')}</span>
                   <span>
@@ -292,9 +293,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
           aria-modal="true"
           onClick={dismissMessage}
         >
-          {message.speaker && (
-            <div className="pixos-hud-dialogue-speaker">{message.speaker}</div>
-          )}
+          {message.speaker && <div className="pixos-hud-dialogue-speaker">{message.speaker}</div>}
           <div className="pixos-hud-dialogue-text">{message.text}</div>
           <div className="pixos-hud-dialogue-footer">Press Enter / Space or click to continue</div>
         </div>

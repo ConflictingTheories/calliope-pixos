@@ -334,6 +334,13 @@ const TEMPLATES = [
   },
 ];
 
+const TEMPLATE_GROUPS = [
+  { id: 'world', label: 'World', values: ['map'] },
+  { id: 'story', label: 'Story & RPG', values: ['pxc', 'rpg_db', 'mode', 'menu'] },
+  { id: 'craft', label: 'Art & Craft', values: ['sprite', 'tileset', 'vfx'] },
+  { id: 'code', label: 'Logic & Systems', values: ['pxs', 'shader', 'json', 'txt'] },
+];
+
 const BINARY_FOLDERS = [
   { value: 'textures/', label: 'textures/ (Images, Backdrops, Atlases)' },
   { value: 'sprites/', label: 'sprites/ (Sprite Sheets)' },
@@ -405,28 +412,44 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
         <div className="new-file-dialog">
           <div className="new-file-dialog__field">
             <span className="new-file-dialog__label">Asset Type</span>
-            <div className="new-file-dialog__grid" role="radiogroup" aria-label="Asset Type">
-              {TEMPLATES.map(t => {
-                const Icon = t.Icon;
-                const active = t.value === template;
+            <div className="new-file-dialog__groups" role="radiogroup" aria-label="Asset Type">
+              {TEMPLATE_GROUPS.map(group => {
+                const groupItems = group.values
+                  .map(val => TEMPLATES.find(t => t.value === val))
+                  .filter(Boolean);
                 return (
-                  <button
-                    key={t.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`new-file-dialog__type-card${active ? ' is-selected' : ''}`}
-                    onClick={() => {
-                      setTemplate(t.value);
-                      setError(null);
-                    }}
-                  >
-                    <Icon size={16} className="new-file-dialog__type-icon" aria-hidden="true" />
-                    <span className="new-file-dialog__type-text">
-                      <strong>{t.shortLabel}</strong>
-                      <small>{t.desc}</small>
-                    </span>
-                  </button>
+                  <div key={group.id} className="new-file-dialog__group">
+                    <span className="new-file-dialog__group-heading">{group.label}</span>
+                    <div className="new-file-dialog__grid">
+                      {groupItems.map(t => {
+                        const Icon = t.Icon;
+                        const active = t.value === template;
+                        return (
+                          <button
+                            key={t.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`new-file-dialog__type-card${active ? ' is-selected' : ''}`}
+                            onClick={() => {
+                              setTemplate(t.value);
+                              setError(null);
+                            }}
+                          >
+                            <Icon
+                              size={16}
+                              className="new-file-dialog__type-icon"
+                              aria-hidden="true"
+                            />
+                            <span className="new-file-dialog__type-text">
+                              <strong>{t.shortLabel}</strong>
+                              <small>{t.desc}</small>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>

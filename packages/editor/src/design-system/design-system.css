@@ -71,7 +71,6 @@
   --color-bg-lighter: var(--color-bg-elevated);
   --color-bg-secondary: var(--color-bg-surface);
   --color-bg-tertiary: var(--color-bg-elevated);
-  --color-bg-active: var(--color-bg-active);
   --bg-primary: var(--color-bg-base);
   --bg-secondary: var(--color-bg-surface);
   --bg-tertiary: var(--color-bg-elevated);
@@ -96,7 +95,6 @@
   /* Legacy text aliases */
   --color-text: var(--color-text-primary);
   --color-text-muted: var(--color-text-secondary);
-  --color-text-secondary: var(--color-text-secondary);
   --text-color: var(--color-text-primary);
 
   /* ============================================================
@@ -116,7 +114,6 @@
   /* Legacy border aliases */
   --color-border: var(--color-border-subtle);
   --color-border-light: var(--color-border-default);
-  --color-border-focus: var(--color-border-focus);
   --panel-border: var(--color-border-subtle);
 
   /* ============================================================

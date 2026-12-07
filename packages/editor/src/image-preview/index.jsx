@@ -15,7 +15,6 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { collect } from 'react-recollect';
 import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '../ui';
 
 /**
@@ -203,4 +202,4 @@ function ImagePreview({ content }) {
   );
 }
 
-export default collect(ImagePreview);
+export default ImagePreview;

@@ -169,7 +169,9 @@ export default function TilesetEditor({
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
       keymap.register('tileset.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('tileset.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('tileset.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isActive,
+      }),
       keymap.register('tileset.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
     ];
     return () => offs.forEach(off => off());
@@ -642,11 +644,7 @@ export default function TilesetEditor({
           >
             {dirty ? '● Unsaved changes' : '✓ Saved'}
           </span>
-          <Button
-            appearance="primary"
-            disabled={!dirty}
-            onClick={handleSave}
-          >
+          <Button appearance="primary" disabled={!dirty} onClick={handleSave}>
             Save tileset
           </Button>
         </div>

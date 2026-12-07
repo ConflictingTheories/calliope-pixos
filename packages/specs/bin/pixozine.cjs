@@ -52,7 +52,7 @@ async function lazyJszip() {
   try {
     return require('jszip');
   } catch {
-    fail(3, 'jszip is required for pack/unpack. Run: yarn workspace pixospritz-specs add jszip');
+    fail(3, 'jszip is required for pack/unpack. Run: npm install jszip -w pixospritz-specs');
   }
 }
 
@@ -179,7 +179,6 @@ async function cmdInspect(args, libs) {
   if (!manifestEntry) fail(1, 'archive has no manifest.json');
   const manifest = JSON.parse(await manifestEntry.async('string'));
 
-  const structural = libs.validator.validateManifest(manifest);
   let migrated = manifest;
   let migrationNote = 'no-op';
   try {
@@ -189,6 +188,7 @@ async function cmdInspect(args, libs) {
   } catch (e) {
     fail(1, `migration failed: ${e.message}`);
   }
+  const structural = libs.validator.validateManifest(migrated);
   const files = Object.keys(zip.files).filter(n => !zip.files[n].dir).sort();
   const sem = libs.semantic.validateSemantics(migrated, { archiveFiles: files });
   const graph = libs.graph.buildAssetGraph(migrated, files);

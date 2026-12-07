@@ -31,7 +31,6 @@ const skipIdx = args.indexOf('--skip');
 const only = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 const skip = new Set(skipIdx >= 0 ? args.slice(skipIdx + 1) : []);
 
-let failed = 0;
 for (const step of STEPS) {
   if (only && step.pkg !== only) continue;
   if (skip.has(step.pkg)) {
@@ -50,4 +49,4 @@ for (const step of STEPS) {
   }
   console.log(`[build] OK ${step.pkg}`);
 }
-if (failed === 0) console.log('[build] all steps succeeded');
+console.log('[build] all steps succeeded');

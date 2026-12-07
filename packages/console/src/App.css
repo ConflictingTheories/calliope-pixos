@@ -541,7 +541,60 @@
   text-align: center;
 }
 
-.console-status .launcher-button { margin-left: 8px; }
+.console-status .launcher-button { margin-left: 4px; }
+.launcher-button.secondary.compact { margin-top: 0; }
+
+.App.is-drag-active::after {
+  content: 'Drop .pxz game package to play';
+  position: fixed;
+  inset: 16px;
+  border: 2px dashed #4ecdc4;
+  border-radius: 14px;
+  background: rgba(10, 10, 18, 0.86);
+  color: #4ecdc4;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.App.is-standalone { padding: 0; }
+.console-frame.is-standalone {
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+.console-frame.is-standalone .console-header {
+  margin-bottom: 0;
+  border-radius: 0;
+  padding: 6px 12px;
+}
+.console-frame.is-standalone .screen-container {
+  width: 100%;
+  max-height: none;
+  flex: 1;
+  border-radius: 0;
+}
+
+.console-controls-popover {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #171724;
+  border: 1px solid rgba(78, 205, 196, 0.25);
+  color: #e4e4ee;
+  font-size: 11px;
+}
+.console-controls-popover strong { display: block; margin-bottom: 8px; color: #4ecdc4; }
+.console-controls-popover ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.console-controls-popover li { display: flex; justify-content: space-between; gap: 16px; }
+.console-controls-popover li span:last-child { color: #a0a0b4; }
 
 @media (max-width: 520px) {
   .App { padding: 12px; }

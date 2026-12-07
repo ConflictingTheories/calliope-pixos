@@ -6,8 +6,6 @@
  * DO NOT EDIT MANUALLY - Changes will be overwritten!
  * 
  * Direction constants for 8-directional movement
- * 
- * Generated: 2026-12-05T04:13:01.549Z
  * ---------------------------------------------------------------
  */
 

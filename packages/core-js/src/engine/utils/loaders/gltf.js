@@ -152,7 +152,8 @@ export async function loadGLTFFromZip(zip, basePath) {
         ];
         let binFile = null;
         for (const candidate of candidates) {
-          const exists = typeof zip.has === 'function' ? await zip.has(candidate) : zip.file(candidate);
+          const exists =
+            typeof zip.has === 'function' ? await zip.has(candidate) : zip.file(candidate);
           if (exists) {
             binFile = zip.file(candidate);
             if (binFile) break;
@@ -384,7 +385,11 @@ export function evaluateGLTFAnimation(animations, nodes, animNameOrIndex, timeSe
     const sampler = clip.samplers?.[ch.sampler];
     if (!sampler || ch.targetNode == null) continue;
     const stride = ch.targetPath === 'rotation' ? 4 : 3;
-    if (ch.targetPath !== 'translation' && ch.targetPath !== 'rotation' && ch.targetPath !== 'scale') {
+    if (
+      ch.targetPath !== 'translation' &&
+      ch.targetPath !== 'rotation' &&
+      ch.targetPath !== 'scale'
+    ) {
       continue;
     }
     const val = sampleGLTFTrack(sampler, t, stride);

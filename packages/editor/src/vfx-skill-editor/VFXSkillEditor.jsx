@@ -7,7 +7,7 @@ import './VFXSkillEditor.css';
 
 const DEFAULT_TRACKS = [
   { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=12] [pitch=24] [duration=350]' },
-  { id: 't2', timeMs: 250, command: '@sprite', args: 'adell anim [name=skill]' },
+  { id: 't2', timeMs: 250, command: '@sprite', args: 'hero anim [name=skill]' },
   { id: 't3', timeMs: 500, command: '@vfx', args: 'fire [x=5] [y=5] [z=1] [count=48]' },
   { id: 't4', timeMs: 600, command: '@hitstop', args: '140' },
   { id: 't5', timeMs: 650, command: '@damage', args: '9999 [x=5] [y=5] [kind=crit]' },
@@ -16,13 +16,23 @@ const DEFAULT_TRACKS = [
 const VFX_PRESETS = {
   'Crimson Flame': DEFAULT_TRACKS,
   'Ice Nova': [
-    { id: 'i1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [pitch=28] [duration=300]' },
+    {
+      id: 'i1',
+      timeMs: 0,
+      command: '@camera',
+      args: 'zoom [distance=11] [pitch=28] [duration=300]',
+    },
     { id: 'i2', timeMs: 200, command: '@vfx', args: 'ice [x=5] [y=5] [z=1] [count=64]' },
     { id: 'i3', timeMs: 420, command: '@hitstop', args: '110' },
     { id: 'i4', timeMs: 460, command: '@damage', args: '4200 [x=5] [y=5] [kind=crit]' },
   ],
   'Thunder Strike': [
-    { id: 'th1', timeMs: 0, command: '@camera', args: 'zoom [distance=10] [pitch=22] [duration=250]' },
+    {
+      id: 'th1',
+      timeMs: 0,
+      command: '@camera',
+      args: 'zoom [distance=10] [pitch=22] [duration=250]',
+    },
     { id: 'th2', timeMs: 180, command: '@vfx', args: 'thunder [x=5] [y=5] [z=2] [count=54]' },
     { id: 'th3', timeMs: 260, command: '@hitstop', args: '160' },
     { id: 'th4', timeMs: 320, command: '@damage', args: '7777 [x=5] [y=5] [kind=crit]' },
@@ -33,7 +43,12 @@ const VFX_PRESETS = {
     { id: 'h3', timeMs: 480, command: '@damage', args: '+1800 [x=5] [y=5]' },
   ],
   'Void Slash': [
-    { id: 'v1', timeMs: 0, command: '@camera', args: 'zoom [distance=9] [pitch=20] [duration=220]' },
+    {
+      id: 'v1',
+      timeMs: 0,
+      command: '@camera',
+      args: 'zoom [distance=9] [pitch=20] [duration=220]',
+    },
     { id: 'v2', timeMs: 200, command: '@vfx', args: 'void [x=5] [y=5] [z=1] [count=72]' },
     { id: 'v3', timeMs: 380, command: '@hitstop', args: '180' },
     { id: 'v4', timeMs: 440, command: '@damage', args: '12500 [x=5] [y=5] [kind=crit]' },
@@ -116,7 +131,12 @@ function getVfxPalette(kind = 'fire') {
   if (k.includes('ice') || k.includes('water') || k.includes('frost')) {
     return ['#e0f2fe', '#7dd3fc', '#0284c7'];
   }
-  if (k.includes('volt') || k.includes('thunder') || k.includes('lightning') || k.includes('spark')) {
+  if (
+    k.includes('volt') ||
+    k.includes('thunder') ||
+    k.includes('lightning') ||
+    k.includes('spark')
+  ) {
     return ['#fef9c3', '#fde047', '#eab308'];
   }
   if (k.includes('heal') || k.includes('wind') || k.includes('nature')) {
@@ -275,7 +295,10 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
       const rise = 20 + seededRand(i * 11 + 3) * 55;
       const px = origin.x + Math.cos(angle) * speed * progress;
       const py =
-        origin.y + Math.sin(angle) * speed * 0.55 * progress - rise * progress + 28 * progress * progress;
+        origin.y +
+        Math.sin(angle) * speed * 0.55 * progress -
+        rise * progress +
+        28 * progress * progress;
       const radius = Math.max(1.2, (1 - progress) * (3 + seededRand(i * 5) * 4));
       ctx.globalAlpha = Math.max(0, 1 - progress);
       ctx.fillStyle = palette[i % palette.length];
@@ -544,7 +567,7 @@ function TypedArgsEditor({ step, onChangeArgs }) {
           type="text"
           aria-label="Sprite ID"
           placeholder="sprite"
-          value={parsed.positional[0] || 'adell'}
+          value={parsed.positional[0] || 'hero'}
           onChange={e =>
             onChangeArgs(
               formatBracketArgs([e.target.value, parsed.positional[1] || 'anim'], {
@@ -561,10 +584,9 @@ function TypedArgsEditor({ step, onChangeArgs }) {
           value={parsed.name ?? 'skill'}
           onChange={e =>
             onChangeArgs(
-              formatBracketArgs(
-                [parsed.positional[0] || 'adell', parsed.positional[1] || 'anim'],
-                { name: e.target.value }
-              )
+              formatBracketArgs([parsed.positional[0] || 'adell', parsed.positional[1] || 'anim'], {
+                name: e.target.value,
+              })
             )
           }
           style={{ ...inputStyle, width: 72 }}
@@ -754,7 +776,7 @@ export default function VFXSkillEditor({
                   ? 'zoom [distance=12] [pitch=24] [duration=350]'
                   : command === '@damage'
                     ? '999 [x=5] [y=5]'
-                    : 'adell anim [name=skill]',
+                    : 'hero anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
@@ -829,7 +851,7 @@ export default function VFXSkillEditor({
           <Button
             size="sm"
             appearance={onSave ? 'default' : 'primary'}
-            onClick={() => onExportPxc?.(pxcSource)}
+            onClick={() => onExportPxc?.(pxcSource, skillName)}
           >
             Export .pxc
           </Button>

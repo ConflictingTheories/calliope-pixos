@@ -12,7 +12,6 @@
 \*                                                 */
 
 import React, { Component } from 'react';
-import { collect } from 'react-recollect';
 // WebGL Component
 import WebGLView from '@Components/WebGLView.jsx';
 // Pixos Spritz Provider
@@ -64,17 +63,18 @@ class Pixos extends Component {
         }}
       >
         <WebGLView
-          class="pixos"
+          className="pixos"
           key={`pixos-${updated}`}
           width={w}
           height={h}
           SpritzProvider={spritz}
           zipData={zipData ?? ''}
           manifest={this.state.manifest}
+          controlsHint={this.props.controlsHint}
         />
       </div>
     );
   }
 }
 
-export default collect(Pixos);
+export default Pixos;

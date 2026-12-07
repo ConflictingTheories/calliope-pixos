@@ -2,7 +2,11 @@
  * Helpers for discovering, inspecting, and previewing 3D models (.obj, .gltf, .glb)
  * and GLTF animations inside the Map Editor.
  */
-import { parseGLB, parseGLTF, evaluateGLTFAnimation } from 'pixospritz-core/engine/utils/loaders/gltf.js';
+import {
+  parseGLB,
+  parseGLTF,
+  evaluateGLTFAnimation,
+} from 'pixospritz-core/engine/utils/loaders/gltf.js';
 
 export { evaluateGLTFAnimation };
 
@@ -38,9 +42,12 @@ export function discoverPackageModels(entries = []) {
     if (lower.endsWith('.glb') || lower.endsWith('.gltf') || lower.endsWith('.obj')) {
       const ext = lower.endsWith('.glb') ? 'glb' : lower.endsWith('.gltf') ? 'gltf' : 'obj';
       const withoutExt = fullPath.slice(0, -(ext.length + 1));
-      const type = withoutExt.startsWith('models/') ? withoutExt.slice('models/'.length) : withoutExt;
+      const type = withoutExt.startsWith('models/')
+        ? withoutExt.slice('models/'.length)
+        : withoutExt;
       const mtlFull = ext === 'obj' ? mtlByDirAndStem.get(withoutExt.toLowerCase()) || null : null;
-      const mtl = mtlFull && mtlFull.startsWith('models/') ? mtlFull.slice('models/'.length) : mtlFull;
+      const mtl =
+        mtlFull && mtlFull.startsWith('models/') ? mtlFull.slice('models/'.length) : mtlFull;
 
       const existing = byType.get(type);
       if (!existing || FORMAT_PRIORITY[ext] > FORMAT_PRIORITY[existing.format]) {
@@ -139,9 +146,12 @@ export function extractGltfAnimations(bytesOrText, isGlb = false) {
  */
 function normalizeToMapTile(rawPositions) {
   if (!rawPositions || rawPositions.length < 9) return null;
-  let minX = Infinity, maxX = -Infinity;
-  let minY = Infinity, maxY = -Infinity;
-  let minZ = Infinity, maxZ = -Infinity;
+  let minX = Infinity,
+    maxX = -Infinity;
+  let minY = Infinity,
+    maxY = -Infinity;
+  let minZ = Infinity,
+    maxZ = -Infinity;
   for (let i = 0; i < rawPositions.length; i += 3) {
     const x = rawPositions[i];
     const y = rawPositions[i + 1];
@@ -174,11 +184,21 @@ function normalizeToMapTile(rawPositions) {
 
   // Compute flat face normals
   for (let i = 0; i < positions.length; i += 9) {
-    const ax = positions[i], ay = positions[i + 1], az = positions[i + 2];
-    const bx = positions[i + 3], by = positions[i + 4], bz = positions[i + 5];
-    const cx2 = positions[i + 6], cy2 = positions[i + 7], cz2 = positions[i + 8];
-    const ux = bx - ax, uy = by - ay, uz = bz - az;
-    const vx = cx2 - ax, vy = cy2 - ay, vz = cz2 - az;
+    const ax = positions[i],
+      ay = positions[i + 1],
+      az = positions[i + 2];
+    const bx = positions[i + 3],
+      by = positions[i + 4],
+      bz = positions[i + 5];
+    const cx2 = positions[i + 6],
+      cy2 = positions[i + 7],
+      cz2 = positions[i + 8];
+    const ux = bx - ax,
+      uy = by - ay,
+      uz = bz - az;
+    const vx = cx2 - ax,
+      vy = cy2 - ay,
+      vz = cz2 - az;
     let nx = uy * vz - uz * vy;
     let ny = uz * vx - ux * vz;
     let nz = ux * vy - uy * vx;
@@ -211,7 +231,11 @@ export function parseObjPreviewMesh(objText) {
     if (line.startsWith('v ')) {
       const parts = line.split(/\s+/);
       if (parts.length >= 4) {
-        verts.push([parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0]);
+        verts.push([
+          parseFloat(parts[1]) || 0,
+          parseFloat(parts[2]) || 0,
+          parseFloat(parts[3]) || 0,
+        ]);
       }
     } else if (line.startsWith('f ')) {
       const parts = line.split(/\s+/).slice(1);

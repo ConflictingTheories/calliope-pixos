@@ -6,7 +6,8 @@
   "main": "src/main.js",
   "scripts": {
     "start": "node src/main.js",
-    "dev": "node --watch src/main.js"
+    "dev": "node --watch src/main.js",
+    "test": "vitest run"
   },
   "files": ["src", "README.md"],
   "keywords": ["pixospritz", "server", "websocket", "multiplayer", "game-server"],

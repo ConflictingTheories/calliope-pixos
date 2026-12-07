@@ -16,6 +16,7 @@ import { createMigratedTool } from '../shell/migrateTool.jsx';
 export const MenuEditorTool = createMigratedTool({
   kind: 'json',
   View: MenuEditor,
+  mapProps: ({ documentPath }) => ({ tabId: documentPath, documentPath }),
   commands: [
     {
       id: 'menu-editor.add-menu',

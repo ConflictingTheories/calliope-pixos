@@ -185,7 +185,15 @@ describe('Editor Overhaul Components', () => {
     const parsed = parsePxcToTracks(pxc);
     expect(parsed.skillName).toBe('Ice Nova');
     expect(parsed.tracks).toHaveLength(2);
-    expect(parsed.tracks[0]).toMatchObject({ timeMs: 0, command: '@camera', args: 'zoom [distance=10]' });
-    expect(parsed.tracks[1]).toMatchObject({ timeMs: 250, command: '@vfx', args: 'ice [x=5] [y=5] [z=1] [count=40]' });
+    expect(parsed.tracks[0]).toMatchObject({
+      timeMs: 0,
+      command: '@camera',
+      args: 'zoom [distance=10]',
+    });
+    expect(parsed.tracks[1]).toMatchObject({
+      timeMs: 250,
+      command: '@vfx',
+      args: 'ice [x=5] [y=5] [z=1] [count=40]',
+    });
   });
 });

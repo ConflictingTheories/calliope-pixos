@@ -4,6 +4,11 @@
 **/dist
 **/.DS_Store
 .DS_Store
+html/
+coverage/
+sbom/
+.andromity/
+packages/website/docs/
 
 **/cpp/CMakeFiles/
 **/*.zip

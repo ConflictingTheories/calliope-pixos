@@ -124,10 +124,7 @@ export const TOOLS = [
     id: 'tile-editor',
     title: 'Tile Editor',
     load: () => import('../tile-editor/index.jsx'),
-    matches: n =>
-      n === 'tiles.json' ||
-      n.endsWith('/tiles.json') ||
-      n.endsWith('.tile'),
+    matches: n => n === 'tiles.json' || n.endsWith('/tiles.json') || n.endsWith('.tile'),
     chunk: 'tool-tile',
   }),
   defineTool({

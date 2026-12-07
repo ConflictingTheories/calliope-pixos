@@ -226,7 +226,9 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
                       padding: '7px 10px',
                       borderRadius: 'var(--radius-sm)',
                       border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : 'transparent'}`,
-                      background: isSelected ? 'var(--color-bg-active)' : 'var(--color-bg-elevated)',
+                      background: isSelected
+                        ? 'var(--color-bg-active)'
+                        : 'var(--color-bg-elevated)',
                       color: 'var(--color-text-primary)',
                       cursor: 'pointer',
                     }}

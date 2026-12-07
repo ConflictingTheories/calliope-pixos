@@ -43,11 +43,23 @@ export function parseShortcut(shortcut) {
     .map(p => {
       const t = p.trim().toLowerCase();
       if (t === 'cmd' || t === 'command') return 'meta';
+      if (t === 'mod') return 'ctrl';
       if (t === ' ') return 'space';
       return t;
     })
     .join('+');
 }
+
+const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
+  'ctrl+s',
+  'meta+s',
+  'ctrl+shift+s',
+  'meta+shift+s',
+  'ctrl+k',
+  'meta+k',
+  'ctrl+p',
+  'meta+p',
+]);
 
 export class KeymapRegistry {
   constructor() {
@@ -89,13 +101,19 @@ export class KeymapRegistry {
    * @param {KeyboardEvent} event
    */
   handleKeyDown(event) {
-    // Never hijack typing inside inputs/textareas/contentEditable.
+    const chord = chordOf(event);
+    // Allow global save/command/search shortcuts inside inputs/Monaco; block typing keys.
     const t = event.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) {
-      if (event.key !== 'Escape') return false;
+      if (event.key !== 'Escape' && !INPUT_ALLOWED_GLOBAL_CHORDS.has(chord)) {
+        return false;
+      }
     }
-    const chord = chordOf(event);
-    const list = this.bindings.get(chord);
+    let list = this.bindings.get(chord);
+    // On macOS, Cmd+<key> (meta+...) transparently matches ctrl+... bindings if no meta+ override exists.
+    if ((!list || list.length === 0) && chord.startsWith('meta+')) {
+      list = this.bindings.get(`ctrl+${chord.slice(5)}`);
+    }
     if (!list) return false;
     // Higher-priority bindings run first (e.g. a focused tool over a
     // global shell command). Array.prototype.sort is stable, so ties

@@ -31,8 +31,7 @@ function sh(label, cmd, args) {
   console.log(`[verify] OK ${label}`);
 }
 
-// Static secret scan over tracked text files. pixopress/** is excluded:
-// quarantined pending deletion (same exclusion as the lint baseline).
+// Static secret scan over tracked text files.
 function secretScan() {
   console.log('[verify] STEP secret-scan');
   const patterns = [
@@ -46,7 +45,7 @@ function secretScan() {
   ];
   const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((f) => f && f !== 'scripts/verify.mjs' && !f.startsWith('packages/server/src/pixopress/'))
+    .filter((f) => f && f !== 'scripts/verify.mjs')
     .filter((f) => !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(f));
   const hits = [];
   for (const f of files) {

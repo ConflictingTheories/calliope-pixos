@@ -1,0 +1,72 @@
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Editor – Studio Perspectives
+ * ---------------------------------------------------------------
+ * Blender / Godot-inspired workspace perspectives tailored to the
+ * PixoSpritz creator workflow:
+ *   - World  (World Builder: zones, maps, portals, lighting)
+ *   - Story  (Storyteller: cutscenes, RPG database, modes, menus)
+ *   - Craft  (Craftsman: sprites, tilesets, tiles, 3D blocks, VFX, models)
+ *   - Code   (Technician: PixoScript, shaders, network, AI, history)
+ */
+
+export const PERSPECTIVES = [
+  {
+    id: 'world',
+    label: 'World',
+    description: 'World Builder — zones, 2.5D/3D maps, portals, lighting & triggers',
+    tools: ['world-overview', 'map-editor'],
+    defaultTool: 'world-overview',
+  },
+  {
+    id: 'story',
+    label: 'Story',
+    description: 'Storyteller — cutscenes, dialogue, RPG database, game modes & menus',
+    tools: ['cutscene-tool', 'rpg-database-editor', 'mode-editor', 'menu-editor'],
+    defaultTool: 'cutscene-tool',
+  },
+  {
+    id: 'craft',
+    label: 'Craft',
+    description: 'Craftsman — sprites, tilesets, tile composer, 3D blocks, VFX & models',
+    tools: [
+      'sprite-editor',
+      'tileset-editor',
+      'tile-editor',
+      'geometry-editor',
+      'vfx-skill-editor',
+      'model-preview',
+    ],
+    defaultTool: 'sprite-editor',
+  },
+  {
+    id: 'code',
+    label: 'Code',
+    description: 'Technician — PixoScript, shaders, multiplayer, AI studio & history',
+    tools: ['script-editor', 'shader-editor', 'network-editor', 'ai-generator', 'update-tracker'],
+    defaultTool: 'script-editor',
+  },
+];
+
+/** Tools that render their own built-in inspector and suppress Shell's auto-inspector. */
+export const TOOLS_WITH_OWN_INSPECTOR = new Set(['map-editor']);
+
+/** Normalize legacy/registry tool aliases onto canonical rail IDs. */
+export function normalizeToolId(toolId) {
+  if (toolId === 'project-overview') return 'world-overview';
+  if (toolId === 'geometry-editor-3d') return 'geometry-editor';
+  return toolId || 'world-overview';
+}
+
+/** Resolve the Studio Perspective that owns a given tool ID. */
+export function getPerspectiveForTool(toolId) {
+  const canonical = normalizeToolId(toolId);
+  const found = PERSPECTIVES.find(p => p.tools.includes(canonical));
+  return found ? found.id : 'world';
+}
+
+/** Get the default tool ID to activate when switching to a perspective. */
+export function getDefaultToolForPerspective(perspectiveId) {
+  const found = PERSPECTIVES.find(p => p.id === perspectiveId);
+  return found ? found.defaultTool : 'world-overview';
+}

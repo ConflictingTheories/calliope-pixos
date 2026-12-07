@@ -1,7 +1,9 @@
 # PixoScript Standard Library Reference
 
 **Version:** 1.0.0  
-**Last Updated:** January 2, 2026
+**Last Updated:** 2026
+
+> **Sandbox Notice:** Published `.pxz` / Pixozine scripts execute under PixoSpritz's sandbox-by-default policy across both the JS Worker boundary (`packages/core-js`) and the C/Lua 5.4 runtime (`packages/core-c`). Unsafe OS/filesystem/native-loader functions (`os.execute`, `os.remove`, `io.popen`, host filesystem `io.*`, `package.loadlib`, native module searchers, and arbitrary host `debug.*` inspection) are disabled unless explicitly capability-granted by the host. Use the `pixos.*` API documented in [`PIXOSCRIPT_REFERENCE.md`](PIXOSCRIPT_REFERENCE.md) for game state, dialogue, saves, audio, and zone operations.
 
 ---
 
@@ -312,7 +314,7 @@ table.move(a1, f, e, t, a2)  -- Move elements
 
 ## OS Library
 
-Operating system facilities (limited for security).
+Operating system facilities (restricted by the runtime sandbox: `os.execute`, `os.exit`, `os.getenv`, `os.remove`, `os.rename`, `os.setlocale`, and `os.tmpname` are disabled in published game runtimes; safe time helpers remain available).
 
 ```lua
 os.time(table)       -- Current time or from table
@@ -340,7 +342,7 @@ os.clock()           -- CPU time
 
 ## IO Library
 
-File input/output (sandboxed virtual filesystem).
+File input/output is disabled in the default published-game sandbox (both in the browser and in the native Lua 5.4 sandbox). When running in custom host-granted environments, `io` operates only on the sandboxed virtual filesystem never arbitrary host paths.
 
 ### Opening Files
 
@@ -545,7 +547,7 @@ local content = consumer.sourceContentFor("input.pxs")
 
 ## Package Library
 
-Module loading. Access via `package.` or `require`.
+Module loading inside the PixoScript package environment (`package.loadlib` and native shared-library searchers are stripped in the C/Lua sandbox; only workspace/package preloaders are permitted). Access via `package.` or `require`.
 
 ### Loading Modules
 

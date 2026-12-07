@@ -93,7 +93,11 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       if (e.key === 'Escape') {
         if (!e.shiftKey) {
           const w = typeof window !== 'undefined' ? window.__pixosWorld : null;
-          if (w?._pendingMessage || w?._pendingChoice || document.querySelector('.pixos-hud-action-menu')) {
+          if (
+            w?._pendingMessage ||
+            w?._pendingChoice ||
+            document.querySelector('.pixos-hud-action-menu')
+          ) {
             return;
           }
         }
@@ -279,7 +283,12 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   }, [mapId, mode, scope, zip, runKey]);
 
   return (
-    <div className="ps-modal-overlay ps-scene-test-overlay" role="dialog" aria-modal="true" aria-label="Playtest Runner">
+    <div
+      className="ps-modal-overlay ps-scene-test-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Playtest Runner"
+    >
       <div className="ps-scene-test">
         <div className="ps-scene-test-header">
           <span className="ps-scene-test-title">
@@ -288,7 +297,11 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               <span className="ps-badge ps-badge-live">● LIVE</span>
             )}
             {status === 'running' && !paused && fps != null && (
-              <span className="ps-badge" title="Playtest frame rate" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <span
+                className="ps-badge"
+                title="Playtest frame rate"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
                 {fps} FPS
               </span>
             )}
@@ -358,19 +371,19 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
                     }
               }
             >
-              <canvas
-                ref={canvasRef}
-                className="ps-scene-test-canvas"
-                width={960}
-                height={600}
-              />
+              <canvas ref={canvasRef} className="ps-scene-test-canvas" width={960} height={600} />
               <canvas
                 ref={hudRef}
                 tabIndex={0}
                 className="ps-scene-test-canvas ps-scene-test-hud"
                 width={960}
                 height={600}
-                style={{ touchAction: 'none', cursor: 'pointer', pointerEvents: 'auto', outline: 'none' }}
+                style={{
+                  touchAction: 'none',
+                  cursor: 'pointer',
+                  pointerEvents: 'auto',
+                  outline: 'none',
+                }}
               />
               <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
               <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
@@ -386,7 +399,12 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             <div className="ps-scene-test-logs">
               <div className="ps-scene-test-logs-header">
                 <span>Engine Console</span>
-                <button type="button" className="ps-btn-icon" onClick={() => setLogs([])} title="Clear logs">
+                <button
+                  type="button"
+                  className="ps-btn-icon"
+                  onClick={() => setLogs([])}
+                  title="Clear logs"
+                >
                   <X size={13} />
                 </button>
               </div>

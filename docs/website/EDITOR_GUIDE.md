@@ -26,17 +26,20 @@ This guide walks you through using the PixoSpritz visual editor to create games.
 
 ### Opening the Editor
 
-1. Navigate to the editor URL (typically `http://localhost:5173` in development)
-2. The editor will prompt you to open or create a project
-3. Choose "Create New Project" or "Open Existing Project"
+1. Start the editor in development (`npm run dev:editor`, typically `http://localhost:5173`)
+2. Open an existing `.pxz` package or click **Create New Package** (or launch a bundled demo)
+3. Use the top **Studio Perspectives** switcher to focus the workspace on your current craft discipline:
+   - **World**: World Overview & 2.5D/3D Map Editor
+   - **Story**: Cutscene Director (`.pxc`), RPG Database, Game Modes & Menus
+   - **Craft**: Sprites, Tilesets, Tile Composer, 3D Block Geometry, VFX/Skills & Models
+   - **Code**: PixoScript Editor (`.pxs`), Mushu Flow Shaders (`.pxsl`), Networking, Local-First AI Studio & History
+   - Toggle **All** in the icon rail whenever you want every tool visible at once.
 
-### First-Time Setup
+### Transport & Preview Controls
 
-On first launch, the editor will guide you through:
-
-- Project name and location
-- Initial asset setup
-- Basic configuration
+- **Play (`Ctrl+T`)**: Flushes unsaved documents and playtests the active zone immediately
+- **Play Game**: Boots the full game starting from `manifest.json` (`initialZones`)
+- **Search (`Ctrl+P`)** / **Commands (`Ctrl+K`)**: Jump to any file, script symbol, or editor command
 
 ### Project Structure
 

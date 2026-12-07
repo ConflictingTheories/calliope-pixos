@@ -267,4 +267,4 @@ When modifying specifications:
 
 ## License
 
-MIT
+PixoSpritz Dual License — free for education, non-commercial use, and individual non-profit artists under **CC-BY-NC-SA-4.0** (Tier 1); commercial use requires a paid Commercial License (Tier 2). See [`LICENSE`](../../LICENSE) for full terms.

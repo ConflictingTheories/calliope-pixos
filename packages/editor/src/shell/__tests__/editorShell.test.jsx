@@ -178,4 +178,28 @@ describe('EditorShell interactions', () => {
       else delete window.matchMedia;
     }
   });
+
+  it('renders Studio Perspectives pills and routes perspective selection', () => {
+    const onSelectPerspective = vi.fn();
+    renderShell({ perspective: 'world', onSelectPerspective });
+
+    const tablist = screen.getByRole('tablist', { name: 'Studio perspectives' });
+    expect(tablist).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'World' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'false');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
+    expect(onSelectPerspective).toHaveBeenCalledWith('story');
+  });
+
+  it('suppresses automatic inspector open when toolOwnsInspector is true while keeping manual toggle', () => {
+    renderShell({ toolOwnsInspector: true });
+
+    expect(screen.queryByRole('button', { name: 'Collapse inspector' })).not.toBeInTheDocument();
+    const showBtn = screen.getByRole('button', { name: 'Show inspector' });
+    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(showBtn);
+    expect(screen.getByRole('button', { name: 'Collapse inspector' })).toBeInTheDocument();
+  });
 });

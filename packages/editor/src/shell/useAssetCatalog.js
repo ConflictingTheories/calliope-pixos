@@ -194,12 +194,24 @@ export function buildAssetCatalog(zip, manifest, getData) {
   };
   walk(zip);
 
-  // Manifest category membership sets.
+  // Manifest category membership sets (expand bare IDs like "battle" -> "maps/battle/map.json").
   const manifestCategories = {};
   for (const cat of CATEGORY_ORDER) {
     if (cat === 'other') continue;
     const arr = (manifest && manifest[cat]) || [];
-    manifestCategories[cat] = new Set(Array.isArray(arr) ? arr.map(String) : []);
+    const expanded = new Set();
+    if (Array.isArray(arr)) {
+      for (const raw of arr) {
+        const val = String(raw);
+        expanded.add(val);
+        if (cat === 'maps' && !val.includes('/')) {
+          expanded.add(`maps/${val}/map.json`);
+        } else if (cat === 'tilesets' && !val.includes('/')) {
+          expanded.add(`tilesets/${val}/tileset.json`);
+        }
+      }
+    }
+    manifestCategories[cat] = expanded;
   }
 
   // Index every entry by full path.
@@ -353,7 +365,8 @@ export function buildAssetCatalog(zip, manifest, getData) {
     parent.managedBy ||= [];
     parent.managedBy.push({
       path,
-      label: item.sidecarLabel || SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
+      label:
+        item.sidecarLabel || SIDECAR_LABELS[basenameOf(path).toLowerCase()] || basenameOf(path),
     });
   }
 

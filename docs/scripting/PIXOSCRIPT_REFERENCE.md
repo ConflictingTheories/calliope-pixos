@@ -4,10 +4,11 @@ PixoScript is a Lua-like scripting language for PixoSpritz games. Scripts run in
 
 ## Modes
 
-Each game mode has two scripts:
+Each game mode supports up to three lifecycle scripts:
 
 - **setup.pxs** — Runs once when the mode starts
 - **update.pxs** — Runs every frame
+- **teardown.pxs** _(optional)_ — Runs when transitioning out of the mode
 
 ```lua
 -- setup.pxs
@@ -82,16 +83,19 @@ end
 -- Show a message
 pixos.show_message('Hello!')
 
--- Show a dialog with options
-local choice = pixos.show_choice({
-  speaker = 'Elder',
-  text = 'What do you want?',
-  options = {'Buy sword', 'Leave'}
-})
--- choice is 1 or 2 (index), or nil if cancelled
+-- Show a dialog with prompt and options
+local choice = pixos.show_choice('Elder: What do you want?', {'Buy sword', 'Leave'})
+-- choice is the selected option index (1 or 2), or nil if cancelled
 
--- Show damage number
-pixos.show_damage('goblin1', 8)
+-- Show damage number at tile (x, y)
+pixos.show_damage_number(5, 5, 8)
+
+-- Add item to inventory
+pixos.add_inventory('potion')
+
+-- Set master volume (0.0 - 1.0) and move a sprite
+pixos.set_volume(0.8)
+pixos.move_sprite('hero', { 6, 4, 0 }, true)
 
 -- Log to console
 pixos.log('Something happened')
@@ -134,29 +138,29 @@ pixos.camera_snap_yaw(90)          -- ±90° isometric quadrant snap
 pixos.camera_cycle_pitch()         -- Tactical / High / Dramatic pitch
 pixos.camera_push_cutaway({ target = { 5, 5, 0 }, distance = 10, pitch = 24, durationMs = 350 })
 pixos.camera_pop_cutaway(300)
-pixos.screen_shake(0.35, 0.25)
+pixos.screen_shake(0.35, 250)      -- intensity, duration in ms
 pixos.hit_stop(120)
 pixos.set_time_scale(0.35, 400)
 
 -- Sprite v2, Lift/Throw & Tactical Overlays
-pixos.play_sprite_anim("adell", "attack")
-pixos.lift_unit("adell", "prinny")
-pixos.throw_unit("adell", 7, 5, { arcHeight = 2.5 })
+pixos.play_sprite_anim("hero", "attack")
+pixos.lift_unit("hero", "ally")
+pixos.throw_unit("hero", 7, 5, { arcHeight = 2.5 })
 pixos.set_tile_overlay(1, { { x = 4, y = 4 } }, 255)
 pixos.clear_tile_overlay(1)
 
 -- Geo Chains & Procedural Item World
 local chain = pixos.resolve_geo_chain("geo_red", 5, 5)
 local effects = pixos.get_geo_effects_at(5, 5)
-pixos.build_procedural_zone("item_world_f1", { cells = cells, heights = heights, bounds = { 0, 0, 12, 12 } })
+pixos.build_procedural_zone("bonus_floor_1", { cells = cells, heights = heights, bounds = { 0, 0, 12, 12 } })
 
 -- Combat HUD & AudioSystem
 pixos.show_damage_number(5, 5, 9999, { type = "crit" })
 pixos.show_combo(4, "GEO CHAIN")
 pixos.show_banner("PLAYER TURN", "#3b82f6", 1400)
-pixos.show_action_menu({ unit = "adell", items = { "Move", "Attack", "Lift", "Throw" } })
-pixos.play_music("audio/music/netherworld_battle.wav", { loopStart = 0, loopEnd = 32 })
-pixos.crossfade_music("audio/music/holt_village.wav")
+pixos.show_action_menu({ unit = "hero", items = { "Move", "Attack", "Lift", "Throw" } })
+pixos.play_music("audio/battle.mp3", { loopStart = 0, loopEnd = 32 })
+pixos.crossfade_music("audio/village.mp3")
 ```
 
 ## Complete Example: Simple NPC Dialogue
@@ -167,7 +171,7 @@ return function(ctx)
   local met = ctx.obj._manager.state.flags['met_elder']
   if not met then
     pixos.show_message('Elder: Hello, traveler! Take this potion.')
-    pixos.add_item('potion', 1)
+    pixos.add_inventory('potion')
     ctx.obj._manager.state.flags['met_elder'] = true
   else
     pixos.show_message('Elder: Good luck on your journey!')

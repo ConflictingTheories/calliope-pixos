@@ -16,8 +16,8 @@ import Item from '../inventory/Item.js';
 const STAT_KEYS = ['HP', 'SP', 'ATK', 'DEF', 'INT', 'RES', 'HIT', 'SPD'];
 
 /**
- * UnitDatabase - Manages the Disgaea-style Party Roster, Classes, Equipment,
- * Aptitudes, Reincarnation, Mana, Felonies, and derived combat stats.
+ * UnitDatabase - Manages Tactical RPG Party Roster, Classes, Equipment,
+ * Aptitudes, Reincarnation, Mana, Prestige/Felonies, and derived combat stats.
  */
 export default class UnitDatabase {
   constructor() {
@@ -63,7 +63,7 @@ export default class UnitDatabase {
       uid: spec.uid || `unit_${Date.now()}_${this.party.length + 1}`,
       name: spec.name || cls.name || spec.classId || 'Recruit',
       classId: spec.classId || 'fighter',
-      sprite: spec.sprite || cls.sprite || 'adell',
+      sprite: spec.sprite || cls.sprite || 'hero',
       level,
       exp: spec.exp ?? 0,
       mana: spec.mana ?? 50,

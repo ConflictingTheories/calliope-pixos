@@ -8,7 +8,7 @@
  * summary, deterministic exportPath, and progress feedback.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Modal, Button, Input, Radio, RadioGroup, Progress } from '../ui';
@@ -43,6 +43,9 @@ export function ExportDialog({
   const toast = useToast();
   const [format, setFormat] = useState('pxz');
   const [fileName, setFileName] = useState(defaultFileName);
+  useEffect(() => {
+    setFileName(defaultFileName);
+  }, [defaultFileName]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
 
@@ -144,7 +147,8 @@ export function ExportDialog({
               border: `1px solid ${
                 errorCount > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.3)'
               }`,
-              background: errorCount > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
+              background:
+                errorCount > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
               fontSize: '12px',
               color: errorCount > 0 ? '#fca5a5' : '#86efac',
             }}

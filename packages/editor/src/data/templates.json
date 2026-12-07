@@ -6,11 +6,7 @@
       "description": "A clean starting point with a sunlit 2.5D courtyard, 16-bit hero & elder sprites, cutscene, and dialogue.",
       "difficulty": "beginner",
       "icon": "\ud83d\udcc4",
-      "tags": [
-        "beginner",
-        "blank",
-        "starter"
-      ],
+      "tags": ["beginner", "blank", "starter"],
       "files": {
         "manifest.json": {
           "title": "New Pixos Game",
@@ -19,40 +15,20 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "main"
-          ],
-          "maps": [
-            "main"
-          ],
-          "modes": [
-            "explore"
-          ],
-          "tilesets": [
-            "starter"
-          ],
-          "sprites": [
-            "characters/avatar",
-            "npc/elder"
-          ],
-          "textures": [
-            "textures/starter_tiles.png",
-            "textures/avatar.png",
-            "textures/elder.png"
-          ],
+          "initialZones": ["main"],
+          "maps": ["main"],
+          "modes": ["explore"],
+          "tilesets": ["starter"],
+          "sprites": ["characters/avatar", "npc/elder"],
+          "textures": ["textures/starter_tiles.png", "textures/avatar.png", "textures/elder.png"],
           "scripts": [
             "scripts/main.pxs",
             "scripts/zone/main_load.pxs",
             "scripts/sprite/elder_talk.pxs"
           ],
-          "cutscenes": [
-            "cutscenes/intro.pxc"
-          ],
+          "cutscenes": ["cutscenes/intro.pxc"],
           "settings": {
-            "resolution": [
-              960,
-              600
-            ],
+            "resolution": [960, 600],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -68,49 +44,18 @@
         "tilesets/starter/tileset.json": {
           "name": "starter",
           "src": "starter_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/starter/geometry.json": {
@@ -118,68 +63,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -187,68 +90,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -256,68 +117,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -325,68 +144,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -394,68 +171,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -463,88 +198,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/starter/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -579,63 +260,31 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/starter_tiles.png": "data:image/png;base64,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",
         "maps/main/map.json": {
           "id": "main",
           "name": "Sunlit Courtyard",
           "tileset": "starter",
-          "bounds": [
-            0,
-            0,
-            16,
-            12
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [32, 32],
           "mode": "explore",
           "sprites": [
             {
               "id": "avatar",
               "type": "characters/avatar",
-              "pos": [
-                4,
-                6,
-                0
-              ],
+              "pos": [4, 6, 0],
               "facing": "E",
               "bindCamera": true
             },
             {
               "id": "elder",
               "type": "npc/elder",
-              "pos": [
-                11,
-                6,
-                0
-              ],
+              "pos": [11, 6, 0],
               "facing": "W",
               "selectTrigger": "sprite/elder_talk"
             }
@@ -645,32 +294,16 @@
             {
               "id": "sunlight",
               "type": "directional",
-              "pos": [
-                8,
-                6,
-                8
-              ],
-              "color": [
-                1.0,
-                0.95,
-                0.85
-              ],
+              "pos": [8, 6, 8],
+              "color": [1.0, 0.95, 0.85],
               "intensity": 1.0,
               "enabled": true
             },
             {
               "id": "lantern_1",
               "type": "point",
-              "pos": [
-                11,
-                5,
-                2
-              ],
-              "color": [
-                1.0,
-                0.78,
-                0.45
-              ],
+              "pos": [11, 5, 2],
+              "color": [1.0, 0.78, 0.45],
               "intensity": 1.2,
               "range": 6,
               "enabled": true
@@ -899,233 +532,84 @@
         "sprites/characters/avatar.json": {
           "type": "avatar",
           "src": "avatar.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -1134,233 +618,84 @@
         "sprites/npc/elder.json": {
           "type": "npc",
           "src": "elder.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -1376,28 +711,11 @@
           "name": "explore",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",
@@ -1410,12 +728,7 @@
       "description": "Isometric tactical RPG arena with 16-bit unit sprites, Geo Panels, elevation pillars, and battle scripts.",
       "difficulty": "advanced",
       "icon": "\u2694\ufe0f",
-      "tags": [
-        "tactics",
-        "rpg",
-        "disgaea",
-        "geo-panels"
-      ],
+      "tags": ["tactics", "rpg", "disgaea", "geo-panels"],
       "files": {
         "manifest.json": {
           "title": "Netherworld Tactics",
@@ -1424,24 +737,11 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "battle"
-          ],
-          "maps": [
-            "battle"
-          ],
-          "modes": [
-            "tactics"
-          ],
-          "tilesets": [
-            "netherworld_tactics"
-          ],
-          "sprites": [
-            "adell",
-            "rozalin",
-            "prinny",
-            "geosymbol"
-          ],
+          "initialZones": ["battle"],
+          "maps": ["battle"],
+          "modes": ["tactics"],
+          "tilesets": ["netherworld_tactics"],
+          "sprites": ["adell", "rozalin", "prinny", "geosymbol"],
           "textures": [
             "textures/netherworld_tiles.png",
             "textures/adell.png",
@@ -1449,15 +749,9 @@
             "textures/prinny.png",
             "textures/geosymbol.png"
           ],
-          "scripts": [
-            "scripts/tactics-battle.pxs",
-            "scripts/geo-panels.pxs"
-          ],
+          "scripts": ["scripts/tactics-battle.pxs", "scripts/geo-panels.pxs"],
           "settings": {
-            "resolution": [
-              1280,
-              720
-            ],
+            "resolution": [1280, 720],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -1473,49 +767,18 @@
         "tilesets/netherworld_tactics/tileset.json": {
           "name": "netherworld_tactics",
           "src": "netherworld_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/netherworld_tactics/geometry.json": {
@@ -1523,68 +786,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -1592,68 +813,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -1661,68 +840,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -1730,68 +867,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -1799,68 +894,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -1868,88 +921,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/netherworld_tactics/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -1984,52 +983,24 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/netherworld_tiles.png": "data:image/png;base64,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",
         "maps/battle/map.json": {
           "id": "battle",
           "name": "Crimson Battleground",
           "tileset": "netherworld_tactics",
-          "bounds": [
-            0,
-            0,
-            12,
-            10
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 12, 10],
+          "tileSize": [32, 32],
           "mode": "tactics",
           "sprites": [
             {
               "id": "adell",
               "type": "adell",
-              "pos": [
-                4,
-                7,
-                0
-              ],
+              "pos": [4, 7, 0],
               "facing": "N",
               "team": "player",
               "bindCamera": true
@@ -2037,43 +1008,27 @@
             {
               "id": "rozalin",
               "type": "rozalin",
-              "pos": [
-                7,
-                7,
-                0
-              ],
+              "pos": [7, 7, 0],
               "facing": "N",
               "team": "player"
             },
             {
               "id": "prinny_1",
               "type": "prinny",
-              "pos": [
-                5,
-                2,
-                0
-              ],
+              "pos": [5, 2, 0],
               "facing": "S",
               "team": "enemy"
             },
             {
               "id": "geo_red",
               "type": "geosymbol",
-              "pos": [
-                3,
-                3,
-                0
-              ],
+              "pos": [3, 3, 0],
               "facing": "S"
             },
             {
               "id": "geo_blue",
               "type": "geosymbol",
-              "pos": [
-                8,
-                3,
-                0
-              ],
+              "pos": [8, 3, 0],
               "facing": "S"
             }
           ],
@@ -2082,16 +1037,8 @@
             {
               "id": "crimson_glow",
               "type": "point",
-              "pos": [
-                6,
-                5,
-                4
-              ],
-              "color": [
-                1.0,
-                0.45,
-                0.55
-              ],
+              "pos": [6, 5, 4],
+              "color": [1.0, 0.45, 0.55],
               "intensity": 1.3,
               "range": 10,
               "enabled": true
@@ -2099,16 +1046,8 @@
             {
               "id": "geo_light",
               "type": "point",
-              "pos": [
-                8,
-                3,
-                2
-              ],
-              "color": [
-                0.35,
-                0.65,
-                1.0
-              ],
+              "pos": [8, 3, 2],
+              "color": [0.35, 0.65, 1.0],
               "intensity": 1.1,
               "range": 5,
               "enabled": true
@@ -2261,233 +1200,84 @@
         "sprites/adell.json": {
           "type": "avatar",
           "src": "adell.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -2496,233 +1286,84 @@
         "sprites/rozalin.json": {
           "type": "npc",
           "src": "rozalin.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -2731,233 +1372,84 @@
         "sprites/prinny.json": {
           "type": "npc",
           "src": "prinny.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -2966,233 +1458,84 @@
         "sprites/geosymbol.json": {
           "type": "object",
           "src": "geosymbol.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": false,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -3206,28 +1549,11 @@
           "name": "tactics",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/tactics/setup.pxs": "-- Tactics mode setup\npixos.register_mode('tactics', { picker = true, setup = function() pixos.camera_hd2d_preset() pixos.show_banner(\"PLAYER TURN\", \"#ef4444\", 1400) return {} end, teardown = function() end })\n",
@@ -3242,11 +1568,7 @@
       "description": "A cozy 16-bit village plaza to walk around, explore water tiles, and greet your guide.",
       "difficulty": "beginner",
       "icon": "\ud83d\udc4b",
-      "tags": [
-        "beginner",
-        "tutorial",
-        "starter"
-      ],
+      "tags": ["beginner", "tutorial", "starter"],
       "files": {
         "manifest.json": {
           "title": "Hello, World!",
@@ -3255,36 +1577,15 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "main"
-          ],
-          "maps": [
-            "main"
-          ],
-          "modes": [
-            "explore"
-          ],
-          "tilesets": [
-            "village_starter"
-          ],
-          "sprites": [
-            "player",
-            "guide"
-          ],
-          "textures": [
-            "textures/village_tiles.png",
-            "textures/player.png",
-            "textures/guide.png"
-          ],
-          "scripts": [
-            "scripts/player.pxs",
-            "scripts/guide.pxs"
-          ],
+          "initialZones": ["main"],
+          "maps": ["main"],
+          "modes": ["explore"],
+          "tilesets": ["village_starter"],
+          "sprites": ["player", "guide"],
+          "textures": ["textures/village_tiles.png", "textures/player.png", "textures/guide.png"],
+          "scripts": ["scripts/player.pxs", "scripts/guide.pxs"],
           "settings": {
-            "resolution": [
-              960,
-              600
-            ],
+            "resolution": [960, 600],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -3300,49 +1601,18 @@
         "tilesets/village_starter/tileset.json": {
           "name": "village_starter",
           "src": "village_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/village_starter/geometry.json": {
@@ -3350,68 +1620,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -3419,68 +1647,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -3488,68 +1674,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -3557,68 +1701,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -3626,68 +1728,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -3695,88 +1755,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/village_starter/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -3811,63 +1817,31 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/village_tiles.png": "data:image/png;base64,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",
         "maps/main/map.json": {
           "id": "main",
           "name": "Hello Village",
           "tileset": "village_starter",
-          "bounds": [
-            0,
-            0,
-            16,
-            12
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [32, 32],
           "mode": "explore",
           "sprites": [
             {
               "id": "player",
               "type": "player",
-              "pos": [
-                8,
-                8,
-                0
-              ],
+              "pos": [8, 8, 0],
               "facing": "N",
               "bindCamera": true
             },
             {
               "id": "guide",
               "type": "guide",
-              "pos": [
-                8,
-                4,
-                0
-              ],
+              "pos": [8, 4, 0],
               "facing": "S",
               "selectTrigger": "scripts/guide"
             }
@@ -3877,16 +1851,8 @@
             {
               "id": "plaza_sun",
               "type": "directional",
-              "pos": [
-                8,
-                6,
-                8
-              ],
-              "color": [
-                1.0,
-                0.96,
-                0.88
-              ],
+              "pos": [8, 6, 8],
+              "color": [1.0, 0.96, 0.88],
               "intensity": 1.0,
               "enabled": true
             }
@@ -4114,233 +2080,84 @@
         "sprites/player.json": {
           "type": "avatar",
           "src": "player.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -4349,233 +2166,84 @@
         "sprites/guide.json": {
           "type": "npc",
           "src": "guide.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -4589,28 +2257,11 @@
           "name": "explore",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",
@@ -4623,11 +2274,7 @@
       "description": "Branching NPC conversations with 16-bit portraits, warm lantern lighting, and SpritzCut cutscenes.",
       "difficulty": "beginner",
       "icon": "\ud83d\udcac",
-      "tags": [
-        "beginner",
-        "dialogue",
-        "cutscene"
-      ],
+      "tags": ["beginner", "dialogue", "cutscene"],
       "files": {
         "manifest.json": {
           "title": "Twilight Dialogue Showcase",
@@ -4636,39 +2283,21 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "town"
-          ],
-          "maps": [
-            "town"
-          ],
-          "modes": [
-            "explore"
-          ],
-          "tilesets": [
-            "town_twilight"
-          ],
-          "sprites": [
-            "player",
-            "npc"
-          ],
+          "initialZones": ["town"],
+          "maps": ["town"],
+          "modes": ["explore"],
+          "tilesets": ["town_twilight"],
+          "sprites": ["player", "npc"],
           "textures": [
             "textures/town_tiles.png",
             "textures/player.png",
             "textures/npc.png",
             "textures/npc_portrait.png"
           ],
-          "scripts": [
-            "scripts/npc-talk.pxs"
-          ],
-          "cutscenes": [
-            "cutscenes/intro.pxc"
-          ],
+          "scripts": ["scripts/npc-talk.pxs"],
+          "cutscenes": ["cutscenes/intro.pxc"],
           "settings": {
-            "resolution": [
-              960,
-              600
-            ],
+            "resolution": [960, 600],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -4684,49 +2313,18 @@
         "tilesets/town_twilight/tileset.json": {
           "name": "town_twilight",
           "src": "town_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/town_twilight/geometry.json": {
@@ -4734,68 +2332,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -4803,68 +2359,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -4872,68 +2386,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -4941,68 +2413,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -5010,68 +2440,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -5079,88 +2467,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/town_twilight/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -5195,63 +2529,31 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/town_tiles.png": "data:image/png;base64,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",
         "maps/town/map.json": {
           "id": "town",
           "name": "Lantern Square",
           "tileset": "town_twilight",
-          "bounds": [
-            0,
-            0,
-            16,
-            12
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [32, 32],
           "mode": "explore",
           "sprites": [
             {
               "id": "player",
               "type": "player",
-              "pos": [
-                6,
-                6,
-                0
-              ],
+              "pos": [6, 6, 0],
               "facing": "E",
               "bindCamera": true
             },
             {
               "id": "scholar",
               "type": "npc",
-              "pos": [
-                10,
-                6,
-                0
-              ],
+              "pos": [10, 6, 0],
               "facing": "W",
               "portraitSrc": "textures/npc_portrait.png",
               "selectTrigger": "scripts/npc-talk"
@@ -5262,32 +2564,16 @@
             {
               "id": "twilight",
               "type": "ambient",
-              "pos": [
-                8,
-                6,
-                6
-              ],
-              "color": [
-                0.45,
-                0.5,
-                0.78
-              ],
+              "pos": [8, 6, 6],
+              "color": [0.45, 0.5, 0.78],
               "intensity": 0.6,
               "enabled": true
             },
             {
               "id": "torch_nw",
               "type": "point",
-              "pos": [
-                3,
-                3,
-                2.5
-              ],
-              "color": [
-                1.0,
-                0.72,
-                0.35
-              ],
+              "pos": [3, 3, 2.5],
+              "color": [1.0, 0.72, 0.35],
               "intensity": 1.4,
               "range": 6,
               "enabled": true
@@ -5295,16 +2581,8 @@
             {
               "id": "torch_ne",
               "type": "point",
-              "pos": [
-                12,
-                3,
-                2.5
-              ],
-              "color": [
-                1.0,
-                0.72,
-                0.35
-              ],
+              "pos": [12, 3, 2.5],
+              "color": [1.0, 0.72, 0.35],
               "intensity": 1.4,
               "range": 6,
               "enabled": true
@@ -5533,233 +2811,84 @@
         "sprites/player.json": {
           "type": "avatar",
           "src": "player.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -5768,233 +2897,84 @@
         "sprites/npc.json": {
           "type": "npc",
           "src": "npc.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": false,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -6010,28 +2990,11 @@
           "name": "explore",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",
@@ -6044,11 +3007,7 @@
       "description": "Studio gallery showcasing 16-bit 4-directional sprite animations and custom marble tilesets.",
       "difficulty": "intermediate",
       "icon": "\ud83c\udfa8",
-      "tags": [
-        "intermediate",
-        "pixel-art",
-        "sprites"
-      ],
+      "tags": ["intermediate", "pixel-art", "sprites"],
       "files": {
         "manifest.json": {
           "title": "Pixel Art Gallery",
@@ -6057,33 +3016,15 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "gallery"
-          ],
-          "maps": [
-            "gallery"
-          ],
-          "modes": [
-            "explore"
-          ],
-          "tilesets": [
-            "gallery_studio"
-          ],
-          "sprites": [
-            "character"
-          ],
-          "textures": [
-            "textures/gallery_tiles.png",
-            "textures/character.png"
-          ],
-          "scripts": [
-            "scripts/animation-demo.pxs"
-          ],
+          "initialZones": ["gallery"],
+          "maps": ["gallery"],
+          "modes": ["explore"],
+          "tilesets": ["gallery_studio"],
+          "sprites": ["character"],
+          "textures": ["textures/gallery_tiles.png", "textures/character.png"],
+          "scripts": ["scripts/animation-demo.pxs"],
           "settings": {
-            "resolution": [
-              960,
-              600
-            ],
+            "resolution": [960, 600],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -6099,49 +3040,18 @@
         "tilesets/gallery_studio/tileset.json": {
           "name": "gallery_studio",
           "src": "gallery_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/gallery_studio/geometry.json": {
@@ -6149,68 +3059,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -6218,68 +3086,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -6287,68 +3113,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -6356,68 +3140,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -6425,68 +3167,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -6494,88 +3194,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/gallery_studio/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -6610,52 +3256,24 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/gallery_tiles.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFQ0lEQVR42u3dMWicZRzH8V+kkqODFHpgL1AsvergGAQJZLCb6NCKOLjUpYPgoi5SkIrBQZeSRRCapUGoSyAKiaCLQ0C6dOwQm5KgeC1UkA4lTnGIJ3kP704S3vcp3OeztW/Stxf6fp/n8v7Td2rzzm97OYLbt+8c5dPzYOGzJMnFr57N6rsP0oSD53rrx+9S0htrD4uef+fjV8PkOuZLwMYL59J9+81s3Vyp/P6Z1vFs7z4e+nmHPd4/1/zm3f2Pe//nXLrYzvJqNYatk+3s/jE8kIc93j/X9uLc/iK2/Ew685fT21iqfFxnZjq93/8a+ucf9nj/XLOXHiVJnvv2tbzz8uu5cWut+vc/fSK7v/45/PUd8nj/XDsX1jNVegcwN3O96D/+p7vXJ34H0PvkoyLn7nz6RZLk6k+/FDn/wivPJ0l69z4s8/rPXtt//fe/LPP6T71XfgfQ34qXewtgB7B1c6WyA6hr5R/cAfQtrz6s7ADqWvkHdwB9vY2lyg6grpV/cAfQd+PWWmUHUNfKP7gD8BYgyZUrn6fb7Q6/OLa2aj2ezvkn6utR98V/pnV85PnrvvhbJ9ujV+W6L/6Z6dGvv+aLv3X6ROXXT1n/aPLiH3W8iYt/1PEmLv5Rx5u4+AePCwD/KnnxJyl68ScpevEnafziFwD+17a8iZW/5NuCcdvyJlb+Um8LBAAr/wSu/AJA8e8JjNPExV9y5R/7+mu++AUAdwMm/G6AAFBk5S95N2Dc244mVv6SdwMOvu0QAKz85gDAHIA5AOJugLsB5gAwB2AOYCLmAI4d9af5ZmdfPNLnf+/6eyJW/m7xlb9ddOXvnC288s+YA8AcgDkAcwC4G+BugDkAzAGYAzAHgJXfym8OAHMA5gDMARBzAOYAYg4AcwDmAOL/A8DKb+U3B4A5AHMAMQeAuwFxNyDmADAHYA7AHABWfiv/qG84Tn3z9Q97JX8YaPr+B0X/wV9d6hZ9MMha4QeDeDSYR4Nlkh8Nlpe68Wiwlf98OGhdO4Nxjware2cw7tFgde8Mxj0arO6dgUeDUTG/eTf5ZzVuxMC5thfnsrDY4Mo3cK79p/Rea/ArXj3XzoX1LGS9udd/4FxTp9rn9lwCMJl8ExAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAB8CUAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAAAEABAAQAEAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAEAAgIn0N+lyYrT5+fNMAAAAAElFTkSuQmCC",
         "maps/gallery/map.json": {
           "id": "gallery",
           "name": "Pixel Art Gallery",
           "tileset": "gallery_studio",
-          "bounds": [
-            0,
-            0,
-            16,
-            12
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 16, 12],
+          "tileSize": [32, 32],
           "mode": "explore",
           "sprites": [
             {
               "id": "hero",
               "type": "character",
-              "pos": [
-                8,
-                6,
-                0
-              ],
+              "pos": [8, 6, 0],
               "facing": "S",
               "bindCamera": true
             }
@@ -6665,16 +3283,8 @@
             {
               "id": "spotlight",
               "type": "point",
-              "pos": [
-                8,
-                6,
-                5
-              ],
-              "color": [
-                1.0,
-                0.98,
-                0.92
-              ],
+              "pos": [8, 6, 5],
+              "color": [1.0, 0.98, 0.92],
               "intensity": 1.5,
               "range": 10,
               "enabled": true
@@ -6903,233 +3513,84 @@
         "sprites/character.json": {
           "type": "avatar",
           "src": "character.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": true,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -7141,28 +3602,11 @@
           "name": "explore",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",
@@ -7175,11 +3619,7 @@
       "description": "Star Ocean-inspired orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
       "difficulty": "intermediate",
       "icon": "\ud83d\ude80",
-      "tags": [
-        "intermediate",
-        "arcade",
-        "action"
-      ],
+      "tags": ["intermediate", "arcade", "action"],
       "files": {
         "manifest.json": {
           "title": "Starfield Vanguard",
@@ -7188,35 +3628,15 @@
           "author": "PixoSpritz",
           "format": "pixozine",
           "formatVersion": "1.1.0",
-          "initialZones": [
-            "space"
-          ],
-          "maps": [
-            "space"
-          ],
-          "modes": [
-            "explore"
-          ],
-          "tilesets": [
-            "starfield"
-          ],
-          "sprites": [
-            "ship"
-          ],
-          "textures": [
-            "textures/starfield_tiles.png",
-            "textures/ship.png"
-          ],
-          "scripts": [
-            "scripts/player-ship.pxs",
-            "scripts/bullet.pxs",
-            "scripts/enemy-spawner.pxs"
-          ],
+          "initialZones": ["space"],
+          "maps": ["space"],
+          "modes": ["explore"],
+          "tilesets": ["starfield"],
+          "sprites": ["ship"],
+          "textures": ["textures/starfield_tiles.png", "textures/ship.png"],
+          "scripts": ["scripts/player-ship.pxs", "scripts/bullet.pxs", "scripts/enemy-spawner.pxs"],
           "settings": {
-            "resolution": [
-              960,
-              600
-            ],
+            "resolution": [960, 600],
             "fullscreen": false,
             "musicVolume": 0.7,
             "sfxVolume": 0.8,
@@ -7232,49 +3652,18 @@
         "tilesets/starfield/tileset.json": {
           "name": "starfield",
           "src": "starfield_tiles.png",
-          "sheetSize": [
-            256,
-            256
-          ],
+          "sheetSize": [256, 256],
           "tileSize": 32,
-          "bgColor": [
-            20,
-            24,
-            38
-          ],
+          "bgColor": [20, 24, 38],
           "textures": {
-            "FLOOR": [
-              0,
-              0
-            ],
-            "COBBLE": [
-              1,
-              0
-            ],
-            "WALL": [
-              2,
-              0
-            ],
-            "WATER": [
-              3,
-              0
-            ],
-            "GEO_RED": [
-              4,
-              0
-            ],
-            "GEO_BLUE": [
-              5,
-              0
-            ],
-            "GEO_GOLD": [
-              6,
-              0
-            ],
-            "GEO_GREEN": [
-              7,
-              0
-            ]
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
           }
         },
         "tilesets/starfield/geometry.json": {
@@ -7282,68 +3671,26 @@
             "type": 15,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -7351,68 +3698,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  0,
-                  0
-                ]
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ]
+                [0, 1],
+                [1, 1],
+                [1, 0]
               ],
               [
-                [
-                  0,
-                  1
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  0
-                ]
+                [0, 1],
+                [1, 0],
+                [0, 0]
               ]
             ]
           },
@@ -7420,68 +3725,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -7489,68 +3752,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -7558,68 +3779,26 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
               ],
               [
-                [
-                  0,
-                  0,
-                  0
-                ],
-                [
-                  0,
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  0,
-                  1
-                ]
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           },
@@ -7627,88 +3806,34 @@
             "type": 0,
             "vertices": [
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
               ],
               [
-                [
-                  1,
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1,
-                  1
-                ],
-                [
-                  1,
-                  0,
-                  1
-                ]
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
               ]
             ],
             "surfaces": [
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ]
+                [0, 0],
+                [1, 0],
+                [1, 1]
               ],
               [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1,
-                  1
-                ],
-                [
-                  0,
-                  1
-                ]
+                [0, 0],
+                [1, 1],
+                [0, 1]
               ]
             ]
           }
         },
         "tilesets/starfield/tiles.json": {
-          "FLOOR": [
-            "FLAT",
-            "FLOOR",
-            0
-          ],
-          "COBBLE": [
-            "FLAT",
-            "COBBLE",
-            0
-          ],
-          "WATER": [
-            "FLAT_BLOCKED",
-            "WATER",
-            -0.25
-          ],
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
           "WALL": [
             "WALL_T",
             "WALL",
@@ -7743,52 +3868,24 @@
             "GEO_GOLD",
             2
           ],
-          "GEO_RED": [
-            "FLAT",
-            "GEO_RED",
-            0
-          ],
-          "GEO_BLUE": [
-            "FLAT",
-            "GEO_BLUE",
-            0
-          ],
-          "GEO_GOLD": [
-            "FLAT",
-            "GEO_GOLD",
-            0
-          ],
-          "GEO_GREEN": [
-            "FLAT",
-            "GEO_GREEN",
-            0
-          ]
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
         },
         "textures/starfield_tiles.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAGD0lEQVR42u3dMWjcVRzA8V+Og4YOIdhDkkCttNHRoUsROoiDFB0iBFIUqYNCBxdxcWuxWxdxcRDaoUFSCATaoSKdHCLSpUMQB00lqdLLECEIliiFOISDu9C7Sy73f+8u/89narn0Ltf2ff/v/f8v9x958s/OzvTkqchl7IUXI6dabSrr6z/7sxpvTcxGRMT9jaXkv158fDUor2oRg3+1vh4Hed4Lc5ezvPnvF7/J/g+Qc/A3LL86HWfem41Ht5davreXR4/H2vbTtt97r483Xuv8r6u7X/fpT3Hp3VrM39ls+brRE7XY/muz7fP3+njjtda+ej0iIh7Oj8Xk+Y+jvnyj5esmp45F/cm/bZ+/18cbr3X20t8REXHq7tvx4bl34taDe63f/8nx2P5jq/376/Hxxmutz3wXI8fHXto56H/aawsrceX91/o2A7gwdzl+efhj8sH3ePXn7DOAN59dzDb4728sxdZ/K1G/+nmW9z75xfWIiLjyw29ZXv/aG69ERET998/yvP/TX+6+/42v87z/iU+i2ssf7NfgJ7IO/t0lwEo8ur3UMgMo6si/dwbQMH9ns2UGUNSRf+8MoKG+fKNlBlDUkX/vDKDh1oN7LTOAoo78e2cAERGVZLVZWNnX18198FFh30ORzz3MS4AU0/7mxzspevCPnqh1PioXPfinjnV+/wUP/tGT4y2/r3QboKv19b78R9/vrGHx25uFDbYin3tYZwGpB3+nx1MM/k6Ppxj8nR5PMfj3Pl7pNkCLOknIYCwBmuUc/BGRdfBHRNbBHxHJB/+hlwD7ndaniMqwGoTB321anuLIn3NZ0G1anuLIn2tZUEkxrWewlwCO/OU78vclAClnDQZ/uhOBKQd/ziN/NykGf84Tgs8NwEEH6EHX82YNg30VwNWAcl0NqBx2gFrPH52rACmP/DmvBnRbdqQ48ue8GtC87KiY1lsCOPKXdx9ANRJe4x9E40t3s77+2ZmFUg3+te2ncSb7PoBa1n0Ak6cz7wOYanMOIOX1ebOGwVsCuBpQ8n0Azev5fg3QdlFxMnBwlgD2AdgHUNgAdZIwBv4qgCO/fQCm9ZYA9gHYB1Dek4GuArgaUMarAdUiP+lnGGzNzmReAlws3eC3D2CI9gE0T+ut54/+EsCRv6SfB2Babwng8wBK/HkATgb6WQBXA3wegJOBJVwC2AdgH0D4pJ/yLgEc+e0D6Mu03knCo/PjwPYB2AdgWl/ijUCuBpT08wBynwws28eCD+JGIPsA7APoy3q+l1lD2T4W3H0BHPlz7gPo6dZg/bxnoFuDuTWYW4MN0a3BDnNfQCcJh+PWYEXPDLrdGqzomUG3W4MVPTPodmuwomcGza+VdAYQbg/+3BlAzhC4PXi5jUzUpnf8NUA5VfwVgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAgAAAAgAIACAAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgACAAQBn9D+A+iWxsE0unAAAAAElFTkSuQmCC",
         "maps/space/map.json": {
           "id": "space",
           "name": "Orbital Sector 07",
           "tileset": "starfield",
-          "bounds": [
-            0,
-            0,
-            16,
-            18
-          ],
-          "tileSize": [
-            32,
-            32
-          ],
+          "bounds": [0, 0, 16, 18],
+          "tileSize": [32, 32],
           "mode": "explore",
           "sprites": [
             {
               "id": "player-ship",
               "type": "ship",
-              "pos": [
-                8,
-                14,
-                0
-              ],
+              "pos": [8, 14, 0],
               "facing": "N",
               "bindCamera": true
             }
@@ -7798,16 +3895,8 @@
             {
               "id": "nebula_glow",
               "type": "point",
-              "pos": [
-                8,
-                9,
-                6
-              ],
-              "color": [
-                0.4,
-                0.75,
-                1.0
-              ],
+              "pos": [8, 9, 6],
+              "color": [0.4, 0.75, 1.0],
               "intensity": 1.4,
               "range": 14,
               "enabled": true
@@ -8144,233 +4233,84 @@
         "sprites/ship.json": {
           "type": "avatar",
           "src": "ship.png",
-          "sheetSize": [
-            128,
-            192
-          ],
-          "tileSize": [
-            32,
-            48
-          ],
+          "sheetSize": [128, 192],
+          "tileSize": [32, 48],
           "state": "idle",
           "billboard": true,
           "castShadow": true,
           "receiveShadow": true,
-          "anchor": [
-            0.5,
-            0.92
-          ],
-          "hotspotOffset": [
-            0.5,
-            0.5,
-            0
-          ],
+          "anchor": [0.5, 0.92],
+          "hotspotOffset": [0.5, 0.5, 0],
           "drawOffset": {
-            "S": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "W": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "E": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "N": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "SW": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NE": [
-              -0.25,
-              -0.15,
-              0
-            ],
-            "NW": [
-              -0.25,
-              -0.15,
-              0
-            ]
+            "S": [-0.25, -0.15, 0],
+            "W": [-0.25, -0.15, 0],
+            "E": [-0.25, -0.15, 0],
+            "N": [-0.25, -0.15, 0],
+            "SE": [-0.25, -0.15, 0],
+            "SW": [-0.25, -0.15, 0],
+            "NE": [-0.25, -0.15, 0],
+            "NW": [-0.25, -0.15, 0]
           },
           "bindCamera": true,
           "enableSpeech": false,
           "frames": {
             "S": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "W": [
-              [
-                0,
-                48
-              ],
-              [
-                32,
-                48
-              ],
-              [
-                64,
-                48
-              ],
-              [
-                96,
-                48
-              ]
+              [0, 48],
+              [32, 48],
+              [64, 48],
+              [96, 48]
             ],
             "E": [
-              [
-                0,
-                96
-              ],
-              [
-                32,
-                96
-              ],
-              [
-                64,
-                96
-              ],
-              [
-                96,
-                96
-              ]
+              [0, 96],
+              [32, 96],
+              [64, 96],
+              [96, 96]
             ],
             "N": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "SE": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "SW": [
-              [
-                0,
-                0
-              ],
-              [
-                32,
-                0
-              ],
-              [
-                64,
-                0
-              ],
-              [
-                96,
-                0
-              ]
+              [0, 0],
+              [32, 0],
+              [64, 0],
+              [96, 0]
             ],
             "NE": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ],
             "NW": [
-              [
-                0,
-                144
-              ],
-              [
-                32,
-                144
-              ],
-              [
-                64,
-                144
-              ],
-              [
-                96,
-                144
-              ]
+              [0, 144],
+              [32, 144],
+              [64, 144],
+              [96, 144]
             ]
           },
           "animations": {
             "idle": {
-              "frames": [
-                0,
-                2
-              ],
+              "frames": [0, 2],
               "speed": 2.5,
               "loop": true
             },
             "walk": {
-              "frames": [
-                0,
-                1,
-                2,
-                3
-              ],
+              "frames": [0, 1, 2, 3],
               "speed": 7.0,
               "loop": true
             }
@@ -8384,28 +4324,11 @@
           "name": "explore",
           "camera": "isometric",
           "controls": {
-            "move_up": [
-              "w",
-              "ArrowUp"
-            ],
-            "move_down": [
-              "s",
-              "ArrowDown"
-            ],
-            "move_left": [
-              "a",
-              "ArrowLeft"
-            ],
-            "move_right": [
-              "d",
-              "ArrowRight"
-            ],
-            "interact": [
-              "k",
-              "e",
-              "Enter",
-              " "
-            ]
+            "move_up": ["w", "ArrowUp"],
+            "move_down": ["s", "ArrowDown"],
+            "move_left": ["a", "ArrowLeft"],
+            "move_right": ["d", "ArrowRight"],
+            "interact": ["k", "e", "Enter", " "]
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",

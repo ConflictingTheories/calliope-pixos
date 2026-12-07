@@ -100,8 +100,9 @@ export default class GLEngine {
     /** @type {InputManager} */
     this.inputManager = new InputManager(this); // Initialize InputManager
 
-    /** @type {SpeechSynthesisUtterance} */
-    this.voice = new SpeechSynthesisUtterance();
+    /** @type {SpeechSynthesisUtterance|null} */
+    this.voice =
+      typeof SpeechSynthesisUtterance !== 'undefined' ? new SpeechSynthesisUtterance() : null;
 
     /** @type {Database} */
     this.database = new Database();
@@ -153,10 +154,6 @@ export default class GLEngine {
     /** @type {boolean} */
     this.debugHeightOverlay = false; // Height debug overlay (shows z values on screen)
 
-    // Game Loop
-    /** @type {boolean} */
-    this.running = false;
-
     /** @type {WebGL2RenderingContext|null} */
     this.gl = null;
     /** @type {CanvasRenderingContext2D|null} */
@@ -178,7 +175,7 @@ export default class GLEngine {
 
     // Explicit engine lifecycle state machine.
     // constructed -> initializing -> running -> stopped -> destroyed
-    /** @type {import('./stateMachine.js').ReturnType<typeof createMachine>} */
+    /** @type {ReturnType<typeof createMachine>} */
     this.lifecycle = createMachine({
       initial: 'constructed',
       states: {
@@ -682,15 +679,6 @@ export default class GLEngine {
               }
             }
           });
-          if (id !== 0) {
-            // If a valid ID was picked (not background)
-            console.log('TILE SELECTION:', {
-              zoneObjId,
-              row,
-              cell,
-              zones: this.spritz.world.zoneList,
-            });
-          }
           break;
       }
     });

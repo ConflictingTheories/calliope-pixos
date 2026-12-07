@@ -200,18 +200,29 @@ export default class ModelObject extends Loadable {
     if (instanceData.direction) this.direction = instanceData.direction;
     if (instanceData.rotation) {
       this.rotation = Array.isArray(instanceData.rotation)
-        ? new Vector(instanceData.rotation[0] ?? 0, instanceData.rotation[1] ?? 0, instanceData.rotation[2] ?? 0)
+        ? new Vector(
+            instanceData.rotation[0] ?? 0,
+            instanceData.rotation[1] ?? 0,
+            instanceData.rotation[2] ?? 0
+          )
         : instanceData.rotation;
     }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
 
     if (this.isGLTF && Array.isArray(this.gltfMeshes) && this.gltfMeshes.length > 0) {
-      let maxX = null, minX = null, maxY = null, minY = null, maxZ = null, minZ = null;
+      let maxX = null,
+        minX = null,
+        maxY = null,
+        minY = null,
+        maxZ = null,
+        minZ = null;
       for (const m of this.gltfMeshes) {
         const pts = m.positions || [];
         for (let i = 0; i < pts.length; i += 3) {
-          const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+          const x = pts[i],
+            y = pts[i + 1],
+            z = pts[i + 2];
           if (maxX == null || x > maxX) maxX = x;
           if (minX == null || x < minX) minX = x;
           if (maxY == null || y > maxY) maxY = y;
@@ -249,9 +260,12 @@ export default class ModelObject extends Loadable {
         return;
       }
 
-      let maxX, minX = null;
-      let maxY, minY = null;
-      let maxZ, minZ = null;
+      let maxX,
+        minX = null;
+      let maxY,
+        minY = null;
+      let maxZ,
+        minZ = null;
       for (let i = 0; i < mesh.vertices.length; i = i + 3) {
         let v = mesh.vertices.slice(i, i + 3);
         if (maxX == null || v[0] > maxX) maxX = v[0];
@@ -820,7 +834,10 @@ export default class ModelObject extends Loadable {
   /**
    * Play a GLTF animation clip by name or index.
    */
-  playAnimation = (clipNameOrIndex, { loop = this.animationLoop, speed = this.animationSpeed, reset = true } = {}) => {
+  playAnimation = (
+    clipNameOrIndex,
+    { loop = this.animationLoop, speed = this.animationSpeed, reset = true } = {}
+  ) => {
     if (!this.isGLTF || !Array.isArray(this.gltfAnimations) || this.gltfAnimations.length === 0) {
       return false;
     }

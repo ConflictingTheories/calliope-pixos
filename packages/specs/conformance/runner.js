@@ -23,7 +23,7 @@ const { scanScriptForForbidden, SCRIPT_API_VERSION } =
 const FixedStep = await import('../../core-js/src/engine/core/physics/FixedStep.js');
 const { default: PhysicsManager } =
   await import('../../core-js/src/engine/core/physics/PhysicsManager.js');
-const { Vector } = await import('../../core-js/src/engine/utils/math/vector.js');
+const { Vector } = await import('../../math/src/vector.js');
 const { AABB } = await import('../../core-js/src/engine/utils/math/collision.js');
 
 function loadJson(p) {

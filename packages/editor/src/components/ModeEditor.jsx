@@ -117,6 +117,8 @@ export default function ModeEditor({
     update: updateScript,
   });
 
+  const saveRef = useRef(null);
+
   const handleSave = async () => {
     const nextErrors = validate();
     setErrors(nextErrors);
@@ -133,6 +135,20 @@ export default function ModeEditor({
     }
   };
 
+  saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return undefined;
+    const onShellSave = event => {
+      const targetTabId = event.detail?.tabId;
+      if (targetTabId && targetTabId !== 'mode-editor') return;
+      event.preventDefault?.();
+      saveRef.current?.();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [embedded]);
+
   const handlePreview = async () => {
     const saved = await handleSave();
     if (saved) await onPreview?.(name.trim());
@@ -144,8 +160,8 @@ export default function ModeEditor({
       <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <section
           className="ps-modal ps-modal-wide ps-mode-editor"
-          role="dialog"
-          aria-modal="true"
+          role={embedded ? undefined : 'dialog'}
+          aria-modal={embedded ? undefined : 'true'}
           aria-labelledby="mode-editor-title"
         >
           <header className="ps-modal-header">
@@ -155,9 +171,11 @@ export default function ModeEditor({
                 {editing ? `Edit ${editing.name} mode` : 'Create a game mode'}
               </h2>
             </div>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close mode editor">
-              ×
-            </button>
+            {!embedded && (
+              <button className="ps-btn-icon" onClick={onClose} aria-label="Close mode editor">
+                ×
+              </button>
+            )}
           </header>
 
           <div className="ps-modal-body ps-mode-editor__body">
@@ -284,9 +302,11 @@ export default function ModeEditor({
               )}
             </div>
             <div className="ps-mode-editor__footer-actions">
-              <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-                Cancel
-              </button>
+              {!embedded && (
+                <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+                  Cancel
+                </button>
+              )}
               {editing && onPreview && (
                 <button
                   className="ps-btn ps-btn-secondary"

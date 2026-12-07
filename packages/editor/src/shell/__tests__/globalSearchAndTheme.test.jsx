@@ -18,7 +18,8 @@ describe('GlobalSearchModal', () => {
                 name: 'elder.pxs',
                 fullName: 'scripts/elder.pxs',
                 directory: false,
-                content: 'function onInteract()\n  pixos.sprite_dialogue("elder", "Seek the crystal!")\nend',
+                content:
+                  'function onInteract()\n  pixos.sprite_dialogue("elder", "Seek the crystal!")\nend',
               },
             ],
           },
@@ -70,5 +71,20 @@ describe('IconRail workflow groups', () => {
     expect(screen.getByText('Compose')).toBeInTheDocument();
     expect(screen.getByText('Inspect')).toBeInTheDocument();
     expect(screen.getByText('Assist')).toBeInTheDocument();
+  });
+
+  it('filters rail tools when a Studio Perspective is active and toggles All/Focus', () => {
+    render(<IconRail activeTool="cutscene-tool" perspective="story" onSelectTool={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Cutscene & Dialogue Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'RPG Database Editor' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Shader Editor' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all tools' }));
+    expect(screen.getByRole('button', { name: 'Shader Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Focus perspective tools' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Focus perspective tools' }));
+    expect(screen.queryByRole('button', { name: 'Shader Editor' })).not.toBeInTheDocument();
   });
 });

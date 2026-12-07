@@ -6,8 +6,6 @@
  * DO NOT EDIT MANUALLY - Changes will be overwritten!
  * 
  * Shader type constants
- * 
- * Generated: 2026-12-05T04:13:01.551Z
  * ---------------------------------------------------------------
  */
 

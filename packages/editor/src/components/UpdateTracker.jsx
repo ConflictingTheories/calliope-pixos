@@ -71,9 +71,11 @@ export default function UpdateTracker({ entries = [], onAdd, onClose, embedded =
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Update History</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
-            ×
-          </button>
+          {!embedded && (
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
+              ×
+            </button>
+          )}
         </div>
 
         <div className="ps-toolbar">
@@ -176,11 +178,13 @@ export default function UpdateTracker({ entries = [], onAdd, onClose, embedded =
           )}
         </div>
 
-        <div className="ps-modal-footer">
-          <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-            Close
-          </button>
-        </div>
+        {!embedded && (
+          <div className="ps-modal-footer">
+            <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

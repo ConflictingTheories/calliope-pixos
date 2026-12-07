@@ -192,11 +192,11 @@ export class Camera {
    */
   setCamera = () => {
     // Smoothly follow bound sprite target (pixos.bind_camera) if set
-    const world = this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
+    const world =
+      this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
     const targetId = world?._cameraTarget;
     if (targetId) {
-      const sprite =
-        world.currentZone?.getSpriteById?.(targetId) || world.spriteDict?.[targetId];
+      const sprite = world.currentZone?.getSpriteById?.(targetId) || world.spriteDict?.[targetId];
       if (sprite?.pos) {
         const tx = sprite.pos.x ?? 8;
         const ty = sprite.pos.y ?? 8;
@@ -209,12 +209,15 @@ export class Camera {
 
     // Smoothly tween legacy yaw/pitch offsets when snapYaw / cyclePitchPreset are invoked
     if (typeof this._legacyYawTarget === 'number') {
-      this._legacyYawDeg = (this._legacyYawDeg ?? 0) + (this._legacyYawTarget - (this._legacyYawDeg ?? 0)) * 0.18;
+      this._legacyYawDeg =
+        (this._legacyYawDeg ?? 0) + (this._legacyYawTarget - (this._legacyYawDeg ?? 0)) * 0.18;
     }
     if (typeof this._legacyPitchTarget === 'number') {
       this._legacyPitchDeg =
         (this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x) +
-        (this._legacyPitchTarget - (this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x)) * 0.18;
+        (this._legacyPitchTarget -
+          (this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x)) *
+          0.18;
     }
     const pitchDeg =
       typeof this._legacyPitchDeg === 'number'
@@ -243,7 +246,10 @@ export class Camera {
     const normYaw = ((yawDeg % 360) + 360) % 360;
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     const oct = Math.round(normYaw / 45) % 8;
-    this.cameraDir = this._legacyYawTarget !== undefined ? dirs[oct] : Direction.adjustCameraDirection(this.cameraVector);
+    this.cameraDir =
+      this._legacyYawTarget !== undefined
+        ? dirs[oct]
+        : Direction.adjustCameraDirection(this.cameraVector);
   };
 
   /**

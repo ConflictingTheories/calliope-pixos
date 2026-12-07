@@ -32,8 +32,6 @@ export default defineConfig({
     alias: {
       '@Components': path.resolve(__dirname, 'src/components'),
       '@Engine': path.resolve(__dirname, 'src/engine'),
-      '@Sprites': path.resolve(__dirname, 'src/sprites'),
-      '@Tilesets': path.resolve(__dirname, 'src/tilesets'),
       '@Spritz': path.resolve(__dirname, 'src/spritz'),
     },
   },

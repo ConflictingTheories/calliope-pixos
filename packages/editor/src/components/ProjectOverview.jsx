@@ -318,9 +318,7 @@ export default function ProjectOverview({
 
         {onCreatePortalLink && mapsData.length > 0 && (
           <div className="project-overview__portal-builder">
-            <strong style={{ fontSize: 12, color: 'var(--color-text-primary)' }}>
-              Link Maps:
-            </strong>
+            <strong style={{ fontSize: 12, color: 'var(--color-text-primary)' }}>Link Maps:</strong>
             <select
               aria-label="Source map"
               value={linkSourceMap || mapsData[0]?.id || ''}
@@ -832,12 +830,18 @@ export default function ProjectOverview({
                   : issue.path && allFiles.includes(`maps/${issue.path}/map.json`)
                     ? `maps/${issue.path}/map.json`
                     : null;
-              const isManifest = issue.path === 'manifest.json' || issue.code === 'manifest-missing';
+              const isManifest =
+                issue.path === 'manifest.json' || issue.code === 'manifest-missing';
               return (
                 <li
                   key={idx}
                   className={`project-overview__diagnostics-item is-${issue.severity || 'warning'}`}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
                 >
                   <span>
                     <strong>[{issue.code || 'issue'}]</strong> {issue.path ? `${issue.path}: ` : ''}

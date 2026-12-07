@@ -7,11 +7,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 // Design tokens: single source of truth (Forge theme, achromatic primary).
-// Must load before the ui theme aliases and component styles.
 import './design-system/design-system.css';
-
-// Custom UI component styles (alias layer onto the tokens above)
-import './ui/theme.css';
 
 import './index.css';
 import './shared/editor-styles.css';

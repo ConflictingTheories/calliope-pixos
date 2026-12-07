@@ -40,26 +40,32 @@ const MODALITIES = [
  * Asset Card Component
  */
 function AssetCard({ asset, onSave, saving }) {
+  const [objectUrl, setObjectUrl] = useState(null);
+
+  useEffect(() => {
+    if (!asset?.content || asset.base64 || (asset.type !== 'image' && asset.type !== 'audio')) {
+      setObjectUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(asset.content);
+    setObjectUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [asset?.content, asset?.base64, asset?.type]);
+
   const renderPreview = () => {
     switch (asset.type) {
       case 'image':
         return (
           <div className="asset-card-image">
             <img
-              src={
-                asset.base64
-                  ? `data:image/png;base64,${asset.base64}`
-                  : URL.createObjectURL(asset.content)
-              }
+              src={asset.base64 ? `data:image/png;base64,${asset.base64}` : objectUrl || ''}
               alt={asset.name}
             />
           </div>
         );
       case 'audio':
         return (
-          <div className="asset-card-audio">
-            <audio controls src={URL.createObjectURL(asset.content)} />
-          </div>
+          <div className="asset-card-audio">{objectUrl && <audio controls src={objectUrl} />}</div>
         );
       case 'config':
       case 'text':

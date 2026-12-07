@@ -5,33 +5,12 @@
   "formatVersion": "1.1.0",
   "description": "An Octopath-inspired HD-2D mini-RPG blending Jak & Daxter Precursor ruins, FF8/Star Ocean 3 sci-fantasy, and Disgaea 2 tactical Geo Chains.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "eco_sanctuary"
-  ],
-  "maps": [
-    "eco_sanctuary",
-    "aether_spire"
-  ],
-  "modes": [
-    "explore",
-    "tactics"
-  ],
-  "tilesets": [
-    "precursor"
-  ],
-  "sprites": [
-    "kael",
-    "lyra",
-    "pip",
-    "sentinel",
-    "fountain",
-    "chest",
-    "portal",
-    "torch"
-  ],
-  "models": [
-    "obelisk"
-  ],
+  "initialZones": ["eco_sanctuary"],
+  "maps": ["eco_sanctuary", "aether_spire"],
+  "modes": ["explore", "tactics"],
+  "tilesets": ["precursor"],
+  "sprites": ["kael", "lyra", "pip", "sentinel", "fountain", "chest", "portal", "torch"],
+  "models": ["obelisk"],
   "textures": [
     "textures/precursor_tiles.png",
     "textures/sprites/kael.png",
@@ -63,15 +42,9 @@
     "scripts/sprite/chest_open.pxs",
     "scripts/sprite/portal_warp.pxs"
   ],
-  "cutscenes": [
-    "cutscenes/sanctuary_intro.pxc",
-    "cutscenes/spire_victory.pxc"
-  ],
+  "cutscenes": ["cutscenes/sanctuary_intro.pxc", "cutscenes/spire_victory.pxc"],
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,

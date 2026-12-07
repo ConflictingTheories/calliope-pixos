@@ -6,8 +6,6 @@
  * DO NOT EDIT MANUALLY - Changes will be overwritten!
  * 
  * Event type constants for engine events
- * 
- * Generated: 2026-12-05T04:13:01.551Z
  * ---------------------------------------------------------------
  */
 

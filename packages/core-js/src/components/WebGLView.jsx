@@ -18,7 +18,17 @@ import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
 import TacticalHudOverlay from './TacticalHudOverlay.jsx';
 //
-const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, manifest }) => {
+const WebGLView = ({
+  width,
+  height,
+  SpritzProvider,
+  className: classNameProp,
+  class: legacyClass,
+  zipData,
+  manifest,
+  controlsHint,
+}) => {
+  const canvasClass = classNameProp || legacyClass || 'pixos';
   // Canvas
   const ref = useRef();
   const hudRef = useRef();
@@ -179,31 +189,6 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
     document.fonts.add(minecraftia);
   }
 
-  // Track touch-scroll prevention handlers so they can be removed on cleanup.
-  const touchHandlers = useRef([]);
-
-  function stopTouchScrolling(canvas) {
-    // Prevent scrolling when touching the canvas
-    const handler = function (e) {
-      if (e.target === canvas) {
-        e.preventDefault();
-      }
-    };
-    document.body.addEventListener('touchstart', handler, { passive: false });
-    document.body.addEventListener('touchend', handler, { passive: false });
-    document.body.addEventListener('touchmove', handler, { passive: false });
-    touchHandlers.current.push({ canvas, handler });
-  }
-
-  function removeTouchScrolling() {
-    for (const { handler } of touchHandlers.current) {
-      document.body.removeEventListener('touchstart', handler);
-      document.body.removeEventListener('touchend', handler);
-      document.body.removeEventListener('touchmove', handler);
-    }
-    touchHandlers.current = [];
-  }
-
   useEffect(() => {
     // NOTE: React effects must be synchronous. The engine bootstrap is async,
     // so it lives in an inner function; the effect returns the real cleanup.
@@ -307,7 +292,6 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
     // cleanup
     return () => {
       cancelled = true;
-      removeTouchScrolling();
       window.removeEventListener('resize', setDimension);
       if (resizeObserver) {
         resizeObserver.disconnect();
@@ -439,7 +423,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
             ref={ref}
             width={internalWidth}
             height={internalHeight}
-            className={string}
+            className={canvasClass}
           />
           {/* HUD - For Dialogue / Menus / Overlays */}
           <canvas
@@ -458,14 +442,11 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
             ref={hudRef}
             width={internalWidth}
             height={internalHeight}
-            className={string}
+            className={canvasClass}
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
-          <TacticalHudOverlay
-            renderDialogue={false}
-            controlsHint="WASD: Move · E: Interact · Q/R: Rotate Cam · C: Pitch · B: Battle"
-          />
+          <TacticalHudOverlay renderDialogue={false} controlsHint={controlsHint} />
         </div>
       </div>
       {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}
@@ -494,7 +475,7 @@ const WebGLView = ({ width, height, SpritzProvider, class: string, zipData, mani
           ref={gamepadRef}
           width={Math.min(900, screenSize.dynamicWidth)}
           height={gamepadHeight}
-          className={string}
+          className={canvasClass}
         />
       </div>
       <div>
@@ -508,8 +489,11 @@ WebGLView.propTypes = {
   width: PropTypes.number.isRequired,
   height: PropTypes.number.isRequired,
   SpritzProvider: PropTypes.object.isRequired,
-  class: PropTypes.string.isRequired,
+  className: PropTypes.string,
+  class: PropTypes.string,
+  zipData: PropTypes.any,
   manifest: PropTypes.string,
+  controlsHint: PropTypes.string,
 };
 
 export default WebGLView;

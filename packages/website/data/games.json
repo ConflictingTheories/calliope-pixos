@@ -1,19 +1,39 @@
 [
   {
-    "id": "example-game",
-    "title": "Example Game",
-    "description": "Try the example game included with PixoSpritz. Explore zones, interact with NPCs, and experience the engine's capabilities firsthand.",
+    "id": "example-spritz",
+    "title": "The Elemental Trials",
+    "description": "Flagship PixoSpritz RPG showcase featuring explore, tactics, and battle modes, portals across zones, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript triggers.",
     "image": "assets/games/example-game.png",
     "links": [
       {
         "label": "Play Now",
-        "url": "console/index.html",
+        "url": "console/index.html?manifest=/packages/demos/example-spritz/manifest.json",
         "icon": "▶️",
         "external": false
       },
       {
         "label": "View Source",
-        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/main/example",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/example-spritz",
+        "icon": "📂",
+        "external": true
+      }
+    ]
+  },
+  {
+    "id": "aether-chronicles",
+    "title": "Aether Chronicles: Eco Bastion",
+    "description": "HD-2D sci-fantasy tactical mini-RPG blending 2.5D ruins, Geo Chains, custom 3D obelisk props, and multi-character cutscenes.",
+    "image": "assets/placeholder-game.png",
+    "links": [
+      {
+        "label": "Play Now",
+        "url": "console/index.html?manifest=/packages/demos/aether-chronicles/manifest.json",
+        "icon": "▶️",
+        "external": false
+      },
+      {
+        "label": "View Source",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/aether-chronicles",
         "icon": "📂",
         "external": true
       }

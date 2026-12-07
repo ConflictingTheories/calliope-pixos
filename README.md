@@ -1,122 +1,94 @@
 # PixoSpritz
 
-A WebGL-based game engine and editor ecosystem for creating pixel-art games. Part of the **SVRN creator network** — publish your games and keep 95% of every sale.
+A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packages/editor`), and cross-platform player ecosystem for crafting hybrid sprite + 3D RPGs, tactical adventures, cutscenes, and interactive stories.
 
-## 📦 Packages
+## Packages
 
-This monorepo contains the following packages:
+| Package                                                  | Description                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`pixospritz-core`](./packages/core-js)                  | Core WebGL2 game engine, HD-2D camera, audio, cutscenes & `SpritzPlayer`  |
+| [`packages/core-c`](./packages/core-c)                   | Native C / OpenGL / Lua 5.4 runtime (`CMake`, macOS/Linux/ARM targets)    |
+| [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)        |
+| [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                     |
+| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Pixozine schemas, validators, migrations & conformance |
+| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (World, Story, Craft & Code perspectives)           |
+| [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                      |
+| [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                        |
+| [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                    |
+| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                               |
+| [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                       |
+| [`packages/demos`](./packages/demos)                     | Playable showcase packages (`example-spritz`, `aether-chronicles`, etc.)  |
 
-| Package                                                  | Description                        |
-| -------------------------------------------------------- | ---------------------------------- |
-| [`@pixospritz/core-js`](./packages/core-js)              | Core WebGL game engine             |
-| [`pixoscript`](./packages/script)                        | Lua-inspired scripting language    |
-| [`pixospritz-math`](./packages/math)                     | Math utilities (vectors, matrices) |
-| [`pixospritz-editor`](./packages/editor)                 | Visual development tools           |
-| [`pixospritz-console`](./packages/console)               | Web game player                    |
-| [`pixospritz-player-desktop`](./packages/player-desktop) | Desktop game player (Electron)     |
-| [`@pixospritz/ui`](./packages/ui)                        | Shared UI components               |
-| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer server       |
-| [`pixospritz-website`](./packages/website)               | Documentation website              |
-| [`pixospritz-demos`](./packages/demos)                   | Sample games                       |
-
-## 🚀 Quick Start
-
-```bash
-./setup.sh
-npm run dev
-```
+## Quick Start
 
 ### Prerequisites
 
-- Node.js >= 18.0.0
-- npm >= 9.0.0
+- **Node.js** `>= 20.0.0`
+- **npm** `>= 10.0.0`
 
-### Installation
+### Install & Run
 
 ```bash
-# Clone the repository
 git clone https://github.com/ConflictingTheories/calliope-pixos.git
 cd calliope-pixos
-
-# Install all dependencies
 npm install
-```
 
-### Development
-
-```bash
-# Start the editor
+# Start PixoSpritz Studio (Editor)
 npm run dev:editor
 
-# Start the console player
+# Start the Console Web Player
 npm run dev:console
 
-# Start the multiplayer server
+# Start the Multiplayer Server
 npm run start:server
 ```
 
-### Building
+### Build & Verify
 
 ```bash
-# Build all packages
+# Run unit tests (Vitest)
+npm test
+
+# Validate specs & cross-engine math/schema contracts
+npm run contracts
+
+# Build all JS packages
 npm run build
 
-# Build individual packages
-npm run build:core
+# Individual workspace builds
 npm run build:script
+npm run build:core-js
 npm run build:editor
 npm run build:console
+npm run build:website
+
+# Full CI gate (formatting, lint budget, tests, builds, contracts, secret scan)
+npm run verify
 ```
 
-## 🏗️ Project Structure
+## Key Features
 
-```
-calliope-pixos/
-├── packages/
-│   ├── core/           # pixospritz-core - Game engine
-│   ├── script/         # pixoscript - Scripting language
-│   ├── math/           # pixospritz-math - Math utilities
-│   ├── editor/         # pixospritz-editor - Development tools
-│   ├── console/        # pixospritz-console - Game player
-│   ├── server/         # pixospritz-server - Multiplayer server
-│   ├── website/        # pixospritz-website - Documentation
-│   └── assets/         # pixospritz-assets - Shared assets
-├── package.json        # Root workspace configuration
-└── README.md
-```
+### PixoSpritz Studio (`packages/editor`)
 
-## 🎮 Features
+Organized around four focused **Studio Perspectives**:
 
-### Core Engine
+- **World**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox).
+- **Story**: SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (characters, jobs, items, skills, enemies, senators), Game Modes (`setup.pxs` / `update.pxs`), and HUD/Menu Editor.
+- **Craft**: Sprite & Animation Editor, Tileset Atlas, Tile Composer, 3D Block Geometry Editor, VFX/Skill Timeline Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
+- **Code**: Monaco PixoScript Editor (`.pxs`), Mushu Flow Live Shader Editor (`.pxsl`), Network & Multiplayer config, Local-First AI Studio, and Project History.
 
-- WebGL2 rendering with custom shaders
-- Sprite and tileset management
-- Isometric and 2D map support
-- Entity/Actor system with pathfinding
-- Event system (keyboard, mouse, touch, gamepad)
-- Audio engine with BPM analysis
-- Cutscene player with DSL
+### Documentation
 
-### Editor
+Browse [docs/README.md](./docs/README.md) for guides, the [Pixozine Format Spec v1.1.0](./packages/specs/PIXOZINE_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
 
-- Sprite Editor with animation support
-- Tile Editor with collision data
-- Map Editor with multiple layers
-- Cutscene scripting tools
-- 3D model viewer (OBJ/MTL)
-- Monaco-based script editor
+## License
 
-### Scripting
+**PixoSpritz Dual License** — see [`LICENSE`](./LICENSE):
 
-- Lua-compatible syntax
-- Game-specific extensions
-- Hot-reloading support
+- **Tier 1 — Community License (Free, `CC-BY-NC-SA-4.0`)**: Free for education, non-commercial use, and individual non-profit artists.
+- **Tier 2 — Commercial License (Paid)**: Commercial products, for-profit services, or client work require a commercial license.
 
-## 📝 License
-
-CC-BY-NC-SA-4.0
-
-## 🔗 Links
+## Links
 
 - Website: https://pixospritz.com
-- GitHub: https://github.com/ConflictingTheories/calliope-pixos
+- Repository: https://github.com/ConflictingTheories/calliope-pixos

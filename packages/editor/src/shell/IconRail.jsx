@@ -4,13 +4,13 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * Crisp vector icon rail for switching between root editor tools,
- * grouped by workflow stage (Navigate, Build, Compose, Inspect, Assist).
- * Map-scoped tools (Lights, Portals, Behaviors, Skybox) live contextually
- * inside the Map Editor.
+ * Crisp vector icon rail for switching between root editor tools.
+ * Supports either focused Perspective filtering (World / Story /
+ * Craft / Code) or full grouped display (Navigate, Build, Compose,
+ * Inspect, Assist).
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bot,
   Globe,
@@ -30,11 +30,13 @@ import {
   Package,
   History,
   FolderTree,
+  Layers,
   Settings,
 } from 'lucide-react';
+import { PERSPECTIVES, normalizeToolId } from './perspectives.js';
 import './IconRail.css';
 
-const TOOLS = [
+export const RAIL_TOOLS = [
   // Navigate
   {
     id: 'world-overview',
@@ -175,18 +177,41 @@ const GROUP_LABELS = {
  * @param {Function} props.onSelectTool - Called with tool ID when clicked
  * @param {boolean} props.assetsOpen - Whether assets panel is open
  * @param {Function} props.onToggleAssets - Toggle assets panel
+ * @param {string|null} [props.perspective] - Active Studio Perspective ID ('world'|'story'|'craft'|'code')
  */
-export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets }) {
+export function IconRail({
+  activeTool,
+  onSelectTool,
+  assetsOpen,
+  onToggleAssets,
+  perspective = null,
+}) {
+  const [showAllTools, setShowAllTools] = useState(false);
+  const canonicalActive = normalizeToolId(activeTool);
+  const activePerspective = perspective
+    ? PERSPECTIVES.find(p => p.id === perspective) || null
+    : null;
+  const focusedMode = Boolean(activePerspective && !showAllTools);
+
+  const visibleTools = focusedMode
+    ? RAIL_TOOLS.filter(t => activePerspective.tools.includes(t.id))
+    : RAIL_TOOLS;
+
   let lastGroup = null;
 
   return (
     <div className="icon-rail">
+      {focusedMode && (
+        <div className="icon-rail__group-label icon-rail__perspective-label" aria-hidden="true">
+          {activePerspective.label}
+        </div>
+      )}
       {onSelectTool &&
-        TOOLS.map(({ id, Icon, label, group, title }) => {
-          const isNewGroup = group !== lastGroup;
-          const showSeparator = Boolean(lastGroup && isNewGroup);
+        visibleTools.map(({ id, Icon, label, group, title }) => {
+          const isNewGroup = !focusedMode && group !== lastGroup;
+          const showSeparator = Boolean(!focusedMode && lastGroup && isNewGroup);
           lastGroup = group;
-          const isActive = activeTool === id;
+          const isActive = canonicalActive === id;
           return (
             <React.Fragment key={id}>
               {showSeparator && <div className="icon-rail__separator" role="separator" />}
@@ -212,6 +237,26 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
             </React.Fragment>
           );
         })}
+      {activePerspective && onSelectTool && (
+        <>
+          <div className="icon-rail__separator" role="separator" />
+          <button
+            type="button"
+            className={`icon-rail__button icon-rail__all-toggle${showAllTools ? ' is-active' : ''}`}
+            onClick={() => setShowAllTools(v => !v)}
+            title={
+              showAllTools ? `Focus ${activePerspective.label} tools` : 'Show all editor tools'
+            }
+            aria-label={showAllTools ? 'Focus perspective tools' : 'Show all tools'}
+            aria-pressed={showAllTools}
+          >
+            <span className="icon-rail__icon" aria-hidden="true">
+              <Layers size={16} strokeWidth={1.75} />
+            </span>
+            <span className="icon-rail__label">{showAllTools ? 'Focus' : 'All'}</span>
+          </button>
+        </>
+      )}
       {onToggleAssets && (
         <>
           {(onSelectTool || lastGroup) && <div className="icon-rail__separator" role="separator" />}
@@ -236,14 +281,14 @@ export function IconRail({ activeTool, onSelectTool, assetsOpen, onToggleAssets 
           <div className="icon-rail__separator" role="separator" />
           <button
             type="button"
-            className={`icon-rail__button${activeTool === 'settings' ? ' is-active' : ''}`}
+            className={`icon-rail__button${canonicalActive === 'settings' ? ' is-active' : ''}`}
             onClick={() => onSelectTool('settings')}
             title="Project settings"
             aria-label="Project settings"
-            aria-current={activeTool === 'settings' ? 'page' : undefined}
+            aria-current={canonicalActive === 'settings' ? 'page' : undefined}
           >
             <span className="icon-rail__icon" aria-hidden="true">
-              <Settings size={18} strokeWidth={activeTool === 'settings' ? 2.1 : 1.75} />
+              <Settings size={18} strokeWidth={canonicalActive === 'settings' ? 2.1 : 1.75} />
             </span>
             <span className="icon-rail__label">Settings</span>
           </button>

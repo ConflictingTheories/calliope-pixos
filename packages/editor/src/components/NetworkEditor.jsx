@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 
 const DEFAULT_NETWORK = {
@@ -83,6 +83,8 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
     }
   };
 
+  const saveRef = useRef(null);
+
   const handleSave = () => {
     if (config.enabled && !/^wss?:\/\/.+/i.test((config.url || '').trim())) {
       setError('A valid ws:// or wss:// server URL is required when networking is enabled.');
@@ -96,19 +98,35 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
     });
   };
 
+  saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return undefined;
+    const onShellSave = event => {
+      const targetTabId = event.detail?.tabId;
+      if (targetTabId && targetTabId !== 'network-editor') return;
+      event.preventDefault?.();
+      saveRef.current?.();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [embedded]);
+
   return (
     <div
       className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Network & Multiplayer Settings"
+      role={embedded ? undefined : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
+      aria-label={embedded ? undefined : 'Network & Multiplayer Settings'}
     >
       <div className="ps-modal ps-modal-wide">
         <div className="ps-modal-header">
           <h2>Network &amp; Multiplayer</h2>
-          <button type="button" className="ps-btn-icon" onClick={onClose} aria-label="Close">
-            ×
-          </button>
+          {!embedded && (
+            <button type="button" className="ps-btn-icon" onClick={onClose} aria-label="Close">
+              ×
+            </button>
+          )}
         </div>
         <div className="ps-modal-body">
           <label className="ps-checkbox">
@@ -249,9 +267,11 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
           {error && <div className="ps-field-error">{error}</div>}
         </div>
         <div className="ps-modal-footer">
-          <button type="button" className="ps-btn ps-btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
+          {!embedded && (
+            <button type="button" className="ps-btn ps-btn-secondary" onClick={onClose}>
+              Cancel
+            </button>
+          )}
           <button type="button" className="ps-btn ps-btn-primary" onClick={handleSave}>
             Save Network Config
           </button>

@@ -411,9 +411,12 @@ const CutscenePlayer = forwardRef(
 
       const html2canvas = await getHtml2Canvas();
       if (!html2canvas) {
-        alert(
-          'Video export requires html2canvas library. Please install it with: npm install html2canvas'
-        );
+        console.warn('Video export requires html2canvas library.');
+        onExportProgress?.({
+          status: 'error',
+          progress: 0,
+          message: 'Video export requires html2canvas.',
+        });
         return null;
       }
 

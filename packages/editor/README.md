@@ -34,18 +34,21 @@ npm run serve
 
 ```
 src/
-├── app.jsx                # Main application
-├── sprite-editor/         # Sprite editing tools
-├── tile-editor/           # Individual tile editing
-├── map-editor/            # Map building tools
-├── cutscene-tool/         # Cutscene editor
-├── geometry-editor/       # Geometry tools
-├── script-editor/         # Code editor
-├── model-preview/         # 3D model viewer
-├── image-preview/         # Image viewer
-├── audio-preview/         # Audio player
-├── zip-manager/           # Project packaging
-└── shared/                # Shared utilities
+├── app.jsx                # Main studio shell & tab router
+├── shell/                 # Studio Perspectives, IconRail, AssetCatalog, CommandPalette, GlobalSearch
+├── map-editor/            # 2.5D/3D Map, Portals, Lights & Terrain Editor
+├── sprite-editor/         # Sprite & Animation Editor
+├── tileset-editor/        # Tileset Atlas Editor
+├── tile-editor/           # Individual Tile Editor
+├── geometry-editor/       # 3D Block Geometry Editor
+├── cutscene-tool/         # SpritzCut 2.0 Director
+├── script-editor/         # Monaco PixoScript Editor & Console
+├── components/            # Mode, Shader, RPG Database, VFX/Skill, Menu & Network Editors
+├── model-preview/         # 3D GLTF/GLB/OBJ Previewer
+├── image-preview/         # Image Viewer
+├── audio-preview/         # Audio Previewer
+├── ai-generator/          # Local-First AI Studio
+└── zip-manager/           # Project Packaging & NewFileDialog
 ```
 
 ## Dependencies
@@ -53,6 +56,7 @@ src/
 - `pixospritz-core` - Core engine
 - `pixospritz-math` - Math utilities
 - `pixospritz-specs` - Manifest & semantic package validation
+- `@pixospritz/ui` - Design system UI components
 - React 18
 - Monaco Editor
 

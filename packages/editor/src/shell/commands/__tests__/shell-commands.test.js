@@ -87,8 +87,14 @@ describe('CommandRegistry', () => {
     const run1 = vi.fn();
     const run2 = vi.fn();
     let active = 1;
-    const off1 = reg.register({ id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 1, run: run1 }, { allowMultiple: true });
-    const off2 = reg.register({ id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 2, run: run2 }, { allowMultiple: true });
+    const off1 = reg.register(
+      { id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 1, run: run1 },
+      { allowMultiple: true }
+    );
+    const off2 = reg.register(
+      { id: 'tab.cmd', title: 'Tab Cmd', when: () => active === 2, run: run2 },
+      { allowMultiple: true }
+    );
 
     expect(reg.list()).toHaveLength(1);
     expect(reg.execute('tab.cmd')).toBe(true);

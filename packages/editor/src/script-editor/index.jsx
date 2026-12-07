@@ -13,7 +13,6 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { collect } from 'react-recollect';
 import Editor, { loader } from '@monaco-editor/react';
 import { Button } from '../ui';
 
@@ -54,7 +53,10 @@ function ScriptEditor({
   type: initialType,
   onSave,
   tabId,
+  documentPath,
+  initialLine = null,
 }) {
+  const effectiveTabId = tabId || documentPath;
   // Empty string = clean empty document. The placeholder text is display-only
   // (rendered as an overlay below), never editor state, so saving an untouched
   // empty file writes '' instead of the placeholder string.
@@ -76,7 +78,8 @@ function ScriptEditor({
   const lintTimer = useRef(null);
 
   useEffect(() => {
-    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
+      return undefined;
     const root = document.documentElement;
     const syncTheme = () =>
       setEditorThemeMode(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
@@ -185,9 +188,30 @@ function ScriptEditor({
       }
       // Initial lint pass.
       runLint(editor.getValue(), editor, monacoInstance);
+      if (Number.isFinite(Number(initialLine)) && Number(initialLine) > 0) {
+        const ln = Number(initialLine);
+        editor.revealLineInCenter?.(ln);
+        editor.setPosition?.({ lineNumber: ln, column: 1 });
+      }
     },
-    [lang, runLint]
+    [lang, runLint, initialLine]
   );
+
+  useEffect(() => {
+    if (!effectiveTabId) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty: hasChanges } })
+    );
+  }, [effectiveTabId, hasChanges]);
+
+  useEffect(() => {
+    const ed = editorRef.current;
+    const ln = Number(initialLine);
+    if (ed && Number.isFinite(ln) && ln > 0) {
+      ed.revealLineInCenter?.(ln);
+      ed.setPosition?.({ lineNumber: ln, column: 1 });
+    }
+  }, [initialLine]);
 
   /**
    * Saves the current content state by invoking the onSave callback if provided.
@@ -248,7 +272,10 @@ function ScriptEditor({
     if (errs.length > 0) {
       setRunStatus({ ok: false, text: `Line ${errs[0].line}: ${errs[0].message}` });
     } else if (diags.length > 0) {
-      setRunStatus({ ok: true, text: `Checked (${diags.length} warning${diags.length > 1 ? 's' : ''})` });
+      setRunStatus({
+        ok: true,
+        text: `Checked (${diags.length} warning${diags.length > 1 ? 's' : ''})`,
+      });
     } else {
       setRunStatus({ ok: true, text: 'Script syntax & APIs verified' });
     }
@@ -275,13 +302,13 @@ function ScriptEditor({
   useEffect(() => {
     const handleShellSave = event => {
       const targetTabId = event && event.detail ? event.detail.tabId : undefined;
-      if (targetTabId !== undefined && targetTabId !== tabId) return;
+      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
       if (!hasChanges) return;
       saveChanges();
     };
     document.addEventListener('px:shell-save', handleShellSave);
     return () => document.removeEventListener('px:shell-save', handleShellSave);
-  }, [saveChanges, hasChanges, tabId]);
+  }, [saveChanges, hasChanges, effectiveTabId]);
 
   return (
     <div
@@ -378,10 +405,20 @@ function ScriptEditor({
           <Button appearance="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
             {hasChanges ? 'Save Changes *' : 'Save Changes'}
           </Button>
-          <Button appearance="subtle" size="sm" onClick={handleFormat} title="Format code indentation">
+          <Button
+            appearance="subtle"
+            size="sm"
+            onClick={handleFormat}
+            title="Format code indentation"
+          >
             Format
           </Button>
-          <Button appearance="subtle" size="sm" onClick={handleRunCheck} title="Run syntax & API check">
+          <Button
+            appearance="subtle"
+            size="sm"
+            onClick={handleRunCheck}
+            title="Run syntax & API check"
+          >
             ▶ Run Check
           </Button>
           {hasChanges && (
@@ -503,4 +540,4 @@ function FlagQuickInsert({ content, onInsert }) {
   );
 }
 
-export default collect(ScriptEditor);
+export default ScriptEditor;

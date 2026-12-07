@@ -222,13 +222,13 @@ waitInput
 
 ## Examples
 
-See `/example/spritz/cutscenes/`:
+See working cutscenes inside the bundled demos:
 
-- **epic-quest.pxc** - Full showcase
-- **elemental-gathering.pxc** - Multi-character
+- `packages/demos/example-spritz/cutscenes/` (`intro-story.pxc`, etc.)
+- `packages/demos/aether-chronicles/cutscenes/`
 
-## Documentation
+## Related Documentation
 
-- **Full Guide**: `editor/CUTSCENE_GUIDE.md`
-- **Examples**: `example/spritz/cutscenes/README.md`
-- **Summary**: `CUTSCENE_IMPLEMENTATION_SUMMARY.md`
+- **Editor Guide (Story Perspective -> Cutscene Director)**: [Editor Guide](../website/EDITOR_GUIDE.md)
+- **Getting Started**: [Getting Started Guide](../GETTING_STARTED.md)
+- **Pixozine Archive Spec**: [PIXOZINE_FORMAT.md](../../packages/specs/PIXOZINE_FORMAT.md)

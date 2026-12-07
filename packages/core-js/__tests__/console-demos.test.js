@@ -16,10 +16,7 @@ afterAll(() => vi.unstubAllGlobals());
 describe('Console Demos Integration', () => {
   it('validates the Disgaea 2 HD-2D demo manifest without errors', () => {
     const raw = JSON.parse(
-      fs.readFileSync(
-        new URL('../../demos/disgaea-2-hd2d/manifest.json', import.meta.url),
-        'utf8'
-      )
+      fs.readFileSync(new URL('../../demos/disgaea-2-hd2d/manifest.json', import.meta.url), 'utf8')
     );
     const prepared = SpritzPlayer.prepareManifest(raw);
     expect(prepared.manifest.title).toBe('Disgaea 2 HD-2D: Netherworld Chronicles');

@@ -10,7 +10,6 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 option(PLATFORM_ARM_LINUX "Build for ARM Linux (RG353V, etc.)" OFF)
 option(USE_GLES3 "Use OpenGL ES 3.0 instead of 2.0" OFF)
-option(NETWORK_SUPPORT "Enable optional network support" ON)
 option(ENABLE_AUDIO "Enable audio support via miniaudio" ON)
 option(ENABLE_LUA "Enable Lua scripting support" ON)
 
@@ -28,7 +27,9 @@ if(PLATFORM_ARM_LINUX)
     message(STATUS "Building for ARM Linux with OpenGL ES")
 elseif(APPLE)
     set(BUILD_DESKTOP TRUE)
-    set(CMAKE_OSX_ARCHITECTURES "arm64")
+    if(NOT CMAKE_OSX_ARCHITECTURES)
+        set(CMAKE_OSX_ARCHITECTURES "${CMAKE_HOST_SYSTEM_PROCESSOR}")
+    endif()
     add_definitions(-DPLATFORM_MACOS -DGL_SILENCE_DEPRECATION)
     add_definitions(-DUSE_DESKTOP_GL -DUSE_GLFW)
     message(STATUS "Building for macOS with desktop OpenGL")
@@ -42,14 +43,6 @@ elseif(WIN32)
     add_definitions(-DPLATFORM_WINDOWS)
     add_definitions(-DUSE_DESKTOP_GL -DUSE_GLFW)
     message(STATUS "Building for Windows with desktop OpenGL")
-endif()
-
-# Network support
-if(NETWORK_SUPPORT)
-    add_definitions(-DNETWORK_SUPPORT)
-    message(STATUS "Network support enabled")
-else()
-    message(STATUS "Network support disabled")
 endif()
 
 # Audio support
@@ -167,6 +160,7 @@ set(CORE_SOURCES
     src/math/matrix4.c
     src/rendering/shader.c
     src/rendering/light_manager.c
+    src/rendering/particle_manager.c
     src/rendering/gltf_renderer.c
     src/resource/texture.c
     src/resource/resource_manager.c

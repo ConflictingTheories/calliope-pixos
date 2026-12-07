@@ -26,7 +26,14 @@ import { useConfirm } from '../shared/hooks/useConfirm.jsx';
  * - enabled: on/off
  */
 
-export default function LightEditor({ lights = [], onAdd, onUpdate, onDelete, onClose, embedded = false }) {
+export default function LightEditor({
+  lights = [],
+  onAdd,
+  onUpdate,
+  onDelete,
+  onClose,
+  embedded = false,
+}) {
   const { confirm, ConfirmDialog } = useConfirm();
   const [selectedId, setSelectedId] = useState(null);
   const selected = lights.find(l => l.id === selectedId);

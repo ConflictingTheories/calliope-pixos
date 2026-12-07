@@ -134,7 +134,8 @@ function sanitizeItems(items) {
   }));
 }
 
-export default function MenuEditor({ content, onSave }) {
+export default function MenuEditor({ content, onSave, tabId = null, documentPath = null }) {
+  const effectiveTabId = tabId || documentPath;
   const [menus, setMenus] = useState(null);
   const [selectedMenuId, setSelectedMenuId] = useState('');
   const [selectedItem, setSelectedItem] = useState(0);
@@ -347,11 +348,40 @@ export default function MenuEditor({ content, onSave }) {
   };
 
   useEffect(() => {
-    const onShellSave = () => dirty && handleSave();
+    if (!effectiveTabId) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty } })
+    );
+  }, [effectiveTabId, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const targetTabId = e?.detail?.tabId;
+      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
+      if (dirty) handleSave();
+    };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, menus, selectedMenuId]);
+  }, [dirty, menus, selectedMenuId, effectiveTabId]);
+
+  useEffect(() => {
+    const onAddMenu = () => {
+      if (!rootRef.current?.offsetParent || !menus) return;
+      let id = 'new-menu';
+      let n = 2;
+      while (menus[id]) id = `new-menu-${n++}`;
+      mut(current => ({
+        ...current,
+        [id]: { title: 'New Menu', items: [{ id: 'ok', label: 'OK', action: 'close' }] },
+      }));
+      setSelectedMenuId(id);
+      setSelectedItem(0);
+    };
+    document.addEventListener('px:menu-add', onAddMenu);
+    return () => document.removeEventListener('px:menu-add', onAddMenu);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menus]);
 
   // Keyboard navigation in the live preview mirrors MenuManager.moveSelection.
   const onPreviewKeyDown = event => {
@@ -583,9 +613,7 @@ export default function MenuEditor({ content, onSave }) {
                         aria-label="Choose engine action preset"
                         className="ps-input"
                         style={{ maxWidth: 180 }}
-                        value={
-                          ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''
-                        }
+                        value={ENGINE_ACTIONS.some(a => a.value === item.action) ? item.action : ''}
                         onChange={event => {
                           if (event.target.value) {
                             updateItem(selectedItem, { action: event.target.value });

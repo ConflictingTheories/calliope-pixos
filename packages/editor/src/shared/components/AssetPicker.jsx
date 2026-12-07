@@ -83,9 +83,7 @@ export function AssetPicker({
             title={createDefaultPath ? `Create ${createDefaultPath}` : 'Create new asset'}
             aria-label={`Create new ${label || 'asset'}`}
             onClick={() => {
-              const target = cleanValue
-                ? resolveOpenPath(cleanValue)
-                : createDefaultPath || '';
+              const target = cleanValue ? resolveOpenPath(cleanValue) : createDefaultPath || '';
               if (target) onCreateAsset(target, nextPath => onChange(nextPath || target));
             }}
           >

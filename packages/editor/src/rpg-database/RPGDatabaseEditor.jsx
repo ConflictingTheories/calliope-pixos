@@ -60,7 +60,17 @@ const TABLE_SCHEMAS = {
       title: 'New Stage',
       mapId: 'zenon_vanguard',
       episode: 1,
-      bonusGauge: ['HL x500', 'Mint Gum', 'Common Sword'],
+      bonusGauge: ['Item x1', 'Potion', 'Starter Sword'],
+    }),
+  },
+  senators: {
+    label: 'Senators / Council',
+    defaultRow: () => ({
+      id: `senator_${Date.now()}`,
+      name: 'New Councilor',
+      faction: 'neutral',
+      level: 10,
+      disposition: 50,
     }),
   },
 };
@@ -84,6 +94,7 @@ export default function RPGDatabaseEditor({
   content = '[]',
   packageFiles = null,
   onOpenAsset = null,
+  onSelectTable = null,
   onSave,
 }) {
   const parsed = useMemo(() => {
@@ -247,7 +258,13 @@ export default function RPGDatabaseEditor({
               role="tab"
               aria-selected={tableKey === key}
               className={`rpg-db-editor__tab${tableKey === key ? ' is-active' : ''}`}
-              onClick={() => setTableKey(key)}
+              onClick={() => {
+                if (typeof onSelectTable === 'function') {
+                  onSelectTable(key);
+                } else {
+                  setTableKey(key);
+                }
+              }}
             >
               {schema.label}
             </button>
@@ -306,7 +323,9 @@ export default function RPGDatabaseEditor({
               </button>
             ))}
             {rows.length === 0 && (
-              <div className="rpg-db-editor__empty">No entries yet. Click + Add Entry to begin.</div>
+              <div className="rpg-db-editor__empty">
+                No entries yet. Click + Add Entry to begin.
+              </div>
             )}
           </div>
         </aside>

@@ -26,7 +26,9 @@ export const SpriteEditorTool = createMigratedTool({
   kind: 'json',
   View: SpriteEditor,
   commands: [],
-  mapProps: ({ resolveAsset }) => ({
+  mapProps: ({ resolveAsset, documentPath }) => ({
+    tabId: documentPath,
+    documentPath,
     toDataUri: bytesToDataUri,
     listPackageImages: async () => {
       const entries = await resolveAsset.list('');

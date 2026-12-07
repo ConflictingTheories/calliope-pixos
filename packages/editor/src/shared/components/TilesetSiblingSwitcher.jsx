@@ -9,11 +9,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-export default function TilesetSiblingSwitcher({
-  active,
-  siblingLinks = [],
-  onOpenSibling,
-}) {
+export default function TilesetSiblingSwitcher({ active, siblingLinks = [], onOpenSibling }) {
   if (!Array.isArray(siblingLinks) || siblingLinks.length === 0 || !onOpenSibling) {
     return null;
   }
@@ -58,9 +54,7 @@ export default function TilesetSiblingSwitcher({
               background: isActive
                 ? 'var(--color-brand-secondary-muted, rgba(56, 189, 248, 0.16))'
                 : 'transparent',
-              borderColor: isActive
-                ? 'var(--color-brand-secondary, #38bdf8)'
-                : 'transparent',
+              borderColor: isActive ? 'var(--color-brand-secondary, #38bdf8)' : 'transparent',
               color: disabled
                 ? 'var(--color-text-tertiary)'
                 : isActive

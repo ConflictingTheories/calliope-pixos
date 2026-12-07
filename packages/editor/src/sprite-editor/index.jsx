@@ -108,7 +108,10 @@ export default function SpriteEditor({
   onSave,
   resolveSpriteImage,
   listPackageImages,
+  tabId,
+  documentPath,
 }) {
+  const effectiveTabId = tabId || documentPath;
   const [spriteData, setSpriteData] = useState(null);
   const [spriteImage, setSpriteImage] = useState(null);
   const [packageImages, setPackageImages] = useState([]);
@@ -732,10 +735,21 @@ export default function SpriteEditor({
   }, [onSave, spriteData]);
 
   useEffect(() => {
-    const onShellSave = () => dirty && handleSave();
+    if (!effectiveTabId) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty } })
+    );
+  }, [effectiveTabId, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const targetTabId = e?.detail?.tabId;
+      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
+      if (dirty) handleSave();
+    };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, handleSave]);
+  }, [dirty, effectiveTabId, handleSave]);
 
   if (!spriteData) {
     return (
@@ -964,10 +978,18 @@ export default function SpriteEditor({
                       <Button size="sm" onClick={duplicateFrame}>
                         Duplicate
                       </Button>
-                      <Button size="sm" onClick={sliceCurrentRow} title="Slice all columns on this row">
+                      <Button
+                        size="sm"
+                        onClick={sliceCurrentRow}
+                        title="Slice all columns on this row"
+                      >
                         Slice Row
                       </Button>
-                      <Button size="sm" onClick={autoFill8Directions} title="Auto-populate S..SE from sheet rows">
+                      <Button
+                        size="sm"
+                        onClick={autoFill8Directions}
+                        title="Auto-populate S..SE from sheet rows"
+                      >
                         Auto-Fill 8 Dirs
                       </Button>
                       <Button
@@ -1086,60 +1108,83 @@ export default function SpriteEditor({
                         style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}
                         aria-label="Animation sequence reorder"
                       >
-                        {(spriteData.animations[selectedAnimation].frames || []).map((fIdx, seqIdx, arr) => (
-                          <span
-                            key={`${seqIdx}-${fIdx}`}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 2,
-                              padding: '2px 6px',
-                              borderRadius: 4,
-                              background: 'var(--color-bg-elevated)',
-                              border: '1px solid var(--color-border-subtle)',
-                              fontSize: 11,
-                            }}
-                          >
-                            <span>#{fIdx + 1}</span>
-                            <button
-                              type="button"
-                              aria-label={`Move step ${seqIdx + 1} left`}
-                              disabled={seqIdx === 0}
-                              onClick={() => {
-                                const next = [...arr];
-                                [next[seqIdx - 1], next[seqIdx]] = [next[seqIdx], next[seqIdx - 1]];
-                                updateAnimation(selectedAnimation, { frames: next });
+                        {(spriteData.animations[selectedAnimation].frames || []).map(
+                          (fIdx, seqIdx, arr) => (
+                            <span
+                              key={`${seqIdx}-${fIdx}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 2,
+                                padding: '2px 6px',
+                                borderRadius: 4,
+                                background: 'var(--color-bg-elevated)',
+                                border: '1px solid var(--color-border-subtle)',
+                                fontSize: 11,
                               }}
-                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
                             >
-                              ◀
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Move step ${seqIdx + 1} right`}
-                              disabled={seqIdx === arr.length - 1}
-                              onClick={() => {
-                                const next = [...arr];
-                                [next[seqIdx], next[seqIdx + 1]] = [next[seqIdx + 1], next[seqIdx]];
-                                updateAnimation(selectedAnimation, { frames: next });
-                              }}
-                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
-                            >
-                              ▶
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Remove step ${seqIdx + 1}`}
-                              onClick={() => {
-                                const next = arr.filter((_, i) => i !== seqIdx);
-                                updateAnimation(selectedAnimation, { frames: next });
-                              }}
-                              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
+                              <span>#{fIdx + 1}</span>
+                              <button
+                                type="button"
+                                aria-label={`Move step ${seqIdx + 1} left`}
+                                disabled={seqIdx === 0}
+                                onClick={() => {
+                                  const next = [...arr];
+                                  [next[seqIdx - 1], next[seqIdx]] = [
+                                    next[seqIdx],
+                                    next[seqIdx - 1],
+                                  ];
+                                  updateAnimation(selectedAnimation, { frames: next });
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: 'inherit',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                ◀
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Move step ${seqIdx + 1} right`}
+                                disabled={seqIdx === arr.length - 1}
+                                onClick={() => {
+                                  const next = [...arr];
+                                  [next[seqIdx], next[seqIdx + 1]] = [
+                                    next[seqIdx + 1],
+                                    next[seqIdx],
+                                  ];
+                                  updateAnimation(selectedAnimation, { frames: next });
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: 'inherit',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                ▶
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remove step ${seqIdx + 1}`}
+                                onClick={() => {
+                                  const next = arr.filter((_, i) => i !== seqIdx);
+                                  updateAnimation(selectedAnimation, { frames: next });
+                                }}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  color: 'inherit',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          )
+                        )}
                       </div>
                     )}
                   </div>
@@ -1515,7 +1560,9 @@ export default function SpriteEditor({
               appearance="ghost"
               onClick={() => {
                 setIsPlaying(false);
-                setSelectedFrame(f => (f - 1 + Math.max(1, animOrder.length)) % Math.max(1, animOrder.length));
+                setSelectedFrame(
+                  f => (f - 1 + Math.max(1, animOrder.length)) % Math.max(1, animOrder.length)
+                );
               }}
               aria-label="Previous frame"
             >

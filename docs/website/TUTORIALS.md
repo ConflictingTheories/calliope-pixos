@@ -42,7 +42,7 @@ Now let's create the world your player will explore.
 3.  In the map properties, select `basic_tiles` as the tileset.
 4.  Your tileset will appear in the palette. Select the grass tile.
 5.  Click and drag on the main grid to paint a grassy area for your player to walk on.
-6.  Save the map. It will be saved as `maps/level_one.json`.
+6.  Save the map. It will be saved as `maps/level_one/map.json` (with `cells.json` and `heights.json`).
 
 ### Step 4: Add Sprites (Player and NPC)
 
@@ -83,21 +83,24 @@ end
 
 ### Step 6: Configure the Manifest
 
-The `manifest.json` file is the entry point to your game. It tells the engine what to load first.
+The `manifest.json` file is the entry point to your game. It tells the engine which zones, modes, and assets belong to the package.
 
-1.  In the **Zip Manager**, find and open `manifest.json`.
-2.  Modify it to look like this:
+1.  In the **Assets** drawer or **Settings**, open `manifest.json`.
+2.  Verify it contains the required fields:
 
 ```json
 {
-  "id": "my-first-game",
   "title": "My First Game",
-  "startZone": "maps/level_one.json",
-  "player": "player"
+  "version": "1.0.0",
+  "format": "pixozine",
+  "formatVersion": "1.1.0",
+  "initialZones": ["level_one"],
+  "maps": ["level_one"],
+  "modes": ["explore"]
 }
 ```
 
-This tells the engine to load your `level_one` map and designate the sprite with the ID `player` as the controllable character.
+This tells the engine to boot into your `level_one` zone and designate the sprite with ID `player` as the controllable character (or use `defaultSpawn` in `maps/level_one/map.json`).
 
 ### Step 7: Play Your Game!
 

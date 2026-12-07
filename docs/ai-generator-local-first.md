@@ -1,8 +1,8 @@
 # AI Generator — Local-First Architecture
 
 Decision: the AI asset generator (`packages/editor/src/ai-generator/`) is a
-**local-first, optional plugin**. It runs behind the `VITE_AI_GENERATOR` toggle,
-has no hard dependency from the editor shell, and needs no API keys, accounts,
+**local-first, optional studio tool** integrated under the **Code** perspective. It
+has no hard dependency from the rest of the editor shell, and needs no API keys, accounts,
 or subscriptions in its default configuration.
 
 ## Provider layer (`services/ai-service.js`)
@@ -51,10 +51,6 @@ New capabilities:
   per-tier membership (e.g. qwen2.5:3b → small, llama3.1:8b → medium,
   qwen2.5:14b → large).
 - `recommendModels(profile)` → per-modality recommendation for the detected tier.
-
-> ⚠️ **For Kyle's review:** model tags are best-guess curation (late 2026) and
-> the RAM thresholds (8/16/32) are heuristic. Adjust in `model-catalog.js` and
-> `hardware-profiler.js`.
 
 ## Tool layer (`services/ai-tools.js`)
 

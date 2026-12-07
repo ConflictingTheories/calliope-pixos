@@ -63,6 +63,7 @@ export class ColorTexture extends Loadable {
    * @param {*} engine
    */
   constructor(color, engine) {
+    super();
     this.engine = engine;
     this.color = color;
     this.glTexture = engine.gl.createTexture();

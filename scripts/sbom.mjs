@@ -10,7 +10,7 @@
  * Usage: node scripts/sbom.mjs [--out dir]
  * (Also wired as `npm run sbom` and in CI, which uploads the SBOM artifact.)
  */
-import { spawnSync, execSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,12 +42,15 @@ console.log(`[sbom] wrote ${sbomPath}`);
 // 2. Advisory gate.
 console.log(`[sbom] running npm audit (level=${policy.auditLevel}) …`);
 const audit = run('npm', ['audit', '--json']);
+const SEVERITY_ORDER = ['info', 'low', 'moderate', 'high', 'critical'];
+const minLevelIdx = Math.max(0, SEVERITY_ORDER.indexOf(policy.auditLevel || 'critical'));
+const blockingSeverities = new Set(SEVERITY_ORDER.slice(minLevelIdx));
 let findings = [];
 try {
   const data = JSON.parse(audit.stdout || '{}');
   const vulns = data.vulnerabilities || {};
   findings = Object.entries(vulns)
-    .filter(([, v]) => ['critical'].includes(v.severity))
+    .filter(([, v]) => blockingSeverities.has(v.severity))
     .map(([k, v]) => `${k}@${v.range || '?'} (${v.severity})`);
 } catch {
   console.error('[sbom] could not parse npm audit output; failing closed.');
@@ -65,7 +68,7 @@ console.log('[sbom] OK — no blocking advisories.');
 // 3. License policy (pending P0-07).
 if ((policy.forbiddenLicenses || []).length) {
   console.log('[sbom] enforcing forbidden licenses …');
-  const text = execSync('npm sbom --sbom-format cyclonedx', { cwd: root, encoding: 'utf8' });
+  const text = sbom.stdout || '';
   const bad = [];
   for (const lic of policy.forbiddenLicenses) {
     if (text.includes(`"${lic}"`)) bad.push(lic);

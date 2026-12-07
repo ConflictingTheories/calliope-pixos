@@ -9,7 +9,7 @@ echo "=========================="
 
 # Check Node
 if ! command -v node &> /dev/null; then
-    echo "❌ Node.js not found. Install Node 18+ from https://nodejs.org"
+    echo "❌ Node.js not found. Install Node 20+ from https://nodejs.org"
     exit 1
 fi
 echo "✅ Node $(node --version)"

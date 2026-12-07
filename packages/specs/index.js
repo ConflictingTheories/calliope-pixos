@@ -12,20 +12,29 @@
  */
 
 // Math specifications
-import vectorSpec from './math/vector.spec.json' assert { type: 'json' };
-import matrixSpec from './math/matrix.spec.json' assert { type: 'json' };
-import cameraSpec from './math/camera.spec.json' assert { type: 'json' };
+import vectorSpec from './math/vector.spec.json' with { type: 'json' };
+import matrixSpec from './math/matrix.spec.json' with { type: 'json' };
+import cameraSpec from './math/camera.spec.json' with { type: 'json' };
 
 // Format schemas
-import saveSchema from './formats/save.schema.json' assert { type: 'json' };
-import spriteSchema from './formats/sprite.schema.json' assert { type: 'json' };
-import mapSchema from './formats/map.schema.json' assert { type: 'json' };
-import manifestSchema from './formats/manifest.schema.json' assert { type: 'json' };
+import saveSchema from './formats/save.schema.json' with { type: 'json' };
+import spriteSchema from './formats/sprite.schema.json' with { type: 'json' };
+import mapSchema from './formats/map.schema.json' with { type: 'json' };
+import manifestSchema from './formats/manifest.schema.json' with { type: 'json' };
 
 // Constants
-import directions from './constants/directions.json' assert { type: 'json' };
-import events from './constants/events.json' assert { type: 'json' };
-import shaderTypes from './constants/shader-types.json' assert { type: 'json' };
+import directions from './constants/directions.json' with { type: 'json' };
+import events from './constants/events.json' with { type: 'json' };
+import shaderTypes from './constants/shader-types.json' with { type: 'json' };
+
+import {
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  schemas,
+  ISSUE_CODES,
+} from './src/validator.js';
 
 // Export all specifications
 export const math = {
@@ -47,9 +56,6 @@ export const constants = {
   shaderTypes,
 };
 
-// Validation helpers — P1-03: compiled schema validators with structured
-// issue codes ({ code, path, message, severity }). Re-exported here for
-// backwards compatibility; prefer importing from './src/validator.js'.
 export {
   ASSET_LAYOUTS,
   CHROMA_KEYS,
@@ -57,14 +63,7 @@ export {
   getAssetLayout,
 } from './src/asset-layouts.js';
 
-export {
-  validateSave,
-  validateSprite,
-  validateMap,
-  validateManifest,
-  schemas,
-  ISSUE_CODES,
-} from './src/validator.js';
+export { validateSave, validateSprite, validateMap, validateManifest, schemas, ISSUE_CODES };
 
 export default {
   math,

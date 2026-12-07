@@ -5,8 +5,8 @@
  * Lightweight, dependency-free components styled for the editor.
  */
 
-// Theme
-import './theme.css';
+// Theme (canonical design tokens live in design-system.css)
+import '../design-system/design-system.css';
 
 // Layout
 export { Panel } from './layout/Panel';

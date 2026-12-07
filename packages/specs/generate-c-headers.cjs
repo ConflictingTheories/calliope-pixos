@@ -60,8 +60,6 @@ function headerPreamble(filename, description) {
  * DO NOT EDIT MANUALLY - Changes will be overwritten!
  * 
  * ${description}
- * 
- * Generated: ${new Date().toISOString()}
  * ---------------------------------------------------------------
  */
 

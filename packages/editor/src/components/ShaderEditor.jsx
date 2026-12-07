@@ -137,6 +137,8 @@ export default function ShaderEditor({
     []
   );
 
+  const saveRef = useRef(null);
+
   const handleSave = () => {
     const cleanName = name.trim();
     if (!/^[a-z0-9_-]+$/.test(cleanName)) {
@@ -155,6 +157,20 @@ export default function ShaderEditor({
     onSave?.({ name: cleanName, path, previousPath: currentPath || null, source });
   };
 
+  saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return undefined;
+    const onShellSave = event => {
+      const targetTabId = event.detail?.tabId;
+      if (targetTabId && targetTabId !== 'shader-editor') return;
+      event.preventDefault?.();
+      saveRef.current?.();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [embedded]);
+
   const shaderOptions = shaders.map(item => {
     const normalized = normalizeShader(item);
     return { value: normalized.path || normalized.name, label: normalized.path || normalized.name };
@@ -166,8 +182,8 @@ export default function ShaderEditor({
       <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
         <section
           className="ps-modal ps-modal-wide ps-shader-editor"
-          role="dialog"
-          aria-modal="true"
+          role={embedded ? undefined : 'dialog'}
+          aria-modal={embedded ? undefined : 'true'}
           aria-labelledby="shader-editor-title"
         >
           <header className="ps-modal-header">
@@ -175,9 +191,11 @@ export default function ShaderEditor({
               <span className="ps-shader-editor__eyebrow">MUSHU FLOW · WEBGL2</span>
               <h2 id="shader-editor-title">{editing ? 'Edit shader asset' : 'New shader asset'}</h2>
             </div>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close shader editor">
-              ×
-            </button>
+            {!embedded && (
+              <button className="ps-btn-icon" onClick={onClose} aria-label="Close shader editor">
+                ×
+              </button>
+            )}
           </header>
 
           <div className="ps-modal-body ps-shader-editor__body">
@@ -302,9 +320,11 @@ export default function ShaderEditor({
               )}
             </div>
             <div>
-              <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-                Cancel
-              </button>
+              {!embedded && (
+                <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+                  Cancel
+                </button>
+              )}
               <button
                 className="ps-btn ps-btn-primary"
                 onClick={handleSave}

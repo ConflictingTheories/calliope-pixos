@@ -106,3 +106,17 @@
   user-select: none;
   pointer-events: none;
 }
+
+.icon-rail__perspective-label {
+  color: var(--color-brand-secondary);
+  padding-bottom: 3px;
+}
+
+.icon-rail__all-toggle {
+  min-height: 34px;
+  opacity: 0.82;
+}
+
+.icon-rail__all-toggle:hover {
+  opacity: 1;
+}

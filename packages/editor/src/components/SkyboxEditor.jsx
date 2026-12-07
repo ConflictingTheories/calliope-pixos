@@ -20,7 +20,13 @@ const PREVIEW = {
   neon: 'linear-gradient(135deg, #1e064c, #db168d 48%, #08d9ed)',
 };
 
-export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybox, embedded = false }) {
+export default function SkyboxEditor({
+  maps = [],
+  onApply,
+  onClose,
+  readMapSkybox,
+  embedded = false,
+}) {
   const [mapId, setMapId] = useState(maps[0] || '');
   const [shader, setShader] = useState('cosmic');
   const [currentSkybox, setCurrentSkybox] = useState('');
@@ -62,8 +68,8 @@ export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybo
     <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
       <section
         className="ps-modal ps-modal-wide ps-skybox-editor"
-        role="dialog"
-        aria-modal="true"
+        role={embedded ? undefined : 'dialog'}
+        aria-modal={embedded ? undefined : 'true'}
         aria-labelledby="skybox-title"
       >
         <header className="ps-modal-header">
@@ -71,9 +77,11 @@ export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybo
             <span className="ps-skybox-editor__eyebrow">WORLD PRESENTATION</span>
             <h2 id="skybox-title">Skybox presets</h2>
           </div>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close skybox editor">
-            ×
-          </button>
+          {!embedded && (
+            <button className="ps-btn-icon" onClick={onClose} aria-label="Close skybox editor">
+              ×
+            </button>
+          )}
         </header>
         <div className="ps-modal-body ps-skybox-editor__body">
           {maps.length === 0 && (
@@ -127,9 +135,11 @@ export default function SkyboxEditor({ maps = [], onApply, onClose, readMapSkybo
           )}
         </div>
         <footer className="ps-modal-footer">
-          <Button appearance="default" onClick={onClose}>
-            Cancel
-          </Button>
+          {!embedded && (
+            <Button appearance="default" onClick={onClose}>
+              Cancel
+            </Button>
+          )}
           <Button appearance="primary" disabled={!mapId || saving} onClick={apply}>
             {saving ? 'Applying…' : 'Apply to map'}
           </Button>

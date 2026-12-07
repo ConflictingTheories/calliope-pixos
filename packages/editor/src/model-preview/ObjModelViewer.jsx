@@ -500,9 +500,15 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
 
           const linePos = [];
           for (let i = 0; i < mesh.positions.length; i += 9) {
-            const ax = mesh.positions[i], ay = mesh.positions[i + 1], az = mesh.positions[i + 2];
-            const bx = mesh.positions[i + 3], by = mesh.positions[i + 4], bz = mesh.positions[i + 5];
-            const cx = mesh.positions[i + 6], cy = mesh.positions[i + 7], cz = mesh.positions[i + 8];
+            const ax = mesh.positions[i],
+              ay = mesh.positions[i + 1],
+              az = mesh.positions[i + 2];
+            const bx = mesh.positions[i + 3],
+              by = mesh.positions[i + 4],
+              bz = mesh.positions[i + 5];
+            const cx = mesh.positions[i + 6],
+              cy = mesh.positions[i + 7],
+              cz = mesh.positions[i + 8];
             linePos.push(ax, ay, az, bx, by, bz, bx, by, bz, cx, cy, cz, cx, cy, cz, ax, ay, az);
           }
           const lineVao = gl.createVertexArray();
@@ -743,8 +749,18 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
             {Object.keys(loadedTextures).length > 0 &&
               ` · ${Object.keys(loadedTextures).length} texture(s)`}
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+              fontSize: 11,
+            }}
+          >
+            <label
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+            >
               <input
                 type="checkbox"
                 checked={wireframe}
@@ -752,7 +768,9 @@ function ObjModelViewer({ objContent, mtlContent, textures: textureDataUris, tex
               />
               Wireframe
             </label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+            <label
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+            >
               <input
                 type="checkbox"
                 checked={autoRotate}

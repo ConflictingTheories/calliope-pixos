@@ -885,12 +885,13 @@ export default class PixoScriptLibrary {
           console.warn('pixos.play_sound failed', e);
         }
       },
-      play_music: src => {
+      play_music: (src, opts) => {
         try {
+          const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
           debug('PixoScript', `play_music: ${src}`);
           // Prefer AudioSystem (WebAudio-based) over legacy AudioLoader
           if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
-            return engine.audioSystem.playMusic(src, { fadeIn: 0.5, fadeOut: 0.5 });
+            return engine.audioSystem.playMusic(src, o);
           }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
           if (loader) {
@@ -900,12 +901,13 @@ export default class PixoScriptLibrary {
         } catch (e) {
           console.warn('pixos.play_music failed', e);
         }
+        return null;
       },
-      stop_music: () => {
+      stop_music: (fadeOut = 1.5) => {
         try {
           // Prefer AudioSystem over legacy AudioLoader
           if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
-            return engine.audioSystem.stopMusic(1.0);
+            return engine.audioSystem.stopMusic(fadeOut);
           }
           const loader = engine.resourceManager.audioLoader || engine.audioLoader;
           if (loader && loader.instances) {
@@ -916,6 +918,7 @@ export default class PixoScriptLibrary {
         } catch (e) {
           console.warn('pixos.stop_music failed', e);
         }
+        return null;
       },
       stop_audio: src => {
         try {
@@ -1779,27 +1782,12 @@ export default class PixoScriptLibrary {
       }
       return true;
     };
-    lib.play_music = (src, opts) => {
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
-      if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
-        return engine.audioSystem.playMusic(src, o);
-      }
-      debug('PixoScript', 'play_music: AudioSystem not available', src);
-      return null;
-    };
     lib.crossfade_music = (src, opts) => {
       const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
       if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
         return engine.audioSystem.playMusic(src, { fadeIn: 1.5, fadeOut: 1.5, ...o });
       }
       debug('PixoScript', 'crossfade_music: AudioSystem not available', src);
-      return null;
-    };
-    lib.stop_music = (fadeOut = 1.5) => {
-      if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
-        return engine.audioSystem.stopMusic(fadeOut);
-      }
-      debug('PixoScript', 'stop_music: AudioSystem not available');
       return null;
     };
     lib.run_scene = sceneActions => {
@@ -1834,9 +1822,8 @@ export default class PixoScriptLibrary {
         debug('PixoScript', 'Script not found for candidates:', pathCandidates);
         return null;
       }
-      const { default: PixoScriptInterpreter } = await import(
-        '@Engine/scripting/PixoScriptInterpreter.js'
-      );
+      const { default: PixoScriptInterpreter } =
+        await import('@Engine/scripting/PixoScriptInterpreter.js');
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const interpreter = new PixoScriptInterpreter(engine);

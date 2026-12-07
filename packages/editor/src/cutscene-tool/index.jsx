@@ -14,7 +14,6 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { debug } from '../shared/debug-logger.js';
-import { collect } from 'react-recollect';
 import { Button, Message, Nav, Input, SelectPicker, ButtonGroup, Panel } from '../ui';
 import Editor, { loader } from '@monaco-editor/react';
 
@@ -411,9 +410,7 @@ function StoryboardEditor({
           gap: '8px',
           padding: '6px 8px',
           marginBottom: '4px',
-          background: isSelected
-            ? 'var(--color-accent-primary-quiet)'
-            : 'var(--color-bg-surface)',
+          background: isSelected ? 'var(--color-accent-primary-quiet)' : 'var(--color-bg-surface)',
           border: `1px solid ${isSelected ? 'var(--color-accent-primary)' : isDropTarget ? 'var(--color-warning)' : 'var(--color-border-subtle)'}`,
           borderRadius: '6px',
           cursor: 'pointer',
@@ -608,7 +605,9 @@ function StoryboardEditor({
               onClick={() => updateEvent(selectedIndex, 'type', type)}
               style={{
                 background:
-                  ev.type === type ? 'var(--color-accent-primary-quiet)' : 'var(--color-bg-surface)',
+                  ev.type === type
+                    ? 'var(--color-accent-primary-quiet)'
+                    : 'var(--color-bg-surface)',
                 border: `1px solid ${ev.type === type ? 'var(--color-accent-primary)' : 'var(--color-border-subtle)'}`,
                 borderRadius: '4px',
                 padding: '4px 8px',
@@ -858,7 +857,11 @@ function StoryboardEditor({
                 { label: '🔊', cmd: '@do playSfx [name=]', title: 'Play sound' },
                 { label: '🌀', cmd: '@transition ', title: 'Transition' },
                 { label: '🔇', cmd: '@do stopBgm', title: 'Stop music' },
-                { label: '🔀', cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch', title: 'Dialogue choice' },
+                {
+                  label: '🔀',
+                  cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch',
+                  title: 'Dialogue choice',
+                },
                 { label: '🏷️', cmd: '@label yes_branch', title: 'Branch label' },
               ].map(({ label, cmd, title }) => (
                 <button
@@ -1087,12 +1090,14 @@ function CutsceneTool({
   const [editorMode, setEditorMode] = useState('text');
   // Sync Monaco theme with Forge Dark / Studio Light
   const [editorThemeMode, setEditorThemeMode] = useState(() =>
-    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light'
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'light'
       ? 'vs'
       : 'spritzcut-dark'
   );
   useEffect(() => {
-    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
+      return undefined;
     const syncTheme = () => {
       setEditorThemeMode(
         document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'spritzcut-dark'
@@ -1221,7 +1226,9 @@ function CutsceneTool({
     const isActive = () => Boolean(containerRef.current?.offsetParent);
     const offs = [
       keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isActive,
+      }),
       keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
     ];
     return () => offs.forEach(off => off());
@@ -1456,7 +1463,9 @@ function CutsceneTool({
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <label style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Speed</label>
+                <label style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
+                  Speed
+                </label>
                 <input
                   type="range"
                   min="8"
@@ -1501,7 +1510,9 @@ function CutsceneTool({
                 disabled={isExporting}
                 style={{
                   padding: '4px 10px',
-                  background: isExporting ? 'var(--color-warning-quiet)' : 'var(--color-success-quiet)',
+                  background: isExporting
+                    ? 'var(--color-warning-quiet)'
+                    : 'var(--color-success-quiet)',
                   border: `1px solid ${isExporting ? 'var(--color-warning)' : 'var(--color-success)'}`,
                   borderRadius: '4px',
                   color: isExporting ? 'var(--color-warning-text)' : 'var(--color-success-text)',
@@ -1905,4 +1916,4 @@ function CutsceneTool({
   );
 }
 
-export default collect(CutsceneTool);
+export default CutsceneTool;

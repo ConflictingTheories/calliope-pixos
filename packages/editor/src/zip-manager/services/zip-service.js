@@ -12,4 +12,5 @@ function createZipFileSystem() {
   return new FS();
 }
 
+export const zipService = { createZipFileSystem, configure };
 export { createZipFileSystem, configure };

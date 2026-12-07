@@ -192,11 +192,7 @@ describe('UX Overhaul — World Overview unreachable-zone detection', () => {
     };
     const onCreatePortalLink = vi.fn().mockResolvedValue(undefined);
     render(
-      <ProjectOverview
-        zip={zip}
-        onOpenMap={vi.fn()}
-        onCreatePortalLink={onCreatePortalLink}
-      />
+      <ProjectOverview zip={zip} onOpenMap={vi.fn()} onCreatePortalLink={onCreatePortalLink} />
     );
 
     const linkToggle = await screen.findByRole('button', { name: 'Link on Graph' });
@@ -321,12 +317,28 @@ describe('Phase 3 — RPGDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Buil
                   makeTextEntry('tileset.json', 'tilesets/default/tileset.json', () =>
                     JSON.stringify({ name: 'default', tileSize: 16, textures: { FLOOR: [0, 0] } })
                   ),
-                  makeTextEntry('tiles.json', 'tilesets/default/tiles.json', () => currentTilesJson),
+                  makeTextEntry(
+                    'tiles.json',
+                    'tilesets/default/tiles.json',
+                    () => currentTilesJson
+                  ),
                   makeTextEntry('geometry.json', 'tilesets/default/geometry.json', () =>
                     JSON.stringify({
                       FLAT: {
-                        vertices: [[[0, 0, 0], [1, 0, 0], [1, 1, 0]]],
-                        surfaces: [[[0, 0], [1, 0], [1, 1]]],
+                        vertices: [
+                          [
+                            [0, 0, 0],
+                            [1, 0, 0],
+                            [1, 1, 0],
+                          ],
+                        ],
+                        surfaces: [
+                          [
+                            [0, 0],
+                            [1, 0],
+                            [1, 1],
+                          ],
+                        ],
                       },
                     })
                   ),
@@ -344,7 +356,17 @@ describe('Phase 3 — RPGDatabaseEditor, VFXSkillEditor, AssetCatalog & Map Buil
           content={{ name: 'Test Map', tileset: 'default', cells: [['FLOOR']] }}
           tileset={{ name: 'default', tileSize: 16, textures: { FLOOR: [0, 0] } }}
           tiles={{ FLOOR: ['FLAT', 'FLOOR', 0] }}
-          geometry={{ FLAT: { vertices: [[[0, 0, 0], [1, 0, 0], [1, 1, 0]]] } }}
+          geometry={{
+            FLAT: {
+              vertices: [
+                [
+                  [0, 0, 0],
+                  [1, 0, 0],
+                  [1, 1, 0],
+                ],
+              ],
+            },
+          }}
           zip={zip}
           documentPath="maps/test/map.json"
         />
@@ -467,4 +489,3 @@ describe('Phase 5 — TilesetEditor, MenuEditor & VFXSkillEditor authoring polis
     );
   });
 });
-

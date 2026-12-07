@@ -120,10 +120,10 @@ async function loadGames() {
                         interact with NPCs, and experience the engine's capabilities.
                     </p>
                     <div class="game-links">
-                        <a href="../example/build/index.html" target="_blank" class="game-link">
+                        <a href="console/index.html?manifest=/packages/demos/example-spritz/manifest.json" target="_blank" class="game-link">
                             ▶️ Play Now
                         </a>
-                        <a href="https://github.com/ConflictingTheories/calliope-pixos/tree/main/example" target="_blank" class="game-link">
+                        <a href="https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/example-spritz" target="_blank" class="game-link">
                             📂 View Source
                         </a>
                     </div>

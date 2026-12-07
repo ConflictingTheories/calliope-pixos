@@ -45,8 +45,16 @@ const animatedGltfText = JSON.stringify({
     { componentType: 5126, count: 2, type: 'SCALAR', min: [0], max: [3.0] },
   ],
   animations: [
-    { name: 'Spin', samplers: [{ input: 0, output: 0 }], channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }] },
-    { name: 'Idle', samplers: [{ input: 1, output: 1 }], channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }] },
+    {
+      name: 'Spin',
+      samplers: [{ input: 0, output: 0 }],
+      channels: [{ sampler: 0, target: { node: 0, path: 'rotation' } }],
+    },
+    {
+      name: 'Idle',
+      samplers: [{ input: 1, output: 1 }],
+      channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }],
+    },
   ],
 });
 
@@ -92,9 +100,7 @@ describe('UnifiedMapEditor 3D model (.obj/.gltf) placement & animation support',
         [0, 0, 0],
       ],
       sprites: [],
-      objects: [
-        { id: 'mill_1', type: 'windmill', pos: [1, 1, 0], facing: 'Down' },
-      ],
+      objects: [{ id: 'mill_1', type: 'windmill', pos: [1, 1, 0], facing: 'Down' }],
       lights: [],
     };
 
@@ -129,7 +135,9 @@ describe('UnifiedMapEditor 3D model (.obj/.gltf) placement & animation support',
     fireEvent.change(modelSelect, { target: { value: 'windmill' } });
     const placementClipSelect = await screen.findByLabelText(/Default Clip/i);
     await waitFor(() => {
-      const clipOptions = Array.from(placementClipSelect.querySelectorAll('option')).map(o => o.value);
+      const clipOptions = Array.from(placementClipSelect.querySelectorAll('option')).map(
+        o => o.value
+      );
       expect(clipOptions).toContain('Spin');
       expect(clipOptions).toContain('Idle');
     });

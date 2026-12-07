@@ -30,6 +30,9 @@ static const char* BLOCKED_OS[] = {
     "remove",
     "rename",
     "exit",
+    "getenv",
+    "tmpname",
+    "setlocale",
     NULL
 };
 
@@ -39,6 +42,9 @@ static const char* BLOCKED_IO[] = {
     "popen",
     "input",
     "output",
+    "lines",
+    "tmpfile",
+    "read",
     NULL
 };
 
@@ -73,12 +79,15 @@ void lua_sandbox_apply(lua_State* L) {
     // Restrict io.* (keep io.write for output)
     remove_table_funcs(L, "io", BLOCKED_IO);
 
-    // Remove package loading (require)
+    // Remove package loading (Lua 5.4 uses package.searchers; also block loadlib)
     lua_getglobal(L, "package");
     if (lua_istable(L, -1)) {
         lua_pushnil(L);
+        lua_setfield(L, -2, "searchers");
+        lua_pushnil(L);
         lua_setfield(L, -2, "loaders");
-        // Keep package.path but clear searchers except preload
+        lua_pushnil(L);
+        lua_setfield(L, -2, "loadlib");
     }
     lua_pop(L, 1);
 
@@ -91,9 +100,23 @@ void lua_sandbox_apply(lua_State* L) {
 }
 
 bool lua_sandbox_is_allowed(const char* func_name) {
-    // Check against blocked lists
+    if (!func_name) return false;
     for (int i = 0; BLOCKED_GLOBALS[i]; i++) {
         if (strcmp(func_name, BLOCKED_GLOBALS[i]) == 0) return false;
+    }
+    if (strcmp(func_name, "require") == 0 || strcmp(func_name, "debug") == 0 ||
+        strcmp(func_name, "package.loadlib") == 0) {
+        return false;
+    }
+    if (strncmp(func_name, "os.", 3) == 0) {
+        for (int i = 0; BLOCKED_OS[i]; i++) {
+            if (strcmp(func_name + 3, BLOCKED_OS[i]) == 0) return false;
+        }
+    }
+    if (strncmp(func_name, "io.", 3) == 0) {
+        for (int i = 0; BLOCKED_IO[i]; i++) {
+            if (strcmp(func_name + 3, BLOCKED_IO[i]) == 0) return false;
+        }
     }
     return true;
 }

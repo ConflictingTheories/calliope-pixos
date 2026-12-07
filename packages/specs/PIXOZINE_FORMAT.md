@@ -4,10 +4,9 @@ A **pixozine** is the distributable content unit of the PixoSpritz ecosystem: an
 interactive, playable package (game, interactive zine, playable story) authored in
 SVRN publishing tooling and played by the PixoSpritz runtime.
 
-This document is the normative spec. It replaces the aspirational "spritz"
-format notes (`packages/core-js/src/spritz/readme.md`). Internal identifiers from
-earlier drafts (`manifest.json`, `.pxz`, `initialZones`, …) are kept stable; only
-user-facing naming moves to pixozine terminology.
+This document is the normative spec for PixoSpritz game packages. Internal
+identifiers from earlier drafts (`manifest.json`, `.pxz`, `initialZones`, …)
+are kept stable; only user-facing naming moves to pixozine terminology.
 
 **Version history:** v1.0.0 — initial versioned spec. v1.1.0 — adds the
 `playables` array (playable embed blocks, §8); additive-only, old packages
@@ -39,7 +38,7 @@ the archive root (`..` segments are rejected by the validator, P1-03).
 Validated by `packages/specs/formats/manifest.schema.json`.
 
 | Field                                                                                                                    | Required                  | Meaning                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `format`                                                                                                                 | no (default `"pixozine"`) | Package kind identifier. Reserved for future kinds.                                                     |
 | `formatVersion`                                                                                                          | no (default `"1.0.0"`)    | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it. |
 | `title`                                                                                                                  | yes                       | User-facing title.                                                                                      |
@@ -50,7 +49,7 @@ Validated by `packages/specs/formats/manifest.schema.json`.
 | `thumbnail`, `icon`, `splash`                                                                                            | no                        | Media paths (must be declared in the archive).                                                          |
 | `settings`                                                                                                               | no                        | Default settings (`resolution`, `fullscreen`, volumes, `language`).                                     |
 | `saveConfig`                                                                                                             | no                        | Save slots / autosave configuration.                                                                    |
-| `requirements`                                                                                                           | no                        | `webgl` (1                                                                                              | 2), `audio`, `localStorage`, `indexedDB` flags. |
+| `requirements`                                                                                                           | no                        | `webgl` (`1 \| 2`), `audio`, `localStorage`, `indexedDB` flags.                                         |
 | `scriptApiVersion`                                                                                                       | no                        | Host scripting API version the package targets (see §5).                                                |
 | `capabilities`                                                                                                           | no                        | Capability names the package's scripts require (see §5).                                                |
 | `playables`                                                                                                              | no (default `[]`)         | Playable embed blocks: PixoSpritz game bundles playable inside this pixozine (added in v1.1.0, see §8). |

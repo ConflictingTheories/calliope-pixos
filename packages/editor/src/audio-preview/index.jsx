@@ -12,7 +12,6 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { collect } from 'react-recollect';
 import './audio-preview.css';
 
 /**
@@ -163,7 +162,6 @@ const AudioPreview = ({ content }) => {
     ctx.imageSmoothingEnabled = false;
 
     const renderFrame = () => {
-      animationFrameRef.current = requestAnimationFrame(renderFrame);
       analyser.getByteFrequencyData(dataArray);
 
       const { width, height } = canvas;
@@ -187,20 +185,40 @@ const AudioPreview = ({ content }) => {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.fillRect(x, y, pixelScale, pixelScale);
       }
-    };
 
-    const resumeContext = () => {
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+      if (!audioEl.paused && !audioEl.ended) {
+        animationFrameRef.current = requestAnimationFrame(renderFrame);
+      } else {
+        animationFrameRef.current = null;
       }
     };
 
-    audioEl.addEventListener('play', resumeContext);
+    const startLoop = () => {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (!animationFrameRef.current) {
+        renderFrame();
+      }
+    };
+
+    const stopLoop = () => {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+    };
+
+    audioEl.addEventListener('play', startLoop);
+    audioEl.addEventListener('pause', stopLoop);
+    audioEl.addEventListener('ended', stopLoop);
     renderFrame();
 
     return () => {
-      audioEl.removeEventListener('play', resumeContext);
-      cancelAnimationFrame(animationFrameRef.current);
+      audioEl.removeEventListener('play', startLoop);
+      audioEl.removeEventListener('pause', stopLoop);
+      audioEl.removeEventListener('ended', stopLoop);
+      stopLoop();
       analyser.disconnect();
       source.disconnect();
       audioCtx.close();
@@ -264,4 +282,4 @@ const AudioPreview = ({ content }) => {
   );
 };
 
-export default collect(AudioPreview);
+export default AudioPreview;

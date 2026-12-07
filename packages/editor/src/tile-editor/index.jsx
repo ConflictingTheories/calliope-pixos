@@ -14,7 +14,6 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { collect } from 'react-recollect';
 import { InputNumber, Button, Message, SelectPicker, Input } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
@@ -31,7 +30,13 @@ import {
 // Isometric tile preview with Z-up coordinate system (matching engine)
 // Renders real atlas-textured triangles when tilesetData + atlasImage are
 // available, and falls back to layer wireframes otherwise.
-function TilePreview({ components, geometryData, tilesetData = null, atlasImage = null, size = 180 }) {
+function TilePreview({
+  components,
+  geometryData,
+  tilesetData = null,
+  atlasImage = null,
+  size = 180,
+}) {
   const canvasRef = useRef(null);
   const [camera, setCamera] = useState({ angleY: 0.72, angleX: 0.62, distance: 6 });
   const lastPointer = useRef(null);
@@ -382,7 +387,12 @@ function AtlasTextureThumb({ atlasImage, tilesetData, textureName, selected, onC
         cursor: 'pointer',
       }}
     >
-      <canvas ref={canvasRef} width={28} height={28} style={{ width: 20, height: 20, imageRendering: 'pixelated', borderRadius: 2 }} />
+      <canvas
+        ref={canvasRef}
+        width={28}
+        height={28}
+        style={{ width: 20, height: 20, imageRendering: 'pixelated', borderRadius: 2 }}
+      />
       <span>{textureName}</span>
     </button>
   );
@@ -423,7 +433,20 @@ function TileRowThumb({ atlasImage, tilesetData, textureName }) {
   );
 }
 
-function TileEditor({ content, onSave, geometryContent, textureList = [], tilesetData = null, atlasSrc = null, siblingLinks = null, onOpenSibling = null }) {
+function TileEditor({
+  content,
+  onSave,
+  geometryContent,
+  textureList = [],
+  tilesetData = null,
+  atlasSrc = null,
+  siblingLinks = null,
+  onOpenSibling = null,
+  tabId = null,
+  documentPath = null,
+}) {
+  const effectiveTabId = tabId || documentPath;
+  const [dirty, setDirty] = useState(false);
   const [atlasImage, setAtlasImage] = useState(null);
   useEffect(() => {
     if (!atlasSrc) {
@@ -473,6 +496,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
 
   const pushHistory = useCallback((label, undoFn, redoFn, extra = {}) => {
     historyRef.current.push({ label, undo: undoFn, redo: redoFn, ...extra }, { apply: false });
+    setDirty(true);
   }, []);
   const undo = useCallback(() => {
     // Return the boolean: an empty tile history yields false so the
@@ -512,6 +536,7 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
           }
           // A newly loaded document starts with a fresh undo history.
           historyRef.current.clear();
+          setDirty(false);
         }
         setError(null);
       } catch (err) {
@@ -683,12 +708,13 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
       if (!selectedTileName) return;
       const before = tiles[selectedTileName];
       if (!before) return;
-      const flatGeom =
-        geometryNames.find(g => /flat/i.test(g)) || geometryNames[0] || 'FLAT_ALL';
+      const flatGeom = geometryNames.find(g => /flat/i.test(g)) || geometryNames[0] || 'FLAT_ALL';
       const wallGeom =
         geometryNames.find(g => /wall|block|cube/i.test(g)) || geometryNames[1] || flatGeom;
-      const floorTex = textureList.find(t => /floor|grass|ground/i.test(t)) || textureList[0] || 'FLOOR';
-      const wallTex = textureList.find(t => /wall|brick|stone/i.test(t)) || textureList[1] || floorTex;
+      const floorTex =
+        textureList.find(t => /floor|grass|ground/i.test(t)) || textureList[0] || 'FLOOR';
+      const wallTex =
+        textureList.find(t => /wall|brick|stone/i.test(t)) || textureList[1] || floorTex;
 
       let nextList;
       if (presetId === 'floor') {
@@ -1016,9 +1042,54 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
   const handleSave = useCallback(() => {
     if (onSave) {
       onSave(tiles);
-    } else {
+      setDirty(false);
     }
   }, [tiles, onSave]);
+
+  useEffect(() => {
+    if (!effectiveTabId) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty } })
+    );
+  }, [effectiveTabId, dirty]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const targetTabId = e?.detail?.tabId;
+      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
+      if (dirty) handleSave();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [dirty, effectiveTabId, handleSave]);
+
+  useEffect(() => {
+    const onAdd = () => {
+      if (!rootRef.current?.offsetParent) return;
+      const base = 'NEW_TILE';
+      let idx = 1;
+      let candidate = base;
+      while (tiles[candidate]) candidate = `${base}_${idx++}`;
+      const applyAdd = () => {
+        setTiles(prev => ({ ...prev, [candidate]: ['FLAT_ALL', 'FLOOR', 0] }));
+        setTileNames(prev => (prev.includes(candidate) ? prev : [...prev, candidate]));
+        setSelectedTileName(candidate);
+        setSelectedTileNames([candidate]);
+      };
+      const applyRemove = () => {
+        setTiles(prev => {
+          const next = { ...prev };
+          delete next[candidate];
+          return next;
+        });
+        setTileNames(prev => prev.filter(n => n !== candidate));
+      };
+      applyAdd();
+      pushHistory(`Add tile "${candidate}"`, applyRemove, applyAdd);
+    };
+    document.addEventListener('px:tile-add', onAdd);
+    return () => document.removeEventListener('px:tile-add', onAdd);
+  }, [tiles, pushHistory]);
 
   // Geometry picker options
   const geometryOptions = geometryNames.map(name => ({
@@ -1152,7 +1223,13 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                           setRenamingTile(name);
                           setRenameValue(name);
                         }}
-                        style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}
+                        style={{
+                          flex: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          minWidth: 0,
+                        }}
                       >
                         <TileRowThumb
                           atlasImage={atlasImage}
@@ -1350,15 +1427,15 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
                 >
                   [{selectedTileArray.map(v => (typeof v === 'string' ? `"${v}"` : v)).join(', ')}]
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                  <Button
-                    appearance="primary"
-                    size="sm"
-                    onClick={addComponent}
-                  >
+                <div
+                  style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
+                >
+                  <Button appearance="primary" size="sm" onClick={addComponent}>
                     + Add Layer
                   </Button>
-                  <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginLeft: 4 }}>
+                  <span
+                    style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', marginLeft: 4 }}
+                  >
                     Presets:
                   </span>
                   {[
@@ -1760,4 +1837,4 @@ function TileEditor({ content, onSave, geometryContent, textureList = [], tilese
   );
 }
 
-export default collect(TileEditor);
+export default TileEditor;

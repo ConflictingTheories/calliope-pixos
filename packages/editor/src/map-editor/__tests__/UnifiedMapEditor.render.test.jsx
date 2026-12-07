@@ -144,7 +144,9 @@ describe('UnifiedMapEditor (overhauled)', () => {
     act(() => {
       document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: 'portals' } }));
     });
-    expect(screen.getByRole('tab', { name: /Portals/i }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: /Portals/i }).getAttribute('aria-selected')).toBe(
+      'true'
+    );
 
     act(() => {
       document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode: 'sprites' } }));

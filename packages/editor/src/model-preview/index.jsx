@@ -11,7 +11,6 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { collect } from 'react-recollect';
 import ObjModelViewer from './ObjModelViewer.jsx';
 
 /**
@@ -58,7 +57,10 @@ function decodeGltfMetadata(content) {
     for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
 
     let jsonObj = null;
-    if (header.includes('model/gltf-binary') || (bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46)) {
+    if (
+      header.includes('model/gltf-binary') ||
+      (bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46)
+    ) {
       if (bytes.length >= 20) {
         const view = new DataView(bytes.buffer);
         const chunk0Len = view.getUint32(12, true);
@@ -76,12 +78,14 @@ function decodeGltfMetadata(content) {
     if (!jsonObj || typeof jsonObj !== 'object') return null;
 
     const nodes = Array.isArray(jsonObj.nodes) ? jsonObj.nodes : [];
-    const animations = (Array.isArray(jsonObj.animations) ? jsonObj.animations : []).map((anim, i) => ({
-      index: i,
-      name: anim.name || `Clip ${i + 1}`,
-      channels: anim.channels?.length || 0,
-      samplers: anim.samplers?.length || 0,
-    }));
+    const animations = (Array.isArray(jsonObj.animations) ? jsonObj.animations : []).map(
+      (anim, i) => ({
+        index: i,
+        name: anim.name || `Clip ${i + 1}`,
+        channels: anim.channels?.length || 0,
+        samplers: anim.samplers?.length || 0,
+      })
+    );
 
     const skins = (Array.isArray(jsonObj.skins) ? jsonObj.skins : []).map((skin, i) => {
       const jointIndices = Array.isArray(skin.joints) ? skin.joints : [];
@@ -144,16 +148,12 @@ function GltfPreview({ content, missingBanner }) {
   const [exposure, setExposure] = useState(1.0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [inspectorOpen, setInspectorOpen] = useState(() => Boolean(meta?.skins?.length || meta?.animations?.length));
+  const [inspectorOpen, setInspectorOpen] = useState(() =>
+    Boolean(meta?.skins?.length || meta?.animations?.length)
+  );
 
-  useEffect(() => {
-    if (!window.customElements || !window.customElements.get('model-viewer')) {
-      const script = document.createElement('script');
-      script.type = 'module';
-      script.src = 'https://unpkg.com/@google/model-viewer@3.2.1/dist/model-viewer.min.js';
-      document.head.appendChild(script);
-    }
-  }, []);
+  const hasLocalViewer =
+    typeof window !== 'undefined' && Boolean(window.customElements?.get('model-viewer'));
 
   useEffect(() => {
     if (meta?.animations?.length) {
@@ -305,7 +305,13 @@ function GltfPreview({ content, missingBanner }) {
                     }}
                     style={{ width: 90 }}
                   />
-                  <span style={{ fontSize: 10, color: 'var(--color-text-tertiary)', fontVariantNumeric: 'tabular-nums' }}>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      color: 'var(--color-text-tertiary)',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
                     {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
                   </span>
                 </div>
@@ -319,7 +325,16 @@ function GltfPreview({ content, missingBanner }) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, cursor: 'pointer', color: 'var(--color-text-secondary)' }}>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: 11,
+              cursor: 'pointer',
+              color: 'var(--color-text-secondary)',
+            }}
+          >
             <input
               type="checkbox"
               checked={autoRotate}
@@ -327,7 +342,15 @@ function GltfPreview({ content, missingBanner }) {
             />
             Auto-rotate
           </label>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--color-text-secondary)' }}>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: 11,
+              color: 'var(--color-text-secondary)',
+            }}
+          >
             Exposure
             <input
               type="range"
@@ -361,7 +384,9 @@ function GltfPreview({ content, missingBanner }) {
               padding: '3px 8px',
               borderRadius: 4,
               border: `1px solid ${inspectorOpen ? 'var(--color-brand-secondary)' : 'var(--color-border-default)'}`,
-              background: inspectorOpen ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-elevated)',
+              background: inspectorOpen
+                ? 'var(--color-brand-secondary-muted)'
+                : 'var(--color-bg-elevated)',
               color: inspectorOpen ? 'var(--color-brand-secondary)' : 'var(--color-text-primary)',
               cursor: 'pointer',
               fontSize: 11,
@@ -374,30 +399,58 @@ function GltfPreview({ content, missingBanner }) {
 
       {/* Main Viewer + Rigging/Scene Drawer */}
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: '0.5rem' }}>
-        <model-viewer
-          ref={mvRef}
-          src={content}
-          style={{
-            flex: '1 1 auto',
-            width: '100%',
-            height: '100%',
-            minHeight: 0,
-            borderRadius: 'var(--radius-md)',
-            background: 'var(--color-bg-base)',
-          }}
-          autoplay={playing ? true : undefined}
-          auto-rotate={autoRotate ? true : undefined}
-          animation-name={activeClip || undefined}
-          camera-controls
-          camera-orbit="0deg 75deg auto"
-          interaction-prompt="none"
-          exposure={String(exposure)}
-          background-color="#14171f"
-        >
-          <span style={{ padding: '1rem', color: 'var(--color-text-tertiary)' }}>
-            Loading 3D model…
-          </span>
-        </model-viewer>
+        {hasLocalViewer ? (
+          <model-viewer
+            ref={mvRef}
+            src={content}
+            style={{
+              flex: '1 1 auto',
+              width: '100%',
+              height: '100%',
+              minHeight: 0,
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--color-bg-base)',
+            }}
+            autoplay={playing ? true : undefined}
+            auto-rotate={autoRotate ? true : undefined}
+            animation-name={activeClip || undefined}
+            camera-controls
+            camera-orbit="0deg 75deg auto"
+            interaction-prompt="none"
+            exposure={String(exposure)}
+            background-color="#14171f"
+          />
+        ) : (
+          <div
+            style={{
+              flex: '1 1 auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              padding: '1.5rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--color-bg-base)',
+              border: '1px solid var(--color-border-subtle)',
+              color: 'var(--color-text-secondary)',
+              textAlign: 'center',
+            }}
+          >
+            <strong style={{ color: 'var(--color-text-primary)', fontSize: 13 }}>
+              GLTF / GLB Asset Inspector (Offline)
+            </strong>
+            <span style={{ fontSize: 12 }}>
+              {meta
+                ? `${meta.meshes.length} mesh(es) · ${meta.materials.length} material(s) · ${meta.nodeCount} node(s) · ${meta.animations.length} animation clip(s)`
+                : 'Binary GLB / GLTF model ready for map placement.'}
+            </span>
+            <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
+              Open the Rig &amp; Scene drawer on the right to inspect meshes, skeletons, and
+              animations.
+            </span>
+          </div>
+        )}
 
         {inspectorOpen && (
           <aside
@@ -418,7 +471,9 @@ function GltfPreview({ content, missingBanner }) {
             }}
           >
             <div>
-              <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-text-primary)' }}>Scene Overview</div>
+              <div style={{ fontWeight: 600, marginBottom: 4, color: 'var(--color-text-primary)' }}>
+                Scene Overview
+              </div>
               {meta ? (
                 <div style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                   {meta.meshes.length} mesh(es) · {meta.materials.length} material(s) ·{' '}
@@ -449,19 +504,28 @@ function GltfPreview({ content, missingBanner }) {
                         borderRadius: 4,
                         border: `1px solid ${activeClip === a.name ? 'var(--color-brand-secondary)' : 'transparent'}`,
                         background:
-                          activeClip === a.name ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-base)',
-                        color: activeClip === a.name ? 'var(--color-brand-secondary)' : 'var(--color-text-primary)',
+                          activeClip === a.name
+                            ? 'var(--color-brand-secondary-muted)'
+                            : 'var(--color-bg-base)',
+                        color:
+                          activeClip === a.name
+                            ? 'var(--color-brand-secondary)'
+                            : 'var(--color-text-primary)',
                         cursor: 'pointer',
                         fontSize: 11,
                       }}
                     >
                       {a.name}{' '}
-                      <span style={{ color: 'var(--color-text-tertiary)', fontSize: 10 }}>({a.channels} ch)</span>
+                      <span style={{ color: 'var(--color-text-tertiary)', fontSize: 10 }}>
+                        ({a.channels} ch)
+                      </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <div style={{ color: 'var(--color-text-tertiary)' }}>No animation clips embedded</div>
+                <div style={{ color: 'var(--color-text-tertiary)' }}>
+                  No animation clips embedded
+                </div>
               )}
             </div>
 
@@ -472,16 +536,28 @@ function GltfPreview({ content, missingBanner }) {
               {meta?.skins?.length ? (
                 meta.skins.map(skin => (
                   <div key={skin.name} style={{ marginBottom: 6 }}>
-                    <div style={{ color: 'var(--color-info-text)', fontWeight: 600, marginBottom: 3 }}>
+                    <div
+                      style={{ color: 'var(--color-info-text)', fontWeight: 600, marginBottom: 3 }}
+                    >
                       {skin.name} ({skin.jointCount} joints)
                     </div>
-                    <div style={{ maxHeight: 220, overflowY: 'auto', fontFamily: 'monospace', fontSize: 10 }}>
+                    <div
+                      style={{
+                        maxHeight: 220,
+                        overflowY: 'auto',
+                        fontFamily: 'monospace',
+                        fontSize: 10,
+                      }}
+                    >
                       {skin.tree.map(j => (
                         <div
                           key={j.index}
                           style={{
                             paddingLeft: `${Math.min(6, j.depth) * 10}px`,
-                            color: j.depth === 0 ? 'var(--color-warning-text)' : 'var(--color-text-secondary)',
+                            color:
+                              j.depth === 0
+                                ? 'var(--color-warning-text)'
+                                : 'var(--color-text-secondary)',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -495,7 +571,9 @@ function GltfPreview({ content, missingBanner }) {
                   </div>
                 ))
               ) : (
-                <div style={{ color: 'var(--color-text-tertiary)' }}>No skin/skeleton joints found</div>
+                <div style={{ color: 'var(--color-text-tertiary)' }}>
+                  No skin/skeleton joints found
+                </div>
               )}
             </div>
           </aside>
@@ -616,4 +694,4 @@ function ModelPreview({
   return <GltfPreview content={content} missingBanner={missingBanner} />;
 }
 
-export default collect(ModelPreview);
+export default ModelPreview;

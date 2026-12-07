@@ -1,10 +1,16 @@
 {
   "appId": "com.pixospritz.player",
-  "extraResources": [{ "from": "../console/dist", "to": "player" }],
+  "extraResources": [{ "from": "../console/build", "to": "player" }],
   "fileAssociations": [
-    { "description": "PixoSpritz game package", "ext": "spritz", "name": "PixoSpritz Game" }
+    { "description": "PixoSpritz game package", "ext": "pxz", "name": "PixoSpritz Game" },
+    { "description": "SVRN game bundle", "ext": "svrn", "name": "SVRN Bundle" },
+    {
+      "description": "Legacy PixoSpritz package",
+      "ext": "spritz",
+      "name": "Legacy PixoSpritz Game"
+    }
   ],
-  "files": ["main.cjs", "package.json"],
+  "files": ["main.cjs", "preload.cjs", "package.json"],
   "linux": { "category": "Game", "target": ["AppImage", "deb"] },
   "mac": { "category": "public.app-category.games", "target": ["dmg"] },
   "productName": "PixoSpritz Player",

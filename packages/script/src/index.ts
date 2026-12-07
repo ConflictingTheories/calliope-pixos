@@ -1,5 +1,3 @@
-/* eslint-disable import/order */
-/* eslint-disable import/no-duplicates */
 import { Scope } from './Scope.js';
 import { createG } from './lib/globals.js';
 import { operators } from './operators.js';
@@ -151,6 +149,5 @@ function createEnv(config: Config = {}): {
   };
 }
 
-// eslint-disable-next-line import/first
 import * as utils from './utils.js';
 export { createEnv, Table, LuaError, utils };

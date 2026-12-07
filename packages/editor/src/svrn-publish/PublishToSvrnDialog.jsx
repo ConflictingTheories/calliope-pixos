@@ -47,8 +47,8 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
       </Modal.Header>
       <p style={{ margin: '0 0 12px', color: 'var(--text-secondary, #9a9aa5)', fontSize: 13 }}>
         Packages the current project as a versioned <code>.svrn</code> bundle (game files + manifest
-        with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and downloads
-        it locally. Direct upload to the SVRN hub will be enabled once the hub launches.
+        with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and downloads it
+        locally. Direct upload to the SVRN hub will be enabled once the hub launches.
       </p>
       <div style={{ display: 'grid', gap: 10 }}>
         <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>

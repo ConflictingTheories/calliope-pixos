@@ -18,9 +18,6 @@ export default [
       '**/*.json',
       '**/*.md',
       'packages/specs/**',
-      // Quarantined: broken prototype with a known parse error, pending
-      // deletion (PixoPress retirement PR). Must not set the lint baseline.
-      'packages/server/src/pixopress/**',
       '**/*.ts',
       '**/*.tsx',
       '**/*.skip',
@@ -112,6 +109,7 @@ export default [
         indexedDB: 'readonly',
         HTMLInputElement: 'readonly',
         HTMLTextAreaElement: 'readonly',
+        Node: 'readonly',
         CSS: 'readonly',
       },
     },
@@ -159,10 +157,6 @@ export default [
       'no-prototype-builtins': 'warn',
       'no-constant-binary-expression': 'warn',
       'no-dupe-class-members': 'warn',
-      'constructor-super': 'warn',
-      'no-this-before-super': 'warn',
-      'no-unreachable': 'warn',
-      'no-func-assign': 'warn',
       'use-isnan': 'warn',
 
       // Style - disabled, let prettier handle it

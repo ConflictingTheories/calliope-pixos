@@ -4,9 +4,9 @@ Build your first game in 10 minutes.
 
 ## 1. Create a Project
 
-Open the PixoSpritz editor. You'll see the command palette (Ctrl+K).
+Open the PixoSpritz Studio (`npm run dev:editor`). Switch between creator workflows at any time using the top **Studio Perspectives** bar (**World | Story | Craft | Code**) or open any tool via the command palette (`Ctrl+K` / `Cmd+K`).
 
-Type "Project Settings" and hit Enter. Fill in:
+Type "Project Settings" and hit Enter (or click the **Settings** icon in the rail). Fill in:
 
 - **Title:** My First Game
 - **Version:** 1.0.0
@@ -50,7 +50,7 @@ The NPC will now wander and talk when you press E near them.
 
 ## 5. Test Your Game
 
-Press **Ctrl+T** (or Ctrl+K → "Test Scene"). Your map loads in a playable window.
+Press **Ctrl+T** (or click **Play** in the header transport bar) to playtest the active map scene, or click **Play Game** to boot from your project's manifest entry point.
 
 - **WASD/Arrows:** Move
 - **E/Space:** Interact
@@ -75,6 +75,6 @@ When ready, use "Publish to SVRN" (Ctrl+K). Your game becomes a pixozine that ot
 
 ## Next Steps
 
-- Read the [PixoScript Reference](PIXOSCRIPT_REFERENCE.md) to add custom logic
-- See the [Behavior Catalog](BEHAVIOR_CATALOG.md) for all declarative behaviors
-- Check the [Portal Guide](PORTAL_GUIDE.md) for advanced map linking
+- Read the [PixoScript Reference](scripting/PIXOSCRIPT_REFERENCE.md) to add custom logic
+- Check the [Pixozine Package Format Spec](../packages/specs/PIXOZINE_FORMAT.md) for declarative behaviors (§10), portals (§9), and schemas
+- Explore the full [Editor Guide](website/EDITOR_GUIDE.md) and [Documentation Index](README.md)

@@ -45,6 +45,7 @@ import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ConsolePanel from '../script-editor/ConsolePanel.jsx';
+import { PERSPECTIVES } from './perspectives.js';
 
 export default function EditorShell({
   children,
@@ -59,6 +60,9 @@ export default function EditorShell({
   onPlayGame,
   onToolChange,
   activeTool = 'map-editor',
+  perspective = null,
+  onSelectPerspective = null,
+  toolOwnsInspector = false,
   assetsOpen = true,
   onToggleAssets,
   onAssetSelect,
@@ -130,17 +134,13 @@ export default function EditorShell({
   const warningCount = project?.warningCount ?? 0;
   const validationState = project?.validationState || 'pending';
   const hasOverflowActions = Boolean(
-    onOpenCommandPalette ||
-      onOpenGlobalSearch ||
-      onOpenSkyboxEditor ||
-      onOpenShortcutHelp ||
-      onOpenGettingStarted ||
-      onOpenWorld ||
-      onOpenSettings ||
-      onToggleTheme ||
-      onExport ||
-      onValidate ||
-      onToggleConsole
+    onOpenGlobalSearch ||
+    onExport ||
+    onValidate ||
+    onOpenWorld ||
+    onOpenSkyboxEditor ||
+    onOpenSettings ||
+    onToggleTheme
   );
 
   useEffect(() => {
@@ -156,20 +156,32 @@ export default function EditorShell({
     };
   }, []);
 
+  const autoOpenedInspectorRef = useRef(false);
+  useEffect(() => {
+    if (toolOwnsInspector && autoOpenedInspectorRef.current) {
+      autoOpenedInspectorRef.current = false;
+      setInspectorOpen(false);
+    }
+  }, [toolOwnsInspector]);
+
   const lastSelectedRef = useRef(undefined);
   useEffect(() => {
     const selected = project?.selectedAssetId;
-    if (!selected) return;
+    if (!selected || toolOwnsInspector) return;
     if (lastSelectedRef.current === undefined) {
       lastSelectedRef.current = selected;
-      if (!isNarrow) setInspectorOpen(true);
+      if (!isNarrow) {
+        autoOpenedInspectorRef.current = true;
+        setInspectorOpen(true);
+      }
       return;
     }
     if (selected === lastSelectedRef.current) return;
     lastSelectedRef.current = selected;
     if (isNarrow) onToggleAssets?.(false);
+    autoOpenedInspectorRef.current = true;
     setInspectorOpen(true);
-  }, [project?.selectedAssetId, isNarrow, onToggleAssets]);
+  }, [project?.selectedAssetId, isNarrow, onToggleAssets, toolOwnsInspector]);
 
   const handleAssetsVisibility = useCallback(
     nextOpen => {
@@ -183,6 +195,7 @@ export default function EditorShell({
   const handleInspectorVisibility = useCallback(
     nextOpen => {
       const shouldOpen = typeof nextOpen === 'boolean' ? nextOpen : !inspectorOpen;
+      autoOpenedInspectorRef.current = false;
       if (isNarrow && shouldOpen) handleAssetsVisibility(false);
       setInspectorOpen(shouldOpen);
     },
@@ -293,9 +306,34 @@ export default function EditorShell({
         </div>
 
         <div className="editor-shell__header__center">
-          <span className="editor-shell__header__label" title={activeTabId || activeTabLabel}>
-            {activeTabId ? activeTabId : activeTabLabel}
-          </span>
+          {onSelectPerspective ? (
+            <div
+              className="editor-shell__perspectives"
+              role="tablist"
+              aria-label="Studio perspectives"
+            >
+              {PERSPECTIVES.map(item => {
+                const active = perspective === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`editor-shell__perspective-pill${active ? ' is-active' : ''}`}
+                    title={item.description}
+                    onClick={() => onSelectPerspective(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <span className="editor-shell__header__label" title={activeTabId || activeTabLabel}>
+              {activeTabId ? activeTabId : activeTabLabel}
+            </span>
+          )}
         </div>
 
         <div className="editor-shell__header__actions">
@@ -345,31 +383,35 @@ export default function EditorShell({
               Shortcuts
             </Button>
           )}
-          {onPlay && (
-            <Button
-              appearance="primary"
-              size="sm"
-              onClick={handlePlay}
-              disabled={!zip}
-              title="Play / Test Scene (Ctrl+T)"
-              aria-label="Play Scene"
-            >
-              <Play size={13} aria-hidden="true" />
-              Play
-            </Button>
-          )}
-          {onPlayGame && (
-            <Button
-              appearance="subtle"
-              size="sm"
-              onClick={onPlayGame}
-              disabled={!zip}
-              title="Play the complete game from its manifest entry point"
-              aria-label="Play Game"
-            >
-              <Gamepad2 size={14} aria-hidden="true" />
-              Play Game
-            </Button>
+          {(onPlay || onPlayGame) && (
+            <div className="editor-shell__transport" role="group" aria-label="Play controls">
+              {onPlay && (
+                <Button
+                  appearance="primary"
+                  size="sm"
+                  onClick={handlePlay}
+                  disabled={!zip}
+                  title="Play / Test Scene (Ctrl+T)"
+                  aria-label="Play Scene"
+                >
+                  <Play size={13} aria-hidden="true" />
+                  Play
+                </Button>
+              )}
+              {onPlayGame && (
+                <Button
+                  appearance="subtle"
+                  size="sm"
+                  onClick={onPlayGame}
+                  disabled={!zip}
+                  title="Play the complete game from its manifest entry point"
+                  aria-label="Play Game"
+                >
+                  <Gamepad2 size={14} aria-hidden="true" />
+                  Play Game
+                </Button>
+              )}
+            </div>
           )}
           {onOpenGettingStarted && (
             <Button
@@ -462,6 +504,7 @@ export default function EditorShell({
                 >
                   {onOpenGlobalSearch && (
                     <Button
+                      className="editor-shell__overflow-compact-only"
                       appearance="subtle"
                       size="sm"
                       role="menuitem"
@@ -489,6 +532,7 @@ export default function EditorShell({
                   )}
                   {onExport && (
                     <Button
+                      className="editor-shell__overflow-compact-only"
                       appearance="subtle"
                       size="sm"
                       role="menuitem"
@@ -620,6 +664,7 @@ export default function EditorShell({
         <nav className="editor-shell__rail" aria-label="Editor tools">
           <IconRail
             activeTool={activeTool}
+            perspective={perspective}
             onSelectTool={onToolChange}
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
@@ -734,6 +779,11 @@ export default function EditorShell({
                   );
                 })}
               </nav>
+            )}
+            {onSelectPerspective && (activeTabId || activeTabLabel) && (
+              <span className="editor-shell__viewbar__doc" title={activeTabId || activeTabLabel}>
+                {activeTabId ? activeTabId : activeTabLabel}
+              </span>
             )}
           </div>
           <div className="editor-shell__tool-stage">{children}</div>
@@ -856,8 +906,7 @@ export default function EditorShell({
                     </section>
                   )}
 
-                  {(selectedAsset.links?.length > 0 ||
-                    selectedAsset.referencedBy?.length > 0) && (
+                  {(selectedAsset.links?.length > 0 || selectedAsset.referencedBy?.length > 0) && (
                     <section
                       className="editor-shell__inspector__related"
                       aria-label="Related package assets"

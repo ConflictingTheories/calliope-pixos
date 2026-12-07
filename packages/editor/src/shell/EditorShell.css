@@ -64,9 +64,54 @@
 .editor-shell__header__center {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   flex: 1;
   min-width: 0;
+}
+
+.editor-shell__perspectives {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+}
+
+.editor-shell__perspective-pill {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: calc(var(--radius-md) - 2px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.editor-shell__perspective-pill:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.editor-shell__perspective-pill.is-active {
+  background: var(--color-brand-secondary-muted);
+  color: var(--color-brand-secondary);
+}
+
+.editor-shell__transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
 }
 
 .editor-shell__header__label {
@@ -719,6 +764,19 @@ button.editor-shell__pill:hover {
   padding: 2px 6px;
 }
 
+.editor-shell__viewbar__doc {
+  margin-left: auto;
+  align-self: center;
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
 .editor-shell--compact .editor-shell__header {
   height: 38px;
   padding: 0 10px;
@@ -986,6 +1044,12 @@ button.editor-shell__pill:hover {
 /* ============================================================
  * RESPONSIVE BREAKPOINTS
  * ============================================================ */
+@media (min-width: 1281px) {
+  .editor-shell__overflow-compact-only {
+    display: none !important;
+  }
+}
+
 @media (min-width: 901px) and (max-width: 1280px) {
   .editor-shell__action--secondary,
   .editor-shell__action--compact-secondary,

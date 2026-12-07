@@ -15,6 +15,7 @@ import { createMigratedTool } from '../shell/migrateTool.jsx';
 export const TileEditorTool = createMigratedTool({
   kind: 'json',
   View: TileEditor,
+  mapProps: ({ documentPath }) => ({ tabId: documentPath, documentPath }),
   commands: [
     {
       id: 'tile-editor.add-tile',

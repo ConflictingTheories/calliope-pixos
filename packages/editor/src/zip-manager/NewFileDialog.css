@@ -18,6 +18,25 @@
   letter-spacing: 0.04em;
 }
 
+.new-file-dialog__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.new-file-dialog__group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.new-file-dialog__group-heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.03em;
+}
+
 .new-file-dialog__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

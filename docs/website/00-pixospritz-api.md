@@ -922,4 +922,4 @@ interface ItemDefinition {
 
 ---
 
-_For PixoScript API reference, see [Scripting API Documentation](../core-js/documentation/scripting-api.md)_
+_For the PixoScript API reference, see [PixoScript Reference](./PIXOSCRIPT_REFERENCE.md) (synced alongside this page) or [`docs/scripting/PIXOSCRIPT_REFERENCE.md`](../scripting/PIXOSCRIPT_REFERENCE.md)._

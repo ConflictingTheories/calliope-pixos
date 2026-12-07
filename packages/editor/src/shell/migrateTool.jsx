@@ -58,8 +58,18 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
         const data =
           typeof newContent === 'string' ? newContent : JSON.stringify(newContent, null, 2);
         const prev = await repository.read(documentPath).catch(() => null);
+        if (!store.getDocument(documentPath)) {
+          store.openDocument(documentPath, kind, prev);
+        }
         await repository.write(documentPath, data);
         store.touchDocument(documentPath, data);
+        store.markSaved(documentPath);
+        document.dispatchEvent(
+          new CustomEvent('px:tool-dirty', { detail: { path: documentPath, dirty: false } })
+        );
+        document.dispatchEvent(
+          new CustomEvent('px:package-file-saved', { detail: { path: documentPath, data } })
+        );
         bus.execute({
           name: `tool.save.${kind}`,
           documents: [documentPath],

@@ -14,11 +14,7 @@ describe('VFXSkillEditor', () => {
 
     try {
       render(
-        <VFXSkillEditor
-          documentPath="vfx/test.vfx.json"
-          initialSkillName="Flame"
-          onSave={onSave}
-        />
+        <VFXSkillEditor documentPath="vfx/test.vfx.json" initialSkillName="Flame" onSave={onSave} />
       );
 
       const undoBtn = screen.getByRole('button', { name: 'Undo' });

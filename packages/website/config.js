@@ -19,19 +19,19 @@ const config = {
     local: {
       console: 'console/index.html',
       editor: 'editor/index.html',
-      demo: 'console/index.html',
+      demo: 'console/index.html?manifest=/packages/demos/example-spritz/manifest.json',
       docs: 'docs.html',
     },
     staging: {
       console: '/packages/console/build/index.html',
       editor: '/packages/editor/build/index.html',
-      demo: '/packages/console/build/index.html?packageUrl=https://github.com/ConflictingTheories/calliope-pixos/releases/download/v0.1.0-alpha/default-spritz.zip',
+      demo: '/packages/console/build/index.html?manifest=/packages/demos/example-spritz/manifest.json',
       docs: 'docs.html',
     },
     production: {
       console: '/packages/console/build/index.html',
       editor: '/packages/editor/build/index.html',
-      demo: '/packages/console/build/index.html?packageUrl=https://github.com/ConflictingTheories/calliope-pixos/releases/download/v0.1.0-alpha/default-spritz.zip',
+      demo: '/packages/console/build/index.html?manifest=/packages/demos/example-spritz/manifest.json',
       docs: 'docs.html',
     },
   },

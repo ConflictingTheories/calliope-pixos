@@ -350,9 +350,7 @@ export function AssetCatalog({
                         : Boolean(normalizedSearch);
                     const thumbSrc =
                       thumbnails?.get(item.path) ||
-                      (item.links || [])
-                        .map(l => thumbnails?.get(l.target))
-                        .find(Boolean) ||
+                      (item.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
                       null;
                     const itemIssues = issuesByPath?.get(item.path) || [];
                     const hasError = itemIssues.some(i => i.severity === 'error');
@@ -375,7 +373,10 @@ export function AssetCatalog({
                           }`}
                         >
                           {thumbSrc ? (
-                            <span className="asset-catalog__item-thumb px-checkerboard" aria-hidden="true">
+                            <span
+                              className="asset-catalog__item-thumb px-checkerboard"
+                              aria-hidden="true"
+                            >
                               <img src={thumbSrc} alt="" />
                             </span>
                           ) : (
@@ -454,7 +455,7 @@ export function AssetCatalog({
                                     className={`asset-catalog__managed-item${
                                       managedSelected ? ' is-selected' : ''
                                     }`}
-                                    onClick={() => onSelect?.(entry.path)}
+                                    onClick={() => onSelect?.(entry.path, { openRaw: true })}
                                     title={`${entry.path} — edit by hand`}
                                     aria-pressed={managedSelected}
                                     aria-label={`${entry.displayName || entry.name}, ${entry.path}`}
