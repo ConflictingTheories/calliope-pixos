@@ -159,5 +159,50 @@ describe('game-package tool extensions', () => {
     const concept = getTool('analyze_game_concept');
     expect(validateToolArgs(concept.inputSchema, {}).valid).toBe(false);
     expect(validateToolArgs(concept.inputSchema, { prompt: 'a game' }).valid).toBe(true);
+
+    const baker = getTool('bake_3d_sprite');
+    expect(baker).not.toBeNull();
+    expect(validateToolArgs(baker.inputSchema, {}).valid).toBe(false);
+    expect(
+      validateToolArgs(baker.inputSchema, {
+        modelPath: 'models/hero.glb',
+        cellWidth: 96,
+        cellHeight: 128,
+        directions: 8,
+      }).valid
+    ).toBe(true);
+  });
+
+  it('bake_3d_sprite and generate_sprite route deterministically with 0 LLM tokens when a GLB exists', async () => {
+    // Minimal GLTF JSON (no external binary needed for metadata/animation baking)
+    const gltf = JSON.stringify({
+      asset: { version: '2.0' },
+      nodes: [{ name: 'Root' }],
+      meshes: [],
+      animations: [
+        { name: 'idle', channels: [], samplers: [] },
+        { name: 'walk', channels: [], samplers: [] },
+        { name: 'attack-melee-right', channels: [], samplers: [] },
+      ],
+    });
+    const fakeRepo = {
+      list: async () => ['models/knight.gltf'],
+      read: async () => new TextEncoder().encode(gltf),
+    };
+
+    const res = await runTool(
+      'generate_sprite',
+      { description: 'armored knight hero', preset: 'character' },
+      { projectRepository: fakeRepo }
+    );
+    expect(res.ok).toBe(true);
+    expect(res.result.tokensSaved).toBe(true);
+    expect(res.result.source).toBe('3d-sprite-baker');
+    expect(res.result.config.actions).toEqual({
+      idle: 'idle',
+      walk: 'walk',
+      attack: 'attack-melee-right',
+    });
+    expect(res.result.pixoscriptDeclaration).toContain('SPRITE_DECLARATIONS["knight"]');
   });
 });

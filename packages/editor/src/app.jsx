@@ -2637,25 +2637,52 @@ const App = () => {
   }, [writeFile, toolCore.repository, activeTabId, zip, buildAssetList, openTab]);
 
   const handleImportBakedSprite = useCallback(
-    async ({ spriteId, pngBlob, spriteJson }) => {
+    async ({ spriteId, pngBlob, spriteJson, pixoscriptDecl = null }) => {
       if (!zip) {
         toast.warning('Open or create a package first to import baked sprites.');
         return;
       }
       const texPath = `textures/sprites/${spriteId}.png`;
       const jsonPath = `sprites/${spriteId}.json`;
+      const pxsPath = `scripts/sprites/${spriteId}.pxs`;
       await writeFile(texPath, pngBlob);
       await writeFile(jsonPath, `${JSON.stringify(spriteJson, null, 2)}\n`);
+      if (pixoscriptDecl) {
+        await writeFile(pxsPath, pixoscriptDecl);
+      }
       if (manifestData) {
         const nextSprites = Array.from(new Set([...(manifestData.sprites || []), spriteId]));
         const nextTextures = Array.from(new Set([...(manifestData.textures || []), texPath]));
-        const nextManifest = { ...manifestData, sprites: nextSprites, textures: nextTextures };
+        const nextScripts = pixoscriptDecl
+          ? Array.from(new Set([...(manifestData.scripts || []), pxsPath]))
+          : manifestData.scripts;
+        const nextSpriteAnimations = {
+          ...(manifestData.spriteAnimations || {}),
+          [spriteId]: {
+            config: jsonPath,
+            texture: texPath,
+            defaultAnimation: spriteJson?.defaultAnimation || 'idle',
+            actions: spriteJson?.actions || {},
+            animations: Object.keys(spriteJson?.animations || {}),
+            ...(pixoscriptDecl ? { declaration: pxsPath } : {}),
+          },
+        };
+        const nextManifest = {
+          ...manifestData,
+          sprites: nextSprites,
+          textures: nextTextures,
+          ...(nextScripts ? { scripts: nextScripts } : {}),
+          spriteAnimations: nextSpriteAnimations,
+        };
         await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
         setManifestData(nextManifest);
       }
       refreshPackageView();
       await buildAssetList(zip);
-      toast.success(`Imported baked sprite '${spriteId}' (${texPath} + ${jsonPath})`);
+      const linkedCount = Object.keys(spriteJson?.actions || spriteJson?.animations || {}).length;
+      toast.success(
+        `Imported baked sprite '${spriteId}' (${linkedCount} linked animations · ${jsonPath}${pixoscriptDecl ? ` + ${pxsPath}` : ''})`
+      );
       const createdEntry = findEntryByPath(jsonPath);
       if (createdEntry && openFileRef.current) {
         openFileRef.current(createdEntry);

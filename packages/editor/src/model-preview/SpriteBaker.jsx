@@ -3,15 +3,15 @@
  *         PixoSpritz – Editor – 3D-to-HD-2D Sprite Baker
  * ---------------------------------------------------------------
  * Brings the Blender `RPG Maker Character-Pixeled.blend` workflow
- * directly into the PixoSpritz Editor IDE:
- *  - Tab 1: In-Browser 3D Bake (load any .glb / .gltf, pick size
- *    32px..256px, 4/8 directions, N frames per animation clip,
- *    pixelate + cel-quantize + 1px dark outline + ground shadow,
- *    bake & import directly into the active .pxz package)
- *  - Tab 2: Blender Pipeline (.blend / .fbx headless CLI generator
- *    + one-click download of `pixospritz_sprite_baker.py`)
- *  - Tab 3: Import Baked Pair (drop a PNG + JSON from Blender or
- *    external tools directly into the active .pxz package)
+ * directly into the PixoSpritz Editor IDE with a 100% offline
+ * WebGL2 GLB / GLTF 2.0 renderer (no external <model-viewer> CDN):
+ *  - Tab 1: In-Browser 3D Bake (load any .glb / .gltf + optional
+ *    external colormap texture, pick size 32px..256px, 4/8 dirs,
+ *    N frames per clip, pixelate + cel-quantize + 1px dark outline
+ *    + ground shadow, bake & import directly into active .pxz with
+ *    canonical action animation links & PixoScript declarations)
+ *  - Tab 2: Blender Pipeline (.blend / .fbx headless CLI generator)
+ *  - Tab 3: Import Baked Pair (drop PNG + JSON from Blender)
  */
 
 /* eslint-disable no-unused-vars */
@@ -24,7 +24,9 @@ import {
   Download,
   Film,
   FolderUp,
+  Image as ImageIcon,
   Layers,
+  Pause,
   Play,
   Sparkles,
   Terminal,
@@ -32,13 +34,17 @@ import {
 } from 'lucide-react';
 import { Button, Input, InputNumber } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
+import { createGltfWebGLViewer, parseGltfAsset } from './gltfWebGLRenderer.js';
 import {
   BAKER_SIZE_PRESETS,
-  bakeFromModelViewer,
+  bakeFromGltfViewer,
   buildBakedSpriteDefinition,
   buildBlenderCommand,
+  buildSpritePixoscriptDeclaration,
   getDirectionList,
+  mapClipToCanonicalAction,
   sanitizeSpriteId,
+  selectCoreRpgClips,
 } from './spriteBakerEngine.js';
 import './SpriteBaker.css';
 
@@ -61,12 +67,16 @@ export default function SpriteBaker({
   const [activeTab, setActiveTab] = useState('browser'); // 'browser' | 'blender' | 'import'
 
   // Model source state
-  const [modelUrl, setModelUrl] = useState(initialModelUrl || '');
   const [modelName, setModelName] = useState(initialModelName || '');
   const [spriteId, setSpriteId] = useState(() => sanitizeSpriteId(initialModelName || 'hero_3d'));
-  const objectUrlRef = useRef(null);
-  const mvRef = useRef(null);
+  const [parsedAsset, setParsedAsset] = useState(null);
+  const [attachedTextures, setAttachedTextures] = useState([]);
+  const [loadError, setLoadError] = useState('');
+
+  const canvasRef = useRef(null);
+  const viewerRef = useRef(null);
   const modelFileRef = useRef(null);
+  const textureFileRef = useRef(null);
   const importPngRef = useRef(null);
   const importJsonRef = useRef(null);
 
@@ -74,6 +84,7 @@ export default function SpriteBaker({
   const [availableClips, setAvailableClips] = useState([]);
   const [selectedClips, setSelectedClips] = useState([]);
   const [previewClip, setPreviewClip] = useState('');
+  const [previewPlaying, setPreviewPlaying] = useState(true);
 
   // Bake parameters
   const [cellWidth, setCellWidth] = useState(96);
@@ -103,61 +114,185 @@ export default function SpriteBaker({
   const [importPngFile, setImportPngFile] = useState(null);
   const [importJsonFile, setImportJsonFile] = useState(null);
 
-  const hasModelViewer =
-    typeof window !== 'undefined' && Boolean(window.customElements?.get('model-viewer'));
-
+  // Load initialModelUrl (from package ModelPreview "Bake to Sprite")
   useEffect(() => {
-    if (initialModelUrl) {
-      setModelUrl(initialModelUrl);
-      if (initialModelName) {
-        setModelName(initialModelName);
-        setSpriteId(sanitizeSpriteId(initialModelName));
+    if (!initialModelUrl) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadError('');
+        let source = initialModelUrl;
+        if (initialModelUrl.startsWith('blob:') || initialModelUrl.startsWith('http')) {
+          const res = await fetch(initialModelUrl);
+          source = await res.arrayBuffer();
+        }
+        const asset = parseGltfAsset(source);
+        if (cancelled) return;
+        setParsedAsset(asset);
+        if (initialModelName) {
+          setModelName(initialModelName);
+          setSpriteId(sanitizeSpriteId(initialModelName));
+        }
+        const clips = asset.animations.map(a => a.name);
+        setAvailableClips(clips);
+        const core = selectCoreRpgClips(clips, 6);
+        setSelectedClips(core);
+        setPreviewClip(core[0] || clips[0] || '');
+      } catch (err) {
+        if (!cancelled) setLoadError(err?.message || 'Failed to parse 3D model');
       }
-    }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [initialModelUrl, initialModelName]);
 
+  // Mount & drive our self-contained offline WebGL2 viewer whenever parsedAsset changes
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !parsedAsset || activeTab !== 'browser') return undefined;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(240, Math.round((rect.width || 480) * dpr));
+      const h = Math.max(240, Math.round((rect.height || 340) * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    };
+    resize();
+
+    let viewer;
+    try {
+      viewer = createGltfWebGLViewer(canvas, parsedAsset, {
+        yawDeg: 0,
+        pitchDeg,
+        initialClip: previewClip,
+      });
+      viewerRef.current = viewer;
+      setLoadError('');
+      viewer.renderFrame({ transparent: false });
+    } catch (err) {
+      setLoadError(err?.message || 'WebGL renderer initialization failed');
+      return undefined;
+    }
+
+    const onResize = () => {
+      resize();
+      viewer.renderFrame({ transparent: false });
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
+      window.removeEventListener('resize', onResize);
+      viewer.dispose();
+      if (viewerRef.current === viewer) viewerRef.current = null;
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsedAsset, activeTab]);
 
-  // Discover embedded animations once <model-viewer> loads
+  // Sync camera pitch with live viewer
   useEffect(() => {
-    const mv = mvRef.current;
-    if (!mv || !modelUrl) return undefined;
-    const onLoad = () => {
-      const clips = Array.isArray(mv.availableAnimations) ? mv.availableAnimations : [];
-      setAvailableClips(clips);
-      if (clips.length > 0) {
-        const defaults = clips.slice(0, 4);
-        setSelectedClips(defaults);
-        setPreviewClip(defaults[0]);
-      } else {
-        setSelectedClips([]);
-        setPreviewClip('');
-      }
-    };
-    mv.addEventListener('load', onLoad);
-    return () => mv.removeEventListener('load', onLoad);
-  }, [modelUrl]);
+    const v = viewerRef.current;
+    if (!v || baking) return;
+    const { yawDeg, distanceScale } = v.getOrbit();
+    v.setOrbit(yawDeg, Number(pitchDeg ?? 25), distanceScale);
+    v.renderFrame({ transparent: false });
+  }, [pitchDeg, baking]);
 
-  const handleLoadModelFile = useCallback(
-    file => {
-      if (!file) return;
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-      const url = URL.createObjectURL(file);
-      objectUrlRef.current = url;
-      setModelUrl(url);
-      setModelName(file.name);
-      setSpriteId(sanitizeSpriteId(file.name));
-      setBakedCanvas(null);
-      setBakedDataUrl('');
-      setBakedJson(null);
-      toast.info(`Loaded 3D model: ${file.name}`);
+  // Live animation loop for interactive 3D preview
+  useEffect(() => {
+    const v = viewerRef.current;
+    if (!v || !parsedAsset || baking) return undefined;
+    v.setClip(previewClip || '');
+    if (!previewPlaying || !previewClip) {
+      v.renderFrame({ transparent: false });
+      return undefined;
+    }
+    let rafId = 0;
+    let start = performance.now();
+    const tick = now => {
+      const elapsed = (now - start) / 1000;
+      v.setTime(elapsed);
+      v.renderFrame({ transparent: false });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [parsedAsset, previewClip, previewPlaying, baking]);
+
+  const handleLoadModelFiles = useCallback(
+    async fileList => {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      const modelFile = files.find(f => /\.(glb|gltf)$/i.test(f.name));
+      const imageFiles = files.filter(f => /\.(png|jpg|jpeg|webp)$/i.test(f.name));
+
+      if (modelFile) {
+        try {
+          setLoadError('');
+          const buf = await modelFile.arrayBuffer();
+          const asset = parseGltfAsset(buf);
+          setParsedAsset(asset);
+          setModelName(modelFile.name);
+          setSpriteId(sanitizeSpriteId(modelFile.name));
+          setAttachedTextures([]);
+          setBakedCanvas(null);
+          setBakedDataUrl('');
+          setBakedJson(null);
+
+          const clips = asset.animations.map(a => a.name);
+          setAvailableClips(clips);
+          const core = selectCoreRpgClips(clips, 6);
+          setSelectedClips(core);
+          setPreviewClip(core[0] || clips[0] || '');
+
+          toast.success(
+            `Loaded ${modelFile.name} (${clips.length} animations, auto-selected ${core.length} RPG clips)`
+          );
+
+          // If user also dropped/selected companion textures alongside the GLB, bind them after viewer mounts
+          if (imageFiles.length > 0) {
+            setTimeout(async () => {
+              const v = viewerRef.current;
+              if (!v) return;
+              const boundNames = [];
+              for (const imgFile of imageFiles) {
+                await v.attachExternalTexture(imgFile, imgFile.name);
+                boundNames.push(imgFile.name);
+              }
+              setAttachedTextures(boundNames);
+              toast.info(`Attached companion texture: ${boundNames.join(', ')}`);
+            }, 60);
+          }
+        } catch (err) {
+          setLoadError(err?.message || 'Failed to parse 3D model');
+          toast.error(`Could not load ${modelFile.name}: ${err?.message || err}`);
+        }
+      } else if (imageFiles.length > 0 && viewerRef.current) {
+        for (const imgFile of imageFiles) {
+          await viewerRef.current.attachExternalTexture(imgFile, imgFile.name);
+        }
+        setAttachedTextures(prev => Array.from(new Set([...prev, ...imageFiles.map(f => f.name)])));
+        toast.success(`Attached texture: ${imageFiles.map(f => f.name).join(', ')}`);
+      }
+    },
+    [toast]
+  );
+
+  const handleAttachTexture = useCallback(
+    async file => {
+      if (!file || !viewerRef.current) return;
+      try {
+        await viewerRef.current.attachExternalTexture(file, file.name);
+        setAttachedTextures(prev => Array.from(new Set([...prev, file.name])));
+        toast.success(`Applied texture ${file.name}`);
+      } catch (err) {
+        toast.error(`Texture load failed: ${err?.message || err}`);
+      }
     },
     [toast]
   );
@@ -229,14 +364,8 @@ export default function SpriteBaker({
   );
 
   const handleBake = useCallback(async () => {
-    if (!modelUrl) {
+    if (!parsedAsset || !viewerRef.current) {
       toast.warning('Load a .glb or .gltf 3D character model first.');
-      return;
-    }
-    if (!mvRef.current || !hasModelViewer) {
-      toast.warning(
-        'In-browser <model-viewer> renderer is unavailable in this environment — use the Blender Pipeline tab.'
-      );
       return;
     }
     setBaking(true);
@@ -247,7 +376,7 @@ export default function SpriteBaker({
           ? selectedClips.map(name => ({ name, frameCount: framesPerClip, fps }))
           : [{ name: '', frameCount: framesPerClip, fps }];
 
-      const canvas = await bakeFromModelViewer(mvRef.current, {
+      const canvas = await bakeFromGltfViewer(viewerRef.current, {
         cellWidth,
         cellHeight,
         dirCount,
@@ -268,13 +397,15 @@ export default function SpriteBaker({
         cellHeight,
         dirCount,
         clips: activeClipSpecs,
+        sourceModel: modelName || null,
       });
 
       setBakedCanvas(canvas);
       setBakedDataUrl(canvas.toDataURL('image/png'));
       setBakedJson(def);
+      const linkedActions = Object.keys(def.actions || {});
       toast.success(
-        `Baked ${sheetSummary.totalFrames} frames (${canvas.width}×${canvas.height}px) for "${sanitizeSpriteId(spriteId)}"`
+        `Baked ${sheetSummary.totalFrames} frames (${canvas.width}×${canvas.height}px) · linked actions: ${linkedActions.join(', ') || 'idle'}`
       );
     } catch (err) {
       toast.error(`Bake failed: ${err?.message || err}`);
@@ -290,9 +421,9 @@ export default function SpriteBaker({
     fps,
     framesPerClip,
     groundShadow,
-    hasModelViewer,
-    modelUrl,
+    modelName,
     outline,
+    parsedAsset,
     pitchDeg,
     pixelate,
     posterizeLevels,
@@ -312,11 +443,14 @@ export default function SpriteBaker({
       return;
     }
     try {
+      const id = sanitizeSpriteId(spriteId);
       const pngBlob = await canvasToBlob(bakedCanvas);
+      const pixoscriptDecl = buildSpritePixoscriptDeclaration(id, bakedJson);
       await onImportBakedSprite({
-        spriteId: sanitizeSpriteId(spriteId),
+        spriteId: id,
         pngBlob,
         spriteJson: bakedJson,
+        pixoscriptDecl,
       });
     } catch (err) {
       toast.error(`Import failed: ${err?.message || err}`);
@@ -327,6 +461,7 @@ export default function SpriteBaker({
     if (!bakedCanvas || !bakedJson) return;
     const id = sanitizeSpriteId(spriteId);
     const pngBlob = await canvasToBlob(bakedCanvas);
+    const decl = buildSpritePixoscriptDeclaration(id, bakedJson);
     const triggerDownload = (blob, filename) => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -342,7 +477,8 @@ export default function SpriteBaker({
       new Blob([`${JSON.stringify(bakedJson, null, 2)}\n`], { type: 'application/json' }),
       `${id}.json`
     );
-    toast.success(`Downloaded ${id}.png + ${id}.json`);
+    triggerDownload(new Blob([decl], { type: 'text/plain' }), `${id}.pxs`);
+    toast.success(`Downloaded ${id}.png + ${id}.json + ${id}.pxs`);
   }, [bakedCanvas, bakedJson, spriteId, toast]);
 
   const handleImportExternalPair = useCallback(async () => {
@@ -355,22 +491,25 @@ export default function SpriteBaker({
       return;
     }
     try {
+      const id = sanitizeSpriteId(spriteId || importPngFile.name);
       let spriteJsonObj;
       if (importJsonFile) {
         spriteJsonObj = JSON.parse(await importJsonFile.text());
       } else {
         spriteJsonObj = buildBakedSpriteDefinition({
-          spriteId: sanitizeSpriteId(spriteId || importPngFile.name),
+          spriteId: id,
           cellWidth,
           cellHeight,
           dirCount,
           clips: [{ name: 'idle', frameCount: framesPerClip, fps, loop: true }],
         });
       }
+      const pixoscriptDecl = buildSpritePixoscriptDeclaration(id, spriteJsonObj);
       await onImportBakedSprite({
-        spriteId: sanitizeSpriteId(spriteId || importPngFile.name),
+        spriteId: id,
         pngBlob: importPngFile,
         spriteJson: spriteJsonObj,
+        pixoscriptDecl,
       });
     } catch (err) {
       toast.error(`Import failed: ${err?.message || err}`);
@@ -388,16 +527,26 @@ export default function SpriteBaker({
     toast,
   ]);
 
+  const externalTextureHints = parsedAsset?.externalTextures || [];
+  const needsExternalTexture = externalTextureHints.length > 0 && attachedTextures.length === 0;
+
   return (
-    <div className="sprite-baker">
+    <div
+      className="sprite-baker"
+      onDragOver={e => e.preventDefault()}
+      onDrop={e => {
+        e.preventDefault();
+        if (e.dataTransfer?.files?.length) handleLoadModelFiles(e.dataTransfer.files);
+      }}
+    >
       <header className="sprite-baker__header">
         <div className="sprite-baker__title">
           <Camera size={18} aria-hidden="true" />
           <div>
             <h2>3D-to-HD-2D Sprite Baker</h2>
             <p>
-              Capture any 3D character into a pixelated, outlined 4/8-direction PixoSpritz sprite
-              sheet and import directly into your package.
+              Offline WebGL2 baker: capture any 3D character (.glb / .gltf) into a pixelated,
+              outlined 4/8-direction sprite sheet with auto-linked PixoScript action declarations.
             </p>
           </div>
         </div>
@@ -451,14 +600,45 @@ export default function SpriteBaker({
               <input
                 ref={modelFileRef}
                 type="file"
-                accept=".glb,.gltf"
+                accept=".glb,.gltf,.png,.jpg,.jpeg,.webp"
+                multiple
                 hidden
                 onChange={e => {
-                  const f = e.target.files?.[0];
+                  const files = e.target.files;
+                  if (files?.length) handleLoadModelFiles(files);
                   e.target.value = '';
-                  if (f) handleLoadModelFile(f);
                 }}
               />
+              {parsedAsset && (
+                <div className="sprite-baker__row">
+                  <Button
+                    appearance={needsExternalTexture ? 'primary' : 'ghost'}
+                    size="sm"
+                    onClick={() => textureFileRef.current?.click()}
+                  >
+                    <ImageIcon size={13} />{' '}
+                    {attachedTextures.length > 0 ? 'Change Texture' : 'Attach Texture'}
+                  </Button>
+                  <span className="sprite-baker__filename">
+                    {attachedTextures.length > 0
+                      ? attachedTextures.join(', ')
+                      : needsExternalTexture
+                        ? `Needs: ${externalTextureHints.join(', ')}`
+                        : 'Embedded / vertex color'}
+                  </span>
+                  <input
+                    ref={textureFileRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,image/*"
+                    hidden
+                    onChange={e => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) handleAttachTexture(f);
+                    }}
+                  />
+                </div>
+              )}
               <label className="sprite-baker__field">
                 <span>Sprite ID</span>
                 <Input value={spriteId} onChange={setSpriteId} placeholder="e.g. knight_hero" />
@@ -618,13 +798,46 @@ export default function SpriteBaker({
               <h3>
                 <Film size={13} /> Animations ({selectedClips.length}/{availableClips.length})
               </h3>
+              <div className="sprite-baker__presets">
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips(selectCoreRpgClips(availableClips, 6))}
+                >
+                  Core RPG
+                </button>
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips([...availableClips])}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  className="sprite-baker__pill"
+                  onClick={() => setSelectedClips([])}
+                >
+                  None
+                </button>
+              </div>
               <div className="sprite-baker__clips">
                 {availableClips.map(clip => {
                   const checked = selectedClips.includes(clip);
+                  const mapped = mapClipToCanonicalAction(clip);
                   return (
-                    <label key={clip} className="sprite-baker__check">
+                    <label
+                      key={clip}
+                      className="sprite-baker__check"
+                      onClick={() => setPreviewClip(clip)}
+                    >
                       <input type="checkbox" checked={checked} onChange={() => toggleClip(clip)} />
-                      <span>{clip}</span>
+                      <span>
+                        {clip}
+                        {mapped && mapped.action !== clip.toLowerCase() ? (
+                          <em style={{ opacity: 0.65, marginLeft: 4 }}>→ {mapped.action}</em>
+                        ) : null}
+                      </span>
                     </label>
                   );
                 })}
@@ -684,7 +897,7 @@ export default function SpriteBaker({
                 appearance="primary"
                 size="md"
                 onClick={handleBake}
-                disabled={baking || !modelUrl}
+                disabled={baking || !parsedAsset}
                 loading={baking}
               >
                 <Play size={14} />{' '}
@@ -701,14 +914,14 @@ export default function SpriteBaker({
                     onClick={handleImportToPackage}
                     title={
                       hasPackage
-                        ? 'Save textures/sprites/<id>.png + sprites/<id>.json into active .pxz'
+                        ? 'Save textures/sprites/<id>.png + sprites/<id>.json + scripts/sprites/<id>.pxs into active .pxz'
                         : 'Open a package first to import directly'
                     }
                   >
                     <CheckCircle2 size={14} /> Import into Package
                   </Button>
                   <Button appearance="subtle" size="sm" onClick={handleDownloadOutputs}>
-                    <Download size={14} /> Download PNG + JSON
+                    <Download size={14} /> Download PNG + JSON + PXS
                   </Button>
                 </div>
               )}
@@ -751,26 +964,79 @@ export default function SpriteBaker({
             </div>
           ) : (
             <>
-              <div className="sprite-baker__viewport">
-                {modelUrl && hasModelViewer ? (
-                  <model-viewer
-                    ref={mvRef}
-                    src={modelUrl}
-                    camera-controls
-                    autoplay
-                    animation-name={previewClip || undefined}
-                    camera-orbit={`0deg ${Math.max(10, Math.min(89, 90 - pitchDeg))}deg auto`}
-                    interaction-prompt="none"
-                    style={{ width: '100%', height: '100%', background: 'transparent' }}
-                  />
+              <div className="sprite-baker__viewport" style={{ position: 'relative' }}>
+                {parsedAsset ? (
+                  <>
+                    <canvas
+                      ref={canvasRef}
+                      style={{ width: '100%', height: '100%', display: 'block', cursor: 'grab' }}
+                      aria-label={`3D preview of ${modelName || spriteId}`}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        right: 8,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+                        {availableClips.length > 0 && (
+                          <>
+                            <Button
+                              size="xs"
+                              appearance="subtle"
+                              onClick={() => setPreviewPlaying(p => !p)}
+                            >
+                              {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
+                            </Button>
+                            <select
+                              className="ps-input"
+                              aria-label="Preview animation clip"
+                              value={previewClip}
+                              onChange={e => setPreviewClip(e.target.value)}
+                              style={{ padding: '2px 6px', fontSize: 11 }}
+                            >
+                              {availableClips.map(c => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          padding: '2px 8px',
+                          borderRadius: 4,
+                          background: 'rgba(12,14,20,0.72)',
+                          color: 'var(--color-text-secondary)',
+                        }}
+                      >
+                        Drag to orbit · Scroll to zoom · WebGL2 Offline
+                      </span>
+                    </div>
+                  </>
                 ) : (
                   <div className="sprite-baker__empty">
                     <Camera size={32} opacity={0.45} />
                     <strong>Load a 3D Character (.glb / .gltf)</strong>
                     <span>
-                      Drop or select any rigged 3D character (e.g. Kenney Mini Characters GLB) to
-                      preview and bake into an HD-2D sprite sheet.
+                      Drop or select any rigged 3D character (e.g. Kenney Mini Characters GLB +
+                      colormap.png) to preview and bake offline into an HD-2D sprite sheet.
                     </span>
+                    {loadError && (
+                      <span style={{ color: 'var(--color-danger-text)', fontSize: 11 }}>
+                        {loadError}
+                      </span>
+                    )}
                     <Button
                       appearance="primary"
                       size="sm"
@@ -790,8 +1056,8 @@ export default function SpriteBaker({
                       {sheetSummary.dirs} dirs × {sheetSummary.cols} frames)
                     </strong>
                     <span>
-                      {cellWidth}×{cellHeight}px cells ·{' '}
-                      {Object.keys(bakedJson?.animations || {}).join(', ')}
+                      {cellWidth}×{cellHeight}px cells · actions:{' '}
+                      {Object.keys(bakedJson?.actions || bakedJson?.animations || {}).join(', ')}
                     </span>
                   </div>
                   <div className="sprite-baker__result-canvas px-checkerboard">

@@ -6,10 +6,11 @@
  * bring the Blender `RPG Maker Character-Pixeled.blend` workflow
  * directly into the PixoSpritz Editor IDE:
  *  - 4-way and 8-way turntable direction conventions
+ *  - Canonical RPG action linker (maps GLB/Blender clip names like
+ *    `sprint`, `attack-melee-right`, `die` to PixoSpritz actions)
  *  - Crisp pixelation, alpha thresholding, cel/palette quantization,
  *    1px dark hue-shifted outlines, and ambient ground shadows
- *  - PixoSpritz v2 sprite JSON generator (sheetSize, tileSize,
- *    worldSize, directions, frames, named animations)
+ *  - PixoSpritz v2 sprite JSON + PixoScript declaration generator
  *  - Headless Blender CLI command generator for .blend / .fbx models
  */
 
@@ -42,6 +43,36 @@ export const BAKER_SIZE_PRESETS = [
   { label: '256×256 Ultra', w: 256, h: 256 },
 ];
 
+/**
+ * Ordered rules mapping common 3D animation clip names (Kenney, Mixamo,
+ * Blender, RPG Maker) to canonical PixoSpritz gameplay action keys.
+ */
+const CANONICAL_ACTION_RULES = [
+  { action: 'idle', pattern: /^(idle|stand|wait|breath|rest)(?:[_-].*)?$/i, loop: true },
+  { action: 'walk', pattern: /^(walk|move|step|stroll)(?:[_-].*)?$/i, loop: true },
+  { action: 'run', pattern: /^(run|sprint|dash|jog)(?:[_-].*)?$/i, loop: true },
+  {
+    action: 'attack',
+    pattern: /^(attack|slash|swing|strike|melee|punch|kick)(?:[_-].*)?$/i,
+    loop: false,
+  },
+  {
+    action: 'skill',
+    pattern: /^(skill|cast|magic|shoot|interact|holding[_-].*shoot)(?:[_-].*)?$/i,
+    loop: false,
+  },
+  { action: 'jump', pattern: /^(jump|hop|leap)(?:[_-].*)?$/i, loop: false },
+  { action: 'hit', pattern: /^(hit|hurt|damage|stagger|crouch)(?:[_-].*)?$/i, loop: false },
+  { action: 'die', pattern: /^(die|death|defeat|ko|fall)(?:[_-].*)?$/i, loop: false },
+  {
+    action: 'victory',
+    pattern: /^(victory|win|cheer|celebrate|emote[_-]yes)(?:[_-].*)?$/i,
+    loop: true,
+  },
+];
+
+const CORE_RPG_ACTION_ORDER = ['idle', 'walk', 'run', 'attack', 'skill', 'jump', 'die'];
+
 export function getDirectionList(dirCount = 4) {
   return Number(dirCount) === 8 ? DIRECTIONS_8 : DIRECTIONS_4;
 }
@@ -55,6 +86,57 @@ export function sanitizeSpriteId(raw) {
       .replace(/[^a-z0-9_-]+/g, '_')
       .replace(/^_+|_+$/g, '') || 'baked_character'
   );
+}
+
+/**
+ * Resolves a raw 3D animation clip name (e.g. "attack-melee-right", "sprint")
+ * to its canonical PixoSpritz action key (e.g. "attack", "run") or null.
+ */
+export function mapClipToCanonicalAction(clipName) {
+  const clean = String(clipName || '').trim();
+  if (!clean) return null;
+  for (const rule of CANONICAL_ACTION_RULES) {
+    if (rule.pattern.test(clean)) {
+      return { action: rule.action, defaultLoop: rule.loop };
+    }
+  }
+  return null;
+}
+
+/**
+ * Given a list of animation clip names from a 3D model (e.g. 32 Kenney clips),
+ * picks the best core RPG animation subset (`idle`, `walk`, `run`, `attack`,
+ * `jump`, `die`) so creators don't accidentally bake 32 redundant clips or
+ * a T-pose `'static'` clip.
+ */
+export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
+  const list = Array.isArray(clipNames) ? clipNames.filter(Boolean) : [];
+  if (list.length === 0) return [];
+  if (list.length <= maxClips && !list.some(c => /^static$/i.test(c))) {
+    return list;
+  }
+
+  const chosen = [];
+  const used = new Set();
+  for (const targetAction of CORE_RPG_ACTION_ORDER) {
+    if (chosen.length >= maxClips) break;
+    // Prefer exact match first, then right-handed/primary variant, then first pattern match
+    const match =
+      list.find(c => c.toLowerCase() === targetAction && !used.has(c)) ||
+      list.find(
+        c => !used.has(c) && mapClipToCanonicalAction(c)?.action === targetAction && /right/i.test(c)
+      ) ||
+      list.find(c => !used.has(c) && mapClipToCanonicalAction(c)?.action === targetAction);
+    if (match) {
+      chosen.push(match);
+      used.add(match);
+    }
+  }
+
+  if (chosen.length === 0) {
+    return list.filter(c => !/^static$/i.test(c)).slice(0, maxClips);
+  }
+  return chosen;
 }
 
 /**
@@ -172,7 +254,9 @@ export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
 }
 
 /**
- * Generates a complete PixoSpritz v2 sprite definition JSON for a baked sheet.
+ * Generates a complete PixoSpritz v2 sprite definition JSON for a baked sheet,
+ * automatically linking discovered 3D clips into canonical PixoSpritz actions
+ * (`idle`, `walk`, `run`, `attack`, `skill`, `jump`, `hit`, `die`).
  */
 export function buildBakedSpriteDefinition({
   spriteId,
@@ -182,6 +266,7 @@ export function buildBakedSpriteDefinition({
   clips = [{ name: 'idle', frameCount: 4, fps: 6, loop: true }],
   worldSize = null,
   type = 'npc',
+  sourceModel = null,
 }) {
   const id = sanitizeSpriteId(spriteId);
   const dirs = getDirectionList(dirCount);
@@ -210,19 +295,35 @@ export function buildBakedSpriteDefinition({
   }
 
   const animations = {};
+  const actions = {};
   let cursor = 0;
   for (const clip of safeClips) {
-    const key = sanitizeSpriteId(clip.name || 'anim');
+    const rawName = clip.name || 'anim';
+    const key = sanitizeSpriteId(rawName);
     const count = Math.max(1, Number(clip.frameCount) || 1);
     const frameIndices = Array.from({ length: count }, (_, i) => cursor + i);
-    animations[key] = {
+    const canonical = mapClipToCanonicalAction(rawName);
+    const loop =
+      clip.loop !== undefined
+        ? Boolean(clip.loop)
+        : canonical
+          ? canonical.defaultLoop
+          : !/^(attack|skill|hit|death|defeat|die|jump)/i.test(key);
+    const entry = {
       frames: frameIndices,
       speed: Math.max(1, Number(clip.fps) || 8),
-      loop:
-        clip.loop !== undefined
-          ? Boolean(clip.loop)
-          : !/^(attack|skill|hit|death|defeat)$/i.test(key),
+      loop,
     };
+    animations[key] = entry;
+
+    if (canonical && !actions[canonical.action]) {
+      actions[canonical.action] = key;
+      // Also expose canonical alias directly in animations so scripts/engine can call
+      // `pixos.sprite_anim(id, "attack")` or `"run"` regardless of raw 3D clip name.
+      if (!animations[canonical.action]) {
+        animations[canonical.action] = { ...entry, aliasOf: key };
+      }
+    }
     cursor += count;
   }
 
@@ -234,13 +335,15 @@ export function buildBakedSpriteDefinition({
       ? [Number(worldSize[0]) || defaultWorldW, Number(worldSize[1]) || defaultWorldH]
       : [defaultWorldW, defaultWorldH];
 
+  const defaultAnimation = animations.idle ? 'idle' : Object.keys(animations)[0] || 'idle';
+
   return {
     type,
     src: `sprites/${id}.png`,
     sheetSize: [totalCols * cellWidth, totalRows * cellHeight],
     tileSize: [cellWidth, cellHeight],
     worldSize: resolvedWorldSize,
-    defaultAnimation: Object.keys(animations)[0] || 'idle',
+    defaultAnimation,
     billboard: true,
     anchor: [0.5, 0.92],
     hotspotOffset: [0.5, 0.5, 0],
@@ -253,7 +356,50 @@ export function buildBakedSpriteDefinition({
     directions,
     frames,
     animations,
+    ...(Object.keys(actions).length > 0 ? { actions } : {}),
+    ...(sourceModel ? { sourceModel } : {}),
   };
+}
+
+/**
+ * Generates a PixoScript declaration file (`scripts/sprites/<id>.pxs`) that
+ * registers the baked sprite's linked action animations so gameplay scripts
+ * and cutscenes can trigger canonical actions cleanly.
+ */
+export function buildSpritePixoscriptDeclaration(spriteId, spriteJson) {
+  const id = sanitizeSpriteId(spriteId);
+  const actions = spriteJson?.actions || {};
+  const animKeys = Object.keys(spriteJson?.animations || {});
+  const defaultAnim = spriteJson?.defaultAnimation || animKeys[0] || 'idle';
+
+  const actionEntries = Object.entries(actions)
+    .map(([act, clip]) => `  ${act} = "${clip}"`)
+    .join(',\n');
+
+  return [
+    `-- Auto-generated PixoScript sprite declaration for "${id}"`,
+    `-- Linked from 3D Sprite Baker (${animKeys.length} animations)`,
+    `SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}`,
+    `SPRITE_DECLARATIONS["${id}"] = {`,
+    `  id = "${id}",`,
+    `  config = "sprites/${id}.json",`,
+    `  texture = "textures/sprites/${id}.png",`,
+    `  defaultAnimation = "${defaultAnim}",`,
+    `  actions = {`,
+    actionEntries || `  idle = "${defaultAnim}"`,
+    `  }`,
+    `}`,
+    ``,
+    `function play_${id}_action(actionName)`,
+    `  local decl = SPRITE_DECLARATIONS["${id}"]`,
+    `  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "${defaultAnim}"`,
+    `  if pixos and pixos.sprite_anim then`,
+    `    pixos.sprite_anim("${id}", anim)`,
+    `  end`,
+    `  return anim`,
+    `end`,
+    ``,
+  ].join('\n');
 }
 
 /**
@@ -331,11 +477,12 @@ export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterO
 }
 
 /**
- * Captures N frames x selected clips x 4/8 directions from a live <model-viewer>
- * element, applies the HD-2D pixelation/outline filter, and stitches them into
- * a single RGBA PNG sprite sheet canvas.
+ * Captures N frames x selected clips x 4/8 directions directly from our
+ * offline WebGL2 `createGltfWebGLViewer` instance with transparent alpha,
+ * applies the HD-2D pixelation/outline filter, and stitches them into a
+ * single RGBA PNG sprite sheet canvas.
  */
-export async function bakeFromModelViewer(mvElement, options = {}) {
+export async function bakeFromGltfViewer(viewer, options = {}) {
   const {
     cellWidth = 96,
     cellHeight = 128,
@@ -346,8 +493,8 @@ export async function bakeFromModelViewer(mvElement, options = {}) {
     onProgress = null,
   } = options;
 
-  if (!mvElement || typeof mvElement.toDataURL !== 'function') {
-    throw new Error('3D viewport is not ready for frame capture.');
+  if (!viewer || !viewer.canvas || typeof viewer.renderFrame !== 'function') {
+    throw new Error('Offline WebGL2 3D viewport is not ready for frame capture.');
   }
 
   const dirs = getDirectionList(dirCount);
@@ -366,61 +513,48 @@ export async function bakeFromModelViewer(mvElement, options = {}) {
   sheetCtx.imageSmoothingEnabled = false;
   sheetCtx.clearRect(0, 0, sheetCanvas.width, sheetCanvas.height);
 
-  const prevOrbit = mvElement.cameraOrbit;
-  const prevAnim = mvElement.animationName;
-  const prevPaused = mvElement.paused;
+  const prevOrbit = viewer.getOrbit();
+  const prevWidth = viewer.canvas.width;
+  const prevHeight = viewer.canvas.height;
 
-  const polarDeg = Math.max(10, Math.min(89, 90 - Number(pitchDeg || 25)));
-  const waitFrame = () =>
-    new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  // Render at 2x supersampled aspect-matched resolution for crisp downsampling
+  const renderScale = filterOpts.pixelate ? 2 : 3;
+  viewer.canvas.width = Math.min(1024, Math.max(128, cellWidth * renderScale));
+  viewer.canvas.height = Math.min(1024, Math.max(128, cellHeight * renderScale));
+
+  const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
 
   let step = 0;
   try {
-    mvElement.pause?.();
     for (let r = 0; r < dirs.length; r++) {
       const dir = dirs[r];
-      mvElement.cameraOrbit = `${dir.angleDeg}deg ${polarDeg}deg auto`;
-      mvElement.jumpCameraToGoal?.();
+      viewer.setOrbit(dir.angleDeg, Number(pitchDeg ?? 25), prevOrbit.distanceScale);
 
       let col = 0;
       for (const clip of activeClips) {
         const count = Math.max(1, Number(clip.frameCount) || 1);
-        if (clip.name) {
-          mvElement.animationName = clip.name;
-          await waitFrame();
-        }
-        const dur =
-          typeof mvElement.duration === 'number' &&
-          Number.isFinite(mvElement.duration) &&
-          mvElement.duration > 0
-            ? mvElement.duration
-            : 1.0;
+        viewer.setClip(clip.name || '');
+        const dur = viewer.getDuration(clip.name) || 1.0;
 
         for (let k = 0; k < count; k++) {
-          if (clip.name) {
-            const t = count > 1 ? (k / count) * dur : 0;
-            mvElement.currentTime = t;
-          }
-          await waitFrame();
-          const dataUrl = mvElement.toDataURL('image/png');
-          const img = await new Promise((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error('Failed to decode captured 3D frame'));
-            el.src = dataUrl;
-          });
-          const cell = processCapturedFrame(img, cellWidth, cellHeight, filterOpts);
+          const t = clip.name && count > 1 ? (k / count) * dur : 0;
+          viewer.setTime(t);
+          viewer.renderFrame({ transparent: true });
+
+          const cell = processCapturedFrame(viewer.canvas, cellWidth, cellHeight, filterOpts);
           sheetCtx.drawImage(cell, col * cellWidth, r * cellHeight);
           col += 1;
           step += 1;
           onProgress?.({ step, total: totalSteps, dir: dir.id, clip: clip.name || 'pose' });
+          if (step % 4 === 0) await yieldFrame();
         }
       }
     }
   } finally {
-    if (prevOrbit) mvElement.cameraOrbit = prevOrbit;
-    if (prevAnim) mvElement.animationName = prevAnim;
-    if (!prevPaused) mvElement.play?.();
+    viewer.canvas.width = prevWidth;
+    viewer.canvas.height = prevHeight;
+    viewer.setOrbit(prevOrbit.yawDeg, prevOrbit.pitchDeg, prevOrbit.distanceScale);
+    viewer.renderFrame({ transparent: false });
   }
 
   return sheetCanvas;

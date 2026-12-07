@@ -5,14 +5,16 @@
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
  * This component previews 3D models packaged within a Pixospritz
- * zip archive.  It uses ObjModelViewer for OBJ files and the
- * <model-viewer> web component for GLTF/GLB files, with animation
- * playback controls and a GLTF rigging/skeleton & scene inspector.
+ * zip archive. It uses ObjModelViewer for OBJ files and our
+ * self-contained offline WebGL2 GLB/GLTF 2.0 renderer for GLTF/GLB
+ * files, with skeletal animation playback controls and a GLTF
+ * rigging/skeleton & scene inspector.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import ObjModelViewer from './ObjModelViewer.jsx';
+import { createGltfWebGLViewer, parseGltfAsset } from './gltfWebGLRenderer.js';
 
 /**
  * Check if content looks like OBJ format
@@ -139,8 +141,17 @@ function decodeGltfMetadata(content) {
 }
 
 function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
-  const mvRef = useRef(null);
+  const canvasRef = useRef(null);
+  const viewerRef = useRef(null);
   const meta = useMemo(() => decodeGltfMetadata(content), [content]);
+  const parsedAsset = useMemo(() => {
+    try {
+      return content ? parseGltfAsset(content) : null;
+    } catch {
+      return null;
+    }
+  }, [content]);
+
   const [clips, setClips] = useState([]);
   const [activeClip, setActiveClip] = useState('');
   const [playing, setPlaying] = useState(true);
@@ -149,67 +160,109 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
   const [exposure, setExposure] = useState(1.0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [webglError, setWebglError] = useState('');
   const [inspectorOpen, setInspectorOpen] = useState(() =>
     Boolean(meta?.skins?.length || meta?.animations?.length)
   );
 
-  const hasLocalViewer =
-    typeof window !== 'undefined' && Boolean(window.customElements?.get('model-viewer'));
-
   useEffect(() => {
-    if (meta?.animations?.length) {
+    if (parsedAsset?.animations?.length) {
+      const names = parsedAsset.animations.map(a => a.name);
+      setClips(names);
+      setActiveClip(prev => (prev && names.includes(prev) ? prev : names[0]));
+      setDuration(parsedAsset.animations[0].duration || 0);
+    } else if (meta?.animations?.length) {
       setClips(meta.animations.map(a => a.name));
       setActiveClip(prev => prev || meta.animations[0].name);
+      setDuration(0);
     } else {
       setClips([]);
       setActiveClip('');
+      setDuration(0);
     }
-  }, [meta]);
+  }, [parsedAsset, meta]);
 
   useEffect(() => {
-    const mv = mvRef.current;
-    if (!mv) return undefined;
-    const onLoad = () => {
-      const avail = Array.isArray(mv.availableAnimations) ? mv.availableAnimations : [];
-      if (avail.length > 0) {
-        setClips(avail);
-        setActiveClip(prev => (prev && avail.includes(prev) ? prev : avail[0]));
-      }
-      if (typeof mv.duration === 'number' && Number.isFinite(mv.duration)) {
-        setDuration(mv.duration);
-      }
+    const canvas = canvasRef.current;
+    if (!canvas || !parsedAsset) return undefined;
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(240, Math.round((rect.width || 480) * dpr));
+      canvas.height = Math.max(240, Math.round((rect.height || 360) * dpr));
     };
-    mv.addEventListener('load', onLoad);
-    return () => mv.removeEventListener('load', onLoad);
-  }, [content]);
+    resize();
+    let viewer;
+    try {
+      viewer = createGltfWebGLViewer(canvas, parsedAsset, {
+        yawDeg: 0,
+        pitchDeg: 20,
+        exposure,
+        initialClip: activeClip,
+      });
+      viewerRef.current = viewer;
+      setWebglError('');
+      viewer.renderFrame({ transparent: false });
+    } catch (err) {
+      setWebglError(err?.message || 'WebGL preview unavailable');
+      return undefined;
+    }
+    const onResize = () => {
+      resize();
+      viewer.renderFrame({ transparent: false });
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      viewer.dispose();
+      if (viewerRef.current === viewer) viewerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsedAsset]);
 
-  // Sync playback state with <model-viewer>
   useEffect(() => {
-    const mv = mvRef.current;
-    if (!mv) return;
-    if (activeClip) mv.animationName = activeClip;
-    mv.timeScale = speed;
-    if (playing) mv.play?.();
-    else mv.pause?.();
-  }, [activeClip, playing, speed]);
+    const v = viewerRef.current;
+    if (!v) return;
+    v.setClip(activeClip);
+    v.setExposure(exposure);
+    const dur = v.getDuration(activeClip) || 0;
+    setDuration(dur);
+    v.renderFrame({ transparent: false });
+  }, [activeClip, exposure]);
 
-  // Poll currentTime while playing so the scrubber tracks progress smoothly
   useEffect(() => {
-    if (!playing || clips.length === 0) return undefined;
-    const id = setInterval(() => {
-      const mv = mvRef.current;
-      if (!mv) return;
-      if (typeof mv.duration === 'number' && mv.duration > 0) setDuration(mv.duration);
-      if (typeof mv.currentTime === 'number') setCurrentTime(mv.currentTime);
-    }, 80);
-    return () => clearInterval(id);
-  }, [playing, clips.length]);
+    const v = viewerRef.current;
+    if (!v) return undefined;
+    if (!playing && !autoRotate) return undefined;
+    let rafId = 0;
+    let last = performance.now();
+    let t = currentTime;
+    const tick = now => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (playing && clips.length > 0) {
+        const dur = v.getDuration(activeClip) || 1;
+        t = (t + dt * speed) % dur;
+        v.setTime(t);
+        setCurrentTime(t);
+      }
+      if (autoRotate) {
+        const orbit = v.getOrbit();
+        v.setOrbit((orbit.yawDeg + dt * 36) % 360, orbit.pitchDeg, orbit.distanceScale);
+      }
+      v.renderFrame({ transparent: false });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, autoRotate, speed, activeClip, clips.length]);
 
   const resetCamera = () => {
-    const mv = mvRef.current;
-    if (!mv) return;
-    mv.cameraOrbit = '0deg 75deg auto';
-    mv.resetTurntableRotation?.();
+    const v = viewerRef.current;
+    if (!v) return;
+    v.setOrbit(0, 20, 1.0);
+    v.renderFrame({ transparent: false });
   };
 
   return (
@@ -302,7 +355,10 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
                       const t = Number(e.target.value);
                       setPlaying(false);
                       setCurrentTime(t);
-                      if (mvRef.current) mvRef.current.currentTime = t;
+                      if (viewerRef.current) {
+                        viewerRef.current.setTime(t);
+                        viewerRef.current.renderFrame({ transparent: false });
+                      }
                     }}
                     style={{ width: 90 }}
                   />
@@ -419,26 +475,19 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
 
       {/* Main Viewer + Rigging/Scene Drawer */}
       <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', gap: '0.5rem' }}>
-        {hasLocalViewer ? (
-          <model-viewer
-            ref={mvRef}
-            src={content}
+        {parsedAsset && !webglError ? (
+          <canvas
+            ref={canvasRef}
             style={{
               flex: '1 1 auto',
               width: '100%',
               height: '100%',
               minHeight: 0,
               borderRadius: 'var(--radius-md)',
-              background: 'var(--color-bg-base)',
+              background: '#14171f',
+              cursor: 'grab',
             }}
-            autoplay={playing ? true : undefined}
-            auto-rotate={autoRotate ? true : undefined}
-            animation-name={activeClip || undefined}
-            camera-controls
-            camera-orbit="0deg 75deg auto"
-            interaction-prompt="none"
-            exposure={String(exposure)}
-            background-color="#14171f"
+            aria-label={`3D preview of ${fileName || 'GLTF model'}`}
           />
         ) : (
           <div
@@ -458,16 +507,13 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
             }}
           >
             <strong style={{ color: 'var(--color-text-primary)', fontSize: 13 }}>
-              GLTF / GLB Asset Inspector (Offline)
+              GLTF / GLB Asset Inspector
             </strong>
             <span style={{ fontSize: 12 }}>
-              {meta
-                ? `${meta.meshes.length} mesh(es) · ${meta.materials.length} material(s) · ${meta.nodeCount} node(s) · ${meta.animations.length} animation clip(s)`
-                : 'Binary GLB / GLTF model ready for map placement.'}
-            </span>
-            <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
-              Open the Rig &amp; Scene drawer on the right to inspect meshes, skeletons, and
-              animations.
+              {webglError ||
+                (meta
+                  ? `${meta.meshes.length} mesh(es) · ${meta.materials.length} material(s) · ${meta.nodeCount} node(s) · ${meta.animations.length} animation clip(s)`
+                  : 'Binary GLB / GLTF model ready for map placement.')}
             </span>
           </div>
         )}
@@ -605,7 +651,7 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
 
 /**
  * ModelPreview displays a 3D model using ObjModelViewer for OBJ files
- * or the model-viewer web component for GLTF/GLB.
+ * or the offline WebGL2 renderer for GLTF/GLB.
  */
 function ModelPreview({
   content,

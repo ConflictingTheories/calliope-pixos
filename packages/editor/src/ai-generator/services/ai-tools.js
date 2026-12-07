@@ -26,6 +26,43 @@ import {
 import { generateSpritesheet, generateTileset, generatePortrait } from './image-generator.js';
 import { generateSpeech } from './audio-generator.js';
 import aiService from './ai-service.js';
+import { parseGltfAsset, createGltfWebGLViewer } from '../../model-preview/gltfWebGLRenderer.js';
+import {
+  bakeFromGltfViewer,
+  buildBakedSpriteDefinition,
+  buildBlenderCommand,
+  buildSpritePixoscriptDeclaration,
+  sanitizeSpriteId,
+  selectCoreRpgClips,
+} from '../../model-preview/spriteBakerEngine.js';
+
+/**
+ * Finds a matching 3D model (.glb / .gltf) in the project repository for a
+ * sprite description or explicit modelPath, allowing the AI flow to bake
+ * deterministically with zero LLM/image-gen tokens.
+ */
+async function findMatchingProjectModel(repo, modelPath, hint = '') {
+  if (!repo || typeof repo.list !== 'function') return null;
+  if (modelPath) return modelPath;
+  try {
+    const all = await repo.list('');
+    const models = (Array.isArray(all) ? all : []).filter(p => /\.(glb|gltf)$/i.test(p));
+    if (models.length === 0) return null;
+    const tokens = String(hint || '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(t => t.length >= 3);
+    if (tokens.length === 0) return null;
+    return (
+      models.find(m => {
+        const base = m.split('/').pop().toLowerCase();
+        return tokens.some(tok => base.includes(tok));
+      }) || null
+    );
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Minimal JSON-schema validation for tool args: required fields
@@ -73,13 +110,119 @@ const tool = (name, description, inputSchema, handler) => ({
 
 export const AI_TOOLS = [
   tool(
+    'bake_3d_sprite',
+    'Deterministically bake a 3D .glb/.gltf model into a PixoSpritz HD-2D sprite config, PixoScript action declaration, and (in browser WebGL2) PNG spritesheet with ZERO LLM or image-gen tokens. Prefer this over generate_sprite whenever a 3D model exists.',
+    {
+      type: 'object',
+      required: ['modelPath'],
+      properties: {
+        modelPath: { type: 'string' },
+        spriteId: { type: 'string' },
+        cellWidth: { type: 'integer' },
+        cellHeight: { type: 'integer' },
+        directions: { type: 'integer' },
+        framesPerClip: { type: 'integer' },
+        fps: { type: 'integer' },
+        clips: { type: 'array' },
+        preset: { type: 'string', enum: ['character', 'npc', 'monster', 'item'] },
+      },
+    },
+    async (args, ctx) => {
+      const repo = ctx?.projectRepository;
+      let rawBytes = args.modelBytes || null;
+      if (!rawBytes) {
+        if (!repo || typeof repo.read !== 'function') {
+          throw new Error('No project repository or modelBytes provided for bake_3d_sprite');
+        }
+        rawBytes = await repo.read(args.modelPath, { as: 'bytes' });
+      }
+      const asset = parseGltfAsset(rawBytes);
+      const id = sanitizeSpriteId(args.spriteId || args.modelPath.split('/').pop());
+      const cellWidth = args.cellWidth ?? 96;
+      const cellHeight = args.cellHeight ?? 128;
+      const dirCount = args.directions ?? 8;
+      const framesPerClip = args.framesPerClip ?? 4;
+      const fps = args.fps ?? 8;
+
+      const discovered = asset.animations.map(a => a.name);
+      const chosenClipNames =
+        Array.isArray(args.clips) && args.clips.length > 0
+          ? args.clips
+          : selectCoreRpgClips(discovered, 6);
+      const clipSpecs =
+        chosenClipNames.length > 0
+          ? chosenClipNames.map(name => ({ name, frameCount: framesPerClip, fps }))
+          : [{ name: 'idle', frameCount: framesPerClip, fps, loop: true }];
+
+      const config = buildBakedSpriteDefinition({
+        spriteId: id,
+        cellWidth,
+        cellHeight,
+        dirCount,
+        clips: clipSpecs,
+        type: args.preset || 'npc',
+        sourceModel: args.modelPath,
+      });
+      const pixoscriptDeclaration = buildSpritePixoscriptDeclaration(id, config);
+
+      // If running in a browser with WebGL2 canvas support, also render the PNG sheet directly
+      let image = null;
+      if (typeof document !== 'undefined') {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = cellWidth * 2;
+          canvas.height = cellHeight * 2;
+          const viewer = createGltfWebGLViewer(canvas, asset, { interactive: false });
+          try {
+            const sheetCanvas = await bakeFromGltfViewer(viewer, {
+              cellWidth,
+              cellHeight,
+              dirCount,
+              clips: clipSpecs,
+              filterOpts: { pixelate: true, outline: true, groundShadow: true, posterizeLevels: 12 },
+            });
+            image = sheetCanvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+          } finally {
+            viewer.dispose();
+          }
+        } catch {
+          // Headless/non-WebGL environment: still return deterministic config + PixoScript + Blender CLI
+        }
+      }
+
+      return {
+        spriteId: id,
+        config,
+        image,
+        pixoscriptDeclaration,
+        discoveredClips: discovered,
+        selectedClips: chosenClipNames,
+        externalTextures: asset.externalTextures,
+        blenderCommand: buildBlenderCommand({
+          blendFile: args.modelPath,
+          spriteId: id,
+          cellWidth,
+          cellHeight,
+          dirCount,
+          framesPerClip,
+          actions: chosenClipNames,
+          fps,
+        }),
+        tokensSaved: true,
+        source: '3d-sprite-baker',
+      };
+    }
+  ),
+
+  tool(
     'generate_sprite',
-    'Generate a sprite config (JSON) and its spritesheet image for a character, NPC, monster, or item.',
+    'Generate a sprite config (JSON) and its spritesheet image for a character, NPC, monster, or item. Automatically delegates to bake_3d_sprite (0 tokens) when a matching 3D .glb/.gltf model is available in the project.',
     {
       type: 'object',
       required: ['description'],
       properties: {
         description: { type: 'string' },
+        modelPath: { type: 'string' },
         preset: { type: 'string', enum: ['character', 'npc', 'monster', 'item'] },
         tileSize: { type: 'integer' },
         directions: { type: 'integer' },
@@ -87,6 +230,39 @@ export const AI_TOOLS = [
       },
     },
     async (args, ctx) => {
+      // Token-saving fast path: if a 3D model is explicitly provided or matched in projectRepository,
+      // bake deterministically via 3D Sprite Baker instead of burning LLM + image-gen tokens.
+      const matchedModel = await findMatchingProjectModel(
+        ctx?.projectRepository,
+        args.modelPath,
+        args.description
+      );
+      if (matchedModel) {
+        const baked = await runTool(
+          'bake_3d_sprite',
+          {
+            modelPath: matchedModel,
+            cellWidth: args.tileSize ?? 96,
+            cellHeight: args.tileSize ? Math.round(args.tileSize * 1.333) : 128,
+            directions: args.directions ?? 8,
+            framesPerClip: args.framesPerDirection ?? 4,
+            preset: args.preset ?? 'character',
+          },
+          ctx
+        );
+        if (baked.ok) {
+          return {
+            ...baked.result,
+            spriteConfig: {
+              tileSize: baked.result.config.tileSize,
+              directions: args.directions ?? 8,
+              framesPerDirection: args.framesPerDirection ?? 4,
+              preset: args.preset ?? 'character',
+            },
+          };
+        }
+      }
+
       const spriteConfig = {
         tileSize: args.tileSize ?? 32,
         directions: args.directions ?? 4,

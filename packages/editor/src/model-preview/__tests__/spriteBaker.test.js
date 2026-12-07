@@ -5,7 +5,77 @@ import {
   stylizeSpriteFrame,
   buildBakedSpriteDefinition,
   buildBlenderCommand,
+  buildSpritePixoscriptDeclaration,
+  mapClipToCanonicalAction,
+  selectCoreRpgClips,
 } from '../spriteBakerEngine.js';
+import { parseGltfAsset, evaluateGltfPose } from '../gltfWebGLRenderer.js';
+
+/** Builds a minimal valid GLB v2 binary with 1 triangle + 1 translation animation clip. */
+function makeMinimalAnimatedGlb() {
+  const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0.5, 1, 0]);
+  const times = new Float32Array([0, 0.5, 1.0]);
+  const translations = new Float32Array([0, 0, 0, 0, 0.5, 0, 0, 0, 0]);
+  const totalBin = positions.byteLength + times.byteLength + translations.byteLength;
+  const bin = new Uint8Array(Math.ceil(totalBin / 4) * 4);
+  bin.set(new Uint8Array(positions.buffer), 0);
+  bin.set(new Uint8Array(times.buffer), positions.byteLength);
+  bin.set(new Uint8Array(translations.buffer), positions.byteLength + times.byteLength);
+
+  const gltf = {
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'HeroRoot', mesh: 0 }],
+    meshes: [{ name: 'HeroMesh', primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: bin.byteLength }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: positions.byteLength },
+      { buffer: 0, byteOffset: positions.byteLength, byteLength: times.byteLength },
+      {
+        buffer: 0,
+        byteOffset: positions.byteLength + times.byteLength,
+        byteLength: translations.byteLength,
+      },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'SCALAR' },
+      { bufferView: 2, componentType: 5126, count: 3, type: 'VEC3' },
+    ],
+    animations: [
+      {
+        name: 'sprint',
+        channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }],
+        samplers: [{ input: 1, interpolation: 'LINEAR', output: 2 }],
+      },
+    ],
+  };
+
+  const jsonRaw = new TextEncoder().encode(JSON.stringify(gltf));
+  const jsonPaddedLen = Math.ceil(jsonRaw.length / 4) * 4;
+  const jsonChunk = new Uint8Array(jsonPaddedLen);
+  jsonChunk.fill(0x20);
+  jsonChunk.set(jsonRaw);
+
+  const totalLen = 12 + 8 + jsonChunk.length + 8 + bin.length;
+  const glb = new Uint8Array(totalLen);
+  const view = new DataView(glb.buffer);
+  // GLB Header: magic 'glTF', version 2, length
+  view.setUint32(0, 0x46546c67, true);
+  view.setUint32(4, 2, true);
+  view.setUint32(8, totalLen, true);
+  // JSON chunk
+  view.setUint32(12, jsonChunk.length, true);
+  view.setUint32(16, 0x4e4f534a, true);
+  glb.set(jsonChunk, 20);
+  // BIN chunk
+  const binOff = 20 + jsonChunk.length;
+  view.setUint32(binOff, bin.length, true);
+  view.setUint32(binOff + 4, 0x004e4942, true);
+  glb.set(bin, binOff + 8);
+  return glb;
+}
 
 describe('3D-to-HD-2D Sprite Baker Engine', () => {
   it('maps 4-way and 8-way turntable directions matching the Blender utility convention', () => {
@@ -19,7 +89,6 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
   });
 
   it('stylizeSpriteFrame applies crisp alpha cutout, cel quantization, and 1px dark outline', () => {
-    // 5x5 RGBA buffer with a single opaque pixel at center (2,2) and a fuzzy halo at (1,2)
     const buf = new Uint8ClampedArray(5 * 5 * 4);
     const setPx = (x, y, r, g, b, a) => {
       const i = (y * 5 + x) * 4;
@@ -29,7 +98,7 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
       buf[i + 3] = a;
     };
     setPx(2, 2, 130, 200, 60, 240);
-    setPx(1, 2, 130, 200, 60, 40); // below alpha threshold -> cleared, then outlined!
+    setPx(1, 2, 130, 200, 60, 40);
 
     const out = stylizeSpriteFrame(buf, 5, 5, {
       alphaThreshold: 110,
@@ -39,12 +108,10 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
       groundShadow: false,
     });
 
-    // Center pixel is opaque and quantized
     const cIdx = (2 * 5 + 2) * 4;
     expect(out[cIdx + 3]).toBe(255);
-    expect(out[cIdx]).toBe(146); // round(130 / (255/7)) * (255/7) = 4 * 36.43 -> 146
+    expect(out[cIdx]).toBe(146);
 
-    // 4-connected neighbors receive the 1px dark ink outline
     for (const [nx, ny] of [
       [1, 2],
       [3, 2],
@@ -57,20 +124,45 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
       expect(out[i + 2]).toBe(34);
       expect(out[i + 3]).toBe(255);
     }
-    // Corner stays transparent
     expect(out[3]).toBe(0);
   });
 
-  it('buildBakedSpriteDefinition emits valid PixoSpritz v2 sprite JSON across multi-clip 8-dir sheets', () => {
+  it('maps raw 3D clip names to canonical RPG actions and selects core RPG clips', () => {
+    expect(mapClipToCanonicalAction('sprint')?.action).toBe('run');
+    expect(mapClipToCanonicalAction('attack-melee-right')?.action).toBe('attack');
+    expect(mapClipToCanonicalAction('die')?.action).toBe('die');
+
+    const kenneyClips = [
+      'static',
+      'idle',
+      'walk',
+      'sprint',
+      'jump',
+      'fall',
+      'die',
+      'attack-melee-left',
+      'attack-melee-right',
+      'interact-right',
+      'wheelchair-sit',
+    ];
+    const core = selectCoreRpgClips(kenneyClips, 6);
+    expect(core).toContain('idle');
+    expect(core).toContain('walk');
+    expect(core).toContain('sprint');
+    expect(core).toContain('attack-melee-right');
+    expect(core).not.toContain('static');
+  });
+
+  it('buildBakedSpriteDefinition emits PixoSpritz v2 JSON with linked action aliases and PixoScript declaration', () => {
     const def = buildBakedSpriteDefinition({
       spriteId: 'Knight Hero.glb',
       cellWidth: 96,
       cellHeight: 128,
       dirCount: 8,
       clips: [
-        { name: 'Idle', frameCount: 4, fps: 4 },
-        { name: 'Walk', frameCount: 6, fps: 10 },
-        { name: 'Attack', frameCount: 4, fps: 12 },
+        { name: 'idle', frameCount: 4, fps: 4 },
+        { name: 'sprint', frameCount: 6, fps: 10 },
+        { name: 'attack-melee-right', frameCount: 4, fps: 12 },
       ],
     });
 
@@ -79,12 +171,44 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
     expect(def.sheetSize).toEqual([14 * 96, 8 * 128]);
     expect(Object.keys(def.directions)).toEqual(['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE']);
     expect(def.animations.idle).toEqual({ frames: [0, 1, 2, 3], speed: 4, loop: true });
-    expect(def.animations.walk).toEqual({ frames: [4, 5, 6, 7, 8, 9], speed: 10, loop: true });
-    expect(def.animations.attack).toEqual({
-      frames: [10, 11, 12, 13],
-      speed: 12,
-      loop: false,
+    expect(def.animations.sprint).toEqual({
+      frames: [4, 5, 6, 7, 8, 9],
+      speed: 10,
+      loop: true,
     });
+    expect(def.animations.run).toMatchObject({
+      frames: [4, 5, 6, 7, 8, 9],
+      aliasOf: 'sprint',
+    });
+    expect(def.animations.attack).toMatchObject({
+      frames: [10, 11, 12, 13],
+      loop: false,
+      aliasOf: 'attack-melee-right',
+    });
+    expect(def.actions).toEqual({
+      idle: 'idle',
+      run: 'sprint',
+      attack: 'attack-melee-right',
+    });
+
+    const pxs = buildSpritePixoscriptDeclaration('knight_hero', def);
+    expect(pxs).toContain('SPRITE_DECLARATIONS["knight_hero"]');
+    expect(pxs).toContain('attack = "attack-melee-right"');
+    expect(pxs).toContain('function play_knight_hero_action(actionName)');
+  });
+
+  it('parseGltfAsset and evaluateGltfPose decode binary GLB and interpolate animation keyframes', () => {
+    const glb = makeMinimalAnimatedGlb();
+    const asset = parseGltfAsset(glb);
+    expect(asset.meshes).toHaveLength(1);
+    expect(asset.animations).toHaveLength(1);
+    expect(asset.animations[0].name).toBe('sprint');
+    expect(asset.animations[0].duration).toBeCloseTo(1.0, 5);
+
+    const p0 = evaluateGltfPose(asset, 'sprint', 0.0);
+    const pMid = evaluateGltfPose(asset, 'sprint', 0.5);
+    expect(p0.worldMatrices[0][13]).toBeCloseTo(0, 5);
+    expect(pMid.worldMatrices[0][13]).toBeCloseTo(0.5, 5);
   });
 
   it('buildBlenderCommand generates a valid headless Blender CLI invocation', () => {
