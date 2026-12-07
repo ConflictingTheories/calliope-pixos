@@ -33,6 +33,7 @@ import {
   FolderTree,
   Layers,
   Settings,
+  UserCog,
 } from 'lucide-react';
 import { PERSPECTIVES, normalizeToolId } from './perspectives.js';
 import './IconRail.css';
@@ -131,6 +132,13 @@ export const RAIL_TOOLS = [
     label: 'RPG DB',
     group: 'compose',
     title: 'RPG Database Editor',
+  },
+  {
+    id: 'character-builder',
+    Icon: UserCog,
+    label: 'Character',
+    group: 'compose',
+    title: 'Character Builder & Status Studio',
   },
   {
     id: 'shader-editor',

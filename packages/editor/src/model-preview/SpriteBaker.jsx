@@ -28,16 +28,20 @@ import {
   Layers,
   Pause,
   Play,
+  Plus,
   Sparkles,
   Terminal,
+  Trash2,
   Upload,
 } from 'lucide-react';
+import { CANONICAL_LAYER_SLOTS } from 'pixospritz-specs';
 import { Button, Input, InputNumber } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
-import { createGltfWebGLViewer, parseGltfAsset } from './gltfWebGLRenderer.js';
+import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import {
   BAKER_SIZE_PRESETS,
   bakeFromGltfViewer,
+  bakeModularLayerSet,
   buildBakedSpriteDefinition,
   buildBlenderCommand,
   buildSpritePixoscriptDeclaration,
@@ -60,8 +64,11 @@ function canvasToBlob(canvas) {
 export default function SpriteBaker({
   initialModelUrl = null,
   initialModelName = '',
+  initialMtlContent = '',
+  initialTextures = null,
   hasPackage = false,
   onImportBakedSprite = null,
+  onImportBakedLayerSet = null,
 }) {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('browser'); // 'browser' | 'blender' | 'import'
@@ -77,10 +84,18 @@ export default function SpriteBaker({
   const viewerRef = useRef(null);
   const modelFileRef = useRef(null);
   const textureFileRef = useRef(null);
+  const attachmentFileRef = useRef(null);
   const importPngRef = useRef(null);
   const importJsonRef = useRef(null);
 
-  // Clips discovered on the loaded GLB/GLTF
+  // Modular 3D overlays & attachments state
+  const [bakeMode, setBakeMode] = useState('single'); // 'single' | 'modular'
+  const [meshNodes, setMeshNodes] = useState([]); // [{ index, name, enabled, slot }]
+  const [rigBones, setRigBones] = useState([]); // [{ index, name }]
+  const [attachments, setAttachments] = useState([]); // [{ id, name, slot, mode, attachBoneIndex, visible, scale, offset }]
+  const [bakedLayerResults, setBakedLayerResults] = useState([]); // [{ id, slot, isBody, canvas, dataUrl, spriteJson }]
+
+  // Clips discovered on the loaded GLB/GLTF/OBJ
   const [availableClips, setAvailableClips] = useState([]);
   const [selectedClips, setSelectedClips] = useState([]);
   const [previewClip, setPreviewClip] = useState('');
@@ -114,7 +129,7 @@ export default function SpriteBaker({
   const [importPngFile, setImportPngFile] = useState(null);
   const [importJsonFile, setImportJsonFile] = useState(null);
 
-  // Load initialModelUrl (from package ModelPreview "Bake to Sprite")
+  // Load initialModelUrl (from package ModelPreview "Bake to Sprite" for GLB, GLTF, or OBJ)
   useEffect(() => {
     if (!initialModelUrl) return undefined;
     let cancelled = false;
@@ -126,12 +141,26 @@ export default function SpriteBaker({
           const res = await fetch(initialModelUrl);
           source = await res.arrayBuffer();
         }
-        const asset = parseGltfAsset(source);
+        const asset = parse3DModelAsset(source, {
+          fileName: initialModelName,
+          mtlText: initialMtlContent || '',
+          textures: initialTextures || {},
+        });
         if (cancelled) return;
         setParsedAsset(asset);
         if (initialModelName) {
           setModelName(initialModelName);
           setSpriteId(sanitizeSpriteId(initialModelName));
+        }
+        if (initialTextures && Object.keys(initialTextures).length > 0) {
+          setAttachedTextures(Object.keys(initialTextures));
+          setTimeout(async () => {
+            const v = viewerRef.current;
+            if (!v) return;
+            for (const [texName, uri] of Object.entries(initialTextures)) {
+              await v.attachExternalTexture(uri, texName).catch(() => {});
+            }
+          }, 60);
         }
         const clips = asset.animations.map(a => a.name);
         setAvailableClips(clips);
@@ -145,7 +174,7 @@ export default function SpriteBaker({
     return () => {
       cancelled = true;
     };
-  }, [initialModelUrl, initialModelName]);
+  }, [initialModelUrl, initialModelName, initialMtlContent, initialTextures]);
 
   // Mount & drive our self-contained offline WebGL2 viewer whenever parsedAsset changes
   useEffect(() => {
@@ -173,6 +202,28 @@ export default function SpriteBaker({
       });
       viewerRef.current = viewer;
       setLoadError('');
+      const discoveredNodes = viewer.getMeshNodes().map(n => {
+        const lower = (n.name || '').toLowerCase();
+        const inferredSlot = lower.includes('hair')
+          ? 'hair'
+          : lower.includes('hat') || lower.includes('helm')
+            ? 'hat'
+            : lower.includes('weapon') || lower.includes('sword') || lower.includes('staff')
+              ? 'weapon'
+              : lower.includes('shield') || lower.includes('offhand')
+                ? 'offhand'
+                : lower.includes('cape') || lower.includes('wing') || lower.includes('back')
+                  ? 'back'
+                  : lower.includes('armor')
+                    ? 'armor'
+                    : lower.includes('outfit') || lower.includes('cloth') || lower.includes('shirt')
+                      ? 'outfit'
+                      : 'body';
+        return { ...n, enabled: true, slot: inferredSlot };
+      });
+      setMeshNodes(discoveredNodes);
+      setRigBones(viewer.getBones());
+      setAttachments([]);
       viewer.renderFrame({ transparent: false });
     } catch (err) {
       setLoadError(err?.message || 'WebGL renderer initialization failed');
@@ -227,14 +278,17 @@ export default function SpriteBaker({
       const files = Array.from(fileList || []);
       if (files.length === 0) return;
 
-      const modelFile = files.find(f => /\.(glb|gltf)$/i.test(f.name));
+      const modelFile = files.find(f => /\.(glb|gltf|obj)$/i.test(f.name));
+      const mtlFile = files.find(f => /\.mtl$/i.test(f.name));
       const imageFiles = files.filter(f => /\.(png|jpg|jpeg|webp)$/i.test(f.name));
 
       if (modelFile) {
         try {
           setLoadError('');
-          const buf = await modelFile.arrayBuffer();
-          const asset = parseGltfAsset(buf);
+          const isObj = /\.obj$/i.test(modelFile.name);
+          const source = isObj ? await modelFile.text() : await modelFile.arrayBuffer();
+          const mtlText = mtlFile ? await mtlFile.text() : '';
+          const asset = parse3DModelAsset(source, { fileName: modelFile.name, mtlText });
           setParsedAsset(asset);
           setModelName(modelFile.name);
           setSpriteId(sanitizeSpriteId(modelFile.name));
@@ -250,10 +304,12 @@ export default function SpriteBaker({
           setPreviewClip(core[0] || clips[0] || '');
 
           toast.success(
-            `Loaded ${modelFile.name} (${clips.length} animations, auto-selected ${core.length} RPG clips)`
+            clips.length > 0
+              ? `Loaded ${modelFile.name} (${clips.length} animations, auto-selected ${core.length} RPG clips)`
+              : `Loaded ${modelFile.name} (${isObj ? 'OBJ/MTL' : '3D'} mesh ready to bake)`
           );
 
-          // If user also dropped/selected companion textures alongside the GLB, bind them after viewer mounts
+          // If user also dropped/selected companion textures alongside the model, bind them after viewer mounts
           if (imageFiles.length > 0) {
             setTimeout(async () => {
               const v = viewerRef.current;
@@ -295,6 +351,77 @@ export default function SpriteBaker({
     },
     [toast]
   );
+
+  const handleAttach3DPart = useCallback(
+    async file => {
+      const v = viewerRef.current;
+      if (!file || !v) return;
+      try {
+        const isObj = /\.obj$/i.test(file.name);
+        const source = isObj ? await file.text() : await file.arrayBuffer();
+        const attAsset = parse3DModelAsset(source, { fileName: file.name });
+        const attId = sanitizeSpriteId(file.name);
+        const lower = file.name.toLowerCase();
+        const guessedSlot = lower.includes('hair')
+          ? 'hair'
+          : lower.includes('hat') || lower.includes('helm')
+            ? 'hat'
+            : lower.includes('shield') || lower.includes('offhand')
+              ? 'offhand'
+              : lower.includes('cape') || lower.includes('wing') || lower.includes('back')
+                ? 'back'
+                : lower.includes('armor')
+                  ? 'armor'
+                  : lower.includes('outfit') || lower.includes('robe') || lower.includes('tunic')
+                    ? 'outfit'
+                    : 'weapon';
+        const added = v.addAttachment(attId, attAsset, {
+          name: file.name,
+          slot: guessedSlot,
+          visible: true,
+          scale: 1,
+          offset: [0, 0, 0],
+        });
+        if (added) {
+          setAttachments(v.listAttachments());
+          toast.success(`Attached 3D part '${attId}' (${added.mode} -> ${guessedSlot})`);
+        }
+      } catch (err) {
+        toast.error(`Failed to attach 3D part: ${err?.message || err}`);
+      }
+    },
+    [toast]
+  );
+
+  const handleUpdateAttachment = useCallback((id, patch) => {
+    const v = viewerRef.current;
+    if (!v) return;
+    v.updateAttachment(id, patch);
+    setAttachments(v.listAttachments());
+  }, []);
+
+  const handleRemoveAttachment = useCallback(id => {
+    const v = viewerRef.current;
+    if (!v) return;
+    v.removeAttachment(id);
+    setAttachments(v.listAttachments());
+  }, []);
+
+  const toggleMeshNode = useCallback(nodeIndex => {
+    setMeshNodes(prev => {
+      const next = prev.map(n => (n.index === nodeIndex ? { ...n, enabled: !n.enabled } : n));
+      if (viewerRef.current) {
+        const activeIds = next.filter(n => n.enabled).map(n => n.index);
+        viewerRef.current.setVisibleNodes(activeIds.length === next.length ? null : activeIds);
+        viewerRef.current.renderFrame({ transparent: false });
+      }
+      return next;
+    });
+  }, []);
+
+  const setMeshNodeSlot = useCallback((nodeIndex, slot) => {
+    setMeshNodes(prev => prev.map(n => (n.index === nodeIndex ? { ...n, slot } : n)));
+  }, []);
 
   const toggleClip = useCallback(clipName => {
     setSelectedClips(prev =>
@@ -375,37 +502,107 @@ export default function SpriteBaker({
           ? selectedClips.map(name => ({ name, frameCount: framesPerClip, fps }))
           : [{ name: '', frameCount: framesPerClip, fps }];
 
-      const canvas = await bakeFromGltfViewer(viewerRef.current, {
-        cellWidth,
-        cellHeight,
-        dirCount,
-        clips: clipsForCapture,
-        pitchDeg,
-        filterOpts: {
-          pixelate,
-          outline,
-          groundShadow,
-          posterizeLevels,
-        },
-        onProgress: setProgress,
-      });
+      if (bakeMode === 'modular') {
+        const descriptors = [];
+        const enabledNodes = meshNodes.filter(n => n.enabled);
+        const bySlot = new Map();
+        for (const n of enabledNodes) {
+          const s = n.slot || 'body';
+          if (!bySlot.has(s)) bySlot.set(s, []);
+          bySlot.get(s).push(n.index);
+        }
+        if (bySlot.size === 0) {
+          descriptors.push({ id: sanitizeSpriteId(spriteId), slot: 'body', kind: 'base' });
+        } else {
+          for (const [slot, nodeIndices] of bySlot.entries()) {
+            descriptors.push({
+              id:
+                slot === 'body'
+                  ? sanitizeSpriteId(spriteId)
+                  : `${sanitizeSpriteId(spriteId)}_${slot}`,
+              slot,
+              kind: 'nodes',
+              nodeIndices,
+            });
+          }
+        }
+        for (const att of attachments) {
+          if (!att.visible) continue;
+          descriptors.push({
+            id: sanitizeSpriteId(att.id),
+            slot: att.slot || 'weapon',
+            kind: 'attachment',
+            attachmentId: att.id,
+          });
+        }
 
-      const def = buildBakedSpriteDefinition({
-        spriteId,
-        cellWidth,
-        cellHeight,
-        dirCount,
-        clips: activeClipSpecs,
-        sourceModel: modelName || null,
-      });
+        const modResult = await bakeModularLayerSet(viewerRef.current, {
+          baseId: spriteId,
+          cellWidth,
+          cellHeight,
+          dirCount,
+          clips: clipsForCapture,
+          pitchDeg,
+          filterOpts: {
+            pixelate,
+            outline,
+            groundShadow,
+            posterizeLevels,
+          },
+          layerDescriptors: descriptors,
+          sourceModel: modelName || null,
+          onProgress: setProgress,
+        });
 
-      setBakedCanvas(canvas);
-      setBakedDataUrl(canvas.toDataURL('image/png'));
-      setBakedJson(def);
-      const linkedActions = Object.keys(def.actions || {});
-      toast.success(
-        `Baked ${sheetSummary.totalFrames} frames (${canvas.width}×${canvas.height}px) · linked actions: ${linkedActions.join(', ') || 'idle'}`
-      );
+        const formattedLayers = modResult.layers.map(l => ({
+          ...l,
+          dataUrl: l.canvas.toDataURL('image/png'),
+        }));
+        setBakedLayerResults(formattedLayers);
+        const primary = formattedLayers.find(l => l.isBody) || formattedLayers[0];
+        if (primary) {
+          setBakedCanvas(primary.canvas);
+          setBakedDataUrl(primary.dataUrl);
+          setBakedJson(primary.spriteJson);
+        }
+        toast.success(
+          `Baked ${formattedLayers.length} aligned modular sprite layer(s) under rig ${modResult.rigProfile.id}`
+        );
+      } else {
+        setBakedLayerResults([]);
+        const canvas = await bakeFromGltfViewer(viewerRef.current, {
+          cellWidth,
+          cellHeight,
+          dirCount,
+          clips: clipsForCapture,
+          pitchDeg,
+          filterOpts: {
+            pixelate,
+            outline,
+            groundShadow,
+            posterizeLevels,
+          },
+          onProgress: setProgress,
+        });
+
+        const def = buildBakedSpriteDefinition({
+          spriteId,
+          cellWidth,
+          cellHeight,
+          dirCount,
+          clips: activeClipSpecs,
+          sourceModel: modelName || null,
+          cameraPitch: pitchDeg,
+        });
+
+        setBakedCanvas(canvas);
+        setBakedDataUrl(canvas.toDataURL('image/png'));
+        setBakedJson(def);
+        const linkedActions = Object.keys(def.actions || {});
+        toast.success(
+          `Baked ${sheetSummary.totalFrames} frames (${canvas.width}×${canvas.height}px) · linked actions: ${linkedActions.join(', ') || 'idle'}`
+        );
+      }
     } catch (err) {
       toast.error(`Bake failed: ${err?.message || err}`);
     } finally {
@@ -414,12 +611,15 @@ export default function SpriteBaker({
     }
   }, [
     activeClipSpecs,
+    attachments,
+    bakeMode,
     cellHeight,
     cellWidth,
     dirCount,
     fps,
     framesPerClip,
     groundShadow,
+    meshNodes,
     modelName,
     outline,
     parsedAsset,
@@ -433,6 +633,27 @@ export default function SpriteBaker({
   ]);
 
   const handleImportToPackage = useCallback(async () => {
+    if (bakedLayerResults.length > 0 && onImportBakedLayerSet) {
+      try {
+        const layersPayload = await Promise.all(
+          bakedLayerResults.map(async l => ({
+            id: l.id,
+            slot: l.slot,
+            isBody: l.isBody,
+            pngBlob: await canvasToBlob(l.canvas),
+            spriteJson: l.spriteJson,
+          }))
+        );
+        await onImportBakedLayerSet({
+          baseId: sanitizeSpriteId(spriteId),
+          layers: layersPayload,
+        });
+        return;
+      } catch (err) {
+        toast.error(`Modular import failed: ${err?.message || err}`);
+        return;
+      }
+    }
     if (!bakedCanvas || !bakedJson) {
       toast.warning('Bake a sprite sheet first.');
       return;
@@ -454,7 +675,15 @@ export default function SpriteBaker({
     } catch (err) {
       toast.error(`Import failed: ${err?.message || err}`);
     }
-  }, [bakedCanvas, bakedJson, onImportBakedSprite, spriteId, toast]);
+  }, [
+    bakedCanvas,
+    bakedJson,
+    bakedLayerResults,
+    onImportBakedLayerSet,
+    onImportBakedSprite,
+    spriteId,
+    toast,
+  ]);
 
   const handleDownloadOutputs = useCallback(async () => {
     if (!bakedCanvas || !bakedJson) return;
@@ -557,7 +786,7 @@ export default function SpriteBaker({
             className={`sprite-baker__tab${activeTab === 'browser' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('browser')}
           >
-            <Sparkles size={13} /> In-Browser Bake (GLB/GLTF)
+            <Sparkles size={13} /> In-Browser Bake (GLB/GLTF/OBJ)
           </button>
           <button
             type="button"
@@ -592,14 +821,14 @@ export default function SpriteBaker({
                   size="sm"
                   onClick={() => modelFileRef.current?.click()}
                 >
-                  <Upload size={13} /> Load .glb / .gltf
+                  <Upload size={13} /> Load .glb / .gltf / .obj
                 </Button>
                 <span className="sprite-baker__filename">{modelName || 'No model loaded yet'}</span>
               </div>
               <input
                 ref={modelFileRef}
                 type="file"
-                accept=".glb,.gltf,.png,.jpg,.jpeg,.webp"
+                accept=".glb,.gltf,.obj,.mtl,.png,.jpg,.jpeg,.webp"
                 multiple
                 hidden
                 onChange={e => {
@@ -642,6 +871,148 @@ export default function SpriteBaker({
                 <span>Sprite ID</span>
                 <Input value={spriteId} onChange={setSpriteId} placeholder="e.g. knight_hero" />
               </label>
+              {parsedAsset && (
+                <div className="sprite-baker__modular-box">
+                  <div className="sprite-baker__row" style={{ justifyContent: 'space-between' }}>
+                    <strong>Modular 3D Overlays</strong>
+                    <div className="sprite-baker__presets">
+                      <button
+                        type="button"
+                        className={`sprite-baker__pill${bakeMode === 'single' ? ' is-active' : ''}`}
+                        onClick={() => setBakeMode('single')}
+                      >
+                        Single Sheet
+                      </button>
+                      <button
+                        type="button"
+                        className={`sprite-baker__pill${bakeMode === 'modular' ? ' is-active' : ''}`}
+                        onClick={() => setBakeMode('modular')}
+                      >
+                        Modular Layers
+                      </button>
+                    </div>
+                  </div>
+
+                  {meshNodes.length > 0 && (
+                    <div className="sprite-baker__parts-list">
+                      {meshNodes.map(node => (
+                        <div key={node.index} className="sprite-baker__part-row">
+                          <label className="sprite-baker__check">
+                            <input
+                              type="checkbox"
+                              checked={node.enabled}
+                              onChange={() => toggleMeshNode(node.index)}
+                            />
+                            <span>{node.name}</span>
+                          </label>
+                          <select
+                            className="ps-input"
+                            aria-label={`Layer slot for ${node.name}`}
+                            value={node.slot}
+                            onChange={e => setMeshNodeSlot(node.index, e.target.value)}
+                          >
+                            {CANONICAL_LAYER_SLOTS.map(s => (
+                              <option key={s.id} value={s.id}>
+                                {s.id}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="sprite-baker__row">
+                    <Button
+                      size="xs"
+                      appearance="default"
+                      onClick={() => attachmentFileRef.current?.click()}
+                    >
+                      <Plus size={12} /> Attach 3D Equipment / Hair (.glb/.obj)
+                    </Button>
+                    <input
+                      ref={attachmentFileRef}
+                      type="file"
+                      accept=".glb,.gltf,.obj"
+                      hidden
+                      onChange={e => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (f) handleAttach3DPart(f);
+                      }}
+                    />
+                  </div>
+
+                  {attachments.length > 0 && (
+                    <div className="sprite-baker__parts-list">
+                      {attachments.map(att => (
+                        <div key={att.id} className="sprite-baker__att-row">
+                          <div
+                            className="sprite-baker__row"
+                            style={{ justifyContent: 'space-between' }}
+                          >
+                            <label className="sprite-baker__check">
+                              <input
+                                type="checkbox"
+                                checked={att.visible}
+                                onChange={e =>
+                                  handleUpdateAttachment(att.id, { visible: e.target.checked })
+                                }
+                              />
+                              <span>
+                                {att.id} <em>({att.mode})</em>
+                              </span>
+                            </label>
+                            <button
+                              type="button"
+                              className="sprite-baker__pill"
+                              onClick={() => handleRemoveAttachment(att.id)}
+                              title="Remove attachment"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          </div>
+                          <div className="sprite-baker__att-controls">
+                            <select
+                              className="ps-input"
+                              aria-label={`Slot for ${att.id}`}
+                              value={att.slot}
+                              onChange={e =>
+                                handleUpdateAttachment(att.id, { slot: e.target.value })
+                              }
+                            >
+                              {CANONICAL_LAYER_SLOTS.map(s => (
+                                <option key={s.id} value={s.id}>
+                                  {s.id}
+                                </option>
+                              ))}
+                            </select>
+                            {att.mode === 'bone' && rigBones.length > 0 && (
+                              <select
+                                className="ps-input"
+                                aria-label={`Bone socket for ${att.id}`}
+                                value={att.attachBoneIndex}
+                                onChange={e =>
+                                  handleUpdateAttachment(att.id, {
+                                    attachBoneIndex: Number(e.target.value),
+                                  })
+                                }
+                              >
+                                <option value={-1}>Origin</option>
+                                {rigBones.map(b => (
+                                  <option key={b.index} value={b.index}>
+                                    {b.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )}
 
@@ -913,11 +1284,14 @@ export default function SpriteBaker({
                     onClick={handleImportToPackage}
                     title={
                       hasPackage
-                        ? 'Save textures/sprites/<id>.png + sprites/<id>.json + scripts/sprites/<id>.pxs into active .pxz'
+                        ? 'Save baked sprite / modular layers into active .pxz'
                         : 'Open a package first to import directly'
                     }
                   >
-                    <CheckCircle2 size={14} /> Import into Package
+                    <CheckCircle2 size={14} />{' '}
+                    {bakedLayerResults.length > 1
+                      ? `Import All ${bakedLayerResults.length} Layers`
+                      : 'Import into Package'}
                   </Button>
                   <Button appearance="subtle" size="sm" onClick={handleDownloadOutputs}>
                     <Download size={14} /> Download PNG + JSON + PXS
@@ -1066,6 +1440,25 @@ export default function SpriteBaker({
                       style={{ imageRendering: 'pixelated' }}
                     />
                   </div>
+                  {bakedLayerResults.length > 1 && (
+                    <div className="sprite-baker__layer-strip">
+                      {bakedLayerResults.map(layer => (
+                        <div
+                          key={`${layer.slot}-${layer.id}`}
+                          className="sprite-baker__layer-thumb"
+                        >
+                          <span>
+                            {layer.slot}: {layer.id}
+                          </span>
+                          <img
+                            src={layer.dataUrl}
+                            alt={`Layer ${layer.slot}`}
+                            style={{ imageRendering: 'pixelated' }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
               )}
             </>
@@ -1079,6 +1472,9 @@ export default function SpriteBaker({
 SpriteBaker.propTypes = {
   initialModelUrl: PropTypes.string,
   initialModelName: PropTypes.string,
+  initialMtlContent: PropTypes.string,
+  initialTextures: PropTypes.object,
   hasPackage: PropTypes.bool,
   onImportBakedSprite: PropTypes.func,
+  onImportBakedLayerSet: PropTypes.func,
 };

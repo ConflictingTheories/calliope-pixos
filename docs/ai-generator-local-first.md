@@ -33,7 +33,7 @@ New capabilities:
   image/audio endpoint, those modalities fall back to a cloud provider only if
   the user configured one.
 
-## Hardware profiler + model catalog
+## Hardware profiler + <= 16 GB specialist model catalog
 
 `services/hardware-profiler.js`:
 
@@ -45,12 +45,22 @@ New capabilities:
 - `tierForHardware({ ramGB, discreteGpu })` — small (≤8 GB), medium (16 GB),
   large (32 GB+ or discrete GPU).
 
-`services/model-catalog.js`:
+`services/model-catalog.js` & `services/local-model-manager.js`:
 
-- `MODEL_CATALOG` — curated text/image/audio models with `why` notes and
-  per-tier membership (e.g. qwen2.5:3b → small, llama3.1:8b → medium,
-  qwen2.5:14b → large).
-- `recommendModels(profile)` → per-modality recommendation for the detected tier.
+- `MODEL_CATALOG` — curated small-purposed local models across 13 game-creation
+  `TASK_DOMAINS` (`orchestrator`, `story`, `dialogue`, `code`, `level_design`,
+  `config`, `network`, `sprites`, `overlays`, `3d_objects`, `tts`, `sfx`,
+  `music`).
+- `recommendSpecialistSuite(profile, ramBudgetGB = 16)` — selects a full
+  specialist suite where each individual model stays ≤ 5.8 GB RAM (sequential
+  single-model swapping via `LocalModelManager.prepareForModel()` keeps peak
+  active RAM well under 16 GB with OS headroom).
+- `tools/local-ai/local-ai-server.mjs` (`npm run start:local-ai`) — zero-dep
+  local sidecar HTTP server (`:11435`) and CLI (`--status`, `--pull-suite`)
+  enforcing `LocalRamGuard` and routing chat, image, audio, and 3D requests,
+  falling back cleanly to built-in 0 MB RAM procedural synthesizers
+  (`procedural-generators.js`: valid `.glb` meshes, `map.json`, aligned sprite
+  overlay sheets, `network.json`, character builds, and WAV SFX/BGM).
 
 ## Tool layer (`services/ai-tools.js`)
 
@@ -60,9 +70,14 @@ MCP-style dispatch: every generation capability is a tool with
 a handler runs; `runTool(name, args, ctx)` returns a uniform
 `{ ok, tool, result | error }` envelope and never throws.
 
-Tools: `generate_sprite`, `generate_sprite_config`, `generate_spritesheet_image`,
-`generate_portrait`, `generate_tileset`, `generate_audio`, `generate_script`,
-`generate_cutscene`, `create_pixozine_scaffold`, `list_project_assets`.
+Tools: `bake_3d_sprite`, `generate_sprite`, `generate_sprite_config`,
+`generate_spritesheet_image`, `generate_portrait`, `generate_tileset`,
+`generate_audio`, `generate_script`, `generate_cutscene`,
+`create_pixozine_scaffold`, `list_project_assets`, plus specialist tools
+`generate_story_arc`, `generate_dialogue`, `generate_map_level`,
+`generate_3d_object`, `generate_overlay_sheet`, `generate_character_build`,
+`generate_sfx`, `generate_music`, `generate_network_config`, and
+`generate_game_config`.
 
 `services/asset-orchestrator.js` dispatches through `runTool` via
 `this.callTool(name, args, onRetry)` instead of calling generator functions

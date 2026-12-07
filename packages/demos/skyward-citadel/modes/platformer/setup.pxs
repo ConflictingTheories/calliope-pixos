@@ -1,0 +1,51 @@
+-- Skyward Citadel Action-Platformer Mode Setup
+Platformer = Platformer or {
+  walkSpeed = 0.085,
+  runSpeed = 0.145,
+  z = 0,
+  vz = 0,
+  gravity = 0.018,
+  jumpForce = 0.26,
+  grounded = true,
+  hp = 100,
+  maxHp = 100,
+  coins = 0,
+  relics = 0,
+  hasKey = false,
+  attackTimer = 0,
+  interactCool = 0,
+  hurtCool = 0,
+  anim = 'idle',
+  lastPrompt = nil,
+  pickups = {
+    { id = 'coin_1', x = 8, y = 7, kind = 'coin', label = 'Gold Coin', taken = false },
+    { id = 'coin_2', x = 9, y = 6, kind = 'coin', label = 'Gold Coin', taken = false },
+    { id = 'jewel_west', x = 3, y = 3, kind = 'relic', label = 'Sun Jewel', taken = false },
+    { id = 'heart_east', x = 14, y = 8, kind = 'heart', label = 'Heart Crystal', taken = false },
+  },
+  enemies = {
+    iron_sentinel = { id = 'iron_sentinel', name = 'Iron Sentinel', x = 9, y = 7, homeX = 9, homeY = 7, hp = 80, maxHp = 80, atk = 14, dir = 1, hitCool = 0, alive = true },
+    spire_guardian = { id = 'spire_guardian', name = 'Spire Guardian', x = 6, y = 4, homeX = 6, homeY = 4, hp = 120, maxHp = 120, atk = 18, dir = -1, hitCool = 0, alive = true },
+  }
+}
+
+function platformer_set_anim(name)
+  if Platformer.anim ~= name then
+    Platformer.anim = name
+    pixos.play_sprite_anim('avatar', name)
+  end
+end
+
+pixos.register_mode('platformer', {
+  picker = true,
+  setup = function(params)
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
+    pixos.show_interaction_prompt('WASD Move | Shift Run | Space Jump | J/F Attack | E Talk/Pickup')
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

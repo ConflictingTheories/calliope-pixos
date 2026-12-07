@@ -45,6 +45,24 @@ const TYPE_NUM_COMPONENTS = {
 
 const MAX_JOINTS = 64;
 
+function quatFromEulerDeg(deg = [0, 0, 0]) {
+  const rx = ((Number(deg[0]) || 0) * Math.PI) / 360;
+  const ry = ((Number(deg[1]) || 0) * Math.PI) / 360;
+  const rz = ((Number(deg[2]) || 0) * Math.PI) / 360;
+  const sx = Math.sin(rx),
+    cx = Math.cos(rx);
+  const sy = Math.sin(ry),
+    cy = Math.cos(ry);
+  const sz = Math.sin(rz),
+    cz = Math.cos(rz);
+  return [
+    sx * cy * cz - cx * sy * sz,
+    cx * sy * cz + sx * cy * sz,
+    cx * cy * sz - sx * sy * cz,
+    cx * cy * cz + sx * sy * sz,
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // Minimal 4x4 Column-Major Matrix & Quaternion Math (GLTF / WebGL convention)
 // ---------------------------------------------------------------------------
@@ -650,6 +668,291 @@ export function parseGltfAsset(source) {
 }
 
 /**
+ * Parses a Wavefront .mtl material library string into a map of material defs.
+ */
+function parseMtlText(mtlText) {
+  const materials = {};
+  if (typeof mtlText !== 'string' || !mtlText.trim()) return materials;
+  let current = null;
+  for (const raw of mtlText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts[0] === 'newmtl') {
+      current = parts.slice(1).join(' ');
+      materials[current] = { kd: [0.85, 0.85, 0.85], d: 1.0, mapKd: null };
+    } else if (current) {
+      if (parts[0] === 'Kd') {
+        const vals = parts.slice(1).map(Number);
+        if (vals.length >= 3 && vals.every(Number.isFinite)) {
+          materials[current].kd = [vals[0], vals[1], vals[2]];
+        }
+      } else if (parts[0] === 'd') {
+        const v = Number(parts[1]);
+        if (Number.isFinite(v)) materials[current].d = v;
+      } else if (parts[0] === 'map_Kd') {
+        materials[current].mapKd = parts.slice(1).join(' ').replace(/\\/g, '/');
+      }
+    }
+  }
+  return materials;
+}
+
+/**
+ * Parses a Wavefront .obj text (with optional .mtl text and pre-resolved
+ * textures map `{ [uriOrBasename]: dataUriOrBytes }`) into the exact same
+ * normalized asset structure as `parseGltfAsset`, so WebGL2 viewing,
+ * orbit/zoom, wireframe, and HD-2D sprite baking work identically for
+ * .obj/.mtl, .glb, and .gltf.
+ */
+export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
+  if (typeof objText !== 'string' || !objText.trim()) {
+    throw new Error('OBJ content is empty');
+  }
+  const mtlMats = parseMtlText(mtlText);
+  const srcPos = [];
+  const srcUv = [];
+  const srcNorm = [];
+
+  const groups = new Map();
+  let currentMat = 'default';
+  const getGroup = matName => {
+    let g = groups.get(matName);
+    if (!g) {
+      g = { positions: [], normals: [], uvs: [] };
+      groups.set(matName, g);
+    }
+    return g;
+  };
+
+  for (const raw of objText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    const cmd = parts[0];
+
+    if (cmd === 'v' && parts.length >= 4) {
+      srcPos.push(parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0);
+    } else if (cmd === 'vt' && parts.length >= 3) {
+      // Flip V from OBJ bottom-up to GLTF top-down convention
+      srcUv.push(parseFloat(parts[1]) || 0, 1.0 - (parseFloat(parts[2]) || 0));
+    } else if (cmd === 'vn' && parts.length >= 4) {
+      srcNorm.push(parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0);
+    } else if (cmd === 'usemtl') {
+      currentMat = parts.slice(1).join(' ') || 'default';
+    } else if (cmd === 'f' && parts.length >= 4) {
+      const grp = getGroup(currentMat);
+      const verts = parts.slice(1).map(tok => {
+        const seg = tok.split('/');
+        return {
+          v: seg[0] ? parseInt(seg[0], 10) : 0,
+          vt: seg[1] ? parseInt(seg[1], 10) : 0,
+          vn: seg[2] ? parseInt(seg[2], 10) : 0,
+        };
+      });
+      const vCount = srcPos.length / 3;
+      const vtCount = srcUv.length / 2;
+      const vnCount = srcNorm.length / 3;
+
+      for (let i = 1; i + 1 < verts.length; i++) {
+        const tri = [verts[0], verts[i], verts[i + 1]];
+        const triPos = tri.map(f => {
+          const idx = f.v > 0 ? f.v - 1 : vCount + f.v;
+          return idx >= 0 && idx < vCount
+            ? [srcPos[idx * 3], srcPos[idx * 3 + 1], srcPos[idx * 3 + 2]]
+            : [0, 0, 0];
+        });
+        const needFlat = tri.every(f => !f.vn);
+        let fn = [0, 1, 0];
+        if (needFlat) {
+          const e1x = triPos[1][0] - triPos[0][0],
+            e1y = triPos[1][1] - triPos[0][1],
+            e1z = triPos[1][2] - triPos[0][2];
+          const e2x = triPos[2][0] - triPos[0][0],
+            e2y = triPos[2][1] - triPos[0][1],
+            e2z = triPos[2][2] - triPos[0][2];
+          const nx = e1y * e2z - e1z * e2y;
+          const ny = e1z * e2x - e1x * e2z;
+          const nz = e1x * e2y - e1y * e2x;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          fn = [nx / len, ny / len, nz / len];
+        }
+        for (let k = 0; k < 3; k++) {
+          grp.positions.push(triPos[k][0], triPos[k][1], triPos[k][2]);
+          const f = tri[k];
+          if (f.vt) {
+            const idx = f.vt > 0 ? f.vt - 1 : vtCount + f.vt;
+            if (idx >= 0 && idx < vtCount) grp.uvs.push(srcUv[idx * 2], srcUv[idx * 2 + 1]);
+            else grp.uvs.push(0, 0);
+          } else {
+            grp.uvs.push(0, 0);
+          }
+          if (f.vn) {
+            const idx = f.vn > 0 ? f.vn - 1 : vnCount + f.vn;
+            if (idx >= 0 && idx < vnCount) {
+              grp.normals.push(srcNorm[idx * 3], srcNorm[idx * 3 + 1], srcNorm[idx * 3 + 2]);
+            } else {
+              grp.normals.push(fn[0], fn[1], fn[2]);
+            }
+          } else {
+            grp.normals.push(fn[0], fn[1], fn[2]);
+          }
+        }
+      }
+    }
+  }
+
+  const materials = [];
+  const images = [];
+  const externalTextures = [];
+  const imageIndexByUri = new Map();
+  const primitives = [];
+
+  const resolveTexBytes = uri => {
+    if (!texturesMap || !uri) return null;
+    const base = uri.split('/').pop();
+    const hit = texturesMap[uri] || texturesMap[base] || null;
+    if (!hit) return null;
+    if (typeof hit === 'string' && hit.startsWith('data:')) return decodeDataUriBytes(hit);
+    if (ArrayBuffer.isView(hit)) return new Uint8Array(hit.buffer, hit.byteOffset, hit.byteLength);
+    return null;
+  };
+
+  for (const [matName, grp] of groups.entries()) {
+    if (grp.positions.length === 0) continue;
+    const mtl = mtlMats[matName] || null;
+    let imageIndex = null;
+    if (mtl?.mapKd) {
+      if (imageIndexByUri.has(mtl.mapKd)) {
+        imageIndex = imageIndexByUri.get(mtl.mapKd);
+      } else {
+        const bytes = resolveTexBytes(mtl.mapKd);
+        imageIndex = images.length;
+        imageIndexByUri.set(mtl.mapKd, imageIndex);
+        images.push({
+          index: imageIndex,
+          name: mtl.mapKd,
+          mimeType: /\.jpe?g$/i.test(mtl.mapKd) ? 'image/jpeg' : 'image/png',
+          bytes,
+          externalUri: bytes ? null : mtl.mapKd,
+        });
+        if (!bytes && !externalTextures.includes(mtl.mapKd)) {
+          externalTextures.push(mtl.mapKd);
+        }
+      }
+    } else if (Object.keys(texturesMap || {}).length > 0 && images.length === 0) {
+      const [firstKey] = Object.keys(texturesMap);
+      const bytes = resolveTexBytes(firstKey);
+      if (bytes) {
+        imageIndex = 0;
+        images.push({
+          index: 0,
+          name: firstKey,
+          mimeType: /\.jpe?g$/i.test(firstKey) ? 'image/jpeg' : 'image/png',
+          bytes,
+          externalUri: null,
+        });
+      }
+    }
+
+    const materialIndex = materials.length;
+    const kd = mtl?.kd || [0.88, 0.88, 0.9];
+    materials.push({
+      index: materialIndex,
+      name: matName,
+      baseColorFactor: [kd[0], kd[1], kd[2], mtl?.d ?? 1.0],
+      imageIndex,
+      doubleSided: false,
+      alphaMode: 'OPAQUE',
+      alphaCutoff: 0.5,
+    });
+
+    primitives.push({
+      positions: new Float32Array(grp.positions),
+      normals: new Float32Array(grp.normals),
+      uvs: new Float32Array(grp.uvs),
+      joints: null,
+      weights: null,
+      colors: null,
+      indices: null,
+      vertCount: grp.positions.length / 3,
+      hasSkin: false,
+      materialIndex,
+    });
+  }
+
+  // Ensure at least one image slot exists so attachExternalTexture works even without MTL
+  if (images.length === 0 && materials.length > 0) {
+    images.push({
+      index: 0,
+      name: 'colormap.png',
+      mimeType: 'image/png',
+      bytes: null,
+      externalUri: 'colormap.png',
+    });
+    for (const m of materials) m.imageIndex = 0;
+  }
+
+  const asset = {
+    format: 'obj',
+    nodes: [
+      {
+        index: 0,
+        name: 'OBJ_Root',
+        parent: -1,
+        children: [],
+        mesh: 0,
+        skin: null,
+        translation: [0, 0, 0],
+        rotation: [0, 0, 0, 1],
+        scale: [1, 1, 1],
+        matrix: null,
+      },
+    ],
+    rootNodes: [0],
+    meshes: [{ index: 0, name: 'OBJ_Mesh', primitives }],
+    materials,
+    images,
+    skins: [],
+    animations: [],
+    externalTextures,
+    bounds: null,
+  };
+  asset.bounds = computeAssetBounds(asset);
+  return asset;
+}
+
+/**
+ * Unified 3D model parser supporting .glb, .gltf, and .obj (+ optional .mtl & textures).
+ */
+export function parse3DModelAsset(source, options = {}) {
+  const { fileName = '', mtlText = '', textures = {} } = options;
+  const lower = String(fileName || '').toLowerCase();
+  if (lower.endsWith('.obj')) {
+    const text =
+      typeof source === 'string'
+        ? source
+        : new TextDecoder().decode(
+            ArrayBuffer.isView(source)
+              ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength)
+              : new Uint8Array(source)
+          );
+    return parseObjAsset(text, mtlText, textures);
+  }
+  if (
+    typeof source === 'string' &&
+    !source.startsWith('data:') &&
+    !source.trim().startsWith('{') &&
+    /(^|\n)\s*(v\s|vt\s|vn\s|f\s|mtllib|usemtl)/i.test(source.slice(0, 4096))
+  ) {
+    return parseObjAsset(source, mtlText, textures);
+  }
+  const asset = parseGltfAsset(source);
+  asset.format = lower.endsWith('.gltf') ? 'gltf' : 'glb';
+  return asset;
+}
+
+/**
  * Evaluates a GLTF asset's node world matrices and skin joint matrices at a given
  * animation clip and timestamp. Pure JS (runs in Browser and Node).
  */
@@ -855,6 +1158,80 @@ function computeAssetBounds(asset) {
     size,
     radius,
   };
+}
+
+/**
+ * Computes combined AABB + bounding sphere across multiple bounds objects
+ * so modular base + attachments bake with identical locked framing.
+ * @param {Array<object>} boundsList
+ * @returns {object}
+ */
+export function mergeBounds(boundsList = []) {
+  const valid = (Array.isArray(boundsList) ? boundsList : []).filter(
+    b => b && Array.isArray(b.min) && Array.isArray(b.max)
+  );
+  if (valid.length === 0) {
+    return {
+      min: [-0.5, 0, -0.5],
+      max: [0.5, 1, 0.5],
+      center: [0, 0.5, 0],
+      size: [1, 1, 1],
+      radius: 0.75,
+    };
+  }
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity;
+  let maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  for (const b of valid) {
+    if (b.min[0] < minX) minX = b.min[0];
+    if (b.min[1] < minY) minY = b.min[1];
+    if (b.min[2] < minZ) minZ = b.min[2];
+    if (b.max[0] > maxX) maxX = b.max[0];
+    if (b.max[1] > maxY) maxY = b.max[1];
+    if (b.max[2] > maxZ) maxZ = b.max[2];
+  }
+  const size = [maxX - minX, maxY - minY, maxZ - minZ];
+  const center = [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5];
+  const radius = Math.max(0.1, Math.hypot(size[0], size[1], size[2]) * 0.5);
+  return {
+    min: [minX, minY, minZ],
+    max: [maxX, maxY, maxZ],
+    center,
+    size,
+    radius,
+  };
+}
+
+const BONE_HINT_PATTERNS = {
+  weapon: /(hand[_-]?r|right[_-]?hand|weapon|arm[_-]?r|wrist[_-]?r)/i,
+  offhand: /(hand[_-]?l|left[_-]?hand|shield|offhand|arm[_-]?l|wrist[_-]?l)/i,
+  hat: /(head|helmet|hat|crown|skull)/i,
+  hair: /(head|hair|skull)/i,
+  back: /(torso|spine|chest|back|cape|upperbody)/i,
+  armor: /(torso|spine|chest|upperbody)/i,
+  outfit: /(torso|spine|chest|hips|pelvis)/i,
+  accessory: /(torso|head|spine|neck)/i,
+};
+
+/**
+ * Finds the best matching bone/node index in a parsed GLTF asset for a slot or hint.
+ * @param {object} asset
+ * @param {string} [hint='weapon']
+ * @returns {number} node index or -1
+ */
+export function findBoneByHint(asset, hint = 'weapon') {
+  const nodes = asset?.nodes || [];
+  if (nodes.length === 0) return -1;
+  const lowerHint = String(hint || '').toLowerCase();
+  const exact = nodes.findIndex(n => (n.name || '').toLowerCase() === lowerHint);
+  if (exact >= 0) return exact;
+  const pat = BONE_HINT_PATTERNS[lowerHint] || new RegExp(lowerHint.replace(/[^a-z0-9]/g, ''), 'i');
+  const byPattern = nodes.findIndex(n => pat.test(n.name || ''));
+  if (byPattern >= 0) return byPattern;
+  return nodes.findIndex(n => /root|armature|hips|body|torso/i.test(n.name || ''));
 }
 
 // ---------------------------------------------------------------------------
@@ -1066,31 +1443,52 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
     return buf;
   };
 
-  const gpuMeshes = asset.meshes.map(mesh =>
-    mesh.primitives.map(prim => {
-      const dummyJoints = prim.joints || new Float32Array(prim.vertCount * 4);
-      const dummyWeights = prim.weights || new Float32Array(prim.vertCount * 4);
-      const dummyColor = prim.colors || new Float32Array(prim.vertCount * 4).fill(1);
-      return {
-        posBuf: makeBuffer(gl.ARRAY_BUFFER, prim.positions),
-        normBuf: makeBuffer(gl.ARRAY_BUFFER, prim.normals),
-        uvBuf: makeBuffer(gl.ARRAY_BUFFER, prim.uvs),
-        jointBuf: makeBuffer(gl.ARRAY_BUFFER, dummyJoints),
-        weightBuf: makeBuffer(gl.ARRAY_BUFFER, dummyWeights),
-        colorBuf: makeBuffer(gl.ARRAY_BUFFER, dummyColor),
-        idxBuf: prim.indices ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices) : null,
-        idxType: prim.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
-        count: prim.indices ? prim.indices.length : prim.vertCount,
-        hasSkin: prim.hasSkin,
-        hasColor: Boolean(prim.colors),
-        materialIndex: prim.materialIndex,
-      };
-    })
-  );
+  const uploadAssetToGpu = targetAsset => {
+    const meshes = targetAsset.meshes.map(mesh =>
+      mesh.primitives.map(prim => {
+        const dummyJoints = prim.joints || new Float32Array(prim.vertCount * 4);
+        const dummyWeights = prim.weights || new Float32Array(prim.vertCount * 4);
+        const dummyColor = prim.colors || new Float32Array(prim.vertCount * 4).fill(1);
+        return {
+          posBuf: makeBuffer(gl.ARRAY_BUFFER, prim.positions),
+          normBuf: makeBuffer(gl.ARRAY_BUFFER, prim.normals),
+          uvBuf: makeBuffer(gl.ARRAY_BUFFER, prim.uvs),
+          jointBuf: makeBuffer(gl.ARRAY_BUFFER, dummyJoints),
+          weightBuf: makeBuffer(gl.ARRAY_BUFFER, dummyWeights),
+          colorBuf: makeBuffer(gl.ARRAY_BUFFER, dummyColor),
+          idxBuf: prim.indices ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices) : null,
+          idxType: prim.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+          count: prim.indices ? prim.indices.length : prim.vertCount,
+          hasSkin: prim.hasSkin,
+          hasColor: Boolean(prim.colors),
+          materialIndex: prim.materialIndex,
+        };
+      })
+    );
+    const textures = new Map();
+    for (const img of targetAsset.images) {
+      if (img.bytes && img.bytes.length > 0) {
+        decodeImageElement(img.bytes, img.mimeType)
+          .then(el => {
+            if (disposed) return;
+            const prev = textures.get(img.index);
+            if (prev) gl.deleteTexture(prev);
+            textures.set(img.index, createTextureFromImage(gl, el));
+            renderFrame();
+          })
+          .catch(() => {});
+      }
+    }
+    return { meshes, textures };
+  };
 
-  // Texture store keyed by imageIndex
-  const gpuTextures = new Map();
   let disposed = false;
+  const baseGpu = uploadAssetToGpu(asset);
+  const gpuMeshes = baseGpu.meshes;
+  const gpuTextures = baseGpu.textures;
+  const attachments = new Map();
+  let visibleNodeIndices = null; // null = all visible
+  let lockedBounds = null;
 
   const uploadImageToIndex = (imageIndex, imgEl) => {
     if (disposed) return;
@@ -1100,15 +1498,6 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
     renderFrame();
   };
 
-  // Decode embedded images asynchronously
-  for (const img of asset.images) {
-    if (img.bytes && img.bytes.length > 0) {
-      decodeImageElement(img.bytes, img.mimeType)
-        .then(el => uploadImageToIndex(img.index, el))
-        .catch(() => {});
-    }
-  }
-
   let yawDeg = options.yawDeg ?? 0;
   let pitchDeg = options.pitchDeg ?? 22;
   let distanceScale = options.distanceScale ?? 1.0;
@@ -1116,7 +1505,7 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
   let activeClip = options.initialClip ?? (asset.animations[0]?.name || '');
   let currentTime = 0;
 
-  const bounds = asset.bounds;
+  const baseBounds = asset.bounds;
   const identityJoints = new Float32Array(MAX_JOINTS * 16);
   for (let j = 0; j < MAX_JOINTS; j++) {
     identityJoints[j * 16] = 1;
@@ -1125,66 +1514,65 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
     identityJoints[j * 16 + 15] = 1;
   }
 
-  const renderFrame = (renderOpts = {}) => {
-    if (disposed) return;
-    const transparent = Boolean(renderOpts.transparent);
-    const clearColor = renderOpts.clearColor || [0.08, 0.09, 0.13, 1.0];
+  const bindAttr = (attrLoc, buf, size) => {
+    if (attrLoc < 0) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(attrLoc);
+    gl.vertexAttribPointer(attrLoc, size, gl.FLOAT, false, 0, 0);
+  };
 
-    const w = canvas.width || 384;
-    const h = canvas.height || 384;
-    gl.viewport(0, 0, w, h);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-    if (transparent) {
-      gl.clearColor(0, 0, 0, 0);
-    } else {
-      gl.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
-    }
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-
-    const fovRad = (34 * Math.PI) / 180;
-    const aspect = w / Math.max(1, h);
-    const halfH = Math.max(bounds.size[1] * 0.56, bounds.radius * 0.72, 0.25);
-    const halfW = Math.max(bounds.size[0], bounds.size[2], 0.25) * 0.62;
-    const distV = halfH / Math.tan(fovRad / 2);
-    const distH = halfW / (Math.tan(fovRad / 2) * Math.min(1, aspect));
-    const dist = Math.max(distV, distH) * 1.18 * distanceScale;
-
-    const yawRad = (yawDeg * Math.PI) / 180;
-    const pitchRad = (Math.max(-80, Math.min(80, pitchDeg)) * Math.PI) / 180;
-    const eye = [
-      bounds.center[0] + Math.sin(yawRad) * Math.cos(pitchRad) * dist,
-      bounds.center[1] + Math.sin(pitchRad) * dist,
-      bounds.center[2] + Math.cos(yawRad) * Math.cos(pitchRad) * dist,
-    ];
-
-    const proj = mat4Perspective(fovRad, aspect, Math.max(0.01, dist * 0.02), dist * 20);
-    const view = mat4LookAt(eye, bounds.center, [0, 1, 0]);
-    const viewProj = mat4Multiply(proj, view);
-
-    const pose = evaluateGltfPose(asset, activeClip || null, currentTime);
-
-    gl.useProgram(program);
-    gl.uniformMatrix4fv(loc.uViewProj, false, viewProj);
-    gl.uniform3fv(loc.uCameraPos, eye);
-    gl.uniform1f(loc.uExposure, exposure);
-
-    const bindAttr = (attrLoc, buf, size) => {
-      if (attrLoc < 0) return;
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.enableVertexAttribArray(attrLoc);
-      gl.vertexAttribPointer(attrLoc, size, gl.FLOAT, false, 0, 0);
-    };
-
-    for (const node of asset.nodes) {
+  const drawAssetNodes = (
+    targetAsset,
+    targetMeshes,
+    targetTextures,
+    pose,
+    { nodeFilter = null, modelTransform = null, sharedSkinBasePose = null } = {}
+  ) => {
+    for (const node of targetAsset.nodes) {
       if (node.mesh == null) continue;
-      const prims = gpuMeshes[node.mesh];
+      if (nodeFilter && !nodeFilter.has(node.index)) continue;
+      const prims = targetMeshes[node.mesh];
       if (!prims) continue;
-      const worldMat = pose.worldMatrices[node.index] || mat4Identity();
-      const skinMats = node.skin != null ? pose.skinMatrices[node.skin] : null;
+
+      let worldMat = pose.worldMatrices[node.index] || mat4Identity();
+      if (modelTransform) {
+        worldMat = mat4Multiply(modelTransform, worldMat);
+      }
+
+      let skinMats = null;
+      if (node.skin != null) {
+        if (sharedSkinBasePose && targetAsset.skins[node.skin]) {
+          const skin = targetAsset.skins[node.skin];
+          const out = new Float32Array(MAX_JOINTS * 16);
+          const tmpIbm = new Float32Array(16);
+          const tmpRes = new Float32Array(16);
+          const count = Math.min(MAX_JOINTS, skin.joints.length);
+          for (let j = 0; j < MAX_JOINTS; j++) {
+            if (j < count) {
+              const attJointNode = targetAsset.nodes[skin.joints[j]];
+              const attName = (attJointNode?.name || '').toLowerCase();
+              const baseIdx = attName
+                ? asset.nodes.findIndex(bn => (bn.name || '').toLowerCase() === attName)
+                : -1;
+              const jointWorld =
+                baseIdx >= 0
+                  ? sharedSkinBasePose.worldMatrices[baseIdx]
+                  : pose.worldMatrices[skin.joints[j]] || mat4Identity();
+              tmpIbm.set(skin.inverseBindMatrices.subarray(j * 16, (j + 1) * 16));
+              mat4Multiply(jointWorld, tmpIbm, tmpRes);
+              out.set(tmpRes, j * 16);
+            } else {
+              out[j * 16] = 1;
+              out[j * 16 + 5] = 1;
+              out[j * 16 + 10] = 1;
+              out[j * 16 + 15] = 1;
+            }
+          }
+          skinMats = out;
+        } else {
+          skinMats = pose.skinMatrices[node.skin];
+        }
+      }
 
       gl.uniformMatrix4fv(loc.uModel, false, worldMat);
 
@@ -1194,9 +1582,9 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
         gl.uniform1f(loc.uHasColor, prim.hasColor ? 1.0 : 0.0);
         gl.uniformMatrix4fv(loc.uJointMatrices, false, useSkin ? skinMats : identityJoints);
 
-        const mat = prim.materialIndex >= 0 ? asset.materials[prim.materialIndex] : null;
+        const mat = prim.materialIndex >= 0 ? targetAsset.materials[prim.materialIndex] : null;
         const baseColor = mat?.baseColorFactor || [0.85, 0.87, 0.92, 1.0];
-        const tex = mat && mat.imageIndex != null ? gpuTextures.get(mat.imageIndex) : null;
+        const tex = mat && mat.imageIndex != null ? targetTextures.get(mat.imageIndex) : null;
 
         if (mat?.doubleSided) gl.disable(gl.CULL_FACE);
         else {
@@ -1229,6 +1617,90 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
         } else {
           gl.drawArrays(gl.TRIANGLES, 0, prim.count);
         }
+      }
+    }
+  };
+
+  const renderFrame = (renderOpts = {}) => {
+    if (disposed) return;
+    const transparent = Boolean(renderOpts.transparent);
+    const clearColor = renderOpts.clearColor || [0.08, 0.09, 0.13, 1.0];
+
+    const w = canvas.width || 384;
+    const h = canvas.height || 384;
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    if (transparent) {
+      gl.clearColor(0, 0, 0, 0);
+    } else {
+      gl.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const bounds = lockedBounds || baseBounds;
+    const fovRad = (34 * Math.PI) / 180;
+    const aspect = w / Math.max(1, h);
+    const halfH = Math.max(bounds.size[1] * 0.56, bounds.radius * 0.72, 0.25);
+    const halfW = Math.max(bounds.size[0], bounds.size[2], 0.25) * 0.62;
+    const distV = halfH / Math.tan(fovRad / 2);
+    const distH = halfW / (Math.tan(fovRad / 2) * Math.min(1, aspect));
+    const dist = Math.max(distV, distH) * 1.18 * distanceScale;
+
+    const yawRad = (yawDeg * Math.PI) / 180;
+    const pitchRad = (Math.max(-80, Math.min(80, pitchDeg)) * Math.PI) / 180;
+    const eye = [
+      bounds.center[0] + Math.sin(yawRad) * Math.cos(pitchRad) * dist,
+      bounds.center[1] + Math.sin(pitchRad) * dist,
+      bounds.center[2] + Math.cos(yawRad) * Math.cos(pitchRad) * dist,
+    ];
+
+    const proj = mat4Perspective(fovRad, aspect, Math.max(0.01, dist * 0.02), dist * 20);
+    const view = mat4LookAt(eye, bounds.center, [0, 1, 0]);
+    const viewProj = mat4Multiply(proj, view);
+
+    const pose = evaluateGltfPose(asset, activeClip || null, currentTime);
+
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(loc.uViewProj, false, viewProj);
+    gl.uniform3fv(loc.uCameraPos, eye);
+    gl.uniform1f(loc.uExposure, exposure);
+
+    const onlyAttachmentId = renderOpts.onlyAttachmentId || null;
+    const hideBase = Boolean(renderOpts.hideBase || onlyAttachmentId);
+    const baseFilter = renderOpts.onlyNodeIndices || visibleNodeIndices;
+
+    if (!hideBase) {
+      drawAssetNodes(asset, gpuMeshes, gpuTextures, pose, { nodeFilter: baseFilter });
+    }
+
+    for (const att of attachments.values()) {
+      if (onlyAttachmentId && att.id !== onlyAttachmentId) continue;
+      if (!onlyAttachmentId && !att.visible) continue;
+      const attPose = evaluateGltfPose(att.asset, null, 0);
+      const scaleVal = Number(att.scale) || 1;
+      const localXform = mat4FromTRS(
+        att.offset || [0, 0, 0],
+        quatFromEulerDeg(att.rotationDeg || [0, 0, 0]),
+        [scaleVal, scaleVal, scaleVal]
+      );
+      if (att.mode === 'shared-skin') {
+        drawAssetNodes(att.asset, att.gpu.meshes, att.gpu.textures, attPose, {
+          sharedSkinBasePose: pose,
+          modelTransform: localXform,
+        });
+      } else {
+        const boneWorld =
+          att.attachBoneIndex >= 0 && pose.worldMatrices[att.attachBoneIndex]
+            ? pose.worldMatrices[att.attachBoneIndex]
+            : mat4Identity();
+        const combinedXform = mat4Multiply(boneWorld, localXform);
+        drawAssetNodes(att.asset, att.gpu.meshes, att.gpu.textures, attPose, {
+          modelTransform: combinedXform,
+        });
       }
     }
   };
@@ -1328,6 +1800,84 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       return matched;
     },
     renderFrame,
+    getMeshNodes: () =>
+      asset.nodes
+        .filter(n => n.mesh != null)
+        .map(n => ({ index: n.index, name: n.name || `Mesh_${n.index}`, mesh: n.mesh })),
+    getBones: () =>
+      asset.nodes.map((n, idx) => ({
+        index: idx,
+        name: n.name || `Node_${idx}`,
+        hasMesh: n.mesh != null,
+      })),
+    setVisibleNodes: nodeSetOrArray => {
+      if (!nodeSetOrArray) {
+        visibleNodeIndices = null;
+      } else {
+        visibleNodeIndices =
+          nodeSetOrArray instanceof Set ? nodeSetOrArray : new Set(nodeSetOrArray);
+      }
+    },
+    lockBounds: b => {
+      lockedBounds = b || null;
+    },
+    getBounds: () => {
+      const list = [baseBounds];
+      for (const att of attachments.values()) {
+        if (att.visible && att.asset?.bounds) list.push(att.asset.bounds);
+      }
+      return mergeBounds(list);
+    },
+    addAttachment: (id, parsedAttAsset, cfg = {}) => {
+      if (!id || !parsedAttAsset) return null;
+      const existing = attachments.get(id);
+      if (existing) {
+        for (const tex of existing.gpu.textures.values()) gl.deleteTexture(tex);
+      }
+      const attHasMatchingSkin =
+        parsedAttAsset.skins?.length > 0 &&
+        parsedAttAsset.nodes.some(n =>
+          asset.nodes.some(
+            bn => bn.name && n.name && bn.name.toLowerCase() === n.name.toLowerCase()
+          )
+        );
+      const slot = cfg.slot || 'weapon';
+      const defaultBone = findBoneByHint(asset, slot);
+      const mode = cfg.mode || (attHasMatchingSkin ? 'shared-skin' : 'bone');
+      const gpu = uploadAssetToGpu(parsedAttAsset);
+      const entry = {
+        id,
+        name: cfg.name || id,
+        slot,
+        mode,
+        attachBoneIndex: cfg.attachBoneIndex ?? defaultBone,
+        visible: cfg.visible !== false,
+        offset: Array.isArray(cfg.offset) ? [...cfg.offset] : [0, 0, 0],
+        rotationDeg: Array.isArray(cfg.rotationDeg) ? [...cfg.rotationDeg] : [0, 0, 0],
+        scale: cfg.scale ?? 1,
+        asset: parsedAttAsset,
+        gpu,
+      };
+      attachments.set(id, entry);
+      renderFrame();
+      return entry;
+    },
+    updateAttachment: (id, patch = {}) => {
+      const entry = attachments.get(id);
+      if (!entry) return false;
+      Object.assign(entry, patch);
+      renderFrame();
+      return true;
+    },
+    removeAttachment: id => {
+      const entry = attachments.get(id);
+      if (!entry) return false;
+      for (const tex of entry.gpu.textures.values()) gl.deleteTexture(tex);
+      attachments.delete(id);
+      renderFrame();
+      return true;
+    },
+    listAttachments: () => Array.from(attachments.values()).map(({ gpu: _gpu, ...rest }) => rest),
     dispose: () => {
       disposed = true;
       canvas.removeEventListener('pointerdown', onPointerDown);
@@ -1338,6 +1888,10 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       for (const buf of gpuBuffers) gl.deleteBuffer(buf);
       for (const tex of gpuTextures.values()) gl.deleteTexture(tex);
       gpuTextures.clear();
+      for (const att of attachments.values()) {
+        for (const tex of att.gpu.textures.values()) gl.deleteTexture(tex);
+      }
+      attachments.clear();
       gl.deleteProgram(program);
     },
   };

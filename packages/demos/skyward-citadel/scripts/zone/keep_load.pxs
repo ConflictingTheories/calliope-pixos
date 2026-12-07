@@ -1,0 +1,7 @@
+pixos.play_music('audio/music/skyward_theme.wav', { fadeIn = 0.6, loop = true })
+if not pixos.get_flag('skyward_intro_seen') then
+  pixos.set_flag('skyward_intro_seen', true)
+  pixos.sync({
+    pixos.play_pxc_cutscene('cutscenes/lyra_talk.pxc')
+  })
+end

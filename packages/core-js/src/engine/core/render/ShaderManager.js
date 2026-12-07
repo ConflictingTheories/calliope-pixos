@@ -186,7 +186,14 @@ export default class ShaderManager {
       gl.uniformMatrix3fv(this.nMatrixUniform, false, self.normalMatrix);
 
       // Scale
-      gl.uniform3fv(this.scale, scale ? scale.toArray() : self.scale.toArray());
+      gl.uniform3fv(
+        this.scale,
+        scale
+          ? typeof scale.toArray === 'function'
+            ? scale.toArray()
+            : scale
+          : self.scale.toArray()
+      );
 
       // Selection and color multiplier
       gl.uniform4fv(this.id, id ? id : [1.0, 0.0, 0.0, 0.0]); // Default to a non-zero ID if not provided

@@ -41,6 +41,11 @@ const FOLDER_MAP = {
   mode: 'modes',
   texture: 'textures',
   dialogue: 'dialogues',
+  story: 'story',
+  character: 'characters',
+  overlay: 'sprites/overlays',
+  network: '',
+  glb: 'models',
 };
 
 /**
@@ -97,6 +102,190 @@ export class AssetOrchestrator {
 
     // Generate based on analysis
     return this.executeGenerationPlan(analysis);
+  }
+
+  /**
+   * Generates a targeted specialist asset directly for a chosen modality
+   * (`story`, `map`, `3d`, `overlay`, `character`, `sfx`, `music`, `network`, `config`,
+   * or falls back to `generateFromPrompt`).
+   * @param {string} modality
+   * @param {string} prompt
+   * @param {object} [options]
+   * @returns {Promise<object>}
+   */
+  async generateForModality(modality, prompt, options = {}) {
+    if (!modality || modality === 'auto') {
+      return this.generateFromPrompt(prompt);
+    }
+    const name = this.sanitizeName(options.name || this.extractName(prompt) || 'generated');
+    const results = { success: true, assets: [], errors: [], modality };
+    this.onStatusChange({ phase: 'generating', message: `Running ${modality} specialist...` });
+
+    try {
+      if (modality === 'story') {
+        const res = await this.callTool('generate_story_arc', { prompt });
+        results.assets.push({
+          type: 'config',
+          subtype: 'story',
+          name: `${name}_story.json`,
+          path: `story/${name}_story.json`,
+          content: JSON.stringify(res.story, null, 2),
+          contentType: 'application/json',
+        });
+      } else if (modality === 'map') {
+        const res = await this.callTool('generate_map_level', { description: prompt, id: name });
+        results.assets.push({
+          type: 'config',
+          subtype: 'map',
+          name: 'map.json',
+          path: res.path || `maps/${name}/map.json`,
+          content: JSON.stringify(res.map, null, 2),
+          contentType: 'application/json',
+        });
+      } else if (modality === '3d') {
+        const res = await this.callTool('generate_3d_object', {
+          description: prompt,
+          name,
+          autoBakeSprite: Boolean(options.autoBakeSprite),
+        });
+        results.assets.push({
+          type: 'binary',
+          subtype: '3d-model',
+          name: `${res.name}.glb`,
+          path: res.modelPath,
+          content: new Blob([res.glbBytes], { type: 'model/gltf-binary' }),
+          contentType: 'model/gltf-binary',
+        });
+        if (res.baked) {
+          results.assets.push({
+            type: 'config',
+            subtype: 'sprite',
+            name: `${res.baked.spriteId}.json`,
+            path: `sprites/${res.baked.spriteId}.json`,
+            content: JSON.stringify(res.baked.config, null, 2),
+            contentType: 'application/json',
+          });
+          if (res.baked.image) {
+            results.assets.push({
+              type: 'image',
+              subtype: 'spritesheet',
+              name: `${res.baked.spriteId}.png`,
+              path: `textures/sprites/${res.baked.spriteId}.png`,
+              base64: res.baked.image,
+              content: base64ToBlob(res.baked.image),
+              contentType: 'image/png',
+            });
+          }
+        }
+      } else if (modality === 'overlay') {
+        const slotMatch = prompt.match(
+          /\b(hair|hat|outfit|armor|weapon|offhand|back|accessory|eyes)\b/i
+        );
+        const slot = slotMatch ? slotMatch[1].toLowerCase() : 'outfit';
+        const res = await this.callTool('generate_overlay_sheet', {
+          slot,
+          id: name,
+          description: prompt,
+        });
+        results.assets.push({
+          type: 'config',
+          subtype: 'overlay',
+          name: `${name}.json`,
+          path: res.path,
+          content: JSON.stringify(res.config, null, 2),
+          contentType: 'application/json',
+        });
+        results.assets.push({
+          type: 'image',
+          subtype: 'overlay-sheet',
+          name: `${name}.png`,
+          path: res.imagePath,
+          base64: res.image,
+          content: base64ToBlob(res.image),
+          contentType: 'image/png',
+        });
+      } else if (modality === 'character') {
+        const res = await this.callTool('generate_character_build', {
+          description: prompt,
+          id: name,
+        });
+        results.assets.push({
+          type: 'config',
+          subtype: 'character',
+          name: `${name}.json`,
+          path: res.path,
+          content: JSON.stringify(res.character, null, 2),
+          contentType: 'application/json',
+        });
+      } else if (modality === 'sfx') {
+        const res = await this.callTool('generate_sfx', { description: prompt });
+        results.assets.push({
+          type: 'audio',
+          subtype: 'sfx',
+          name: `${name}.wav`,
+          path: `audio/sfx/${name}.wav`,
+          content: new Blob([res.wav], { type: 'audio/wav' }),
+          contentType: 'audio/wav',
+        });
+      } else if (modality === 'music') {
+        const res = await this.callTool('generate_music', { description: prompt });
+        results.assets.push({
+          type: 'audio',
+          subtype: 'music',
+          name: `${name}.wav`,
+          path: `audio/bgm/${name}.wav`,
+          content: new Blob([res.wav], { type: 'audio/wav' }),
+          contentType: 'audio/wav',
+        });
+      } else if (modality === 'network') {
+        const res = await this.callTool('generate_network_config', { description: prompt });
+        results.assets.push({
+          type: 'config',
+          subtype: 'network',
+          name: 'network.json',
+          path: 'network.json',
+          content: JSON.stringify(res.config, null, 2),
+          contentType: 'application/json',
+        });
+        results.assets.push({
+          type: 'text',
+          subtype: 'script',
+          name: 'network_sync.pxs',
+          path: 'scripts/network_sync.pxs',
+          content: res.script,
+          contentType: 'text/plain',
+        });
+      } else if (modality === 'config') {
+        const kind = /status/i.test(prompt)
+          ? 'statuses'
+          : /item|weapon|armor/i.test(prompt)
+            ? 'items'
+            : 'character-schema';
+        const res = await this.callTool('generate_game_config', { kind, description: prompt });
+        results.assets.push({
+          type: 'config',
+          subtype: kind,
+          name: res.path.split('/').pop(),
+          path: res.path,
+          content: JSON.stringify(res.data, null, 2),
+          contentType: 'application/json',
+        });
+      } else {
+        return this.generateFromPrompt(prompt);
+      }
+    } catch (err) {
+      results.success = false;
+      results.errors.push({ phase: modality, message: err.message });
+    }
+
+    this.onStatusChange({
+      phase: 'complete',
+      message: results.success
+        ? `Generated ${results.assets.length} asset(s)!`
+        : 'Completed with errors',
+      results,
+    });
+    return results;
   }
 
   /**
@@ -207,7 +396,7 @@ export class AssetOrchestrator {
       if (!modelPath && repo && typeof repo.list === 'function') {
         const allFiles = await repo.list('');
         const models = (Array.isArray(allFiles) ? allFiles : []).filter(p =>
-          /\.(glb|gltf)$/i.test(p)
+          /\.(glb|gltf|obj)$/i.test(p)
         );
         const tokens = `${spriteName} ${description}`
           .toLowerCase()

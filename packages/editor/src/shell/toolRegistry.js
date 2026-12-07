@@ -164,8 +164,20 @@ export const TOOLS = [
     load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
     matches: n =>
       n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(n),
+      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+        n
+      ),
     chunk: 'tool-rpg-db',
+  }),
+  defineTool({
+    id: 'character-builder',
+    title: 'Character Builder',
+    load: () => import('../character-builder/index.jsx'),
+    matches: n =>
+      n.endsWith('.json') &&
+      (/(?:^|\/)characters\/[^/]+\.json$/i.test(n) ||
+        /(?:^|\/)data\/character-schema\.json$/i.test(n)),
+    chunk: 'tool-character-builder',
   }),
   defineTool({
     id: 'vfx-skill-editor',

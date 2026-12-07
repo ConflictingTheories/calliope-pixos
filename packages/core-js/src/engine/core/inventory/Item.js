@@ -76,6 +76,25 @@ export default class Item {
     this.specialists = Array.isArray(definition.specialists)
       ? definition.specialists.map(s => ({ ...s }))
       : [];
+
+    // Modular Character / Equipment / Overlay extensions
+    /** @type {string|null} Target equipment slot ID (e.g. 'weapon', 'head', 'body', 'accessory') */
+    this.equipSlot = definition.equipSlot || null;
+    /** @type {object|null} Visual overlay descriptor { slot, src, tint, zIndex, dirZOrder, opacity } */
+    this.overlayLayer =
+      definition.overlayLayer && typeof definition.overlayLayer === 'object'
+        ? { ...definition.overlayLayer }
+        : null;
+    /** @type {Array<{stat:string, op:'add'|'mul'|'set', value:number}>} */
+    this.statModifiers = Array.isArray(definition.statModifiers)
+      ? definition.statModifiers.map(m => ({ ...m }))
+      : [];
+    /** @type {Array<{statusId:string, duration?:number, chance?:number}>} */
+    this.statusOnUse = Array.isArray(definition.statusOnUse)
+      ? definition.statusOnUse.map(s => ({ ...s }))
+      : [];
+    /** @type {string[]} */
+    this.tags = Array.isArray(definition.tags) ? [...definition.tags] : [];
   }
 
   /**
@@ -127,6 +146,11 @@ export default class Item {
         stats: serialized.stats,
         pop: serialized.pop,
         specialists: serialized.specialists,
+        equipSlot: serialized.equipSlot,
+        overlayLayer: serialized.overlayLayer,
+        statModifiers: serialized.statModifiers,
+        statusOnUse: serialized.statusOnUse,
+        tags: serialized.tags,
       },
       serialized.quantity
     );
@@ -158,6 +182,11 @@ export default class Item {
       stats: this.stats,
       pop: this.pop,
       specialists: this.specialists,
+      ...(this.equipSlot ? { equipSlot: this.equipSlot } : {}),
+      ...(this.overlayLayer ? { overlayLayer: this.overlayLayer } : {}),
+      ...(this.statModifiers.length > 0 ? { statModifiers: this.statModifiers } : {}),
+      ...(this.statusOnUse.length > 0 ? { statusOnUse: this.statusOnUse } : {}),
+      ...(this.tags.length > 0 ? { tags: this.tags } : {}),
     };
   }
 

@@ -16,6 +16,11 @@ const PHASE = {
 
 const BUILTIN_DEMOS = [
   {
+    id: 'skyward-citadel',
+    label: 'Skyward Citadel (Action Platformer)',
+    manifest: 'demos/skyward-citadel/manifest.json',
+  },
+  {
     id: 'verdant-sanctum',
     label: 'Verdant Sanctum (Tactical RPG)',
     manifest: 'demos/verdant-sanctum/manifest.json',

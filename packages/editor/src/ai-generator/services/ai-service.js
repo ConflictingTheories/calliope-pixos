@@ -19,6 +19,8 @@
  * Local providers run on localhost and are not subject to CORS issues.
  */
 
+import { localModelManager, DEFAULT_SIDECAR_URL } from './local-model-manager.js';
+
 // Supported AI providers.
 // Local-first: Ollama / llama.cpp / LM Studio need no API key and no
 // account. Cloud providers are opt-in "advanced" (own key required).
@@ -211,8 +213,12 @@ export class AIService {
       apiKey: '',
       customEndpoint: '',
       localEndpoint: '', // override for ollama/llamacpp/lmstudio base URL
+      localSidecarEndpoint: DEFAULT_SIDECAR_URL, // local <=16GB specialist sidecar (:11435)
       localImageEndpoint: '', // SD-compatible image endpoint (optional)
       localAudioEndpoint: '', // TTS endpoint (optional)
+      ramBudgetGB: 16,
+      autoUnloadModels: true,
+      taskModels: {}, // optional per-task overrides, e.g. { story: 'gemma3:4b', code: 'qwen2.5-coder:3b' }
       models: { ...DEFAULT_MODELS[AI_PROVIDERS.OLLAMA] },
     };
     this.loadConfig();
@@ -379,10 +385,39 @@ export class AIService {
    * Local chat completion via an OpenAI-compatible endpoint
    * (Ollama /v1, llama.cpp server /v1, LM Studio /v1).
    */
-  async localChatCompletion(prompt, systemPrompt, schema, options) {
+  async localChatCompletion(prompt, systemPrompt, schema, options = {}) {
     const meta = PROVIDER_META[this.config.provider];
     const base = this.getLocalBaseUrl();
     const url = base + meta.chatPath;
+
+    localModelManager.setRamBudget(this.config.ramBudgetGB ?? 16);
+    localModelManager.setAutoUnload(this.config.autoUnloadModels !== false);
+
+    let chosenModel = options.model || null;
+    if (!chosenModel && options.task) {
+      const override = this.config.taskModels?.[options.task];
+      if (override) {
+        chosenModel = override;
+      } else {
+        const picked = localModelManager.selectModelForTask(options.task, {
+          ramBudgetGB: this.config.ramBudgetGB ?? 16,
+          overrides: this.config.taskModels,
+        });
+        if (picked && picked.runtime === 'ollama') {
+          chosenModel = picked.model;
+        }
+      }
+    }
+    chosenModel = chosenModel || this.config.models.chat || 'default';
+
+    if (this.config.provider === AI_PROVIDERS.OLLAMA && this.config.autoUnloadModels !== false) {
+      await localModelManager
+        .prepareForModel(chosenModel, 'ollama', {
+          ollamaUrl: base,
+          sidecarUrl: this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL,
+        })
+        .catch(() => {});
+    }
 
     const messages = [];
     if (systemPrompt) {
@@ -391,7 +426,7 @@ export class AIService {
     messages.push({ role: 'user', content: prompt });
 
     const body = {
-      model: options.model || this.config.models.chat || 'default',
+      model: chosenModel,
       messages,
       temperature: options.temperature ?? 0.7,
       max_tokens: options.maxTokens ?? 4096,
@@ -904,6 +939,78 @@ export class AIService {
     }
 
     throw new Error(lastError);
+  }
+
+  /**
+   * Routes a 3D object (.glb) generation request to the local sidecar if available;
+   * callers fall back to procedural GLB synthesis when unavailable.
+   */
+  async generate3DObject(prompt, options = {}) {
+    const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
+    const res = await fetch(`${sidecar}/v1/3d/generations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        model: options.model || this.config.taskModels?.['3d_objects'] || 'shap-e-small',
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Local 3D generation unavailable (${res.status})`);
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength < 12) {
+      throw new Error('Local 3D server returned an empty GLB payload');
+    }
+    return bytes;
+  }
+
+  /**
+   * Routes an SFX generation request to the local sidecar if available.
+   */
+  async generateSfx(prompt, options = {}) {
+    const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
+    const res = await fetch(`${sidecar}/v1/audio/sfx`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        duration: options.durationSec ?? 0.5,
+        model: options.model || this.config.taskModels?.sfx || 'audiogen-small',
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Local SFX endpoint unavailable (${res.status})`);
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength < 44) {
+      throw new Error('Local SFX server returned an empty audio payload');
+    }
+    return bytes;
+  }
+
+  /**
+   * Routes a BGM music generation request to the local sidecar if available.
+   */
+  async generateMusic(prompt, options = {}) {
+    const sidecar = (this.config.localSidecarEndpoint || DEFAULT_SIDECAR_URL).replace(/\/$/, '');
+    const res = await fetch(`${sidecar}/v1/audio/music`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt,
+        duration: options.durationSec ?? 8,
+        model: options.model || this.config.taskModels?.music || 'musicgen-small',
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Local music endpoint unavailable (${res.status})`);
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.byteLength < 44) {
+      throw new Error('Local music server returned an empty audio payload');
+    }
+    return bytes;
   }
 }
 

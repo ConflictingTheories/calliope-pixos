@@ -1,0 +1,99 @@
+{
+  "title": "Skyward Citadel",
+  "version": "1.0.0",
+  "format": "pixozine",
+  "formatVersion": "1.1.0",
+  "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
+  "author": "PixoSpritz",
+  "initialZones": ["sunlit_keep"],
+  "maps": ["sunlit_keep", "sky_spire"],
+  "modes": ["platformer"],
+  "tilesets": ["skyward"],
+  "sprites": ["hero", "lyra_npc", "iron_sentinel", "chest", "sundial", "portal_arch"],
+  "models": [
+    "models/coin-gold.obj",
+    "models/jewel.obj",
+    "models/chest.obj",
+    "models/heart.obj",
+    "models/key.obj",
+    "models/crate.obj",
+    "models/flag.obj",
+    "models/tree.obj",
+    "models/sign.obj",
+    "models/platform-ramp.obj",
+    "models/character-female-a.glb",
+    "models/character-male-a.glb"
+  ],
+  "textures": [
+    "textures/skyward_tiles.png",
+    "textures/sprites/hero.png",
+    "textures/sprites/lyra_npc.png",
+    "textures/sprites/iron_sentinel.png",
+    "textures/sprites/chest.png",
+    "textures/sprites/sundial.png",
+    "textures/sprites/portal_arch.png",
+    "textures/portraits/hero.png",
+    "textures/portraits/lyra_npc.png",
+    "textures/portraits/iron_sentinel.png"
+  ],
+  "audio": [
+    "audio/music/skyward_theme.wav",
+    "audio/sfx/jump.wav",
+    "audio/sfx/slash.wav",
+    "audio/sfx/pickup.wav"
+  ],
+  "cutscenes": ["cutscenes/lyra_talk.pxc", "cutscenes/victory.pxc"],
+  "scripts": [
+    "scripts/sprites/hero.pxs",
+    "scripts/sprites/lyra_npc.pxs",
+    "scripts/sprites/iron_sentinel.pxs",
+    "scripts/zone/keep_load.pxs",
+    "scripts/sprite/lyra_talk.pxs",
+    "scripts/sprite/treasure_chest.pxs",
+    "scripts/sprite/spire_portal.pxs",
+    "scripts/sprite/keep_return.pxs"
+  ],
+  "triggers": [
+    "triggers/zone/keep_load.pxs",
+    "triggers/sprite/lyra_talk.pxs",
+    "triggers/sprite/treasure_chest.pxs",
+    "triggers/sprite/spire_portal.pxs",
+    "triggers/sprite/keep_return.pxs"
+  ],
+  "spriteAnimations": {
+    "hero": {
+      "config": "sprites/hero.json",
+      "texture": "textures/sprites/hero.png",
+      "declaration": "scripts/sprites/hero.pxs",
+      "defaultAnimation": "idle",
+      "actions": {
+        "idle": "idle",
+        "walk": "walk",
+        "run": "sprint",
+        "jump": "jump",
+        "attack": "attack-melee-right",
+        "interact": "interact",
+        "pickup": "pickup"
+      }
+    }
+  },
+  "theme": {
+    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
+    "panelBg": "rgba(14, 22, 38, 0.92)",
+    "panelBorder": "#38bdf8",
+    "accentColor": "#f5c451",
+    "textColor": "#f4f8ff",
+    "mutedTextColor": "#9ab4d4",
+    "dangerColor": "#ef4444",
+    "successColor": "#22c55e",
+    "borderRadius": 10,
+    "backdropBlur": 10
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.75,
+    "sfxVolume": 0.9,
+    "language": "en"
+  }
+}

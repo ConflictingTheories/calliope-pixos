@@ -254,6 +254,28 @@ export function stylizeSpriteFrame(rgba, width, height, opts = {}) {
   return out;
 }
 
+export function buildRigProfile({
+  cellWidth = 96,
+  cellHeight = 128,
+  dirCount = 8,
+  actions = [],
+  framesPerClip = 4,
+  cameraPitch = 25,
+  boundsRef = null,
+} = {}) {
+  const dirs = Number(dirCount) === 8 ? 8 : 4;
+  return {
+    id: `rig_${cellWidth}x${cellHeight}_${dirs}dir`,
+    cellSize: [cellWidth, cellHeight],
+    directions: dirs,
+    actions: Array.isArray(actions) && actions.length > 0 ? actions : ['idle'],
+    framesPerClip: Math.max(1, Number(framesPerClip) || 4),
+    anchor: [0.5, 0.92],
+    cameraPitch: Number(cameraPitch) || 25,
+    ...(boundsRef ? { boundsRef } : {}),
+  };
+}
+
 /**
  * Generates a complete PixoSpritz v2 sprite definition JSON for a baked sheet,
  * automatically linking discovered 3D clips into canonical PixoSpritz actions
@@ -268,6 +290,11 @@ export function buildBakedSpriteDefinition({
   worldSize = null,
   type = 'npc',
   sourceModel = null,
+  rigProfile = null,
+  layerSlot = null,
+  layers = null,
+  srcPath = null,
+  cameraPitch = 25,
 }) {
   const id = sanitizeSpriteId(spriteId);
   const dirs = getDirectionList(dirCount);
@@ -337,10 +364,20 @@ export function buildBakedSpriteDefinition({
       : [defaultWorldW, defaultWorldH];
 
   const defaultAnimation = animations.idle ? 'idle' : Object.keys(animations)[0] || 'idle';
+  const resolvedRigProfile =
+    rigProfile ||
+    buildRigProfile({
+      cellWidth,
+      cellHeight,
+      dirCount,
+      actions: Object.keys(actions).length > 0 ? Object.keys(actions) : Object.keys(animations),
+      framesPerClip: safeClips[0]?.frameCount || 4,
+      cameraPitch,
+    });
 
   return {
     type,
-    src: `sprites/${id}.png`,
+    src: srcPath || `sprites/${id}.png`,
     sheetSize: [totalCols * cellWidth, totalRows * cellHeight],
     tileSize: [cellWidth, cellHeight],
     worldSize: resolvedWorldSize,
@@ -357,6 +394,9 @@ export function buildBakedSpriteDefinition({
     directions,
     frames,
     animations,
+    rigProfile: resolvedRigProfile,
+    ...(layerSlot ? { layerSlot } : {}),
+    ...(Array.isArray(layers) && layers.length > 0 ? { layers } : {}),
     ...(Object.keys(actions).length > 0 ? { actions } : {}),
     ...(sourceModel ? { sourceModel } : {}),
   };
@@ -421,6 +461,8 @@ export function buildBlenderCommand({
   outline = true,
   posterizeLevels = 0,
   outDir = './baked_sprites',
+  layers = null,
+  lockBounds = false,
 } = {}) {
   const id = sanitizeSpriteId(spriteId);
   const parts = [
@@ -438,6 +480,16 @@ export function buildBlenderCommand({
     .map(s => String(s).trim())
     .filter(Boolean);
   if (actList.length > 0) parts.push(`--actions ${actList.join(',')}`);
+  if (Array.isArray(layers) && layers.length > 0) {
+    const layerSpec = layers
+      .filter(l => l && l.name)
+      .map(l => `${l.name}:${l.slot || 'outfit'}`)
+      .join(',');
+    if (layerSpec) parts.push(`--layers ${JSON.stringify(layerSpec)}`);
+  }
+  if (lockBounds || (Array.isArray(layers) && layers.length > 0)) {
+    parts.push('--lock-bounds');
+  }
   if (pixelate) parts.push('--pixelate');
   else parts.push('--no-pixelate');
   if (outline) parts.push('--outline');
@@ -491,6 +543,9 @@ export async function bakeFromGltfViewer(viewer, options = {}) {
     clips = [{ name: '', frameCount: 4, fps: 8, loop: true }],
     pitchDeg = 25,
     filterOpts = {},
+    onlyNodeIndices = null,
+    onlyAttachmentId = null,
+    hideBase = false,
     onProgress = null,
   } = options;
 
@@ -540,7 +595,12 @@ export async function bakeFromGltfViewer(viewer, options = {}) {
         for (let k = 0; k < count; k++) {
           const t = clip.name && count > 1 ? (k / count) * dur : 0;
           viewer.setTime(t);
-          viewer.renderFrame({ transparent: true });
+          viewer.renderFrame({
+            transparent: true,
+            onlyNodeIndices,
+            onlyAttachmentId,
+            hideBase,
+          });
 
           const cell = processCapturedFrame(viewer.canvas, cellWidth, cellHeight, filterOpts);
           sheetCtx.drawImage(cell, col * cellWidth, r * cellHeight);
@@ -559,4 +619,106 @@ export async function bakeFromGltfViewer(viewer, options = {}) {
   }
 
   return sheetCanvas;
+}
+
+/**
+ * Bakes a set of modular interchangeable sprite layers from a single 3D rig +
+ * attached 3D equipment/hair/outfit models while locking camera bounds so every
+ * layer sheet aligns pixel-for-pixel.
+ */
+export async function bakeModularLayerSet(viewer, options = {}) {
+  const {
+    baseId = 'hero',
+    cellWidth = 96,
+    cellHeight = 128,
+    dirCount = 8,
+    clips = [{ name: 'idle', frameCount: 4, fps: 8, loop: true }],
+    pitchDeg = 25,
+    filterOpts = {},
+    layerDescriptors = [],
+    sourceModel = null,
+    onProgress = null,
+  } = options;
+
+  if (!viewer || typeof viewer.getBounds !== 'function') {
+    throw new Error('Viewer does not support modular bounds locking.');
+  }
+
+  const combinedBounds = viewer.getBounds();
+  viewer.lockBounds(combinedBounds);
+
+  const rigProfile = buildRigProfile({
+    cellWidth,
+    cellHeight,
+    dirCount,
+    actions: clips.map(c => c.name || 'idle'),
+    framesPerClip: clips[0]?.frameCount || 4,
+    cameraPitch: pitchDeg,
+    boundsRef: combinedBounds,
+  });
+
+  const bakedLayers = [];
+  const totalLayers = Math.max(1, layerDescriptors.length);
+
+  try {
+    for (let idx = 0; idx < layerDescriptors.length; idx++) {
+      const desc = layerDescriptors[idx];
+      const slot = desc.slot || 'body';
+      const id = sanitizeSpriteId(desc.id || `${baseId}_${slot}`);
+      const isBody = slot === 'body';
+
+      const canvas = await bakeFromGltfViewer(viewer, {
+        cellWidth,
+        cellHeight,
+        dirCount,
+        clips,
+        pitchDeg,
+        onlyNodeIndices: desc.kind === 'nodes' ? new Set(desc.nodeIndices || []) : null,
+        onlyAttachmentId: desc.kind === 'attachment' ? desc.attachmentId : null,
+        hideBase: desc.kind === 'attachment',
+        filterOpts: {
+          ...filterOpts,
+          groundShadow: isBody ? Boolean(filterOpts.groundShadow) : false,
+        },
+        onProgress: info => {
+          onProgress?.({
+            ...info,
+            layerIndex: idx + 1,
+            layerTotal: totalLayers,
+            layerSlot: slot,
+            layerId: id,
+          });
+        },
+      });
+
+      const srcPath = isBody ? `sprites/${id}.png` : `sprites/overlays/${slot}/${id}.png`;
+      const spriteJson = buildBakedSpriteDefinition({
+        spriteId: id,
+        cellWidth,
+        cellHeight,
+        dirCount,
+        clips,
+        type: isBody ? 'npc' : 'sprite',
+        sourceModel,
+        rigProfile,
+        layerSlot: slot,
+        srcPath,
+        cameraPitch: pitchDeg,
+      });
+
+      bakedLayers.push({
+        id,
+        slot,
+        isBody,
+        canvas,
+        spriteJson,
+        rigProfile,
+      });
+    }
+  } finally {
+    viewer.lockBounds(null);
+    viewer.renderFrame({ transparent: false });
+  }
+
+  return { rigProfile, layers: bakedLayers };
 }

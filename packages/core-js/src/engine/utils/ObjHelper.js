@@ -544,24 +544,37 @@ export default class ObjHelper {
     const gl = this.gl;
     const texturePromises = [];
 
-    // Collect unique texture filenames
-    const textureFiles = new Set();
+    // Collect unique texture references (preserving relative path + basename)
+    const textureRefs = new Map();
     meshes.forEach(mesh => {
       if (mesh.materialProps && mesh.materialProps.map_Kd) {
-        const filename = mesh.materialProps.map_Kd.split(/[/\\]/).pop();
-        textureFiles.add(filename);
+        const raw = mesh.materialProps.map_Kd.replace(/\\/g, '/').replace(/^\.\//, '');
+        const filename = raw.split('/').pop();
+        if (!textureRefs.has(filename)) textureRefs.set(filename, raw);
       }
     });
 
     // Load each texture
-    for (const filename of textureFiles) {
-      // Possible paths in ZIP: root, textures/, models/, or raw path
-      const paths = [filename, `${root}/${filename}`, `textures/${filename}`, `models/${filename}`];
+    for (const [filename, rawPath] of textureRefs.entries()) {
+      // Possible paths in ZIP: relative to models/, models/Textures/, root, textures/, models/, or raw path
+      const paths = [
+        `models/${rawPath}`,
+        `models/Textures/${filename}`,
+        `models/textures/${filename}`,
+        rawPath,
+        filename,
+        `${root}/${filename}`,
+        `textures/${filename}`,
+        `models/${filename}`,
+      ];
 
       let file = null;
       for (const p of paths) {
-        file = zip.file(p);
-        if (file) break;
+        const exists = typeof zip.has === 'function' ? await zip.has(p) : Boolean(zip.file(p));
+        if (exists) {
+          file = zip.file(p);
+          if (file) break;
+        }
       }
 
       const promise = (

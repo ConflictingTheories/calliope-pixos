@@ -92,7 +92,8 @@ export class ObjectLoader {
 
     // New Instance (OBJ path)
     const objFilename = `models/${instance.type}.obj`;
-    const mtlFilename = typeof model.mtl === 'string' ? `models/${model.mtl}` : null;
+    const mtlFilename =
+      typeof model.mtl === 'string' ? `models/${model.mtl}` : `models/${instance.type}.mtl`;
 
     // Extract OBJ text
     const objFile = zip.file(objFilename);
@@ -105,15 +106,19 @@ export class ObjectLoader {
     // Parse OBJ
     const meshes = this.engine.resourceManager.objHelper.parseOBJ(objText);
 
-    // Extract and parse MTL if present
+    // Extract and parse MTL if present (explicit model.mtl or auto-discovered sibling .mtl)
     let materials = {};
     if (mtlFilename && typeof mtlFilename === 'string') {
       try {
-        const mtlFile = zip.file(mtlFilename);
+        const hasMtl =
+          typeof zip.has === 'function'
+            ? await zip.has(mtlFilename)
+            : Boolean(zip.file(mtlFilename));
+        const mtlFile = hasMtl ? zip.file(mtlFilename) : null;
         if (mtlFile) {
           const mtlText = await mtlFile.async('string');
           materials = this.engine.resourceManager.objHelper.parseMTL(mtlText);
-        } else {
+        } else if (typeof model.mtl === 'string') {
           console.warn(`MTL file not found in zip: ${mtlFilename}`);
         }
       } catch (err) {
@@ -215,13 +220,14 @@ export class ObjectLoader {
     // Configure if needed
     if (runConfigure) runConfigure(instance);
 
-    // once loaded
+    // once loaded — await afterLoad (matching GLTF path) so ModelObject.onLoadFromZip
+    // finishes binding tileset callbacks before loaded is set to true
     if (afterLoad) {
-      if (instance.templateLoaded) afterLoad(instance);
+      if (instance.templateLoaded) await afterLoad(instance);
       else this.instances[instance.id].push({ instance, afterLoad });
+    } else {
+      instance.loaded = true;
     }
-
-    instance.loaded = true;
     return instance;
   }
 }

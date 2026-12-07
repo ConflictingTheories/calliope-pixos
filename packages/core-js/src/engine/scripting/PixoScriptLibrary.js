@@ -1943,6 +1943,133 @@ export default class PixoScriptLibrary {
       });
     };
 
+    // ---- Modular Sprite Overlay & Character / Inventory / Status Bindings ----
+    const toPlain = val => (val && typeof val.toObject === 'function' ? val.toObject() : val);
+    const getCharMgr = () => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.characters || null;
+    };
+
+    lib.set_sprite_layer = (spriteId, slot, defOrSrc, tint) => {
+      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
+      if (!sprite || typeof sprite.setLayer !== 'function') return false;
+      const plain = toPlain(defOrSrc);
+      const def =
+        typeof plain === 'string'
+          ? { src: plain, ...(tint ? { tint } : {}) }
+          : { ...(plain || {}), ...(tint ? { tint } : {}) };
+      return sprite.setLayer(slot, def);
+    };
+
+    lib.remove_sprite_layer = (spriteId, slot) => {
+      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
+      return sprite && typeof sprite.removeLayer === 'function' ? sprite.removeLayer(slot) : false;
+    };
+
+    lib.set_sprite_tint = (spriteId, slotOrTint, maybeTint) => {
+      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
+      if (!sprite) return false;
+      if (maybeTint !== undefined && typeof sprite.setLayerTint === 'function') {
+        return sprite.setLayerTint(slotOrTint, maybeTint);
+      }
+      if (typeof sprite.setStatusTint === 'function') {
+        sprite.setStatusTint(slotOrTint);
+        return true;
+      }
+      return false;
+    };
+
+    lib.set_sprite_layer_visible = (spriteId, slot, visible) => {
+      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
+      return sprite && typeof sprite.setLayerVisible === 'function'
+        ? sprite.setLayerVisible(slot, Boolean(visible))
+        : false;
+    };
+
+    lib.create_character = spec => {
+      const mgr = getCharMgr();
+      if (!mgr) return null;
+      return mgr.createCharacter(toPlain(spec) || {});
+    };
+
+    lib.get_character = charId => {
+      const mgr = getCharMgr();
+      return mgr ? mgr.getCharacter(charId) : null;
+    };
+
+    lib.bind_character_sprite = (charId, spriteId) => {
+      const mgr = getCharMgr();
+      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
+      return mgr && sprite ? mgr.bindSprite(charId, sprite) : false;
+    };
+
+    lib.set_appearance = (charId, patch) => {
+      const sheet = lib.get_character(charId);
+      if (!sheet) return false;
+      sheet.setAppearance(toPlain(patch) || {});
+      return true;
+    };
+
+    lib.get_character_stats = charId => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.getDerivedStats() : null;
+    };
+
+    lib.give_item = (charId, itemOrId, qty = 1) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.giveItem(toPlain(itemOrId), Number(qty) || 1) : false;
+    };
+
+    lib.remove_item = (charId, itemId, qty = 1) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.removeItem(itemId, Number(qty) || 1) : false;
+    };
+
+    lib.has_item = (charId, itemId, qty = 1) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.hasItem(itemId, Number(qty) || 1) : false;
+    };
+
+    lib.equip_item = (charId, slotId, itemOrId) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.equip(slotId, toPlain(itemOrId)) : { ok: false };
+    };
+
+    lib.unequip_item = (charId, slotId) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.unequip(slotId) : { ok: false };
+    };
+
+    lib.use_item = (charId, itemId) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.useItem(itemId, { engine }) : false;
+    };
+
+    lib.apply_status = (charId, statusOrId, opts) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.applyStatus(toPlain(statusOrId), toPlain(opts) || {}) : null;
+    };
+
+    lib.remove_status = (charId, statusId) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.removeStatus(statusId) : false;
+    };
+
+    lib.has_status = (charId, statusId) => {
+      const sheet = lib.get_character(charId);
+      return sheet ? sheet.hasStatus(statusId) : false;
+    };
+
+    lib.tick_statuses = charId => {
+      const mgr = getCharMgr();
+      if (!mgr) return null;
+      if (charId) {
+        const sheet = mgr.getCharacter(charId);
+        return sheet ? sheet.tickTurn() : null;
+      }
+      return mgr.tickTurnAll();
+    };
+
     return new this.pixoscript.Table(lib);
   };
 }

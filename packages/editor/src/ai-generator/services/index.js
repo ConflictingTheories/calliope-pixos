@@ -18,7 +18,28 @@ export {
   HARDWARE_TIERS,
   TIER_LABELS,
 } from './hardware-profiler.js';
-export { MODEL_CATALOG, modelsForTier, recommendModels, getModelById } from './model-catalog.js';
+export {
+  MODEL_CATALOG,
+  TASK_DOMAINS,
+  modelsForTier,
+  getModelsForTask,
+  recommendModels,
+  recommendSpecialistSuite,
+  getModelById,
+} from './model-catalog.js';
+export {
+  LocalModelManager,
+  localModelManager,
+  DEFAULT_OLLAMA_URL,
+  DEFAULT_SIDECAR_URL,
+} from './local-model-manager.js';
+export {
+  generateProceduralGlb,
+  generateProceduralMap,
+  generateProceduralOverlaySheet,
+  generateNetworkConfig,
+  generateCharacterBuildOffline,
+} from './procedural-generators.js';
 
 // MCP-style tool layer
 export { AI_TOOLS, getTool, listTools, runTool, validateToolArgs } from './ai-tools.js';

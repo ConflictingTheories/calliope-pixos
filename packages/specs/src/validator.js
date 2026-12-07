@@ -28,6 +28,8 @@ import manifestSchema from '../formats/manifest.schema.json' with { type: 'json'
 import mapSchema from '../formats/map.schema.json' with { type: 'json' };
 import saveSchema from '../formats/save.schema.json' with { type: 'json' };
 import spriteSchema from '../formats/sprite.schema.json' with { type: 'json' };
+import characterSchema from '../formats/character.schema.json' with { type: 'json' };
+import characterSchemaDef from '../formats/character-schema.schema.json' with { type: 'json' };
 import { DEFAULT_COMPAT_POLICY } from './compat.js';
 
 /** Stable, machine-readable issue codes. */
@@ -269,12 +271,16 @@ export const validateManifest = compile(manifestSchema, 'manifest');
 export const validateMap = compile(mapSchema, 'map');
 export const validateSave = compile(saveSchema, 'save');
 export const validateSprite = compile(spriteSchema, 'sprite');
+export const validateCharacter = compile(characterSchema, 'character');
+export const validateCharacterSchema = compile(characterSchemaDef, 'characterSchema');
 
 export const schemas = {
   manifest: manifestSchema,
   map: mapSchema,
   save: saveSchema,
   sprite: spriteSchema,
+  character: characterSchema,
+  characterSchema: characterSchemaDef,
 };
 
 export default {
@@ -282,6 +288,8 @@ export default {
   validateMap,
   validateSave,
   validateSprite,
+  validateCharacter,
+  validateCharacterSchema,
   schemas,
   ISSUE_CODES,
 };

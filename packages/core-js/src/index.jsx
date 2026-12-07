@@ -77,4 +77,21 @@ class Pixos extends Component {
   }
 }
 
+export {
+  CharacterManager,
+  CharacterSheet,
+  StatusManager,
+  resolveCharacterSchema,
+  getLayerSlotDef,
+  getEquipSlotDef,
+  getStatusTemplate,
+  isItemAllowedInEquipSlot,
+} from './engine/core/character/index.js';
+export {
+  default as SpriteLayerStack,
+  parseTintColor,
+  multiplyColors,
+  compositeLayersToCanvas,
+} from './engine/core/scene/SpriteLayerStack.js';
+
 export default Pixos;

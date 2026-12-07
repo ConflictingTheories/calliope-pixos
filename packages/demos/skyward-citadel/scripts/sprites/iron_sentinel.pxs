@@ -1,0 +1,29 @@
+-- Auto-generated PixoScript sprite declaration for "iron_sentinel"
+-- Linked from 3D Sprite Baker (11 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["iron_sentinel"] = {
+  id = "iron_sentinel",
+  config = "sprites/iron_sentinel.json",
+  texture = "textures/sprites/iron_sentinel.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup",
+  hit = "hit",
+  die = "die"
+  }
+}
+
+function play_iron_sentinel_action(actionName)
+  local decl = SPRITE_DECLARATIONS["iron_sentinel"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("iron_sentinel", anim)
+  end
+  return anim
+end

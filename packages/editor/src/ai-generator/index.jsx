@@ -29,11 +29,20 @@ const MODALITIES = [
   { label: 'Auto-detect', value: 'auto' },
   { label: '🎮 Full Game Package', value: 'game' },
   { label: 'Sprite Package', value: 'sprite' },
+  { label: 'Modular Sprite Overlay', value: 'overlay' },
+  { label: '3D Object (.glb + Bake)', value: '3d' },
+  { label: 'Character Build', value: 'character' },
+  { label: 'Map & Level Design', value: 'map' },
+  { label: 'Story, Plot & Lore', value: 'story' },
   { label: 'Portrait', value: 'portrait' },
   { label: 'Spritesheet', value: 'spritesheet' },
-  { label: 'Audio', value: 'audio' },
+  { label: 'Sound FX (WAV)', value: 'sfx' },
+  { label: 'Music / BGM (WAV)', value: 'music' },
+  { label: 'Audio (TTS Voice)', value: 'audio' },
   { label: 'Cutscene', value: 'cutscene' },
   { label: 'Script', value: 'script' },
+  { label: 'Multiplayer & Network', value: 'network' },
+  { label: 'Game Schema / DB Config', value: 'config' },
 ];
 
 /**
@@ -75,6 +84,15 @@ function AssetCard({ asset, onSave, saving }) {
               {typeof asset.content === 'string'
                 ? asset.content
                 : JSON.stringify(asset.content, null, 2)}
+            </pre>
+          </div>
+        );
+      case 'binary':
+        return (
+          <div className="asset-card-text">
+            <pre>
+              Binary 3D / asset payload ({asset.subtype || 'binary'}) — click Save to add{' '}
+              {asset.path} to package.
             </pre>
           </div>
         );
@@ -243,11 +261,15 @@ function AIGenerator({
       let effectiveModality = modality;
 
       if (modality === 'auto') {
-        // Check if prompt analyzer detected a game request
         const promptAnalysis = analyzePrompt(prompt);
         if (promptAnalysis.isGameRequest) {
           effectiveModality = 'game';
           debug('AIGenerator', ' Auto-detected full game request');
+        } else if (
+          promptAnalysis.suggestedModality &&
+          promptAnalysis.suggestedModality !== 'auto'
+        ) {
+          effectiveModality = promptAnalysis.suggestedModality;
         }
       }
 
@@ -265,7 +287,7 @@ function AIGenerator({
 
         generationResults = await gameOrchestrator.generateGamePackage(prompt);
       } else {
-        // Use regular orchestrator for individual assets
+        // Use regular orchestrator for individual specialist assets
         const orchestrator = createOrchestrator({
           writeFile,
           onProgress: p => setProgress(p),
@@ -274,7 +296,9 @@ function AIGenerator({
           projectRepository,
         });
 
-        generationResults = await orchestrator.generateFromPrompt(prompt);
+        generationResults = await orchestrator.generateForModality(effectiveModality, prompt, {
+          autoBakeSprite: effectiveModality === '3d',
+        });
       }
 
       setResults(generationResults);

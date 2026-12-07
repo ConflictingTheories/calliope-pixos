@@ -175,6 +175,97 @@
         }
       }
     },
+    "formatVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Sprite definition format version"
+    },
+    "worldSize": {
+      "type": "array",
+      "items": { "type": "number", "minimum": 0.05 },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "World-space [width, height] in tiles"
+    },
+    "worldScale": {
+      "type": "number",
+      "minimum": 0.05
+    },
+    "anchor": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "directions": {
+      "type": "object",
+      "description": "Directional frame coordinate map"
+    },
+    "defaultAnimation": {
+      "type": "string"
+    },
+    "sourceModel": {
+      "type": "string",
+      "description": "Source 3D model path when baked from 3D"
+    },
+    "rigProfile": {
+      "type": "object",
+      "description": "Locked-rig compatibility contract for interchangeable overlays",
+      "properties": {
+        "id": { "type": "string" },
+        "cellSize": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "directions": { "type": "integer", "minimum": 1 },
+        "actions": { "type": "array", "items": { "type": "string" } },
+        "framesPerClip": { "type": "integer", "minimum": 1 },
+        "anchor": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "cameraPitch": { "type": "number" },
+        "boundsRef": { "type": "object" }
+      }
+    },
+    "layerSlot": {
+      "type": "string",
+      "description": "Canonical slot if this sprite sheet is an overlay part (e.g. hair, outfit, weapon)"
+    },
+    "layerOrder": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional custom layer slot ordering"
+    },
+    "layers": {
+      "type": "array",
+      "description": "Interchangeable sprite overlay stack",
+      "items": {
+        "type": "object",
+        "required": ["slot", "src"],
+        "properties": {
+          "slot": { "type": "string" },
+          "src": { "type": "string" },
+          "tint": { "type": "string" },
+          "zIndex": { "type": "number" },
+          "dirZOrder": { "type": "object" },
+          "visible": { "type": "boolean" },
+          "offset": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+          "blend": { "type": "string", "enum": ["normal", "add", "multiply"] },
+          "itemId": { "type": "string" }
+        }
+      }
+    },
     "data": {
       "type": "object",
       "description": "Custom sprite data",

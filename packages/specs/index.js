@@ -21,6 +21,8 @@ import saveSchema from './formats/save.schema.json' with { type: 'json' };
 import spriteSchema from './formats/sprite.schema.json' with { type: 'json' };
 import mapSchema from './formats/map.schema.json' with { type: 'json' };
 import manifestSchema from './formats/manifest.schema.json' with { type: 'json' };
+import characterSchema from './formats/character.schema.json' with { type: 'json' };
+import characterSchemaDef from './formats/character-schema.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -32,6 +34,8 @@ import {
   validateSprite,
   validateMap,
   validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
   schemas,
   ISSUE_CODES,
 } from './src/validator.js';
@@ -48,6 +52,8 @@ export const formats = {
   sprite: spriteSchema,
   map: mapSchema,
   manifest: manifestSchema,
+  character: characterSchema,
+  characterSchema: characterSchemaDef,
 };
 
 export const constants = {
@@ -63,7 +69,25 @@ export {
   getAssetLayout,
 } from './src/asset-layouts.js';
 
-export { validateSave, validateSprite, validateMap, validateManifest, schemas, ISSUE_CODES };
+export {
+  CANONICAL_LAYER_SLOTS,
+  LAYER_SLOT_BY_ID,
+  RIG_PROFILES,
+  CHARACTER_SCHEMA_PRESETS,
+  resolveLayerZOrder,
+  checkOverlayCompatibility,
+} from './src/overlay-rig.js';
+
+export {
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
+  schemas,
+  ISSUE_CODES,
+};
 
 export default {
   math,
@@ -73,4 +97,6 @@ export default {
   validateSprite,
   validateMap,
   validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
 };

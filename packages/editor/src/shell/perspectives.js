@@ -21,8 +21,15 @@ export const PERSPECTIVES = [
   {
     id: 'story',
     label: 'Story',
-    description: 'Storyteller — cutscenes, dialogue, RPG database, game modes & menus',
-    tools: ['cutscene-tool', 'rpg-database-editor', 'mode-editor', 'menu-editor'],
+    description:
+      'Storyteller — cutscenes, dialogue, character builder, RPG database, modes & menus',
+    tools: [
+      'cutscene-tool',
+      'character-builder',
+      'rpg-database-editor',
+      'mode-editor',
+      'menu-editor',
+    ],
     defaultTool: 'cutscene-tool',
   },
   {

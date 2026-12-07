@@ -9,7 +9,15 @@ import {
   mapClipToCanonicalAction,
   selectCoreRpgClips,
 } from '../spriteBakerEngine.js';
-import { parseGltfAsset, evaluateGltfPose } from '../gltfWebGLRenderer.js';
+import {
+  parseGltfAsset,
+  parseObjAsset,
+  parse3DModelAsset,
+  evaluateGltfPose,
+  mergeBounds,
+  findBoneByHint,
+} from '../gltfWebGLRenderer.js';
+import { generateProceduralGlb } from '../../ai-generator/services/procedural-generators.js';
 
 /** Builds a minimal valid GLB v2 binary with 1 triangle + 1 translation animation clip. */
 function makeMinimalAnimatedGlb() {
@@ -211,6 +219,33 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
     expect(pMid.worldMatrices[0][13]).toBeCloseTo(0.5, 5);
   });
 
+  it('parseObjAsset and parse3DModelAsset decode Wavefront .obj + .mtl + texture references cleanly', () => {
+    const obj = `
+mtllib coin.mtl
+usemtl colormap
+v 0 0 0
+v 1 0 0
+v 0.5 1 0
+vt 0 0
+vt 1 0
+vt 0.5 1
+f 1/1 2/2 3/3
+`;
+    const mtl = `
+newmtl colormap
+Kd 1.0 0.85 0.2
+map_Kd Textures/colormap.png
+`;
+    const asset = parse3DModelAsset(obj, { fileName: 'coin-gold.obj', mtlText: mtl });
+    expect(asset.format).toBe('obj');
+    expect(asset.meshes).toHaveLength(1);
+    expect(asset.meshes[0].primitives[0].vertCount).toBe(3);
+    expect(asset.materials[0].name).toBe('colormap');
+    expect(asset.materials[0].baseColorFactor).toEqual([1.0, 0.85, 0.2, 1.0]);
+    expect(asset.externalTextures).toEqual(['Textures/colormap.png']);
+    expect(parseObjAsset(obj, mtl).bounds.size[0]).toBeCloseTo(1, 5);
+  });
+
   it('buildBlenderCommand generates a valid headless Blender CLI invocation', () => {
     const cmd = buildBlenderCommand({
       blendFile: 'RPG Maker Character-Pixeled.blend',
@@ -235,5 +270,57 @@ describe('3D-to-HD-2D Sprite Baker Engine', () => {
     expect(cmd).toContain('--outline');
     expect(cmd).toContain('--posterize 12');
     expect(sanitizeSpriteId('Hero (v2).glb')).toBe('hero_v2');
+  });
+
+  it('supports modular --layers and --lock-bounds flags plus rigProfile/layerSlot metadata', () => {
+    const cmd = buildBlenderCommand({
+      blendFile: 'ModularHero.blend',
+      spriteId: 'hero',
+      layers: [
+        { name: 'BodyMesh', slot: 'body' },
+        { name: 'CapeMesh', slot: 'back' },
+        { name: 'SwordMesh', slot: 'weapon' },
+      ],
+      lockBounds: true,
+    });
+    expect(cmd).toContain('--layers "BodyMesh:body,CapeMesh:back,SwordMesh:weapon"');
+    expect(cmd).toContain('--lock-bounds');
+
+    const overlayDef = buildBakedSpriteDefinition({
+      spriteId: 'hero_cape',
+      cellWidth: 96,
+      cellHeight: 128,
+      dirCount: 8,
+      layerSlot: 'back',
+      srcPath: 'sprites/overlays/back/hero_cape.png',
+    });
+    expect(overlayDef.layerSlot).toBe('back');
+    expect(overlayDef.src).toBe('sprites/overlays/back/hero_cape.png');
+    expect(overlayDef.rigProfile.id).toBe('rig_96x128_8dir');
+  });
+
+  it('mergeBounds, findBoneByHint, and generateProceduralGlb interoperate with parse3DModelAsset', () => {
+    const combined = mergeBounds([
+      { min: [-1, 0, -1], max: [1, 2, 1] },
+      { min: [0.5, 1.5, -0.5], max: [2.5, 3, 0.5] },
+    ]);
+    expect(combined.min).toEqual([-1, 0, -1]);
+    expect(combined.max).toEqual([2.5, 3, 1]);
+
+    const mockAsset = {
+      nodes: [{ name: 'Root' }, { name: 'Head' }, { name: 'Hand_R' }],
+    };
+    expect(findBoneByHint(mockAsset, 'weapon')).toBe(2);
+    expect(findBoneByHint(mockAsset, 'hat')).toBe(1);
+
+    const { glbBytes } = generateProceduralGlb({
+      kind: 'sword',
+      name: 'steel_sword',
+      color: '#60a5fa',
+    });
+    const parsed = parse3DModelAsset(glbBytes, { fileName: 'steel_sword.glb' });
+    expect(parsed.format).toBe('glb');
+    expect(parsed.meshes).toHaveLength(1);
+    expect(parsed.meshes[0].primitives[0].vertCount).toBeGreaterThan(0);
   });
 });

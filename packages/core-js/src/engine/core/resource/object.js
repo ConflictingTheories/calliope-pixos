@@ -244,7 +244,9 @@ export default class ModelObject extends Loadable {
           norm * (instanceData.scale[2] ?? 1)
         );
       } else if (instanceData.useScale) {
-        this.scale = instanceData.useScale;
+        this.scale = Array.isArray(instanceData.useScale)
+          ? new Vector(...instanceData.useScale)
+          : instanceData.useScale;
       }
       this.drawOffset = new Vector(0.5, 0.5, 0);
       if (this.gltfAnimations?.length > 0 && this.animationAutoplay !== false) {
@@ -287,7 +289,9 @@ export default class ModelObject extends Loadable {
           norm * (instanceData.scale[2] ?? 1)
         );
       } else if (instanceData.useScale) {
-        this.scale = instanceData.useScale;
+        this.scale = Array.isArray(instanceData.useScale)
+          ? new Vector(...instanceData.useScale)
+          : instanceData.useScale;
       }
       this.drawOffset = new Vector(0.5, 0.5, 0);
       this.mesh = mesh;

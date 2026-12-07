@@ -30,6 +30,7 @@ import BehaviorManager from './BehaviorManager.js';
 import { Vector } from '@Engine/utils/math/vector.js';
 import Pathfinder from './Pathfinder.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
+import { CharacterManager } from '../character/index.js';
 /**
  * @typedef {object} MenuConfig
  * @property {object} start - Start menu configuration.
@@ -87,6 +88,8 @@ export default class World {
     this.avatarManager = new AvatarManager(this);
     /** @type {BehaviorManager} */
     this.behaviorManager = new BehaviorManager(this);
+    /** @type {CharacterManager} */
+    this.characters = new CharacterManager(this);
     /** @type {ActionQueue} */
     this.afterTickActions = new ActionQueue();
     /** @type {MenuConfig} */

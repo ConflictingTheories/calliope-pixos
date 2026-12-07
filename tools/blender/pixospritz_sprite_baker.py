@@ -68,6 +68,8 @@ DEFAULT_CONFIG = {
     "posterize": 0,
     "out": "./pixospritz_baked",
     "object_name": "",
+    "layers": [],
+    "lock_bounds": False,
 }
 
 
@@ -91,6 +93,8 @@ def parse_cli_args():
     parser.add_argument("--posterize", type=int, default=cfg["posterize"])
     parser.add_argument("--out", default=cfg["out"])
     parser.add_argument("--object", dest="object_name", default="")
+    parser.add_argument("--layers", default="")
+    parser.add_argument("--lock-bounds", dest="lock_bounds", action="store_true", default=False)
     ns = parser.parse_args(raw)
 
     parts = ns.size.lower().split("x")
@@ -107,6 +111,15 @@ def parse_cli_args():
     cfg["posterize"] = max(0, ns.posterize)
     cfg["out"] = os.path.abspath(os.path.expanduser(ns.out))
     cfg["object_name"] = ns.object_name
+    cfg["lock_bounds"] = ns.lock_bounds
+    layers = []
+    for entry in [s.strip() for s in ns.layers.split(",") if s.strip()]:
+        if ":" in entry:
+            obj_name, slot = entry.split(":", 1)
+        else:
+            obj_name, slot = entry, "outfit"
+        layers.append((obj_name.strip(), slot.strip()))
+    cfg["layers"] = layers
     return cfg
 
 
@@ -203,12 +216,13 @@ def stitch_sheet_blender(frame_paths, cols, rows, cell_w, cell_h, out_png, add_o
     bpy.data.images.remove(sheet_img)
 
 
-def build_pixospritz_json(cfg, action_names, dirs_list):
+def build_pixospritz_json(cfg, action_names, dirs_list, layer_slot=None, sheet_name=None):
     cell_w = cfg["width"]
     cell_h = cfg["height"]
     frames_per_clip = cfg["frames"]
     total_cols = frames_per_clip * max(1, len(action_names))
     total_rows = len(dirs_list)
+    out_name = sheet_name or cfg["name"]
 
     directions_map = {}
     frames_map = {}
@@ -239,10 +253,15 @@ def build_pixospritz_json(cfg, action_names, dirs_list):
 
     world_h = round(max(1.2, min(2.0, cell_h / 80.0)), 2)
     world_w = round(world_h * (cell_w / float(cell_h)), 2)
+    src_path = (
+        f"sprites/overlays/{layer_slot}/{out_name}.png"
+        if layer_slot and layer_slot != "body"
+        else f"sprites/{out_name}.png"
+    )
 
-    return {
-        "type": "npc",
-        "src": f"sprites/{cfg['name']}.png",
+    doc = {
+        "type": "sprite" if (layer_slot and layer_slot != "body") else "npc",
+        "src": src_path,
         "sheetSize": [total_cols * cell_w, total_rows * cell_h],
         "tileSize": [cell_w, cell_h],
         "worldSize": [world_w, world_h],
@@ -256,10 +275,22 @@ def build_pixospritz_json(cfg, action_names, dirs_list):
             "E": [-0.1, -0.1, 0],
             "N": [-0.1, -0.1, 0],
         },
+        "rigProfile": {
+            "id": f"rig_{cell_w}x{cell_h}_{len(dirs_list)}dir",
+            "cellSize": [cell_w, cell_h],
+            "directions": len(dirs_list),
+            "actions": [a.lower().replace(" ", "_") for a in action_names],
+            "framesPerClip": frames_per_clip,
+            "anchor": [0.5, 0.92],
+            "cameraPitch": cfg["pitch"],
+        },
         "directions": directions_map,
         "frames": frames_map,
         "animations": animations,
     }
+    if layer_slot:
+        doc["layerSlot"] = layer_slot
+    return doc
 
 
 def bake_in_blender(cfg):
@@ -306,59 +337,84 @@ def bake_in_blender(cfg):
     tmp_dir = os.path.join(cfg["out"], "_frames_tmp")
     os.makedirs(tmp_dir, exist_ok=True)
 
-    orig_rot_z = target.rotation_euler[2]
-    frame_paths = []
+    def render_pass(sheet_name, layer_slot=None, only_object=None):
+        mesh_objs = [o for o in bpy.data.objects if o.type == "MESH"]
+        prev_vis = {o.name: o.hide_render for o in mesh_objs}
+        if only_object is not None:
+            for o in mesh_objs:
+                o.hide_render = o.name != only_object
 
-    try:
-        for row_idx, (dir_name, angle_deg) in enumerate(dirs_list):
-            target.rotation_euler[2] = orig_rot_z + math.radians(angle_deg)
-            for clip_idx, clip_name in enumerate(action_names):
-                if actions:
-                    act = actions[clip_idx]
-                    if target.animation_data is None:
-                        target.animation_data_create()
-                    target.animation_data.action = act
-                    f_start = int(act.frame_range[0])
-                    f_end = max(f_start, int(act.frame_range[1]))
-                else:
-                    f_start = scene.frame_start
-                    f_end = scene.frame_end
+        orig_rot_z = target.rotation_euler[2]
+        frame_paths = []
+        try:
+            for row_idx, (dir_name, angle_deg) in enumerate(dirs_list):
+                target.rotation_euler[2] = orig_rot_z + math.radians(angle_deg)
+                for clip_idx, clip_name in enumerate(action_names):
+                    if actions:
+                        act = actions[clip_idx]
+                        if target.animation_data is None:
+                            target.animation_data_create()
+                        target.animation_data.action = act
+                        f_start = int(act.frame_range[0])
+                        f_end = max(f_start, int(act.frame_range[1]))
+                    else:
+                        f_start = scene.frame_start
+                        f_end = scene.frame_end
 
-                for k in range(frames_per_clip):
-                    t = k / float(max(1, frames_per_clip - 1)) if frames_per_clip > 1 else 0.0
-                    frame_num = int(round(f_start + t * (f_end - f_start)))
-                    scene.frame_set(frame_num)
-                    out_frame = os.path.join(
-                        tmp_dir,
-                        f"{cfg['name']}_r{row_idx:02d}_{dir_name}_c{clip_idx:02d}_f{k:02d}.png",
-                    )
-                    scene.render.filepath = out_frame
-                    bpy.ops.render.render(write_still=True)
-                    frame_paths.append(out_frame)
-    finally:
-        target.rotation_euler[2] = orig_rot_z
+                    for k in range(frames_per_clip):
+                        t = k / float(max(1, frames_per_clip - 1)) if frames_per_clip > 1 else 0.0
+                        frame_num = int(round(f_start + t * (f_end - f_start)))
+                        scene.frame_set(frame_num)
+                        out_frame = os.path.join(
+                            tmp_dir,
+                            f"{sheet_name}_r{row_idx:02d}_{dir_name}_c{clip_idx:02d}_f{k:02d}.png",
+                        )
+                        scene.render.filepath = out_frame
+                        bpy.ops.render.render(write_still=True)
+                        frame_paths.append(out_frame)
+        finally:
+            target.rotation_euler[2] = orig_rot_z
+            for o in mesh_objs:
+                o.hide_render = prev_vis[o.name]
 
-    total_cols = frames_per_clip * len(action_names)
-    total_rows = len(dirs_list)
-    sheet_png = os.path.join(cfg["out"], "textures", "sprites", f"{cfg['name']}.png")
-    stitch_sheet_blender(
-        frame_paths,
-        cols=total_cols,
-        rows=total_rows,
-        cell_w=cfg["width"],
-        cell_h=cfg["height"],
-        out_png=sheet_png,
-        add_outline=cfg["outline"],
-    )
+        total_cols = frames_per_clip * len(action_names)
+        total_rows = len(dirs_list)
+        if layer_slot and layer_slot != "body":
+            png_dir = os.path.join(cfg["out"], "textures", "sprites", "overlays", layer_slot)
+            json_dir = os.path.join(cfg["out"], "sprites", "overlays", layer_slot)
+        else:
+            png_dir = os.path.join(cfg["out"], "textures", "sprites")
+            json_dir = os.path.join(cfg["out"], "sprites")
+        os.makedirs(png_dir, exist_ok=True)
+        os.makedirs(json_dir, exist_ok=True)
 
-    sprite_json = build_pixospritz_json(cfg, action_names, dirs_list)
-    json_path = os.path.join(cfg["out"], "sprites", f"{cfg['name']}.json")
-    with open(json_path, "w", encoding="utf-8") as fh:
-        json.dump(sprite_json, fh, indent=2)
-        fh.write("\n")
+        sheet_png = os.path.join(png_dir, f"{sheet_name}.png")
+        stitch_sheet_blender(
+            frame_paths,
+            cols=total_cols,
+            rows=total_rows,
+            cell_w=cfg["width"],
+            cell_h=cfg["height"],
+            out_png=sheet_png,
+            add_outline=cfg["outline"],
+        )
 
-    print(f"[PixoSpritz] Baked sprite sheet -> {sheet_png}")
-    print(f"[PixoSpritz] Wrote sprite definition -> {json_path}")
+        sprite_json = build_pixospritz_json(
+            cfg, action_names, dirs_list, layer_slot=layer_slot, sheet_name=sheet_name
+        )
+        json_path = os.path.join(json_dir, f"{sheet_name}.json")
+        with open(json_path, "w", encoding="utf-8") as fh:
+            json.dump(sprite_json, fh, indent=2)
+            fh.write("\n")
+        print(f"[PixoSpritz] Baked sprite sheet -> {sheet_png}")
+        print(f"[PixoSpritz] Wrote sprite definition -> {json_path}")
+
+    if cfg.get("layers"):
+        for obj_name, slot in cfg["layers"]:
+            layer_name = f"{cfg['name']}_{slot}" if slot != "body" else cfg["name"]
+            render_pass(layer_name, layer_slot=slot, only_object=obj_name)
+    else:
+        render_pass(cfg["name"])
 
 
 if __name__ == "__main__":

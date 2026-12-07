@@ -15,7 +15,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import ObjModelViewer from './ObjModelViewer.jsx';
-import { createGltfWebGLViewer, parseGltfAsset } from './gltfWebGLRenderer.js';
+import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 
 /**
  * Check if content looks like OBJ format
@@ -141,17 +141,23 @@ function decodeGltfMetadata(content) {
   }
 }
 
-function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
+function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, onBakeToSprite }) {
   const canvasRef = useRef(null);
   const viewerRef = useRef(null);
   const meta = useMemo(() => decodeGltfMetadata(content), [content]);
   const parsedAsset = useMemo(() => {
     try {
-      return content ? parseGltfAsset(content) : null;
+      return content
+        ? parse3DModelAsset(content, {
+            fileName,
+            mtlText: mtlContent || '',
+            textures: textures || {},
+          })
+        : null;
     } catch {
       return null;
     }
-  }, [content]);
+  }, [content, fileName, mtlContent, textures]);
 
   const [clips, setClips] = useState([]);
   const [activeClip, setActiveClip] = useState('');
@@ -204,6 +210,11 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
       viewerRef.current = viewer;
       setWebglError('');
       viewer.renderFrame({ transparent: false });
+      if (textures && Object.keys(textures).length > 0) {
+        for (const [texName, uri] of Object.entries(textures)) {
+          viewer.attachExternalTexture(uri, texName).catch(() => {});
+        }
+      }
     } catch (err) {
       setWebglError(err?.message || 'WebGL preview unavailable');
       return undefined;
@@ -421,7 +432,14 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
           {onBakeToSprite && (
             <button
               type="button"
-              onClick={() => onBakeToSprite({ url: content, name: fileName || 'model.glb' })}
+              onClick={() =>
+                onBakeToSprite({
+                  url: content,
+                  name: fileName || 'model.glb',
+                  mtlContent: mtlContent || '',
+                  textures: textures || {},
+                })
+              }
               style={{
                 padding: '3px 9px',
                 borderRadius: 4,
@@ -718,17 +736,6 @@ function ModelPreview({
     );
   }
 
-  if (isOBJContent(content)) {
-    return (
-      <ObjModelViewer
-        objContent={content}
-        mtlContent={mtlContent || ''}
-        textureBasePath={textureBasePath || ''}
-        textures={textures || {}}
-      />
-    );
-  }
-
   const missingList = Array.isArray(missingRefs) ? missingRefs.filter(Boolean) : [];
   const missingBanner =
     missingList.length > 0 ? (
@@ -760,7 +767,9 @@ function ModelPreview({
   return (
     <GltfPreview
       content={content}
-      fileName={fileName}
+      mtlContent={mtlContent || ''}
+      textures={textures || {}}
+      fileName={fileName || (isOBJContent(content) ? 'model.obj' : 'model.glb')}
       missingBanner={missingBanner}
       onBakeToSprite={onBakeToSprite}
     />
@@ -769,6 +778,8 @@ function ModelPreview({
 
 GltfPreview.propTypes = {
   content: PropTypes.string,
+  mtlContent: PropTypes.string,
+  textures: PropTypes.object,
   fileName: PropTypes.string,
   missingBanner: PropTypes.node,
   onBakeToSprite: PropTypes.func,

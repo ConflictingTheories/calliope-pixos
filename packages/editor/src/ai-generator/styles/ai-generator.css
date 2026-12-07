@@ -801,3 +801,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Local <=16GB Specialist Model Catalog */
+.ai-model-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.ai-model-catalog-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-elevated, #151520);
+}
+
+.ai-model-catalog-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ai-model-catalog-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ai-model-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary, #a0a0b0);
+  margin-left: 4px;
+}
+
+.ai-model-pill--ok {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.ai-model-pill--warn {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.ai-task-routing-details {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.ai-task-routing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ai-task-routing-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-secondary, #a0a0b0);
+}

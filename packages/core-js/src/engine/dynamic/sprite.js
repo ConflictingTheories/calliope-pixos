@@ -74,15 +74,26 @@ export default class DynamicSprite extends Sprite {
     this.state = this.json.state ?? 'intro';
     // Frames
     this.frames = this.json.frames;
-    // Offsets
+    // Offsets (defensively default when omitted in v2/minimal sprite JSON)
     this.drawOffset = {};
-    Object.keys(this.json.drawOffset).forEach(offset => {
-      this.drawOffset[offset] = new Vector(...this.json.drawOffset[offset]);
-    });
-    this.hotspotOffset = new Vector(...this.json.hotspotOffset);
+    if (Array.isArray(this.json.drawOffset)) {
+      this.drawOffset = new Vector(...this.json.drawOffset);
+    } else if (this.json.drawOffset && typeof this.json.drawOffset === 'object') {
+      Object.keys(this.json.drawOffset).forEach(offset => {
+        const val = this.json.drawOffset[offset];
+        this.drawOffset[offset] = Array.isArray(val) ? new Vector(...val) : new Vector(0, 0, 0);
+      });
+    }
+    this.hotspotOffset = Array.isArray(this.json.hotspotOffset)
+      ? new Vector(...this.json.hotspotOffset)
+      : new Vector(0.5, 0.5, 0);
     // Should the camera follow the avatar?
     this.bindCamera = this.json.bindCamera;
     this.enableSpeech = this.json.enableSpeech; // speech bubble
+    // Modular overlay metadata
+    this.rigProfile = this.json.rigProfile || null;
+    this.layers = this.json.layers || null;
+    this.layerOrder = this.json.layerOrder || null;
   };
 
   /**

@@ -42,6 +42,9 @@ export const ASSET_TYPES = {
   ITEM: 'item',
   EFFECT: 'effect',
   TEXTURE: 'texture',
+  STORY: 'story',
+  OVERLAY: 'overlay',
+  NETWORK: 'network',
 };
 
 /**
@@ -110,6 +113,9 @@ const ASSET_KEYWORDS = {
     'webgl',
   ],
   [ASSET_TYPES.EFFECT]: ['effect', 'particle', 'spell', 'magic', 'explosion', 'glow'],
+  [ASSET_TYPES.STORY]: ['story', 'plot', 'narrative', 'lore', 'chapter', 'quest arc'],
+  [ASSET_TYPES.OVERLAY]: ['overlay', 'outfit', 'hairstyle', 'hair style', 'armor layer', 'cape'],
+  [ASSET_TYPES.NETWORK]: ['network', 'multiplayer', 'websocket', 'coop', 'pvp', 'sync'],
 };
 
 /**
@@ -321,6 +327,15 @@ export function analyzePrompt(prompt) {
   }
 
   result.detectedAssets = Array.from(detectedTypes);
+
+  if (detectedTypes.has(ASSET_TYPES.STORY)) result.suggestedModality = 'story';
+  else if (detectedTypes.has(ASSET_TYPES.MODEL) || detectedTypes.has(ASSET_TYPES.MESH))
+    result.suggestedModality = '3d';
+  else if (detectedTypes.has(ASSET_TYPES.OVERLAY)) result.suggestedModality = 'overlay';
+  else if (detectedTypes.has(ASSET_TYPES.MAP)) result.suggestedModality = 'map';
+  else if (detectedTypes.has(ASSET_TYPES.NETWORK)) result.suggestedModality = 'network';
+  else if (detectedTypes.has(ASSET_TYPES.MUSIC)) result.suggestedModality = 'music';
+  else if (detectedTypes.has(ASSET_TYPES.SFX)) result.suggestedModality = 'sfx';
 
   // Analyze for sprite-specific requirements
   if (hasSpriteLikeAsset(detectedTypes)) {

@@ -19,6 +19,7 @@
     "dev:editor": "npm run dev -w pixospritz-editor",
     "dev:console": "npm run dev -w pixospritz-console",
     "start:server": "npm run start -w pixospritz-server",
+    "start:local-ai": "node tools/local-ai/local-ai-server.mjs",
     "lint": "node scripts/lint-budget.mjs",
     "lint:snapshot": "node scripts/lint-budget.mjs --snapshot",
     "lint:fix": "eslint . --fix && prettier --write '**/*.{js,jsx,ts,tsx,json,md}'",

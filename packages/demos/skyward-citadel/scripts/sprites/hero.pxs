@@ -1,0 +1,29 @@
+-- Auto-generated PixoScript sprite declaration for "hero"
+-- Linked from 3D Sprite Baker (11 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["hero"] = {
+  id = "hero",
+  config = "sprites/hero.json",
+  texture = "textures/sprites/hero.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup",
+  hit = "hit",
+  die = "die"
+  }
+}
+
+function play_hero_action(actionName)
+  local decl = SPRITE_DECLARATIONS["hero"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("hero", anim)
+  end
+  return anim
+end

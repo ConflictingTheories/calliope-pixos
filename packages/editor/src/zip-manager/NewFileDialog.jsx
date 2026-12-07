@@ -46,7 +46,7 @@ const TEMPLATES = [
           .replace(/\.json$/i, '')
           .replace(/[^a-z0-9_-]/gi, '_') || 'new_map';
       const rows = Array.from({ length: 10 }, () => Array(10).fill(0));
-      const cells = Array.from({ length: 10 }, () => Array(10).fill(0));
+      const cells = Array.from({ length: 10 }, () => Array(10).fill('floor'));
       return {
         primaryPath: `maps/${slug}/map.json`,
         content: JSON.stringify(
@@ -87,47 +87,40 @@ const TEMPLATES = [
           .split('/')
           .pop()
           .replace(/\.json$/i, '') || 'hero';
-      return JSON.stringify(
-        {
-          id,
-          src: `textures/sprites/${id}.png`,
-          sheetSize: [128, 128],
-          tileSize: [32, 32],
-          defaultAnimation: 'idle',
-          animations: {
-            idle: {
-              frameTime: 220,
-              loop: true,
-              frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
-            },
-            walk: {
-              frameTime: 140,
-              loop: true,
-              frames: {
-                S: [
-                  [0, 0],
-                  [32, 0],
-                ],
-                N: [
-                  [0, 32],
-                  [32, 32],
-                ],
-                E: [
-                  [0, 64],
-                  [32, 64],
-                ],
-                W: [
-                  [0, 96],
-                  [32, 96],
-                ],
-              },
+      const cols = Array.from({ length: 4 }, (_, i) => i * 96);
+      const dirs = {
+        S: cols.map(x => [x, 0]),
+        W: cols.map(x => [x, 128]),
+        E: cols.map(x => [x, 256]),
+        N: cols.map(x => [x, 384]),
+      };
+      return {
+        primaryPath: `sprites/${id}.json`,
+        content: JSON.stringify(
+          {
+            type: 'npc',
+            src: `sprites/${id}.png`,
+            sheetSize: [384, 512],
+            tileSize: [96, 128],
+            worldSize: [1.2, 1.6],
+            defaultAnimation: 'idle',
+            billboard: true,
+            anchor: [0.5, 0.92],
+            directions: dirs,
+            frames: { ...dirs, SE: dirs.S, SW: dirs.S, NE: dirs.N, NW: dirs.N },
+            animations: {
+              idle: { frames: [0, 1], speed: 4, loop: true },
+              walk: { frames: [0, 1, 2, 3], speed: 8, loop: true },
+              attack: { frames: [2, 3], speed: 10, loop: false },
             },
           },
-          frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
-        },
-        null,
-        2
-      );
+          null,
+          2
+        ),
+        manifestPatch: m => ({
+          sprites: [...new Set([...(m?.sprites || []), id])],
+        }),
+      };
     },
   },
   {
@@ -170,9 +163,111 @@ const TEMPLATES = [
           },
           {
             path: `tilesets/${slug}/geometry.json`,
-            content: JSON.stringify({ flat: { vertices: [] }, cube: { vertices: [] } }, null, 2),
+            content: JSON.stringify(
+              {
+                flat: {
+                  type: 0,
+                  vertices: [
+                    [
+                      [0, 0, 0],
+                      [1, 0, 0],
+                      [1, 1, 0],
+                    ],
+                    [
+                      [0, 0, 0],
+                      [1, 1, 0],
+                      [0, 1, 0],
+                    ],
+                  ],
+                  surfaces: [
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                  ],
+                },
+                cube: {
+                  type: 0,
+                  vertices: [
+                    [
+                      [0, 0, 1],
+                      [1, 0, 1],
+                      [1, 1, 1],
+                    ],
+                    [
+                      [0, 0, 1],
+                      [1, 1, 1],
+                      [0, 1, 1],
+                    ],
+                    [
+                      [0, 0, 0],
+                      [1, 0, 0],
+                      [1, 0, 1],
+                    ],
+                    [
+                      [0, 0, 0],
+                      [1, 0, 1],
+                      [0, 0, 1],
+                    ],
+                    [
+                      [1, 0, 0],
+                      [1, 1, 0],
+                      [1, 1, 1],
+                    ],
+                    [
+                      [1, 0, 0],
+                      [1, 1, 1],
+                      [1, 0, 1],
+                    ],
+                  ],
+                  surfaces: [
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 0],
+                      [1, 1],
+                    ],
+                    [
+                      [0, 0],
+                      [1, 1],
+                      [0, 1],
+                    ],
+                  ],
+                },
+              },
+              null,
+              2
+            ),
           },
         ],
+        manifestPatch: m => ({
+          tilesets: [...new Set([...(m?.tilesets || []), slug])],
+        }),
       };
     },
   },

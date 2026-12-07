@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import { Button, Input, SelectPicker, Message, Toggle, Divider } from '../ui';
 import {
   aiService,
@@ -18,7 +19,11 @@ import {
   PROVIDER_META,
   profileHardware,
   recommendModels,
-  modelsForTier,
+  recommendSpecialistSuite,
+  MODEL_CATALOG,
+  TASK_DOMAINS,
+  localModelManager,
+  DEFAULT_SIDECAR_URL,
 } from './services/index.js';
 
 const LOCAL_PROVIDERS = [AI_PROVIDERS.OLLAMA, AI_PROVIDERS.LLAMACPP, AI_PROVIDERS.LMSTUDIO];
@@ -46,12 +51,19 @@ function providerOptions() {
 export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
   const [config, setConfig] = useState(() => aiService.getConfig());
   const [health, setHealth] = useState(null);
+  const [sidecarHealth, setSidecarHealth] = useState(null);
   const [checking, setChecking] = useState(false);
   const [profile, setProfile] = useState(null);
   const [recommended, setRecommended] = useState(null);
+  const [suite, setSuite] = useState(null);
+  const [installedOllama, setInstalledOllama] = useState([]);
+  const [installedSidecar, setInstalledSidecar] = useState([]);
+  const [pullingId, setPullingId] = useState('');
+  const [pullStatus, setPullStatus] = useState('');
 
   const meta = PROVIDER_META[config.provider] ?? {};
   const isLocal = meta.group === 'local';
+  const ramBudgetGB = config.ramBudgetGB ?? 16;
 
   useEffect(() => {
     let cancelled = false;
@@ -59,24 +71,109 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
       if (cancelled) return;
       setProfile(p);
       setRecommended(recommendModels(p));
+      setSuite(recommendSpecialistSuite(p, ramBudgetGB));
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ramBudgetGB]);
 
   const update = useCallback(patch => {
     aiService.updateConfig(patch);
     setConfig(aiService.getConfig());
   }, []);
 
+  const refreshInstalledModels = useCallback(async () => {
+    const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+    const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
+    const [ol, sc] = await Promise.all([
+      localModelManager.listOllamaModels(ollamaUrl),
+      localModelManager.listSidecarModels(sidecarUrl),
+    ]);
+    if (ol.ok) setInstalledOllama(ol.models.map(m => m.name));
+    if (sc.ok) setInstalledSidecar(sc.models);
+  }, []);
+
   const checkHealth = useCallback(async () => {
     setChecking(true);
     setHealth(null);
-    const result = await aiService.checkLocalHealth();
+    setSidecarHealth(null);
+    const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
+    const [result, scResult] = await Promise.all([
+      aiService.checkLocalHealth(),
+      localModelManager.checkSidecarHealth(sidecarUrl),
+    ]);
     setHealth(result);
+    setSidecarHealth(scResult);
+    await refreshInstalledModels();
     setChecking(false);
+  }, [refreshInstalledModels]);
+
+  const handlePullModel = useCallback(
+    async entry => {
+      setPullingId(entry.id);
+      setPullStatus(`Downloading ${entry.id}...`);
+      try {
+        if (entry.provider === 'ollama') {
+          const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+          await localModelManager.pullOllamaModel(
+            entry.id,
+            evt => {
+              if (evt.total && evt.completed) {
+                const pct = Math.round((evt.completed / evt.total) * 100);
+                setPullStatus(`${entry.id}: ${evt.status || 'pulling'} (${pct}%)`);
+              } else if (evt.status) {
+                setPullStatus(`${entry.id}: ${evt.status}`);
+              }
+            },
+            ollamaUrl
+          );
+        } else {
+          const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
+          await localModelManager.pullSidecarModel(entry.id, null, sidecarUrl);
+        }
+        setPullStatus(`Ready: ${entry.id}`);
+        await refreshInstalledModels();
+      } catch (err) {
+        setPullStatus(`Failed ${entry.id}: ${err?.message || err}`);
+      } finally {
+        setPullingId('');
+      }
+    },
+    [refreshInstalledModels]
+  );
+
+  const handleUnloadModel = useCallback(async modelId => {
+    const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+    const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
+    await localModelManager.unloadOllamaModel(modelId, ollamaUrl);
+    await localModelManager.unloadSidecarModel(sidecarUrl);
+    setPullStatus(`Unloaded ${modelId} from RAM`);
   }, []);
+
+  const handleDeleteModel = useCallback(
+    async modelId => {
+      try {
+        const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+        await localModelManager.deleteOllamaModel(modelId, ollamaUrl);
+        setPullStatus(`Deleted ${modelId}`);
+        await refreshInstalledModels();
+      } catch (err) {
+        setPullStatus(`Delete failed: ${err?.message || err}`);
+      }
+    },
+    [refreshInstalledModels]
+  );
+
+  const setTaskModel = useCallback(
+    (taskId, modelId) => {
+      const next = { ...(aiService.getConfig().taskModels || {}) };
+      if (modelId) next[taskId] = modelId;
+      else delete next[taskId];
+      update({ taskModels: next });
+    },
+    [update]
+  );
 
   const setModel = useCallback(
     kind => value => {
@@ -121,11 +218,24 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
               {health && (
                 <span className={health.ok ? 'ai-health-ok' : 'ai-health-bad'}>
                   {health.ok
-                    ? `Connected — ${health.models.length} model(s): ${health.models.slice(0, 5).join(', ')}${health.models.length > 5 ? '…' : ''}`
-                    : `Not reachable: ${health.error}`}
+                    ? `Ollama OK — ${health.models.length} model(s)`
+                    : `Ollama: ${health.error}`}
+                </span>
+              )}
+              {sidecarHealth && (
+                <span className={sidecarHealth.ok ? 'ai-health-ok' : 'ai-health-bad'}>
+                  {sidecarHealth.ok
+                    ? `Sidecar OK (<= ${sidecarHealth.ramBudgetGB} GB)`
+                    : `Sidecar offline (procedural fallback active)`}
                 </span>
               )}
             </div>
+            <label>Local AI Sidecar URL (model manager + 3D/audio router)</label>
+            <Input
+              value={config.localSidecarEndpoint || ''}
+              placeholder={DEFAULT_SIDECAR_URL}
+              onChange={value => update({ localSidecarEndpoint: value })}
+            />
             <label>Local image endpoint (SD-compatible, optional)</label>
             <Input
               value={config.localImageEndpoint || ''}
@@ -228,6 +338,119 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
 
       <Divider />
 
+      {/* Local <=16GB RAM Specialist Model Manager */}
+      <section className="ai-setup-section">
+        <h4>Local Specialist Models &amp; RAM Budget</h4>
+        <div className="ai-setup-row" style={{ justifyContent: 'space-between' }}>
+          <label style={{ margin: 0 }}>
+            Max RAM budget:{' '}
+            <select
+              className="ps-input"
+              aria-label="Max RAM budget"
+              value={ramBudgetGB}
+              onChange={e => update({ ramBudgetGB: Number(e.target.value) })}
+            >
+              <option value={8}>8 GB</option>
+              <option value={12}>12 GB</option>
+              <option value={16}>16 GB (Recommended)</option>
+              <option value={24}>24 GB</option>
+              <option value={32}>32 GB+</option>
+            </select>
+          </label>
+          <Toggle
+            checked={config.autoUnloadModels !== false}
+            onChange={value => update({ autoUnloadModels: value })}
+          >
+            Auto-unload inactive specialists
+          </Toggle>
+        </div>
+        {suite && (
+          <p className="ai-setup-hint">
+            Peak active RAM with single-model swap: <strong>{suite.peakActiveRamGB} GB</strong>{' '}
+            (budget {suite.ramBudgetGB} GB · full suite disk ~{suite.totalDiskGB} GB).
+          </p>
+        )}
+        {pullStatus && <p className="ai-setup-hint">{pullStatus}</p>}
+
+        <div className="ai-model-catalog-list">
+          {MODEL_CATALOG.filter(m => m.provider !== 'builtin').map(entry => {
+            const isInstalled =
+              entry.provider === 'ollama'
+                ? installedOllama.includes(entry.id)
+                : installedSidecar.some(s => s.id === entry.id && s.installed);
+            const fits = (entry.ramGB ?? 0) <= Math.max(3.5, ramBudgetGB - 6);
+            return (
+              <div key={entry.id} className="ai-model-catalog-item">
+                <div className="ai-model-catalog-meta">
+                  <div>
+                    <strong>{entry.id}</strong>{' '}
+                    <span className="ai-model-pill">
+                      {entry.ramGB} GB RAM · {entry.diskGB} GB disk
+                    </span>
+                    {!fits && (
+                      <span className="ai-model-pill ai-model-pill--warn">Over budget</span>
+                    )}
+                    {isInstalled && (
+                      <span className="ai-model-pill ai-model-pill--ok">Installed</span>
+                    )}
+                  </div>
+                  <div className="ai-setup-hint">
+                    Tasks: {(entry.tasks || []).join(', ')} — {entry.why}
+                  </div>
+                </div>
+                <div className="ai-model-catalog-actions">
+                  <Button
+                    size="xs"
+                    appearance={isInstalled ? 'subtle' : 'primary'}
+                    loading={pullingId === entry.id}
+                    disabled={Boolean(pullingId && pullingId !== entry.id)}
+                    onClick={() => handlePullModel(entry)}
+                  >
+                    {isInstalled ? 'Update' : 'Pull'}
+                  </Button>
+                  {isInstalled && entry.provider === 'ollama' && (
+                    <>
+                      <Button
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => handleUnloadModel(entry.id)}
+                      >
+                        Unload
+                      </Button>
+                      <Button
+                        size="xs"
+                        appearance="danger"
+                        onClick={() => handleDeleteModel(entry.id)}
+                      >
+                        Delete
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <details className="ai-task-routing-details">
+          <summary>Per-task specialist model routing overrides</summary>
+          <div className="ai-task-routing-grid">
+            {TASK_DOMAINS.map(domain => (
+              <label key={domain.id} className="ai-task-routing-row">
+                <span>{domain.label}</span>
+                <Input
+                  value={config.taskModels?.[domain.id] || ''}
+                  placeholder={suite?.byTask?.[domain.id]?.id || 'auto'}
+                  onChange={val => setTaskModel(domain.id, val)}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <Divider />
+
       {/* Context controls */}
       <section className="ai-setup-section">
         <h4>What the model sees</h4>
@@ -266,3 +489,12 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
     </div>
   );
 }
+
+SetupPanel.propTypes = {
+  contextFlags: PropTypes.shape({
+    includeCurrentFile: PropTypes.bool,
+    includeProject: PropTypes.bool,
+    includeAssets: PropTypes.bool,
+  }).isRequired,
+  onContextFlagsChange: PropTypes.func.isRequired,
+};

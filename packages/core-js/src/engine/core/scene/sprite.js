@@ -19,6 +19,7 @@ import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
+import SpriteLayerStack, { multiplyColors, parseTintColor } from './SpriteLayerStack.js';
 
 export default class Sprite extends Loadable {
   /**
@@ -69,6 +70,12 @@ export default class Sprite extends Loadable {
     this.voice =
       typeof SpeechSynthesisUtterance !== 'undefined' ? new SpeechSynthesisUtterance() : null;
     this.isSelected = false;
+    // Interchangeable sprite overlay layer stack
+    this.layerStack = new SpriteLayerStack(this);
+    this.rigProfile = null;
+    this.layerOrder = null;
+    this._statusTint = null;
+    this._zip = null;
   }
 
   /**
@@ -163,6 +170,9 @@ export default class Sprite extends Loadable {
         true
       );
     }
+    if (Array.isArray(this.layers) && this.layers.length > 0 && this.layerStack) {
+      this.layerStack.loadLayers(this.layers, null);
+    }
     //
     this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
   };
@@ -219,6 +229,7 @@ export default class Sprite extends Loadable {
     }
 
     // Texture Buffer
+    this._zip = zip;
     this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
     this.texture.runWhenLoaded(this.onTilesetOrTextureLoaded);
     this.vertexTexBuf = this.engine.renderManager.createBuffer(
@@ -256,6 +267,10 @@ export default class Sprite extends Loadable {
         this.scatteringCoefficients,
         true
       );
+    }
+
+    if (Array.isArray(this.layers) && this.layers.length > 0 && this.layerStack) {
+      await this.layerStack.loadLayers(this.layers, zip);
     }
 
     this.zone.tileset.runWhenDefinitionLoaded(this.onTilesetDefinitionLoaded);
@@ -688,24 +703,25 @@ export default class Sprite extends Loadable {
     // Bind texture - attribute locations are the same for both shaders (hardcoded to 0, 1)
     rm.bindBuffer(this.vertexPosBuf, rm.shaderProgram.aVertexPosition);
     rm.bindBuffer(this.vertexTexBuf, rm.shaderProgram.aTextureCoord);
-    this.texture.attach();
+
+    const hasLayers = !isPickerPass && this.layerStack && this.layerStack.hasVisibleLayers();
 
     if (isPickerPass) {
+      this.texture.attach();
       // During picker pass, only set picker shader uniforms
       rm.effectPrograms['picker'].setMatrixUniforms({
         sampler: 1.0,
         id: this.getPickingId(),
       });
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
     } else {
-      // During normal render, set main shader uniforms
+      let baseMultiplier = null;
+      let isColoredPass = false;
       if (this.isSelected) {
-        rm.shaderProgram.setMatrixUniforms({
-          id: this.getPickingId(),
-          isSelected: true,
-          isBillboard: true,
-          sampler: 1.0,
-          colorMultiplier: this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1],
-        });
+        isColoredPass = true;
+        baseMultiplier = this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
       } else {
         // Check if this sprite is highlighted by script (highlight_units API)
         let highlightColor = null;
@@ -727,53 +743,83 @@ export default class Sprite extends Loadable {
           }
         }
         if (highlightColor) {
-          rm.shaderProgram.setMatrixUniforms({
-            id: this.getPickingId(),
-            isSelected: true,
-            isBillboard: true,
-            sampler: 1.0,
-            colorMultiplier: highlightColor,
-          });
-        } else {
-          rm.shaderProgram.setMatrixUniforms({
-            id: this.getPickingId(),
-            isBillboard: true,
-            sampler: 1.0,
-          });
+          isColoredPass = true;
+          baseMultiplier = highlightColor;
         }
       }
-    }
 
-    // Draw with true hardware depth testing (gl.LEQUAL + depthMask) so sprites
-    // naturally tuck behind raised 3D cliffs from any 360° camera angle.
-    gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(true);
-    if (!isPickerPass && rm.shaderProgram?.uRimLightStrength) {
-      gl.uniform1f(rm.shaderProgram.uRimLightStrength, this.rimLightStrength ?? 0.25);
-      if (rm.shaderProgram.uRimLightColor) {
-        gl.uniform3fv(rm.shaderProgram.uRimLightColor, this.rimLightColor || [0.65, 0.8, 1.0]);
+      if (this._statusTint) {
+        baseMultiplier = baseMultiplier
+          ? multiplyColors(baseMultiplier, this._statusTint)
+          : [...this._statusTint];
       }
-    }
-    gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
 
-    // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
-    // render a subtle translucent silhouette so the player never loses track of units.
-    if (
-      !isPickerPass &&
-      this.showOccludedSilhouette !== false &&
-      rm.shaderProgram?.uSilhouettePass
-    ) {
-      gl.depthFunc(gl.GREATER);
-      gl.depthMask(false);
-      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
-      if (rm.shaderProgram.uSilhouetteColor) {
-        const silCol = this.silhouetteColor || [0.2, 0.6, 1.0, 0.35];
-        gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
+      if (rm.shaderProgram?.uRimLightStrength) {
+        gl.uniform1f(rm.shaderProgram.uRimLightStrength, this.rimLightStrength ?? 0.25);
+        if (rm.shaderProgram.uRimLightColor) {
+          gl.uniform3fv(rm.shaderProgram.uRimLightColor, this.rimLightColor || [0.65, 0.8, 1.0]);
+        }
       }
-      gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
-      gl.uniform1f(rm.shaderProgram.uSilhouettePass, 0.0);
-      gl.depthMask(true);
-      gl.depthFunc(gl.LEQUAL);
+
+      if (!hasLayers) {
+        this.texture.attach();
+        rm.shaderProgram.setMatrixUniforms({
+          id: this.getPickingId(),
+          isSelected: isColoredPass,
+          isBillboard: true,
+          sampler: 1.0,
+          ...(baseMultiplier ? { colorMultiplier: baseMultiplier } : {}),
+        });
+        gl.depthFunc(gl.LEQUAL);
+        gl.depthMask(true);
+        gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+      } else {
+        const relDir = Direction.spriteSequence(this.facing, rm.camera?.cameraDir || 'N');
+        const drawList = this.layerStack.getSortedDrawList(relDir);
+        let firstDrawn = false;
+        gl.depthFunc(gl.LEQUAL);
+        for (const item of drawList) {
+          const tex = item.isBase ? this.texture : item.texture;
+          if (!tex) continue;
+          tex.attach();
+          const layerTint = parseTintColor(item.tint, item.opacity ?? 1);
+          const combined = baseMultiplier ? multiplyColors(baseMultiplier, layerTint) : layerTint;
+          const needsMult =
+            isColoredPass ||
+            combined[0] < 0.996 ||
+            combined[1] < 0.996 ||
+            combined[2] < 0.996 ||
+            combined[3] < 0.996;
+          rm.shaderProgram.setMatrixUniforms({
+            id: this.getPickingId(),
+            isSelected: isColoredPass,
+            isBillboard: true,
+            sampler: 1.0,
+            ...(needsMult ? { colorMultiplier: combined } : { colorMultiplier: [1, 1, 1, 1] }),
+          });
+          gl.depthMask(!firstDrawn);
+          gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+          firstDrawn = true;
+        }
+        gl.depthMask(true);
+      }
+
+      // Occluded silhouette pass: if sprite is hidden behind a tall 3D cliff,
+      // render a subtle translucent silhouette so the player never loses track of units.
+      if (this.showOccludedSilhouette !== false && rm.shaderProgram?.uSilhouettePass) {
+        this.texture.attach();
+        gl.depthFunc(gl.GREATER);
+        gl.depthMask(false);
+        gl.uniform1f(rm.shaderProgram.uSilhouettePass, 1.0);
+        if (rm.shaderProgram.uSilhouetteColor) {
+          const silCol = this.silhouetteColor || [0.2, 0.6, 1.0, 0.35];
+          gl.uniform4fv(rm.shaderProgram.uSilhouetteColor, silCol);
+        }
+        gl.drawArrays(gl.TRIANGLES, 0, this.vertexPosBuf.numItems);
+        gl.uniform1f(rm.shaderProgram.uSilhouettePass, 0.0);
+        gl.depthMask(true);
+        gl.depthFunc(gl.LEQUAL);
+      }
     }
 
     rm.mvPopMatrix();
@@ -929,6 +975,60 @@ export default class Sprite extends Loadable {
    */
   setState = state => {
     this.state = state;
+  };
+
+  /**
+   * Sets or replaces an interchangeable overlay layer on this sprite.
+   * @param {string} slot
+   * @param {object} def
+   */
+  setLayer = (slot, def) => {
+    return this.layerStack.setLayer(slot, def, this._zip);
+  };
+
+  /**
+   * Removes an overlay layer by slot.
+   * @param {string} slot
+   */
+  removeLayer = slot => {
+    return this.layerStack.removeLayer(slot);
+  };
+
+  /**
+   * Updates the tint color of a layer slot (e.g. '#ffaa44').
+   * @param {string} slot
+   * @param {string|number[]} tint
+   */
+  setLayerTint = (slot, tint) => {
+    return this.layerStack.setLayerTint(slot, tint);
+  };
+
+  /**
+   * Toggles visibility of a layer slot.
+   * @param {string} slot
+   * @param {boolean} visible
+   */
+  setLayerVisible = (slot, visible) => {
+    return this.layerStack.setLayerVisible(slot, visible);
+  };
+
+  /**
+   * Sets a transient composite status tint multiplier (e.g. poison green, freeze cyan).
+   * @param {string|number[]|null} tint
+   */
+  setStatusTint = tint => {
+    this._statusTint = tint ? parseTintColor(tint) : null;
+  };
+
+  /**
+   * Replaces the full overlay appearance stack from a layer list.
+   * @param {Array<object>} layersList
+   */
+  applyAppearance = async layersList => {
+    this.layerStack.clearLayers();
+    if (Array.isArray(layersList)) {
+      await this.layerStack.loadLayers(layersList, this._zip);
+    }
   };
 
   /**
@@ -1236,5 +1336,7 @@ export default class Sprite extends Loadable {
     this.speechTexBuf = null;
     this.carrying = null;
     this.carriedBy = null;
+    this.layerStack?.clearLayers();
+    this._zip = null;
   };
 }

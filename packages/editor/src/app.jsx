@@ -64,6 +64,7 @@ const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator').component;
 const MenuEditorTool = getTool('menu-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
+const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
 import { loadTilesetWithExtends } from './shared/extends-utils.js';
 import { resolveAssetPath } from './map-editor/model/mapDocument.js';
@@ -99,6 +100,7 @@ import {
   uploadBundle,
   localDownloadTarget,
 } from './svrn-publish/index.js';
+import skywardCitadelPackageUrl from '../../demos/skyward-citadel/skyward-citadel.pxz?url';
 import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
 import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
@@ -295,6 +297,7 @@ const App = () => {
       'menu-editor',
       'vfx-skill-editor',
       'rpg-database-editor',
+      'character-builder',
       'shader-editor',
       'portal-editor',
       'behavior-editor',
@@ -1385,10 +1388,12 @@ const App = () => {
           entry.name,
           <ModelPreview
             key={getEntryFullPath(entry)}
+            fileName={entry.name}
             content={objText}
             mtlContent={mtlContent}
             textures={textures}
             textureBasePath={modelDir}
+            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
           />,
           'preview'
         );
@@ -1510,7 +1515,7 @@ const App = () => {
           'preview'
         );
       } else {
-        // For GLB and other model files, pass as data URI
+        // For GLB and other model files, pass as data URI + resolve sibling Textures/*
         const modelBytes = await getData(entry, false);
         const mimeLookup = {
           mtl: 'text/plain',
@@ -1519,6 +1524,19 @@ const App = () => {
         };
         const mime = mimeLookup[extension] || 'application/octet-stream';
         const dataUri = toDataUri(modelBytes, mime);
+        const companionTextures = {};
+        for (const cand of allEntries) {
+          const p = cand.fullName || cand.name;
+          if (
+            (p.startsWith(modelDir) || p.startsWith('models/Textures/')) &&
+            /\.(png|jpe?g|webp)$/i.test(p)
+          ) {
+            const texBytes = await getData(cand, false);
+            const ext = p.split('.').pop().toLowerCase();
+            const texMime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+            companionTextures[p.split('/').pop()] = toDataUri(texBytes, texMime);
+          }
+        }
         const modelTabId = getEntryFullPath(entry);
         openTab(
           modelTabId,
@@ -1527,6 +1545,7 @@ const App = () => {
             key={modelTabId}
             fileName={entry.name}
             content={dataUri}
+            textures={companionTextures}
             onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
           />,
           'preview'
@@ -2691,6 +2710,63 @@ const App = () => {
     [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast, findEntryByPath]
   );
 
+  const handleImportBakedLayerSet = useCallback(
+    async ({ baseId, layers = [] }) => {
+      if (!zip) {
+        toast.warning('Open or create a package first to import baked layers.');
+        return;
+      }
+      const addedSprites = [];
+      const addedTextures = [];
+      const baseLayerRefs = [];
+
+      for (const layer of layers) {
+        const texPath = layer.isBody
+          ? `textures/sprites/${layer.id}.png`
+          : `textures/sprites/overlays/${layer.slot}/${layer.id}.png`;
+        const jsonPath = layer.isBody
+          ? `sprites/${layer.id}.json`
+          : `sprites/overlays/${layer.slot}/${layer.id}.json`;
+
+        await writeFile(texPath, layer.pngBlob);
+        await writeFile(jsonPath, `${JSON.stringify(layer.spriteJson, null, 2)}\n`);
+        addedTextures.push(texPath);
+        if (layer.isBody) {
+          addedSprites.push(layer.id);
+        } else {
+          baseLayerRefs.push({
+            slot: layer.slot,
+            src: layer.spriteJson?.src || `sprites/overlays/${layer.slot}/${layer.id}.png`,
+            visible: true,
+          });
+        }
+      }
+
+      const bodyLayer = layers.find(l => l.isBody);
+      if (bodyLayer && baseLayerRefs.length > 0) {
+        const mergedJson = { ...bodyLayer.spriteJson, layers: baseLayerRefs };
+        await writeFile(`sprites/${bodyLayer.id}.json`, `${JSON.stringify(mergedJson, null, 2)}\n`);
+      }
+
+      if (manifestData) {
+        const nextManifest = {
+          ...manifestData,
+          sprites: Array.from(new Set([...(manifestData.sprites || []), ...addedSprites])),
+          textures: Array.from(new Set([...(manifestData.textures || []), ...addedTextures])),
+        };
+        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
+        setManifestData(nextManifest);
+      }
+
+      refreshPackageView();
+      await buildAssetList(zip);
+      toast.success(
+        `Imported ${layers.length} modular sprite layer(s) for '${baseId}' into package.`
+      );
+    },
+    [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast]
+  );
+
   const renderSpriteBaker = useCallback(
     (initialModel = null) => {
       openTab(
@@ -2700,13 +2776,16 @@ const App = () => {
           key={`sprite-baker-${initialModel?.name || 'default'}`}
           initialModelUrl={initialModel?.url || null}
           initialModelName={initialModel?.name || ''}
+          initialMtlContent={initialModel?.mtlContent || ''}
+          initialTextures={initialModel?.textures || null}
           hasPackage={Boolean(zip)}
           onImportBakedSprite={handleImportBakedSprite}
+          onImportBakedLayerSet={handleImportBakedLayerSet}
         />,
         'tool'
       );
     },
-    [openTab, zip, handleImportBakedSprite]
+    [openTab, zip, handleImportBakedSprite, handleImportBakedLayerSet]
   );
   const renderSpriteBakerRef = useRef(renderSpriteBaker);
   renderSpriteBakerRef.current = renderSpriteBaker;
@@ -2923,7 +3002,9 @@ const App = () => {
           return;
         }
         if (
-          /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators)\.json$/i.test(fullLower)
+          /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+            fullLower
+          )
         ) {
           const text = await getData(entry, true);
           const packageFilePaths = Array.from(assetCatalog.byPath.keys());
@@ -2950,6 +3031,33 @@ const App = () => {
                 }
                 if (targetEntry) openFileRef.current?.(targetEntry);
               }}
+              onSave={async serialized => {
+                await writeFile(fullPath, serialized);
+                refreshPackageView();
+                reportSaveOk(fullPath, `Saved ${entry.name}`);
+              }}
+            />
+          );
+          return;
+        }
+        if (
+          /(?:^|\/)characters\/[^/]+\.json$/i.test(fullLower) ||
+          /(?:^|\/)data\/character-schema\.json$/i.test(fullLower)
+        ) {
+          const text = await getData(entry, true);
+          const packageFilePaths = Array.from(assetCatalog.byPath.keys());
+          openTab(
+            fullPath,
+            entry.name,
+            <CharacterBuilder
+              key={fullPath}
+              documentPath={fullPath}
+              filePath={fullPath}
+              initialContent={text}
+              zip={zip}
+              packageFiles={packageFilePaths}
+              writeFile={writeFile}
+              onRefresh={() => buildAssetList(zip)}
               onSave={async serialized => {
                 await writeFile(fullPath, serialized);
                 refreshPackageView();
@@ -3054,6 +3162,19 @@ const App = () => {
     },
     [loadZipFile, toast]
   );
+
+  const handleLoadSkywardCitadelDemo = useCallback(async () => {
+    try {
+      const response = await fetch(skywardCitadelPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'skyward-citadel.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Skyward Citadel: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
 
   const handleLoadVerdantSanctumDemo = useCallback(async () => {
     try {
@@ -3501,12 +3622,17 @@ const App = () => {
     async (files, folder = '') => {
       if (!zip || !files?.length) return;
       const prefix = folder ? `${folder.replace(/\/+$/, '')}/` : '';
+      const list = Array.from(files);
+      const has3DModel = list.some(f => /\.(glb|gltf|obj|mtl)$/i.test(f.name));
       try {
-        for (const f of files) {
-          await writeFile(`${prefix}${f.name}`, f);
+        for (const f of list) {
+          const isModelTex =
+            prefix === 'models/' && has3DModel && /\.(png|jpe?g|webp)$/i.test(f.name);
+          const targetPath = isModelTex ? `models/Textures/${f.name}` : `${prefix}${f.name}`;
+          await writeFile(targetPath, f);
         }
         refreshPackageView();
-        toast(`Imported ${files.length} asset(s) into ${prefix || 'package root'}`);
+        toast(`Imported ${list.length} asset(s) into ${prefix || 'package root'}`);
       } catch (err) {
         toast(`Failed to import assets: ${err.message}`);
       }
@@ -3892,6 +4018,23 @@ const App = () => {
               reportSaveOk('data/classes.json', 'Saved data/classes.json');
               toast('Saved data/classes.json');
             }}
+          />,
+          'tool'
+        );
+        return;
+      }
+      if (toolId === 'character-builder') {
+        openTab(
+          'character-builder',
+          'Character Builder',
+          <CharacterBuilder
+            key="character-builder"
+            documentPath="character-builder"
+            filePath="characters/hero_custom.json"
+            zip={zip}
+            packageFiles={Array.from(assetCatalog.byPath.keys())}
+            writeFile={writeFile}
+            onRefresh={() => buildAssetList(zip)}
           />,
           'tool'
         );
@@ -4532,6 +4675,14 @@ const App = () => {
                 onClick={() => zipFileInputRef.current?.click()}
               >
                 Open package
+              </Button>
+              <Button
+                appearance="default"
+                size="lg"
+                className="editor-empty-state__btn--demo"
+                onClick={handleLoadSkywardCitadelDemo}
+              >
+                Try Skyward Citadel (Platformer)
               </Button>
               <Button
                 appearance="default"

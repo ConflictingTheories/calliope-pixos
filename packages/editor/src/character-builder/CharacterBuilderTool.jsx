@@ -1,0 +1,1208 @@
+/* eslint-disable no-unused-vars */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import {
+  Download,
+  Layers,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Save,
+  Shield,
+  Sliders,
+  Sparkles,
+  Trash2,
+  UserCog,
+} from 'lucide-react';
+import {
+  CANONICAL_LAYER_SLOTS,
+  CHARACTER_SCHEMA_PRESETS,
+  checkOverlayCompatibility,
+  resolveLayerZOrder,
+} from 'pixospritz-specs';
+import {
+  CharacterSheet,
+  resolveCharacterSchema,
+} from 'pixospritz-core/engine/core/character/index.js';
+import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
+import { Button, Input, InputNumber } from '../ui';
+import { useToast } from '../shared/components/Toast.jsx';
+import './CharacterBuilderTool.css';
+
+const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+
+const RANDOM_PALETTE = [
+  '#f6d2b8',
+  '#e0ac69',
+  '#c68642',
+  '#8d5524',
+  '#2d3748',
+  '#9b2c2c',
+  '#2b6cb0',
+  '#2f855a',
+  '#b7791f',
+  '#6b46c1',
+  '#d53f8c',
+  '#e2e8f0',
+];
+
+function createDefaultCharacter(schema) {
+  const stats = {};
+  for (const st of schema?.stats || []) {
+    stats[st.id] = st.default ?? 10;
+  }
+  return {
+    id: 'hero_custom',
+    name: 'New Character',
+    title: 'Adventurer',
+    classId: 'fighter',
+    level: 1,
+    exp: 0,
+    sprite: '',
+    appearance: {
+      bodyType: 'default',
+      skinTint: '#ffffff',
+      hairStyle: '',
+      hairTint: '#ffffff',
+      eyeStyle: '',
+      eyeTint: '#ffffff',
+      layers: [],
+    },
+    stats,
+    equipment: {},
+    inventory: [],
+    statuses: [],
+    skills: [],
+    tags: [],
+  };
+}
+
+async function readZipJson(zip, path) {
+  if (!zip || typeof zip.file !== 'function' || !path) return null;
+  try {
+    const entry = zip.file(path);
+    if (!entry || typeof entry.async !== 'function') return null;
+    return JSON.parse(await entry.async('string'));
+  } catch {
+    return null;
+  }
+}
+
+async function readZipImage(zip, srcPath, cache) {
+  if (!zip || typeof zip.file !== 'function' || !srcPath) return null;
+  const clean = srcPath.replace(/^\/+/, '');
+  const candidates = [clean];
+  if (!clean.startsWith('textures/')) {
+    candidates.push(`textures/${clean}`);
+  }
+  for (const cand of candidates) {
+    if (cache.has(cand)) return cache.get(cand);
+    const entry = zip.file(cand);
+    if (!entry || typeof entry.async !== 'function') continue;
+    try {
+      const blob = await entry.async('blob');
+      const url = URL.createObjectURL(blob);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(el);
+        };
+        el.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error(`Failed to decode ${cand}`));
+        };
+        el.src = url;
+      });
+      cache.set(cand, img);
+      return img;
+    } catch {
+      // try next candidate
+    }
+  }
+  return null;
+}
+
+export default function CharacterBuilderTool({
+  documentPath = 'characters/hero.json',
+  filePath = '',
+  initialContent = '',
+  zip = null,
+  packageFiles = [],
+  writeFile = null,
+  onSave = null,
+  onRefresh = null,
+}) {
+  const toast = useToast();
+  const [activeTab, setActiveTab] = useState('appearance'); // 'appearance' | 'equipment' | 'status' | 'schema'
+  const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
+  const [itemsCatalog, setItemsCatalog] = useState([]);
+  const [charData, setCharData] = useState(() =>
+    createDefaultCharacter(resolveCharacterSchema('classic-rpg'))
+  );
+  const [spriteDefs, setSpriteDefs] = useState({}); // path -> parsed sprite json
+  const [dirty, setDirty] = useState(false);
+
+  // Preview state
+  const [previewDir, setPreviewDir] = useState('S');
+  const [previewAnim, setPreviewAnim] = useState('idle');
+  const [previewFrame, setPreviewFrame] = useState(0);
+  const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [previewZoom, setPreviewZoom] = useState(2);
+  const previewCanvasRef = useRef(null);
+  const imageCacheRef = useRef(new Map());
+
+  // Schema editor quick-add states
+  const [newEquipId, setNewEquipId] = useState('');
+  const [newStatId, setNewStatId] = useState('');
+  const [newStatusName, setNewStatusName] = useState('');
+
+  // Load project schema, items, sprites, and initial character file
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let loadedSchema = resolveCharacterSchema('classic-rpg');
+      const schemaFromZip = await readZipJson(zip, 'data/character-schema.json');
+      if (schemaFromZip) {
+        loadedSchema = resolveCharacterSchema(schemaFromZip);
+      }
+
+      const itemsJson = await readZipJson(zip, 'data/items.json');
+      const normalizedItems = Array.isArray(itemsJson) ? itemsJson : [];
+
+      const statusesJson = await readZipJson(zip, 'data/statuses.json');
+      if (Array.isArray(statusesJson) && statusesJson.length > 0) {
+        loadedSchema = resolveCharacterSchema({ ...loadedSchema, statuses: statusesJson });
+      }
+
+      const spritePaths = (packageFiles || []).filter(
+        p => p.startsWith('sprites/') && p.endsWith('.json')
+      );
+      const defs = {};
+      for (const sp of spritePaths) {
+        const parsed = await readZipJson(zip, sp);
+        if (parsed) defs[sp] = parsed;
+      }
+
+      if (cancelled) return;
+      setSchema(loadedSchema);
+      setItemsCatalog(normalizedItems);
+      setSpriteDefs(defs);
+
+      const effectivePath = filePath || documentPath || '';
+      if (effectivePath.endsWith('character-schema.json')) {
+        setActiveTab('schema');
+      }
+
+      if (initialContent && typeof initialContent === 'string' && initialContent.trim()) {
+        try {
+          const parsed = JSON.parse(initialContent);
+          if (effectivePath.endsWith('character-schema.json')) {
+            setSchema(resolveCharacterSchema(parsed));
+          } else if (parsed && typeof parsed === 'object') {
+            setCharData({
+              ...createDefaultCharacter(loadedSchema),
+              ...parsed,
+              appearance: {
+                ...createDefaultCharacter(loadedSchema).appearance,
+                ...(parsed.appearance || {}),
+              },
+            });
+          }
+          setDirty(false);
+          return;
+        } catch {
+          // fall through to default
+        }
+      }
+
+      const firstBaseSprite =
+        spritePaths.find(p => !p.includes('/overlays/')) || spritePaths[0] || '';
+      const fresh = createDefaultCharacter(loadedSchema);
+      if (firstBaseSprite) fresh.sprite = firstBaseSprite;
+      setCharData(fresh);
+      setDirty(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, packageFiles, initialContent, filePath, documentPath]);
+
+  const itemMap = useMemo(() => {
+    const m = new Map();
+    for (const item of itemsCatalog) {
+      if (item && item.id) m.set(item.id, item);
+    }
+    return m;
+  }, [itemsCatalog]);
+
+  // Live CharacterSheet instance for derived stats, equipment rules, and layer resolution
+  const sheet = useMemo(
+    () => new CharacterSheet(charData, schema, itemMap),
+    [charData, schema, itemMap]
+  );
+
+  const derivedStats = useMemo(() => sheet.getDerivedStats(), [sheet]);
+  const resolvedVisual = useMemo(() => sheet.resolveSpriteLayers(), [sheet]);
+
+  const baseSpriteDef = useMemo(() => {
+    if (!charData.sprite) return null;
+    if (spriteDefs[charData.sprite]) return spriteDefs[charData.sprite];
+    const byId = Object.entries(spriteDefs).find(([p]) => p === `sprites/${charData.sprite}.json`);
+    return byId ? byId[1] : null;
+  }, [charData.sprite, spriteDefs]);
+
+  const availableSpriteChoices = useMemo(
+    () => Object.entries(spriteDefs).map(([path, def]) => ({ path, def })),
+    [spriteDefs]
+  );
+
+  const availableAnimKeys = useMemo(() => {
+    const keys = Object.keys(baseSpriteDef?.animations || {});
+    return keys.length > 0 ? keys : ['idle', 'walk', 'attack'];
+  }, [baseSpriteDef]);
+
+  const mutateChar = useCallback(updater => {
+    setCharData(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+      return next;
+    });
+    setDirty(true);
+  }, []);
+
+  // Animation loop
+  useEffect(() => {
+    if (!previewPlaying) return undefined;
+    const animDef = baseSpriteDef?.animations?.[previewAnim];
+    const fps = animDef?.speed || 6;
+    const interval = Math.max(60, Math.round(1000 / fps));
+    const timer = setInterval(() => {
+      setPreviewFrame(f => (f + 1) % 16);
+    }, interval);
+    return () => clearInterval(timer);
+  }, [previewPlaying, previewAnim, baseSpriteDef]);
+
+  // Draw composite paper-doll preview frame onto previewCanvasRef
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const canvas = previewCanvasRef.current;
+      if (!canvas) return;
+      const cellW = baseSpriteDef?.tileSize?.[0] || 96;
+      const cellH = baseSpriteDef?.tileSize?.[1] || 128;
+
+      const drawEntries = [];
+      const hasExplicitBody = resolvedVisual.layers.some(l => l.slot === 'body');
+
+      if (!hasExplicitBody && baseSpriteDef?.src) {
+        drawEntries.push({
+          slot: 'body',
+          src: baseSpriteDef.src,
+          spriteDef: baseSpriteDef,
+          tint: charData.appearance?.skinTint || '#ffffff',
+          z: resolveLayerZOrder('body', previewDir, 0),
+        });
+      }
+
+      for (const layer of resolvedVisual.layers) {
+        if (layer.visible === false) continue;
+        const matchedDef = layer.spriteConfig ? spriteDefs[layer.spriteConfig] : null;
+        const resolvedDef =
+          matchedDef || Object.values(spriteDefs).find(d => d.src === layer.src) || baseSpriteDef;
+        if (!layer.src) continue;
+        drawEntries.push({
+          ...layer,
+          spriteDef: resolvedDef,
+          z: resolveLayerZOrder(layer, previewDir, layer.zIndex),
+        });
+      }
+
+      drawEntries.sort((a, b) => a.z - b.z);
+
+      const loadedLayers = [];
+      for (const entry of drawEntries) {
+        const img = await readZipImage(zip, entry.src, imageCacheRef.current);
+        if (!img) continue;
+        const def = entry.spriteDef || baseSpriteDef;
+        const dirMap = def?.frames || def?.directions || {};
+        const dirFrames = dirMap[previewDir] || dirMap.S || Object.values(dirMap)[0] || [[0, 0]];
+        const animFrames = def?.animations?.[previewAnim]?.frames;
+        const frameIdx =
+          Array.isArray(animFrames) && animFrames.length > 0
+            ? animFrames[previewFrame % animFrames.length]
+            : previewFrame % Math.max(1, dirFrames.length);
+        const coord = Array.isArray(frameIdx)
+          ? frameIdx
+          : dirFrames[frameIdx % Math.max(1, dirFrames.length)] || [0, 0];
+        const tw = def?.tileSize?.[0] || cellW;
+        const th = def?.tileSize?.[1] || cellH;
+
+        loadedLayers.push({
+          image: img,
+          tint: entry.tint || '#ffffff',
+          opacity: entry.opacity ?? 1,
+          blend: entry.blend || 'normal',
+          sx: coord[0] || 0,
+          sy: coord[1] || 0,
+          sw: tw,
+          sh: th,
+        });
+      }
+
+      if (cancelled) return;
+      canvas.width = cellW;
+      canvas.height = cellH;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, cellW, cellH);
+
+      if (loadedLayers.length > 0) {
+        const composed = compositeLayersToCanvas(loadedLayers, cellW, cellH);
+        ctx.drawImage(composed, 0, 0);
+        if (resolvedVisual.tint) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-atop';
+          ctx.fillStyle = resolvedVisual.tint;
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(0, 0, cellW, cellH);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(16, 16, cellW - 32, cellH - 32);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px monospace';
+        ctx.fillText('No sprite PNG', 18, cellH / 2);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    zip,
+    baseSpriteDef,
+    spriteDefs,
+    resolvedVisual,
+    charData.appearance?.skinTint,
+    previewDir,
+    previewAnim,
+    previewFrame,
+  ]);
+
+  const setAppearanceLayer = useCallback(
+    (slotId, patch) => {
+      mutateChar(prev => {
+        const layers = [...(prev.appearance?.layers || [])];
+        const idx = layers.findIndex(l => l.slot === slotId);
+        const existing = idx >= 0 ? layers[idx] : { slot: slotId, visible: true, tint: '#ffffff' };
+        const updated = { ...existing, ...patch, slot: slotId };
+        if (idx >= 0) layers[idx] = updated;
+        else layers.push(updated);
+        return {
+          ...prev,
+          appearance: {
+            ...(prev.appearance || {}),
+            layers,
+          },
+        };
+      });
+    },
+    [mutateChar]
+  );
+
+  const removeAppearanceLayer = useCallback(
+    slotId => {
+      mutateChar(prev => ({
+        ...prev,
+        appearance: {
+          ...(prev.appearance || {}),
+          layers: (prev.appearance?.layers || []).filter(l => l.slot !== slotId),
+        },
+      }));
+    },
+    [mutateChar]
+  );
+
+  const handleEquipSlot = useCallback(
+    (slotId, itemId) => {
+      mutateChar(prev => ({
+        ...prev,
+        equipment: {
+          ...(prev.equipment || {}),
+          [slotId]: itemId || null,
+        },
+      }));
+    },
+    [mutateChar]
+  );
+
+  const handleToggleSandboxStatus = useCallback(
+    statusDef => {
+      mutateChar(prev => {
+        const existing = (prev.statuses || []).some(
+          s => (typeof s === 'string' ? s : s.id) === statusDef.id
+        );
+        const nextStatuses = existing
+          ? (prev.statuses || []).filter(s => (typeof s === 'string' ? s : s.id) !== statusDef.id)
+          : [...(prev.statuses || []), { ...statusDef, remaining: statusDef.defaultDuration ?? 3 }];
+        return { ...prev, statuses: nextStatuses };
+      });
+    },
+    [mutateChar]
+  );
+
+  const handleSimulateTickTurn = useCallback(() => {
+    const temp = new CharacterSheet(charData, schema, itemMap);
+    const { expired, ticks } = temp.tickTurn();
+    const serialized = temp.serialize();
+    setCharData(serialized);
+    setDirty(true);
+    if (ticks.length > 0 || expired.length > 0) {
+      toast.info(`Ticked turn: ${ticks.length} effect tick(s), ${expired.length} expired`);
+    } else {
+      toast.info('Ticked turn (no timed effects active)');
+    }
+  }, [charData, schema, itemMap, toast]);
+
+  const handleRandomizeLook = useCallback(() => {
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    mutateChar(prev => {
+      const nextLayers = (schema.layerSlots || [])
+        .map(slotDef => {
+          const candidates = availableSpriteChoices.filter(
+            ({ path, def }) =>
+              def.layerSlot === slotDef.id || path.includes(`/overlays/${slotDef.id}/`)
+          );
+          if (candidates.length === 0) {
+            const existing = (prev.appearance?.layers || []).find(l => l.slot === slotDef.id);
+            return existing ? { ...existing, tint: pick(RANDOM_PALETTE) } : null;
+          }
+          const chosen = pick(candidates);
+          return {
+            slot: slotDef.id,
+            src: chosen.def.src,
+            spriteConfig: chosen.path,
+            tint: slotDef.tintable ? pick(RANDOM_PALETTE) : '#ffffff',
+            visible: true,
+          };
+        })
+        .filter(Boolean);
+      return {
+        ...prev,
+        appearance: {
+          ...(prev.appearance || {}),
+          skinTint: pick(RANDOM_PALETTE.slice(0, 4)),
+          hairTint: pick(RANDOM_PALETTE),
+          layers: nextLayers,
+        },
+      };
+    });
+  }, [schema.layerSlots, availableSpriteChoices, mutateChar]);
+
+  const handleExportFlattened = useCallback(async () => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${charData.id || 'character'}_preview.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/png');
+  }, [charData.id]);
+
+  const handleSaveCharacter = useCallback(async () => {
+    const cleanId = (charData.id || 'hero_custom').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+    const payload = JSON.stringify({ ...charData, id: cleanId }, null, 2) + '\n';
+    const targetPath =
+      filePath && filePath.startsWith('characters/') && filePath.endsWith('.json')
+        ? filePath
+        : `characters/${cleanId}.json`;
+
+    if (typeof onSave === 'function' && filePath && filePath.startsWith('characters/')) {
+      await onSave(payload);
+    } else if (typeof writeFile === 'function') {
+      await writeFile(targetPath, payload);
+      await writeFile('data/character-schema.json', JSON.stringify(schema, null, 2) + '\n');
+      await onRefresh?.();
+      toast.success(`Saved ${targetPath} and data/character-schema.json`);
+    } else {
+      toast.warning('Open a package first to save character definitions.');
+      return;
+    }
+    setDirty(false);
+  }, [charData, filePath, onSave, writeFile, schema, onRefresh, toast]);
+
+  const handleSaveSchemaOnly = useCallback(async () => {
+    const payload = JSON.stringify(schema, null, 2) + '\n';
+    if (typeof onSave === 'function' && filePath?.endsWith('character-schema.json')) {
+      await onSave(payload);
+    } else if (typeof writeFile === 'function') {
+      await writeFile('data/character-schema.json', payload);
+      await onRefresh?.();
+      toast.success('Saved data/character-schema.json');
+    } else {
+      toast.warning('Open a package first to save character schema.');
+    }
+  }, [schema, onSave, filePath, writeFile, onRefresh, toast]);
+
+  return (
+    <div className="char-builder">
+      <header className="char-builder__header">
+        <div className="char-builder__title">
+          <UserCog size={18} aria-hidden="true" />
+          <div>
+            <h2>Character Builder &amp; Status Studio</h2>
+            <p>
+              Integrate interchangeable sprite overlays, hair/outfit tints, inventory, equipment,
+              stats, and game-wide status schemas.
+            </p>
+          </div>
+        </div>
+        <div className="char-builder__tabs" role="tablist" aria-label="Character Builder Tabs">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'appearance'}
+            className={`char-builder__tab${activeTab === 'appearance' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('appearance')}
+          >
+            <Layers size={13} /> Appearance &amp; Overlays
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'equipment'}
+            className={`char-builder__tab${activeTab === 'equipment' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('equipment')}
+          >
+            <Shield size={13} /> Equipment &amp; Inventory
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'status'}
+            className={`char-builder__tab${activeTab === 'status' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('status')}
+          >
+            <Sparkles size={13} /> Stats &amp; Statuses
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'schema'}
+            className={`char-builder__tab${activeTab === 'schema' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('schema')}
+          >
+            <Sliders size={13} /> Game Schema
+          </button>
+        </div>
+        <div className="char-builder__save-bar">
+          <Button size="sm" appearance={dirty ? 'primary' : 'subtle'} onClick={handleSaveCharacter}>
+            <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
+          </Button>
+        </div>
+      </header>
+
+      <div className="char-builder__body">
+        {/* Left Paper-Doll Preview Stage */}
+        <aside className="char-builder__preview-pane">
+          <div className="char-builder__stage px-checkerboard">
+            <canvas
+              ref={previewCanvasRef}
+              style={{
+                width: (baseSpriteDef?.tileSize?.[0] || 96) * previewZoom,
+                height: (baseSpriteDef?.tileSize?.[1] || 128) * previewZoom,
+                imageRendering: 'pixelated',
+              }}
+              aria-label="Layered character preview"
+            />
+          </div>
+
+          <div className="char-builder__preview-controls">
+            <div className="char-builder__row">
+              <Button
+                size="xs"
+                appearance="subtle"
+                onClick={() => setPreviewPlaying(p => !p)}
+                title={previewPlaying ? 'Pause animation' : 'Play animation'}
+              >
+                {previewPlaying ? <Pause size={12} /> : <Play size={12} />}
+              </Button>
+              <select
+                className="ps-input"
+                aria-label="Preview animation"
+                value={previewAnim}
+                onChange={e => setPreviewAnim(e.target.value)}
+              >
+                {availableAnimKeys.map(a => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="ps-input"
+                aria-label="Preview direction"
+                value={previewDir}
+                onChange={e => setPreviewDir(e.target.value)}
+              >
+                {DIRECTIONS.map(d => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="ps-input"
+                aria-label="Preview zoom"
+                value={previewZoom}
+                onChange={e => setPreviewZoom(Number(e.target.value))}
+              >
+                <option value={1}>1×</option>
+                <option value={2}>2×</option>
+                <option value={3}>3×</option>
+              </select>
+            </div>
+            <div className="char-builder__row">
+              <Button size="xs" appearance="default" onClick={handleRandomizeLook}>
+                <RefreshCw size={12} /> Randomize
+              </Button>
+              <Button size="xs" appearance="subtle" onClick={handleExportFlattened}>
+                <Download size={12} /> Export PNG
+              </Button>
+            </div>
+          </div>
+
+          {/* Live Stat & Resource Summary Card */}
+          <div className="char-builder__stats-summary">
+            <h4>
+              {charData.name} · Lv.{charData.level}
+            </h4>
+            <div className="char-builder__stat-grid">
+              {Object.entries(derivedStats).map(([k, v]) => (
+                <div key={k} className="char-builder__stat-chip">
+                  <span>{k.toUpperCase()}</span>
+                  <strong>{v}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Editor Pane */}
+        <main className="char-builder__editor-pane">
+          {activeTab === 'appearance' && (
+            <div className="char-builder__section-stack">
+              <section className="char-builder__card">
+                <h3>Identity &amp; Base Sprite Rig</h3>
+                <div className="char-builder__form-grid">
+                  <label className="char-builder__field">
+                    <span>Character ID</span>
+                    <Input
+                      value={charData.id}
+                      onChange={v => mutateChar({ id: v })}
+                      placeholder="hero_custom"
+                    />
+                  </label>
+                  <label className="char-builder__field">
+                    <span>Display Name</span>
+                    <Input
+                      value={charData.name}
+                      onChange={v => mutateChar({ name: v })}
+                      placeholder="Aurelia"
+                    />
+                  </label>
+                  <label className="char-builder__field">
+                    <span>Class / Role</span>
+                    <Input
+                      value={charData.classId || ''}
+                      onChange={v => mutateChar({ classId: v })}
+                      placeholder="valkyrie"
+                    />
+                  </label>
+                  <label className="char-builder__field">
+                    <span>Base Sprite Config</span>
+                    <select
+                      className="ps-input"
+                      value={charData.sprite || ''}
+                      onChange={e => mutateChar({ sprite: e.target.value })}
+                    >
+                      <option value="">-- Select base sprite --</option>
+                      {availableSpriteChoices.map(({ path }) => (
+                        <option key={path} value={path}>
+                          {path}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="char-builder__field">
+                    <span>Skin / Base Tint</span>
+                    <input
+                      type="color"
+                      value={charData.appearance?.skinTint || '#ffffff'}
+                      onChange={e =>
+                        mutateChar(prev => ({
+                          ...prev,
+                          appearance: { ...(prev.appearance || {}), skinTint: e.target.value },
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="char-builder__card">
+                <h3>Interchangeable Overlay Layers</h3>
+                <p className="char-builder__hint">
+                  Assign compatible sprite sheets per slot (hair, eyes, outfit, armor, cape, weapon,
+                  accessories). Equipment slots automatically override matching visual slots.
+                </p>
+                <div className="char-builder__layers-list">
+                  {(schema.layerSlots || CANONICAL_LAYER_SLOTS).map(slotDef => {
+                    const currentLayer =
+                      (charData.appearance?.layers || []).find(l => l.slot === slotDef.id) || null;
+                    const matchedOverlayDef = currentLayer?.spriteConfig
+                      ? spriteDefs[currentLayer.spriteConfig]
+                      : null;
+                    const compat =
+                      baseSpriteDef && matchedOverlayDef
+                        ? checkOverlayCompatibility(baseSpriteDef, matchedOverlayDef)
+                        : null;
+
+                    return (
+                      <div key={slotDef.id} className="char-builder__layer-row">
+                        <div className="char-builder__layer-meta">
+                          <strong>{slotDef.label || slotDef.id}</strong>
+                          <span>
+                            z:{resolveLayerZOrder(slotDef, previewDir)}
+                            {compat && (
+                              <em
+                                className={
+                                  compat.compatible
+                                    ? 'char-builder__badge-ok'
+                                    : 'char-builder__badge-warn'
+                                }
+                              >
+                                {compat.compatible ? 'Compatible' : compat.errors[0]}
+                              </em>
+                            )}
+                          </span>
+                        </div>
+                        <select
+                          className="ps-input"
+                          aria-label={`Overlay sprite for ${slotDef.id}`}
+                          value={currentLayer?.spriteConfig || ''}
+                          onChange={e => {
+                            const val = e.target.value;
+                            if (!val) {
+                              removeAppearanceLayer(slotDef.id);
+                            } else {
+                              const def = spriteDefs[val];
+                              setAppearanceLayer(slotDef.id, {
+                                spriteConfig: val,
+                                src: def?.src || val,
+                                visible: true,
+                              });
+                            }
+                          }}
+                        >
+                          <option value="">(None)</option>
+                          {availableSpriteChoices.map(({ path, def }) => (
+                            <option key={path} value={path}>
+                              {def.layerSlot ? `[${def.layerSlot}] ` : ''}
+                              {path}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="color"
+                          aria-label={`Tint color for ${slotDef.id}`}
+                          value={currentLayer?.tint || '#ffffff'}
+                          onChange={e => setAppearanceLayer(slotDef.id, { tint: e.target.value })}
+                        />
+                        <label className="char-builder__check">
+                          <input
+                            type="checkbox"
+                            checked={currentLayer ? currentLayer.visible !== false : false}
+                            disabled={!currentLayer}
+                            onChange={e =>
+                              setAppearanceLayer(slotDef.id, { visible: e.target.checked })
+                            }
+                          />
+                          <span>Show</span>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'equipment' && (
+            <div className="char-builder__section-stack">
+              <section className="char-builder__card">
+                <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
+                <div className="char-builder__layers-list">
+                  {(schema.equipmentSlots || []).map(slotDef => {
+                    const equippedRaw = charData.equipment?.[slotDef.id];
+                    const equippedId =
+                      typeof equippedRaw === 'string' ? equippedRaw : equippedRaw?.id || '';
+                    return (
+                      <div key={slotDef.id} className="char-builder__equip-row">
+                        <div>
+                          <strong>{slotDef.label || slotDef.id}</strong>
+                          <div className="char-builder__hint">
+                            Visual slot: <code>{slotDef.visualSlot || slotDef.id}</code>
+                          </div>
+                        </div>
+                        <select
+                          className="ps-input"
+                          aria-label={`Equipment for ${slotDef.id}`}
+                          value={equippedId}
+                          onChange={e => handleEquipSlot(slotDef.id, e.target.value)}
+                        >
+                          <option value="">(Empty)</option>
+                          {itemsCatalog.map(item => (
+                            <option key={item.id} value={item.id}>
+                              {item.name || item.id} ({item.category || 'item'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+                {itemsCatalog.length === 0 && (
+                  <p className="char-builder__hint">
+                    Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
+                    <code>data/items.json</code> via the RPG Database Editor to equip them here.
+                  </p>
+                )}
+              </section>
+
+              <section className="char-builder__card">
+                <h3>Starting Inventory</h3>
+                <div className="char-builder__row">
+                  <select
+                    className="ps-input"
+                    aria-label="Add item to starting inventory"
+                    defaultValue=""
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (!val) return;
+                      mutateChar(prev => ({
+                        ...prev,
+                        inventory: [...(prev.inventory || []), { id: val, quantity: 1 }],
+                      }));
+                      e.target.value = '';
+                    }}
+                  >
+                    <option value="">+ Add item from catalog…</option>
+                    {itemsCatalog.map(item => (
+                      <option key={item.id} value={item.id}>
+                        {item.name || item.id}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="char-builder__chips">
+                  {(charData.inventory || []).map((entry, idx) => {
+                    const id = typeof entry === 'string' ? entry : entry.id;
+                    const qty = typeof entry === 'object' ? (entry.quantity ?? 1) : 1;
+                    return (
+                      <span key={`${id}-${idx}`} className="char-builder__chip">
+                        {id} ×{qty}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              inventory: (prev.inventory || []).filter((_, i) => i !== idx),
+                            }))
+                          }
+                          aria-label={`Remove ${id}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'status' && (
+            <div className="char-builder__section-stack">
+              <section className="char-builder__card">
+                <h3>Base Stats &amp; Level</h3>
+                <div className="char-builder__form-grid">
+                  <label className="char-builder__field">
+                    <span>Level</span>
+                    <InputNumber
+                      min={1}
+                      max={9999}
+                      value={charData.level}
+                      onChange={v => mutateChar({ level: Math.max(1, Number(v) || 1) })}
+                    />
+                  </label>
+                  {(schema.stats || []).map(st => (
+                    <label key={st.id} className="char-builder__field">
+                      <span>{st.label || st.id}</span>
+                      <InputNumber
+                        min={st.min ?? 0}
+                        max={st.max ?? 99999}
+                        value={charData.stats?.[st.id] ?? st.default ?? 10}
+                        onChange={v =>
+                          mutateChar(prev => ({
+                            ...prev,
+                            stats: { ...(prev.stats || {}), [st.id]: Number(v) || 0 },
+                          }))
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              </section>
+
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Status Effects Sandbox</h3>
+                  <Button size="xs" appearance="primary" onClick={handleSimulateTickTurn}>
+                    Tick Turn (Simulate)
+                  </Button>
+                </div>
+                <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
+                  {(schema.resources || []).map(res => (
+                    <span key={res.id} className="char-builder__chip">
+                      {res.label}: {sheet.resources[res.id] ?? derivedStats[res.maxStat] ?? 0} /{' '}
+                      {derivedStats[res.maxStat] ?? 0}
+                    </span>
+                  ))}
+                </div>
+                <div className="char-builder__status-grid">
+                  {(schema.statuses || []).map(st => {
+                    const isActive = (charData.statuses || []).some(
+                      a => (typeof a === 'string' ? a : a.id) === st.id
+                    );
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        className={`char-builder__status-btn${isActive ? ' is-active' : ''}`}
+                        onClick={() => handleToggleSandboxStatus(st)}
+                      >
+                        <strong>{st.name || st.id}</strong>
+                        <span>
+                          {st.category} · {st.defaultDuration ?? 3} {st.durationType || 'turns'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {activeTab === 'schema' && (
+            <div className="char-builder__section-stack">
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Game Character Schema (data/character-schema.json)</h3>
+                  <Button size="sm" appearance="primary" onClick={handleSaveSchemaOnly}>
+                    <Save size={13} /> Save Schema
+                  </Button>
+                </div>
+                <p className="char-builder__hint">
+                  Choose a starter preset for your game genre, then customize equipment slots,
+                  stats, and status templates below.
+                </p>
+                <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
+                  {Object.values(CHARACTER_SCHEMA_PRESETS).map(preset => (
+                    <Button
+                      key={preset.preset}
+                      size="xs"
+                      appearance={schema.preset === preset.preset ? 'primary' : 'default'}
+                      onClick={() => setSchema(resolveCharacterSchema(preset.preset))}
+                    >
+                      {preset.label}
+                    </Button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="char-builder__card">
+                <h3>Equipment Slots ({schema.equipmentSlots?.length || 0})</h3>
+                <div className="char-builder__chips">
+                  {(schema.equipmentSlots || []).map(slot => (
+                    <span key={slot.id} className="char-builder__chip">
+                      {slot.label} ({slot.id} → {slot.visualSlot || slot.id})
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSchema(prev => ({
+                            ...prev,
+                            equipmentSlots: prev.equipmentSlots.filter(s => s.id !== slot.id),
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="char-builder__row">
+                  <Input
+                    value={newEquipId}
+                    onChange={setNewEquipId}
+                    placeholder="New slot id (e.g. ring)"
+                  />
+                  <Button
+                    size="xs"
+                    onClick={() => {
+                      const clean = newEquipId
+                        .trim()
+                        .toLowerCase()
+                        .replace(/[^a-z0-9_]/g, '_');
+                      if (!clean) return;
+                      setSchema(prev => ({
+                        ...prev,
+                        equipmentSlots: [
+                          ...(prev.equipmentSlots || []),
+                          { id: clean, label: clean, categories: [clean], visualSlot: 'accessory' },
+                        ],
+                      }));
+                      setNewEquipId('');
+                    }}
+                  >
+                    <Plus size={12} /> Add Slot
+                  </Button>
+                </div>
+              </section>
+
+              <section className="char-builder__card">
+                <h3>Stats &amp; Status Templates</h3>
+                <div className="char-builder__chips">
+                  {(schema.stats || []).map(st => (
+                    <span key={st.id} className="char-builder__chip">
+                      {st.label} ({st.id})
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSchema(prev => ({
+                            ...prev,
+                            stats: prev.stats.filter(s => s.id !== st.id),
+                          }))
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="char-builder__row">
+                  <Input
+                    value={newStatId}
+                    onChange={setNewStatId}
+                    placeholder="New stat id (e.g. luck)"
+                  />
+                  <Button
+                    size="xs"
+                    onClick={() => {
+                      const clean = newStatId
+                        .trim()
+                        .toLowerCase()
+                        .replace(/[^a-z0-9_]/g, '_');
+                      if (!clean) return;
+                      setSchema(prev => ({
+                        ...prev,
+                        stats: [
+                          ...(prev.stats || []),
+                          { id: clean, label: clean.toUpperCase(), default: 10, min: 0 },
+                        ],
+                      }));
+                      setNewStatId('');
+                    }}
+                  >
+                    <Plus size={12} /> Add Stat
+                  </Button>
+                </div>
+
+                <div className="char-builder__chips" style={{ marginTop: 8 }}>
+                  {(schema.statuses || []).map(st => (
+                    <span key={st.id} className="char-builder__chip">
+                      {st.name || st.id} ({st.category})
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSchema(prev => ({
+                            ...prev,
+                            statuses: prev.statuses.filter(s => s.id !== st.id),
+                          }))
+                        }
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="char-builder__row">
+                  <Input
+                    value={newStatusName}
+                    onChange={setNewStatusName}
+                    placeholder="New status name (e.g. Frostbite)"
+                  />
+                  <Button
+                    size="xs"
+                    onClick={() => {
+                      const raw = newStatusName.trim();
+                      if (!raw) return;
+                      const id = raw.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+                      setSchema(prev => ({
+                        ...prev,
+                        statuses: [
+                          ...(prev.statuses || []),
+                          {
+                            id,
+                            name: raw,
+                            category: 'debuff',
+                            durationType: 'turns',
+                            defaultDuration: 3,
+                            maxStacks: 1,
+                            modifiers: [{ stat: 'spd', op: 'mul', value: 0.8 }],
+                            visualOverlay: { slot: 'aura', tint: '#7dd3fcaa' },
+                          },
+                        ],
+                      }));
+                      setNewStatusName('');
+                    }}
+                  >
+                    <Plus size={12} /> Add Status
+                  </Button>
+                </div>
+              </section>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+CharacterBuilderTool.propTypes = {
+  documentPath: PropTypes.string,
+  filePath: PropTypes.string,
+  initialContent: PropTypes.string,
+  zip: PropTypes.object,
+  packageFiles: PropTypes.arrayOf(PropTypes.string),
+  writeFile: PropTypes.func,
+  onSave: PropTypes.func,
+  onRefresh: PropTypes.func,
+};

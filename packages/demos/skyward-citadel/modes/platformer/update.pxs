@@ -1,0 +1,225 @@
+-- Skyward Citadel Action-Platformer Update Loop
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  if Platformer.attackTimer > 0 then Platformer.attackTimer = math.max(0, Platformer.attackTimer - 16.67) end
+  if Platformer.interactCool > 0 then Platformer.interactCool = math.max(0, Platformer.interactCool - 16.67) end
+  if Platformer.hurtCool > 0 then Platformer.hurtCool = math.max(0, Platformer.hurtCool - 16.67) end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local zone = (world and pixos.from(world, 'currentZoneId')) or 'sunlit_keep'
+
+  -- 1. Walk & Run (Shift)
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  local sprinting = pixos.is_action_held('sprint')
+  local speed = sprinting and Platformer.runSpeed or Platformer.walkSpeed
+  local moving = (dx ~= 0 or dy ~= 0)
+
+  if moving then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * speed
+      local sy = (rfy / mag) * speed
+      local nx, ny = px + sx, py + sy
+      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
+      -- Allow stepping up or jumping onto ledges when airborne height clears the platform!
+      if pixos.can_walk(nx, ny, 'avatar') or (not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
+        if Platformer.grounded then
+          pixos.move_sprite('avatar', sx, sy)
+        else
+          if math.abs(sx) >= math.abs(sy) then
+            pixos.set_sprite_facing('avatar', sx > 0 and 'E' or 'W')
+          else
+            pixos.set_sprite_facing('avatar', sy > 0 and 'S' or 'N')
+          end
+        end
+        px, py = nx, ny
+      end
+    end
+  end
+
+  -- 2. Jump & Vertical Gravity Physics (Space)
+  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  if Platformer.grounded and pixos.is_action_pressed('jump') then
+    Platformer.vz = Platformer.jumpForce
+    Platformer.grounded = false
+    pixos.play_sfx('audio/sfx/jump.wav')
+    platformer_set_anim('jump')
+  end
+
+  if not Platformer.grounded or Platformer.z > floorZ then
+    Platformer.z = Platformer.z + Platformer.vz
+    Platformer.vz = Platformer.vz - Platformer.gravity
+    if Platformer.z <= floorZ then
+      Platformer.z = floorZ
+      Platformer.vz = 0
+      Platformer.grounded = true
+    end
+    pixos.set_sprite_pos('avatar', px, py, Platformer.z)
+  else
+    Platformer.z = floorZ
+  end
+
+  -- 3. Attack & Real-Time Combat (J / F)
+  local enemyId = zone == 'sky_spire' and 'spire_guardian' or 'iron_sentinel'
+  local enemy = Platformer.enemies[enemyId]
+
+  if Platformer.attackTimer <= 0 and pixos.is_action_pressed('attack') then
+    Platformer.attackTimer = 280
+    platformer_set_anim('attack')
+    pixos.play_sfx('audio/sfx/slash.wav')
+    pixos.emit_particles({ px, py, Platformer.z + 0.8 }, {
+      count = 16, life = 350, speed = 0.08, size = 0.12, color = { 0.45, 0.85, 1.0 }
+    })
+    if enemy and enemy.alive then
+      local dist = math.sqrt((px - enemy.x) ^ 2 + (py - enemy.y) ^ 2)
+      if dist <= 2.2 then
+        local dmg = sprinting and 34 or 24
+        enemy.hp = math.max(0, enemy.hp - dmg)
+        enemy.hitCool = 320
+        pixos.play_sprite_anim(enemy.id, 'hit')
+        pixos.show_damage_number(enemy.x, enemy.y, dmg, { type = sprinting and 'crit' or 'damage' })
+        pixos.update_health_bar(enemy.name, enemy.hp, enemy.maxHp)
+        pixos.screen_shake(0.22, 140)
+        if enemy.hp <= 0 then
+          enemy.alive = false
+          pixos.destroy_sprite(enemy.id)
+          pixos.play_sfx('audio/sfx/pickup.wav')
+          if enemy.id == 'iron_sentinel' then
+            Platformer.hasKey = true
+            pixos.set_flag('sentinel_defeated', true)
+            pixos.show_banner('IRON SENTINEL DEFEATED! CITADEL KEY OBTAINED!', '#f5c451', 2200)
+          else
+            pixos.set_flag('spire_cleared', true)
+            pixos.show_banner('SKYWARD CITADEL CONQUERED!', '#4ade80', 2600)
+            pixos.play_pxc_cutscene('cutscenes/victory.pxc')
+          end
+        end
+      end
+    end
+  end
+
+  -- 4. Enemy Patrol & Chase AI
+  if enemy and enemy.alive then
+    if enemy.hitCool > 0 then enemy.hitCool = math.max(0, enemy.hitCool - 16.67) end
+    local dist = math.sqrt((px - enemy.x) ^ 2 + (py - enemy.y) ^ 2)
+    if dist < 4.5 and dist > 0.9 then
+      local stepX = ((px - enemy.x) / dist) * 0.032
+      local stepY = ((py - enemy.y) / dist) * 0.032
+      enemy.x = enemy.x + stepX
+      enemy.y = enemy.y + stepY
+      pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
+    elseif dist >= 4.5 then
+      enemy.x = enemy.x + enemy.dir * 0.018
+      if math.abs(enemy.x - enemy.homeX) > 1.2 then enemy.dir = -enemy.dir end
+      pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
+    end
+    if dist <= 1.05 and Platformer.hurtCool <= 0 and enemy.hitCool <= 0 then
+      Platformer.hurtCool = 900
+      Platformer.hp = math.max(10, Platformer.hp - enemy.atk)
+      pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
+      pixos.show_damage_number(px, py, enemy.atk, { type = 'damage' })
+      pixos.play_sprite_anim('avatar', 'hit')
+    end
+  end
+
+  -- 5. Context-Sensitive Interact / Pickup / Talk (E)
+  local nearPrompt = nil
+  local nearAction = nil
+
+  if zone == 'sunlit_keep' then
+    for _, item in ipairs(Platformer.pickups) do
+      if not item.taken then
+        local d = math.sqrt((px - item.x) ^ 2 + (py - item.y) ^ 2)
+        if d < 1.65 then
+          nearPrompt = '[E] Pick up ' .. item.label
+          nearAction = function()
+            item.taken = true
+            platformer_set_anim('pickup')
+            pixos.play_sfx('audio/sfx/pickup.wav')
+            if item.kind == 'coin' then
+              Platformer.coins = Platformer.coins + 1
+              pixos.show_damage_number(px, py, 100, { type = 'heal' })
+              pixos.show_banner('GOLD COIN (' .. tostring(Platformer.coins) .. '/2)', '#f5c451', 1200)
+            elseif item.kind == 'relic' then
+              Platformer.relics = Platformer.relics + 1
+              pixos.set_flag('has_sun_jewel', true)
+              pixos.show_banner('SUN JEWEL COLLECTED!', '#38bdf8', 1600)
+            elseif item.kind == 'heart' then
+              Platformer.hp = Platformer.maxHp
+              pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
+              pixos.show_damage_number(px, py, 50, { type = 'heal' })
+            end
+          end
+          break
+        end
+      end
+    end
+    if not nearAction then
+      local npcTargets = {
+        { x = 5, y = 11, prompt = '[E] Talk to Ranger Lyra', trigger = 'sprite/lyra_talk' },
+        { x = 3, y = 3, prompt = '[E] Open Skyward Chest', trigger = 'sprite/treasure_chest' },
+        { x = 14, y = 3, prompt = '[E] Ascend to Sky Spire Summit', trigger = 'sprite/spire_portal' },
+      }
+      for _, t in ipairs(npcTargets) do
+        if math.sqrt((px - t.x) ^ 2 + (py - t.y) ^ 2) < 1.9 then
+          nearPrompt = t.prompt
+          nearAction = function()
+            platformer_set_anim('interact')
+            pixos.run_trigger(t.trigger)
+          end
+          break
+        end
+      end
+    end
+  elseif zone == 'sky_spire' then
+    if math.sqrt((px - 5) ^ 2 + (py - 8) ^ 2) < 1.9 then
+      nearPrompt = '[E] Return to Sunlit Keep'
+      nearAction = function() pixos.run_trigger('sprite/keep_return') end
+    end
+  end
+
+  if nearPrompt then
+    if Platformer.lastPrompt ~= nearPrompt then
+      pixos.show_interaction_prompt(nearPrompt)
+      Platformer.lastPrompt = nearPrompt
+    end
+    if Platformer.interactCool <= 0 and pixos.is_action_pressed('interact') then
+      Platformer.interactCool = 320
+      nearAction()
+    end
+  elseif Platformer.lastPrompt then
+    pixos.show_interaction_prompt('WASD Move | Shift Run | Space Jump | J/F Attack | E Talk/Pickup')
+    Platformer.lastPrompt = nil
+  end
+
+  -- 6. Locomotion Animation Selection
+  if Platformer.attackTimer <= 0 then
+    if not Platformer.grounded then
+      platformer_set_anim('jump')
+    elseif moving then
+      platformer_set_anim(sprinting and 'run' or 'walk')
+    else
+      platformer_set_anim('idle')
+    end
+  end
+end
