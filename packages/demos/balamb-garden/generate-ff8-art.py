@@ -69,15 +69,29 @@ def main() -> None:
   for d in (portraits_dir, sprites_dir, tiles_dir):
     os.makedirs(d, exist_ok=True)
 
-  for pid, fn in PORTRAIT_RENDERERS.items():
+  raw_ids = set()
+  if os.path.isdir(raw_portraits_dir):
+    for fname in os.listdir(raw_portraits_dir):
+      stem, ext = os.path.splitext(fname)
+      if ext.lower() in (".jpg", ".jpeg", ".png"):
+        raw_ids.add(stem)
+
+  all_portrait_ids = list(dict.fromkeys([*PORTRAIT_RENDERERS.keys(), *sorted(raw_ids)]))
+  for pid in all_portrait_ids:
+    fn = PORTRAIT_RENDERERS.get(pid)
     raw_jpg = os.path.join(raw_portraits_dir, f"{pid}.jpg")
+    raw_jpeg = os.path.join(raw_portraits_dir, f"{pid}.jpeg")
     raw_png = os.path.join(raw_portraits_dir, f"{pid}.png")
     if os.path.exists(raw_jpg):
       img = _frame_raw_portrait(raw_jpg, size=256)
+    elif os.path.exists(raw_jpeg):
+      img = _frame_raw_portrait(raw_jpeg, size=256)
     elif os.path.exists(raw_png):
       img = _frame_raw_portrait(raw_png, size=256)
-    else:
+    elif fn is not None:
       img = fn().resize((256, 256), Image.Resampling.LANCZOS)
+    else:
+      continue
     out_path = os.path.join(portraits_dir, f"{pid}.png")
     img.save(out_path, "PNG")
     print(f"Saved portrait {pid}: {img.size[0]}x{img.size[1]}")

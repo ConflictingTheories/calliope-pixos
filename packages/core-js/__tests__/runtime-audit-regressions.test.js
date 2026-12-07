@@ -31,6 +31,7 @@ import Mouse from '../src/engine/core/input/mouse.js';
 import RenderManager from '../src/engine/core/render/manager.js';
 import ModeManager from '../src/engine/core/mode/manager.js';
 import { frustum, perspective } from '../src/engine/utils/math/matrix4.js';
+import InputManager from '../src/engine/core/input/manager.js';
 
 afterAll(() => {
   ResourceManager._instance = null;
@@ -373,5 +374,37 @@ Guard: Only initiates may pass.
       `local s, e = string.find('Cast Cure (4)', 'Cast Cure', 1, true); return s * 100 + e`
     );
     expect(res).toBe(109);
+  });
+
+  it('supports set_hud_timer/clear_hud_timer and fast single-frame keyboard taps in InputManager', async () => {
+    const worldObj = { _tacticalHudState: {} };
+    const interp = new PixoScriptInterpreter({
+      world: worldObj,
+      spritz: { world: worldObj },
+    });
+    interp.initLibrary();
+    await interp.run(`pixos.set_hud_timer('FIRE CAVERN', 1200)`);
+    expect(worldObj._tacticalHudState.timer).toEqual({
+      visible: true,
+      label: 'FIRE CAVERN',
+      seconds: 1200,
+    });
+    await interp.run(`pixos.clear_hud_timer()`);
+    expect(worldObj._tacticalHudState.timer).toEqual({ visible: false });
+
+    const im = new InputManager({});
+    im.currentMode = 'explore';
+    im.mappings.explore = { actions: { battle: { keyboard: ['b'] } } };
+    im.keyboard = {
+      isKeyPressed: () => false,
+      isCodePressed: () => false,
+      wasKeyPressed: k => k === 'b',
+      wasCodePressed: () => false,
+    };
+    im.gamepad = { keyPressed: () => false, map: {} };
+    im.mouse = { isButtonPressed: () => false, consumeClick: () => false };
+    im.touch = { isGestureActive: () => false };
+    im.update();
+    expect(im.isActionPressed('battle')).toBe(true);
   });
 });

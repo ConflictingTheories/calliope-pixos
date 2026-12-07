@@ -413,3 +413,40 @@
 .pixos-hud-battle-btn:hover {
   background: rgba(253, 224, 71, 0.3);
 }
+
+/* Top-center FF8 Field Trial / Countdown Timer */
+.pixos-hud-timer {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--pixos-panel-bg);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(var(--pixos-blur));
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pixos-hud-timer-label {
+  color: var(--pixos-text-muted);
+}
+
+.pixos-hud-timer-value {
+  color: var(--pixos-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixos-hud-timer.is-urgent {
+  border-color: var(--pixos-danger);
+}
+
+.pixos-hud-timer.is-urgent .pixos-hud-timer-value {
+  color: var(--pixos-danger);
+}

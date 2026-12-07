@@ -230,11 +230,11 @@ export default class InputManager {
       const checkKeyboard = key => {
         if (Array.isArray(key)) return key.some(checkKeyboard);
         if (typeof key !== 'string') return false;
-        // Use isCodePressed for special keys like 'ArrowLeft', and isKeyPressed for others.
+        // Use isCodePressed/wasCodePressed for special keys like 'ArrowLeft', and isKeyPressed/wasKeyPressed for others.
         if (key.length > 1) {
-          return this.keyboard.isCodePressed(key);
+          return this.keyboard.isCodePressed(key) || !!this.keyboard.wasCodePressed?.(key);
         }
-        return this.keyboard.isKeyPressed(key);
+        return this.keyboard.isKeyPressed(key) || !!this.keyboard.wasKeyPressed?.(key);
       };
 
       if (mapping.keyboard && checkKeyboard(mapping.keyboard)) {

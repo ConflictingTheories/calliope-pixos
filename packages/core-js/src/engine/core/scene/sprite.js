@@ -700,9 +700,18 @@ export default class Sprite extends Loadable {
       gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, Math.sin(yr), -Math.cos(yr), 0.35);
     }
 
-    // Bind texture - attribute locations are the same for both shaders (hardcoded to 0, 1)
-    rm.bindBuffer(this.vertexPosBuf, rm.shaderProgram.aVertexPosition);
-    rm.bindBuffer(this.vertexTexBuf, rm.shaderProgram.aTextureCoord);
+    // Bind buffers - resolve attribute locations from the active shader (picker vs main)
+    const pickerProg = isPickerPass ? rm.effectPrograms?.['picker'] : null;
+    const posAttr =
+      pickerProg && pickerProg.aVertexPosition >= 0
+        ? pickerProg.aVertexPosition
+        : rm.shaderProgram.aVertexPosition;
+    const texAttr =
+      pickerProg && pickerProg.aTextureCoord >= 0
+        ? pickerProg.aTextureCoord
+        : rm.shaderProgram.aTextureCoord;
+    rm.bindBuffer(this.vertexPosBuf, posAttr);
+    rm.bindBuffer(this.vertexTexBuf, texAttr);
 
     const hasLayers = !isPickerPass && this.layerStack && this.layerStack.hasVisibleLayers();
 

@@ -37,6 +37,7 @@ export function themeToCssVars(theme) {
 const DEFAULT_HUD_STATE = {
   actionMenu: null,
   interactionPrompt: null,
+  timer: null,
   units: {},
   turnOrder: [],
   battleResults: null,
@@ -178,6 +179,13 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
             },
           };
         });
+      } else if (type === 'timer') {
+        setHudState(prev => ({
+          ...prev,
+          timer: payload?.visible
+            ? { label: payload.label || 'TIME', seconds: Number(payload.seconds) || 0 }
+            : null,
+        }));
       }
     };
 
@@ -335,6 +343,13 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
   const menuItems = Array.isArray(hudState.actionMenu?.items) ? hudState.actionMenu.items : [];
   const turnOrder = Array.isArray(hudState.turnOrder) ? hudState.turnOrder : [];
   const battleResults = hudState.battleResults;
+  const timerState = hudState.timer;
+  const timerMins = timerState
+    ? String(Math.floor(timerState.seconds / 60)).padStart(2, '0')
+    : '00';
+  const timerSecs = timerState
+    ? String(Math.floor(timerState.seconds % 60)).padStart(2, '0')
+    : '00';
 
   const dismissBattleResults = useCallback(() => {
     const cb = battleResults?.onDismiss;
@@ -344,6 +359,18 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
 
   return (
     <div className="pixos-hud-overlay" aria-live="polite">
+      {timerState && (
+        <div
+          className={`pixos-hud-timer ${timerState.seconds <= 60 ? 'is-urgent' : ''}`}
+          role="timer"
+          aria-label={timerState.label}
+        >
+          <span className="pixos-hud-timer-label">{timerState.label}</span>
+          <span className="pixos-hud-timer-value">
+            {timerMins}:{timerSecs}
+          </span>
+        </div>
+      )}
       {turnOrder.length > 0 && (
         <div className="pixos-hud-turn-ribbon" role="status" aria-label="Turn order">
           <span className="pixos-hud-turn-label">TURN</span>

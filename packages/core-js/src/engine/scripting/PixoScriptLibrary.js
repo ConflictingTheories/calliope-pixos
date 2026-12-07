@@ -1690,6 +1690,14 @@ export default class PixoScriptLibrary {
     };
     lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
     lib.reset_hud = () => emitHudEvent('reset', {});
+    lib.set_hud_timer = (label, seconds) => {
+      emitHudEvent('timer', {
+        visible: true,
+        label: String(label || 'TIME'),
+        seconds: Math.max(0, Number(seconds) || 0),
+      });
+    };
+    lib.clear_hud_timer = () => emitHudEvent('timer', { visible: false });
     lib.show_action_menu = options => {
       const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
       emitHudEvent('actionMenu', { visible: true, options: opts });
