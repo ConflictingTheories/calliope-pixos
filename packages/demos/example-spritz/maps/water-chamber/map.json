@@ -171,7 +171,7 @@
     {
       "id": "underwater-book",
       "type": "book",
-      "mtl": true,
+      "mtl": false,
       "pos": [3, 8, -1]
     }
   ],

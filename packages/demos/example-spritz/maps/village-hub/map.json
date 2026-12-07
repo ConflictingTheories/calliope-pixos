@@ -202,7 +202,7 @@
     {
       "id": "village-book",
       "type": "book",
-      "mtl": true,
+      "mtl": false,
       "pos": [5, 6, 0.5]
     },
     {

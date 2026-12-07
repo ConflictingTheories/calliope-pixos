@@ -263,6 +263,9 @@ export default class GLEngine {
 
       /** @type {WebGL2RenderingContext} */
       this.gl = gl;
+      if (typeof window !== 'undefined') {
+        window.__pixosEngine = this;
+      }
       /** @type {CanvasRenderingContext2D} */
       this.ctx = ctx;
       /** @type {CanvasRenderingContext2D} */
@@ -577,7 +580,11 @@ export default class GLEngine {
     this.mouse?.dispose?.();
     this.touch?.dispose?.();
     this.audioSystem?.stopAll?.();
+    this.resourceManager?.resetGlCaches?.();
     this.renderManager?.particleManager?.clear?.();
+    if (typeof window !== 'undefined' && window.__pixosEngine === this) {
+      window.__pixosEngine = null;
+    }
     this.lifecycle.send({ type: 'STOP' });
   }
 

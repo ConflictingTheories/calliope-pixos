@@ -37,14 +37,18 @@ function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
 function copyIfPresent(srcAbs, relDest) {
-  if (fs.existsSync(srcAbs)) {
-    putFile(relDest, fs.readFileSync(srcAbs));
-    return true;
-  }
   const existing = path.join(ROOT, relDest);
   if (fs.existsSync(existing)) {
     if (!writtenFiles.includes(relDest)) writtenFiles.push(relDest);
     return true;
+  }
+  try {
+    if (fs.existsSync(srcAbs)) {
+      putFile(relDest, fs.readFileSync(srcAbs));
+      return true;
+    }
+  } catch {
+    // External asset directory may be inaccessible in sandbox; rely on in-repo copies.
   }
   return false;
 }
@@ -435,6 +439,7 @@ for (const prop of ['chest', 'sundial', 'portal_arch']) {
     worldSize: [1.0, 1.35],
     defaultAnimation: 'idle',
     billboard: true,
+    blocking: prop !== 'portal_arch',
     anchor: [0.5, 0.9],
     hotspotOffset: [0.5, 0.5, 0],
     drawOffset: {
@@ -609,7 +614,7 @@ function buildSunlitKeep() {
       { id: 'sign_start', type: 'sign', pos: [4, 11, 0], useScale: [0.8, 0.8, 0.8] },
       { id: 'coin_1', type: 'coin-gold', pos: [8, 7, 1.2], useScale: [0.65, 0.65, 0.65] },
       { id: 'coin_2', type: 'coin-gold', pos: [9, 6, 1.2], useScale: [0.65, 0.65, 0.65] },
-      { id: 'jewel_west', type: 'jewel', pos: [3, 3, 1.2], useScale: [0.7, 0.7, 0.7] },
+      { id: 'jewel_west', type: 'jewel', pos: [4, 3, 1.2], useScale: [0.7, 0.7, 0.7] },
       { id: 'heart_east', type: 'heart', pos: [14, 8, 0.2], useScale: [0.65, 0.65, 0.65] },
       { id: 'flag_spire', type: 'flag', pos: [15, 3, 2], useScale: [0.9, 0.9, 0.9] },
     ],
@@ -709,7 +714,7 @@ function buildSkySpire() {
       {
         id: 'keep_return',
         type: 'portal_arch',
-        pos: [5, 8, 0],
+        pos: [4, 8, 0],
         facing: 'N',
         zones: ['sunlit_keep'],
         scripts: { onInteract: 'sprite/keep_return' },
@@ -767,7 +772,7 @@ Platformer = Platformer or {
   pickups = {
     { id = 'coin_1', x = 8, y = 7, kind = 'coin', label = 'Gold Coin', taken = false },
     { id = 'coin_2', x = 9, y = 6, kind = 'coin', label = 'Gold Coin', taken = false },
-    { id = 'jewel_west', x = 3, y = 3, kind = 'relic', label = 'Sun Jewel', taken = false },
+    { id = 'jewel_west', x = 4, y = 3, kind = 'relic', label = 'Sun Jewel', taken = false },
     { id = 'heart_east', x = 14, y = 8, kind = 'heart', label = 'Heart Crystal', taken = false },
   },
   enemies = {
@@ -786,6 +791,22 @@ end
 pixos.register_mode('platformer', {
   picker = true,
   setup = function(params)
+    local savedHp = pixos.get_flag('platformer_hp')
+    if savedHp then Platformer.hp = savedHp end
+    local savedCoins = pixos.get_flag('platformer_coins')
+    if savedCoins then Platformer.coins = savedCoins end
+    local savedRelics = pixos.get_flag('platformer_relics')
+    if savedRelics then Platformer.relics = savedRelics end
+    if pixos.get_flag('sentinel_defeated') then
+      Platformer.hasKey = true
+      if Platformer.enemies.iron_sentinel then Platformer.enemies.iron_sentinel.alive = false end
+    end
+    if pixos.get_flag('spire_cleared') and Platformer.enemies.spire_guardian then
+      Platformer.enemies.spire_guardian.alive = false
+    end
+    for _, item in ipairs(Platformer.pickups) do
+      if pixos.get_flag('pickup_' .. item.id) then item.taken = true end
+    end
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
     pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
@@ -844,8 +865,9 @@ return function(time, params)
       local sy = (rfy / mag) * speed
       local nx, ny = px + sx, py + sy
       local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
-      -- Allow stepping up or jumping onto ledges when airborne height clears the platform!
-      if pixos.can_walk(nx, ny, 'avatar') or (not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
+      local inBounds = (zone == 'sky_spire' and nx >= 1 and nx < 11 and ny >= 1 and ny < 9) or (zone ~= 'sky_spire' and nx >= 1 and nx < 17 and ny >= 1 and ny < 13)
+      -- Allow stepping up or jumping onto ledges inside playable map bounds
+      if pixos.can_walk(nx, ny, 'avatar') or (inBounds and not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
         if Platformer.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
@@ -928,17 +950,23 @@ return function(time, params)
     if dist < 4.5 and dist > 0.9 then
       local stepX = ((px - enemy.x) / dist) * 0.032
       local stepY = ((py - enemy.y) / dist) * 0.032
-      enemy.x = enemy.x + stepX
-      enemy.y = enemy.y + stepY
+      local nx, ny = enemy.x + stepX, enemy.y + stepY
+      if pixos.can_walk(nx, enemy.y, enemy.id) then enemy.x = nx end
+      if pixos.can_walk(enemy.x, ny, enemy.id) then enemy.y = ny end
       pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
     elseif dist >= 4.5 then
-      enemy.x = enemy.x + enemy.dir * 0.018
-      if math.abs(enemy.x - enemy.homeX) > 1.2 then enemy.dir = -enemy.dir end
+      local nx = enemy.x + enemy.dir * 0.018
+      if math.abs(nx - enemy.homeX) > 1.2 or not pixos.can_walk(nx, enemy.y, enemy.id) then
+        enemy.dir = -enemy.dir
+      else
+        enemy.x = nx
+      end
       pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
     end
     if dist <= 1.05 and Platformer.hurtCool <= 0 and enemy.hitCool <= 0 then
       Platformer.hurtCool = 900
       Platformer.hp = math.max(10, Platformer.hp - enemy.atk)
+      pixos.set_flag('platformer_hp', Platformer.hp)
       pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
       pixos.show_damage_number(px, py, enemy.atk, { type = 'damage' })
       pixos.play_sprite_anim('avatar', 'hit')
@@ -957,18 +985,22 @@ return function(time, params)
           nearPrompt = '[E] Pick up ' .. item.label
           nearAction = function()
             item.taken = true
+            pixos.set_flag('pickup_' .. item.id, true)
             platformer_set_anim('pickup')
             pixos.play_sfx('audio/sfx/pickup.wav')
             if item.kind == 'coin' then
               Platformer.coins = Platformer.coins + 1
+              pixos.set_flag('platformer_coins', Platformer.coins)
               pixos.show_damage_number(px, py, 100, { type = 'heal' })
               pixos.show_banner('GOLD COIN (' .. tostring(Platformer.coins) .. '/2)', '#f5c451', 1200)
             elseif item.kind == 'relic' then
               Platformer.relics = Platformer.relics + 1
+              pixos.set_flag('platformer_relics', Platformer.relics)
               pixos.set_flag('has_sun_jewel', true)
               pixos.show_banner('SUN JEWEL COLLECTED!', '#38bdf8', 1600)
             elseif item.kind == 'heart' then
               Platformer.hp = Platformer.maxHp
+              pixos.set_flag('platformer_hp', Platformer.hp)
               pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
               pixos.show_damage_number(px, py, 50, { type = 'heal' })
             end
@@ -995,7 +1027,7 @@ return function(time, params)
       end
     end
   elseif zone == 'sky_spire' then
-    if math.sqrt((px - 5) ^ 2 + (py - 8) ^ 2) < 1.9 then
+    if math.sqrt((px - 4) ^ 2 + (py - 8) ^ 2) < 1.9 then
       nearPrompt = '[E] Return to Sunlit Keep'
       nearAction = function() pixos.run_trigger('sprite/keep_return') end
     end
@@ -1056,12 +1088,12 @@ putTrigger(
   `if pixos.get_flag('sentinel_defeated') then
   pixos.show_message(
     "You bested the Iron Sentinel and claimed the Citadel Key! Ascend the eastern ramp to the Sky Spire portal whenever you're ready!",
-    { speaker = 'Ranger Lyra', portrait = 'portraits/lyra_npc.png' }
+    { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
 else
   pixos.show_message(
     "Welcome to Skyward Citadel! Hold [Shift] to sprint, press [Space] to jump onto the marble ledges, [E] to pick up coins & the Sun Jewel, and [J]/[F] to fight the Iron Sentinel!",
-    { speaker = 'Ranger Lyra', portrait = 'portraits/lyra_npc.png' }
+    { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
 end
 `
@@ -1070,14 +1102,14 @@ end
 putTrigger(
   'sprite/treasure_chest',
   `if pixos.get_flag('chest_opened') then
-  pixos.show_message("The Skyward Chest is empty.", { speaker = 'Hero', portrait = 'portraits/hero.png' })
+  pixos.show_message("The Skyward Chest is empty.", { speaker = 'Hero', portrait = 'textures/portraits/hero.png' })
   return
 end
 pixos.set_flag('chest_opened', true)
 pixos.play_sprite_anim('treasure_chest', 'opened')
 pixos.play_sfx('audio/sfx/pickup.wav')
 pixos.show_message("Found the Windwalker Boots! Sprint + Jump across the citadel platforms!", {
-  speaker = 'Skyward Chest', portrait = 'portraits/hero.png'
+  speaker = 'Skyward Chest', portrait = 'textures/portraits/hero.png'
 })
 `
 );
@@ -1086,7 +1118,7 @@ putTrigger(
   'sprite/spire_portal',
   `if not pixos.get_flag('sentinel_defeated') then
   pixos.show_message("The Sky Spire gate is locked! Defeat the Iron Sentinel patrolling the central plaza to claim the Citadel Key.", {
-    speaker = 'Hero', portrait = 'portraits/hero.png'
+    speaker = 'Hero', portrait = 'textures/portraits/hero.png'
   })
   return
 end

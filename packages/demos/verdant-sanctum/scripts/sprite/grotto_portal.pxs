@@ -1,6 +1,6 @@
 if not pixos.get_flag('grotto_unlocked') then
   pixos.show_message("Ancient vines seal the western portal. Perhaps the Grand Sun-Dial at the northern gazebo holds the key.", {
-    speaker = 'Aurelia', portrait = 'portraits/aurelia.png'
+    speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png'
   })
   return
 end

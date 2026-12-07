@@ -40,17 +40,29 @@ export default class DynamicAvatar extends Avatar {
    * @returns {Promise<void>}
    */
   loadJson = async () => {
-    // extended properties
+    // extended properties (child overrides parent)
     if (this.json.extends) {
-      await Promise.all(
+      const mergeChildOverParent = (target, src) => {
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
+        const out = { ...target };
+        for (const key of Object.keys(src)) {
+          const val = src[key];
+          if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+            out[key] = mergeChildOverParent(out[key], val);
+          } else {
+            out[key] = val;
+          }
+        }
+        return out;
+      };
+      const parents = await Promise.all(
         this.json.extends.map(async file => {
-          let stringD = JSON.parse(
-            await this.zip.file('sprites/' + file + '.json').async('string')
-          );
-          Object.assign(this.json, stringD);
+          return JSON.parse(await this.zip.file('sprites/' + file + '.json').async('string'));
         })
       );
-      // unset
+      let base = {};
+      for (const p of parents) base = mergeChildOverParent(base, p);
+      this.json = mergeChildOverParent(base, this.json);
       this.json.extends = null;
     }
     // core properties
@@ -100,7 +112,7 @@ export default class DynamicAvatar extends Avatar {
     try {
       debug('DynamicAvatar', 'onSelect trigger', this.selectTrigger);
       let file = this.zip.file(`triggers/${this.selectTrigger}.pxs`);
-      if (!file) file = this.zip.file(`triggers/${this.selectTrigger}.pxs`);
+      if (!file) file = this.zip.file(`scripts/${this.selectTrigger}.pxs`);
       if (!file) throw new Error('No Lua Script Found');
 
       let luaScript = await file.async('string');

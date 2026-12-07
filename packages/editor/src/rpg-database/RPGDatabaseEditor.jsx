@@ -147,22 +147,28 @@ export default function RPGDatabaseEditor({
 
   const [tableKey, setTableKey] = useState(initialKey);
   const [rows, setRows] = useState(initialRows);
-  const [history, setHistory] = useState(() => [JSON.parse(JSON.stringify(initialRows))]);
-  const [historyIndex, setHistoryIndex] = useState(0);
+  const [historyState, setHistoryState] = useState(() => ({
+    entries: [JSON.parse(JSON.stringify(initialRows))],
+    index: 0,
+  }));
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [filterText, setFilterText] = useState('');
   const [dirty, setDirty] = useState(false);
   const [jsonDrafts, setJsonDrafts] = useState({});
+  const [saveError, setSaveError] = useState(null);
   const rootRef = useRef(null);
 
   // Keep rows synced when switching tables or reloading file content
   useEffect(() => {
     setTableKey(initialKey);
     setRows(initialRows);
-    setHistory([JSON.parse(JSON.stringify(initialRows))]);
-    setHistoryIndex(0);
+    setHistoryState({
+      entries: [JSON.parse(JSON.stringify(initialRows))],
+      index: 0,
+    });
     setSelectedIndex(0);
     setJsonDrafts({});
+    setSaveError(null);
     setDirty(false);
   }, [filePath, initialKey, initialRows]);
 
@@ -171,26 +177,27 @@ export default function RPGDatabaseEditor({
   }, [selectedIndex]);
 
   const selected = rows[selectedIndex] || null;
+  const history = historyState.entries;
+  const historyIndex = historyState.index;
 
-  const commitRows = useCallback(
-    nextRows => {
-      setRows(nextRows);
-      setHistory(prev => {
-        const trimmed = prev.slice(0, historyIndex + 1);
-        const updated = [...trimmed, JSON.parse(JSON.stringify(nextRows))].slice(-40);
-        setHistoryIndex(updated.length - 1);
-        return updated;
-      });
-      setDirty(true);
-    },
-    [historyIndex]
-  );
+  const commitRows = useCallback(nextRows => {
+    setRows(nextRows);
+    setSaveError(null);
+    setHistoryState(prev => {
+      const trimmed = prev.entries.slice(0, prev.index + 1);
+      const updated = [...trimmed, JSON.parse(JSON.stringify(nextRows))].slice(-40);
+      return { entries: updated, index: updated.length - 1 };
+    });
+    setDirty(true);
+  }, []);
 
   const undo = useCallback(() => {
     if (historyIndex <= 0) return;
     const nextIdx = historyIndex - 1;
     setRows(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
+    setJsonDrafts({});
+    setSaveError(null);
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -198,7 +205,9 @@ export default function RPGDatabaseEditor({
     if (historyIndex >= history.length - 1) return;
     const nextIdx = historyIndex + 1;
     setRows(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
+    setJsonDrafts({});
+    setSaveError(null);
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -210,9 +219,18 @@ export default function RPGDatabaseEditor({
   useEffect(() => {
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
-      keymap.register('rpgdb.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
-      keymap.register('rpgdb.redo', 'ctrl+shift+z', () => redoRef.current?.(), { when: isActive }),
-      keymap.register('rpgdb.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('rpgdb.undo', 'ctrl+z', () => undoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('rpgdb.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('rpgdb.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
     ];
     return () => offs.forEach(off => off());
   }, []);
@@ -231,7 +249,14 @@ export default function RPGDatabaseEditor({
   const handleDuplicateRow = () => {
     if (!selected) return;
     const copy = JSON.parse(JSON.stringify(selected));
-    copy.id = `${copy.id || 'entry'}_copy`;
+    const existingIds = new Set(rows.map(r => r?.id).filter(Boolean));
+    const base = `${copy.id || 'entry'}_copy`;
+    let candidate = base;
+    let suffix = 2;
+    while (existingIds.has(candidate)) {
+      candidate = `${base}_${suffix++}`;
+    }
+    copy.id = candidate;
     if (copy.name) copy.name = `${copy.name} (Copy)`;
     if (copy.title) copy.title = `${copy.title} (Copy)`;
     const next = [...rows];
@@ -247,10 +272,15 @@ export default function RPGDatabaseEditor({
     setSelectedIndex(Math.max(0, selectedIndex - 1));
   };
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     const serialized = JSON.stringify(rows, null, 2);
-    if (typeof onSave === 'function') onSave(serialized);
-    setDirty(false);
+    setSaveError(null);
+    try {
+      if (typeof onSave === 'function') await onSave(serialized);
+      setDirty(false);
+    } catch (err) {
+      setSaveError(err?.message || 'Failed to save database entries.');
+    }
   }, [rows, onSave]);
 
   const effectivePath = documentPath || filePath;
@@ -340,6 +370,16 @@ export default function RPGDatabaseEditor({
         </div>
       </div>
 
+      {saveError && (
+        <div
+          role="alert"
+          className="rpg-db-editor__missing"
+          style={{ padding: '6px 12px', fontSize: 12 }}
+        >
+          {saveError}
+        </div>
+      )}
+
       <div className="rpg-db-editor__workspace">
         <aside className="rpg-db-editor__sidebar">
           <div className="rpg-db-editor__sidebar-head">
@@ -388,7 +428,7 @@ export default function RPGDatabaseEditor({
                   <Button size="sm" appearance="subtle" onClick={handleDuplicateRow}>
                     Duplicate
                   </Button>
-                  <Button size="sm" appearance="danger" onClick={handleDeleteRow}>
+                  <Button size="sm" appearance="primary" color="red" onClick={handleDeleteRow}>
                     Delete Entry
                   </Button>
                 </div>
@@ -404,40 +444,53 @@ export default function RPGDatabaseEditor({
                     >
                       <span className="rpg-db-editor__field-label">{field}</span>
                       {isObj ? (
-                        <textarea
-                          rows={4}
-                          className="ps-input ps-code"
-                          value={
-                            jsonDrafts[field] !== undefined
-                              ? jsonDrafts[field].text
-                              : JSON.stringify(val, null, 2)
-                          }
-                          aria-invalid={Boolean(jsonDrafts[field]?.error)}
-                          onChange={e => {
-                            const text = e.target.value;
-                            try {
-                              const nextParsed = JSON.parse(text);
-                              setJsonDrafts(prev => ({
-                                ...prev,
-                                [field]: { text, error: null },
-                              }));
-                              updateRowField(field, nextParsed);
-                            } catch (err) {
-                              setJsonDrafts(prev => ({
-                                ...prev,
-                                [field]: { text, error: err?.message || 'Invalid JSON' },
-                              }));
+                        <>
+                          <textarea
+                            rows={4}
+                            className="ps-input ps-code"
+                            value={
+                              jsonDrafts[field] !== undefined
+                                ? jsonDrafts[field].text
+                                : JSON.stringify(val, null, 2)
                             }
-                          }}
-                          onBlur={() => {
-                            if (!jsonDrafts[field]?.error) {
-                              setJsonDrafts(prev => {
-                                const copy = { ...prev };
-                                delete copy[field];
-                                return copy;
-                              });
-                            }
-                          }}
+                            aria-invalid={Boolean(jsonDrafts[field]?.error)}
+                            onChange={e => {
+                              const text = e.target.value;
+                              try {
+                                const nextParsed = JSON.parse(text);
+                                setJsonDrafts(prev => ({
+                                  ...prev,
+                                  [field]: { text, error: null },
+                                }));
+                                updateRowField(field, nextParsed);
+                              } catch (err) {
+                                setJsonDrafts(prev => ({
+                                  ...prev,
+                                  [field]: { text, error: err?.message || 'Invalid JSON' },
+                                }));
+                              }
+                            }}
+                            onBlur={() => {
+                              if (!jsonDrafts[field]?.error) {
+                                setJsonDrafts(prev => {
+                                  const copy = { ...prev };
+                                  delete copy[field];
+                                  return copy;
+                                });
+                              }
+                            }}
+                          />
+                          {jsonDrafts[field]?.error && (
+                            <span className="rpg-db-editor__missing">
+                              {jsonDrafts[field].error}
+                            </span>
+                          )}
+                        </>
+                      ) : typeof val === 'boolean' ? (
+                        <input
+                          type="checkbox"
+                          checked={val}
+                          onChange={e => updateRowField(field, e.target.checked)}
                         />
                       ) : (
                         <>
@@ -445,13 +498,22 @@ export default function RPGDatabaseEditor({
                             <input
                               type={typeof val === 'number' ? 'number' : 'text'}
                               className="ps-input"
-                              value={val ?? ''}
-                              onChange={e =>
-                                updateRowField(
-                                  field,
-                                  typeof val === 'number' ? Number(e.target.value) : e.target.value
-                                )
+                              value={
+                                typeof val === 'number' ? (Number.isFinite(val) ? val : '') : (val ?? '')
                               }
+                              onChange={e => {
+                                if (typeof val === 'number') {
+                                  const raw = e.target.value;
+                                  if (raw === '') {
+                                    updateRowField(field, 0);
+                                  } else {
+                                    const parsed = Number(raw);
+                                    if (Number.isFinite(parsed)) updateRowField(field, parsed);
+                                  }
+                                } else {
+                                  updateRowField(field, e.target.value);
+                                }
+                              }}
                             />
                             {xref && onOpenAsset && (
                               <Button
@@ -491,4 +553,5 @@ RPGDatabaseEditor.propTypes = {
   packageFiles: PropTypes.arrayOf(PropTypes.string),
   onOpenAsset: PropTypes.func,
   onSave: PropTypes.func,
+  onSelectTable: PropTypes.func,
 };

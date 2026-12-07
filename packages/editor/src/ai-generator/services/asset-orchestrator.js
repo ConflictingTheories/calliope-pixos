@@ -9,7 +9,7 @@
  * in the package structure.
  */
 
-import { analyzePrompt, DIRECTIONS } from './prompt-analyzer.js';
+import { analyzePrompt, DIRECTIONS, SPRITE_PRESETS } from './prompt-analyzer.js';
 import { base64ToBlob } from './image-generator.js';
 import { runTool } from './ai-tools.js';
 import { createAudioBlob } from './audio-generator.js';
@@ -176,6 +176,72 @@ export class AssetOrchestrator {
               contentType: 'image/png',
             });
           }
+        }
+      } else if (modality === 'sprite' || modality === 'spritesheet') {
+        const spriteConfig = {
+          ...SPRITE_PRESETS.character,
+          preset: 'character',
+          includePortrait: modality === 'sprite',
+          needsPortrait: modality === 'sprite',
+        };
+        const spriteRes = await this.generateSpritePackage(prompt, spriteConfig, {
+          name,
+          ...options,
+        });
+        results.assets.push(...spriteRes.assets);
+        results.errors.push(...spriteRes.errors);
+        results.success = results.errors.length === 0;
+      } else if (modality === 'portrait') {
+        const { image: portraitBase64 } = await this.callTool('generate_portrait', {
+          description: prompt,
+          style: options.style || 'pixel art',
+        });
+        results.assets.push({
+          type: 'image',
+          subtype: 'portrait',
+          name: `${name}_portrait.png`,
+          path: `textures/portraits/${name}_portrait.png`,
+          content: base64ToBlob(portraitBase64, 'image/png'),
+          contentType: 'image/png',
+          base64: portraitBase64,
+        });
+      } else if (modality === 'audio') {
+        const audioType = /\b(music|bgm|soundtrack|theme|melody)\b/i.test(prompt)
+          ? 'music'
+          : /\b(voice|speech|narrat|say|speak|dialogue)\b/i.test(prompt)
+            ? 'voice'
+            : 'sfx';
+        const audioRes = await this.generateAudioAsset(
+          prompt,
+          { type: audioType },
+          { name, ...options }
+        );
+        if (audioRes.asset) results.assets.push(audioRes.asset);
+        if (audioRes.error) {
+          results.errors.push(audioRes.error);
+          results.success = false;
+        }
+      } else if (modality === 'cutscene') {
+        const cutRes = await this.generateTextAsset(
+          prompt,
+          { type: 'cutscene' },
+          { name, ...options }
+        );
+        if (cutRes.asset) results.assets.push(cutRes.asset);
+        if (cutRes.error) {
+          results.errors.push(cutRes.error);
+          results.success = false;
+        }
+      } else if (modality === 'script') {
+        const scrRes = await this.generateTextAsset(
+          prompt,
+          { type: 'script' },
+          { name, ...options }
+        );
+        if (scrRes.asset) results.assets.push(scrRes.asset);
+        if (scrRes.error) {
+          results.errors.push(scrRes.error);
+          results.success = false;
         }
       } else if (modality === 'overlay') {
         const slotMatch = prompt.match(
@@ -411,6 +477,7 @@ export class AssetOrchestrator {
 
       if (modelPath) {
         this.onProgress({
+          current: 1,
           step: 1,
           total: 2,
           message: `Baking 3D model ${modelPath} deterministically (0 tokens)...`,
@@ -452,7 +519,12 @@ export class AssetOrchestrator {
             base64: baked.image,
           });
         }
-        this.onProgress({ step: 2, total: 2, message: '3D sprite bake complete (0 tokens used).' });
+        this.onProgress({
+          current: 2,
+          step: 2,
+          total: 2,
+          message: '3D sprite bake complete (0 tokens used).',
+        });
         return results;
       }
     } catch {
@@ -461,7 +533,12 @@ export class AssetOrchestrator {
 
     try {
       // Step 1: Generate sprite configuration JSON
-      this.onProgress({ step: 1, total: 4, message: 'Generating sprite configuration...' });
+      this.onProgress({
+        current: 1,
+        step: 1,
+        total: 4,
+        message: 'Generating sprite configuration...',
+      });
 
       const spriteJson = await this.generateSpriteJson(description, config, spriteName);
 
@@ -478,7 +555,12 @@ export class AssetOrchestrator {
 
       // Step 2: Generate SE Master Spritesheet Anchor FIRST (reference-locked multi-pass)
       let masterAnchorBase64 = null;
-      this.onProgress({ step: 2, total: 4, message: 'Generating SE master spritesheet anchor...' });
+      this.onProgress({
+        current: 2,
+        step: 2,
+        total: 4,
+        message: 'Generating SE master spritesheet anchor...',
+      });
 
       try {
         const { image: spritesheetBase64 } = await this.callTool(
@@ -517,12 +599,24 @@ export class AssetOrchestrator {
           phase: 'spritesheet',
           message: `Failed to generate spritesheet: ${error.message}`,
           retryable: true,
+          retryContext: {
+            type: 'spritesheet',
+            description,
+            config,
+            outputPath: `${folderPath}/${spriteName}.png`,
+            spriteName,
+          },
         });
       }
 
       // Step 3: Generate Reference-Locked Portrait (4x2 expression sheet) using SE master anchor
       if (config.needsPortrait || config.includePortrait) {
-        this.onProgress({ step: 3, total: 4, message: 'Generating reference-locked portrait...' });
+        this.onProgress({
+          current: 3,
+          step: 3,
+          total: 4,
+          message: 'Generating reference-locked portrait...',
+        });
 
         try {
           const { image: portraitBase64 } = await this.callTool(
@@ -575,7 +669,12 @@ export class AssetOrchestrator {
 
       // Step 4: Generate callbacks/hooks if needed
       if (config.needsHooks) {
-        this.onProgress({ step: 4, total: 4, message: 'Generating behavior scripts...' });
+        this.onProgress({
+          current: 4,
+          step: 4,
+          total: 4,
+          message: 'Generating behavior scripts...',
+        });
 
         try {
           const states = await generateNPCStates(description, {
@@ -625,7 +724,7 @@ export class AssetOrchestrator {
     const directionOrder =
       directions === 8
         ? ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] // Standard 8-direction layout
-        : ['S', 'E', 'N', 'W']; // Standard 4-direction layout
+        : ['SE', 'SW', 'NW', 'NE']; // Canonical 4-direction isometric layout
 
     for (let d = 0; d < directionOrder.length; d++) {
       const direction = directionOrder[d];
@@ -736,6 +835,20 @@ export class AssetOrchestrator {
       result.error = {
         phase: 'audio',
         message: error.message,
+        retryable: config.type === 'voice',
+        retryContext:
+          config.type === 'voice'
+            ? {
+                type: 'audio',
+                text: description,
+                config: {
+                  voice: config.voice || 'alloy',
+                  format: config.format || 'mp3',
+                  subtype: config.type,
+                },
+                outputPath: `${folder}/${name}.${config.format || 'mp3'}`,
+              }
+            : null,
       };
     }
 
@@ -873,6 +986,7 @@ export class AssetOrchestrator {
       const ctx = error.retryContext;
 
       this.onProgress({
+        current: i + 1,
         step: i + 1,
         total,
         message: `Retrying ${ctx.type}...`,

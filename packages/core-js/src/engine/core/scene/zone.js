@@ -379,42 +379,66 @@ export default class Zone extends Loadable {
   };
 
   /**
+   * Preloads shared PixoScript modules (scripts/ and triggers/) into an interpreter for require().
+   * @param {object} zip - The zip archive or adapter.
+   * @param {PixoScriptInterpreter} interpreter - Interpreter instance to populate.
+   */
+  _preloadScriptsIntoInterpreter = async (zip, interpreter) => {
+    if (!zip || !interpreter || typeof zip.file !== 'function') return;
+    try {
+      if (!zip._pxsModuleCache) {
+        const scriptFiles = zip.file(/^(?:scripts|triggers)\/.*\.pxs$/) || [];
+        const entries = [];
+        for (const sf of scriptFiles) {
+          if (!sf || typeof sf.async !== 'function') continue;
+          const content = await sf.async('string');
+          const fullPath = sf.name;
+          const noExt = fullPath.replace(/\.pxs$/, '');
+          const baseName = noExt.replace(/^(?:scripts|triggers)\//, '');
+          entries.push({ fullPath, noExt, baseName, content });
+        }
+        zip._pxsModuleCache = entries;
+      }
+      for (const { fullPath, noExt, baseName, content } of zip._pxsModuleCache) {
+        interpreter.registerScript(fullPath, content);
+        interpreter.registerScript(noExt, content);
+        interpreter.registerScript(baseName, content);
+        if (fullPath.startsWith('scripts/')) {
+          interpreter.registerScript(`scripts/${baseName}`, content);
+        } else if (fullPath.startsWith('triggers/')) {
+          interpreter.registerScript(`triggers/${baseName}`, content);
+        }
+      }
+    } catch (e) {
+      console.warn('Script module preloading failed', e);
+    }
+  };
+
+  /**
    * Loads a trigger from a zip archive.
    * @param {string} trigger - The trigger name.
    * @param {object} zip - The zip archive.
    * @returns {function(): void} The trigger function.
    */
   loadTriggerFromZip = async (trigger, zip) => {
-    // Try Lua first
+    // Try Lua / PixoScript (.pxs)
     try {
-      const file = await zip.file(`triggers/${trigger}.pxs`);
+      const file =
+        zip.file(`triggers/${trigger}.pxs`) ||
+        zip.file(`scripts/${trigger}.pxs`) ||
+        zip.file(`${trigger}.pxs`);
       if (file) {
         const luaScript = await file.async('string');
-        return (_this, subject) => {
+        return async (_this, subject) => {
           const interpreter = new PixoScriptInterpreter(_this.engine);
           interpreter.setScope({ _this, zone: this, subject });
           interpreter.initLibrary();
+          await this._preloadScriptsIntoInterpreter(zip, interpreter);
           return interpreter.run(luaScript);
         };
       }
     } catch (e) {
       if (this.engine?.debug) console.warn('Lua trigger load failed', e);
-    }
-
-    // Try .pxs extension (PixoScript/Lua)
-    try {
-      const pxsFile = await zip.file(`triggers/${trigger}.pxs`);
-      if (pxsFile) {
-        const luaScript = await pxsFile.async('string');
-        return (_this, subject) => {
-          const interpreter = new PixoScriptInterpreter(_this.engine);
-          interpreter.setScope({ _this, zone: this, subject });
-          interpreter.initLibrary();
-          return interpreter.run(luaScript);
-        };
-      }
-    } catch (e) {
-      if (this.engine?.debug) console.warn('PixoScript trigger load failed', e);
     }
 
     // SANDBOX-BY-DEFAULT: No JS fallback. Only sandboxed interpreters (Lua, PixoScript)
@@ -468,26 +492,8 @@ export default class Zone extends Loadable {
       interpreter.setScope({ zone: this, map: this, _this: this });
       interpreter.initLibrary();
 
-      // Auto-register shared script modules from scripts/ folder for require()
-      // This allows games to organize code into modules (e.g., scripts/character.pxs)
-      // Generic engine capability, not game-specific.
-      try {
-        const scriptFiles = zip.file(/scripts\/.*\.pxs$/);
-        if (scriptFiles && scriptFiles.length) {
-          for (const sf of scriptFiles) {
-            const content = await sf.async('string');
-            // Register under multiple path variants for flexible require()
-            const fullPath = sf.name; // e.g., "scripts/character.pxs"
-            const baseName = fullPath.replace(/^scripts\//, '').replace(/\.pxs$/, '');
-            interpreter.registerScript(fullPath, content);
-            interpreter.registerScript(baseName, content);
-            interpreter.registerScript('scripts/' + baseName, content);
-          }
-          debug('Zone', `Registered ${scriptFiles.length} script modules`);
-        }
-      } catch (e) {
-        console.warn('Script module registration failed', e);
-      }
+      // Auto-register shared script and trigger modules for require()
+      await this._preloadScriptsIntoInterpreter(zip, interpreter);
 
       const handlers = {};
       if (setupFile) {
@@ -582,7 +588,7 @@ export default class Zone extends Loadable {
    * @param {object} zip - The zip archive.
    * @param {boolean} [skipCache=false] - Whether to skip cache.
    */
-  loadZoneFromZip = async (zoneJson, cellJson, zip, skipCache = false) => {
+  loadZoneFromZip = async (zoneJson, cellJson, zip, skipCache = false, options = {}) => {
     try {
       ({ zoneJson, cellJson } = await resolveZoneExtensions(zoneJson, cellJson, zip));
 
@@ -688,7 +694,11 @@ export default class Zone extends Loadable {
             typeof this.engine.audioSystem.decodeFromArrayBuffer === 'function' &&
             zip?.file
           ) {
-            const audioEntry = zip.file(zoneJson.audioSrc);
+            const cleanAudio = zoneJson.audioSrc.replace(/^\/+/, '');
+            const audioEntry =
+              zip.file(zoneJson.audioSrc) ||
+              zip.file(cleanAudio) ||
+              zip.file(`audio/${cleanAudio}`);
             if (audioEntry) {
               const buf = await audioEntry.async('arraybuffer');
               await this.engine.audioSystem.decodeFromArrayBuffer(zoneJson.audioSrc, buf);
@@ -761,10 +771,12 @@ export default class Zone extends Loadable {
       // the zone controlling gameplay could be confusing in some cases, but for "battle zones" it kind of makes sense - but this could
       // be done via scripts - so possibly something which could be fully scripted instead of this kind of logic - and instead
       // I will likely move this to the world object - and then it will be the 'initial' mode.
-      try {
-        if (this.mode) await this.loadMode(this.mode);
-      } catch (e) {
-        console.warn('zone mode load failed', e);
+      if (!options?.deferMode) {
+        try {
+          if (this.mode) await this.loadMode(this.mode);
+        } catch (e) {
+          console.warn('zone mode load failed', e);
+        }
       }
 
       await this.finalize();
@@ -1642,7 +1654,7 @@ export default class Zone extends Loadable {
       interpreter.setScope({
         _this: this,
         zone: this,
-        subject: new interpreter.pxs.Table([row, cell]),
+        subject: new interpreter.pixoscript.Table([row, cell]),
       });
       interpreter.initLibrary();
       return await interpreter.run(luaScript);
@@ -1678,10 +1690,12 @@ export default class Zone extends Loadable {
     for (const oId in this.objectDict) {
       const o = this.objectDict[oId];
       const minX = o.pos.x - o.scale.x * (o.size.x / 2);
+      const maxX = o.pos.x + o.scale.x * (o.size.x / 2);
       const minY = o.pos.y - o.scale.y * (o.size.y / 2);
+      const maxY = o.pos.y + o.scale.y * (o.size.y / 2);
       const withinX = (xx, a, b, inc = false) => (inc ? xx >= a && xx <= b : xx > a && xx < b);
-      const xHit = withinX(x, minX, o.pos.x, true);
-      const yHit = withinX(y, minY, o.pos.y, true);
+      const xHit = withinX(x, minX, maxX, true);
+      const yHit = withinX(y, minY, maxY, true);
 
       if (!o.walkable && xHit && yHit && !o.blocking && o.override) return true;
       if (!o.walkable && ((o.pos.x === x && o.pos.y === y) || (xHit && yHit)) && o.blocking)
@@ -1833,4 +1847,6 @@ export default class Zone extends Loadable {
       }
     }
   };
+
+  playCutscene = this.playCutScene;
 }

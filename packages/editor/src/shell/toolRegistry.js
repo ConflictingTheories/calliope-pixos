@@ -94,6 +94,34 @@ export const TOOLS = [
     chunk: 'tool-audio',
   }),
   defineTool({
+    id: 'vfx-skill-editor',
+    title: 'VFX & Skill Timeline Editor',
+    load: () => import('../vfx-skill-editor/VFXSkillEditor.jsx'),
+    matches: n => n.endsWith('.vfx.json'),
+    chunk: 'tool-vfx',
+  }),
+  defineTool({
+    id: 'rpg-database-editor',
+    title: 'RPG Database Editor',
+    load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
+    matches: n =>
+      n.endsWith('.json') &&
+      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+        n
+      ),
+    chunk: 'tool-rpg-db',
+  }),
+  defineTool({
+    id: 'character-builder',
+    title: 'Character Builder',
+    load: () => import('../character-builder/index.jsx'),
+    matches: n =>
+      n.endsWith('.json') &&
+      (/(?:^|\/)characters\/[^/]+\.json$/i.test(n) ||
+        /(?:^|\/)data\/character-schema\.json$/i.test(n)),
+    chunk: 'tool-character-builder',
+  }),
+  defineTool({
     id: 'model-preview',
     title: '3D Model Preview',
     load: () => import('../model-preview/index.jsx'),
@@ -157,34 +185,6 @@ export const TOOLS = [
     load: () => import('../menu-editor/MenuEditorTool.jsx'),
     matches: n => n.endsWith('.json') && (n.includes('menu') || n.endsWith('menus.json')),
     chunk: 'tool-menu',
-  }),
-  defineTool({
-    id: 'rpg-database-editor',
-    title: 'RPG Database Editor',
-    load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
-    matches: n =>
-      n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
-        n
-      ),
-    chunk: 'tool-rpg-db',
-  }),
-  defineTool({
-    id: 'character-builder',
-    title: 'Character Builder',
-    load: () => import('../character-builder/index.jsx'),
-    matches: n =>
-      n.endsWith('.json') &&
-      (/(?:^|\/)characters\/[^/]+\.json$/i.test(n) ||
-        /(?:^|\/)data\/character-schema\.json$/i.test(n)),
-    chunk: 'tool-character-builder',
-  }),
-  defineTool({
-    id: 'vfx-skill-editor',
-    title: 'VFX & Skill Timeline Editor',
-    load: () => import('../vfx-skill-editor/VFXSkillEditor.jsx'),
-    matches: n => n.endsWith('.vfx.json'),
-    chunk: 'tool-vfx',
   }),
   defineTool({
     id: 'ai-generator',

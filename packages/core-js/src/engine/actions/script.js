@@ -17,7 +17,7 @@ export default {
   init: function (triggerId, zone, onCompleted = null) {
     this.zone = zone;
     this.world = zone.world;
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
     this.completed = false;
     this.onCompleted = () => debug('Script', 'script finished');
     if (onCompleted) this.onCompleted = onCompleted;

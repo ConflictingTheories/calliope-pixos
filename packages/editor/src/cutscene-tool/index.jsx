@@ -292,28 +292,24 @@ function StoryboardEditor({
     return Array.from(speakers);
   }, [events]);
 
-  // Update event and sync. Uses a functional setEvents so that two calls
-  // fired in the same tick (e.g. the Timed Wait button and the wait slider,
-  // which each call updateEvent twice) build on the latest state instead of
-  // both recomputing from the same stale snapshot and discarding changes.
+  const eventsRef = useRef(events);
+  eventsRef.current = events;
+
+  // Update event and sync without calling parent state setters inside a state updater.
   const updateEvent = useCallback(
     (index, field, value) => {
-      setEvents(prevEvents => {
-        const next = prevEvents.map((ev, i) => {
-          if (i === index) {
-            if (field === 'meta') {
-              return { ...ev, meta: { ...ev.meta, ...value } };
-            }
-            return { ...ev, [field]: value };
+      const next = (eventsRef.current || []).map((ev, i) => {
+        if (i === index) {
+          if (field === 'meta') {
+            return { ...ev, meta: { ...ev.meta, ...value } };
           }
-          return ev;
-        });
-        // Derive the synced text and the undo snapshot from the same
-        // `next` array so neither can diverge from the committed state.
-        setTextContent(serializeEvents(next));
-        pushHistorySnapshot(next);
-        return next;
+          return { ...ev, [field]: value };
+        }
+        return ev;
       });
+      setEvents(next);
+      setTextContent(serializeEvents(next));
+      pushHistorySnapshot(next);
     },
     [setEvents, setTextContent, serializeEvents, pushHistorySnapshot]
   );
@@ -1183,24 +1179,28 @@ function CutsceneTool({
   }, []);
 
   // Push snapshot into history; ensures future redo states are discarded
-  function pushHistorySnapshot(nextEvents) {
+  const pushHistorySnapshot = useCallback(nextEvents => {
     const snapshot = JSON.parse(JSON.stringify(nextEvents));
     setHistory(prev => {
-      const trimmed = prev.slice(0, historyIndex + 1);
+      const idx = historyIndexRef.current;
+      const trimmed = prev.slice(0, idx + 1);
       const updated = [...trimmed, snapshot];
+      historyIndexRef.current = updated.length - 1;
       setHistoryIndex(updated.length - 1);
       return updated;
     });
     setDirty(true);
-  }
+  }, []);
 
   // Undo last action
   function undo() {
     if (historyIndex > 0) {
-      const prevState = history[historyIndex - 1];
+      const nextIdx = historyIndex - 1;
+      const prevState = history[nextIdx];
+      historyIndexRef.current = nextIdx;
       setEvents(prevState);
       setTextContent(serializeEvents(prevState));
-      setHistoryIndex(historyIndex - 1);
+      setHistoryIndex(nextIdx);
       setDirty(true);
     }
   }
@@ -1208,28 +1208,42 @@ function CutsceneTool({
   // Redo next action
   function redo() {
     if (historyIndex < history.length - 1) {
-      const nextState = history[historyIndex + 1];
+      const nextIdx = historyIndex + 1;
+      const nextState = history[nextIdx];
+      historyIndexRef.current = nextIdx;
       setEvents(nextState);
       setTextContent(serializeEvents(nextState));
-      setHistoryIndex(historyIndex + 1);
+      setHistoryIndex(nextIdx);
       setDirty(true);
     }
   }
 
-  // Undo/redo refs for global keymap
+  // Undo/redo/save refs for global keymap
   const undoRef = useRef(null);
   const redoRef = useRef(null);
+  const saveRef = useRef(null);
   undoRef.current = undo;
   redoRef.current = redo;
 
   useEffect(() => {
     const isActive = () => Boolean(containerRef.current?.offsetParent);
     const offs = [
-      keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
+      keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
       keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
         when: isActive,
+        priority: 10,
       }),
-      keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
+      keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
+      keymap.register('cutscene.save', 'ctrl+s', () => saveRef.current?.(), {
+        when: isActive,
+        priority: 10,
+      }),
     ];
     return () => offs.forEach(off => off());
   }, []);
@@ -1259,6 +1273,7 @@ function CutsceneTool({
 
         setEvents(parsed);
         // Initialize history with parsed events
+        historyIndexRef.current = 0;
         setHistory([JSON.parse(JSON.stringify(parsed))]);
         setHistoryIndex(0);
         setError(null);
@@ -1271,6 +1286,7 @@ function CutsceneTool({
           { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
         ];
         setEvents(defaultEvents);
+        historyIndexRef.current = 0;
         setHistory([JSON.parse(JSON.stringify(defaultEvents))]);
         setHistoryIndex(0);
         initialLoadDone.current = true;
@@ -1356,20 +1372,22 @@ function CutsceneTool({
     return editorMode === 'text' ? textContent : serializeEvents(events);
   }, [events, textContent, editorMode]);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     if (onSave) {
       // Save as DSL script for .pxc files, JSON for others
       if (fileExtension === '.pxc') {
         const dslScript = editorMode === 'text' ? textContent : serializeEvents(events);
-        onSave(dslScript);
+        await onSave(dslScript);
       } else {
-        onSave(events);
+        await onSave(events);
       }
       setDirty(false);
     } else {
       debug('CutsceneTool', 'Cutscene saved:', JSON.stringify(events, null, 2));
     }
   }, [onSave, fileExtension, editorMode, textContent, events]);
+
+  saveRef.current = handleSave;
 
   useEffect(() => {
     if (!documentPath) return;

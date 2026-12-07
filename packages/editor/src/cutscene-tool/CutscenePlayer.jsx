@@ -29,10 +29,23 @@ async function getHtml2Canvas() {
  *  - assetLoader: function(path) => Promise<url> for loading assets from ZIP
  */
 
+function resolveThemeColor(varName, fallback = '#f1f5f9') {
+  try {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(varName)?.trim();
+      if (val) return val;
+    }
+  } catch {
+    // Ignore non-DOM environments
+  }
+  return fallback;
+}
+
 // Generate placeholder images as data URLs matching demo style
 function generatePlaceholder(name, color = '#112430') {
   const displayName = name.toUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="100%" height="100%" fill="${color}"/><text x="50%" y="50%" font-size="72" fill="var(--color-text-primary)" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
+  const textColor = resolveThemeColor('--color-text-primary', '#f1f5f9');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="100%" height="100%" fill="${color}"/><text x="50%" y="50%" font-size="72" fill="${textColor}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
@@ -159,10 +172,11 @@ function parseScript(text) {
         rest = rest.slice(0, rest.length - br[0].length).trim();
       }
       if (cmd === 'backdrop') {
-        scene.resources.push(rest || bracket.file || '');
+        const file = rest || bracket?.file || '';
+        if (file) scene.resources.push(file);
         scene.events.push({
           type: 'backdrop',
-          payload: { file: rest || bracket.file || '', options: bracket || {} },
+          payload: { file, options: bracket || {} },
           blocking: !!(bracket && bracket.blocking),
         });
       } else if (cmd === 'char') {
@@ -258,6 +272,51 @@ const CutscenePlayer = forwardRef(
     const resourceCache = useRef({});
     const stageRef = useRef(null);
     const exportContextRef = useRef(null);
+    const waitInputCleanupRef = useRef(null);
+    const pendingTimersRef = useRef(new Set());
+
+    const clearPendingInteractions = () => {
+      if (waitInputCleanupRef.current) {
+        try {
+          waitInputCleanupRef.current();
+        } catch {}
+        waitInputCleanupRef.current = null;
+      }
+      for (const timerId of pendingTimersRef.current) {
+        clearTimeout(timerId);
+      }
+      pendingTimersRef.current.clear();
+    };
+
+    const stopAllAudio = () => {
+      if (sfxRef.current) {
+        sfxRef.current.pause();
+        sfxRef.current = null;
+      }
+      if (bgmRef.current) {
+        bgmRef.current.pause();
+        bgmRef.current = null;
+      }
+      if (voiceRef.current) {
+        voiceRef.current.pause();
+        voiceRef.current = null;
+      }
+    };
+
+    useEffect(() => {
+      return () => {
+        stopFlag.current = true;
+        clearPendingInteractions();
+        stopAllAudio();
+        if (exportContextRef.current?.stopRecording) {
+          exportContextRef.current.stopRecording();
+        }
+        if (exportContextRef.current?.OriginalAudio) {
+          window.Audio = exportContextRef.current.OriginalAudio;
+          exportContextRef.current = null;
+        }
+      };
+    }, []);
 
     useEffect(() => {
       if (scriptText) {
@@ -345,6 +404,7 @@ const CutscenePlayer = forwardRef(
 
     async function internalPlay() {
       if (!scene) return;
+      internalStop();
       if (onPlayStart) onPlayStart();
       stopFlag.current = false;
       setPlaying(true);
@@ -361,43 +421,21 @@ const CutscenePlayer = forwardRef(
     function internalStop() {
       stopFlag.current = true;
       setPlaying(false);
-      // Stop all audio
-      if (sfxRef.current) {
-        sfxRef.current.pause();
-        sfxRef.current = null;
-      }
-      if (bgmRef.current) {
-        bgmRef.current.pause();
-        bgmRef.current = null;
-      }
-      if (voiceRef.current) {
-        voiceRef.current.pause();
-        voiceRef.current = null;
-      }
+      clearPendingInteractions();
+      stopAllAudio();
     }
 
     function internalSkip() {
       stopFlag.current = true;
       setPlaying(false);
+      clearPendingInteractions();
       resetDisplay();
       setSpeaker('(skipped)');
       setDialogueText('');
       setPortraitVisible(false);
       setCutinVisible(false);
       setBackdropSrc(null);
-      // Stop all audio
-      if (sfxRef.current) {
-        sfxRef.current.pause();
-        sfxRef.current = null;
-      }
-      if (bgmRef.current) {
-        bgmRef.current.pause();
-        bgmRef.current = null;
-      }
-      if (voiceRef.current) {
-        voiceRef.current.pause();
-        voiceRef.current = null;
-      }
+      stopAllAudio();
     }
 
     // ==========================================================================
@@ -580,7 +618,7 @@ const CutscenePlayer = forwardRef(
             // Draw fallback frame with current state indicator
             recordCtx.fillStyle = '#112430';
             recordCtx.fillRect(0, 0, width, height);
-            recordCtx.fillStyle = 'var(--color-text-primary)';
+            recordCtx.fillStyle = resolveThemeColor('--color-text-primary', '#f1f5f9');
             recordCtx.font = '24px system-ui';
             recordCtx.textAlign = 'center';
             recordCtx.fillText('Frame ' + frameCountRef.value, width / 2, height / 2);
@@ -803,6 +841,10 @@ const CutscenePlayer = forwardRef(
         if (onExportProgress)
           onExportProgress({ status: 'error', progress: 0, message: error.message });
         return { success: false, error: error.message };
+      } finally {
+        if (exportContextRef.current?.OriginalAudio) {
+          window.Audio = exportContextRef.current.OriginalAudio;
+        }
       }
     }
 
@@ -1264,15 +1306,23 @@ const CutscenePlayer = forwardRef(
         const done = () => {
           window.removeEventListener('pointerdown', done);
           window.removeEventListener('keydown', done);
+          if (waitInputCleanupRef.current === done) waitInputCleanupRef.current = null;
           resolve();
         };
+        waitInputCleanupRef.current = done;
         window.addEventListener('pointerdown', done);
         window.addEventListener('keydown', done);
       });
     }
 
     function waitMs(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
+      return new Promise(resolve => {
+        const timerId = setTimeout(() => {
+          pendingTimersRef.current.delete(timerId);
+          resolve();
+        }, ms);
+        pendingTimersRef.current.add(timerId);
+      });
     }
 
     return (

@@ -18,6 +18,14 @@ import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const getAnimFrames = (anim, dir) => {
+  if (!anim || !anim.frames) return [];
+  if (Array.isArray(anim.frames)) return anim.frames;
+  if (dir && Array.isArray(anim.frames[dir])) return anim.frames[dir];
+  const firstArr = Object.values(anim.frames).find(Array.isArray);
+  return firstArr || [];
+};
+
 const DIRECTION_LABEL = {
   S: 'South',
   SW: 'South-West',
@@ -253,7 +261,8 @@ export default function SpriteEditor({
 
   const animOrder = useMemo(() => {
     const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
-    if (anim && Array.isArray(anim.frames) && anim.frames.length) return anim.frames;
+    const frames = getAnimFrames(anim, selectedDirection);
+    if (frames.length) return frames;
     return frameList.map((_, index) => index);
   }, [selectedAnimation, spriteData?.animations, frameList.length, selectedDirection]);
 
@@ -699,6 +708,17 @@ export default function SpriteEditor({
       },
     }));
 
+  const updateAnimationFrames = (name, nextFrames) => {
+    const curAnim = spriteDataRef.current?.animations?.[name];
+    if (curAnim && curAnim.frames && !Array.isArray(curAnim.frames)) {
+      updateAnimation(name, {
+        frames: { ...curAnim.frames, [selectedDirection]: nextFrames },
+      });
+    } else {
+      updateAnimation(name, { frames: nextFrames });
+    }
+  };
+
   const addAnimation = () => {
     const base = `animation-${Object.keys(spriteData.animations || {}).length + 1}`;
     let name = base;
@@ -727,10 +747,15 @@ export default function SpriteEditor({
   };
 
   // ---- save ---------------------------------------------------------
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     if (onSave && spriteData) {
-      onSave(spriteData);
-      setDirty(false);
+      try {
+        await onSave(spriteData);
+        setDirty(false);
+        setError(null);
+      } catch (err) {
+        setError(err?.message || 'Failed to save sprite.');
+      }
     }
   }, [onSave, spriteData]);
 
@@ -994,7 +1019,8 @@ export default function SpriteEditor({
                       </Button>
                       <Button
                         size="sm"
-                        appearance="danger"
+                        appearance="primary"
+                        color="red"
                         onClick={removeFrame}
                         disabled={frameList.length <= 1}
                       >
@@ -1039,7 +1065,7 @@ export default function SpriteEditor({
                     value={selectedAnimation}
                     cleanable={false}
                     onChange={value => {
-                      setSelectedAnimation(value);
+                      setSelectedAnimation(value ?? '');
                       setSelectedFrame(0);
                       setIsPlaying(false);
                     }}
@@ -1054,13 +1080,16 @@ export default function SpriteEditor({
                     <label>
                       <span>Frame order</span>
                       <Input
-                        value={(spriteData.animations[selectedAnimation].frames || []).join(', ')}
+                        value={getAnimFrames(
+                          spriteData.animations[selectedAnimation],
+                          selectedDirection
+                        ).join(', ')}
                         onChange={value => {
                           const frames = value
                             .split(',')
                             .map(item => Number(item.trim()))
                             .filter(Number.isInteger);
-                          updateAnimation(selectedAnimation, { frames });
+                          updateAnimationFrames(selectedAnimation, frames);
                           setSelectedFrame(0);
                         }}
                         placeholder="0, 1, 2"
@@ -1092,87 +1121,93 @@ export default function SpriteEditor({
                           size="sm"
                           appearance="ghost"
                           onClick={() => {
-                            const cur = spriteData.animations[selectedAnimation].frames || [];
-                            updateAnimation(selectedAnimation, { frames: [...cur, fIdx] });
+                            const cur = getAnimFrames(
+                              spriteData.animations[selectedAnimation],
+                              selectedDirection
+                            );
+                            updateAnimationFrames(selectedAnimation, [...cur, fIdx]);
                           }}
                         >
                           + #{fIdx + 1}
                         </Button>
                       ))}
-                      <Button size="sm" appearance="danger" onClick={removeAnimation}>
+                      <Button size="sm" appearance="primary" color="red" onClick={removeAnimation}>
                         Remove animation
                       </Button>
                     </div>
-                    {(spriteData.animations[selectedAnimation].frames || []).length > 0 && (
+                    {getAnimFrames(spriteData.animations[selectedAnimation], selectedDirection)
+                      .length > 0 && (
                       <div
                         style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}
                         aria-label="Animation sequence reorder"
                       >
-                        {(spriteData.animations[selectedAnimation].frames || []).map(
-                          (fIdx, seqIdx, arr) => (
-                            <span
-                              key={`${seqIdx}-${fIdx}`}
+                        {getAnimFrames(
+                          spriteData.animations[selectedAnimation],
+                          selectedDirection
+                        ).map((fIdx, seqIdx, arr) => (
+                          <span
+                            key={`${seqIdx}-${fIdx}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 2,
+                              padding: '2px 6px',
+                              borderRadius: 4,
+                              background: 'var(--color-bg-elevated)',
+                              border: '1px solid var(--color-border-subtle)',
+                              fontSize: 11,
+                            }}
+                          >
+                            <span>#{fIdx + 1}</span>
+                            <button
+                              type="button"
+                              aria-label={`Move step ${seqIdx + 1} left`}
+                              disabled={seqIdx === 0}
+                              onClick={() => {
+                                const next = [...arr];
+                                [next[seqIdx - 1], next[seqIdx]] = [
+                                  next[seqIdx],
+                                  next[seqIdx - 1],
+                                ];
+                                updateAnimationFrames(selectedAnimation, next);
+                              }}
                               style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 2,
-                                padding: '2px 6px',
-                                borderRadius: 4,
-                                background: 'var(--color-bg-elevated)',
-                                border: '1px solid var(--color-border-subtle)',
-                                fontSize: 11,
+                                background: 'none',
+                                border: 'none',
+                                color: 'inherit',
+                                cursor: 'pointer',
                               }}
                             >
-                              <span>#{fIdx + 1}</span>
-                              <button
-                                type="button"
-                                aria-label={`Move step ${seqIdx + 1} left`}
-                                disabled={seqIdx === 0}
-                                onClick={() => {
-                                  const next = [...arr];
-                                  [next[seqIdx - 1], next[seqIdx]] = [
-                                    next[seqIdx],
-                                    next[seqIdx - 1],
-                                  ];
-                                  updateAnimation(selectedAnimation, { frames: next });
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: 'inherit',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                ◀
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Move step ${seqIdx + 1} right`}
-                                disabled={seqIdx === arr.length - 1}
-                                onClick={() => {
-                                  const next = [...arr];
-                                  [next[seqIdx], next[seqIdx + 1]] = [
-                                    next[seqIdx + 1],
-                                    next[seqIdx],
-                                  ];
-                                  updateAnimation(selectedAnimation, { frames: next });
-                                }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: 'inherit',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                ▶
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Remove step ${seqIdx + 1}`}
-                                onClick={() => {
-                                  const next = arr.filter((_, i) => i !== seqIdx);
-                                  updateAnimation(selectedAnimation, { frames: next });
-                                }}
+                              ◀
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Move step ${seqIdx + 1} right`}
+                              disabled={seqIdx === arr.length - 1}
+                              onClick={() => {
+                                const next = [...arr];
+                                [next[seqIdx], next[seqIdx + 1]] = [
+                                  next[seqIdx + 1],
+                                  next[seqIdx],
+                                ];
+                                updateAnimationFrames(selectedAnimation, next);
+                              }}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ▶
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove step ${seqIdx + 1}`}
+                              onClick={() => {
+                                const next = arr.filter((_, i) => i !== seqIdx);
+                                updateAnimationFrames(selectedAnimation, next);
+                              }}
                                 style={{
                                   background: 'none',
                                   border: 'none',
@@ -1278,7 +1313,8 @@ export default function SpriteEditor({
                           </Button>
                           <Button
                             size="sm"
-                            appearance="danger"
+                            appearance="primary"
+                            color="red"
                             onClick={() => {
                               const states = spriteData.states.filter(
                                 (_, i) => i !== selectedStateIndex
@@ -1600,9 +1636,15 @@ export default function SpriteEditor({
           >
             {['N', 'E', 'S', 'W'].map(dirKey => {
               const dirFrames = spriteData?.directions?.[dirKey] || spriteData?.frames?.[dirKey];
+              const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
+              const dirOrder = getAnimFrames(anim, dirKey);
+              const activeSeqIdx =
+                dirOrder.length > 0
+                  ? dirOrder[selectedFrame % dirOrder.length]
+                  : selectedFrame;
               const mapped =
                 Array.isArray(dirFrames) && dirFrames.length > 0
-                  ? dirFrames[selectedFrame % dirFrames.length]
+                  ? dirFrames[activeSeqIdx % dirFrames.length]
                   : null;
               const isCurrent = selectedDirection === dirKey;
               return (

@@ -75,7 +75,11 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
     const zip = typeof window !== 'undefined' ? window.__pixosWorld?.spritz?.zip : null;
     if (zip && typeof zip.file === 'function') {
       const clean = raw.replace(/^\/+/, '');
-      const entry = zip.file(clean) || zip.file(`assets/${clean}`);
+      const entry =
+        zip.file(clean) ||
+        zip.file(`textures/${clean}`) ||
+        zip.file(`assets/${clean}`) ||
+        zip.file(clean.replace(/^textures\//, ''));
       if (entry && typeof entry.async === 'function') {
         entry
           .async('blob')

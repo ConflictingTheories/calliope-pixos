@@ -63,20 +63,33 @@ export default class PixoScriptLibrary {
     debug('PixoScriptLibrary', 'creating library', { envScope });
 
     const loadPackageText = async filePath => {
-      if (engine.assetLoader && typeof engine.assetLoader.load === 'function') {
-        return engine.assetLoader.load(filePath);
+      try {
+        if (engine.assetLoader && typeof engine.assetLoader.load === 'function') {
+          const loaded = await engine.assetLoader.load(filePath);
+          if (loaded != null) return loaded;
+        }
+      } catch {
+        // Fallback to zip or HTTP below
       }
       const zip = engine.spritz?.zip || engine.world?.spritz?.zip || engine.spritz?.bundleZip;
       if (zip && typeof zip.file === 'function') {
-        const entry = zip.file(filePath);
-        if (entry && typeof entry.async === 'function') {
-          return entry.async('string');
+        try {
+          const entry = zip.file(filePath);
+          if (entry && typeof entry.async === 'function') {
+            return await entry.async('string');
+          }
+        } catch {
+          // Fallback to remote manifest below
         }
       }
       if (engine.manifestUrl && typeof fetch === 'function') {
-        const base = engine.manifestUrl.replace(/[^/]+$/, '');
-        const res = await fetch(`${base}${filePath}`);
-        if (res.ok) return res.text();
+        try {
+          const base = engine.manifestUrl.replace(/[^/]+$/, '');
+          const res = await fetch(`${base}${filePath}`);
+          if (res.ok) return res.text();
+        } catch {
+          return null;
+        }
       }
       return null;
     };
@@ -1069,12 +1082,25 @@ export default class PixoScriptLibrary {
       },
       from: (obj, key) => {
         if (obj == null) return undefined;
-        const val = obj[key];
+        let val;
+        if (typeof obj.get === 'function') {
+          val = obj.get(key);
+        } else if (typeof obj.toObject === 'function') {
+          val = obj.toObject()?.[key];
+        } else {
+          val = obj[key];
+        }
         if (val === null) return undefined;
         return Array.isArray(val) ? new this.pixoscript.Table(val) : val;
       },
       length: tbl => {
-        return tbl.length || 0;
+        if (!tbl) return 0;
+        if (typeof tbl.length === 'number') return tbl.length;
+        if (typeof tbl.toObject === 'function') {
+          const obj = tbl.toObject();
+          return Array.isArray(obj) ? obj.length : Object.keys(obj || {}).length;
+        }
+        return typeof tbl === 'object' ? Object.keys(tbl).length : 0;
       },
       callback_finish: success => {
         debug('PixoScript', 'callback finish', { success });
@@ -1387,11 +1413,21 @@ export default class PixoScriptLibrary {
             // Pass null transitionParams: transitions await the render loop,
             // which deadlocks when load_map is called from a script update
             // handler (which runs inside that same loop).
-            world
+            const p = world
               .loadZoneFromZip(zoneId, zip, false, null)
-              .catch(e => console.warn('load_map failed', e));
+              .catch(e => console.warn('load_map failed', e))
+              .finally(() => {
+                if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
+              });
+            world._pendingZoneLoad = p;
           } else if (world.loadZone) {
-            world.loadZone(zoneId).catch(e => console.warn('load_map failed', e));
+            const p = world
+              .loadZone(zoneId)
+              .catch(e => console.warn('load_map failed', e))
+              .finally(() => {
+                if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
+              });
+            world._pendingZoneLoad = p;
           } else {
             console.warn('load_map: no zone loader available');
           }
@@ -1444,8 +1480,12 @@ export default class PixoScriptLibrary {
       },
       switch_mode: modeName => {
         try {
-          const mm = engine.modeManager || engine.world?.modeManager;
-          if (mm) {
+          const world = engine.world || engine.spritz?.world;
+          const mm = engine.modeManager || world?.modeManager;
+          if (!mm) return;
+          if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
+            world._pendingZoneLoad.then(() => mm.set(modeName));
+          } else {
             mm.set(modeName);
           }
         } catch (e) {
@@ -1512,16 +1552,25 @@ export default class PixoScriptLibrary {
               resolve(0);
               return;
             }
+            const rawOptions =
+              options && typeof options.toObject === 'function' ? options.toObject() : options;
+            const plainOptions = Array.isArray(rawOptions)
+              ? rawOptions.map(o =>
+                  o && typeof o.toObject === 'function' ? o.toObject() : String(o ?? '')
+                )
+              : Object.values(rawOptions || {}).map(o =>
+                  o && typeof o.toObject === 'function' ? o.toObject() : String(o ?? '')
+                );
             // Store choice with resolver for UI layer
             world._pendingChoice = {
-              prompt,
-              options,
+              prompt: String(prompt ?? ''),
+              options: plainOptions,
               resolve: index => {
                 world._pendingChoice = null;
                 resolve(index);
               },
             };
-            console.log(`[Choice] ${prompt}`, options);
+            console.log(`[Choice] ${prompt}`, plainOptions);
             // If no UI layer, resolve with first option
             if (!world._dialogUIActive) {
               world._pendingChoice = null;
@@ -1743,6 +1792,7 @@ export default class PixoScriptLibrary {
         spr.playAnimation(animName, o);
       }
     };
+    lib.sprite_anim = (spriteId, animName, opts) => lib.play_sprite_anim(spriteId, animName, opts);
     lib.lift_unit = (carrierId, targetId) => {
       const zone = engine.spritz?.world?.currentZone;
       const carrier = zone?.getSpriteById?.(carrierId);

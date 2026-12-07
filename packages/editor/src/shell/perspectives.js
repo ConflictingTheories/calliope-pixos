@@ -10,6 +10,8 @@
  *   - Code   (Technician: PixoScript, shaders, network, AI, history)
  */
 
+import { isAiGeneratorEnabled } from './toolRegistry.js';
+
 export const PERSPECTIVES = [
   {
     id: 'world',
@@ -51,7 +53,13 @@ export const PERSPECTIVES = [
     id: 'code',
     label: 'Code',
     description: 'Technician — PixoScript, shaders, multiplayer, AI studio & history',
-    tools: ['script-editor', 'shader-editor', 'network-editor', 'ai-generator', 'update-tracker'],
+    tools: [
+      'script-editor',
+      'shader-editor',
+      'network-editor',
+      ...(isAiGeneratorEnabled() ? ['ai-generator'] : []),
+      'update-tracker',
+    ],
     defaultTool: 'script-editor',
   },
 ];

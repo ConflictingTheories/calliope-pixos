@@ -154,19 +154,13 @@ export default function SpriteBaker({
         }
         if (initialTextures && Object.keys(initialTextures).length > 0) {
           setAttachedTextures(Object.keys(initialTextures));
-          setTimeout(async () => {
-            const v = viewerRef.current;
-            if (!v) return;
-            for (const [texName, uri] of Object.entries(initialTextures)) {
-              await v.attachExternalTexture(uri, texName).catch(() => {});
-            }
-          }, 60);
         }
         const clips = asset.animations.map(a => a.name);
         setAvailableClips(clips);
         const core = selectCoreRpgClips(clips, 6);
         setSelectedClips(core);
-        setPreviewClip(core[0] || clips[0] || '');
+        const idleClip = core.find(c => /idle/i.test(c)) || clips.find(c => /idle/i.test(c));
+        setPreviewClip(idleClip || core[0] || clips[0] || '');
       } catch (err) {
         if (!cancelled) setLoadError(err?.message || 'Failed to parse 3D model');
       }
@@ -176,10 +170,17 @@ export default function SpriteBaker({
     };
   }, [initialModelUrl, initialModelName, initialMtlContent, initialTextures]);
 
+  const initialTexturesRef = useRef(initialTextures);
+  initialTexturesRef.current = initialTextures;
+  const pitchDegRef = useRef(pitchDeg);
+  pitchDegRef.current = pitchDeg;
+  const previewClipRef = useRef(previewClip);
+  previewClipRef.current = previewClip;
+
   // Mount & drive our self-contained offline WebGL2 viewer whenever parsedAsset changes
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !parsedAsset || activeTab !== 'browser') return undefined;
+    if (!canvas || !parsedAsset) return undefined;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -193,15 +194,28 @@ export default function SpriteBaker({
     };
     resize();
 
+    let mounted = true;
     let viewer;
     try {
       viewer = createGltfWebGLViewer(canvas, parsedAsset, {
         yawDeg: 0,
-        pitchDeg,
-        initialClip: previewClip,
+        pitchDeg: pitchDegRef.current,
+        initialClip: previewClipRef.current,
       });
       viewerRef.current = viewer;
       setLoadError('');
+      const initTex = initialTexturesRef.current;
+      if (initTex && Object.keys(initTex).length > 0) {
+        (async () => {
+          for (const [texName, uri] of Object.entries(initTex)) {
+            if (!mounted || viewerRef.current !== viewer) return;
+            await viewer.attachExternalTexture(uri, texName).catch(() => {});
+          }
+          if (mounted && viewerRef.current === viewer) {
+            viewer.renderFrame({ transparent: false });
+          }
+        })();
+      }
       const discoveredNodes = viewer.getMeshNodes().map(n => {
         const lower = (n.name || '').toLowerCase();
         const inferredSlot = lower.includes('hair')
@@ -237,11 +251,12 @@ export default function SpriteBaker({
     window.addEventListener('resize', onResize);
 
     return () => {
+      mounted = false;
       window.removeEventListener('resize', onResize);
       viewer.dispose();
       if (viewerRef.current === viewer) viewerRef.current = null;
     };
-  }, [parsedAsset, activeTab]);
+  }, [parsedAsset]);
 
   // Sync camera pitch with live viewer
   useEffect(() => {
@@ -1304,7 +1319,7 @@ export default function SpriteBaker({
 
         {/* Right Live Stage */}
         <main className="sprite-baker__stage">
-          {activeTab === 'blender' ? (
+          {activeTab === 'blender' && (
             <div className="sprite-baker__blender-panel">
               <h3>Headless Blender Sprite Baker Command</h3>
               <p>
@@ -1335,9 +1350,9 @@ export default function SpriteBaker({
                 cells)
               </div>
             </div>
-          ) : (
-            <>
-              <div className="sprite-baker__viewport" style={{ position: 'relative' }}>
+          )}
+          <div style={{ display: activeTab === 'blender' ? 'none' : 'contents' }}>
+            <div className="sprite-baker__viewport" style={{ position: 'relative' }}>
                 {parsedAsset ? (
                   <>
                     <canvas

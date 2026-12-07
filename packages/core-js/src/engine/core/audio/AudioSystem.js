@@ -157,12 +157,20 @@ export default class AudioSystem {
       this.masterGain.connect(this.compressor);
       this.compressor.connect(this.context.destination);
 
-      // Create default channels
-      this.createChannel('master', 1.0);
+      // Register 'master' channel backed directly by this.masterGain so muting
+      // or fading 'master' affects every downstream channel.
+      this.channels.set('master', {
+        name: 'master',
+        gainNode: this.masterGain,
+        volume: 1.0,
+        muted: false,
+      });
       this.createChannel('music', 0.7);
       this.createChannel('sfx', 1.0);
       this.createChannel('dialogue', 1.0);
       this.createChannel('ambient', 0.5);
+
+      this._bindUnlockGesture();
 
       this.initialized = true;
       this.lifecycle.send({ type: 'INIT_OK' });
@@ -242,23 +250,76 @@ export default class AudioSystem {
   }
 
   /**
-   * Loads an audio buffer from URL.
-   * @param {string} url - Audio file URL
-   * @returns {Promise<AudioBuffer>}
+   * Binds a one-time user gesture listener to unlock suspended AudioContext.
+   */
+  _bindUnlockGesture() {
+    if (typeof window === 'undefined' || this._unlockBound) return;
+    this._unlockBound = true;
+    const unlock = () => {
+      if (this.context && this.context.state === 'suspended') {
+        this.resume().catch(() => {});
+      }
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
+
+  /**
+   * Resolves and loads an audio buffer from loaded zip package or URL.
+   * @param {string} url - Audio file path or URL
+   * @returns {Promise<AudioBuffer|null>}
    */
   async loadBuffer(url) {
+    if (!url || typeof url !== 'string') return null;
     if (this.bufferCache.has(url)) {
       return this.bufferCache.get(url);
     }
 
     if (!this.context) await this.init();
+    if (!this.context) return null;
 
-    const response = await fetch(url);
-    const arrayBuffer = await response.arrayBuffer();
-    const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
+    try {
+      let arrayBuffer = null;
+      const clean = url.replace(/^\/+/, '');
+      const zip = this.engine?.spritz?.zip;
 
-    this.bufferCache.set(url, audioBuffer);
-    return audioBuffer;
+      if (zip && typeof zip.file === 'function') {
+        const candidates = [url, clean, `audio/${clean}`];
+        if (!clean.startsWith('audio/')) {
+          candidates.push(`audio/${clean}`);
+        } else {
+          candidates.push(clean.replace(/^audio\//, ''));
+        }
+        for (const candidate of candidates) {
+          const entry = zip.file(candidate);
+          if (entry && typeof entry.async === 'function') {
+            arrayBuffer = await entry.async('arrayBuffer');
+            break;
+          }
+        }
+      }
+
+      if (!arrayBuffer) {
+        const fetchUrl =
+          this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
+        const response = await fetch(fetchUrl);
+        if (!response || response.ok === false) {
+          return null;
+        }
+        arrayBuffer = await response.arrayBuffer();
+      }
+
+      if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
+      const audioBuffer = await this.context.decodeAudioData(arrayBuffer);
+
+      this.bufferCache.set(url, audioBuffer);
+      return audioBuffer;
+    } catch (e) {
+      if (this.engine?.debug) console.warn('AudioSystem.loadBuffer failed:', url, e);
+      return null;
+    }
   }
 
   /**
@@ -270,14 +331,19 @@ export default class AudioSystem {
    * @param {number} [options.pitch=1] - Playback rate
    * @param {boolean} [options.loop=false] - Whether to loop
    * @param {number[]} [options.position] - 3D position [x, y, z] for spatial audio
-   * @returns {Promise<string>} Source ID for stopping
+   * @returns {Promise<string|null>} Source ID for stopping
    */
   async play(sound, options = {}) {
     if (!this.context) await this.init();
+    if (!this.context) return null;
+    if (this.context.state === 'suspended') {
+      await this.resume().catch(() => {});
+    }
 
     const { channel = 'sfx', volume = 1, pitch = 1, loop = false, position = null } = options;
 
     const buffer = typeof sound === 'string' ? await this.loadBuffer(sound) : sound;
+    if (!buffer) return null;
     const channelObj = this.channels.get(channel);
     if (!channelObj) return null;
 
@@ -355,6 +421,10 @@ export default class AudioSystem {
   async playMusic(music, options = {}) {
     try {
       if (!this.context) await this.init();
+      if (!this.context) return;
+      if (this.context.state === 'suspended') {
+        await this.resume().catch(() => {});
+      }
 
       const { fadeIn = 2, fadeOut = 2, loop = true, loopStart = 0, loopEnd = 0 } = options;
 
@@ -419,6 +489,29 @@ export default class AudioSystem {
   }
 
   /**
+   * Immediately stops all active sound effects and music tracks.
+   */
+  stopAll() {
+    this.activeSources.forEach(source => {
+      try {
+        source.stop();
+      } catch {
+        // Source already stopped
+      }
+    });
+    this.activeSources.clear();
+
+    for (const [id, track] of this.musicTracks) {
+      try {
+        track.source?.stop();
+      } catch {
+        // Source already stopped
+      }
+      this.musicTracks.delete(id);
+    }
+  }
+
+  /**
    * Stops all music with fade out.
    * @param {number} [fadeOut=2] - Fade out duration
    */
@@ -426,6 +519,15 @@ export default class AudioSystem {
     if (!this.context) return;
 
     for (const [id, track] of this.musicTracks) {
+      if (fadeOut <= 0) {
+        try {
+          track.source.stop();
+        } catch {
+          // Source already stopped
+        }
+        this.musicTracks.delete(id);
+        continue;
+      }
       track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
       setTimeout(() => {
         try {

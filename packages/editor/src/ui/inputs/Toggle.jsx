@@ -11,6 +11,7 @@ export function Toggle({
   size = 'md',
   checkedChildren,
   unCheckedChildren,
+  children,
   className = '',
   onChange,
   style,
@@ -53,6 +54,9 @@ export function Toggle({
           </span>
         )}
       </span>
+      {children != null && children !== false && (
+        <span className="px-toggle-label">{children}</span>
+      )}
     </label>
   );
 }

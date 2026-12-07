@@ -2,43 +2,78 @@
   "name": "Sky Spire Summit",
   "mode": "platformer",
   "tileset": "skyward",
-  "bounds": [0, 0, 12, 10],
+  "bounds": [
+    0,
+    0,
+    12,
+    10
+  ],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/skyward_theme.wav",
   "objects": [
     {
       "id": "summit_flag",
       "type": "flag",
-      "pos": [5, 2, 1],
-      "useScale": [1, 1, 1]
+      "pos": [
+        5,
+        2,
+        1
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "summit_jewel",
       "type": "jewel",
-      "pos": [6, 3, 1.2],
-      "useScale": [0.85, 0.85, 0.85]
+      "pos": [
+        6,
+        3,
+        1.2
+      ],
+      "useScale": [
+        0.85,
+        0.85,
+        0.85
+      ]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "hero",
-      "pos": [5, 8, 0],
+      "pos": [
+        5,
+        8,
+        0
+      ],
       "facing": "N"
     },
     {
       "id": "spire_guardian",
       "type": "iron_sentinel",
-      "pos": [6, 4, 1],
+      "pos": [
+        6,
+        4,
+        1
+      ],
       "facing": "S",
       "faction": "enemy"
     },
     {
       "id": "keep_return",
       "type": "portal_arch",
-      "pos": [5, 8, 0],
+      "pos": [
+        4,
+        8,
+        0
+      ],
       "facing": "N",
-      "zones": ["sunlit_keep"],
+      "zones": [
+        "sunlit_keep"
+      ],
       "scripts": {
         "onInteract": "sprite/keep_return"
       }

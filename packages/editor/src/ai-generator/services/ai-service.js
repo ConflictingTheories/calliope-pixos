@@ -144,7 +144,7 @@ const DEFAULT_MODELS = {
     chat: 'claude-3-5-sonnet-20241022',
   },
   [AI_PROVIDERS.GOOGLE]: {
-    chat: 'gemini-pro',
+    chat: 'gemini-2.5-flash',
   },
 };
 
@@ -255,7 +255,25 @@ export class AIService {
    * @param {object} newConfig - Configuration updates
    */
   updateConfig(newConfig) {
-    this.config = { ...this.config, ...newConfig };
+    const providerChanged =
+      newConfig?.provider && newConfig.provider !== this.config.provider;
+    let nextModels = this.config.models;
+    if (providerChanged) {
+      const defaults = DEFAULT_MODELS[newConfig.provider] || {};
+      nextModels = {
+        chat: defaults.chat ?? '',
+        image: defaults.image ?? null,
+        audio: defaults.audio ?? null,
+      };
+    }
+    if (newConfig?.models) {
+      nextModels = { ...nextModels, ...newConfig.models };
+    }
+    this.config = {
+      ...this.config,
+      ...newConfig,
+      ...(nextModels ? { models: nextModels } : {}),
+    };
     this.saveConfig();
   }
 
@@ -493,14 +511,20 @@ export class AIService {
 
     // Add structured output if schema provided
     if (schema) {
-      body.response_format = {
-        type: 'json_schema',
-        json_schema: {
-          name: schema.name || 'response',
-          strict: true,
-          schema: schema,
-        },
-      };
+      const canUseStrictSchema =
+        schema.type === 'object' &&
+        schema.properties &&
+        schema.additionalProperties === false;
+      body.response_format = canUseStrictSchema
+        ? {
+            type: 'json_schema',
+            json_schema: {
+              name: schema.name || 'response',
+              strict: true,
+              schema,
+            },
+          }
+        : { type: 'json_object' };
     }
 
     let response;
@@ -599,7 +623,7 @@ export class AIService {
    * Google Chat Completion (Gemini)
    */
   async googleChatCompletion(prompt, systemPrompt, schema, options) {
-    const model = options.model || this.config.models.chat || 'gemini-pro';
+    const model = options.model || this.config.models.chat || 'gemini-2.5-flash';
     const url = `${ENDPOINTS[AI_PROVIDERS.GOOGLE].chat}/${model}:generateContent?key=${this.config.apiKey}`;
 
     const parts = [];

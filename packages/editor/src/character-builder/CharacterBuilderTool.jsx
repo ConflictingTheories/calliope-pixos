@@ -28,6 +28,7 @@ import {
 import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
 import { Button, Input, InputNumber } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
+import { readZipEntryData } from '../shell/zipEntryData.js';
 import './CharacterBuilderTool.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
@@ -78,30 +79,84 @@ function createDefaultCharacter(schema) {
   };
 }
 
-async function readZipJson(zip, path) {
-  if (!zip || typeof zip.file !== 'function' || !path) return null;
+function findEntryInZip(zip, targetPath) {
+  if (!zip || !targetPath) return null;
+  const clean = targetPath.replace(/^\/+/, '');
+  if (typeof zip.file === 'function') {
+    return zip.file(clean) || zip.file(targetPath) || null;
+  }
+  if (typeof zip.find === 'function') {
+    return zip.find(clean) || zip.find(targetPath) || null;
+  }
+  const root = zip.root || zip;
+  const parts = clean.split('/').filter(Boolean);
+  let node = root;
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i];
+    const isLast = i === parts.length - 1;
+    const child = node?.children?.find(
+      c => (isLast ? !c.directory : c.directory) && c.name === seg
+    );
+    if (!child) return null;
+    node = child;
+  }
+  return node;
+}
+
+function collectZipPaths(zip) {
+  if (!zip) return [];
+  if (typeof zip.file === 'function' && zip.files) {
+    return Object.keys(zip.files).filter(k => !zip.files[k]?.dir);
+  }
+  const paths = [];
+  const walk = (node, prefix = '') => {
+    if (!node?.children) return;
+    for (const child of node.children) {
+      const full = prefix ? `${prefix}/${child.name}` : child.name;
+      if (child.directory) walk(child, full);
+      else if (child.name && !child.name.startsWith('._')) paths.push(full);
+    }
+  };
+  walk(zip.root || zip);
+  return paths;
+}
+
+async function readZipJson(zip, targetPath) {
+  if (!zip || !targetPath) return null;
   try {
-    const entry = zip.file(path);
-    if (!entry || typeof entry.async !== 'function') return null;
-    return JSON.parse(await entry.async('string'));
+    const entry = findEntryInZip(zip, targetPath);
+    if (!entry) return null;
+    if (typeof entry.async === 'function') {
+      return JSON.parse(await entry.async('string'));
+    }
+    const text = await readZipEntryData(entry, true);
+    return JSON.parse(typeof text === 'string' ? text : new TextDecoder().decode(text));
   } catch {
     return null;
   }
 }
 
 async function readZipImage(zip, srcPath, cache) {
-  if (!zip || typeof zip.file !== 'function' || !srcPath) return null;
+  if (!zip || !srcPath) return null;
   const clean = srcPath.replace(/^\/+/, '');
   const candidates = [clean];
   if (!clean.startsWith('textures/')) {
     candidates.push(`textures/${clean}`);
+  } else {
+    candidates.push(clean.replace(/^textures\//, ''));
   }
   for (const cand of candidates) {
     if (cache.has(cand)) return cache.get(cand);
-    const entry = zip.file(cand);
-    if (!entry || typeof entry.async !== 'function') continue;
+    const entry = findEntryInZip(zip, cand);
+    if (!entry) continue;
     try {
-      const blob = await entry.async('blob');
+      let blob;
+      if (typeof entry.async === 'function') {
+        blob = await entry.async('blob');
+      } else {
+        const bytes = await readZipEntryData(entry, false);
+        blob = bytes instanceof Blob ? bytes : new Blob([bytes]);
+      }
       const url = URL.createObjectURL(blob);
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
@@ -176,7 +231,11 @@ export default function CharacterBuilderTool({
         loadedSchema = resolveCharacterSchema({ ...loadedSchema, statuses: statusesJson });
       }
 
-      const spritePaths = (packageFiles || []).filter(
+      const allPackagePaths =
+        Array.isArray(packageFiles) && packageFiles.length > 0
+          ? packageFiles
+          : collectZipPaths(zip);
+      const spritePaths = allPackagePaths.filter(
         p => p.startsWith('sprites/') && p.endsWith('.json')
       );
       const defs = {};
@@ -275,7 +334,8 @@ export default function CharacterBuilderTool({
   useEffect(() => {
     if (!previewPlaying) return undefined;
     const animDef = baseSpriteDef?.animations?.[previewAnim];
-    const fps = animDef?.speed || 6;
+    const frameTime = Number(animDef?.frameTime);
+    const fps = frameTime > 0 ? 1000 / frameTime : animDef?.speed || 6;
     const interval = Math.max(60, Math.round(1000 / fps));
     const timer = setInterval(() => {
       setPreviewFrame(f => (f + 1) % 16);
@@ -327,7 +387,15 @@ export default function CharacterBuilderTool({
         const def = entry.spriteDef || baseSpriteDef;
         const dirMap = def?.frames || def?.directions || {};
         const dirFrames = dirMap[previewDir] || dirMap.S || Object.values(dirMap)[0] || [[0, 0]];
-        const animFrames = def?.animations?.[previewAnim]?.frames;
+        const rawAnimFrames = def?.animations?.[previewAnim]?.frames;
+        const animFrames = Array.isArray(rawAnimFrames)
+          ? rawAnimFrames
+          : rawAnimFrames && typeof rawAnimFrames === 'object'
+            ? rawAnimFrames[previewDir] ||
+              rawAnimFrames.S ||
+              Object.values(rawAnimFrames)[0] ||
+              null
+            : null;
         const frameIdx =
           Array.isArray(animFrames) && animFrames.length > 0
             ? animFrames[previewFrame % animFrames.length]
@@ -354,6 +422,7 @@ export default function CharacterBuilderTool({
       canvas.width = cellW;
       canvas.height = cellH;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cellW, cellH);
 
@@ -516,40 +585,80 @@ export default function CharacterBuilderTool({
     }, 'image/png');
   }, [charData.id]);
 
-  const handleSaveCharacter = useCallback(async () => {
-    const cleanId = (charData.id || 'hero_custom').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-    const payload = JSON.stringify({ ...charData, id: cleanId }, null, 2) + '\n';
-    const targetPath =
-      filePath && filePath.startsWith('characters/') && filePath.endsWith('.json')
-        ? filePath
-        : `characters/${cleanId}.json`;
+  // Notify EditorShell of dirty state and handle Ctrl+S shell saves.
+  const activeTabDocPath = documentPath || filePath || 'character-builder';
+  useEffect(() => {
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: activeTabDocPath, dirty } })
+    );
+  }, [activeTabDocPath, dirty]);
 
-    if (typeof onSave === 'function' && filePath && filePath.startsWith('characters/')) {
-      await onSave(payload);
-    } else if (typeof writeFile === 'function') {
-      await writeFile(targetPath, payload);
-      await writeFile('data/character-schema.json', JSON.stringify(schema, null, 2) + '\n');
-      await onRefresh?.();
-      toast.success(`Saved ${targetPath} and data/character-schema.json`);
-    } else {
+  const handleSaveCharacter = useCallback(async () => {
+    if (!zip) {
       toast.warning('Open a package first to save character definitions.');
       return;
     }
-    setDirty(false);
-  }, [charData, filePath, onSave, writeFile, schema, onRefresh, toast]);
+    const cleanId = (charData.id || 'hero_custom').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+    const payload = JSON.stringify({ ...charData, id: cleanId }, null, 2) + '\n';
+    const isFileMode =
+      filePath &&
+      filePath.startsWith('characters/') &&
+      filePath.endsWith('.json') &&
+      filePath === `characters/${cleanId}.json`;
+    const targetPath = isFileMode ? filePath : `characters/${cleanId}.json`;
+
+    try {
+      if (typeof onSave === 'function' && isFileMode) {
+        await onSave(payload);
+      } else if (typeof writeFile === 'function') {
+        await writeFile(targetPath, payload);
+        await writeFile('data/character-schema.json', JSON.stringify(schema, null, 2) + '\n');
+        await onRefresh?.();
+        toast.success(`Saved ${targetPath} and data/character-schema.json`);
+      } else {
+        toast.warning('Open a package first to save character definitions.');
+        return;
+      }
+      setDirty(false);
+    } catch (err) {
+      toast.error(`Failed to save character: ${err?.message || err}`);
+    }
+  }, [zip, charData, filePath, onSave, writeFile, schema, onRefresh, toast]);
 
   const handleSaveSchemaOnly = useCallback(async () => {
-    const payload = JSON.stringify(schema, null, 2) + '\n';
-    if (typeof onSave === 'function' && filePath?.endsWith('character-schema.json')) {
-      await onSave(payload);
-    } else if (typeof writeFile === 'function') {
-      await writeFile('data/character-schema.json', payload);
-      await onRefresh?.();
-      toast.success('Saved data/character-schema.json');
-    } else {
+    if (!zip) {
       toast.warning('Open a package first to save character schema.');
+      return;
     }
-  }, [schema, onSave, filePath, writeFile, onRefresh, toast]);
+    const payload = JSON.stringify(schema, null, 2) + '\n';
+    try {
+      if (typeof onSave === 'function' && filePath?.endsWith('character-schema.json')) {
+        await onSave(payload);
+      } else if (typeof writeFile === 'function') {
+        await writeFile('data/character-schema.json', payload);
+        await onRefresh?.();
+        toast.success('Saved data/character-schema.json');
+      } else {
+        toast.warning('Open a package first to save character schema.');
+      }
+    } catch (err) {
+      toast.error(`Failed to save schema: ${err?.message || err}`);
+    }
+  }, [zip, schema, onSave, filePath, writeFile, onRefresh, toast]);
+
+  useEffect(() => {
+    const onShellSave = e => {
+      const targetTab = e?.detail?.tabId;
+      if (targetTab && targetTab !== activeTabDocPath) return;
+      if (activeTab === 'schema' || filePath?.endsWith('character-schema.json')) {
+        handleSaveSchemaOnly();
+      } else {
+        handleSaveCharacter();
+      }
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  }, [activeTabDocPath, activeTab, filePath, handleSaveCharacter, handleSaveSchemaOnly]);
 
   return (
     <div className="char-builder">

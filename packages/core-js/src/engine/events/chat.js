@@ -21,7 +21,7 @@ export default {
     this.line = 0;
     this.options = options;
     this.completed = false;
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
 
     // Register this chat as an active HUD element so it gets re-rendered each frame
     this.engine.hud.registerElement(`chat-${Date.now()}`, this);
@@ -33,7 +33,7 @@ export default {
     if (this.options && this.options.autoclose) {
       this.endTime = this.endTime
         ? this.endTime
-        : (this.options.endTime ?? new Date().getTime() + 10000); // 10 seconds default if autoclose
+        : (this.options.endTime ?? performance.now() + 10000); // 10 seconds default if autoclose
       if (time > this.endTime) {
         this.completed = true;
       }

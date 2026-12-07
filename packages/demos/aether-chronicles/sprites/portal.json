@@ -4,6 +4,7 @@
   "sheetSize": [128, 48],
   "tileSize": [32, 48],
   "state": "idle",
+  "blocking": false,
   "billboard": true,
   "castShadow": true,
   "receiveShadow": true,

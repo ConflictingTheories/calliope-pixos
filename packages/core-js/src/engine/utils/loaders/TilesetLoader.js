@@ -63,17 +63,29 @@ export class TilesetLoader {
   async loadTilesetData(tilesetJson, zip) {
     const tilesetName = tilesetJson.name || 'common';
 
-    // extend tileset
+    // extend tileset (child overrides parent)
     if (tilesetJson.extends) {
-      await Promise.all(
+      const mergeChildOverParent = (target, src) => {
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
+        const out = { ...target };
+        for (const key of Object.keys(src)) {
+          const val = src[key];
+          if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+            out[key] = mergeChildOverParent(out[key], val);
+          } else {
+            out[key] = val;
+          }
+        }
+        return out;
+      };
+      const parents = await Promise.all(
         tilesetJson.extends.map(async file => {
-          let stringD = JSON.parse(
-            await zip.file('tilesets/' + file + '/tileset.json').async('string')
-          );
-          tilesetJson = mergeDeep(tilesetJson, stringD);
+          return JSON.parse(await zip.file('tilesets/' + file + '/tileset.json').async('string'));
         })
       );
-      // unset
+      let base = {};
+      for (const p of parents) base = mergeChildOverParent(base, p);
+      tilesetJson = mergeChildOverParent(base, tilesetJson);
       tilesetJson.extends = null;
     }
 

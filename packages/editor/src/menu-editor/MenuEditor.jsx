@@ -592,7 +592,8 @@ export default function MenuEditor({
                       </Button>
                       <Button
                         size="xs"
-                        appearance="danger"
+                        appearance="primary"
+                        color="red"
                         onClick={() => removeItem(index)}
                         aria-label="Remove item"
                       >
@@ -706,7 +707,8 @@ export default function MenuEditor({
                 />
               </label>
               <Button
-                appearance="danger"
+                appearance="primary"
+                color="red"
                 size="sm"
                 onClick={removeMenu}
                 disabled={menuIds.length <= 1}

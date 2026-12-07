@@ -55,7 +55,7 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
           Title
           <Input
             value={title}
-            onChange={e => setTitle(e.target.value)}
+            onChange={v => setTitle(typeof v === 'string' ? v : (v?.target?.value ?? ''))}
             placeholder="My game"
             disabled={busy}
           />
@@ -64,7 +64,7 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
           Creator
           <Input
             value={creator}
-            onChange={e => setCreator(e.target.value)}
+            onChange={v => setCreator(typeof v === 'string' ? v : (v?.target?.value ?? ''))}
             placeholder="Your handle"
             disabled={busy}
           />
@@ -73,7 +73,7 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
           Description
           <Input
             value={description}
-            onChange={e => setDescription(e.target.value)}
+            onChange={v => setDescription(typeof v === 'string' ? v : (v?.target?.value ?? ''))}
             placeholder="What is this?"
             disabled={busy}
           />
@@ -82,7 +82,7 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
           Tags (comma-separated)
           <Input
             value={tags}
-            onChange={e => setTags(e.target.value)}
+            onChange={v => setTags(typeof v === 'string' ? v : (v?.target?.value ?? ''))}
             placeholder="platformer, demo"
             disabled={busy}
           />

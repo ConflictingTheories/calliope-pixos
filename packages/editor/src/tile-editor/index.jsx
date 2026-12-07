@@ -906,6 +906,8 @@ function TileEditor({
       },
       {
         when: e => {
+          if (!rootRef.current?.offsetParent) return false;
+          if (!isTileEditorFocused(rootRef.current, e.target)) return false;
           const t = e.target;
           return !(
             t instanceof HTMLInputElement ||
@@ -924,6 +926,8 @@ function TileEditor({
       },
       {
         when: e => {
+          if (!rootRef.current?.offsetParent) return false;
+          if (!isTileEditorFocused(rootRef.current, e.target)) return false;
           const t = e.target;
           return !(
             t instanceof HTMLInputElement ||
@@ -1268,7 +1272,8 @@ function TileEditor({
                       </Button>
                       <Button
                         size="xs"
-                        appearance="danger"
+                        appearance="primary"
+                        color="red"
                         onClick={e => {
                           e.stopPropagation();
                           deleteTile(name);
@@ -1502,6 +1507,7 @@ function TileEditor({
                   <Button
                     appearance="primary"
                     onClick={() => {
+                      if (jsonError) return;
                       try {
                         const obj = JSON.parse(jsonText);
                         if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
@@ -1509,6 +1515,12 @@ function TileEditor({
                         }
                         const names = Object.keys(obj);
                         if (names.length === 0) throw new Error('Empty object');
+                        for (const key of names) {
+                          const val = obj[key];
+                          if (!Array.isArray(val) && (!val || typeof val !== 'object')) {
+                            throw new Error(`Tile "${key}" must be an array or object`);
+                          }
+                        }
                         // Apply ALL pasted tiles, not just the first one. Pasted
                         // keys overwrite existing ones so re-applying the same
                         // JSON is idempotent.
@@ -1611,7 +1623,8 @@ function TileEditor({
                           </Button>
                           <Button
                             size="xs"
-                            appearance="danger"
+                            appearance="primary"
+                            color="red"
                             onClick={() => removeComponent(compIdx)}
                           >
                             Remove

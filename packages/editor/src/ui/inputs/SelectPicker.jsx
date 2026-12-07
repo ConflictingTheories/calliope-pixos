@@ -23,6 +23,7 @@ export function SelectPicker({
   onChange,
   onClean,
   renderMenuItem,
+  renderMenuGroup,
   renderValue,
   style,
   ...props
@@ -144,7 +145,9 @@ export function SelectPicker({
             {groupedData
               ? Object.entries(groupedData).map(([group, items]) => (
                   <div key={group} className="px-select-picker-group">
-                    <div className="px-select-picker-group-title">{group}</div>
+                    <div className="px-select-picker-group-title">
+                      {renderMenuGroup ? renderMenuGroup(group, items) : group}
+                    </div>
                     {items.map(item => (
                       <div
                         key={item[valueKey]}

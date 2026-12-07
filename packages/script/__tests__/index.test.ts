@@ -65,4 +65,15 @@ describe('PixoScript', () => {
     const result = env.parse(script).exec();
     expect(result).toBe('greater');
   });
+
+  test('preserves UTF-8 characters and literal template tokens across repeated parses', () => {
+    const env = createEnv();
+    const script1 = 'return "Path clear — onward ✓"';
+    const script2 = 'return "cost: ${100}"';
+    const script3 = 'local x = 7\nreturn x * 2';
+
+    expect(env.parse(script1).exec()).toBe('Path clear — onward ✓');
+    expect(env.parse(script2).exec()).toBe('cost: ${100}');
+    expect(env.parse(script3).exec()).toBe(14);
+  });
 });

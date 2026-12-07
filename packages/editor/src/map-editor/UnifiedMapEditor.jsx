@@ -684,7 +684,11 @@ function UnifiedMapEditor({
         parsedMap = { bounds: [0, 0, content[0]?.length || 0, content.length || 0] };
       }
 
+      let rawHeights;
+      let rawAttributes;
       if (parsedMap) {
+        rawHeights = parsedMap.heights;
+        rawAttributes = parsedMap.attributes;
         const { cells: _c, heights: _h, attributes: _a, ...metaOnly } = parsedMap;
         parsedMap = metaOnly;
       }
@@ -713,9 +717,9 @@ function UnifiedMapEditor({
       }
 
       let currentHeights;
-      if (parsedMap?.heights) {
-        currentHeights = parsedMap.heights;
-        setHeights(parsedMap.heights);
+      if (rawHeights) {
+        currentHeights = rawHeights;
+        setHeights(rawHeights);
       } else if (parsedCells && parsedCells.length > 0) {
         currentHeights = parsedCells.map(row => row.map(() => 0));
         setHeights(currentHeights);
@@ -725,9 +729,9 @@ function UnifiedMapEditor({
       }
 
       let currentAttributes;
-      if (parsedMap?.attributes) {
-        currentAttributes = parsedMap.attributes;
-        setAttributes(parsedMap.attributes);
+      if (rawAttributes) {
+        currentAttributes = rawAttributes;
+        setAttributes(rawAttributes);
       } else if (parsedCells && parsedCells.length > 0) {
         currentAttributes = parsedCells.map(row => row.map(() => ({})));
         setAttributes(currentAttributes);
@@ -959,29 +963,31 @@ function UnifiedMapEditor({
     };
   }, [editorModeMachine, paintingMachine, toolMachine]);
 
-  // Initialize WebGL program
-  const handleWebGLInit = useCallback(
-    gl => {
-      debug('MapEditor3D', ' WebGL initialized');
-      glRef.current = gl;
+  const textureAtlasRef = useRef(textureAtlas);
+  textureAtlasRef.current = textureAtlas;
+  const cellCallbacksRef = useRef({});
 
-      const program = createProgram(gl, defaultVertexShader, defaultFragmentShader);
-      if (program) {
-        shaderProgramRef.current = program;
-        if (textureAtlas && !textureRef.current) {
-          const img = new Image();
-          img.onload = () => {
-            const texture = createTextureFromImage(gl, img);
-            textureRef.current = texture;
-            atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
-            setAtlasImage(img);
-          };
-          img.src = textureAtlas;
-        }
+  // Initialize WebGL program
+  const handleWebGLInit = useCallback(gl => {
+    debug('MapEditor3D', ' WebGL initialized');
+    glRef.current = gl;
+
+    const program = createProgram(gl, defaultVertexShader, defaultFragmentShader);
+    if (program) {
+      shaderProgramRef.current = program;
+      const atlas = textureAtlasRef.current;
+      if (atlas && !textureRef.current) {
+        const img = new Image();
+        img.onload = () => {
+          const texture = createTextureFromImage(gl, img);
+          textureRef.current = texture;
+          atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
+          setAtlasImage(img);
+        };
+        img.src = atlas;
       }
-    },
-    [textureAtlas]
-  );
+    }
+  }, []);
 
   const PREVIEW_MAX_LIGHTS = 16;
   const programInfoRef = useRef(null);
@@ -1175,6 +1181,7 @@ function UnifiedMapEditor({
         green: [0.24, 0.84, 0.45],
         yellow: [0.96, 0.82, 0.24],
         purple: [0.74, 0.42, 0.96],
+        aqua: [0.22, 0.88, 0.92],
         null: [0.78, 0.78, 0.84],
       };
       for (let ay = 0; ay < attributes.length; ay++) {
@@ -1596,15 +1603,21 @@ function UnifiedMapEditor({
           const isErase = currentTool === 'erase';
           const opts = { replaceTop: strokeActiveRef.current };
           if (currentTool === 'height') {
-            if (lastPaintedCell) paintHeightLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
-            else paintHeightCell(x, y, opts);
+            if (lastPaintedCell) {
+              cellCallbacksRef.current.paintHeightLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+            } else {
+              cellCallbacksRef.current.paintHeightCell(x, y, opts);
+            }
           } else if (isErase) {
-            if (lastPaintedCell) eraseLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
-            else eraseCell(x, y, opts);
+            if (lastPaintedCell) {
+              cellCallbacksRef.current.eraseLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+            } else {
+              cellCallbacksRef.current.eraseCell(x, y, opts);
+            }
           } else if (lastPaintedCell) {
-            paintLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+            cellCallbacksRef.current.paintLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
           } else {
-            paintCell(x, y, opts);
+            cellCallbacksRef.current.paintCell(x, y, opts);
           }
           strokeActiveRef.current = true;
           paintMove(paintingMachine, { x, y });
@@ -1647,7 +1660,7 @@ function UnifiedMapEditor({
           if (existing) {
             selectPickedEntity(existing, x, y);
           } else {
-            addPortal(x, y);
+            cellCallbacksRef.current.addPortal(x, y);
           }
         }
         return;
@@ -1659,7 +1672,7 @@ function UnifiedMapEditor({
           if (existing) {
             selectPickedEntity(existing, x, y);
           } else {
-            addSprite(x, y);
+            cellCallbacksRef.current.addSprite(x, y);
           }
         }
         return;
@@ -1671,7 +1684,7 @@ function UnifiedMapEditor({
           if (existing) {
             selectPickedEntity(existing, x, y);
           } else {
-            addObject(x, y);
+            cellCallbacksRef.current.addObject(x, y);
           }
         }
         return;
@@ -1679,7 +1692,7 @@ function UnifiedMapEditor({
 
       if (editorModeMachine.matches('animatedTiles')) {
         if (event.type === 'click' && event.button === 0) {
-          addAnimatedTile(x, y);
+          cellCallbacksRef.current.addAnimatedTile(x, y);
         }
         return;
       }
@@ -1697,7 +1710,7 @@ function UnifiedMapEditor({
           if (existing) {
             selectPickedEntity(existing, x, y);
           } else {
-            addLight(x, y);
+            cellCallbacksRef.current.addLight(x, y);
           }
         }
         return;
@@ -1708,15 +1721,15 @@ function UnifiedMapEditor({
         const isLeft = event.button === 0;
         const isRight = event.button === 2 || event.type === 'contextmenu';
         if (currentTool === 'pick' || (isRight && currentTool !== 'erase')) {
-          pickCell(x, y);
+          cellCallbacksRef.current.pickCell(x, y);
         } else if (currentTool === 'fill' && isLeft) {
-          fillCell(x, y);
+          cellCallbacksRef.current.fillCell(x, y);
         } else if (currentTool === 'rect' && isLeft) {
           if (!rectStart) {
             setRectStart({ x, y });
             setSelectedCell({ x, y });
           } else {
-            paintRect(rectStart.x, rectStart.y, x, y);
+            cellCallbacksRef.current.paintRect(rectStart.x, rectStart.y, x, y);
             setRectStart(null);
           }
         } else if (currentTool === 'line' && isLeft) {
@@ -1724,23 +1737,23 @@ function UnifiedMapEditor({
             setLineStart({ x, y });
             setSelectedCell({ x, y });
           } else {
-            paintLine(lineStart.x, lineStart.y, x, y);
+            cellCallbacksRef.current.paintLine(lineStart.x, lineStart.y, x, y);
             setLineStart(null);
           }
         } else if (currentTool === 'height' && isLeft) {
-          paintHeightCell(x, y);
+          cellCallbacksRef.current.paintHeightCell(x, y);
           if (event.type === 'pointerdown') {
             strokeActiveRef.current = true;
             paintStart(paintingMachine, { x, y });
           }
         } else if (currentTool === 'erase') {
-          eraseCell(x, y);
+          cellCallbacksRef.current.eraseCell(x, y);
           if (event.type === 'pointerdown') {
             strokeActiveRef.current = true;
             paintStart(paintingMachine, { x, y });
           }
         } else if (currentTool === 'paint' && isLeft) {
-          paintCell(x, y);
+          cellCallbacksRef.current.paintCell(x, y);
           if (event.type === 'pointerdown') {
             strokeActiveRef.current = true;
             paintStart(paintingMachine, { x, y });
@@ -2373,6 +2386,23 @@ function UnifiedMapEditor({
     toast.success(`Light "${newLight.id}" added at [${x}, ${y}, ${currentHeight}]`);
   }
 
+  cellCallbacksRef.current = {
+    paintCell,
+    paintLine,
+    eraseCell,
+    eraseLine,
+    paintHeightCell,
+    paintHeightLine,
+    fillCell,
+    paintRect,
+    pickCell,
+    addSprite,
+    addPortal,
+    addObject,
+    addAnimatedTile,
+    addLight,
+  };
+
   function removeLight(index) {
     const newLights = lights.filter((_, i) => i !== index);
     setLights(newLights);
@@ -2562,7 +2592,7 @@ function UnifiedMapEditor({
             <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
               Duplicate
             </Button>
-            <Button size="sm" appearance="danger" onClick={() => removeFn(idx)}>
+            <Button size="sm" appearance="primary" color="red" onClick={() => removeFn(idx)}>
               Remove
             </Button>
           </div>
@@ -2570,7 +2600,10 @@ function UnifiedMapEditor({
         <div className="map-editor__panel-body">
           <div className="map-editor__field">
             <label className="map-editor__label">ID</label>
-            <Input value={item.id || ''} onChange={e => updateFn(idx, { id: e.target.value })} />
+            <Input
+              value={item.id || ''}
+              onChange={v => updateFn(idx, { id: typeof v === 'string' ? v : (v?.target?.value ?? '') })}
+            />
           </div>
 
           {kind !== 'light' &&
@@ -2636,7 +2669,9 @@ function UnifiedMapEditor({
                       ) : (
                         <Input
                           value={item.type || ''}
-                          onChange={e => updateFn(idx, { type: e.target.value })}
+                          onChange={v =>
+                            updateFn(idx, { type: typeof v === 'string' ? v : (v?.target?.value ?? '') })
+                          }
                         />
                       )}
                       {onOpenAsset && item.type && (
@@ -3588,7 +3623,9 @@ function UnifiedMapEditor({
                         <Input
                           id="placement-id"
                           value={spriteIdInput}
-                          onChange={e => setSpriteIdInput(e.target.value)}
+                          onChange={v =>
+                            setSpriteIdInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                          }
                           placeholder="e.g. avatar, chest1"
                         />
                       </div>
@@ -3620,7 +3657,9 @@ function UnifiedMapEditor({
                             <Input
                               id="placement-type"
                               value={objectTypeInput}
-                              onChange={e => setObjectTypeInput(e.target.value)}
+                              onChange={v =>
+                                setObjectTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                              }
                               placeholder="e.g. furniture/chest or models/tree"
                             />
                           )
@@ -3636,7 +3675,9 @@ function UnifiedMapEditor({
                           <Input
                             id="placement-type"
                             value={spriteTypeInput}
-                            onChange={e => setSpriteTypeInput(e.target.value)}
+                            onChange={v =>
+                              setSpriteTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                            }
                             placeholder="e.g. characters/male"
                           />
                         )}
@@ -3795,7 +3836,9 @@ function UnifiedMapEditor({
                         <label className="map-editor__label">New Portal ID</label>
                         <Input
                           value={spriteIdInput}
-                          onChange={e => setSpriteIdInput(e.target.value)}
+                          onChange={v =>
+                            setSpriteIdInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                          }
                           placeholder="north-door"
                         />
                       </div>
@@ -3882,7 +3925,9 @@ function UnifiedMapEditor({
                         ) : (
                           <Input
                             value={spriteTypeInput}
-                            onChange={e => setSpriteTypeInput(e.target.value)}
+                            onChange={v =>
+                              setSpriteTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                            }
                             placeholder="e.g. effects/fire"
                           />
                         )}
@@ -4009,9 +4054,10 @@ function UnifiedMapEditor({
                                 <label className="map-editor__label">ID</label>
                                 <Input
                                   value={script.id}
-                                  onChange={e => {
+                                  onChange={v => {
+                                    const nextId = typeof v === 'string' ? v : (v?.target?.value ?? '');
                                     const newScripts = triggers.scripts.map((s, i) =>
-                                      i === idx ? { ...s, id: e.target.value } : s
+                                      i === idx ? { ...s, id: nextId } : s
                                     );
                                     setTriggers({ ...triggers, scripts: newScripts });
                                     setDirty(true);
@@ -4032,7 +4078,8 @@ function UnifiedMapEditor({
                               )}
                               <Button
                                 size="sm"
-                                appearance="danger"
+                                appearance="primary"
+                                color="red"
                                 onClick={() => {
                                   const next = {
                                     ...triggers,
@@ -4119,8 +4166,8 @@ function UnifiedMapEditor({
                           ) : (
                             <Input
                               value={map?.tileset || ''}
-                              onChange={e => {
-                                const val = e.target.value;
+                              onChange={v => {
+                                const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
                                 setMap(prev => ({ ...(prev || {}), tileset: val }));
                                 setDirty(true);
                               }}
@@ -4160,8 +4207,8 @@ function UnifiedMapEditor({
                         ) : (
                           <Input
                             value={map?.mode || ''}
-                            onChange={e => {
-                              const val = e.target.value;
+                            onChange={v => {
+                              const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
                               setMap(prev => ({ ...(prev || {}), mode: val }));
                               setDirty(true);
                             }}
@@ -4195,8 +4242,8 @@ function UnifiedMapEditor({
                           ) : (
                             <Input
                               value={map?.audioSrc || ''}
-                              onChange={e => {
-                                const val = e.target.value;
+                              onChange={v => {
+                                const val = typeof v === 'string' ? v : (v?.target?.value ?? '');
                                 setMap(prev => ({ ...(prev || {}), audioSrc: val }));
                                 setDirty(true);
                               }}
@@ -4439,7 +4486,8 @@ function UnifiedMapEditor({
                                 />
                                 <Button
                                   size="sm"
-                                  appearance="danger"
+                                  appearance="primary"
+                                  color="red"
                                   onClick={() => {
                                     const next = (map.emitters || []).filter((_, i) => i !== idx);
                                     setMap(prev => ({ ...(prev || {}), emitters: next }));

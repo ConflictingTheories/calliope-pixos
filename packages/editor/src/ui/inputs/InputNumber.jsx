@@ -29,14 +29,19 @@ export function InputNumber({
   };
 
   const handleChange = e => {
-    const newValue = parseFloat(e.target.value) || 0;
+    const raw = e.target.value;
+    const parsed = parseFloat(raw);
+    const newValue = Number.isFinite(parsed) ? parsed : 0;
     const clamped = clamp(newValue);
     setInternalValue(clamped);
     onChange?.(clamped, e);
   };
 
   const handleStep = direction => {
-    const newValue = clamp(value + step * direction);
+    const base = Number(value === '' || value === null || value === undefined ? 0 : value);
+    const safeBase = Number.isFinite(base) ? base : 0;
+    const safeStep = Number(step) || 1;
+    const newValue = clamp(safeBase + safeStep * direction);
     setInternalValue(newValue);
     onChange?.(newValue);
   };

@@ -266,7 +266,7 @@ export default class InputManager {
 
       // Trigger hooks for single-press events (rising edge)
       if (active && !wasActive) {
-        this.lastActionTime[action] = Date.now();
+        this.lastActionTime[action] = performance.now();
         if (this.hooks[action]) {
           this.hooks[action].forEach(hook => hook(action, this.currentMode));
         }
@@ -299,8 +299,17 @@ export default class InputManager {
   setMode(mode) {
     if (this.mappings[mode] || mode === 'default' || this.engine?.modeManager?.registered?.[mode]) {
       this.currentMode = mode;
-      // Notify engine to update mode manager
-      if (this.engine && this.engine.modeManager) {
+      // Notify engine to update mode manager only when it isn't already on this mode
+      const currentActiveMode =
+        typeof this.engine?.modeManager?.getMode === 'function'
+          ? this.engine.modeManager.getMode()
+          : this.engine?.modeManager?.currentMode?.name;
+      if (
+        this.engine &&
+        this.engine.modeManager &&
+        typeof this.engine.modeManager.set === 'function' &&
+        currentActiveMode !== mode
+      ) {
         this.engine.modeManager.set(mode);
       }
     } else {
@@ -407,19 +416,8 @@ export default class InputManager {
               avatar
             );
           case 'patrol':
-            return new ActionLoader(
-              this.engine,
-              'patrol',
-              [avatar.pos.toArray(), new Vector(8, 13, avatar.pos.z).toArray(), 600, avatar.zone],
-              avatar
-            );
           case 'run':
-            return new ActionLoader(
-              this.engine,
-              'patrol',
-              [avatar.pos.toArray(), new Vector(8, 13, avatar.pos.z).toArray(), 200, avatar.zone],
-              avatar
-            );
+            return null;
           case 'interact':
             return new ActionLoader(
               this.engine,
@@ -435,7 +433,7 @@ export default class InputManager {
               avatar
             );
           case 'clear_speech':
-            return avatar.speech.clearHud();
+            return avatar.speech?.clearHud?.() || null;
           case 'move_up':
             // Get the direction the camera is facing and move forward relative to it
             const upDir = Direction.getCameraRelativeDirection(

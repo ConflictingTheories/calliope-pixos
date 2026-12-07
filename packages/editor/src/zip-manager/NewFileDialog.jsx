@@ -147,7 +147,7 @@ const TEMPLATES = [
             src: `textures/${slug}.png`,
             tileSize: 32,
             sheetSize: [256, 256],
-            textures: { floor: [0, 0], wall: [32, 0] },
+            textures: { floor: [0, 0], wall: [1, 0] },
           },
           null,
           2
@@ -379,7 +379,7 @@ const TEMPLATES = [
     placeholder: 'data/classes.json',
     defaultFolder: 'data/',
     ext: '.json',
-    build: () => JSON.stringify({ entries: [] }, null, 2),
+    build: () => JSON.stringify([], null, 2),
   },
   {
     value: 'vfx',

@@ -70,7 +70,7 @@ export default {
     if (this.options && this.options.autoclose) {
       this.endTime = this.endTime
         ? this.endTime
-        : (this.options.endTime ?? new Date().getTime() + 10000); // 10 seconds default if autoclose
+        : (this.options.endTime ?? performance.now() + 10000); // 10 seconds default if autoclose
       if (time > this.endTime) {
         this.completed = true;
       }
@@ -201,7 +201,7 @@ export default {
       const touches = normalizeTouches(e);
       this.isTouched = true;
       this.touches = touches;
-      if (this.isTouched && this.touches.length > 0 && this.lastKey + 100 < new Date().getTime()) {
+      if (this.isTouched && this.touches.length > 0 && this.lastKey + 100 < performance.now()) {
         let x = this.touches[0].x;
         let y = this.touches[0].y;
         let self = this;

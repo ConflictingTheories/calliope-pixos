@@ -9,6 +9,10 @@ return function(time, params)
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
 
   if pixos.is_action_pressed('explore') then
+    if Tactics.substate == 'move' or Tactics.substate == 'attack' or Tactics.substate == 'skill' then
+      tactics_open_command(Tactics.activeId)
+      return
+    end
     pixos.clear_highlight()
     pixos.hide_action_menu()
     pixos.set_zone('sunlit_terrace')
@@ -34,18 +38,28 @@ return function(time, params)
     elseif chosen == 'Attack' and not unit.acted then
       Tactics.substate = 'attack'
       tactics_compute_targets(unit, 2)
-      pixos.show_interaction_prompt('Select an enemy within range (Click or E)')
-    elseif chosen == 'Sunburst Nova (15 SP)' and not unit.acted and unit.sp >= 15 then
-      Tactics.substate = 'skill'
-      tactics_compute_targets(unit, 4)
-      pixos.show_interaction_prompt('Target Sunburst Nova (Range 4) — Click or E')
-    elseif chosen == 'Thorn Bastion (12 SP)' and not unit.acted and unit.sp >= 12 then
-      unit.sp = unit.sp - 12
-      unit.hp = math.min(unit.maxHp, unit.hp + 35)
-      pixos.show_damage_number(unit.x, unit.y, 35, { type = 'heal' })
-      Tactics.substate = 'attack'
-      tactics_compute_targets(unit, 2)
-      pixos.show_interaction_prompt('Thorn Shield Raised! Pick enemy to Bash or Switch')
+      pixos.show_interaction_prompt('Select an enemy within range (Click or E · Esc cancel)')
+    elseif chosen == 'Sunburst Nova (15 SP)' then
+      if not unit.acted and unit.sp >= 15 then
+        Tactics.substate = 'skill'
+        tactics_compute_targets(unit, 4)
+        pixos.show_interaction_prompt('Target Sunburst Nova (Range 4) — Click or E · Esc cancel')
+      else
+        pixos.show_banner('NOT ENOUGH SP (NEEDS 15 SP)!', '#ef4444', 1200)
+        tactics_open_command(unit.id)
+      end
+    elseif chosen == 'Thorn Bastion (12 SP)' then
+      if not unit.acted and unit.sp >= 12 then
+        unit.sp = unit.sp - 12
+        unit.hp = math.min(unit.maxHp, unit.hp + 35)
+        pixos.show_damage_number(unit.x, unit.y, 35, { type = 'heal' })
+        Tactics.substate = 'attack'
+        tactics_compute_targets(unit, 2)
+        pixos.show_interaction_prompt('Thorn Shield Raised! Pick enemy to Bash or Esc')
+      else
+        pixos.show_banner('NOT ENOUGH SP (NEEDS 12 SP)!', '#ef4444', 1200)
+        tactics_open_command(unit.id)
+      end
     elseif chosen == 'Switch Ally' then
       local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
       if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
@@ -55,11 +69,17 @@ return function(time, params)
       end
     elseif chosen == 'End Turn' then
       tactics_enemy_phase()
+    else
+      tactics_open_command(unit.id)
     end
     return
   end
 
   if pixos.is_action_pressed('switch_unit') then
+    if Tactics.substate == 'move' or Tactics.substate == 'attack' or Tactics.substate == 'skill' then
+      tactics_open_command(unit.id)
+      return
+    end
     local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
     if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
       tactics_open_command(nextId)

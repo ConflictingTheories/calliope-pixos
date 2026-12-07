@@ -15,6 +15,8 @@ import PropTypes from 'prop-types';
 import { Panel, Message } from '../ui';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 
+const EMPTY_TEXTURES = {};
+
 /**
  * ObjModelViewer — Unified offline WebGL2 viewer for .obj/.mtl/.glb/.gltf
  */
@@ -22,7 +24,7 @@ function ObjModelViewer({
   objContent,
   modelContent,
   mtlContent = '',
-  textures: textureDataUris = {},
+  textures: textureDataUris = EMPTY_TEXTURES,
   fileName = '',
   onBakeToSprite = null,
 }) {
@@ -36,19 +38,28 @@ function ObjModelViewer({
   const [activeClip, setActiveClip] = useState('');
   const [playing, setPlaying] = useState(true);
 
-  const parsedAsset = useMemo(() => {
-    if (!rawContent) return null;
+  const { parsedAsset, parseError } = useMemo(() => {
+    if (!rawContent) return { parsedAsset: null, parseError: null };
     try {
-      return parse3DModelAsset(rawContent, {
-        fileName,
-        mtlText: mtlContent || '',
-        textures: textureDataUris || {},
-      });
+      return {
+        parsedAsset: parse3DModelAsset(rawContent, {
+          fileName,
+          mtlText: mtlContent || '',
+          textures: textureDataUris || EMPTY_TEXTURES,
+        }),
+        parseError: null,
+      };
     } catch (err) {
-      setError(`Failed to parse model: ${err?.message || err}`);
-      return null;
+      return {
+        parsedAsset: null,
+        parseError: `Failed to parse model: ${err?.message || err}`,
+      };
     }
   }, [rawContent, fileName, mtlContent, textureDataUris]);
+
+  useEffect(() => {
+    setError(parseError);
+  }, [parseError]);
 
   const clips = useMemo(() => (parsedAsset?.animations || []).map(a => a.name), [parsedAsset]);
 
@@ -320,13 +331,15 @@ function ObjModelViewer({
           width={800}
           height={600}
         />
-        {error && <Message type="error" description={error} style={{ marginTop: '0.5rem' }} />}
+        {error && (
+          <Message type="error" showIcon style={{ marginTop: '0.5rem' }}>
+            {error}
+          </Message>
+        )}
         {!error && !rawContent && (
-          <Message
-            type="info"
-            description="Select a .obj, .glb, or .gltf file from the package to preview."
-            style={{ marginTop: '0.5rem' }}
-          />
+          <Message type="info" showIcon style={{ marginTop: '0.5rem' }}>
+            Select a .obj, .glb, or .gltf file from the package to preview.
+          </Message>
         )}
       </Panel>
     </div>

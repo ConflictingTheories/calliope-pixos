@@ -1,11 +1,11 @@
 if pixos.get_flag('sentinel_defeated') then
   pixos.show_message(
     "You bested the Iron Sentinel and claimed the Citadel Key! Ascend the eastern ramp to the Sky Spire portal whenever you're ready!",
-    { speaker = 'Ranger Lyra', portrait = 'portraits/lyra_npc.png' }
+    { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
 else
   pixos.show_message(
     "Welcome to Skyward Citadel! Hold [Shift] to sprint, press [Space] to jump onto the marble ledges, [E] to pick up coins & the Sun Jewel, and [J]/[F] to fight the Iron Sentinel!",
-    { speaker = 'Ranger Lyra', portrait = 'portraits/lyra_npc.png' }
+    { speaker = 'Ranger Lyra', portrait = 'textures/portraits/lyra_npc.png' }
   )
 end

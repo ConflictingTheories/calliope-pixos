@@ -584,7 +584,7 @@ function TypedArgsEditor({ step, onChangeArgs }) {
           value={parsed.name ?? 'skill'}
           onChange={e =>
             onChangeArgs(
-              formatBracketArgs([parsed.positional[0] || 'adell', parsed.positional[1] || 'anim'], {
+              formatBracketArgs([parsed.positional[0] || 'hero', parsed.positional[1] || 'anim'], {
                 name: e.target.value,
               })
             )
@@ -625,20 +625,24 @@ export default function VFXSkillEditor({
     [initialPxcContent]
   );
   const initialTracksResolved = useMemo(() => {
-    if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
+    if (Array.isArray(initialTracks)) return initialTracks;
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;
   }, [initialTracks, parsedPxc]);
 
   const [skillName, setSkillName] = useState(() => parsedPxc?.skillName || initialSkillName);
   const [tracks, setTracks] = useState(initialTracksResolved);
-  const [history, setHistory] = useState(() => [
-    {
-      skillName: parsedPxc?.skillName || initialSkillName,
-      tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
-    },
-  ]);
-  const [historyIndex, setHistoryIndex] = useState(0);
+  const [historyState, setHistoryState] = useState(() => ({
+    entries: [
+      {
+        skillName: parsedPxc?.skillName || initialSkillName,
+        tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
+      },
+    ],
+    index: 0,
+  }));
+  const history = historyState.entries;
+  const historyIndex = historyState.index;
   const [dirty, setDirty] = useState(false);
   const [rawMode, setRawMode] = useState(false);
   const [showDsl, setShowDsl] = useState(true);
@@ -648,24 +652,20 @@ export default function VFXSkillEditor({
   const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
 
-  const commitState = useCallback(
-    (nextName, nextTracks) => {
-      const snap = {
-        skillName: nextName,
-        tracks: JSON.parse(JSON.stringify(nextTracks)),
-      };
-      setSkillName(nextName);
-      setTracks(nextTracks);
-      setHistory(prev => {
-        const trimmed = prev.slice(0, historyIndex + 1);
-        const updated = [...trimmed, snap].slice(-40);
-        setHistoryIndex(updated.length - 1);
-        return updated;
-      });
-      setDirty(true);
-    },
-    [historyIndex]
-  );
+  const commitState = useCallback((nextName, nextTracks) => {
+    const snap = {
+      skillName: nextName,
+      tracks: JSON.parse(JSON.stringify(nextTracks)),
+    };
+    setSkillName(nextName);
+    setTracks(nextTracks);
+    setHistoryState(prev => {
+      const trimmed = prev.entries.slice(0, prev.index + 1);
+      const updated = [...trimmed, snap].slice(-40);
+      return { entries: updated, index: updated.length - 1 };
+    });
+    setDirty(true);
+  }, []);
 
   const undo = useCallback(() => {
     if (historyIndex <= 0) return;
@@ -710,11 +710,11 @@ export default function VFXSkillEditor({
   }, [documentPath, dirty]);
 
   useEffect(() => {
-    const onShellSave = e => {
+    const onShellSave = async e => {
       const tabId = e?.detail?.tabId;
       if (tabId && documentPath && tabId !== documentPath) return;
       if (dirty && onSave) {
-        onSave({ id: skillName, tracks });
+        await onSave({ id: skillName, tracks });
         setDirty(false);
       }
     };
@@ -840,8 +840,8 @@ export default function VFXSkillEditor({
             <Button
               size="sm"
               appearance="primary"
-              onClick={() => {
-                onSave({ id: skillName, tracks });
+              onClick={async () => {
+                await onSave({ id: skillName, tracks });
                 setDirty(false);
               }}
             >

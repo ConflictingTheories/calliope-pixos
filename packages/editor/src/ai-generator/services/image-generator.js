@@ -45,7 +45,7 @@ function buildStrictSpritesheetPrompt(description, config) {
   const directionDesc =
     directions === 8
       ? '8 rows for directions: South, Southeast, East, Northeast, North, Northwest, West, Southwest'
-      : '4 rows for directions: South, East, North, West';
+      : '4 rows for directions: Southeast, Southwest, Northwest, Northeast';
 
   return `${style || 'Pixel art'} game character spritesheet, ${description}.
 
@@ -65,7 +65,7 @@ ROW ORDER (top to bottom):
 ${
   directions === 8
     ? '1. South (facing down/toward camera)\n2. Southeast\n3. East (facing right)\n4. Northeast\n5. North (facing away)\n6. Northwest\n7. West (facing left)\n8. Southwest'
-    : '1. South (facing down)\n2. East (facing right)\n3. North (facing away)\n4. West (facing left)'
+    : '1. Southeast (front-right 3/4 view)\n2. Southwest (front-left 3/4 view)\n3. Northwest (back-left 3/4 view)\n4. Northeast (back-right 3/4 view)'
 }
 
 Each row shows the same walk cycle animation from that viewing angle.`;
@@ -122,12 +122,18 @@ export async function generateSpritesheet(description, config) {
 
   // Post-process: resize to exact expected dimensions
   const layoutName = config.layoutName || (config.directions >= 8 ? 'character8' : 'character4');
+  const fallbackDirs =
+    config.directions === 8
+      ? ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW']
+      : ['SE', 'SW', 'NW', 'NE'];
+  const tileW = config.tileSize?.[0] || 64;
+  const tileH = config.tileSize?.[1] || 64;
+  const framesPerDir = config.framesPerDirection || 4;
   const layout = SPRITESHEET_LAYOUTS[layoutName] || {
-    sheetSize: config.sheetSize,
-    tileSize: config.tileSize,
-    directions:
-      config.directions === 8 ? ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] : ['S', 'E', 'N', 'W'],
-    framesPerDirection: config.framesPerDirection,
+    sheetSize: config.sheetSize || [tileW * framesPerDir, tileH * fallbackDirs.length],
+    tileSize: [tileW, tileH],
+    directions: fallbackDirs,
+    framesPerDirection: framesPerDir,
   };
 
   const processed = await processSpritesheetImage(imageData, layout);

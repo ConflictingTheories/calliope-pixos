@@ -41,8 +41,9 @@ return function(time, params)
       local sy = (rfy / mag) * speed
       local nx, ny = px + sx, py + sy
       local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
-      -- Allow stepping up or jumping onto ledges when airborne height clears the platform!
-      if pixos.can_walk(nx, ny, 'avatar') or (not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
+      local inBounds = (zone == 'sky_spire' and nx >= 1 and nx < 11 and ny >= 1 and ny < 9) or (zone ~= 'sky_spire' and nx >= 1 and nx < 17 and ny >= 1 and ny < 13)
+      -- Allow stepping up or jumping onto ledges inside playable map bounds
+      if pixos.can_walk(nx, ny, 'avatar') or (inBounds and not Platformer.grounded and Platformer.z >= nextFloor - 0.15) then
         if Platformer.grounded then
           pixos.move_sprite('avatar', sx, sy)
         else
@@ -125,17 +126,23 @@ return function(time, params)
     if dist < 4.5 and dist > 0.9 then
       local stepX = ((px - enemy.x) / dist) * 0.032
       local stepY = ((py - enemy.y) / dist) * 0.032
-      enemy.x = enemy.x + stepX
-      enemy.y = enemy.y + stepY
+      local nx, ny = enemy.x + stepX, enemy.y + stepY
+      if pixos.can_walk(nx, enemy.y, enemy.id) then enemy.x = nx end
+      if pixos.can_walk(enemy.x, ny, enemy.id) then enemy.y = ny end
       pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
     elseif dist >= 4.5 then
-      enemy.x = enemy.x + enemy.dir * 0.018
-      if math.abs(enemy.x - enemy.homeX) > 1.2 then enemy.dir = -enemy.dir end
+      local nx = enemy.x + enemy.dir * 0.018
+      if math.abs(nx - enemy.homeX) > 1.2 or not pixos.can_walk(nx, enemy.y, enemy.id) then
+        enemy.dir = -enemy.dir
+      else
+        enemy.x = nx
+      end
       pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
     end
     if dist <= 1.05 and Platformer.hurtCool <= 0 and enemy.hitCool <= 0 then
       Platformer.hurtCool = 900
       Platformer.hp = math.max(10, Platformer.hp - enemy.atk)
+      pixos.set_flag('platformer_hp', Platformer.hp)
       pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
       pixos.show_damage_number(px, py, enemy.atk, { type = 'damage' })
       pixos.play_sprite_anim('avatar', 'hit')
@@ -154,18 +161,22 @@ return function(time, params)
           nearPrompt = '[E] Pick up ' .. item.label
           nearAction = function()
             item.taken = true
+            pixos.set_flag('pickup_' .. item.id, true)
             platformer_set_anim('pickup')
             pixos.play_sfx('audio/sfx/pickup.wav')
             if item.kind == 'coin' then
               Platformer.coins = Platformer.coins + 1
+              pixos.set_flag('platformer_coins', Platformer.coins)
               pixos.show_damage_number(px, py, 100, { type = 'heal' })
               pixos.show_banner('GOLD COIN (' .. tostring(Platformer.coins) .. '/2)', '#f5c451', 1200)
             elseif item.kind == 'relic' then
               Platformer.relics = Platformer.relics + 1
+              pixos.set_flag('platformer_relics', Platformer.relics)
               pixos.set_flag('has_sun_jewel', true)
               pixos.show_banner('SUN JEWEL COLLECTED!', '#38bdf8', 1600)
             elseif item.kind == 'heart' then
               Platformer.hp = Platformer.maxHp
+              pixos.set_flag('platformer_hp', Platformer.hp)
               pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
               pixos.show_damage_number(px, py, 50, { type = 'heal' })
             end
@@ -192,7 +203,7 @@ return function(time, params)
       end
     end
   elseif zone == 'sky_spire' then
-    if math.sqrt((px - 5) ^ 2 + (py - 8) ^ 2) < 1.9 then
+    if math.sqrt((px - 4) ^ 2 + (py - 8) ^ 2) < 1.9 then
       nearPrompt = '[E] Return to Sunlit Keep'
       nearAction = function() pixos.run_trigger('sprite/keep_return') end
     end

@@ -48,7 +48,7 @@ function providerOptions() {
   return [...local, ...cloud];
 }
 
-export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
+export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfigChange }) {
   const [config, setConfig] = useState(() => aiService.getConfig());
   const [health, setHealth] = useState(null);
   const [sidecarHealth, setSidecarHealth] = useState(null);
@@ -78,16 +78,24 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
     };
   }, [ramBudgetGB]);
 
-  const update = useCallback(patch => {
-    aiService.updateConfig(patch);
-    setConfig(aiService.getConfig());
-  }, []);
+  const update = useCallback(
+    patch => {
+      aiService.updateConfig(patch);
+      const next = aiService.getConfig();
+      setConfig(next);
+      onConfigChange?.(next);
+    },
+    [onConfigChange]
+  );
 
   const refreshInstalledModels = useCallback(async () => {
+    const curProvider = aiService.getConfig().provider;
     const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
     const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
     const [ol, sc] = await Promise.all([
-      localModelManager.listOllamaModels(ollamaUrl),
+      curProvider === AI_PROVIDERS.OLLAMA
+        ? localModelManager.listOllamaModels(ollamaUrl)
+        : Promise.resolve({ ok: false, models: [] }),
       localModelManager.listSidecarModels(sidecarUrl),
     ]);
     if (ol.ok) setInstalledOllama(ol.models.map(m => m.name));
@@ -218,8 +226,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
               {health && (
                 <span className={health.ok ? 'ai-health-ok' : 'ai-health-bad'}>
                   {health.ok
-                    ? `Ollama OK — ${health.models.length} model(s)`
-                    : `Ollama: ${health.error}`}
+                    ? `${meta.label || config.provider} OK — ${health.models.length} model(s)`
+                    : `${meta.label || config.provider}: ${health.error}`}
                 </span>
               )}
               {sidecarHealth && (
@@ -419,7 +427,8 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange }) {
                       </Button>
                       <Button
                         size="xs"
-                        appearance="danger"
+                        appearance="primary"
+                        color="red"
                         onClick={() => handleDeleteModel(entry.id)}
                       >
                         Delete
@@ -497,4 +506,5 @@ SetupPanel.propTypes = {
     includeAssets: PropTypes.bool,
   }).isRequired,
   onContextFlagsChange: PropTypes.func.isRequired,
+  onConfigChange: PropTypes.func,
 };

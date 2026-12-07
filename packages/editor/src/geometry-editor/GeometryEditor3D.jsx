@@ -392,8 +392,9 @@ export default function GeometryEditor3D({
   onOpenSibling = null,
 }) {
   const [geometry, setGeometry] = useState({});
-  const [history, setHistory] = useState([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [historyState, setHistoryState] = useState({ entries: [], index: -1 });
+  const history = historyState.entries;
+  const historyIndex = historyState.index;
   const [selectedName, setSelectedName] = useState('');
   const [selectedTriangle, setSelectedTriangle] = useState(0);
   const [shapeFilter, setShapeFilter] = useState('');
@@ -402,6 +403,8 @@ export default function GeometryEditor3D({
   const [error, setError] = useState('');
   const [surfacesText, setSurfacesText] = useState('[]');
   const rootRef = useRef(null);
+  const geometryRef = useRef(geometry);
+  geometryRef.current = geometry;
 
   useEffect(() => {
     try {
@@ -411,8 +414,7 @@ export default function GeometryEditor3D({
           ? parsed.geometry
           : parsed;
       setGeometry(source);
-      setHistory([JSON.parse(JSON.stringify(source))]);
-      setHistoryIndex(0);
+      setHistoryState({ entries: [JSON.parse(JSON.stringify(source))], index: 0 });
       setSelectedName(Object.keys(source)[0] || '');
       setSelectedTriangle(0);
       setError('');
@@ -420,34 +422,28 @@ export default function GeometryEditor3D({
     } catch (cause) {
       setError(`Invalid geometry JSON: ${cause.message}`);
       setGeometry({});
-      setHistory([]);
-      setHistoryIndex(-1);
+      setHistoryState({ entries: [], index: -1 });
       setSelectedName('');
     }
   }, [content]);
 
-  const commitGeometry = useCallback(
-    updater => {
-      setGeometry(current => {
-        const next = typeof updater === 'function' ? updater(current) : updater;
-        setHistory(prev => {
-          const trimmed = prev.slice(0, historyIndex + 1);
-          const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
-          setHistoryIndex(updated.length - 1);
-          return updated;
-        });
-        return next;
-      });
-      setDirty(true);
-    },
-    [historyIndex]
-  );
+  const commitGeometry = useCallback(updater => {
+    const next = typeof updater === 'function' ? updater(geometryRef.current) : updater;
+    geometryRef.current = next;
+    setGeometry(next);
+    setHistoryState(prev => {
+      const trimmed = prev.entries.slice(0, prev.index + 1);
+      const updated = [...trimmed, JSON.parse(JSON.stringify(next))].slice(-40);
+      return { entries: updated, index: updated.length - 1 };
+    });
+    setDirty(true);
+  }, []);
 
   const undo = useCallback(() => {
     if (historyIndex <= 0) return;
     const nextIdx = historyIndex - 1;
     setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -455,7 +451,7 @@ export default function GeometryEditor3D({
     if (historyIndex >= history.length - 1) return;
     const nextIdx = historyIndex + 1;
     setGeometry(JSON.parse(JSON.stringify(history[nextIdx])));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -538,9 +534,9 @@ export default function GeometryEditor3D({
     setSelectedName(nextName);
   };
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     if (!names.length || error) return;
-    onSave?.(geometry);
+    await onSave?.(geometry);
     setDirty(false);
   }, [names.length, error, geometry, onSave]);
 
@@ -731,7 +727,8 @@ export default function GeometryEditor3D({
                     </Button>
                     <Button
                       size="sm"
-                      appearance="danger"
+                      appearance="primary"
+                      color="red"
                       onClick={() => {
                         const next = { ...geometry };
                         delete next[selectedName];
@@ -748,7 +745,19 @@ export default function GeometryEditor3D({
                   Surface UVs (JSON)
                   <textarea
                     value={surfacesText}
-                    onChange={event => setSurfacesText(event.target.value)}
+                    onChange={event => {
+                      const raw = event.target.value;
+                      setSurfacesText(raw);
+                      try {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed)) {
+                          updateShape({ ...shape, surfaces: parsed });
+                          setError('');
+                        }
+                      } catch {
+                        // Allow intermediate typing; validated onBlur
+                      }
+                    }}
                     onBlur={() => {
                       try {
                         updateShape({ ...shape, surfaces: JSON.parse(surfacesText) });

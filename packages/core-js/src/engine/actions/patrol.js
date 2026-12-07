@@ -20,7 +20,7 @@ export default {
     this.zone = zone;
     this.from = new Vector(...from);
     this.to = new Vector(...to);
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
     this.completed = false;
     this.direction = 1;
     if (this.zone?.engine?.audioSystem && this.sprite?.zip?.file) {
@@ -134,7 +134,7 @@ export default {
           if (this.audio) this.audio.pauseAudio();
           this.completed = true; // toggle
         default:
-          this.lastKey = new Date().getTime();
+          this.lastKey = performance.now();
           return null;
       }
     }

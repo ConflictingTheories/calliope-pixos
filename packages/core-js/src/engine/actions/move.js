@@ -67,7 +67,7 @@ export default {
     if (this.spriteList.length === 0) this.completed = true;
     await Promise.all(
       this.spriteList.map(async sprite => {
-        return sprite.onStep ? await sprite.onStep(sprite, sprite) : null;
+        return sprite.onStep ? await sprite.onStep(sprite, this.sprite) : null;
       })
     );
   },

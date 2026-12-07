@@ -71,10 +71,23 @@ export async function loadMap(json, cells, zip, heights = null) {
       (json.scripts ?? []).map(async script => {
         // Lua Scripting
         try {
-          let file = zip.file(`triggers/${script.trigger}.pxs`);
-          if (!file) file = zip.file(`scripts/${script.trigger}.pxs`);
-          if (!file) return null;
-          let luaScript = await file.async('string');
+          let luaScript = null;
+          const candidates = [`triggers/${script.trigger}.pxs`, `scripts/${script.trigger}.pxs`];
+          for (const candidate of candidates) {
+            try {
+              const file = zip.file(candidate);
+              if (file && typeof file.async === 'function') {
+                const text = await file.async('string');
+                if (text != null) {
+                  luaScript = text;
+                  break;
+                }
+              }
+            } catch {
+              // RemotePackage may throw on missing candidate; try next
+            }
+          }
+          if (!luaScript) return null;
           debug('Map', 'lua script', luaScript);
 
           // defer execution of lua until trigger is called
@@ -103,11 +116,17 @@ export async function loadMap(json, cells, zip, heights = null) {
   ).filter(Boolean);
 
   let $objects = (json.objects ?? []).map(object => {
+    const rawScale = object.useScale ?? object.scale;
+    const scaleVec = Array.isArray(rawScale)
+      ? new Vector(...rawScale)
+      : typeof rawScale === 'number'
+        ? new Vector(rawScale, rawScale, rawScale)
+        : null;
     return {
       id: object.id,
       type: object.type,
       mtl: object.mtl,
-      useScale: object.useScale ? new Vector(...object.useScale) : null,
+      useScale: scaleVec,
       pos: object.pos ? new Vector(...object.pos) : null,
       rotation: object.rotation ? new Vector(...object.rotation) : null,
     };

@@ -46,18 +46,32 @@ export default class DynamicSprite extends Sprite {
    * @returns {Promise<void>}
    */
   loadJson = async () => {
-    // extended properties
+    // extended properties (parent merged first so child fields override parent)
     if (this.json.extends) {
-      await Promise.all(
+      const mergeChildOverParent = (target, src) => {
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return target;
+        const out = { ...target };
+        for (const key of Object.keys(src)) {
+          const val = src[key];
+          if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+            out[key] = mergeChildOverParent(out[key], val);
+          } else {
+            out[key] = val;
+          }
+        }
+        return out;
+      };
+      const parents = await Promise.all(
         this.json.extends.map(async file => {
-          let stringD = JSON.parse(
-            await this.zip.file('sprites/' + file + '.json').async('string')
-          );
-          debug('DynamicSprite', 'extending', { old: this.json, new: stringD });
-          this.json = mergeDeep(this.json, stringD);
+          return JSON.parse(await this.zip.file('sprites/' + file + '.json').async('string'));
         })
       );
-      // unset
+      let base = {};
+      for (const p of parents) {
+        base = mergeChildOverParent(base, p);
+      }
+      debug('DynamicSprite', 'extending', { base, child: this.json });
+      this.json = mergeChildOverParent(base, this.json);
       this.json.extends = null;
     }
     // core properties
@@ -123,15 +137,16 @@ export default class DynamicSprite extends Sprite {
 
     // run state actions
     ret = [];
-    for (const action of stateMachine[this.state].actions) {
-      ret.push(await action(this, sprite, finish));
+    const currentState = stateMachine[this.state];
+    if (currentState && Array.isArray(currentState.actions)) {
+      for (const action of currentState.actions) {
+        ret.push(await action(this, sprite, finish));
+      }
+      this.state = currentState.next;
     }
 
-    // update state
-    this.state = stateMachine[this.state].next;
-
     // If completion handler passed through - call it when done
-    if (finish) finish(false);
+    if (finish) finish(true);
 
     return ret;
   };
@@ -227,7 +242,7 @@ export default class DynamicSprite extends Sprite {
     try {
       debug('DynamicSprite', 'onSelect trigger', this.selectTrigger);
       let file = this.zip.file(`triggers/${this.selectTrigger}.pxs`);
-      if (!file) file = this.zip.file(`triggers/${this.selectTrigger}.pxs`);
+      if (!file) file = this.zip.file(`scripts/${this.selectTrigger}.pxs`);
       if (!file) throw new Error('No Lua Script Found');
 
       let luaScript = await file.async('string');
@@ -259,7 +274,7 @@ export default class DynamicSprite extends Sprite {
     try {
       debug('DynamicSprite', 'onStep trigger', this.stepTrigger);
       let file = this.zip.file(`triggers/${this.stepTrigger}.pxs`);
-      if (!file) file = this.zip.file(`triggers/${this.stepTrigger}.pxs`);
+      if (!file) file = this.zip.file(`scripts/${this.stepTrigger}.pxs`);
       if (!file) throw new Error('No Lua Script Found');
 
       let luaScript = await file.async('string');

@@ -1163,7 +1163,7 @@ export default class Sprite extends Loadable {
     // Sort activities by increasing startTime, then by id
     this.actionList.sort((a, b) => {
       let dt = a.startTime - b.startTime;
-      if (!dt) return dt;
+      if (dt !== 0) return dt;
       return a.id > b.id ? 1 : -1;
     });
     // Run & Queue for Removal when complete
@@ -1200,7 +1200,7 @@ export default class Sprite extends Loadable {
     if (!response.ok) {
       throw new Error();
     }
-    this.update(response.json());
+    this.update(await response.json());
   };
 
   /**

@@ -1,0 +1,7 @@
+-- Elemental Trial Defeat Trigger
+pixos.log('Event: Battle Defeat')
+pixos.show_message('Your party was overwhelmed in the trial. Regroup at the Dungeon Entrance.', {
+  speaker = 'System',
+})
+pixos.set_zone('dungeon-entrance')
+pixos.set_mode('explore')

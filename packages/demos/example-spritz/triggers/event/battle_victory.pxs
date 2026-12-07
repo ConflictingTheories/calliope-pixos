@@ -1,0 +1,7 @@
+-- Elemental Trial Victory Trigger
+pixos.log('Event: Battle Victory!')
+pixos.play_sfx('audio/bell.wav')
+pixos.show_message('Trial complete! Return through the portal to the Dungeon Entrance.', {
+  speaker = 'System',
+})
+pixos.set_mode('explore')

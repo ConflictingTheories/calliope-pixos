@@ -77,11 +77,14 @@ export default class World {
     /** @type {Object.<string, object>} */
     this.eventDict = {};
     /** @type {number} */
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
     /** @type {number} */
     this.lastZoneTransitionTime = 0;
     /** @type {boolean} */
     this.isPaused = true;
+    if (typeof window !== 'undefined') {
+      window.__pixosWorld = this;
+    }
     /** @type {PortalManager} */
     this.portalManager = new PortalManager(this);
     /** @type {AvatarManager} */
@@ -200,6 +203,23 @@ export default class World {
     this.zoneList.sort((a, b) => a.bounds[1] - b.bounds[1]);
   };
 
+  _deactivateOverlappingZones = (activeZoneId, activeBounds) => {
+    if (!Array.isArray(activeBounds) || activeBounds.length < 4) return;
+    const [ax0, ay0, ax1, ay1] = activeBounds;
+    for (const prev of this.zoneList) {
+      if (!prev || prev.id === activeZoneId) continue;
+      const b = prev.bounds;
+      const overlaps =
+        Array.isArray(b) && b.length >= 4
+          ? Math.max(b[0], ax0) < Math.min(b[2], ax1) && Math.max(b[1], ay0) < Math.min(b[3], ay1)
+          : true;
+      if (overlaps) {
+        prev._active = false;
+        if (prev.audio) prev.audio.pauseAudio();
+      }
+    }
+  };
+
   /**
    * Loads a zone from a zip archive.
    * @param {string} zoneId - The zone ID.
@@ -215,39 +235,59 @@ export default class World {
     transitionParams = { effect: 'cross', duration: 500 }
   ) => {
     return this._withTransition(transitionParams, async () => {
-      if (!skipCache && this.zoneDict[zoneId]) return this.zoneDict[zoneId];
-      const engine = this.engine;
+      if (!skipCache && this.zoneDict[zoneId]) {
+        const cached = this.zoneDict[zoneId];
+        cached._active = true;
+        this._deactivateOverlappingZones(zoneId, cached.bounds);
+        this.currentZoneId = zoneId;
+        if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
+          cached.applyAtmosphere(cached.atmosphere);
+        }
+        if (cached.audio) cached.audio.playAudio();
+        if (cached.mode) {
+          try {
+            await cached.loadMode(cached.mode);
+          } catch (e) {
+            console.warn('cached zone mode load failed', e);
+          }
+        }
+        return cached;
+      }
 
       debug('World', 'Loading Zone from Zip:', zoneId);
 
       let zoneJson = JSON.parse(await zip.file('maps/' + zoneId + '/map.json').async('string')); // main map file (/zip/maps/{zoneId}/map.json)
       let cellJson = JSON.parse(await zip.file('maps/' + zoneId + '/cells.json').async('string')); // cells (/zip/maps/{zoneId}/cells.json)
 
-      // Fetch Zone Remotely (allows for custom maps - with approved sprites / actions)
       let z = new Zone(zoneId, this);
-      await z.loadZoneFromZip(zoneJson, cellJson, zip);
+      await z.loadZoneFromZip(zoneJson, cellJson, zip, skipCache, { deferMode: true });
+      z._active = true;
 
-      // audio
-      this.zoneList.map(x => {
-        if (x.audio) {
-          x.audio.pauseAudio();
-        }
-      });
+      // Audio + deactivate overlapping previous zones
+      this._deactivateOverlappingZones(zoneId, z.bounds);
       if (z.audio) {
         z.audio.playAudio();
       }
 
-      // Register zone and mark active before mode setup so mode scripts see the new zone
+      // Register zone and mark active BEFORE mode setup so mode scripts see the new zone
       this.zoneDict[zoneId] = z;
-      this.zoneList.push(z);
+      if (!this.zoneList.includes(z)) this.zoneList.push(z);
       this.currentZoneId = zoneId;
+
+      if (z.mode) {
+        try {
+          await z.loadMode(z.mode);
+        } catch (e) {
+          console.warn('zone mode load failed', e);
+        }
+      }
 
       // Register portals, place avatar, attach behaviors
       try {
-        const zoneJson = z.zoneJson || {};
-        // Portals
-        if (zoneJson.portals) {
-          this.portalManager.registerPortals(zoneId, zoneJson.portals);
+        const resolvedZoneJson = z.zoneJson || zoneJson || {};
+        const portals = resolvedZoneJson.portals || z.portals;
+        if (portals) {
+          this.portalManager.registerPortals(zoneId, portals);
         }
         // Avatar: place if not already placed (via portal travel or default)
         if (this.avatarManager.avatar && !z.spriteDict['avatar']) {
@@ -293,33 +333,48 @@ export default class World {
     transitionParams = { effect: 'cross', duration: 500 }
   ) => {
     return this._withTransition(transitionParams, async () => {
-      if (!skipCache && this.zoneDict[zoneId]) return this.zoneDict[zoneId];
+      if (!skipCache && this.zoneDict[zoneId]) {
+        const cached = this.zoneDict[zoneId];
+        cached._active = true;
+        this._deactivateOverlappingZones(zoneId, cached.bounds);
+        this.currentZoneId = zoneId;
+        if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
+          cached.applyAtmosphere(cached.atmosphere);
+        }
+        if (cached.audio) cached.audio.playAudio();
+        if (cached.mode) {
+          try {
+            await cached.loadMode(cached.mode);
+          } catch (e) {
+            console.warn('cached zone mode load failed', e);
+          }
+        }
+        return cached;
+      }
 
       // Fetch Zone Remotely (allows for custom maps - with approved sprites / actions)
       let z = new Zone(zoneId, this);
       if (remotely) await z.loadRemote();
       else await z.load();
+      z._active = true;
 
-      // audio
-      this.zoneList.map(x => {
-        if (x.audio) {
-          x.audio.pauseAudio();
-        }
-      });
+      // Audio + deactivate overlapping previous zones
+      this._deactivateOverlappingZones(zoneId, z.bounds);
       if (z.audio) {
-        console.log(z.audio);
         z.audio.playAudio();
       }
 
       // add zone
       this.zoneDict[zoneId] = z;
-      this.zoneList.push(z);
+      if (!this.zoneList.includes(z)) this.zoneList.push(z);
+      this.currentZoneId = zoneId;
 
       // Register portals, place avatar, attach behaviors
       try {
-        const zoneJson = z.zoneJson || {};
-        if (zoneJson.portals) {
-          this.portalManager.registerPortals(zoneId, zoneJson.portals);
+        const resolvedZoneJson = z.zoneJson || {};
+        const portals = resolvedZoneJson.portals || z.portals;
+        if (portals) {
+          this.portalManager.registerPortals(zoneId, portals);
         }
         if (this.avatarManager.avatar && !z.spriteDict['avatar']) {
           this.avatarManager.placeInMap(zoneId);
@@ -342,7 +397,6 @@ export default class World {
       // Sort for correct render order
       z.runWhenLoaded(this.sortZones);
 
-      this.currentZoneId = zoneId;
       return z;
     });
   };
@@ -417,7 +471,11 @@ export default class World {
    * @param {number} time - The current time.
    */
   tick = time => {
-    for (let z in this.zoneDict) this.zoneDict[z]?.tick(time, this.isPaused);
+    for (let z in this.zoneDict) {
+      const zone = this.zoneDict[z];
+      if (!zone || zone._active === false) continue;
+      zone.tick(time, this.isPaused);
+    }
     this.afterTickActions.run(time);
     // Process behavior hooks (interaction, triggers, updates)
     this.processBehaviorHooks(time);
@@ -437,8 +495,8 @@ export default class World {
     const zone = this.zoneDict[zoneId];
     if (!zone) return;
 
-    const ax = Math.round(avatar.pos[0]);
-    const ay = Math.round(avatar.pos[1]);
+    const ax = Math.round(avatar.pos?.[0] ?? avatar.pos?.x ?? 0);
+    const ay = Math.round(avatar.pos?.[1] ?? avatar.pos?.y ?? 0);
 
     // Track avatar position for enter/exit detection
     const prevPos = this._lastAvatarPos || { x: ax, y: ay };
@@ -675,7 +733,7 @@ export default class World {
     this.checkInput(time);
     this.eventList.sort((a, b) => {
       let dt = a.startTime - b.startTime;
-      if (!dt) return dt;
+      if (dt !== 0) return dt;
       return a.id > b.id ? 1 : -1;
     });
     let toRemove = [];
@@ -709,7 +767,7 @@ export default class World {
 
     for (let z in this.zoneDict) {
       const zone = this.zoneDict[z];
-      if (!zone.loaded) continue;
+      if (!zone || !zone.loaded || zone._active === false) continue;
 
       // Frustum cull zones outside the camera view for performance
       if (culler && typeof culler.isZoneVisible === 'function') {

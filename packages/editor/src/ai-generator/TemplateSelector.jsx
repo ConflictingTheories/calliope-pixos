@@ -191,6 +191,12 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
           >
             📚 Educational
           </Button>
+          <Button
+            appearance={activeFilter === TEMPLATE_CATEGORIES.MODERN ? 'primary' : 'ghost'}
+            onClick={() => setActiveFilter(TEMPLATE_CATEGORIES.MODERN)}
+          >
+            🏙️ Modern
+          </Button>
         </ButtonGroup>
       </div>
 

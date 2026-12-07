@@ -123,6 +123,15 @@ export default class PxcPlayer {
     let multilineMode = false;
     let multilineText = [];
     let parallelBlock = null;
+    let pendingSpeaker = null;
+    let pendingChoices = null;
+
+    const flushChoices = () => {
+      if (pendingChoices && pendingChoices.length > 0) {
+        pushEvent({ type: 'choice', options: pendingChoices });
+        pendingChoices = null;
+      }
+    };
 
     const pushEvent = evt => {
       if (!evt) return;
@@ -133,8 +142,12 @@ export default class PxcPlayer {
     for (let i = 0; i < lines.length; i++) {
       let line = lines[i].trim();
 
-      // Skip empty lines and comments
-      if (!line || line.startsWith('#')) continue;
+      // Skip empty lines and comments (unless in multiline)
+      if (!multilineMode && (!line || line.startsWith('#') || line.startsWith('//'))) {
+        flushChoices();
+        if (!line) pendingSpeaker = null;
+        continue;
+      }
 
       // Multi-line dialogue end
       if (multilineMode && line.includes('"""')) {
@@ -171,11 +184,26 @@ export default class PxcPlayer {
         continue;
       }
 
+      // Choice branching lines: ? Option text -> label
+      if (line.startsWith('?')) {
+        pendingSpeaker = null;
+        const m = line.match(/^\?\s*(.+?)\s*->\s*(\S+)\s*$/);
+        if (m) {
+          pendingChoices = pendingChoices || [];
+          pendingChoices.push({ text: m[1].trim(), label: m[2].trim() });
+        }
+        continue;
+      }
+      flushChoices();
+
       // Commands
       if (line.startsWith('@')) {
         const event = this.parseCommand(line);
         if (event) {
-          if (event.type === 'control' && event.cmd === 'parallel') {
+          if (event.type === 'speaker') {
+            pendingSpeaker = { actor: event.actor, meta: event.meta };
+          } else if (event.type === 'control' && event.cmd === 'parallel') {
+            pendingSpeaker = null;
             parallelBlock = [];
           } else if (event.type === 'control' && event.cmd === 'endparallel') {
             if (parallelBlock) {
@@ -183,6 +211,7 @@ export default class PxcPlayer {
               parallelBlock = null;
             }
           } else {
+            pendingSpeaker = null;
             pushEvent(event);
           }
         }
@@ -191,6 +220,7 @@ export default class PxcPlayer {
 
       // Special commands without @
       if (line.startsWith('wait ')) {
+        pendingSpeaker = null;
         pushEvent({
           type: 'wait',
           duration: parseInt(line.replace('wait', '').trim()),
@@ -199,12 +229,26 @@ export default class PxcPlayer {
       }
 
       if (line === 'waitInput' || line === 'wait_input') {
+        pendingSpeaker = null;
         pushEvent({ type: 'waitInput' });
+        continue;
+      }
+
+      // Bare text line after `@speaker Name [portrait=...]`
+      if (pendingSpeaker && !line.includes(':')) {
+        pushEvent({
+          type: 'dialogue',
+          actor: pendingSpeaker.actor,
+          text: line.replace(/^["']|["']$/g, ''),
+          isCutin: false,
+          meta: pendingSpeaker.meta,
+        });
         continue;
       }
 
       // Dialogue lines
       if (line.includes(':')) {
+        pendingSpeaker = null;
         const isCutin = line.startsWith('*');
         if (isCutin) line = line.substring(1).trim();
 
@@ -252,6 +296,8 @@ export default class PxcPlayer {
         });
       }
     }
+
+    flushChoices();
 
     if (parallelBlock && parallelBlock.length > 0) {
       events.push({ type: 'parallel', events: parallelBlock });
@@ -344,6 +390,12 @@ export default class PxcPlayer {
 
       case 'text':
         return { type: 'text', raw: remaining, args };
+
+      case 'speaker':
+        return { type: 'speaker', actor: remaining.trim(), meta: args };
+
+      case 'label':
+        return { type: 'label', name: remaining.trim() };
 
       case 'sprite': {
         const parts = remaining.split(/\s+/);
@@ -478,23 +530,33 @@ export default class PxcPlayer {
 
     if (/^(?:data|blob):/i.test(path)) return path;
 
-    // Package archives are JSZip instances. Older cutscene code used zip.js'
-    // getEntry API and ResourceManager.loadResource(), neither of which the
-    // game runtime provides. Resolve archive assets through JSZip directly.
+    const clean = path.replace(/^\/+/, '');
+    const zipCandidates = [clean, path];
+    if (!clean.startsWith('textures/')) zipCandidates.push(`textures/${clean}`);
+    if (!clean.startsWith('audio/')) zipCandidates.push(`audio/${clean}`);
+
     const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
     if (zip && typeof zip.file === 'function') {
-      const entry = zip.file(path) || zip.file(path.replace(/^\/+/, ''));
-      if (entry && typeof entry.async === 'function') {
-        const url = URL.createObjectURL(await entry.async('blob'));
-        this.resourceCache[path] = url;
-        return url;
+      for (const candidate of zipCandidates) {
+        try {
+          const entry = zip.file(candidate);
+          if (entry && typeof entry.async === 'function') {
+            const url = URL.createObjectURL(await entry.async('blob'));
+            this.resourceCache[path] = url;
+            return url;
+          }
+        } catch {
+          // RemotePackage may throw on missing candidate; try next
+        }
       }
     } else if (zip && typeof zip.getEntry === 'function') {
-      const entry = zip.getEntry(path);
-      if (entry) {
-        const url = URL.createObjectURL(await entry.async('blob'));
-        this.resourceCache[path] = url;
-        return url;
+      for (const candidate of zipCandidates) {
+        const entry = zip.getEntry(candidate);
+        if (entry) {
+          const url = URL.createObjectURL(await entry.async('blob'));
+          this.resourceCache[path] = url;
+          return url;
+        }
       }
     }
 
@@ -569,10 +631,19 @@ export default class PxcPlayer {
 
     const ifStack = [];
     const isBranchActive = () => ifStack.every(frame => frame.active);
+    const labelMap = Object.create(null);
+    events.forEach((ev, idx) => {
+      if (ev.type === 'label' && ev.name) {
+        labelMap[ev.name] = idx;
+      }
+    });
 
-    for (const event of events) {
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i];
       if (!this.playbackMachine.matches('playing')) break;
       if (this.skipRequested) break;
+
+      if (event.type === 'label') continue;
 
       if (event.type === 'control') {
         if (event.cmd === 'if') {
@@ -603,6 +674,19 @@ export default class PxcPlayer {
         if (this.skipRequested) break;
       }
       if (this.skipRequested) break;
+
+      if (event.type === 'end') {
+        break;
+      }
+
+      if (event.type === 'choice') {
+        const chosenIdx = await this.showChoice(event.options || []);
+        const chosen = event.options?.[chosenIdx] || event.options?.[0];
+        if (chosen?.label && labelMap[chosen.label] !== undefined) {
+          i = labelMap[chosen.label];
+        }
+        continue;
+      }
 
       await this.handleEvent(event);
     }
@@ -703,7 +787,8 @@ export default class PxcPlayer {
 
       case 'text':
         await this.showDialogue({
-          speaker: event.args?.speaker || '',
+          actor: event.args?.actor || event.args?.speaker || '',
+          speaker: event.args?.speaker || event.args?.actor || '',
           text: event.raw || '',
           meta: event.args,
         });
@@ -984,15 +1069,58 @@ export default class PxcPlayer {
     }
   }
 
+  async resolveCharacterImagePath(portrait, sprite) {
+    if (portrait) return portrait;
+    if (!sprite) return null;
+    if (!sprite.endsWith('.json')) return sprite;
+    const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
+    if (zip && typeof zip.file === 'function') {
+      try {
+        const entry = zip.file(sprite) || zip.file(sprite.replace(/^\/+/, ''));
+        if (entry && typeof entry.async === 'function') {
+          const parsed = JSON.parse(await entry.async('string'));
+          return parsed?.portraitSrc || parsed?.src || null;
+        }
+      } catch {
+        // Ignore parse failure
+      }
+    }
+    return null;
+  }
+
+  async showChoice(options = []) {
+    if (!Array.isArray(options) || options.length === 0) return 0;
+    if (typeof this.callbacks?.onChoiceShow === 'function') {
+      return Number(await this.callbacks.onChoiceShow(options)) || 0;
+    }
+    const world =
+      this.engine?.spritz?.world || (typeof window !== 'undefined' ? window.__pixosWorld : null);
+    if (world && world._dialogUIActive) {
+      if (typeof window !== 'undefined') window.__pixosWorld = world;
+      return new Promise(resolve => {
+        world._pendingChoice = {
+          prompt: '',
+          options: options.map(o => (typeof o === 'string' ? o : o.text)),
+          resolve: idx => {
+            world._pendingChoice = null;
+            resolve(Number(idx) || 0);
+          },
+        };
+      });
+    }
+    return 0;
+  }
+
   /**
    * Define character
    */
   async defineCharacter(name, sprite, portrait, options = {}) {
-    this.characters[name] = { sprite, portrait, options };
+    const resolvedPortrait = await this.resolveCharacterImagePath(portrait, sprite);
+    this.characters[name] = { sprite, portrait: resolvedPortrait || portrait, options };
     console.log('[PxcPlayer] Defined character:', name, sprite, portrait);
 
     // Pre-load character portrait if available
-    const portraitPath = portrait || sprite;
+    const portraitPath = resolvedPortrait || portrait;
     if (portraitPath) {
       try {
         const portraitUrl = await this.loadAsset(portraitPath, false);
@@ -1254,9 +1382,26 @@ export default class PxcPlayer {
 
       case 'runScript':
         // Execute a PixoScript
-        if (this.engine?.spritz?.interpreter && args.name) {
+        if (args.name) {
           try {
-            await this.engine.spritz.interpreter.runScript(args.name);
+            if (typeof this.engine?.spritz?.interpreter?.runScript === 'function') {
+              await this.engine.spritz.interpreter.runScript(args.name);
+            } else {
+              const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
+              const entry =
+                zip?.file?.(args.name) ||
+                zip?.file?.(`scripts/${args.name}.pxs`) ||
+                zip?.file?.(`triggers/${args.name}.pxs`);
+              if (entry && typeof entry.async === 'function') {
+                const { default: PixoScriptInterpreter } =
+                  await import('@Engine/scripting/PixoScriptInterpreter.js');
+                const interpreter = new PixoScriptInterpreter(this.engine);
+                const zone = this.engine?.spritz?.world?.currentZone || null;
+                interpreter.setScope({ _this: zone, zone, map: zone });
+                interpreter.initLibrary();
+                await interpreter.run(await entry.async('string'));
+              }
+            }
           } catch (err) {
             console.warn('[PxcPlayer] Script execution failed:', args.name, err);
           }

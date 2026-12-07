@@ -61,11 +61,47 @@ const SpriteBaker = getTool('sprite-baker').component;
 const UnifiedMapEditor = getTool('map-editor').component;
 const CutsceneTool = getTool('cutscene-tool').component;
 const GeometryEditor3D = getTool('geometry-editor').component;
-const AIGenerator = getTool('ai-generator').component;
+const AIGenerator = getTool('ai-generator')?.component || null;
 const MenuEditorTool = getTool('menu-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
+
+const DEFAULT_PROJECT_MANIFEST = {
+  title: 'Untitled Game',
+  version: '1.0.0',
+  initialZones: ['battle'],
+  maps: ['battle'],
+  modes: ['battle'],
+};
+
+const getZipEntries = zipFs => {
+  if (!zipFs) return [];
+  if (typeof zipFs.entries === 'function') return Array.from(zipFs.entries());
+  if (Array.isArray(zipFs.entries)) {
+    return zipFs.entries.filter(e => e && e !== zipFs.root);
+  }
+  const list = [];
+  const walk = (node, prefix = '') => {
+    if (!node?.children) return;
+    for (const child of node.children) {
+      const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
+      if (child.name && !child.name.startsWith('._') && !fullPath.includes('__MACOSX')) {
+        if (!child.fullName && !child.directory) child.fullName = fullPath;
+        list.push(child);
+      }
+      if (child.directory) walk(child, fullPath);
+    }
+  };
+  walk(zipFs.root || zipFs);
+  return list;
+};
+
+const stripMapSidecars = mapObj => {
+  if (!mapObj || typeof mapObj !== 'object') return {};
+  const { cells: _c, heights: _h, attributes: _a, ...rest } = mapObj;
+  return rest;
+};
 import { loadTilesetWithExtends } from './shared/extends-utils.js';
 import { resolveAssetPath } from './map-editor/model/mapDocument.js';
 import { validateManifest } from 'pixospritz-specs/validator';
@@ -245,6 +281,13 @@ const App = () => {
     if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
   }, [zip]);
   const [manifestData, setManifestData] = useState(null);
+  const manifestDataRef = useRef(manifestData);
+  manifestDataRef.current = manifestData;
+  const refreshPackageViewRef = useRef(refreshPackageView);
+  refreshPackageViewRef.current = refreshPackageView;
+  const buildAssetListRef = useRef(null);
+  const writeFileRef = useRef(null);
+  const handleSaveManifestRef = useRef(null);
   const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
 
   // Keep the assets drawer useful without covering the canvas: dock it by
@@ -510,20 +553,37 @@ const App = () => {
       id: 'tools.portal-editor',
       title: 'Portal Editor…',
       group: 'tools',
-      run: () => handleRailToolSelectRef.current?.('portal-editor') ?? setPortalEditorOpen(true),
+      run: () => {
+        if (handleRailToolSelectRef.current) {
+          handleRailToolSelectRef.current('portal-editor');
+        } else {
+          setPortalEditorOpen(true);
+        }
+      },
     });
     const offBehaviorEditor = commands.register({
       id: 'tools.behavior-editor',
       title: 'Behavior Editor…',
       group: 'tools',
-      run: () =>
-        handleRailToolSelectRef.current?.('behavior-editor') ?? setBehaviorEditorOpen(true),
+      run: () => {
+        if (handleRailToolSelectRef.current) {
+          handleRailToolSelectRef.current('behavior-editor');
+        } else {
+          setBehaviorEditorOpen(true);
+        }
+      },
     });
     const offLightEditor = commands.register({
       id: 'tools.light-editor',
       title: 'Light Editor…',
       group: 'tools',
-      run: () => handleRailToolSelectRef.current?.('light-editor') ?? setLightEditorOpen(true),
+      run: () => {
+        if (handleRailToolSelectRef.current) {
+          handleRailToolSelectRef.current('light-editor');
+        } else {
+          setLightEditorOpen(true);
+        }
+      },
     });
     const offSceneTest = commands.register({
       id: 'tools.scene-test',
@@ -547,7 +607,13 @@ const App = () => {
       id: 'tools.menu-editor',
       title: 'Menu Editor…',
       group: 'tools',
-      run: () => handleRailToolSelectRef.current?.('menu-editor') ?? setMenuEditorOpen(true),
+      run: () => {
+        if (handleRailToolSelectRef.current) {
+          handleRailToolSelectRef.current('menu-editor');
+        } else {
+          setMenuEditorOpen(true);
+        }
+      },
     });
     const offSkyboxEditor = commands.register({
       id: 'tools.skybox-editor',
@@ -1079,7 +1145,8 @@ const App = () => {
    */
   const buildAssetList = useCallback(
     async zipFs => {
-      if (!zipFs || typeof zipFs.entries !== 'function') {
+      const allEntries = getZipEntries(zipFs);
+      if (!zipFs || allEntries.length === 0) {
         setAssets([]);
         return;
       }
@@ -1097,7 +1164,7 @@ const App = () => {
       const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'bmp'];
       const list = [];
       const promises = [];
-      for (const entry of zipFs.entries()) {
+      for (const entry of allEntries) {
         if (entry.directory) continue;
         const ext = entry.name.split('.').pop().toLowerCase();
         if (imageExts.includes(ext)) {
@@ -1318,7 +1385,8 @@ const App = () => {
                 const fullPath = path ? `${path}/${child.name}` : child.name;
                 if (!fullPath.includes('__MACOSX') && !child.name.startsWith('._')) {
                   if (!child.directory) {
-                    list.push({ ...child, fullName: fullPath });
+                    child.fullName = fullPath;
+                    list.push(child);
                   }
                   buildEntryList(child, fullPath, list);
                 }
@@ -1607,10 +1675,10 @@ const App = () => {
           };
 
           const entryMap = buildEntryMap(zip.root);
-          allEntries = Array.from(entryMap.entries()).map(([fullPath, entry]) => ({
-            ...entry,
-            fullName: fullPath,
-          }));
+          allEntries = Array.from(entryMap.entries()).map(([fullPath, ent]) => {
+            ent.fullName = fullPath;
+            return ent;
+          });
           debug('App', 'Got entries from root:', allEntries.length);
         }
       }
@@ -2073,7 +2141,8 @@ const App = () => {
             if (options.open !== false && created && openFileRef.current)
               openFileRef.current(created);
           }}
-          onTestScene={() => {
+          onTestScene={async () => {
+            await flushDirtySavesRef.current?.();
             const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
             setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
             setActiveSceneModeId(null);
@@ -2474,23 +2543,30 @@ const App = () => {
           let cleanPath = path.replace(/^data:/, '').replace(/^assets\//, '');
           debug('App', '[assetLoader] Clean path:', cleanPath);
 
-          // Helper to find asset by name in ZIP recursively
-          const findAsset = (node, targetName) => {
-            if (node.children) {
-              for (const child of node.children) {
-                if (
-                  !child.directory &&
-                  (child.name === targetName || child.name.includes(targetName))
-                ) {
-                  return child;
-                }
-                if (child.directory) {
-                  const found = findAsset(child, targetName);
-                  if (found) return found;
+          // Helper to find asset by normalized path first, falling back to basename
+          const findAsset = (node, targetName, allowBasename = true) => {
+            const normTarget = String(targetName || '').replace(/^\/+/, '');
+            const matches = [];
+            const walk = (cur, curPath = '') => {
+              if (!cur?.children) return;
+              for (const child of cur.children) {
+                const fullPath = curPath ? `${curPath}/${child.name}` : child.name;
+                if (!child.directory) {
+                  if (fullPath === normTarget) {
+                    matches.unshift(child);
+                  } else if (
+                    allowBasename &&
+                    (child.name === normTarget || fullPath.endsWith(`/${normTarget}`))
+                  ) {
+                    matches.push(child);
+                  }
+                } else {
+                  walk(child, fullPath);
                 }
               }
-            }
-            return null;
+            };
+            walk(node);
+            return matches[0] || null;
           };
 
           // First try direct match
@@ -2638,6 +2714,18 @@ const App = () => {
    * Render the AI Generator panel for creating game assets with AI.
    */
   const renderAIGenerator = useCallback(() => {
+    if (!AIGenerator) {
+      toast?.info?.('AI Generator is disabled in this build');
+      return;
+    }
+    const activeDoc =
+      typeof activeTabId === 'string' && activeTabId.includes('/')
+        ? {
+            path: activeTabId,
+            kind: resolveToolForFile(activeTabId)?.id || 'document',
+            content: toolCore?.store?.getDocument?.(activeTabId)?.content ?? '',
+          }
+        : null;
     openTab(
       'ai-generator',
       'AI Generator',
@@ -2645,15 +2733,29 @@ const App = () => {
         key="ai-generator"
         writeFile={writeFile}
         projectRepository={toolCore.repository}
-        currentDocument={activeTabId}
-        refreshFolder={() => buildAssetList(zip)}
-        onFileGenerated={asset => {
+        currentDocument={activeDoc}
+        refreshFolder={() => {
+          refreshPackageView();
+          buildAssetList(zip);
+        }}
+        onFileGenerated={() => {
+          refreshPackageView();
           buildAssetList(zip);
         }}
       />,
       'tool'
     );
-  }, [writeFile, toolCore.repository, activeTabId, zip, buildAssetList, openTab]);
+  }, [
+    writeFile,
+    toolCore.repository,
+    toolCore?.store,
+    activeTabId,
+    zip,
+    buildAssetList,
+    refreshPackageView,
+    openTab,
+    toast,
+  ]);
 
   const handleImportBakedSprite = useCallback(
     async ({ spriteId, pngBlob, spriteJson, pixoscriptDecl = null }) => {
@@ -2841,13 +2943,13 @@ const App = () => {
         if (isMapDir && zip) {
           try {
             // Try to find map.json in this directory
-            const allEntries = await zip.entries();
+            const allEntries = getZipEntries(zip);
             const mapJsonPath = entry.name.endsWith('/')
               ? `${entry.name}map.json`
               : `${entry.name}/map.json`;
 
             const mapJsonEntry = allEntries.find(e => {
-              const fullPath = e.fullName || e.name;
+              const fullPath = getEntryFullPath(e) || e.name;
               return fullPath === mapJsonPath;
             });
 
@@ -2888,6 +2990,40 @@ const App = () => {
         return;
       }
       if (name.endsWith('.json')) {
+        // Explicit suffix matchers run before content heuristics so `.vfx.json`
+        // timelines aren't misrouted to CutsceneTool by their `tracks` field.
+        if (name.endsWith('.vfx.json')) {
+          const fullPath = getEntryFullPath(entry) || name;
+          const text = await getData(entry, true);
+          let parsedVfx = {};
+          try {
+            parsedVfx = JSON.parse(text || '{}');
+          } catch {
+            /* ignore */
+          }
+          openTab(
+            fullPath,
+            entry.name,
+            <VFXSkillEditor
+              key={fullPath}
+              documentPath={fullPath}
+              initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+              initialTracks={parsedVfx.tracks || null}
+              onSave={async vfxData => {
+                await writeFileRef.current?.(fullPath, JSON.stringify(vfxData, null, 2));
+                refreshPackageViewRef.current?.();
+                reportSaveOk(fullPath, `Saved ${entry.name}`);
+              }}
+              onExportPxc={async pxcSource => {
+                const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
+                await writeFileRef.current?.(pxcPath, pxcSource);
+                refreshPackageViewRef.current?.();
+                reportSaveOk(pxcPath, `Exported ${pxcPath}`);
+              }}
+            />
+          );
+          return;
+        }
         // Content-aware routing: read the JSON and sniff its structure to
         // determine the asset type. Falls back to filename heuristics if
         // the content can't be read or doesn't match a known shape.
@@ -2993,10 +3129,12 @@ const App = () => {
               documentPath={fullPath}
               core={toolCore}
               text={text}
-              theme={manifestData?.theme || null}
-              onSaveTheme={nextTheme =>
-                handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
-              }
+              theme={manifestDataRef.current?.theme || null}
+              onSaveTheme={nextTheme => {
+                const baseManifest = manifestDataRef.current;
+                if (!baseManifest) return;
+                handleSaveManifestRef.current?.({ ...baseManifest, theme: nextTheme });
+              }}
             />
           );
           return;
@@ -3057,10 +3195,13 @@ const App = () => {
               zip={zip}
               packageFiles={packageFilePaths}
               writeFile={writeFile}
-              onRefresh={() => buildAssetList(zip)}
+              onRefresh={() => {
+                refreshPackageViewRef.current?.();
+                buildAssetListRef.current?.(zip);
+              }}
               onSave={async serialized => {
-                await writeFile(fullPath, serialized);
-                refreshPackageView();
+                await writeFileRef.current?.(fullPath, serialized);
+                refreshPackageViewRef.current?.();
                 reportSaveOk(fullPath, `Saved ${entry.name}`);
               }}
             />
@@ -3259,12 +3400,12 @@ const App = () => {
       const modeMatch = path.match(/^modes\/([^/]+)\/(?:setup|update|teardown)\.pxs$/i);
       if (modeMatch && !opts.openRaw) {
         setSelectedMode(modeMatch[1]);
-        handleRailToolSelectRef.current?.('mode-editor');
+        handleRailToolSelectRef.current?.('mode-editor', { mode: modeMatch[1] });
         return;
       }
       if (/^shaders\/.*\.pxsl$/i.test(path) && !opts.openRaw) {
         setSelectedShader(path);
-        handleRailToolSelectRef.current?.('shader-editor');
+        handleRailToolSelectRef.current?.('shader-editor', { shader: path });
         return;
       }
       const target = opts.openRaw ? entry : resolveSidecarParent(entry) || entry;
@@ -3363,6 +3504,9 @@ const App = () => {
     },
     [zip, writeFile, toast]
   );
+  handleSaveManifestRef.current = handleSaveManifest;
+  writeFileRef.current = writeFile;
+  buildAssetListRef.current = buildAssetList;
 
   const handleSaveMode = useCallback(
     async (mode, originalMode) => {
@@ -3661,13 +3805,14 @@ const App = () => {
         return;
       }
       if (toolId === 'mode-editor') {
+        const targetMode = opts?.mode !== undefined ? opts.mode : selectedMode || null;
         openTab(
           'mode-editor',
           'Game Modes',
           <ModeEditor
-            key={`mode-editor-${selectedMode || 'default'}`}
+            key={`mode-editor-${targetMode || 'default'}`}
             embedded
-            mode={selectedMode || null}
+            mode={targetMode}
             modes={manifestData?.modes || []}
             readScript={readPackageText}
             onSave={handleSaveMode}
@@ -3699,13 +3844,14 @@ const App = () => {
         return;
       }
       if (toolId === 'shader-editor') {
+        const targetShader = opts?.shader !== undefined ? opts.shader : selectedShader || null;
         openTab(
           'shader-editor',
           'Shader Editor',
           <ShaderEditor
-            key={`shader-editor-${selectedShader || 'default'}`}
+            key={`shader-editor-${targetShader || 'default'}`}
             embedded
-            shader={selectedShader || null}
+            shader={targetShader}
             shaders={manifestData?.shaders || []}
             readShader={readPackageText}
             onSave={handleSaveShader}
@@ -3925,7 +4071,9 @@ const App = () => {
                 candidates.find(c => c.path.endsWith('/tileset.json')) ||
                 candidates[0];
             } else if (toolId === 'model-preview') {
-              chosen = candidates.find(c => c.path.endsWith('.obj')) || candidates[0];
+              chosen =
+                candidates.find(c => /\.(glb|gltf|obj)$/i.test(c.path)) ||
+                candidates[0];
             }
             openFileRef.current(chosen.entry);
             return;
@@ -4034,7 +4182,10 @@ const App = () => {
             zip={zip}
             packageFiles={Array.from(assetCatalog.byPath.keys())}
             writeFile={writeFile}
-            onRefresh={() => buildAssetList(zip)}
+            onRefresh={() => {
+              refreshPackageView();
+              buildAssetList(zip);
+            }}
           />,
           'tool'
         );
@@ -4261,6 +4412,10 @@ const App = () => {
             parent.addText(fileName, text);
           }
         }
+        setTabs([]);
+        setActiveTabId(null);
+        setStoreDirtyPaths([]);
+        setDirectDirtyPaths([]);
         setZip(fs);
         toast(`Loaded template: ${template.name}`);
         setTimeout(() => {
@@ -4485,14 +4640,24 @@ const App = () => {
       radius: typeof source.radius === 'number' ? source.radius : 10,
     };
   };
-  const toMapLight = light => {
+  const toMapLight = (light, baseLight = null) => {
     const { intensity, ...rest } = light || {};
+    const merged = { ...(baseLight || {}), ...rest };
+    let color = merged.color;
+    if (Array.isArray(light?.color)) {
+      color = light.color.map(v => Math.round(Number(v) <= 1 ? Number(v) * 255 : Number(v)));
+    } else if (!Array.isArray(color)) {
+      color = [255, 255, 255];
+    }
     return {
-      ...rest,
-      color: Array.isArray(light?.color)
-        ? light.color.map(v => Math.round(Number(v) <= 1 ? Number(v) * 255 : Number(v)))
-        : [255, 255, 255],
-      density: typeof intensity === 'number' ? intensity : 1,
+      ...merged,
+      color,
+      density:
+        typeof intensity === 'number'
+          ? intensity
+          : typeof merged.density === 'number'
+            ? merged.density
+            : 1,
     };
   };
   const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
@@ -4853,15 +5018,7 @@ const App = () => {
       />
       {projectSettingsOpen && (
         <ProjectSettings
-          manifest={
-            manifestData || {
-              title: 'Untitled Game',
-              version: '1.0.0',
-              initialZones: ['battle'],
-              maps: ['battle'],
-              modes: ['battle'],
-            }
-          }
+          manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
           onSave={handleSaveManifest}
           onClose={() => setProjectSettingsOpen(false)}
         />
@@ -4873,7 +5030,7 @@ const App = () => {
           portalsByMap={portalsByMap}
           onAdd={portal => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const next = {
               ...mapData,
               sprites: [
@@ -4896,16 +5053,24 @@ const App = () => {
           }}
           onUpdate={(portalId, updates) => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
+            const { x, y, z, targetMap, targetPortal, ...restUpdates } = updates || {};
             const next = {
               ...mapData,
               sprites: (mapData.sprites || []).map(s => {
                 if (s.id !== portalId) return s;
+                const prevPos = Array.isArray(s.pos) ? s.pos : [0, 0, 0];
+                const nextPos = [
+                  x !== undefined ? x : prevPos[0] ?? 0,
+                  y !== undefined ? y : prevPos[1] ?? 0,
+                  z !== undefined ? z : prevPos[2] ?? 0,
+                ];
                 return {
                   ...s,
-                  ...updates,
-                  zones: updates.targetMap ? [updates.targetMap] : s.zones,
-                  targetPortal: updates.targetPortal || null,
+                  ...restUpdates,
+                  pos: nextPos,
+                  zones: targetMap ? [targetMap] : s.zones,
+                  targetPortal: targetPortal !== undefined ? targetPortal : s.targetPortal || null,
                 };
               }),
             };
@@ -4916,7 +5081,7 @@ const App = () => {
           }}
           onDelete={portalId => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const next = {
               ...mapData,
               sprites: (mapData.sprites || []).filter(s => s.id !== portalId),
@@ -4934,7 +5099,7 @@ const App = () => {
           object={mapObjects[0] || null}
           onSave={data => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const obj = mapObjects[0];
             if (!obj) return;
             const next = {
@@ -4957,7 +5122,7 @@ const App = () => {
           lights={mapLights.map(toLightEditor)}
           onAdd={light => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const next = { ...mapData, lights: [...(mapData.lights || []), toMapLight(light)] };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
               setActiveMapData(next);
@@ -4967,11 +5132,11 @@ const App = () => {
           }}
           onUpdate={(lightId, updates) => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const next = {
               ...mapData,
               lights: (mapData.lights || []).map(l =>
-                l.id === lightId ? { ...l, ...toMapLight(updates) } : l
+                l.id === lightId ? toMapLight(updates, l) : l
               ),
             };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
@@ -4981,7 +5146,7 @@ const App = () => {
           }}
           onDelete={lightId => {
             if (!zip || !activeMapPath) return;
-            const mapData = activeMapData || {};
+            const mapData = stripMapSidecars(activeMapData);
             const next = {
               ...mapData,
               lights: (mapData.lights || []).filter(l => l.id !== lightId),
@@ -5010,7 +5175,7 @@ const App = () => {
           onSave={menu => {
             if (!zip) return;
             if (activeMapPath) {
-              const mapData = activeMapData || {};
+              const mapData = stripMapSidecars(activeMapData);
               const next = { ...mapData, menu };
               return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
                 setActiveMapData(next);

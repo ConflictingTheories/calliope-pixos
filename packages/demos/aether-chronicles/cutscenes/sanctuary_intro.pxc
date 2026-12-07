@@ -1,6 +1,6 @@
-@char Kael sprite=sprites/kael.json
-@char Lyra sprite=sprites/lyra.json
-@char Pip sprite=sprites/pip.json
+@char Kael sprite=sprites/kael.json portrait=textures/portraits/kael.png
+@char Lyra sprite=sprites/lyra.json portrait=textures/portraits/lyra.png
+@char Pip sprite=sprites/pip.json portrait=textures/portraits/pip.png
 @camera zoom 11
 Lyra: Look at the Blue Eco Fountain, Kael. Its resonance hasn't been this strong in centuries.
 Kael: Precursor energy... just like the Garden archives described.

@@ -204,6 +204,24 @@ function tactics_execute_strike(attacker, target, skillMult, particleColor)
   end
 end
 
+function tactics_check_defeat()
+  for _, u in pairs(Tactics.units) do
+    if u.team == 'ally' and u.hp > 0 then return false end
+  end
+  Tactics.phase = 'defeat'
+  pixos.clear_highlight()
+  pixos.hide_action_menu()
+  pixos.hide_interaction_prompt()
+  pixos.show_banner('PARTY FALLEN...', '#ef4444', 2400)
+  pixos.show_battle_results({
+    victory = false,
+    title = 'Rosewood Bastion — Defeat',
+    summary = 'Both knights fell in battle. Retreat to Verdant Sanctum to recover.',
+    rewards = { 'Press Esc to return to Sunlit Terrace' }
+  })
+  return true
+end
+
 function tactics_enemy_phase()
   Tactics.phase = 'enemy'
   pixos.hide_action_menu()
@@ -244,6 +262,11 @@ function tactics_enemy_phase()
         end
       end
     end
+  end
+
+  if tactics_check_defeat() then
+    tactics_sync_ui()
+    return
   end
 
   Tactics.turn = Tactics.turn + 1

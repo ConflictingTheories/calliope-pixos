@@ -9,7 +9,7 @@
  * real-time feedback during script development.
  */
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Button, IconButton, Input, SelectPicker } from '../ui';
 import './console-panel.css';
 
@@ -336,19 +336,36 @@ export function useConsole() {
     setIsRunning(false);
   }, []);
 
-  return {
-    messages,
-    isRunning,
-    log,
-    info,
-    warn,
-    error,
-    success,
-    debug,
-    output,
-    command,
-    clear,
-    startExecution,
-    stopExecution,
-  };
+  return useMemo(
+    () => ({
+      messages,
+      isRunning,
+      log,
+      info,
+      warn,
+      error,
+      success,
+      debug,
+      output,
+      command,
+      clear,
+      startExecution,
+      stopExecution,
+    }),
+    [
+      messages,
+      isRunning,
+      log,
+      info,
+      warn,
+      error,
+      success,
+      debug,
+      output,
+      command,
+      clear,
+      startExecution,
+      stopExecution,
+    ]
+  );
 }

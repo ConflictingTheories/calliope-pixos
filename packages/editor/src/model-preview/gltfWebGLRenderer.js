@@ -890,7 +890,11 @@ export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
       bytes: null,
       externalUri: 'colormap.png',
     });
-    for (const m of materials) m.imageIndex = 0;
+  }
+  if (images.length > 0) {
+    for (const m of materials) {
+      if (m.imageIndex == null) m.imageIndex = 0;
+    }
   }
 
   const asset = {
@@ -1435,28 +1439,37 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
 
   // Upload mesh primitives to GPU buffers
   const gpuBuffers = [];
-  const makeBuffer = (target, data) => {
+  const makeBuffer = (target, data, targetBuffers = gpuBuffers) => {
     const buf = gl.createBuffer();
     gl.bindBuffer(target, buf);
     gl.bufferData(target, data, gl.STATIC_DRAW);
-    gpuBuffers.push(buf);
+    targetBuffers.push(buf);
     return buf;
   };
 
-  const uploadAssetToGpu = targetAsset => {
+  const uploadAssetToGpu = (targetAsset, targetBuffers = gpuBuffers) => {
     const meshes = targetAsset.meshes.map(mesh =>
       mesh.primitives.map(prim => {
-        const dummyJoints = prim.joints || new Float32Array(prim.vertCount * 4);
+        let clampedJoints = null;
+        if (prim.joints) {
+          clampedJoints = new Float32Array(prim.joints.length);
+          for (let i = 0; i < prim.joints.length; i++) {
+            const j = prim.joints[i];
+            clampedJoints[i] = Number.isFinite(j) ? Math.max(0, Math.min(MAX_JOINTS - 1, j)) : 0;
+          }
+        } else {
+          clampedJoints = new Float32Array(prim.vertCount * 4);
+        }
         const dummyWeights = prim.weights || new Float32Array(prim.vertCount * 4);
         const dummyColor = prim.colors || new Float32Array(prim.vertCount * 4).fill(1);
         return {
-          posBuf: makeBuffer(gl.ARRAY_BUFFER, prim.positions),
-          normBuf: makeBuffer(gl.ARRAY_BUFFER, prim.normals),
-          uvBuf: makeBuffer(gl.ARRAY_BUFFER, prim.uvs),
-          jointBuf: makeBuffer(gl.ARRAY_BUFFER, dummyJoints),
-          weightBuf: makeBuffer(gl.ARRAY_BUFFER, dummyWeights),
-          colorBuf: makeBuffer(gl.ARRAY_BUFFER, dummyColor),
-          idxBuf: prim.indices ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices) : null,
+          posBuf: makeBuffer(gl.ARRAY_BUFFER, prim.positions, targetBuffers),
+          normBuf: makeBuffer(gl.ARRAY_BUFFER, prim.normals, targetBuffers),
+          uvBuf: makeBuffer(gl.ARRAY_BUFFER, prim.uvs, targetBuffers),
+          jointBuf: makeBuffer(gl.ARRAY_BUFFER, clampedJoints, targetBuffers),
+          weightBuf: makeBuffer(gl.ARRAY_BUFFER, dummyWeights, targetBuffers),
+          colorBuf: makeBuffer(gl.ARRAY_BUFFER, dummyColor, targetBuffers),
+          idxBuf: prim.indices ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices, targetBuffers) : null,
           idxType: prim.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
           count: prim.indices ? prim.indices.length : prim.vertCount,
           hasSkin: prim.hasSkin,
@@ -1479,7 +1492,7 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
           .catch(() => {});
       }
     }
-    return { meshes, textures };
+    return { meshes, textures, buffers: targetBuffers };
   };
 
   let disposed = false;
@@ -1832,6 +1845,7 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       if (!id || !parsedAttAsset) return null;
       const existing = attachments.get(id);
       if (existing) {
+        for (const buf of existing.gpu.buffers || []) gl.deleteBuffer(buf);
         for (const tex of existing.gpu.textures.values()) gl.deleteTexture(tex);
       }
       const attHasMatchingSkin =
@@ -1844,7 +1858,8 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       const slot = cfg.slot || 'weapon';
       const defaultBone = findBoneByHint(asset, slot);
       const mode = cfg.mode || (attHasMatchingSkin ? 'shared-skin' : 'bone');
-      const gpu = uploadAssetToGpu(parsedAttAsset);
+      const attBuffers = [];
+      const gpu = uploadAssetToGpu(parsedAttAsset, attBuffers);
       const entry = {
         id,
         name: cfg.name || id,
@@ -1872,6 +1887,7 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
     removeAttachment: id => {
       const entry = attachments.get(id);
       if (!entry) return false;
+      for (const buf of entry.gpu.buffers || []) gl.deleteBuffer(buf);
       for (const tex of entry.gpu.textures.values()) gl.deleteTexture(tex);
       attachments.delete(id);
       renderFrame();
@@ -1889,6 +1905,7 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
       for (const tex of gpuTextures.values()) gl.deleteTexture(tex);
       gpuTextures.clear();
       for (const att of attachments.values()) {
+        for (const buf of att.gpu.buffers || []) gl.deleteBuffer(buf);
         for (const tex of att.gpu.textures.values()) gl.deleteTexture(tex);
       }
       attachments.clear();

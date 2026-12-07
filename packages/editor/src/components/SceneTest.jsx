@@ -82,12 +82,15 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
 
+  const effectiveModeFromState =
+    activeMode === '__map_default__' ? '' : activeMode || mode || '';
+
   useEffect(() => {
     setActiveMapId(mapId || '');
   }, [mapId]);
 
   useEffect(() => {
-    setActiveMode(mode || '');
+    setActiveMode(mode || '__map_default__');
   }, [mode]);
 
   // Live FPS telemetry while playtesting
@@ -287,7 +290,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         }
 
         const effectiveMapId = activeMapId || mapId;
-        const effectiveMode = activeMode || mode;
+        const effectiveMode = effectiveModeFromState;
 
         if (runtimeZip && scope === 'game') {
           const manifestText = await readPackageText(runtimeZip, 'manifest.json');
@@ -417,12 +420,12 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               <select
                 aria-label="Test mode"
                 className="ps-input"
-                value={activeMode || ''}
+                value={activeMode || '__map_default__'}
                 onChange={e => setActiveMode(e.target.value)}
                 style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
                 title="Override map script mode"
               >
-                <option value="">Map Default Mode</option>
+                <option value="__map_default__">Map Default Mode</option>
                 {manifestMeta.modes.map(m => (
                   <option key={m} value={m}>
                     {m}
@@ -486,7 +489,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         </div>
 
         <div className="ps-scene-test-body">
-          {status === 'error' ? (
+          {status === 'error' && (
             <div className="ps-scene-test-error">
               <h3>Failed to start scene</h3>
               <p>{error}</p>
@@ -494,45 +497,45 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
                 Back to Editor
               </button>
             </div>
-          ) : (
-            <div
-              ref={stageRef}
-              className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
-              style={{
-                ...themeToCssVars(manifestMeta.theme),
-                ...(aspectPreset === 'fit'
-                  ? { width: '100%', height: '100%', maxWidth: 'none' }
-                  : {
-                      aspectRatio: aspectPreset.replace(':', ' / '),
-                      maxHeight: '100%',
-                      maxWidth: '100%',
-                      margin: 'auto',
-                    }),
-              }}
-            >
-              <canvas ref={canvasRef} className="ps-scene-test-canvas" width={960} height={600} />
-              <canvas
-                ref={hudRef}
-                tabIndex={0}
-                className="ps-scene-test-canvas ps-scene-test-hud"
-                width={960}
-                height={600}
-                style={{
-                  touchAction: 'none',
-                  cursor: 'pointer',
-                  pointerEvents: 'auto',
-                  outline: 'none',
-                }}
-              />
-              <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
-              <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
-              <input ref={fileRef} type="file" hidden />
-              <TacticalHudOverlay
-                renderDialogue={true}
-                controlsHint="WASD: Move · E: Interact · Drag/Q/R: Rotate · Scroll: Zoom · Enter/Click: Select · Shift+Esc: Exit"
-              />
-            </div>
           )}
+          <div
+            ref={stageRef}
+            className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
+            style={{
+              ...themeToCssVars(manifestMeta.theme),
+              display: status === 'error' ? 'none' : undefined,
+              ...(aspectPreset === 'fit'
+                ? { width: '100%', height: '100%', maxWidth: 'none' }
+                : {
+                    aspectRatio: aspectPreset.replace(':', ' / '),
+                    maxHeight: '100%',
+                    maxWidth: '100%',
+                    margin: 'auto',
+                  }),
+            }}
+          >
+            <canvas ref={canvasRef} className="ps-scene-test-canvas" width={960} height={600} />
+            <canvas
+              ref={hudRef}
+              tabIndex={0}
+              className="ps-scene-test-canvas ps-scene-test-hud"
+              width={960}
+              height={600}
+              style={{
+                touchAction: 'none',
+                cursor: 'pointer',
+                pointerEvents: 'auto',
+                outline: 'none',
+              }}
+            />
+            <canvas ref={mipmapRef} width={256} height={256} style={{ display: 'none' }} />
+            <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
+            <input ref={fileRef} type="file" hidden />
+            <TacticalHudOverlay
+              renderDialogue={true}
+              controlsHint="WASD: Move · E: Interact · Drag/Q/R: Rotate · Scroll: Zoom · Enter/Click: Select · Shift+Esc: Exit"
+            />
+          </div>
 
           {showLogs && (
             <div className="ps-scene-test-logs">
@@ -564,11 +567,11 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         </div>
 
         <div className="ps-scene-test-hint">
-          Playing <strong>{scope === 'game' ? 'all initial game zones' : mapId}</strong>
+          Playing <strong>{scope === 'game' ? 'all initial game zones' : activeMapId || mapId}</strong>
           {scope !== 'game' && (
             <>
               {' '}
-              in <strong>{mode || 'default'}</strong> mode
+              in <strong>{effectiveModeFromState || 'default'}</strong> mode
             </>
           )}
           . Press <strong>Esc</strong> or click Stop to return to the editor.

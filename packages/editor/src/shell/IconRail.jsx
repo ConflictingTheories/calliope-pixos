@@ -36,6 +36,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { PERSPECTIVES, normalizeToolId } from './perspectives.js';
+import { isAiGeneratorEnabled } from './toolRegistry.js';
 import './IconRail.css';
 
 export const RAIL_TOOLS = [
@@ -209,9 +210,12 @@ export function IconRail({
     : null;
   const focusedMode = Boolean(activePerspective && !showAllTools);
 
+  const baseTools = isAiGeneratorEnabled()
+    ? RAIL_TOOLS
+    : RAIL_TOOLS.filter(t => t.id !== 'ai-generator');
   const visibleTools = focusedMode
-    ? RAIL_TOOLS.filter(t => activePerspective.tools.includes(t.id))
-    : RAIL_TOOLS;
+    ? baseTools.filter(t => activePerspective.tools.includes(t.id))
+    : baseTools;
 
   let lastGroup = null;
 

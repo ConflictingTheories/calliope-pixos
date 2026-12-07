@@ -327,7 +327,7 @@ const WebGLView = ({
 
       if (engine) engine.close();
     };
-  }, [SpritzProvider, manifest]);
+  }, [SpritzProvider, manifest, zipData]);
 
   // Keep the error panel after all hooks so changing error state never changes
   // the number or order of hooks rendered by this component.

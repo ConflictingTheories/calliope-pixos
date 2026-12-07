@@ -94,9 +94,16 @@ Only provide these optional properties as JSON:
 Keep the dialogue SHORT (1-2 sentences) and character-appropriate.
 Return ONLY valid JSON.`;
 
-    const aiMetadata = await aiService.chatCompletion(prompt, systemPrompt, null, {
+    let aiMetadata = await aiService.chatCompletion(prompt, systemPrompt, null, {
       temperature: 0.5,
     });
+    if (typeof aiMetadata === 'string') {
+      const cleaned = aiMetadata
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/```\s*$/, '')
+        .trim();
+      aiMetadata = JSON.parse(cleaned);
+    }
 
     // Merge AI suggestions, keeping our correct frame data
     if (aiMetadata && typeof aiMetadata === 'object') {
@@ -164,13 +171,13 @@ Write engaging, natural dialogue that fits the scene.`;
   );
 
   // Clean up result
-  if (typeof result === 'string') {
-    // Remove markdown code blocks if present
-    result = result
-      .replace(/^```\w*\n?/gm, '')
-      .replace(/```$/gm, '')
-      .trim();
+  if (typeof result !== 'string') {
+    result = result && typeof result === 'object' ? JSON.stringify(result, null, 2) : '';
   }
+  result = result
+    .replace(/^```\w*\n?/gm, '')
+    .replace(/```$/gm, '')
+    .trim();
 
   // Validate and fix
   const validated = validateCutscene(result);
@@ -299,12 +306,13 @@ Return ONLY the Lua script, no explanations.`;
   let result = await aiService.chatCompletion(prompt, systemPrompt, null, { temperature: 0.4 });
 
   // Clean up result
-  if (typeof result === 'string') {
-    result = result
-      .replace(/^```\w*\n?/gm, '')
-      .replace(/```$/gm, '')
-      .trim();
+  if (typeof result !== 'string') {
+    result = result && typeof result === 'object' ? JSON.stringify(result, null, 2) : '';
   }
+  result = result
+    .replace(/^```\w*\n?/gm, '')
+    .replace(/```$/gm, '')
+    .trim();
 
   // Validate
   const validated = validateScript(result);
@@ -404,11 +412,11 @@ Requirements:
 - Appropriate for RPG game
 - No modern slang
 
-Return as JSON array: ["line1", "line2", ...]`;
+Return as JSON object: { "lines": ["line1", "line2", ...] }`;
 
   const result = await aiService.chatCompletion(
     prompt,
-    'You are a game writer. Write concise, engaging RPG dialogue. Return ONLY a JSON array.',
+    'You are a game writer. Write concise, engaging RPG dialogue. Return ONLY valid JSON matching { "lines": [...] }.',
     {
       type: 'object',
       properties: {
@@ -463,7 +471,33 @@ Return ONLY valid JSON with this structure:
 
 Add appropriate NPCs, objects, and lights for: ${description}`;
 
-  const result = await aiService.chatCompletion(prompt, systemPrompt, null, { temperature: 0.4 });
+  let result = await aiService.chatCompletion(prompt, systemPrompt, null, { temperature: 0.4 });
+  if (typeof result === 'string') {
+    try {
+      result = JSON.parse(
+        result
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/```\s*$/, '')
+          .trim()
+      );
+    } catch {
+      result = {
+        bounds: [0, 0, width, height],
+        tileset,
+        mode: 'explore',
+        sprites: [
+          {
+            id: 'avatar',
+            type: 'characters/hero',
+            pos: [Math.floor(width / 2), Math.floor(height / 2), 0],
+            facing: 'Down',
+          },
+        ],
+        lights: [],
+        scripts: [],
+      };
+    }
+  }
 
   return result;
 }

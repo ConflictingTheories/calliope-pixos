@@ -116,6 +116,7 @@ export default function TilesetEditor({
       setHistory([JSON.parse(JSON.stringify(parsed))]);
       setHistoryIndex(0);
       setSelectedTexture(Object.keys(parsed.textures)[0] || '');
+      setLayerSelection('');
       setError('');
       setSaveError('');
       setDirty(false);
@@ -425,12 +426,31 @@ export default function TilesetEditor({
   const renameTexture = (from, raw) => {
     const clean = String(raw || '').trim();
     if (!clean || clean === from) return;
+    if (data?.textures && clean in data.textures) {
+      setSaveError(`Texture "${clean}" already exists.`);
+      return;
+    }
+    setSaveError('');
     commitData(current => {
       if (!current?.textures?.[from] || clean in current.textures) return current;
       const next = { ...current.textures };
       next[clean] = next[from];
       delete next[from];
-      return { ...current, textures: next };
+      const nextAnimations = current.animations
+        ? Object.fromEntries(
+            Object.entries(current.animations).map(([animKey, animVal]) => {
+              if (Array.isArray(animVal)) {
+                return [animKey, animVal.map(t => (t === from ? clean : t))];
+              }
+              return [animKey, animVal];
+            })
+          )
+        : current.animations;
+      return {
+        ...current,
+        textures: next,
+        ...(nextAnimations ? { animations: nextAnimations } : {}),
+      };
     });
     setSelectedTexture(clean);
   };
@@ -946,7 +966,8 @@ export default function TilesetEditor({
                 </Button>
                 <Button
                   size="sm"
-                  appearance="danger"
+                  appearance="primary"
+                  color="red"
                   style={{ flex: 1 }}
                   onClick={() => removeTexture(selectedTexture)}
                 >
@@ -1617,7 +1638,8 @@ export default function TilesetEditor({
                   </Button>
                   <Button
                     size="sm"
-                    appearance="danger"
+                    appearance="primary"
+                    color="red"
                     onClick={() => removeTexture(selectedTexture)}
                   >
                     Remove mapping
@@ -1788,11 +1810,10 @@ export default function TilesetEditor({
                             }
                           }
                         }
-                        setData(current => ({
+                        commitData(current => ({
                           ...current,
                           textures: { ...current.textures, [name]: target },
                         }));
-                        setDirty(true);
                       }}
                     >
                       Place on free cell

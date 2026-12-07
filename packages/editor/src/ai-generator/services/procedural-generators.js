@@ -342,11 +342,13 @@ export function generateProceduralMap({
   };
 
   const tiles = [];
+  const cells = [];
   const heightmap = [];
   const isDungeon = /dungeon|cave|crypt|castle|ruin/i.test(`${theme} ${style}`);
 
   for (let y = 0; y < h; y++) {
     const row = [];
+    const cellRow = [];
     const hRow = [];
     for (let x = 0; x < w; x++) {
       const border = x === 0 || y === 0 || x === w - 1 || y === h - 1;
@@ -354,14 +356,18 @@ export function generateProceduralMap({
       if (isDungeon) {
         const isWall = border || (noise > 0.72 && Math.abs(x - w / 2) > 2);
         row.push(isWall ? 2 : 1);
+        cellRow.push(isWall ? 'WALL' : 'FLOOR');
         hRow.push(isWall ? 2 : 0);
       } else {
         const elev = border ? 1 : noise > 0.68 ? 1 : 0;
-        row.push(elev > 0 ? 3 : noise < -0.55 ? 4 : 1);
+        const tileId = elev > 0 ? 3 : noise < -0.55 ? 4 : 1;
+        row.push(tileId);
+        cellRow.push(tileId === 4 ? 'WATER' : elev > 0 ? 'CLIFF' : 'FLOOR');
         hRow.push(elev);
       }
     }
     tiles.push(row);
+    cells.push(cellRow);
     heightmap.push(hRow);
   }
 
@@ -376,8 +382,10 @@ export function generateProceduralMap({
     name,
     theme,
     bounds: [w, h],
-    tileset: 'tilesets/default/tileset.json',
+    tileset: 'default',
     spawn,
+    cells,
+    heights: heightmap,
     layers: [
       {
         name: 'ground',

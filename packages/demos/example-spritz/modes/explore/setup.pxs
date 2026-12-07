@@ -170,9 +170,12 @@ function ExploreMode.checkInteractions(time)
                     elseif pixos.from(sprite, 'zones') then
                         pixos.show_interaction_prompt(sprite, 'Enter')
                         return
-                    elseif pixos.from(sprite, 'inventory') then
-                        pixos.show_interaction_prompt(sprite, 'Open')
-                        return
+                    else
+                        local inv = pixos.from(sprite, 'inventory')
+                        if inv and pixos.length(inv) > 0 then
+                            pixos.show_interaction_prompt(sprite, 'Open')
+                            return
+                        end
                     end
                 end
             end
@@ -206,7 +209,9 @@ function ExploreMode.tryInteract()
             if spos then
                 local dist = ExploreMode.distance(avatarPos, spos)
                 if dist <= range and dist < nearestDist then
-                    if pixos.from(sprite, 'selectTrigger') or pixos.from(sprite, 'dialogue') or pixos.from(sprite, 'zones') or pixos.from(sprite, 'inventory') then
+                    local inv = pixos.from(sprite, 'inventory')
+                    local hasInv = inv and pixos.length(inv) > 0
+                    if pixos.from(sprite, 'selectTrigger') or pixos.from(sprite, 'dialogue') or pixos.from(sprite, 'zones') or hasInv then
                         nearestSprite = sprite
                         nearestDist = dist
                     end
@@ -229,7 +234,7 @@ function ExploreMode.tryInteract()
             ExploreMode.interactWithNPC(nearestSprite)
         elseif zones then
             ExploreMode.enterPortal(nearestSprite)
-        elseif inventory then
+        elseif inventory and pixos.length(inventory) > 0 then
             ExploreMode.openChest(nearestSprite)
         end
     end

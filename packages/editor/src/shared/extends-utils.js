@@ -103,27 +103,32 @@ async function loadTilesetComponentWithExtends(zip, tilesetName, fileName, getDa
  * @param {Function} loader - Async function that loads a referenced config by name
  * @returns {Promise<Object>} Resolved configuration
  */
-export async function resolveExtends(config, loader) {
-  if (!config.extends || !Array.isArray(config.extends)) {
+export async function resolveExtends(config, loader, visited = new Set()) {
+  if (!config || typeof config !== 'object') return config;
+  if (!config.extends || !Array.isArray(config.extends) || config.extends.length === 0) {
     return config;
   }
 
-  let resolved = { ...config };
+  let baseResolved = {};
 
-  // Load all extended configs
+  // Load all extended configs first so child keys override extended bases
   for (const extendPath of config.extends) {
+    if (visited.has(extendPath)) {
+      console.warn(`[extends-utils] Skipping circular extends reference: ${extendPath}`);
+      continue;
+    }
+    const nextVisited = new Set(visited);
+    nextVisited.add(extendPath);
     try {
       const extendedConfig = await loader(extendPath);
-
-      // Recursively resolve the extended config's extends
-      const fullyResolved = await resolveExtends(extendedConfig, loader);
-
-      // Merge the extended config into current
-      resolved = mergeDeep(resolved, fullyResolved);
+      const fullyResolved = await resolveExtends(extendedConfig, loader, nextVisited);
+      baseResolved = mergeDeep(baseResolved, fullyResolved);
     } catch (error) {
       console.warn(`Failed to load extends: ${extendPath}`, error);
     }
   }
+
+  const resolved = mergeDeep(baseResolved, config);
 
   // Remove extends property after resolution
   delete resolved.extends;
@@ -364,7 +369,10 @@ export async function loadSpriteWithExtends(zip, spritePath, getData) {
     throw new Error(`Sprite not found: ${fullPath}`);
   }
 
-  const spriteJson = JSON.parse(await getData(spriteEntry, false));
+  const rawSprite = await getData(spriteEntry, true);
+  const spriteText =
+    typeof rawSprite === 'string' ? rawSprite : new TextDecoder('utf-8').decode(rawSprite);
+  const spriteJson = JSON.parse(spriteText);
 
   // Loader function for extends
   const loader = async extendPath => {

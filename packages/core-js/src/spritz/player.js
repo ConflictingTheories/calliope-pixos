@@ -239,6 +239,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     const raw = await response.json();
     const prepared = SpritzPlayer.prepareManifest(raw);
     this.validatedManifest = prepared.manifest;
+    this.manifest = prepared.manifest;
     debug('PixozinePlayer', `Manifest valid (${prepared.migration})`, prepared.manifest.title);
 
     const basePath = url.substring(0, url.lastIndexOf('/'));
@@ -294,6 +295,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
     const prepared = SpritzPlayer.prepareManifest(JSON.parse(await entry.async('string')));
     this.validatedManifest = prepared.manifest;
+    this.manifest = prepared.manifest;
     const manifest = prepared.manifest;
     debug('PixozinePlayer', `Zip manifest valid (${prepared.migration})`, manifest.title);
 
@@ -377,10 +379,11 @@ export default class SpritzPlayer extends DynamicSpritz {
         SpritzBase._instance.zip = adapter;
 
         const z = new Zone(mapId, world);
-        await z.loadZoneFromZip(mapJson, cellsJson, adapter, true);
+        await z.loadZoneFromZip(mapJson, cellsJson, adapter, true, { deferMode: true });
         world.zoneDict[mapId] = z;
         world.zoneList.push(z);
         world.currentZoneId = mapId;
+        if (z.mode) await z.loadMode(z.mode);
         // Play any zone audio
         if (z.audio) z.audio.playAudio();
         world.isPaused = false;

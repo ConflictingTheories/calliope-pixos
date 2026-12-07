@@ -36,6 +36,8 @@ export default class ResourceManager {
     if (!ResourceManager._instance) {
       /** @type {GLEngine} */
       this.engine = engine;
+      /** @type {WebGL2RenderingContext|WebGLRenderingContext|null} */
+      this._gl = engine?.gl || null;
 
       /** @type {ObjHelper} */
       this.objHelper = new ObjHelper(engine.gl);
@@ -50,25 +52,32 @@ export default class ResourceManager {
       /** @type {Object.<string, Speech>} */
       this.speeches = {};
 
-      // NOTE: Future centralization targets include:
-      // - Tilesets (currently managed by TilesetLoader in zones)
-      // - Fonts (currently loaded ad-hoc)
-      // - Shaders (currently managed by RenderManager)
-      // - Sound effects and music (expanding AudioLoader coverage)
-      // This centralization will improve resource lifecycle management and reduce duplication.
-
       ResourceManager._instance = this;
     } else if (engine) {
-      // Singleton reuse: rebind to the live engine and rebuild the
-      // gl-bound helper (its WebGL context belongs to the old canvas).
+      // Singleton reuse: rebind to the live engine and clear GL-bound caches
+      // whenever the WebGL context changes so stale textures aren't bound.
       const inst = ResourceManager._instance;
+      const glChanged = Boolean(engine.gl && inst._gl && engine.gl !== inst._gl);
       inst.engine = engine;
+      if (glChanged) {
+        inst.resetGlCaches();
+      }
       if (engine.gl) {
+        inst._gl = engine.gl;
         inst.objHelper = new ObjHelper(engine.gl);
       }
     }
 
     return ResourceManager._instance;
+  }
+
+  /**
+   * Clears cached textures/colors bound to a previous WebGL context.
+   */
+  resetGlCaches() {
+    this.textures = {};
+    this.colors = {};
+    this.speeches = {};
   }
 
   /**
@@ -122,8 +131,22 @@ export default class ResourceManager {
    * @returns {Promise<Texture>} The loaded texture.
    */
   loadTextureFromZip = async (src, zip) => {
+    if (!src || !zip) return null;
     if (this.textures[src]) return this.textures[src];
-    let imageData = await zip.file(`textures/${src}`).async('arrayBuffer');
+    const clean = src.replace(/^\/+/, '');
+    const candidates = clean.startsWith('textures/')
+      ? [clean, src, clean.replace(/^textures\//, '')]
+      : [`textures/${clean}`, clean, src];
+    let file = null;
+    for (const candidate of candidates) {
+      file = zip.file(candidate);
+      if (file) break;
+    }
+    if (!file) {
+      console.warn(`[ResourceManager] Texture not found in zip: ${src}`);
+      return null;
+    }
+    let imageData = await file.async('arrayBuffer');
     let buffer = new Uint8Array(imageData);
     let blob = new Blob([buffer.buffer]);
     let dataUrl = URL.createObjectURL(blob);

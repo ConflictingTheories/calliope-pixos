@@ -15,6 +15,8 @@ import { lerp, Vector } from '@Engine/utils/math/vector.js';
 import { Camera } from '@Engine/core/render/camera.js'; // Import Camera class for JSDoc
 import { Direction } from '@Engine/utils/enums.js';
 
+const lerpNum = (a, b, t) => a + (b - a) * t;
+
 /**
  * @typedef {object} CameraEventOptions
  * @property {number} [duration] - The duration of the camera action in seconds.
@@ -48,7 +50,7 @@ export default {
     /** @type {boolean} */
     this.completed = false;
     /** @type {number} */
-    this.startTime = new Date().getTime();
+    this.startTime = performance.now();
     /** @type {number|null} */
     this.endTime = null;
   },
@@ -93,9 +95,9 @@ export default {
           // For a smooth transition, we might want to calculate the target distance
           // and lerp towards it, rather than applying a delta each tick.
           // For simplicity, applying delta based on progress for now.
-          const initialDistance = camera.cameraDistance; // Assuming initial distance is known or can be captured
+          const initialDistance = camera.cameraDistance;
           const targetDistance = initialDistance + this.options.zoomDelta;
-          camera.cameraDistance = lerp(initialDistance, targetDistance, progress);
+          camera.cameraDistance = lerpNum(initialDistance, targetDistance, progress);
           camera.updateViewFromAngles();
         }
         break;
@@ -104,14 +106,13 @@ export default {
           typeof this.options.yawDelta === 'number' ||
           typeof this.options.pitchDelta === 'number'
         ) {
-          // Apply rotation incrementally or directly based on progress
           const initialYaw = camera.yaw;
           const initialPitch = camera.pitch;
           const targetYaw = initialYaw + (this.options.yawDelta || 0);
           const targetPitch = initialPitch + (this.options.pitchDelta || 0);
 
-          camera.yaw = lerp(initialYaw, targetYaw, progress);
-          camera.pitch = lerp(initialPitch, targetPitch, progress);
+          camera.yaw = lerpNum(initialYaw, targetYaw, progress);
+          camera.pitch = lerpNum(initialPitch, targetPitch, progress);
           camera.updateViewFromAngles();
         }
         break;
@@ -172,11 +173,11 @@ export default {
                 if (!this.options._startTarget) this.options._startTarget = camera.cameraTarget;
 
                 camera.cameraTarget = new Vector(
-                  lerp(startTarget.x, targetVec.x, progress),
-                  lerp(startTarget.y, targetVec.y, progress),
-                  lerp(startTarget.z, targetVec.z, progress)
+                  lerpNum(startTarget.x, targetVec.x, progress),
+                  lerpNum(startTarget.y, targetVec.y, progress),
+                  lerpNum(startTarget.z, targetVec.z, progress)
                 );
-                camera.cameraDistance = lerp(camera.cameraDistance, 0.1, progress);
+                camera.cameraDistance = lerpNum(camera.cameraDistance, 0.1, progress);
                 camera.updateViewFromAngles();
               }
               break;
@@ -218,13 +219,13 @@ export default {
               }
 
               camera.cameraTarget = new Vector(
-                lerp(startTarget.x, targetVec.x, progress),
-                lerp(startTarget.y, targetVec.y, progress),
-                lerp(startTarget.z, targetVec.z, progress)
+                lerpNum(startTarget.x, targetVec.x, progress),
+                lerpNum(startTarget.y, targetVec.y, progress),
+                lerpNum(startTarget.z, targetVec.z, progress)
               );
-              camera.cameraDistance = lerp(startDistance, distance, progress);
-              if (targetYaw !== undefined) camera.yaw = lerp(startYaw, targetYaw, progress);
-              if (targetPitch !== undefined) camera.pitch = lerp(startPitch, targetPitch, progress);
+              camera.cameraDistance = lerpNum(startDistance, distance, progress);
+              if (targetYaw !== undefined) camera.yaw = lerpNum(startYaw, targetYaw, progress);
+              if (targetPitch !== undefined) camera.pitch = lerpNum(startPitch, targetPitch, progress);
               camera.updateViewFromAngles();
             }
           }
@@ -232,7 +233,7 @@ export default {
           // Handle sprite binding for follow mode
           if (this.options.bind) {
             const zone = this.engine.spritz?.world?.currentZone;
-            const sprite = zone?.sprites?.[this.options.bind];
+            const sprite = zone?.getSpriteById?.(this.options.bind) || zone?.spriteDict?.[this.options.bind];
             if (sprite) {
               camera.cameraTarget = new Vector(sprite.pos.x, sprite.pos.y, sprite.pos.z || 0);
               camera.updateViewFromAngles();

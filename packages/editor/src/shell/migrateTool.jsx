@@ -29,7 +29,16 @@ import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
  * @param {(ctx) => Object} [spec.mapProps]  ctx -> extra view props
  */
 export function createMigratedTool({ kind, View, commands: commandDefs = [], mapProps }) {
-  function MigratedTool({ documentPath, core, bytes, text, mime, initialProps = {} }) {
+  function MigratedTool({
+    documentPath,
+    core,
+    bytes,
+    text,
+    mime,
+    theme,
+    onSaveTheme,
+    initialProps = {},
+  }) {
     const { registry, commands, bus, store, repository } = core;
     const urlRef = useRef('');
 
@@ -100,7 +109,9 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
       return urlRef.current;
     }, [bytes, mime]);
 
-    const extra = mapProps ? mapProps({ inspection, resolveAsset, previewUrl, documentPath }) : {};
+    const extra = mapProps
+      ? mapProps({ inspection, resolveAsset, previewUrl, documentPath, theme, onSaveTheme })
+      : {};
 
     const content = text !== undefined ? text : inspection.data;
     return (
@@ -110,6 +121,8 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
         content={content}
         onSave={handleSave}
         resolveAsset={resolveAsset}
+        theme={theme}
+        onSaveTheme={onSaveTheme}
       />
     );
   }

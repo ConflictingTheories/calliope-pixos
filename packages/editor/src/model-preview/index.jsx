@@ -166,6 +166,8 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
   const [autoRotate, setAutoRotate] = useState(false);
   const [exposure, setExposure] = useState(1.0);
   const [currentTime, setCurrentTime] = useState(0);
+  const currentTimeRef = useRef(0);
+  currentTimeRef.current = currentTime;
   const [duration, setDuration] = useState(0);
   const [webglError, setWebglError] = useState('');
   const [inspectorOpen, setInspectorOpen] = useState(() =>
@@ -242,12 +244,22 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
   }, [activeClip, exposure]);
 
   useEffect(() => {
+    currentTimeRef.current = 0;
+    setCurrentTime(0);
+    if (viewerRef.current) {
+      viewerRef.current.setTime(0);
+      viewerRef.current.renderFrame({ transparent: false });
+    }
+  }, [activeClip, parsedAsset]);
+
+  useEffect(() => {
     const v = viewerRef.current;
     if (!v) return undefined;
     if (!playing && !autoRotate) return undefined;
     let rafId = 0;
     let last = performance.now();
-    let t = currentTime;
+    let lastUiSync = 0;
+    let t = currentTimeRef.current;
     const tick = now => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -255,7 +267,11 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
         const dur = v.getDuration(activeClip) || 1;
         t = (t + dt * speed) % dur;
         v.setTime(t);
-        setCurrentTime(t);
+        currentTimeRef.current = t;
+        if (now - lastUiSync >= 80) {
+          lastUiSync = now;
+          setCurrentTime(t);
+        }
       }
       if (autoRotate) {
         const orbit = v.getOrbit();

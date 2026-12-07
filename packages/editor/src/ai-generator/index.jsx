@@ -154,6 +154,7 @@ function AIGenerator({
     includeAssets: false,
   });
 
+  const [, setConfigVersion] = useState(0);
   const resultsRef = useRef(null);
   const countdownRef = useRef(null);
 
@@ -460,11 +461,15 @@ function AIGenerator({
                     size="xs"
                     appearance="primary"
                     onClick={async () => {
-                      const path = `scripts/npc_starter_${Date.now().toString().slice(-4)}.pxs`;
-                      const content = `-- Starter NPC script\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Welcome, traveler!")\nend\n`;
-                      await writeFile(path, content);
-                      onFileGenerated?.({ path, type: 'script' });
-                      refreshFolder?.();
+                      try {
+                        const path = `scripts/npc_starter_${Date.now().toString().slice(-4)}.pxs`;
+                        const content = `-- Starter NPC script\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Welcome, traveler!")\nend\n`;
+                        await writeFile(path, content);
+                        onFileGenerated?.({ path, type: 'script' });
+                        refreshFolder?.();
+                      } catch (err) {
+                        setError(err?.message || 'Failed to write starter script');
+                      }
                     }}
                   >
                     + Starter NPC Script (.pxs)
@@ -473,11 +478,15 @@ function AIGenerator({
                     size="xs"
                     appearance="default"
                     onClick={async () => {
-                      const path = `cutscenes/intro_${Date.now().toString().slice(-4)}.pxc`;
-                      const content = `# Starter Cutscene\nHERO: What is this place?\nELDER: Welcome to the crossroads.\n`;
-                      await writeFile(path, content);
-                      onFileGenerated?.({ path, type: 'cutscene' });
-                      refreshFolder?.();
+                      try {
+                        const path = `cutscenes/intro_${Date.now().toString().slice(-4)}.pxc`;
+                        const content = `@char hero=HERO\n@char elder=ELDER\nHERO: What is this place?\nELDER: Welcome to the crossroads.\n@end\n`;
+                        await writeFile(path, content);
+                        onFileGenerated?.({ path, type: 'cutscene' });
+                        refreshFolder?.();
+                      } catch (err) {
+                        setError(err?.message || 'Failed to write starter cutscene');
+                      }
                     }}
                   >
                     + Starter Cutscene (.pxc)
@@ -490,7 +499,11 @@ function AIGenerator({
 
         {/* Setup Tab */}
         {activeTab === 'setup' && (
-          <SetupPanel contextFlags={contextFlags} onContextFlagsChange={setContextFlags} />
+          <SetupPanel
+            contextFlags={contextFlags}
+            onContextFlagsChange={setContextFlags}
+            onConfigChange={() => setConfigVersion(v => v + 1)}
+          />
         )}
 
         {/* Template Selector Tab */}

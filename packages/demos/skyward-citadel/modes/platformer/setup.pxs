@@ -20,7 +20,7 @@ Platformer = Platformer or {
   pickups = {
     { id = 'coin_1', x = 8, y = 7, kind = 'coin', label = 'Gold Coin', taken = false },
     { id = 'coin_2', x = 9, y = 6, kind = 'coin', label = 'Gold Coin', taken = false },
-    { id = 'jewel_west', x = 3, y = 3, kind = 'relic', label = 'Sun Jewel', taken = false },
+    { id = 'jewel_west', x = 4, y = 3, kind = 'relic', label = 'Sun Jewel', taken = false },
     { id = 'heart_east', x = 14, y = 8, kind = 'heart', label = 'Heart Crystal', taken = false },
   },
   enemies = {
@@ -39,6 +39,22 @@ end
 pixos.register_mode('platformer', {
   picker = true,
   setup = function(params)
+    local savedHp = pixos.get_flag('platformer_hp')
+    if savedHp then Platformer.hp = savedHp end
+    local savedCoins = pixos.get_flag('platformer_coins')
+    if savedCoins then Platformer.coins = savedCoins end
+    local savedRelics = pixos.get_flag('platformer_relics')
+    if savedRelics then Platformer.relics = savedRelics end
+    if pixos.get_flag('sentinel_defeated') then
+      Platformer.hasKey = true
+      if Platformer.enemies.iron_sentinel then Platformer.enemies.iron_sentinel.alive = false end
+    end
+    if pixos.get_flag('spire_cleared') and Platformer.enemies.spire_guardian then
+      Platformer.enemies.spire_guardian.alive = false
+    end
+    for _, item in ipairs(Platformer.pickups) do
+      if pixos.get_flag('pickup_' .. item.id) then item.taken = true end
+    end
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
     pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)

@@ -48,7 +48,7 @@ export default {
     /** @type {boolean} */
     this.completed = false;
     /** @type {number} */
-    this.lastKey = new Date().getTime();
+    this.lastKey = 0;
   },
 
   /**
@@ -61,7 +61,7 @@ export default {
     if (this.options && this.options.autoclose) {
       this.endTime = this.endTime
         ? this.endTime
-        : (this.options.endTime ?? new Date().getTime() + 10000);
+        : (this.options.endTime ?? performance.now() + 10000);
       if (time > this.endTime) {
         this.completed = true;
       }

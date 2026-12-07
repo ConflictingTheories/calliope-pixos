@@ -110,7 +110,14 @@ export default class Avatar extends Sprite {
    * @param {number} time - The current time.
    */
   tick = time => {
-    if (!this.actionList.length) {
+    const activeModeHandlers = this.engine?.modeManager?.currentMode?.handlers;
+    const isScriptedMode = !!(
+      activeModeHandlers &&
+      (typeof activeModeHandlers.update === 'function' ||
+        typeof activeModeHandlers.checkInput === 'function')
+    );
+
+    if (!isScriptedMode && !this.actionList.length) {
       let ret = this.checkInput();
       if (ret) {
         this.addAction(ret).then(() => {

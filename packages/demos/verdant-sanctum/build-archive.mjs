@@ -880,6 +880,7 @@ for (const prop of ['chest', 'sundial', 'portal_arch', 'lantern_post']) {
     tileSize: [48, 64],
     defaultAnimation: 'idle',
     billboard: true,
+    blocking: prop !== 'portal_arch',
     anchor: [0.5, 0.9],
     hotspotOffset: [0.5, 0.5, 0],
     drawOffset: { S: [-0.2, -0.1, 0], W: [-0.2, -0.1, 0], E: [-0.2, -0.1, 0], N: [-0.2, -0.1, 0] },
@@ -1716,6 +1717,24 @@ function tactics_execute_strike(attacker, target, skillMult, particleColor)
   end
 end
 
+function tactics_check_defeat()
+  for _, u in pairs(Tactics.units) do
+    if u.team == 'ally' and u.hp > 0 then return false end
+  end
+  Tactics.phase = 'defeat'
+  pixos.clear_highlight()
+  pixos.hide_action_menu()
+  pixos.hide_interaction_prompt()
+  pixos.show_banner('PARTY FALLEN...', '#ef4444', 2400)
+  pixos.show_battle_results({
+    victory = false,
+    title = 'Rosewood Bastion — Defeat',
+    summary = 'Both knights fell in battle. Retreat to Verdant Sanctum to recover.',
+    rewards = { 'Press Esc to return to Sunlit Terrace' }
+  })
+  return true
+end
+
 function tactics_enemy_phase()
   Tactics.phase = 'enemy'
   pixos.hide_action_menu()
@@ -1756,6 +1775,11 @@ function tactics_enemy_phase()
         end
       end
     end
+  end
+
+  if tactics_check_defeat() then
+    tactics_sync_ui()
+    return
   end
 
   Tactics.turn = Tactics.turn + 1
@@ -1800,6 +1824,10 @@ return function(time, params)
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
 
   if pixos.is_action_pressed('explore') then
+    if Tactics.substate == 'move' or Tactics.substate == 'attack' or Tactics.substate == 'skill' then
+      tactics_open_command(Tactics.activeId)
+      return
+    end
     pixos.clear_highlight()
     pixos.hide_action_menu()
     pixos.set_zone('sunlit_terrace')
@@ -1825,18 +1853,28 @@ return function(time, params)
     elseif chosen == 'Attack' and not unit.acted then
       Tactics.substate = 'attack'
       tactics_compute_targets(unit, 2)
-      pixos.show_interaction_prompt('Select an enemy within range (Click or E)')
-    elseif chosen == 'Sunburst Nova (15 SP)' and not unit.acted and unit.sp >= 15 then
-      Tactics.substate = 'skill'
-      tactics_compute_targets(unit, 4)
-      pixos.show_interaction_prompt('Target Sunburst Nova (Range 4) — Click or E')
-    elseif chosen == 'Thorn Bastion (12 SP)' and not unit.acted and unit.sp >= 12 then
-      unit.sp = unit.sp - 12
-      unit.hp = math.min(unit.maxHp, unit.hp + 35)
-      pixos.show_damage_number(unit.x, unit.y, 35, { type = 'heal' })
-      Tactics.substate = 'attack'
-      tactics_compute_targets(unit, 2)
-      pixos.show_interaction_prompt('Thorn Shield Raised! Pick enemy to Bash or Switch')
+      pixos.show_interaction_prompt('Select an enemy within range (Click or E · Esc cancel)')
+    elseif chosen == 'Sunburst Nova (15 SP)' then
+      if not unit.acted and unit.sp >= 15 then
+        Tactics.substate = 'skill'
+        tactics_compute_targets(unit, 4)
+        pixos.show_interaction_prompt('Target Sunburst Nova (Range 4) — Click or E · Esc cancel')
+      else
+        pixos.show_banner('NOT ENOUGH SP (NEEDS 15 SP)!', '#ef4444', 1200)
+        tactics_open_command(unit.id)
+      end
+    elseif chosen == 'Thorn Bastion (12 SP)' then
+      if not unit.acted and unit.sp >= 12 then
+        unit.sp = unit.sp - 12
+        unit.hp = math.min(unit.maxHp, unit.hp + 35)
+        pixos.show_damage_number(unit.x, unit.y, 35, { type = 'heal' })
+        Tactics.substate = 'attack'
+        tactics_compute_targets(unit, 2)
+        pixos.show_interaction_prompt('Thorn Shield Raised! Pick enemy to Bash or Esc')
+      else
+        pixos.show_banner('NOT ENOUGH SP (NEEDS 12 SP)!', '#ef4444', 1200)
+        tactics_open_command(unit.id)
+      end
     elseif chosen == 'Switch Ally' then
       local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
       if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
@@ -1846,11 +1884,17 @@ return function(time, params)
       end
     elseif chosen == 'End Turn' then
       tactics_enemy_phase()
+    else
+      tactics_open_command(unit.id)
     end
     return
   end
 
   if pixos.is_action_pressed('switch_unit') then
+    if Tactics.substate == 'move' or Tactics.substate == 'attack' or Tactics.substate == 'skill' then
+      tactics_open_command(unit.id)
+      return
+    end
     local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
     if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
       tactics_open_command(nextId)
@@ -1960,7 +2004,7 @@ putTrigger(
   'sprite/elder_rowan',
   `pixos.show_message(
   "Welcome to Verdant Sanctum, Aurelia. Turn the Grand Sun-Dial three times to awaken the secret Whispering Grotto to the west — or cross the eastern cedar bridge to reclaim Rosewood Bastion.",
-  { speaker = 'Elder Rowan', portrait = 'portraits/elder_rowan.png' }
+  { speaker = 'Elder Rowan', portrait = 'textures/portraits/elder_rowan.png' }
 )
 `
 );
@@ -1969,7 +2013,7 @@ putTrigger(
   'sprite/bramble_talk',
   `pixos.show_message(
   "My shield is steady! Walk across the cedar bridge anytime — or press [B] to engage our 3D tactical formation at Rosewood Bastion.",
-  { speaker = 'Bramble', portrait = 'portraits/bramble.png' }
+  { speaker = 'Bramble', portrait = 'textures/portraits/bramble.png' }
 )
 `
 );
@@ -1979,7 +2023,7 @@ putTrigger(
   `local turns = pixos.get_flag('sundial_turns') or 0
 if pixos.get_flag('grotto_unlocked') then
   pixos.show_message("The Sun-Dial hums softly. Its emerald beam points toward the western archway.", {
-    speaker = 'Grand Sun-Dial', portrait = 'portraits/aurelia.png'
+    speaker = 'Grand Sun-Dial', portrait = 'textures/portraits/aurelia.png'
   })
   return
 end
@@ -1992,7 +2036,7 @@ if turns >= 3 then
   pixos.play_sfx('audio/sfx/spell.wav')
   pixos.show_banner('SECRET GROTTO UNLOCKED!', '#4ade80', 2000)
   pixos.show_message("A hidden resonance echoes from the western hollow — the portal to Whispering Grotto is now open!", {
-    speaker = 'Grand Sun-Dial', portrait = 'portraits/aurelia.png'
+    speaker = 'Grand Sun-Dial', portrait = 'textures/portraits/aurelia.png'
   })
 else
   pixos.show_message("You rotate the gilded gnomon (" .. tostring(turns) .. "/3). Light gathers along the stone dial.", {
@@ -2006,7 +2050,7 @@ putTrigger(
   'sprite/grotto_portal',
   `if not pixos.get_flag('grotto_unlocked') then
   pixos.show_message("Ancient vines seal the western portal. Perhaps the Grand Sun-Dial at the northern gazebo holds the key.", {
-    speaker = 'Aurelia', portrait = 'portraits/aurelia.png'
+    speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png'
   })
   return
 end
@@ -2030,7 +2074,7 @@ putTrigger(
   'sprite/wisp_keeper',
   `pixos.show_message(
   "Few mortals solve the Sun-Dial harmony. Take the Sunblade Blessing from the northern altar — it will empower your blade against the Gilded Golem!",
-  { speaker = 'Wisp Keeper', portrait = 'portraits/wisp_keeper.png' }
+  { speaker = 'Wisp Keeper', portrait = 'textures/portraits/wisp_keeper.png' }
 )
 `
 );
@@ -2038,7 +2082,7 @@ putTrigger(
 putTrigger(
   'sprite/relic_chest',
   `if pixos.get_flag('sunblade_blessing') then
-  pixos.show_message("The chest's radiant sigil already rests within Aurelia's sword.", { speaker = 'Aurelia', portrait = 'portraits/aurelia.png' })
+  pixos.show_message("The chest's radiant sigil already rests within Aurelia's sword.", { speaker = 'Aurelia', portrait = 'textures/portraits/aurelia.png' })
   return
 end
 pixos.set_flag('sunblade_blessing', true)
@@ -2046,7 +2090,7 @@ pixos.play_sprite_anim('relic_chest', 'opened')
 pixos.play_sfx('audio/sfx/spell.wav')
 pixos.emit_particles({ 6.5, 2.5, 1.5 }, { count = 42, life = 1100, speed = 0.08, size = 0.16, color = { 1.0, 0.85, 0.35 } })
 pixos.show_message("Obtained Suncrest Charm! Aurelia gains +15 ATK in Rosewood Bastion tactical battles!", {
-  speaker = 'Suncrest Relic', portrait = 'portraits/aurelia.png'
+  speaker = 'Suncrest Relic', portrait = 'textures/portraits/aurelia.png'
 })
 `
 );
@@ -2064,9 +2108,9 @@ pixos.set_mode('explore')
 putFile(
   'cutscenes/sanctum_intro.pxc',
   `@backdrop textures/garden_tiles.png
-@speaker Aurelia [portrait=portraits/aurelia.png]
+@speaker Aurelia [portrait=textures/portraits/aurelia.png]
 Golden light returns to the Verdant Sanctum terraces... yet blight still lingers atop Rosewood Bastion.
-@speaker Elder Rowan [portrait=portraits/elder_rowan.png]
+@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
 Seek the secret Whispering Grotto by aligning the northern Sun-Dial, or rally Bramble at the eastern bridge when you are ready!
 @end
 `
@@ -2074,9 +2118,9 @@ Seek the secret Whispering Grotto by aligning the northern Sun-Dial, or rally Br
 
 putFile(
   'cutscenes/bastion_victory.pxc',
-  `@speaker Aurelia [portrait=portraits/aurelia.png]
+  `@speaker Aurelia [portrait=textures/portraits/aurelia.png]
 The suncrest shines unbroken once more! Bramble, let us tend the sanctum roots while the petals fall.
-@speaker Bramble [portrait=portraits/bramble.png]
+@speaker Bramble [portrait=textures/portraits/bramble.png]
 Aye, Knight Commander! Victory is ours!
 @end
 `

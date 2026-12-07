@@ -220,10 +220,54 @@ const generate = (node: luaparse.Node): string | MemExpr => {
     }
 
     case 'StringLiteral': {
-      const S = node.value
-        .replace(/([^\\])?\\(\d{1,3})/g, (_, pre, dec) => `${pre || ''}${String.fromCharCode(dec)}`)
+      const decodeLuaStringRaw = (raw: string): string => {
+        const longMatch = /^\[(=*)\[([\s\S]*)\]\1\]$/.exec(raw);
+        if (longMatch) {
+          return longMatch[2].replace(/^\r?\n/, '');
+        }
+        const inner = raw.length >= 2 ? raw.slice(1, -1) : raw;
+        return inner.replace(
+          /\\(\r?\n|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|z[ \t\r\n\f\v]*|\d{1,3}|[\s\S])/g,
+          (_, esc: string) => {
+            if (esc === '\n' || esc === '\r\n') return '\n';
+            if (esc.startsWith('x')) return String.fromCharCode(parseInt(esc.slice(1), 16));
+            if (esc.startsWith('u{')) return String.fromCodePoint(parseInt(esc.slice(2, -1), 16));
+            if (esc.startsWith('z')) return '';
+            if (/^\d+$/.test(esc)) return String.fromCharCode(parseInt(esc, 10) & 0xff);
+            switch (esc) {
+              case 'a':
+                return '\x07';
+              case 'b':
+                return '\b';
+              case 'f':
+                return '\f';
+              case 'n':
+                return '\n';
+              case 'r':
+                return '\r';
+              case 't':
+                return '\t';
+              case 'v':
+                return '\v';
+              default:
+                return esc;
+            }
+          }
+        );
+      };
+
+      const text =
+        node.value !== null && node.value !== undefined
+          ? node.value.replace(
+              /([^\\])?\\(\d{1,3})/g,
+              (_, pre, dec) => `${pre || ''}${String.fromCharCode(dec)}`
+            )
+          : decodeLuaStringRaw(node.raw || '');
+
+      const S = text
         .replace(/\\/g, '\\\\')
-        .replace(/`/g, '\\`');
+        .replace(/`/g, '\\`')
+        .replace(/\$\{/g, '\\${');
 
       return `\`${S}\``;
     }
@@ -759,11 +803,16 @@ const setExtraInfo = (ast: luaparse.Chunk): void => {
 };
 
 const parse = (data: string): string => {
+  scopeToParentScope.clear();
+  nodeToScope.clear();
+  gotoToParentGoto.clear();
+  nodeToGoto.clear();
+
   const ast = luaparse.parse(data.replace(/^#.*/, ''), {
     scope: false,
     comments: false,
     luaVersion: '5.3',
-    encodingMode: 'x-user-defined',
+    encodingMode: 'none',
   });
   checkGoto(ast);
   setExtraInfo(ast);

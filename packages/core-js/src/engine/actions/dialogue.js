@@ -116,7 +116,7 @@ export default {
       this.endTime =
         this.endTime ||
         this.options.endTime ||
-        new Date().getTime() + (this.options.duration * 1000 || 10000);
+        performance.now() + (this.options.duration * 1000 || 10000);
       if (time > this.endTime) {
         this.completed = true;
       }

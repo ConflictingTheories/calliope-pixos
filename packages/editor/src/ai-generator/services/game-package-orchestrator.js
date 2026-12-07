@@ -266,7 +266,12 @@ export class GamePackageOrchestrator {
         cutscenes: concept.cutscenes.length,
       });
 
-      this.onProgress({ current: 1, total: 8, message: `Designing "${concept.title}"...` });
+      this.onProgress({
+        current: 1,
+        step: 1,
+        total: 9,
+        message: `Designing "${concept.title}"...`,
+      });
 
       // Track asset paths for manifest
       const assetPaths = {
@@ -321,7 +326,7 @@ export class GamePackageOrchestrator {
         assetPaths.sprites.push(`characters/${this.sanitizeName(playerChar.name)}`);
       }
 
-      this.onProgress({ current: 2, total: 8, message: 'Player character created' });
+      this.onProgress({ current: 2, step: 2, total: 9, message: 'Player character created' });
 
       // ================================================================
       // STEP 3: Generate NPC characters (REQUIRED - at least 1)
@@ -368,7 +373,7 @@ export class GamePackageOrchestrator {
         }
       }
 
-      this.onProgress({ current: 3, total: 8, message: 'NPCs created' });
+      this.onProgress({ current: 3, step: 3, total: 9, message: 'NPCs created' });
 
       // ================================================================
       // STEP 4: Generate enemies (optional)
@@ -401,7 +406,7 @@ export class GamePackageOrchestrator {
         }
       }
 
-      this.onProgress({ current: 4, total: 8, message: 'Enemies created' });
+      this.onProgress({ current: 4, step: 4, total: 9, message: 'Enemies created' });
 
       // ================================================================
       // STEP 5: Generate CUTSCENES (REQUIRED - at least intro)
@@ -453,7 +458,7 @@ export class GamePackageOrchestrator {
         }
       }
 
-      this.onProgress({ current: 5, total: 8, message: 'Cutscenes written' });
+      this.onProgress({ current: 5, step: 5, total: 9, message: 'Cutscenes written' });
 
       // ================================================================
       // STEP 6: Generate NPC scripts
@@ -486,7 +491,7 @@ export class GamePackageOrchestrator {
         }
       }
 
-      this.onProgress({ current: 6, total: 9, message: 'Scripts written' });
+      this.onProgress({ current: 6, step: 6, total: 9, message: 'Scripts written' });
 
       // ================================================================
       // STEP 7: Generate TILESET (REQUIRED - 3 files)
@@ -569,7 +574,7 @@ export class GamePackageOrchestrator {
         results.errors.push({ phase: 'tileset', message: error.message, retryable: true });
       }
 
-      this.onProgress({ current: 7, total: 9, message: 'Tileset created' });
+      this.onProgress({ current: 7, step: 7, total: 9, message: 'Tileset created' });
 
       // ================================================================
       // STEP 8: Generate MAP (REQUIRED)
@@ -618,7 +623,7 @@ export class GamePackageOrchestrator {
         results.errors.push({ phase: 'map', message: error.message, retryable: true });
       }
 
-      this.onProgress({ current: 8, total: 9, message: 'Zone created' });
+      this.onProgress({ current: 8, step: 8, total: 9, message: 'Zone created' });
 
       // ================================================================
       // STEP 9: Generate MANIFEST (REQUIRED)
@@ -652,7 +657,7 @@ export class GamePackageOrchestrator {
 
       this.tracker.markGenerated('manifest', 'manifest.json');
 
-      this.onProgress({ current: 9, total: 9, message: 'Manifest created' });
+      this.onProgress({ current: 9, step: 9, total: 9, message: 'Manifest created' });
 
       // ================================================================
       // FINAL VALIDATION

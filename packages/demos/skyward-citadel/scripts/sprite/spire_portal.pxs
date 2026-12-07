@@ -1,6 +1,6 @@
 if not pixos.get_flag('sentinel_defeated') then
   pixos.show_message("The Sky Spire gate is locked! Defeat the Iron Sentinel patrolling the central plaza to claim the Citadel Key.", {
-    speaker = 'Hero', portrait = 'portraits/hero.png'
+    speaker = 'Hero', portrait = 'textures/portraits/hero.png'
   })
   return
 end
