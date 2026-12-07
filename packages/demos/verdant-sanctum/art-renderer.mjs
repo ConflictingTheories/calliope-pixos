@@ -793,712 +793,1304 @@ export function generateGardenTilesetAtlas() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Hand-Crafted HD-2D Pixel-Art Character & Monster Sprites (24x32 @ 2x = 48x64)
+// 2. Hi-Res HD-2D.5 Disgaea-Grade Character & Monster Sprites (96x128 native, 384x512 4x4)
 // ---------------------------------------------------------------------------
-function blitPixelMatrix(canvas, ox, oy, rows, palette, opts = {}) {
-  const { scale = 2, mirrorX = false, dy = 0 } = opts;
-  const h = rows.length;
-  for (let y = 0; y < h; y++) {
-    const row = rows[y];
-    const w = row.length;
-    for (let x = 0; x < w; x++) {
-      const ch = row[x];
-      if (ch === '.' || ch === ' ') continue;
-      const col = palette[ch];
-      if (!col) continue;
-      const px = mirrorX ? w - 1 - x : x;
-      canvas.fillRect(ox + px * scale, oy + (y + dy) * scale, scale, scale, col);
+
+/**
+ * Draws a crisp 3-band anime cel-shaded polygon with optional colored-ink outline
+ * and rim-light edge (Disgaea 2 / Disgaea 5 HD-2D style).
+ */
+function fillCelPoly(sub, points, baseCol, opts = {}) {
+  if (!points || points.length < 3) return;
+  const { ink = [22, 20, 34, 255], rimCol = null, lightX = -0.45, lightY = -0.55 } = opts;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const [px, py] of points) {
+    if (py < minY) minY = py;
+    if (py > maxY) maxY = py;
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+  }
+  const hiCol = shadeColor(baseCol, 1.24);
+  const midCol = baseCol;
+  const loCol = shadeColor(baseCol, 0.72);
+  const yStart = Math.max(0, Math.floor(minY));
+  const yEnd = Math.min(sub.height - 1, Math.ceil(maxY));
+  const spanX = Math.max(1, maxX - minX);
+  const spanY = Math.max(1, maxY - minY);
+
+  for (let y = yStart; y <= yEnd; y++) {
+    const nodes = [];
+    let j = points.length - 1;
+    for (let i = 0; i < points.length; i++) {
+      const yi = points[i][1];
+      const yj = points[j][1];
+      if ((yi < y + 0.5 && yj >= y + 0.5) || (yj < y + 0.5 && yi >= y + 0.5)) {
+        nodes.push(points[i][0] + ((y + 0.5 - yi) / (yj - yi)) * (points[j][0] - points[i][0]));
+      }
+      j = i;
     }
-  }
-}
-
-function buildCharPalette(spec) {
-  const prim = spec.primary || [34, 128, 86];
-  const sec = spec.secondary || [236, 228, 204];
-  const cloak = spec.cloak || shadeColor(prim, 0.78);
-  const trim = spec.trim || [245, 196, 81];
-  const hair = spec.hair || [244, 206, 92];
-  const skin = spec.skin || [246, 212, 186];
-  const boot = spec.boot || [94, 58, 36];
-  const eye = spec.eye || [34, 112, 92];
-  return {
-    k: spec.outline || [20, 22, 32, 255],
-    h: hair,
-    H: shadeColor(hair, 0.72),
-    l: shadeColor(hair, 1.3),
-    s: skin,
-    S: shadeColor(skin, 0.8),
-    w: [248, 250, 255, 255],
-    W: [192, 214, 232, 255],
-    e: eye,
-    a: prim,
-    A: shadeColor(prim, 0.68),
-    b: shadeColor(prim, 1.28),
-    m: sec,
-    M: shadeColor(sec, 0.74),
-    c: cloak,
-    C: shadeColor(cloak, 0.68),
-    g: trim,
-    G: shadeColor(trim, 1.32),
-    d: boot,
-    D: shadeColor(boot, 0.65),
-    r: [224, 62, 96, 255],
-    R: [148, 28, 56, 255],
-    t: [108, 242, 255, 255],
-    T: [44, 162, 196, 255],
-    v: [72, 166, 78, 255],
-    V: [42, 108, 48, 255],
-    p: [158, 72, 198, 255],
-    P: [98, 38, 128, 255],
-    y: [255, 224, 96, 255],
-    o: [142, 92, 52, 255],
-    O: [88, 54, 28, 255],
-  };
-}
-
-// Each matrix is 24 chars wide x 30 rows tall (blitted at 2x = 48x60 inside 48x64 cell)
-const SPRITE_MATRICES = {
-  // 1. AURELIA — Suncrest Knight (golden hair, emerald circlet, ivory/emerald armor, Sunblade)
-  aurelia: {
-    S: [
-      '........kkkkkk..........',
-      '......kkllhhhlkk........',
-      '.....klhhllllhhlk.......',
-      '....khhgGggggGghhk......',
-      '....khhlhhhhhhlhhk......',
-      '....kHhhsssssshhHk......',
-      '....kHhswessweshHk..kk..',
-      '....kHhsesssseshHk.kWwk.',
-      '....kHhsSssssSshHk.kWwk.',
-      '.....kHhsssssshHk..kWwk.',
-      '....kkCkkksskkkCkk.kWwk.',
-      '...kGgGkmmaammkGgGkKWwk.',
-      '...kgggkmmaammkgggkKWwk.',
-      '..kcCkgkmmbbmmkgkCckWwk.',
-      '..kcCkakmmmmmmkakCckWwk.',
-      '..kcCkakGggggGkakCckWwk.',
-      '..kcCkskmaaaamkskGggGgk.',
-      '..kcCkkkaabaaakkCkkggk..',
-      '..kCckkaaaabaaakkCkkok..',
-      '..kCckkAaaabaaAkkCkkok..',
-      '..kCckkggGggGggkkCk.kk..',
-      '...kkk.kAAkkAAk.kkk.....',
-      '.......kddkkddk.........',
-      '.......kggkkggk.........',
-      '.......kddkkddk.........',
-      '.......kDdkkDdk.........',
-      '......kDDdkkDDdk........',
-      '......kkkk..kkkk........',
-    ],
-    E: [
-      '........kkkkkk..........',
-      '......kkllhhhlkk........',
-      '.....kllhhllhhlk........',
-      '....khhhggGgggghk.......',
-      '....kHhhhllllhhhk.......',
-      '....kHhhhhsssshhk.......',
-      '....kHhhhssswesk........',
-      '....kHhhhsssesek....kk..',
-      '....kHhhhhsssssk...kWwk.',
-      '.....kHhhhSsssk....kWwk.',
-      '.....kkCkkksskk....kWwk.',
-      '....kccCkGgGmmk....kWwk.',
-      '...kccCCkgggmamk...kWwk.',
-      '...kccCCkmmmaamk...kWwk.',
-      '...kccCCkmmaaaak..kGggk.',
-      '...kccCCkggGgggk..kskgk.',
-      '...kccCCkaabaaak.kkskk..',
-      '...kccCCkaaaabak..kOk...',
-      '...kccCCkAaaabak..kk....',
-      '...kCccCkggGgggk........',
-      '....kkk.kAAkAAk.........',
-      '........kddkddk.........',
-      '........kggkggk.........',
-      '.......kddkkddk.........',
-      '.......kDdkkDdk.........',
-      '......kDDdkkDDdk........',
-      '......kkkk..kkkk........',
-    ],
-    N: [
-      '........kkkkkk..........',
-      '......kkllhhhlkk........',
-      '.....klhhllllhhlk.......',
-      '....khhllllllllhhk......',
-      '....khhhhhllhhhhhk......',
-      '....kHhhhhhhhhhhHk......',
-      '....kHhhHhhhhHhhHk..kk..',
-      '....kHhhHhhhhHhhHk.kWwk.',
-      '....kHhhHhhhhHhhHk.kWwk.',
-      '.....kHHhhhhhhHHk..kWwk.',
-      '....kkggkkkkkkggkk.kWwk.',
-      '...kGgGkcCccCckGgGkKWwk.',
-      '...kgggkcccccckgggkKWwk.',
-      '..kcCckcccccccckCckKWwk.',
-      '..kcCckccCccCcckCckKWwk.',
-      '..kcCckcccccccckCckGggk.',
-      '..kcCckccCccCcckCck.ggk.',
-      '..kcCckcccccccckCck.kok.',
-      '..kCcckccCccCcckCck.kk..',
-      '..kCcckggGggGggkCck.....',
-      '...kkCkCCCCCCCCkCkk.....',
-      '....kkk.kddkkddk.kk.....',
-      '........kggkkggk........',
-      '........kddkkddk........',
-      '........kDdkkDdk........',
-      '.......kDDdkkDDdk.......',
-      '.......kkkk..kkkk.......',
-    ],
-  },
-
-  // 2. BRAMBLE — Oak Warden (horned bronze leaf-helm, broad pauldrons, oak/gold kite shield, hammer)
-  bramble: {
-    S: [
-      '..kk..............kk....',
-      '..kvk....kkkk....kvk....',
-      '...kvk.kkggggkk.kvk.....',
-      '...kVvkGgmmmmgGkVvk.....',
-      '....kVkmMmmmmMmkVk......',
-      '.....kkGggggggGkk...kkk.',
-      '.....kMksseesskMk..kWwwk',
-      '.....kMkssSssskMk..kWwwk',
-      '......kksssssskk...kWwwk',
-      '...kkkCkkkkkkkkCkkk.kok.',
-      '..kGgGgkmmmaammkGgGk.kok',
-      '..kggggkmmmaammkgggk.kok',
-      '.kkoooOkmmbmmbmkmmmk.kok',
-      '.koGooOkGgggggGkmmmk.kok',
-      '.koGooOkmmaaaamkskmk.kok',
-      '.kGGGGgkmaaaaamkskk..kok',
-      '.koGooOkaaaabaaakkC..kk.',
-      '.koGooOkAaaabaaAkCck....',
-      '..koGoOkggGggGggkCck....',
-      '...kOOk.kAAkkAAk.kk.....',
-      '....kk..kddkkddk........',
-      '........kggkkggk........',
-      '.......kdddkkdddk.......',
-      '.......kDDdkkDDdk.......',
-      '......kDDDdkkDDDdk......',
-      '......kkkkk..kkkkk......',
-    ],
-    E: [
-      '......kk..kk............',
-      '.......kvkvk............',
-      '......kkggggkk..........',
-      '.....kGgmmmmgGk.........',
-      '.....kmMmmmmMmk.........',
-      '.....kGggggggGk....kkk..',
-      '.....kMksswesk....kWwwk.',
-      '.....kMkssSssk....kWwwk.',
-      '......kkssssk.....kWwwk.',
-      '....kkCkkkkkk......kok..',
-      '...kccCkGgGmmk.....kok..',
-      '..kccCCkgggmamk....kok..',
-      '..kccCCkmmmaamk....kok..',
-      '..kccCCkGggggGk...kskk..',
-      '..kccCCkoooGooOk..kok...',
-      '..kccCCkoGooooOk..kok...',
-      '..kccCCkGGGGGGgk..kk....',
-      '..kccCCkoGooooOk........',
-      '...kccCkoooGooOk........',
-      '....kkk.kOoooOk.........',
-      '........kddkddk.........',
-      '........kggkggk.........',
-      '.......kddkkddk.........',
-      '.......kDDkkDDk.........',
-      '......kDDdkkDDdk........',
-      '......kkkk..kkkk........',
-    ],
-    N: [
-      '..kk..............kk....',
-      '..kvk....kkkk....kvk....',
-      '...kvk.kkggggkk.kvk.....',
-      '...kVvkGgmmmmgGkVvk.....',
-      '....kVkmMmmmmMmkVk......',
-      '.....kkGggggggGkk...kkk.',
-      '.....kMmMMMMMMmMk..kWwwk',
-      '.....kMmMMMMMMmMk..kWwwk',
-      '......kMMMMMMMMk...kWwwk',
-      '...kkkCkkkkkkkkCkkk.kok.',
-      '..kGgGkcCccccCckGgGk.kok',
-      '..kggggkcccccccckgggk.kok',
-      '.kkoooOkcCccccCckCCck.kok',
-      '.koGooOkcccccccckCCck.kok',
-      '.koGooOkcCccccCckCCck.kok',
-      '.kGGGGgkcccccccckCCck.kok',
-      '.koGooOkcCccccCckCCck.kk.',
-      '.koGooOkggGggGggkCCck....',
-      '..koGoOkCCCCCCCCkCCk.....',
-      '...kOOk.kddkkddk.kk......',
-      '....kk..kggkkggk.........',
-      '.......kdddkkdddk........',
-      '.......kDDdkkDDdk........',
-      '......kDDDdkkDDDdk.......',
-      '......kkkkk..kkkkk.......',
-    ],
-  },
-
-  // 3. ELDER ROWAN — Sanctum Sage (silver hair & flowing beard, layered sage robes, amber orb staff)
-  elder_rowan: {
-    S: [
-      '........kkkkkk......kk..',
-      '......kkllllllkk...kGyk.',
-      '.....klhhllllhhlk..kyyk.',
-      '....khhllllllllhhk.kGyk.',
-      '....kHhhsssssshhHk..kok.',
-      '....kHhswessweshHk..kok.',
-      '....kHhsesssseshHk..kok.',
-      '....kHhsSssssSshHk..kok.',
-      '.....kHklwwwwlkHk...kok.',
-      '.....kCklwwwwlkCk...kok.',
-      '....kggkllwwllkggk..kok.',
-      '...kgaagkllllkgaagk.kok.',
-      '..kcCaaakllllkaaaCckkok.',
-      '..kcCaaakmllmkaaaCckskk.',
-      '..kcCaaakGggGkaaaCckok..',
-      '..kcCaaakaabaaakaCckok..',
-      '..kcCaaakaaabaaakCckok..',
-      '..kCcaaaAaaabaaAaaCkok..',
-      '..kCcaaaAaaabaaAaaCkok..',
-      '..kCcaaaAaaabaaAaaCkok..',
-      '..kCcaaaAaaabaaAaaCkok..',
-      '..kCcgggGggggGggggCkok..',
-      '...kCaaaaaaaaaaaaCk.kok.',
-      '....kkddkkkkkkddkk..kok.',
-      '.....kDDdk..kDDdk...kk..',
-      '.....kkkk....kkkk.......',
-    ],
-    E: [
-      '........kkkkkk.....kk...',
-      '......kkllllllkk..kGyk..',
-      '.....klhhllllhhlk.kyyk..',
-      '....kHhhhllllhhhk.kGyk..',
-      '....kHhhhhsssshhk..kok..',
-      '....kHhhhssswesk...kok..',
-      '....kHhhhsssesek...kok..',
-      '....kHhhhhllwwk....kok..',
-      '.....kHhhhllwwk....kok..',
-      '.....kkCkklllk.....kok..',
-      '....kccCkggagk.....kok..',
-      '...kccCCkaaagk.....kok..',
-      '...kccCCkaaaak....kskk..',
-      '...kccCCkGggGk.....kok..',
-      '...kccCCkaabak.....kok..',
-      '...kccCCkaaabk.....kok..',
-      '...kccCCkAaabk.....kok..',
-      '...kccCCkAaabk.....kok..',
-      '...kccCCkAaabk.....kok..',
-      '...kccCCkAaabk.....kok..',
-      '...kCccCkggGgk.....kok..',
-      '....kCcckaaaak.....kok..',
-      '.....kkk.kddk......kok..',
-      '.........kDDdk.....kk...',
-      '.........kkkk...........',
-    ],
-    N: [
-      '........kkkkkk......kk..',
-      '......kkllllllkk...kGyk.',
-      '.....klhhllllhhlk..kyyk.',
-      '....khhllllllllhhk.kGyk.',
-      '....kHhhhhhhhhhhHk..kok.',
-      '....kHhhHhhhhHhhHk..kok.',
-      '....kHhhHhhhhHhhHk..kok.',
-      '.....kHHhhhhhhHHk...kok.',
-      '....kkggkkkkkkggkk..kok.',
-      '...kgaagkcCccCkgaagkkok.',
-      '..kcCaaakcccccckaaaCkok.',
-      '..kcCaaakcCccCckaaaCkok.',
-      '..kcCaaakcccccckaaaCkok.',
-      '..kcCaaakcCccCckaaaCkok.',
-      '..kcCaaakcccccckaaaCkok.',
-      '..kCcaaaCccccccCaaaCkok.',
-      '..kCcaaaCccccccCaaaCkok.',
-      '..kCcaaaCccccccCaaaCkok.',
-      '..kCcaaaCccccccCaaaCkok.',
-      '..kCcgggGggggGggggCkok..',
-      '...kCaaaaaaaaaaaaCk.kok.',
-      '....kkddkkkkkkddkk..kok.',
-      '.....kDDdk..kDDdk...kk..',
-      '.....kkkk....kkkk.......',
-    ],
-  },
-
-  // 4. WISP KEEPER — Bioluminescent Grotto Spirit (starlight halo, glowing eyes, floating spirit tail)
-  wisp_keeper: {
-    S: [
-      '......kkkkkkkkkk........',
-      '.....kttttwwttttk.......',
-      '......kkkkkkkkkk........',
-      '........kkkkkk..........',
-      '......kkTTttTTkk........',
-      '.....kTTtTTTTtTTk.......',
-      '....kTTtwwwwwwtTTk......',
-      '....kTTtwywwywtTTk......',
-      '....kTTtwywwywtTTk......',
-      '....kTTtwwwwwwtTTk......',
-      '.....kTTttttttTTk...kk..',
-      '....kkTkkkkkkkkTkk.kwtk.',
-      '...kTTtTTttttTTtTTkkttk.',
-      '..kTTttTttwwttTttTTk.kk.',
-      '..kTTtTTttwwttTTtTTk....',
-      '...kTtTTttwwttTTtTk.....',
-      '...kTTtTttwwttTtTTk.....',
-      '...kTTttTttttTttTTk.....',
-      '....kTTtTTttTTtTTk......',
-      '....kTTtTTttTTtTTk......',
-      '....kTTtkkTTkktTTk......',
-      '.....kTk..kk..kTk.......',
-      '.....kk........kk.......',
-    ],
-    E: [
-      '......kkkkkkkkkk........',
-      '.....kttttwwttttk.......',
-      '......kkkkkkkkkk........',
-      '........kkkkkk..........',
-      '......kkTTttTTkk........',
-      '.....kTTtTTTTtTTk.......',
-      '....kTTttTTwwwtTk.......',
-      '....kTTttTTwywtTk.......',
-      '....kTTttTTwywtTk.......',
-      '....kTTttTTwwwtTk.......',
-      '.....kTTtttttTTk...kk...',
-      '....kkTkkkkkkkTkk.kwtk..',
-      '...kTTtTTttttTTtTk.kk...',
-      '...kTTttTttwwtTTtk......',
-      '...kTTtTTttwwtTTtk......',
-      '...kTTttTttwwtTTtk......',
-      '....kTTtTTtttTTtk.......',
-      '....kTTttTTttTTk........',
-      '.....kTTtTTtTTk.........',
-      '.....kTTtkkkTTk.........',
-      '......kTk...kTk.........',
-      '......kk.....kk.........',
-    ],
-    N: [
-      '......kkkkkkkkkk........',
-      '.....kttttwwttttk.......',
-      '......kkkkkkkkkk........',
-      '........kkkkkk..........',
-      '......kkTTttTTkk........',
-      '.....kTTtTTTTtTTk.......',
-      '....kTTtTTTTTTtTTk......',
-      '....kTTtTttttTtTTk......',
-      '....kTTtTTTTTTtTTk......',
-      '....kTTtTTTTTTtTTk......',
-      '.....kTTTTTTTTTTk...kk..',
-      '....kkTkkkkkkkkTkk.kwtk.',
-      '...kTTtTTttttTTtTTk.kk..',
-      '..kTTttTTtTTtTTttTTk....',
-      '..kTTtTTTttttTTTtTTk....',
-      '...kTtTTtTTTTtTTtTk.....',
-      '...kTTtTTTTTTTTtTTk.....',
-      '...kTTttTTTTTTttTTk.....',
-      '....kTTtTTttTTtTTk......',
-      '....kTTtkkTTkktTTk......',
-      '.....kTk..kk..kTk.......',
-      '.....kk........kk.......',
-    ],
-  },
-
-  // 5. THORNSTALKER — Predatory Blight Beast (crimson dorsal thorns, glowing eyes, vine claws)
-  thornstalker: {
-    S: [
-      '.....kk....kk....kk.....',
-      '....krk...krk...krk.....',
-      '....kRk.kkRRrkk.kRk.....',
-      '...kkRrkVvVVvVkrRkk.....',
-      '...kVVvVkkkkkkVvVVk.....',
-      '..kVVvVkrRrrRrkVvVVk....',
-      '..kVvvVkrryyrRkvvvVk....',
-      '..kVvvVkrrrrrrkvvvVk....',
-      '..kVvvVkkRRrRkkvvvVk....',
-      '.kkVvvvVVrrrrVVvvvVkk...',
-      '.kVvVvvVrrRRrrVvvVvVk...',
-      'kVvvVkVVrRRRRrVVkVvvVk..',
-      'kVvvVkVVrRRRRrVVkVvvVk..',
-      'krRvVkVVrrRRrrVVkVvRrk..',
-      'krRrk.kVVVrrVVVk.krRrk..',
-      '.kkk..kVVvVVvVVk..kkk...',
-      '......kVVk..kVVk........',
-      '.....kVVVk..kVVVk.......',
-      '.....kRddk..kddRk.......',
-      '.....kRddk..kddRk.......',
-      '....krRddk..kddRrk......',
-      '....kkkkk....kkkkk......',
-    ],
-    E: [
-      '....kk....kk............',
-      '...krk...krk............',
-      '...kRk..kkRrk...........',
-      '..kkRrkkVvVVkk..........',
-      '..kVVvVVkkkkkk..........',
-      '..kVvvVVkrRrrRk.........',
-      '..kVvvVVkrRryyk.........',
-      '..kVvvVVkrrrrRk.........',
-      '..kVVvVVkkRRrkk.........',
-      '...kVVvvVVrrVVkk........',
-      '...kVVvvVrrRRvVVk.......',
-      '...kVVvvVrrRRvVVk.......',
-      '...kVVvVVrrRRvkVvk......',
-      '....kVVVVrrrrvkRrk......',
-      '....kVVvVVVVVkkRrk......',
-      '.....kVVk.kVVk.kk.......',
-      '....kVVVk.kVVVk.........',
-      '....kRddk.kddRk.........',
-      '....kRddk.kddRk.........',
-      '...krRddk.kddRrk........',
-      '...kkkkk..kkkkk.........',
-    ],
-    N: [
-      '.....kk....kk....kk.....',
-      '....krk...krk...krk.....',
-      '....kRk.kkRRrkk.kRk.....',
-      '...kkRrkVvVVvVkrRkk.....',
-      '...kVVvVVvrrvVVvVVk.....',
-      '..kVVvVVvrrrrvVVvVVk....',
-      '..kVvvVVvrRRrvVVvvVk....',
-      '..kVvvVVvrrrrvVVvvVk....',
-      '..kVvvVVVVrrVVVVvvVk....',
-      '.kkVvvvVVVrrVVVvvvVkk...',
-      '.kVvVvvVVvrrvVVvvVvVk...',
-      'kVvvVkVVVvrrvVVVkVvvVk..',
-      'kVvvVkVVVVrrVVVVkVvvVk..',
-      'krRvVkVVVVVVVVVVkVvRrk..',
-      'krRrk.kVVvVVvVVk.krRrk..',
-      '.kkk..kVVk..kVVk..kkk...',
-      '.....kVVVk..kVVVk.......',
-      '.....kRddk..kddRk.......',
-      '.....kRddk..kddRk.......',
-      '....krRddk..kddRrk......',
-      '....kkkkk....kkkkk......',
-    ],
-  },
-
-  // 6. GILDED GOLEM — Boss Construct (floating gold crown halo, cyan crystal core, heavy gauntlets)
-  gilded_golem: {
-    S: [
-      '......kkkkkkkkkk........',
-      '.....kGGyyyyyyGGk.......',
-      '......kkkkkkkkkk........',
-      '.......kkkkkkkk.........',
-      '......kGGggggGGk........',
-      '......kgGggggGgk........',
-      '......kGttttttGk........',
-      '......kggggggggk........',
-      '..kkkkkGggggggGkkkkk....',
-      '.kGGGggkGGggGGkggGGGk...',
-      'kGGgggGkGgttgGkGgggGGk..',
-      'kGggggGkgttttgkGggggGk..',
-      'kGggggGkgtwwtgkGggggGk..',
-      'kggGGggkgttttgkggGGggk..',
-      'kkoooOkGGgttgGGkOoooOk..',
-      'koGooOkGggggggGkOooGok..',
-      'koGooOkGGggggGGkOooGok..',
-      'kooooOk.kggggk.kOooooOk.',
-      '.kkkkk..kGggGk..kkkkk...',
-      '.......kGGkkGGk.........',
-      '......kGggkkggGk........',
-      '......kGggkkggGk........',
-      '......koookkoook........',
-      '.....kGooGkkGooGk.......',
-      '.....kGGGGkkGGGGk.......',
-      '.....kkkkk..kkkkk.......',
-    ],
-    E: [
-      '......kkkkkkkkkk........',
-      '.....kGGyyyyyyGGk.......',
-      '......kkkkkkkkkk........',
-      '.......kkkkkkkk.........',
-      '......kGGggggGGk........',
-      '......kgGggggGgk........',
-      '......kGggttttGk........',
-      '......kggggggggk........',
-      '.....kkGggggggGkk.......',
-      '....kGGgGGGggGGggk......',
-      '....kGggGGGttGGggk......',
-      '....kGggGGttttGggk......',
-      '....kGggGGtwwtGggk......',
-      '....kggGGGttttGggk......',
-      '....kkoooOGttGGggk......',
-      '....koGooOGggggGgk......',
-      '....koGooOGgggGGk.......',
-      '....kooooOkggggk........',
-      '.....kkkkk.kGggk........',
-      '..........kGGkGGk.......',
-      '.........kGggkggGk......',
-      '.........kGggkggGk......',
-      '.........koookoook......',
-      '........kGooGkGooGk.....',
-      '........kGGGGkGGGGk.....',
-      '........kkkkk.kkkkk.....',
-    ],
-    N: [
-      '......kkkkkkkkkk........',
-      '.....kGGyyyyyyGGk.......',
-      '......kkkkkkkkkk........',
-      '.......kkkkkkkk.........',
-      '......kGGggggGGk........',
-      '......kgGggggGgk........',
-      '......kggGGGGggk........',
-      '......kggggggggk........',
-      '..kkkkkGggggggGkkkkk....',
-      '.kGGGggkGGggGGkggGGGk...',
-      'kGGgggGkGggggGkGgggGGk..',
-      'kGggggGkggGGggkGggggGk..',
-      'kGggggGkggGGggkGggggGk..',
-      'kggGGggkGggggGkggGGggk..',
-      'kkoooOkGGggggGGkOoooOk..',
-      'koGooOkGggggggGkOooGok..',
-      'koGooOkGGggggGGkOooGok..',
-      'kooooOk.kggggk.kOooooOk.',
-      '.kkkkk..kGggGk..kkkkk...',
-      '.......kGGkkGGk.........',
-      '......kGggkkggGk........',
-      '......kGggkkggGk........',
-      '......koookkoook........',
-      '.....kGooGkkGooGk.......',
-      '.....kGGGGkkGGGGk.......',
-      '.....kkkkk..kkkkk.......',
-    ],
-  },
-
-  // 7. BLIGHT MOTH — Iridescent Winged Moth (wide violet/rose wings, gold eyespots, antennae)
-  blight_moth: {
-    S: [
-      '......kk........kk......',
-      '.....krk........krk.....',
-      '..kkkk.kk......kk.kkkk..',
-      '.kppPPk..kkkkkk..kPPppk.',
-      'kppPPPpk.kPPPPk.kpPPPppk',
-      'kpPyyPPpkPyyyyPkPppyyPpk',
-      'kpPykPPpkPyPpyPkPppkyPpk',
-      'kpPyyPPpkPPPPPPkPppyyPpk',
-      'kppPPPppkPppppPkppPPPppk',
-      '.kppPPppkPppppPkppPPppk.',
-      '..krrrrpkPPppPPkprrrrk..',
-      '..krrRRpkPPppPPkpRRrrk..',
-      '...krrRpk.kPPk.kpRrrk...',
-      '....krrpk.kPPk.kprrk....',
-      '.....kkk..kPPk..kkk.....',
-      '..........kppk..........',
-      '...........kk...........',
-    ],
-    E: [
-      '........kk..kk..........',
-      '.......krk..krk.........',
-      '....kkkk.kkkk...........',
-      '...kppPPkPPPPk..........',
-      '..kppPPPpkPyyPk.........',
-      '..kpPyyPPkPyyPk.........',
-      '..kpPykPPkPPPPk.........',
-      '..kpPyyPPkPpppPk........',
-      '..kppPPPpkPpppPk........',
-      '...kppPPpkPPppPk........',
-      '....krrrrkPPppk.........',
-      '....krrRRk.kPPk.........',
-      '.....krrRk.kPPk.........',
-      '......krrk.kppk.........',
-      '.......kk...kk..........',
-    ],
-    N: [
-      '......kk........kk......',
-      '.....krk........krk.....',
-      '..kkkk.kk......kk.kkkk..',
-      '.kppPPk..kkkkkk..kPPppk.',
-      'kppPPPpk.kPPPPk.kpPPPppk',
-      'kpPyyPPpkPPppPPkPppyyPpk',
-      'kpPykPPpkPPppPPkPppkyPpk',
-      'kpPyyPPpkPPPPPPkPppyyPpk',
-      'kppPPPppkPPppPPkppPPPppk',
-      '.kppPPppkPppppPkppPPppk.',
-      '..krrrrpkPPppPPkprrrrk..',
-      '..krrRRpkPPppPPkpRRrrk..',
-      '...krrRpk.kPPk.kpRrrk...',
-      '....krrpk.kPPk.kprrk....',
-      '.....kkk..kPPk..kkk.....',
-      '..........kppk..........',
-      '...........kk...........',
-    ],
-  },
-};
-
-// Apply crisp pixel-art walk/hover animation by adjusting stride/wing rows per frame
-function animateMatrix(id, baseRows, dir, frame) {
-  if (frame === 0) return baseRows;
-  const rows = baseRows.slice();
-  if (id === 'blight_moth' && (frame === 1 || frame === 3)) {
-    // Wing-flap fold inward on odd frames
-    return rows.map(r => {
-      const mid = Math.floor(r.length / 2);
-      const left = r.slice(0, mid);
-      const right = r.slice(mid);
-      return `.${left.slice(0, -1)}${right.slice(1)}.`;
-    });
-  }
-  if (id === 'wisp_keeper') {
-    return rows; // Hovers smoothly via dy
-  }
-  // Leg stride for grounded characters/monsters (bottom 4 rows, inner boot columns only)
-  const n = rows.length;
-  if (n >= 6 && (frame === 1 || frame === 3)) {
-    const shiftLeft = frame === 1;
-    const orig = baseRows.slice();
-    for (let y = n - 4; y < n; y++) {
-      const r = orig[y];
-      if (dir === 'E' || dir === 'W') {
-        rows[y] = shiftLeft ? r.slice(1) + '.' : '.' + r.slice(0, -1);
-      } else {
-        // Only lift left boot (cols 5..11) or right boot (cols 12..18), leaving cloak/shield intact
-        const prev = orig[y - 1];
-        if (shiftLeft) {
-          rows[y] = r.slice(0, 5) + prev.slice(5, 12) + r.slice(12);
-        } else {
-          rows[y] = r.slice(0, 12) + prev.slice(12, 19) + r.slice(19);
-        }
+    nodes.sort((a, b) => a - b);
+    const ty = (y - minY) / spanY - 0.5;
+    for (let k = 0; k + 1 < nodes.length; k += 2) {
+      const x0 = Math.max(0, Math.floor(nodes[k]));
+      const x1 = Math.min(sub.width - 1, Math.ceil(nodes[k + 1]));
+      for (let x = x0; x <= x1; x++) {
+        const tx = (x - minX) / spanX - 0.5;
+        const lum = tx * lightX + ty * lightY;
+        const col = lum > 0.2 ? hiCol : lum < -0.14 ? loCol : midCol;
+        sub.plotCol(x, y, col);
+      }
+      if (rimCol && x1 - x0 >= 3) {
+        sub.plotCol(x1 - 1, y, rimCol);
       }
     }
   }
-  return rows;
+  if (ink) {
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i];
+      const b = points[(i + 1) % points.length];
+      sub.drawLine(a[0], a[1], b[0], b[1], ink, 1);
+    }
+  }
+}
+
+/**
+ * Draws a crisp 3-band anime cel-shaded ellipse with optional dark-ink border.
+ */
+function fillCelEllipse(sub, cx, cy, rx, ry, baseCol, opts = {}) {
+  const { ink = [22, 20, 34, 255], rimCol = null } = opts;
+  const hiCol = shadeColor(baseCol, 1.24);
+  const loCol = shadeColor(baseCol, 0.72);
+  const y0 = Math.max(0, Math.floor(cy - ry - 1));
+  const y1 = Math.min(sub.height - 1, Math.ceil(cy + ry + 1));
+  const x0 = Math.max(0, Math.floor(cx - rx - 1));
+  const x1 = Math.min(sub.width - 1, Math.ceil(cx + rx + 1));
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const nx = (x - cx) / Math.max(0.5, rx);
+      const ny = (y - cy) / Math.max(0.5, ry);
+      const d2 = nx * nx + ny * ny;
+      if (d2 > 1.0) continue;
+      if (ink && d2 > 0.84) {
+        sub.plotCol(x, y, ink);
+        continue;
+      }
+      if (rimCol && nx > 0.55 && d2 > 0.55) {
+        sub.plotCol(x, y, rimCol);
+        continue;
+      }
+      const lum = -nx * 0.45 - ny * 0.55 + Math.sqrt(Math.max(0, 1 - d2)) * 0.35;
+      const col = lum > 0.42 ? hiCol : lum < 0.04 ? loCol : baseCol;
+      sub.plotCol(x, y, col);
+    }
+  }
+}
+
+/**
+ * Expressive Disgaea-style anime eye (7x9px detail on 96x128 canvas):
+ * curved upper eyelash, sclera shadow, 3-tone iris, pupil, twin catchlights.
+ */
+function drawAnimeEye(sub, cx, cy, irisCol, opts = {}) {
+  const { narrow = false, ink = [20, 18, 30, 255] } = opts;
+  const ew = narrow ? 4 : 6;
+  const eh = 7;
+  const x0 = Math.round(cx - ew / 2);
+  const y0 = Math.round(cy - eh / 2);
+  // Crisp white sclera + soft top eyelid shadow
+  sub.fillRect(x0, y0 + 1, ew, eh - 1, [248, 250, 255]);
+  sub.fillRect(x0, y0 + 1, ew, 1, [202, 212, 232]);
+  // 3-tone iris (dark upper, vivid mid, bright lower crescent)
+  const iw = narrow ? 3 : 4;
+  const ix = x0 + (narrow ? 1 : 1);
+  sub.fillRect(ix, y0 + 2, iw, 4, irisCol);
+  sub.fillRect(ix, y0 + 2, iw, 2, shadeColor(irisCol, 0.58));
+  sub.fillRect(ix, y0 + 5, iw, 1, shadeColor(irisCol, 1.48));
+  // Pupil
+  sub.fillRect(ix + 1, y0 + 3, Math.max(1, iw - 2), 2, [18, 20, 32]);
+  // Twin specular catchlights
+  sub.plot(ix, y0 + 2, 255, 255, 255);
+  sub.plot(ix + iw - 1, y0 + 5, 255, 255, 255);
+  // Thick curved upper lash + delicate lower lash
+  sub.fillRect(x0 - 1, y0, ew + 2, 2, ink);
+  sub.plotCol(x0 - 1, y0 + 2, ink);
+  sub.plotCol(x0 + ew, y0 + 2, ink);
+  sub.fillRect(x0 + 1, y0 + eh, ew - 2, 1, shadeColor(ink, 1.35));
+}
+
+function mirrorCanvasX(src) {
+  const out = new ArtCanvas(src.width, src.height);
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      const si = (y * src.width + x) * 4;
+      const di = (y * src.width + (src.width - 1 - x)) * 4;
+      out.data[di] = src.data[si];
+      out.data[di + 1] = src.data[si + 1];
+      out.data[di + 2] = src.data[si + 2];
+      out.data[di + 3] = src.data[si + 3];
+    }
+  }
+  return out;
+}
+
+/**
+ * Renders Disgaea-proportioned HD-2D humanoid heroes & NPCs (Aurelia, Bramble, Elder Rowan)
+ * natively at 96x128 with layered armor, billowing cape, weapons, and expressive anime faces.
+ */
+function drawHiResHumanoid(sub, spec, dir, frame) {
+  const cx = 48;
+  const ink = spec.outline || [22, 20, 34, 255];
+  const rim = [196, 228, 255, 190];
+  const stride = frame === 1 ? -1 : frame === 3 ? 1 : 0;
+  const bob = frame === 1 || frame === 3 ? -3 : frame === 2 ? -1 : 0;
+  const sway = frame === 1 ? -4 : frame === 3 ? 4 : frame === 2 ? 1 : 0;
+  const footY = 117 + bob;
+  const isSide = dir === 'E';
+  const isBack = dir === 'N';
+  const isWarden = spec.archetype === 'warden';
+  const isSage = spec.archetype === 'sage';
+  const isKnight = spec.archetype === 'knight';
+
+  const cloakCol = spec.cloak || shadeColor(spec.primary, 0.78);
+  const hairCol = spec.hair || [244, 206, 92];
+  const skinCol = spec.skin || [246, 212, 186];
+  const trimCol = spec.trim || [245, 196, 81];
+  const pauldronCol = spec.pauldron || trimCol;
+
+  // 1. Back flowing cape (behind character on S & E)
+  if (!isBack) {
+    if (isSide) {
+      fillCelPoly(
+        sub,
+        [
+          [cx - 8, footY - 68],
+          [cx - 22 + sway, footY - 22],
+          [cx - 32 + sway, footY - 12],
+          [cx - 10 + sway * 0.5, footY - 14],
+          [cx - 2, footY - 54],
+        ],
+        shadeColor(cloakCol, 0.85),
+        { ink, rimCol: rim }
+      );
+      // Gold cape hem trim
+      sub.drawLine(cx - 30 + sway, footY - 14, cx - 10 + sway * 0.5, footY - 16, trimCol, 2);
+    } else {
+      fillCelPoly(
+        sub,
+        [
+          [cx - 17, footY - 68],
+          [cx + 17, footY - 68],
+          [cx + 27 + sway, footY - 13],
+          [cx + 10 + sway * 0.6, footY - 17],
+          [cx - 10 + sway * 0.6, footY - 17],
+          [cx - 27 + sway, footY - 13],
+        ],
+        shadeColor(cloakCol, 0.8),
+        { ink }
+      );
+      // Inner cape fold crease lines
+      sub.drawLine(
+        cx - 12,
+        footY - 62,
+        cx - 18 + sway,
+        footY - 16,
+        shadeColor(cloakCol, 0.55),
+        1.4
+      );
+      sub.drawLine(
+        cx + 12,
+        footY - 62,
+        cx + 18 + sway,
+        footY - 16,
+        shadeColor(cloakCol, 0.55),
+        1.4
+      );
+      sub.drawLine(cx - 25 + sway, footY - 15, cx + 25 + sway, footY - 15, trimCol, 2);
+    }
+  }
+
+  // 2. Boots, Greaves & Legs
+  const leftLift = frame === 1 ? -6 : 0;
+  const rightLift = frame === 3 ? -6 : 0;
+  if (isSide) {
+    // Back leg
+    const bx = cx - 4 - stride * 7;
+    fillCelPoly(
+      sub,
+      [
+        [bx - 5, footY - 30 + rightLift],
+        [bx + 5, footY - 30 + rightLift],
+        [bx + 6, footY - 4 + rightLift],
+        [bx + 11, footY + rightLift],
+        [bx - 5, footY + rightLift],
+      ],
+      shadeColor(spec.boot, 0.78),
+      { ink }
+    );
+    // Front leg with armored cuff & gold knee plate
+    const fx = cx + 2 + stride * 7;
+    fillCelPoly(
+      sub,
+      [
+        [fx - 6, footY - 32 + leftLift],
+        [fx + 6, footY - 32 + leftLift],
+        [fx + 7, footY - 5 + leftLift],
+        [fx + 13, footY + leftLift],
+        [fx - 6, footY + leftLift],
+      ],
+      spec.boot,
+      { ink, rimCol: rim }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [fx - 6, footY - 26 + leftLift],
+        [fx + 7, footY - 26 + leftLift],
+        [fx + 7, footY - 21 + leftLift],
+        [fx - 6, footY - 21 + leftLift],
+      ],
+      trimCol,
+      { ink }
+    );
+  } else {
+    // Left & Right boots
+    for (const [lx, lift] of [
+      [cx - 11, leftLift],
+      [cx + 3, rightLift],
+    ]) {
+      // Thigh / tights
+      fillCelPoly(
+        sub,
+        [
+          [lx + 1, footY - 36 + lift],
+          [lx + 10, footY - 36 + lift],
+          [lx + 10, footY - 22 + lift],
+          [lx + 1, footY - 22 + lift],
+        ],
+        shadeColor(spec.secondary, 0.78),
+        { ink }
+      );
+      // Boot shaft & cuffed toe
+      fillCelPoly(
+        sub,
+        [
+          [lx, footY - 24 + lift],
+          [lx + 11, footY - 24 + lift],
+          [lx + 12, footY - 2 + lift],
+          [lx - 1, footY - 2 + lift],
+        ],
+        spec.boot,
+        { ink }
+      );
+      // Gold knee guard & cuff band
+      fillCelPoly(
+        sub,
+        [
+          [lx, footY - 25 + lift],
+          [lx + 11, footY - 25 + lift],
+          [lx + 11, footY - 20 + lift],
+          [lx, footY - 20 + lift],
+        ],
+        trimCol,
+        { ink }
+      );
+    }
+  }
+
+  // 3. Pleated Battle Skirt / Layered Archmage Robes
+  const skirtTopY = footY - 46;
+  const skirtBotY = isSage ? footY - 8 : footY - 23;
+  const skirtHalfTop = isSide ? 11 : isWarden ? 17 : 15;
+  const skirtHalfBot = isSide ? 16 : isSage ? 24 : isWarden ? 22 : 21;
+  fillCelPoly(
+    sub,
+    [
+      [cx - skirtHalfTop, skirtTopY],
+      [cx + skirtHalfTop, skirtTopY],
+      [cx + skirtHalfBot + sway * 0.4, skirtBotY],
+      [cx - skirtHalfBot + sway * 0.4, skirtBotY],
+    ],
+    spec.primary,
+    { ink, rimCol: rim }
+  );
+  // Pleat fold lines & ornate gold hem
+  for (const pf of isSide ? [-4, 4] : [-10, 0, 10]) {
+    sub.drawLine(
+      cx + pf * 0.7,
+      skirtTopY + 3,
+      cx + pf + sway * 0.35,
+      skirtBotY - 3,
+      shadeColor(spec.primary, 0.56),
+      1.3
+    );
+  }
+  fillCelPoly(
+    sub,
+    [
+      [cx - skirtHalfBot + 1 + sway * 0.4, skirtBotY - 4],
+      [cx + skirtHalfBot - 1 + sway * 0.4, skirtBotY - 4],
+      [cx + skirtHalfBot + sway * 0.4, skirtBotY],
+      [cx - skirtHalfBot + sway * 0.4, skirtBotY],
+    ],
+    trimCol,
+    { ink }
+  );
+
+  // 4. Sculpted Armored Cuirass / Tunic Torso
+  const torsoW = isSide ? 12 : isWarden ? 19 : 16;
+  const torsoTopY = footY - 72;
+  const torsoBotY = footY - 44;
+  fillCelPoly(
+    sub,
+    [
+      [cx - torsoW, torsoTopY + 2],
+      [cx + torsoW, torsoTopY + 2],
+      [cx + torsoW - 3, torsoBotY],
+      [cx - torsoW + 3, torsoBotY],
+    ],
+    spec.secondary,
+    { ink, rimCol: rim }
+  );
+  // Central tabard / emblem panel + corset/armor seam
+  fillCelPoly(
+    sub,
+    [
+      [cx - (isSide ? 4 : 7), torsoTopY + 3],
+      [cx + (isSide ? 6 : 7), torsoTopY + 3],
+      [cx + (isSide ? 5 : 5), torsoBotY],
+      [cx - (isSide ? 3 : 5), torsoBotY],
+    ],
+    spec.primary,
+    { ink }
+  );
+  // Gold filigree collar & armored belt with emerald buckle
+  fillCelPoly(
+    sub,
+    [
+      [cx - torsoW + 2, torsoBotY - 5],
+      [cx + torsoW - 2, torsoBotY - 5],
+      [cx + torsoW - 2, torsoBotY + 1],
+      [cx - torsoW + 2, torsoBotY + 1],
+    ],
+    trimCol,
+    { ink }
+  );
+  fillCelPoly(
+    sub,
+    [
+      [cx - 4, torsoBotY - 6],
+      [cx + 4, torsoBotY - 6],
+      [cx + 4, torsoBotY + 2],
+      [cx - 4, torsoBotY + 2],
+    ],
+    shadeColor(trimCol, 1.25),
+    { ink }
+  );
+  sub.fillCircle(cx, torsoBotY - 2, 2.2, [68, 224, 148]);
+
+  // 5. Arms, Gauntlets & Sculpted Shoulder Pauldrons
+  const armSwing = stride * 5;
+  if (!isSide) {
+    // Left arm
+    fillCelPoly(
+      sub,
+      [
+        [cx - torsoW - 6, torsoTopY + 6],
+        [cx - torsoW + 1, torsoTopY + 6],
+        [cx - torsoW, torsoTopY + 28 + armSwing],
+        [cx - torsoW - 7, torsoTopY + 28 + armSwing],
+      ],
+      spec.primary,
+      { ink }
+    );
+    fillCelEllipse(sub, cx - torsoW - 3, torsoTopY + 30 + armSwing, 4, 4, skinCol, { ink });
+    // Right arm
+    fillCelPoly(
+      sub,
+      [
+        [cx + torsoW - 1, torsoTopY + 6],
+        [cx + torsoW + 6, torsoTopY + 6],
+        [cx + torsoW + 7, torsoTopY + 28 - armSwing],
+        [cx + torsoW, torsoTopY + 28 - armSwing],
+      ],
+      spec.primary,
+      { ink }
+    );
+    fillCelEllipse(sub, cx + torsoW + 3, torsoTopY + 30 - armSwing, 4, 4, skinCol, { ink });
+    // Layered Pauldrons
+    fillCelEllipse(sub, cx - torsoW - 1, torsoTopY + 6, 9, 7, pauldronCol, { ink, rimCol: rim });
+    fillCelEllipse(sub, cx + torsoW + 1, torsoTopY + 6, 9, 7, pauldronCol, { ink, rimCol: rim });
+  } else {
+    // Side foreground arm + pauldron
+    fillCelPoly(
+      sub,
+      [
+        [cx - 4, torsoTopY + 8],
+        [cx + 6, torsoTopY + 8],
+        [cx + 8 + armSwing * 0.7, torsoTopY + 28],
+        [cx - 2 + armSwing * 0.7, torsoTopY + 28],
+      ],
+      spec.primary,
+      { ink }
+    );
+    fillCelEllipse(sub, cx + 4 + armSwing * 0.7, torsoTopY + 30, 4.2, 4.2, skinCol, { ink });
+    fillCelEllipse(sub, cx + 1, torsoTopY + 7, 9.5, 7, pauldronCol, { ink, rimCol: rim });
+  }
+
+  // 6. Signature Weapons & Shields (high-detail Disgaea silhouettes)
+  if (isKnight) {
+    // Sunblade Greatsword (gleaming steel blade, central fuller, ruby-set gilded crossguard)
+    const wx = isSide ? cx + 16 + armSwing * 0.5 : cx + torsoW + 6;
+    const wy = torsoTopY + 26 - armSwing;
+    // Pommel & leather grip
+    fillCelPoly(
+      sub,
+      [
+        [wx - 2, wy + 2],
+        [wx + 3, wy + 2],
+        [wx + 3, wy + 12],
+        [wx - 2, wy + 12],
+      ],
+      [112, 68, 38],
+      { ink }
+    );
+    fillCelEllipse(sub, wx + 0.5, wy + 13, 3.5, 3, trimCol, { ink });
+    // Gleaming broadsword blade pointing upward/diagonally
+    fillCelPoly(
+      sub,
+      [
+        [wx - 4, wy - 2],
+        [wx + 5, wy - 2],
+        [wx + 6, wy - 44],
+        [wx + 0.5, wy - 56],
+        [wx - 5, wy - 44],
+      ],
+      [216, 236, 252],
+      { ink, rimCol: [255, 255, 255] }
+    );
+    // Blade fuller shine
+    sub.drawLine(wx + 0.5, wy - 6, wx + 0.5, wy - 46, [132, 162, 192], 1.5);
+    sub.drawLine(wx - 2, wy - 8, wx - 2, wy - 44, [255, 255, 255], 1.2);
+    // Ornate winged gold crossguard + emerald jewel
+    fillCelPoly(
+      sub,
+      [
+        [wx - 11, wy - 4],
+        [wx + 12, wy - 4],
+        [wx + 9, wy + 3],
+        [wx - 8, wy + 3],
+      ],
+      trimCol,
+      { ink }
+    );
+    sub.fillCircle(wx + 0.5, wy - 0.5, 2.5, [62, 226, 146]);
+  } else if (isWarden) {
+    // Colossal Oak & Gold Kite Shield
+    const sx = isSide ? cx - 2 : cx - torsoW - 14;
+    const sy = torsoTopY + 10;
+    fillCelPoly(
+      sub,
+      [
+        [sx, sy],
+        [sx + 20, sy],
+        [sx + 19, sy + 24],
+        [sx + 10, sy + 38],
+        [sx + 1, sy + 24],
+      ],
+      [124, 82, 46],
+      { ink, rimCol: trimCol }
+    );
+    // Gold cross & central emerald boss
+    fillCelPoly(
+      sub,
+      [
+        [sx + 8, sy + 2],
+        [sx + 12, sy + 2],
+        [sx + 12, sy + 32],
+        [sx + 8, sy + 32],
+      ],
+      trimCol,
+      { ink }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [sx + 2, sy + 11],
+        [sx + 18, sy + 11],
+        [sx + 18, sy + 15],
+        [sx + 2, sy + 15],
+      ],
+      trimCol,
+      { ink }
+    );
+    sub.fillCircle(sx + 10, sy + 13, 3, [76, 220, 134]);
+
+    // Heavy Steel Warhammer
+    const hx = isSide ? cx + 18 + armSwing * 0.5 : cx + torsoW + 9;
+    const hy = torsoTopY + 26 - armSwing;
+    fillCelPoly(
+      sub,
+      [
+        [hx - 2, hy - 32],
+        [hx + 2, hy - 32],
+        [hx + 2, hy + 14],
+        [hx - 2, hy + 14],
+      ],
+      [118, 82, 48],
+      { ink }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [hx - 11, hy - 44],
+        [hx + 11, hy - 44],
+        [hx + 12, hy - 30],
+        [hx - 12, hy - 30],
+      ],
+      [176, 182, 192],
+      { ink, rimCol: [248, 250, 255] }
+    );
+    sub.fillRect(hx - 2, hy - 43, 4, 12, trimCol);
+  } else if (isSage) {
+    // Tall Gnarled Sun-Amber Archstaff
+    const sx = isSide ? cx + 16 : cx + torsoW + 9;
+    const sy = footY - 4;
+    fillCelPoly(
+      sub,
+      [
+        [sx - 2, sy - 86],
+        [sx + 3, sy - 86],
+        [sx + 3, sy],
+        [sx - 2, sy],
+      ],
+      [126, 86, 48],
+      { ink }
+    );
+    // Gold staff cradle + radiant floating amber crystal orb
+    fillCelPoly(
+      sub,
+      [
+        [sx - 7, sy - 92],
+        [sx - 3, sy - 84],
+        [sx + 4, sy - 84],
+        [sx + 8, sy - 92],
+        [sx + 5, sy - 88],
+        [sx - 4, sy - 88],
+      ],
+      trimCol,
+      { ink }
+    );
+    sub.addGlow(sx + 0.5, sy - 96, 13, [255, 206, 78], 135);
+    fillCelEllipse(sub, sx + 0.5, sy - 96, 6.5, 6.5, [255, 212, 86], { ink });
+    sub.fillCircle(sx - 1.5, sy - 98, 2.2, [255, 252, 224]);
+  }
+
+  // 7. Back-View Cape & Hair Over Shoulders (N view)
+  if (isBack) {
+    fillCelPoly(
+      sub,
+      [
+        [cx - 19, torsoTopY + 3],
+        [cx + 19, torsoTopY + 3],
+        [cx + 27 + sway, footY - 14],
+        [cx - 27 + sway, footY - 14],
+      ],
+      cloakCol,
+      { ink, rimCol: rim }
+    );
+    sub.drawLine(
+      cx - 10,
+      torsoTopY + 8,
+      cx - 15 + sway,
+      footY - 18,
+      shadeColor(cloakCol, 0.6),
+      1.6
+    );
+    sub.drawLine(
+      cx + 10,
+      torsoTopY + 8,
+      cx + 15 + sway,
+      footY - 18,
+      shadeColor(cloakCol, 0.6),
+      1.6
+    );
+    fillCelPoly(
+      sub,
+      [
+        [cx - 26 + sway, footY - 18],
+        [cx + 26 + sway, footY - 18],
+        [cx + 27 + sway, footY - 13],
+        [cx - 27 + sway, footY - 13],
+      ],
+      trimCol,
+      { ink }
+    );
+  }
+
+  // 8. Neck & Expressive Anime Head
+  const headY = torsoTopY - 15;
+  fillCelPoly(
+    sub,
+    [
+      [cx - 4, torsoTopY - 4],
+      [cx + 4, torsoTopY - 4],
+      [cx + 4, torsoTopY + 5],
+      [cx - 4, torsoTopY + 5],
+    ],
+    shadeColor(skinCol, 0.88),
+    { ink }
+  );
+
+  // Back hair volume (behind face)
+  if (!isWarden) {
+    fillCelEllipse(sub, cx - (isSide ? 4 : 0), headY - 2, 18, 17, shadeColor(hairCol, 0.85), {
+      ink,
+    });
+  }
+
+  // Sculpted Anime Face (tapered chin)
+  if (!isBack) {
+    const faceOffX = isSide ? 4 : 0;
+    fillCelPoly(
+      sub,
+      [
+        [cx - 12 + faceOffX, headY - 10],
+        [cx + 12 + faceOffX, headY - 10],
+        [cx + 12 + faceOffX, headY + 4],
+        [cx + 6 + faceOffX, headY + 12],
+        [cx + faceOffX, headY + 14],
+        [cx - 6 + faceOffX, headY + 12],
+        [cx - 12 + faceOffX, headY + 4],
+      ],
+      skinCol,
+      { ink }
+    );
+    // Subtle anime blush & mouth
+    if (!isWarden) {
+      if (isSide) {
+        sub.fillEllipse(cx + 9, headY + 6, 2.5, 1.2, [242, 152, 152, 130]);
+        drawAnimeEye(sub, cx + 10, headY + 1, spec.eye || [38, 118, 92], { narrow: true, ink });
+        sub.drawLine(cx + 8, headY + 9, cx + 12, headY + 9, [178, 108, 102], 1);
+      } else {
+        sub.fillEllipse(cx - 8, headY + 6, 2.8, 1.3, [242, 152, 152, 125]);
+        sub.fillEllipse(cx + 8, headY + 6, 2.8, 1.3, [242, 152, 152, 125]);
+        drawAnimeEye(sub, cx - 6, headY + 1, spec.eye || [38, 118, 92], { ink });
+        drawAnimeEye(sub, cx + 6, headY + 1, spec.eye || [38, 118, 92], { ink });
+        sub.drawLine(cx - 2, headY + 9, cx + 2, headY + 9, [178, 108, 102], 1);
+      }
+    }
+  }
+
+  // 9. Hair / Helmet / Circlet / Beard
+  if (isWarden) {
+    // Sculpted Bronze Horned Paladin Greathelm + Twin Verdant Leaf Plumes
+    fillCelEllipse(sub, cx, headY - 4, 17, 15, [156, 130, 78], { ink, rimCol: rim });
+    // Visor brow band & glowing eyes inside helm slit
+    fillCelPoly(
+      sub,
+      [
+        [cx - 15, headY - 4],
+        [cx + 15, headY - 4],
+        [cx + 14, headY + 2],
+        [cx - 14, headY + 2],
+      ],
+      trimCol,
+      { ink }
+    );
+    if (!isBack) {
+      const vx = isSide ? cx + 6 : cx;
+      sub.fillRect(vx - (isSide ? 5 : 9), headY + 2, isSide ? 11 : 18, 5, [28, 24, 34]);
+      if (isSide) {
+        sub.fillRect(vx + 1, headY + 3, 4, 2, [132, 246, 158]);
+      } else {
+        sub.fillRect(cx - 6, headY + 3, 4, 2, [132, 246, 158]);
+        sub.fillRect(cx + 2, headY + 3, 4, 2, [132, 246, 158]);
+      }
+    }
+    // Sweeping emerald leaf-horns
+    fillCelPoly(
+      sub,
+      [
+        [cx - 13, headY - 7],
+        [cx - 28, headY - 26],
+        [cx - 16, headY - 21],
+        [cx - 7, headY - 12],
+      ],
+      [76, 176, 82],
+      { ink, rimCol: [176, 248, 168] }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [cx + 13, headY - 7],
+        [cx + 28, headY - 26],
+        [cx + 16, headY - 21],
+        [cx + 7, headY - 12],
+      ],
+      [76, 176, 82],
+      { ink, rimCol: [176, 248, 168] }
+    );
+  } else if (isBack) {
+    // Full lush back hair with layered strands & specular anime hair halo
+    fillCelEllipse(sub, cx, headY - 3, 18.5, 17.5, hairCol, { ink, rimCol: rim });
+    fillCelPoly(
+      sub,
+      [
+        [cx - 17, headY + 2],
+        [cx + 17, headY + 2],
+        [cx + 19 + sway * 0.5, headY + 22],
+        [cx + 9 + sway * 0.4, headY + 17],
+        [cx + sway * 0.4, headY + 23],
+        [cx - 9 + sway * 0.4, headY + 17],
+        [cx - 19 + sway * 0.5, headY + 22],
+      ],
+      hairCol,
+      { ink }
+    );
+    // Anime hair shine halo band
+    sub.fillEllipse(cx, headY - 9, 13, 2.6, shadeColor(hairCol, 1.38));
+  } else {
+    // Crown + Swept Anime Bangs + Side Locks
+    fillCelEllipse(sub, cx - (isSide ? 2 : 0), headY - 10, 17, 11, hairCol, { ink, rimCol: rim });
+    // Specular anime hair shine band
+    sub.fillEllipse(cx - (isSide ? 2 : 0), headY - 12, 11, 2.3, shadeColor(hairCol, 1.4));
+    // Pointed front bangs
+    const bx = isSide ? 4 : 0;
+    fillCelPoly(
+      sub,
+      [
+        [cx - 15 + bx, headY - 12],
+        [cx + 14 + bx, headY - 12],
+        [cx + 13 + bx, headY - 2],
+        [cx + 8 + bx, headY - 6],
+        [cx + 4 + bx, headY - 1],
+        [cx - 1 + bx, headY - 6],
+        [cx - 6 + bx, headY - 1],
+        [cx - 11 + bx, headY - 6],
+        [cx - 15 + bx, headY - 1],
+      ],
+      hairCol,
+      { ink }
+    );
+    // Flowing twin side-locks framing the cheeks
+    fillCelPoly(
+      sub,
+      [
+        [cx - 17 + bx * 0.5, headY - 9],
+        [cx - 11 + bx * 0.5, headY - 9],
+        [cx - 10 + bx * 0.5, headY + 15],
+        [cx - 16 + bx * 0.5 + sway * 0.3, headY + 20],
+      ],
+      hairCol,
+      { ink }
+    );
+    if (!isSide) {
+      fillCelPoly(
+        sub,
+        [
+          [cx + 11, headY - 9],
+          [cx + 17, headY - 9],
+          [cx + 16 + sway * 0.3, headY + 20],
+          [cx + 10, headY + 15],
+        ],
+        hairCol,
+        { ink }
+      );
+    }
+    if (isKnight) {
+      // Gilded Suncrest Circlet with emerald centerpiece
+      fillCelPoly(
+        sub,
+        [
+          [cx - 13 + bx * 0.5, headY - 13],
+          [cx + 13 + bx * 0.5, headY - 13],
+          [cx + 12 + bx * 0.5, headY - 9],
+          [cx - 12 + bx * 0.5, headY - 9],
+        ],
+        trimCol,
+        { ink }
+      );
+      sub.fillCircle(cx + bx * 0.6, headY - 11, 2.8, [72, 232, 152]);
+      sub.plot(cx + bx * 0.6 - 1, headY - 12, 236, 255, 244);
+    }
+    if (isSage) {
+      // Dignified flowing silver beard & mustache
+      fillCelPoly(
+        sub,
+        [
+          [cx - 10 + bx, headY + 7],
+          [cx + 10 + bx, headY + 7],
+          [cx + 8 + bx, headY + 25],
+          [cx + bx, headY + 31],
+          [cx - 8 + bx, headY + 25],
+        ],
+        [232, 238, 246],
+        { ink }
+      );
+      sub.drawLine(cx - 4 + bx, headY + 12, cx - 3 + bx, headY + 26, [186, 198, 214], 1.2);
+      sub.drawLine(cx + 4 + bx, headY + 12, cx + 3 + bx, headY + 26, [186, 198, 214], 1.2);
+    }
+  }
+}
+
+function drawHiResWispKeeper(sub, dir, frame) {
+  const cx = 48;
+  const ink = [16, 36, 58, 255];
+  const hover = Math.round(Math.sin(frame * Math.PI * 0.5) * 5);
+  const sway = Math.round(Math.cos(frame * Math.PI * 0.5) * 4);
+  const baseY = 104 + hover;
+  const isSide = dir === 'E';
+  const isBack = dir === 'N';
+
+  sub.addGlow(cx, baseY - 46, 36, [68, 234, 255], 95);
+
+  // Flowing multi-layered spirit robe tail
+  fillCelPoly(
+    sub,
+    [
+      [cx - 18, baseY - 54],
+      [cx + 18, baseY - 54],
+      [cx + 26 + sway, baseY - 4],
+      [cx + 11 + sway * 0.6, baseY - 18],
+      [cx + sway * 0.5, baseY + 2],
+      [cx - 11 + sway * 0.6, baseY - 18],
+      [cx - 26 + sway, baseY - 4],
+    ],
+    [32, 126, 162],
+    { ink, rimCol: [176, 252, 255] }
+  );
+  fillCelPoly(
+    sub,
+    [
+      [cx - 11, baseY - 52],
+      [cx + 11, baseY - 52],
+      [cx + 13 + sway * 0.5, baseY - 16],
+      [cx, baseY - 24],
+      [cx - 13 + sway * 0.5, baseY - 16],
+    ],
+    [104, 234, 248],
+    { ink }
+  );
+  // Draped ethereal sleeves
+  fillCelPoly(
+    sub,
+    [
+      [cx - 20, baseY - 54],
+      [cx - 12, baseY - 54],
+      [cx - 24, baseY - 30],
+      [cx - 30, baseY - 38],
+    ],
+    [42, 152, 186],
+    { ink }
+  );
+  fillCelPoly(
+    sub,
+    [
+      [cx + 12, baseY - 54],
+      [cx + 20, baseY - 54],
+      [cx + 30, baseY - 38],
+      [cx + 24, baseY - 30],
+    ],
+    [42, 152, 186],
+    { ink }
+  );
+
+  // Hooded luminous spirit head
+  fillCelEllipse(sub, cx, baseY - 70, 18, 19, [26, 104, 142], { ink, rimCol: [168, 252, 255] });
+  if (!isBack) {
+    const ox = isSide ? 5 : 0;
+    fillCelEllipse(sub, cx + ox, baseY - 68, 12, 13, [196, 244, 255], { ink });
+    if (isSide) {
+      drawAnimeEye(sub, cx + 9, baseY - 68, [255, 214, 72], { narrow: true, ink });
+    } else {
+      drawAnimeEye(sub, cx - 5, baseY - 68, [255, 214, 72], { ink });
+      drawAnimeEye(sub, cx + 5, baseY - 68, [255, 214, 72], { ink });
+    }
+  }
+  // Floating starlight halo ring
+  sub.addGlow(cx, baseY - 94, 14, [156, 252, 255], 125);
+  fillCelEllipse(sub, cx, baseY - 94, 18, 4.5, [184, 252, 255], { ink });
+
+  // Orbiting arcane rune sphere
+  const orbX = cx + Math.cos(frame * Math.PI * 0.5) * 28;
+  const orbY = baseY - 46 + Math.sin(frame * Math.PI * 0.5) * 8;
+  sub.addGlow(orbX, orbY, 12, [132, 252, 255], 155);
+  fillCelEllipse(sub, orbX, orbY, 5.5, 5.5, [218, 255, 255], { ink });
+}
+
+function drawHiResThornstalker(sub, dir, frame) {
+  const cx = 48;
+  const ink = [28, 12, 22, 255];
+  const lunge = frame === 1 ? -5 : frame === 3 ? 5 : 0;
+  const bob = frame % 2 === 1 ? -3 : 0;
+  const baseY = 117 + bob;
+  const isSide = dir === 'E';
+  const isBack = dir === 'N';
+
+  // Digitigrade briar legs with crimson claws
+  for (const [lx, shift] of [
+    [cx - 16, lunge],
+    [cx + 6, -lunge],
+  ]) {
+    fillCelPoly(
+      sub,
+      [
+        [lx + shift * 0.5, baseY - 34],
+        [lx + 11 + shift * 0.5, baseY - 34],
+        [lx + 13 + shift, baseY - 6],
+        [lx + 15 + shift, baseY],
+        [lx - 2 + shift, baseY],
+        [lx + shift, baseY - 8],
+      ],
+      [64, 34, 52],
+      { ink }
+    );
+    sub.fillPolygon(
+      [
+        [lx + shift, baseY],
+        [lx + 4 + shift, baseY],
+        [lx + 2 + shift, baseY - 5],
+      ],
+      [226, 66, 102]
+    );
+  }
+
+  // Jagged crimson dorsal thorn spines
+  for (let s = -2; s <= 2; s++) {
+    fillCelPoly(
+      sub,
+      [
+        [cx + s * 10 - 5, baseY - 64],
+        [cx + s * 10 + 5, baseY - 64],
+        [cx + s * 12, baseY - 88 + Math.abs(s) * 5],
+      ],
+      [218, 52, 92],
+      { ink, rimCol: [255, 168, 188] }
+    );
+  }
+
+  // Hunched bark & briar muscular torso
+  fillCelEllipse(sub, cx, baseY - 52, 25, 22, [64, 122, 60], { ink, rimCol: [148, 214, 124] });
+  fillCelEllipse(sub, cx, baseY - 48, 16, 16, [122, 36, 68], { ink });
+
+  // Long sinewy vine arms & razor crimson claws
+  for (const side of [-1, 1]) {
+    const ax = cx + side * 22;
+    const ay = baseY - 54;
+    const ex = cx + side * 34;
+    const ey = baseY - 26 + side * lunge;
+    fillCelPoly(
+      sub,
+      [
+        [ax - 4, ay],
+        [ax + 4, ay],
+        [ex + 5, ey],
+        [ex - 5, ey],
+      ],
+      [54, 114, 52],
+      { ink }
+    );
+    // 3 crimson claws
+    for (const c of [-4, 0, 4]) {
+      fillCelPoly(
+        sub,
+        [
+          [ex + c - 2, ey],
+          [ex + c + 2, ey],
+          [ex + c + side * 3, ey + 11],
+        ],
+        [232, 64, 102],
+        { ink }
+      );
+    }
+  }
+
+  // Predatory briar head & glowing feral crimson eyes
+  const hx = isSide ? cx + 7 : cx;
+  fillCelEllipse(sub, hx, baseY - 72, 18, 14, [82, 42, 72], { ink, rimCol: [232, 124, 158] });
+  if (!isBack) {
+    if (isSide) {
+      fillCelPoly(
+        sub,
+        [
+          [hx + 4, baseY - 75],
+          [hx + 14, baseY - 73],
+          [hx + 6, baseY - 69],
+        ],
+        [255, 86, 126],
+        { ink }
+      );
+    } else {
+      fillCelPoly(
+        sub,
+        [
+          [hx - 11, baseY - 75],
+          [hx - 2, baseY - 72],
+          [hx - 9, baseY - 69],
+        ],
+        [255, 86, 126],
+        { ink }
+      );
+      fillCelPoly(
+        sub,
+        [
+          [hx + 11, baseY - 75],
+          [hx + 2, baseY - 72],
+          [hx + 9, baseY - 69],
+        ],
+        [255, 86, 126],
+        { ink }
+      );
+    }
+    // Fanged maw
+    sub.fillRect(hx - 6, baseY - 64, 12, 3, [28, 12, 22]);
+    sub.plot(hx - 4, baseY - 63, 255, 248, 242);
+    sub.plot(hx + 3, baseY - 63, 255, 248, 242);
+  }
+}
+
+function drawHiResGildedGolem(sub, dir, frame) {
+  const cx = 48;
+  const ink = [32, 22, 12, 255];
+  const rim = [255, 244, 186];
+  const stomp = frame === 1 ? -4 : frame === 3 ? 4 : 0;
+  const bob = frame % 2 === 1 ? -2 : 0;
+  const baseY = 118 + bob;
+  const isSide = dir === 'E';
+  const isBack = dir === 'N';
+
+  // Armored pillar legs
+  for (const [lx, lift] of [
+    [cx - 21, frame === 1 ? -5 : 0],
+    [cx + 4, frame === 3 ? -5 : 0],
+  ]) {
+    fillCelPoly(
+      sub,
+      [
+        [lx, baseY - 34 + lift],
+        [lx + 17, baseY - 34 + lift],
+        [lx + 19, baseY + lift],
+        [lx - 2, baseY + lift],
+      ],
+      [136, 112, 72],
+      { ink, rimCol: rim }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [lx - 1, baseY - 22 + lift],
+        [lx + 18, baseY - 22 + lift],
+        [lx + 18, baseY - 15 + lift],
+        [lx - 1, baseY - 15 + lift],
+      ],
+      [216, 178, 76],
+      { ink }
+    );
+  }
+
+  // Broad-shouldered gilded chest fortress
+  const cw = isSide ? 18 : 28;
+  fillCelPoly(
+    sub,
+    [
+      [cx - cw, baseY - 82],
+      [cx + cw, baseY - 82],
+      [cx + cw - 8, baseY - 34],
+      [cx - cw + 8, baseY - 34],
+    ],
+    [192, 152, 68],
+    { ink, rimCol: rim }
+  );
+  // Glowing cyan arcane diamond core
+  if (!isBack) {
+    const coreX = isSide ? cx + 8 : cx;
+    sub.addGlow(coreX, baseY - 58, 17, [72, 238, 255], 145);
+    fillCelPoly(
+      sub,
+      [
+        [coreX, baseY - 72],
+        [coreX + 10, baseY - 58],
+        [coreX, baseY - 44],
+        [coreX - 10, baseY - 58],
+      ],
+      [122, 246, 255],
+      { ink, rimCol: [255, 255, 255] }
+    );
+  }
+
+  // Massive articulated pauldrons & piston gauntlets
+  if (!isSide) {
+    for (const [side, dy] of [
+      [-1, stomp],
+      [1, -stomp],
+    ]) {
+      const px = cx + side * 32;
+      fillCelPoly(
+        sub,
+        [
+          [px - 10, baseY - 86 + dy],
+          [px + 10, baseY - 86 + dy],
+          [px + 11, baseY - 62 + dy],
+          [px - 11, baseY - 62 + dy],
+        ],
+        [232, 192, 82],
+        { ink, rimCol: rim }
+      );
+      fillCelPoly(
+        sub,
+        [
+          [px - 9, baseY - 60 + dy],
+          [px + 9, baseY - 60 + dy],
+          [px + 10, baseY - 34 + dy],
+          [px - 10, baseY - 34 + dy],
+        ],
+        [148, 118, 72],
+        { ink }
+      );
+    }
+  } else {
+    fillCelPoly(
+      sub,
+      [
+        [cx - 10, baseY - 84 + stomp],
+        [cx + 12, baseY - 84 + stomp],
+        [cx + 14, baseY - 58 + stomp],
+        [cx - 10, baseY - 58 + stomp],
+      ],
+      [232, 192, 82],
+      { ink, rimCol: rim }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [cx - 8, baseY - 56 + stomp],
+        [cx + 11, baseY - 56 + stomp],
+        [cx + 12, baseY - 32 + stomp],
+        [cx - 8, baseY - 32 + stomp],
+      ],
+      [148, 118, 72],
+      { ink }
+    );
+  }
+
+  // Sculpted construct head + floating double solar halo
+  fillCelPoly(
+    sub,
+    [
+      [cx - 13, baseY - 102],
+      [cx + 13, baseY - 102],
+      [cx + 11, baseY - 80],
+      [cx - 11, baseY - 80],
+    ],
+    [206, 168, 82],
+    { ink, rimCol: rim }
+  );
+  if (!isBack) {
+    const vx = isSide ? cx + 5 : cx;
+    sub.addGlow(vx, baseY - 92, 9, [96, 246, 255], 120);
+    sub.fillRect(vx - 8, baseY - 94, 16, 4, [118, 248, 255]);
+  }
+  sub.addGlow(cx, baseY - 110, 14, [255, 224, 108], 115);
+  fillCelEllipse(sub, cx, baseY - 110, 18, 4.5, [252, 224, 112], { ink });
+}
+
+function drawHiResBlightMoth(sub, dir, frame) {
+  const cx = 48;
+  const ink = [30, 14, 42, 255];
+  const hover = Math.round(Math.sin(frame * Math.PI * 0.5) * 6);
+  const flap = frame === 1 || frame === 3 ? 0.68 : 1.0;
+  const baseY = 98 + hover;
+  const isSide = dir === 'E';
+  const isBack = dir === 'N';
+  const wSpan = Math.round(38 * flap);
+
+  // Scalloped upper & lower iridescent wings
+  const drawWingPair = side => {
+    fillCelPoly(
+      sub,
+      [
+        [cx + side * 4, baseY - 56],
+        [cx + side * (8 + wSpan), baseY - 86],
+        [cx + side * (10 + wSpan), baseY - 58],
+        [cx + side * (4 + wSpan * 0.8), baseY - 42],
+        [cx + side * 4, baseY - 40],
+      ],
+      [148, 62, 192],
+      { ink, rimCol: [242, 152, 232] }
+    );
+    fillCelPoly(
+      sub,
+      [
+        [cx + side * 4, baseY - 44],
+        [cx + side * (4 + Math.round(wSpan * 0.82)), baseY - 24],
+        [cx + side * (2 + Math.round(wSpan * 0.55)), baseY - 14],
+        [cx + side * 6, baseY - 22],
+      ],
+      [204, 72, 146],
+      { ink }
+    );
+    if (wSpan > 22) {
+      const ex = cx + side * Math.round(wSpan * 0.62);
+      const ey = baseY - 62;
+      fillCelEllipse(sub, ex, ey, 6.5, 6.5, [252, 208, 86], { ink });
+      fillCelEllipse(sub, ex, ey, 3.2, 3.2, [64, 22, 82], { ink: null });
+      sub.plot(ex - 1, ey - 1, 255, 255, 255);
+    }
+  };
+
+  if (isSide) {
+    drawWingPair(-1);
+  } else {
+    drawWingPair(-1);
+    drawWingPair(1);
+  }
+
+  // Plush velvet segmented abdomen & thorax
+  fillCelEllipse(sub, cx, baseY - 32, 10, 17, [98, 46, 128], { ink });
+  fillCelEllipse(sub, cx, baseY - 56, 13, 13, [128, 62, 156], { ink, rimCol: [216, 148, 236] });
+  // Feathery plumed antennae
+  sub.drawLine(cx - 5, baseY - 68, cx - 18, baseY - 88, [242, 154, 214], 2.5);
+  sub.drawLine(cx + 5, baseY - 68, cx + 18, baseY - 88, [242, 154, 214], 2.5);
+  sub.fillCircle(cx - 18, baseY - 88, 2.5, [255, 224, 118]);
+  sub.fillCircle(cx + 18, baseY - 88, 2.5, [255, 224, 118]);
+  if (!isBack) {
+    if (isSide) {
+      drawAnimeEye(sub, cx + 6, baseY - 57, [255, 206, 72], { narrow: true, ink });
+    } else {
+      drawAnimeEye(sub, cx - 5, baseY - 57, [255, 206, 72], { ink });
+      drawAnimeEye(sub, cx + 5, baseY - 57, [255, 206, 72], { ink });
+    }
+  }
 }
 
 export function generateCharacterSheet(id, spec) {
-  const sheet = new ArtCanvas(192, 256); // 4 cols (48px) x 4 rows (64px)
+  const W = 96;
+  const H = 128;
+  const sheet = new ArtCanvas(W * 4, H * 4); // 384x512 native HD-2D 4x4 sheet
   const dirs = ['S', 'W', 'E', 'N'];
-  const palette = buildCharPalette(spec);
-  const templates = SPRITE_MATRICES[id] || SPRITE_MATRICES.aurelia;
+  const outlineCol = spec.outline || [18, 20, 30, 245];
 
   for (let r = 0; r < dirs.length; r++) {
     const dir = dirs[r];
-    const templateKey = dir === 'W' ? 'E' : dir;
-    const mirrorX = dir === 'W';
-    const baseRows = templates[templateKey] || templates.S;
-
+    const renderDir = dir === 'W' ? 'E' : dir;
     for (let c = 0; c < 4; c++) {
-      const ox = c * 48;
-      const oy = r * 64;
+      const ox = c * W;
+      const oy = r * H;
       // Soft ambient ground shadow directly on sheet
-      sheet.fillEllipse(ox + 24, oy + 59, 13, 4.5, [10, 16, 22, 128]);
-      sheet.fillEllipse(ox + 24, oy + 59, 8, 2.5, [8, 12, 18, 92]);
+      sheet.fillEllipse(ox + W / 2, oy + H - 10, 26, 8, [10, 16, 22, 126]);
+      sheet.fillEllipse(ox + W / 2, oy + H - 10, 16, 5, [8, 12, 18, 92]);
 
-      const animRows = animateMatrix(id, baseRows, dir, c);
-      const hoverOffset =
-        id === 'wisp_keeper' || id === 'blight_moth'
-          ? Math.round(Math.sin(c * Math.PI * 0.5) * 2) - 2
-          : c === 1 || c === 3
-            ? -1
-            : 0;
-      const topPad = Math.max(0, 30 - animRows.length);
+      let sub = new ArtCanvas(W, H);
+      if (id === 'wisp_keeper') drawHiResWispKeeper(sub, renderDir, c);
+      else if (id === 'thornstalker') drawHiResThornstalker(sub, renderDir, c);
+      else if (id === 'gilded_golem') drawHiResGildedGolem(sub, renderDir, c);
+      else if (id === 'blight_moth') drawHiResBlightMoth(sub, renderDir, c);
+      else drawHiResHumanoid(sub, spec, renderDir, c);
 
-      if (id === 'wisp_keeper') {
-        sheet.addGlow(ox + 24, oy + 30 + hoverOffset * 2, 18, [72, 232, 255], 78);
-      } else if (id === 'gilded_golem') {
-        sheet.addGlow(ox + 24, oy + 32, 11, [76, 238, 255], 68);
-      }
-
-      blitPixelMatrix(sheet, ox, oy, animRows, palette, {
-        scale: 2,
-        mirrorX,
-        dy: topPad + hoverOffset,
-      });
+      if (dir === 'W') sub = mirrorCanvasX(sub);
+      sheet.blitWithOutline(sub, ox, oy, outlineCol);
     }
   }
   return sheet.toPng();

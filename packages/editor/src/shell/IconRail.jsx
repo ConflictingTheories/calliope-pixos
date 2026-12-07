@@ -13,6 +13,7 @@
 import React, { useState } from 'react';
 import {
   Bot,
+  Camera,
   Globe,
   Map as MapIcon,
   Palette,
@@ -59,6 +60,13 @@ export const RAIL_TOOLS = [
     label: 'Sprite',
     group: 'build',
     title: 'Sprite & Animation Editor',
+  },
+  {
+    id: 'sprite-baker',
+    Icon: Camera,
+    label: '3D Baker',
+    group: 'build',
+    title: '3D-to-HD-2D Sprite Baker',
   },
   {
     id: 'tileset-editor',

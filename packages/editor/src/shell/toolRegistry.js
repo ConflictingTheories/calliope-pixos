@@ -101,6 +101,13 @@ export const TOOLS = [
     chunk: 'tool-3d',
   }),
   defineTool({
+    id: 'sprite-baker',
+    title: '3D Sprite Baker',
+    load: () => import('../model-preview/SpriteBaker.jsx'),
+    matches: () => false,
+    chunk: 'tool-3d',
+  }),
+  defineTool({
     id: 'map-editor',
     title: 'Map Editor',
     load: () => import('../map-editor/UnifiedMapEditor.jsx'),

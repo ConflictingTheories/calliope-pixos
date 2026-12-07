@@ -332,5 +332,48 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(report.valid).toBe(true);
     expect(report.title).toBe('Verdant Sanctum');
     expect(report.issues.filter(i => i.severity === 'error')).toEqual([]);
+
+    for (const id of [
+      'aurelia',
+      'bramble',
+      'elder_rowan',
+      'wisp_keeper',
+      'thornstalker',
+      'gilded_golem',
+      'blight_moth',
+    ]) {
+      const sprDef = JSON.parse(fs.readFileSync(path.join(demoRoot, `sprites/${id}.json`), 'utf8'));
+      expect(sprDef.tileSize[0]).toBeGreaterThanOrEqual(64);
+      expect(sprDef.tileSize).toEqual([96, 128]);
+      expect(sprDef.sheetSize).toEqual([384, 512]);
+      expect(Array.isArray(sprDef.worldSize)).toBe(true);
+    }
+  });
+
+  it('Sprite.onTilesetDefinitionLoaded honors worldSize and worldScale for hi-res HD-2D sprites', () => {
+    let createdVerts = null;
+    const mockEngine = {
+      gl: { STATIC_DRAW: 1 },
+      renderManager: {
+        createBuffer: verts => {
+          createdVerts = verts;
+          return { numItems: verts.length / 3 };
+        },
+      },
+    };
+    const spr = new Sprite(mockEngine);
+    spr.tileSize = [96, 128];
+    spr.worldSize = [1.2, 1.6];
+    spr.worldScale = 1.0;
+    spr.zone = {
+      tileset: {
+        tileSize: 64,
+        runWhenLoaded: () => {},
+      },
+    };
+    spr.onTilesetDefinitionLoaded();
+    expect(createdVerts).toBeTruthy();
+    expect(Math.max(...createdVerts.filter((_, i) => i % 3 === 0))).toBeCloseTo(1.2, 4);
+    expect(Math.max(...createdVerts.filter((_, i) => i % 3 === 2))).toBeCloseTo(1.6, 4);
   });
 });

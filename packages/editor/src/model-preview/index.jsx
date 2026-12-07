@@ -11,6 +11,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import ObjModelViewer from './ObjModelViewer.jsx';
 
 /**
@@ -137,7 +138,7 @@ function decodeGltfMetadata(content) {
   }
 }
 
-function GltfPreview({ content, missingBanner }) {
+function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
   const mvRef = useRef(null);
   const meta = useMemo(() => decodeGltfMetadata(content), [content]);
   const [clips, setClips] = useState([]);
@@ -362,6 +363,25 @@ function GltfPreview({ content, missingBanner }) {
               style={{ width: 64 }}
             />
           </label>
+          {onBakeToSprite && (
+            <button
+              type="button"
+              onClick={() => onBakeToSprite({ url: content, name: fileName || 'model.glb' })}
+              style={{
+                padding: '3px 9px',
+                borderRadius: 4,
+                border: '1px solid var(--color-brand-primary)',
+                background: 'var(--color-brand-primary-muted)',
+                color: 'var(--color-text-primary)',
+                cursor: 'pointer',
+                fontSize: 11,
+                fontWeight: 600,
+              }}
+              title="Bake this 3D model into a pixelated 4/8-direction PixoSpritz sprite sheet"
+            >
+              Bake to Sprite
+            </button>
+          )}
           <button
             type="button"
             onClick={resetCamera}
@@ -595,6 +615,7 @@ function ModelPreview({
   fileName,
   error,
   missingRefs,
+  onBakeToSprite,
 }) {
   if (error) {
     return (
@@ -691,7 +712,32 @@ function ModelPreview({
       </div>
     ) : null;
 
-  return <GltfPreview content={content} missingBanner={missingBanner} />;
+  return (
+    <GltfPreview
+      content={content}
+      fileName={fileName}
+      missingBanner={missingBanner}
+      onBakeToSprite={onBakeToSprite}
+    />
+  );
 }
+
+GltfPreview.propTypes = {
+  content: PropTypes.string,
+  fileName: PropTypes.string,
+  missingBanner: PropTypes.node,
+  onBakeToSprite: PropTypes.func,
+};
+
+ModelPreview.propTypes = {
+  content: PropTypes.string,
+  mtlContent: PropTypes.string,
+  textureBasePath: PropTypes.string,
+  textures: PropTypes.object,
+  fileName: PropTypes.string,
+  error: PropTypes.string,
+  missingRefs: PropTypes.arrayOf(PropTypes.string),
+  onBakeToSprite: PropTypes.func,
+};
 
 export default ModelPreview;

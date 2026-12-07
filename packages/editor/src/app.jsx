@@ -57,6 +57,7 @@ import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
 const ModelPreview = getTool('model-preview').component;
+const SpriteBaker = getTool('sprite-baker').component;
 const UnifiedMapEditor = getTool('map-editor').component;
 const CutsceneTool = getTool('cutscene-tool').component;
 const GeometryEditor3D = getTool('geometry-editor').component;
@@ -285,6 +286,7 @@ const App = () => {
       'world-overview',
       'map-editor',
       'sprite-editor',
+      'sprite-baker',
       'tileset-editor',
       'tile-editor',
       'script-editor',
@@ -1503,6 +1505,7 @@ const App = () => {
             fileName={entry.name}
             content={gltfDataUri}
             missingRefs={missing}
+            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
           />,
           'preview'
         );
@@ -1520,7 +1523,12 @@ const App = () => {
         openTab(
           modelTabId,
           entry.name,
-          <ModelPreview key={modelTabId} fileName={entry.name} content={dataUri} />,
+          <ModelPreview
+            key={modelTabId}
+            fileName={entry.name}
+            content={dataUri}
+            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
+          />,
           'preview'
         );
       }
@@ -2628,6 +2636,54 @@ const App = () => {
     );
   }, [writeFile, toolCore.repository, activeTabId, zip, buildAssetList, openTab]);
 
+  const handleImportBakedSprite = useCallback(
+    async ({ spriteId, pngBlob, spriteJson }) => {
+      if (!zip) {
+        toast.warning('Open or create a package first to import baked sprites.');
+        return;
+      }
+      const texPath = `textures/sprites/${spriteId}.png`;
+      const jsonPath = `sprites/${spriteId}.json`;
+      await writeFile(texPath, pngBlob);
+      await writeFile(jsonPath, `${JSON.stringify(spriteJson, null, 2)}\n`);
+      if (manifestData) {
+        const nextSprites = Array.from(new Set([...(manifestData.sprites || []), spriteId]));
+        const nextTextures = Array.from(new Set([...(manifestData.textures || []), texPath]));
+        const nextManifest = { ...manifestData, sprites: nextSprites, textures: nextTextures };
+        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
+        setManifestData(nextManifest);
+      }
+      refreshPackageView();
+      await buildAssetList(zip);
+      toast.success(`Imported baked sprite '${spriteId}' (${texPath} + ${jsonPath})`);
+      const createdEntry = findEntryByPath(jsonPath);
+      if (createdEntry && openFileRef.current) {
+        openFileRef.current(createdEntry);
+      }
+    },
+    [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast, findEntryByPath]
+  );
+
+  const renderSpriteBaker = useCallback(
+    (initialModel = null) => {
+      openTab(
+        'sprite-baker',
+        '3D Sprite Baker',
+        <SpriteBaker
+          key={`sprite-baker-${initialModel?.name || 'default'}`}
+          initialModelUrl={initialModel?.url || null}
+          initialModelName={initialModel?.name || ''}
+          hasPackage={Boolean(zip)}
+          onImportBakedSprite={handleImportBakedSprite}
+        />,
+        'tool'
+      );
+    },
+    [openTab, zip, handleImportBakedSprite]
+  );
+  const renderSpriteBakerRef = useRef(renderSpriteBaker);
+  renderSpriteBakerRef.current = renderSpriteBaker;
+
   // Map a data sidecar path to the document that owns it, when present.
   // Declared before openFile because both reference it in dependency arrays.
   const resolveSidecarParent = useCallback(
@@ -3447,6 +3503,10 @@ const App = () => {
         renderAIGenerator();
         return;
       }
+      if (toolId === 'sprite-baker') {
+        renderSpriteBaker();
+        return;
+      }
       if (toolId === 'mode-editor') {
         openTab(
           'mode-editor',
@@ -3912,6 +3972,7 @@ const App = () => {
       getEntryFullPath,
       openOverviewTab,
       renderAIGenerator,
+      renderSpriteBaker,
       openTab,
       writeFile,
       refreshPackageView,

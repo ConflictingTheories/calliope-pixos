@@ -268,8 +268,14 @@ export default class Sprite extends Loadable {
     // size of tiles (1x1 squares are assumed)
     let tileSize = this.zone.tileset.tileSize;
 
-    // normalize - ie scale the provided tile by the tile size
-    let normTile = [this.tileSize[0] / tileSize, this.tileSize[1] / tileSize];
+    // normalize - support explicit worldSize / worldScale for hi-res HD-2D sprites
+    let normTile =
+      Array.isArray(this.worldSize) && this.worldSize.length >= 2
+        ? [Number(this.worldSize[0]) || 1, Number(this.worldSize[1]) || 1]
+        : [this.tileSize[0] / tileSize, this.tileSize[1] / tileSize];
+    if (typeof this.worldScale === 'number' && this.worldScale > 0) {
+      normTile = [normTile[0] * this.worldScale, normTile[1] * this.worldScale];
+    }
 
     // vertices
     let verts = [

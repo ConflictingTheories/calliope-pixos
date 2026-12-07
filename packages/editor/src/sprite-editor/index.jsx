@@ -1498,9 +1498,10 @@ export default function SpriteEditor({
                     HD-2D Presets:
                   </span>
                   {[
-                    [32, 64, '32×64 Min'],
-                    [48, 64, '48×64 Standard'],
-                    [64, 80, '64×80 Hero/Boss'],
+                    [48, 64, '48×64 Compact'],
+                    [64, 96, '64×96 Disgaea'],
+                    [96, 128, '96×128 HD-2D'],
+                    [128, 160, '128×160 Boss HD'],
                   ].map(([pw, ph, label]) => (
                     <Button
                       key={label}
@@ -1511,6 +1512,24 @@ export default function SpriteEditor({
                       {label}
                     </Button>
                   ))}
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      marginLeft: 6,
+                      fontSize: 11,
+                    }}
+                  >
+                    <span>World scale</span>
+                    <InputNumber
+                      min={0.1}
+                      max={4}
+                      step={0.1}
+                      value={spriteData.worldScale ?? 1}
+                      onChange={value => updateSpriteProperty('worldScale', Number(value) || 1)}
+                    />
+                  </label>
                 </div>
 
                 <h4 className="sprite-editor__section-title">

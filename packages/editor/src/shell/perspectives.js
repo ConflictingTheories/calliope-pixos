@@ -31,6 +31,7 @@ export const PERSPECTIVES = [
     description: 'Craftsman — sprites, tilesets, tile composer, 3D blocks, VFX & models',
     tools: [
       'sprite-editor',
+      'sprite-baker',
       'tileset-editor',
       'tile-editor',
       'geometry-editor',
