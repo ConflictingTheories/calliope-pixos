@@ -1,0 +1,496 @@
+{
+  "name": "Balamb Garden — Main Hall",
+  "mode": "explore",
+  "tileset": "garden_hall",
+  "bounds": [
+    0,
+    0,
+    22,
+    20
+  ],
+  "skyboxShader": "morning",
+  "audioSrc": "audio/music/bgm_balamb_garden.wav",
+  "atmosphere": {
+    "sunDirection": [
+      0.38,
+      -0.46,
+      0.8
+    ],
+    "sunColor": [
+      1,
+      0.96,
+      0.88
+    ],
+    "sunIntensity": 1.25,
+    "skyAmbient": [
+      0.62,
+      0.74,
+      0.88
+    ],
+    "groundAmbient": [
+      0.36,
+      0.34,
+      0.36
+    ],
+    "fogColor": [
+      0.86,
+      0.9,
+      0.96
+    ],
+    "fogDensity": 0.12,
+    "fogHeightFalloff": 0.28
+  },
+  "lights": [
+    {
+      "id": "hall_dir_cyan",
+      "pos": [
+        10.5,
+        11.5,
+        1.9
+      ],
+      "color": [
+        0.42,
+        0.92,
+        1
+      ],
+      "attenuation": [
+        0.55,
+        0.28,
+        0.14
+      ],
+      "density": 0.85,
+      "scatteringCoefficients": [
+        0.04,
+        0.04,
+        0.05
+      ]
+    },
+    {
+      "id": "hall_lamp_nw",
+      "pos": [
+        8.5,
+        8.5,
+        1.5
+      ],
+      "color": [
+        1,
+        0.8,
+        0.44
+      ],
+      "attenuation": [
+        0.6,
+        0.34,
+        0.16
+      ],
+      "density": 0.9,
+      "scatteringCoefficients": [
+        0.05,
+        0.04,
+        0.03
+      ]
+    },
+    {
+      "id": "hall_lamp_ne",
+      "pos": [
+        13.5,
+        8.5,
+        1.5
+      ],
+      "color": [
+        1,
+        0.8,
+        0.44
+      ],
+      "attenuation": [
+        0.6,
+        0.34,
+        0.16
+      ],
+      "density": 0.9,
+      "scatteringCoefficients": [
+        0.05,
+        0.04,
+        0.03
+      ]
+    },
+    {
+      "id": "hall_lamp_sw",
+      "pos": [
+        8.5,
+        16.5,
+        1.5
+      ],
+      "color": [
+        1,
+        0.8,
+        0.44
+      ],
+      "attenuation": [
+        0.6,
+        0.34,
+        0.16
+      ],
+      "density": 0.9,
+      "scatteringCoefficients": [
+        0.05,
+        0.04,
+        0.03
+      ]
+    },
+    {
+      "id": "hall_lamp_se",
+      "pos": [
+        13.5,
+        16.5,
+        1.5
+      ],
+      "color": [
+        1,
+        0.8,
+        0.44
+      ],
+      "attenuation": [
+        0.6,
+        0.34,
+        0.16
+      ],
+      "density": 0.9,
+      "scatteringCoefficients": [
+        0.05,
+        0.04,
+        0.03
+      ]
+    },
+    {
+      "id": "quad_fountain_glow",
+      "pos": [
+        10.5,
+        2.5,
+        2.2
+      ],
+      "color": [
+        0.48,
+        0.94,
+        1
+      ],
+      "attenuation": [
+        0.58,
+        0.3,
+        0.15
+      ],
+      "density": 0.85,
+      "scatteringCoefficients": [
+        0.04,
+        0.04,
+        0.05
+      ]
+    }
+  ],
+  "emitters": [
+    {
+      "id": "garden_halo_pollen",
+      "preset": "pollen",
+      "pos": [
+        10.5,
+        11.5,
+        2.2
+      ],
+      "rate": 5,
+      "radius": 6
+    },
+    {
+      "id": "quad_fountain_spray",
+      "preset": "fountain",
+      "pos": [
+        10.5,
+        2.5,
+        2
+      ],
+      "rate": 8,
+      "radius": 1.5
+    },
+    {
+      "id": "quad_petals",
+      "preset": "petals",
+      "pos": [
+        6,
+        2.5,
+        2.4
+      ],
+      "rate": 5,
+      "radius": 5
+    }
+  ],
+  "objects": [
+    {
+      "id": "garden_ring_3d",
+      "type": "garden_directory_ring",
+      "pos": [
+        10.5,
+        11.5,
+        0.05
+      ],
+      "useScale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    {
+      "id": "quad_pine_w",
+      "type": "world_pine",
+      "pos": [
+        3.2,
+        2.2,
+        1
+      ],
+      "useScale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    },
+    {
+      "id": "quad_pine_e",
+      "type": "world_pine",
+      "pos": [
+        18.2,
+        2.2,
+        1
+      ],
+      "useScale": [
+        0.85,
+        0.85,
+        0.85
+      ]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "squall",
+      "pos": [
+        10,
+        15,
+        0
+      ],
+      "facing": "N"
+    },
+    {
+      "id": "quistis",
+      "type": "quistis",
+      "pos": [
+        11,
+        9,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/quistis_brief"
+      }
+    },
+    {
+      "id": "zell",
+      "type": "zell",
+      "pos": [
+        5,
+        12,
+        0
+      ],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/zell_banter"
+      }
+    },
+    {
+      "id": "selphie",
+      "type": "selphie",
+      "pos": [
+        16,
+        12,
+        0
+      ],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/selphie_tour"
+      }
+    },
+    {
+      "id": "cadet_m",
+      "type": "cadet_m",
+      "pos": [
+        4,
+        9,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/triple_triad"
+      }
+    },
+    {
+      "id": "cadet_f",
+      "type": "cadet_f",
+      "pos": [
+        12,
+        4,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/cadet_junction"
+      }
+    },
+    {
+      "id": "draw_cure",
+      "type": "draw_point",
+      "pos": [
+        7,
+        3,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/draw_cure"
+      }
+    },
+    {
+      "id": "save_garden",
+      "type": "save_point",
+      "pos": [
+        14,
+        3,
+        1
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/save_heal"
+      }
+    },
+    {
+      "id": "dir_kiosk",
+      "type": "directory_kiosk",
+      "pos": [
+        10,
+        12,
+        0
+      ],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/directory_kiosk"
+      }
+    },
+    {
+      "id": "exit_to_overworld",
+      "type": "zone_portal",
+      "pos": [
+        10,
+        18,
+        0
+      ],
+      "facing": "S",
+      "zones": [
+        "balamb_overworld"
+      ],
+      "scripts": {
+        "onInteract": "sprite/to_overworld"
+      }
+    },
+    {
+      "id": "garden_fountain",
+      "type": "prop_fountain_statue",
+      "pos": [
+        10,
+        2,
+        1
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "palm_w",
+      "type": "prop_potted_palm",
+      "pos": [
+        4,
+        2,
+        1
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "palm_e",
+      "type": "prop_potted_palm",
+      "pos": [
+        17,
+        2,
+        1
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_nw",
+      "type": "prop_bollard_lamp",
+      "pos": [
+        8,
+        8,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_ne",
+      "type": "prop_bollard_lamp",
+      "pos": [
+        13,
+        8,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_sw",
+      "type": "prop_bollard_lamp",
+      "pos": [
+        8,
+        16,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "lamp_se",
+      "type": "prop_bollard_lamp",
+      "pos": [
+        13,
+        16,
+        0
+      ],
+      "facing": "S"
+    },
+    {
+      "id": "console_sw",
+      "type": "prop_holo_console",
+      "pos": [
+        4,
+        16,
+        0
+      ],
+      "facing": "E"
+    },
+    {
+      "id": "console_se",
+      "type": "prop_holo_console",
+      "pos": [
+        17,
+        16,
+        0
+      ],
+      "facing": "W"
+    }
+  ],
+  "scripts": [
+    {
+      "id": "garden_load",
+      "trigger": "zone/balamb_garden_load"
+    }
+  ]
+}

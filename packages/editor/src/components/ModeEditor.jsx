@@ -27,14 +27,20 @@ function normalizeMode(mode) {
   };
 }
 
+const EMPTY_LIST = [];
+
 export default function ModeEditor({
   mode,
-  modes = [],
+  modes = EMPTY_LIST,
+  packageFiles = EMPTY_LIST,
+  manifestMaps = EMPTY_LIST,
   readScript,
   onSave,
   onPreview,
   onClose,
   onDelete,
+  onOpenAsset = null,
+  onOpenInScriptEditor = null,
   embedded = false,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
@@ -179,24 +185,36 @@ export default function ModeEditor({
           </header>
 
           <div className="ps-modal-body ps-mode-editor__body">
-            {!editing && normalizedModes.length > 0 && (
+            {normalizedModes.length > 0 && (
               <div className="ps-field ps-mode-editor__select">
                 <label className="ps-field-label" htmlFor="mode-select">
-                  Open a package mode
+                  Package modes ({normalizedModes.length})
                 </label>
-                <SelectPicker
-                  value=""
-                  onChange={value => {
-                    const selected = normalizedModes.find(item => item.name === value);
-                    loadMode(selected || null);
-                  }}
-                  data={normalizedModes.map(item => ({
-                    value: item.name,
-                    label: `${item.name} · ${item.setupPath}`,
-                  }))}
-                  placeholder="Choose a mode to edit…"
-                  aria-label="Choose an existing mode"
-                />
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <SelectPicker
+                    value={editing?.name || ''}
+                    onChange={value => {
+                      const selected = normalizedModes.find(item => item.name === value);
+                      loadMode(selected || null);
+                    }}
+                    data={normalizedModes.map(item => ({
+                      value: item.name,
+                      label: `${item.name} · ${item.setupPath}`,
+                    }))}
+                    placeholder="Choose a mode to edit…"
+                    aria-label="Choose an existing mode"
+                    style={{ flex: 1 }}
+                  />
+                  {editing && (
+                    <button
+                      type="button"
+                      className="ps-btn ps-btn-secondary"
+                      onClick={() => loadMode(null)}
+                    >
+                      + New Mode
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -240,7 +258,19 @@ export default function ModeEditor({
                     <h3>Setup</h3>
                     <p>Runs when the mode starts. Register handlers and initialize state.</p>
                   </div>
-                  <code>setup.pxs</code>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <code>setup.pxs</code>
+                    {onOpenInScriptEditor && editing?.setupPath && (
+                      <button
+                        type="button"
+                        className="ps-btn ps-btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: 11 }}
+                        onClick={() => onOpenInScriptEditor(editing.setupPath)}
+                      >
+                        Open in Script Editor
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   className="ps-input ps-code"
@@ -258,7 +288,19 @@ export default function ModeEditor({
                     <h3>Update</h3>
                     <p>Runs during play. Handle input and mode-specific state changes.</p>
                   </div>
-                  <code>update.pxs</code>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <code>update.pxs</code>
+                    {onOpenInScriptEditor && editing?.updatePath && (
+                      <button
+                        type="button"
+                        className="ps-btn ps-btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: 11 }}
+                        onClick={() => onOpenInScriptEditor(editing.updatePath)}
+                      >
+                        Open in Script Editor
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   className="ps-input ps-code"
@@ -281,6 +323,54 @@ export default function ModeEditor({
                 {loadError}
               </p>
             )}
+            {onOpenAsset &&
+              (manifestMaps.length > 0 ||
+                packageFiles.some(p => /^triggers\/.*\.pxs$/i.test(p))) && (
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    paddingTop: 8,
+                    borderTop: '1px solid var(--color-border-subtle)',
+                    fontSize: 12,
+                  }}
+                >
+                  <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                    Connected Maps &amp; Triggers:
+                  </span>
+                  {manifestMaps.map(rawMap => {
+                    const mId = typeof rawMap === 'string' ? rawMap : rawMap?.id || rawMap?.name;
+                    if (!mId) return null;
+                    return (
+                      <button
+                        key={mId}
+                        type="button"
+                        className="ps-btn ps-btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: 11 }}
+                        onClick={() => onOpenAsset(`maps/${mId}/map.json`)}
+                      >
+                        🗺️ {mId}
+                      </button>
+                    );
+                  })}
+                  {packageFiles
+                    .filter(p => /^triggers\/.*\.pxs$/i.test(p))
+                    .slice(0, 6)
+                    .map(tp => (
+                      <button
+                        key={tp}
+                        type="button"
+                        className="ps-btn ps-btn-secondary"
+                        style={{ padding: '2px 8px', fontSize: 11 }}
+                        onClick={() => onOpenAsset(tp)}
+                      >
+                        ⚡ {tp.replace(/^triggers\//, '')}
+                      </button>
+                    ))}
+                </div>
+              )}
           </div>
 
           <footer className="ps-modal-footer">

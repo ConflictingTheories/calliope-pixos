@@ -1,0 +1,2 @@
+pixos.hide_interaction_prompt()
+pixos.hide_action_menu()

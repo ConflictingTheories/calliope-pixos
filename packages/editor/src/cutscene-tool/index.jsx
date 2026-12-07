@@ -29,14 +29,6 @@ loader.config({ monaco });
 // Register SpritzCut language
 registerSpritzCutLanguage(monaco);
 
-// Available event types for cutscenes
-const EVENT_TYPES = [
-  { label: 'Dialogue', value: 'dialogue' },
-  { label: 'Cutin', value: 'cutin' },
-  { label: 'Wait', value: 'wait' },
-  { label: 'Action', value: 'action' },
-];
-
 // Parse DSL script to events for editing
 function parseDSLToEvents(text) {
   const events = [];
@@ -1077,6 +1069,7 @@ function CutsceneTool({
   // History for undo/redo
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const historyIndexRef = useRef(-1);
 
   // Speed state for player
   const [speed, setSpeed] = useState(60);
@@ -1300,7 +1293,6 @@ function CutsceneTool({
   // Quick insert templates for common commands
   const insertTemplate = template => {
     if (editorMode === 'text') {
-      const cursorPos = textContent.length;
       const newText = textContent + (textContent.endsWith('\n') ? '' : '\n') + template + '\n';
       setTextContent(newText);
       try {
@@ -1318,54 +1310,6 @@ function CutsceneTool({
       pushHistorySnapshot(next);
     }
   };
-
-  // Update an event field
-  function updateEvent(index, prop, value) {
-    const next = events.map((ev, i) => {
-      if (i === index) {
-        if (prop === 'meta' && typeof value === 'object') {
-          return { ...ev, meta: { ...ev.meta, ...value } };
-        }
-        return { ...ev, [prop]: value };
-      }
-      return ev;
-    });
-    setEvents(next);
-    setTextContent(serializeEvents(next));
-    pushHistorySnapshot(next);
-  }
-
-  // Add a new event to the end
-  function addEvent() {
-    const next = [
-      ...events,
-      { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
-    ];
-    setEvents(next);
-    setTextContent(serializeEvents(next));
-    pushHistorySnapshot(next);
-  }
-
-  // Remove an event by index
-  function removeEvent(index) {
-    const next = events.filter((_, i) => i !== index);
-    setEvents(next);
-    setTextContent(serializeEvents(next));
-    pushHistorySnapshot(next);
-  }
-
-  // Move an event up or down in the list
-  function moveEvent(index, direction) {
-    const next = [...events];
-    const newIndex = index + direction;
-    if (newIndex < 0 || newIndex >= next.length) return;
-    const target = next[index];
-    next[index] = next[newIndex];
-    next[newIndex] = target;
-    setEvents(next);
-    setTextContent(serializeEvents(next));
-    pushHistorySnapshot(next);
-  }
 
   // Serialize events into script text passed to player for playback
   const scriptText = useMemo(() => {

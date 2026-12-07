@@ -1,0 +1,2 @@
+FF8State.enemyTarget = 'bomb'
+pixos.set_mode('battle')

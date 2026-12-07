@@ -1165,10 +1165,7 @@ export default function SpriteEditor({
                               disabled={seqIdx === 0}
                               onClick={() => {
                                 const next = [...arr];
-                                [next[seqIdx - 1], next[seqIdx]] = [
-                                  next[seqIdx],
-                                  next[seqIdx - 1],
-                                ];
+                                [next[seqIdx - 1], next[seqIdx]] = [next[seqIdx], next[seqIdx - 1]];
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
                               style={{
@@ -1186,10 +1183,7 @@ export default function SpriteEditor({
                               disabled={seqIdx === arr.length - 1}
                               onClick={() => {
                                 const next = [...arr];
-                                [next[seqIdx], next[seqIdx + 1]] = [
-                                  next[seqIdx + 1],
-                                  next[seqIdx],
-                                ];
+                                [next[seqIdx], next[seqIdx + 1]] = [next[seqIdx + 1], next[seqIdx]];
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
                               style={{
@@ -1208,18 +1202,17 @@ export default function SpriteEditor({
                                 const next = arr.filter((_, i) => i !== seqIdx);
                                 updateAnimationFrames(selectedAnimation, next);
                               }}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  color: 'inherit',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                ×
-                              </button>
-                            </span>
-                          )
-                        )}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: 'inherit',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -1639,9 +1632,7 @@ export default function SpriteEditor({
               const anim = selectedAnimation ? spriteData?.animations?.[selectedAnimation] : null;
               const dirOrder = getAnimFrames(anim, dirKey);
               const activeSeqIdx =
-                dirOrder.length > 0
-                  ? dirOrder[selectedFrame % dirOrder.length]
-                  : selectedFrame;
+                dirOrder.length > 0 ? dirOrder[selectedFrame % dirOrder.length] : selectedFrame;
               const mapped =
                 Array.isArray(dirFrames) && dirFrames.length > 0
                   ? dirFrames[activeSeqIdx % dirFrames.length]

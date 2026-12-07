@@ -840,7 +840,9 @@ const App = () => {
     setShowWizard(false);
     try {
       localStorage.setItem('pixospritz_wizard_seen', '1');
-    } catch {}
+    } catch {
+      /* ignore storage restrictions */
+    }
   }, []);
 
   /**
@@ -1290,6 +1292,8 @@ const App = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zip, manifestData, validatePackage, dirtyPaths]);
 
+  const handleAssetSelectRef = useRef(null);
+
   // Editor/viewer renderers
   // (P3-10) Script editor migrated: registry load, command-bus save
   // (undoable), shell commands.  No direct ZIP path.
@@ -1305,7 +1309,14 @@ const App = () => {
           documentPath={fullPath}
           core={toolCore}
           text={script}
-          initialProps={{ lang, type: 'script-only', initialLine }}
+          initialProps={{
+            lang,
+            type: 'script-only',
+            initialLine,
+            onOpenAsset: (targetPath, opts) => handleAssetSelectRef.current?.(targetPath, opts),
+            onOpenMode: modeName =>
+              handleRailToolSelectRef.current?.('mode-editor', { mode: modeName }),
+          }}
         />
       );
     },
@@ -3009,6 +3020,9 @@ const App = () => {
               documentPath={fullPath}
               initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
               initialTracks={parsedVfx.tracks || null}
+              packageFiles={Array.from(assetCatalog.byPath.keys())}
+              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+              onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSave={async vfxData => {
                 await writeFileRef.current?.(fullPath, JSON.stringify(vfxData, null, 2));
                 refreshPackageViewRef.current?.();
@@ -3159,6 +3173,47 @@ const App = () => {
                 const targetEntry = findEntryByPath(targetPath);
                 if (targetEntry) openFileRef.current?.(targetEntry);
               }}
+              onCreateAsset={async (targetPath, rowData) => {
+                if (!zip) return;
+                let scaffold = '';
+                if (targetPath.endsWith('.vfx.json')) {
+                  scaffold = JSON.stringify(
+                    {
+                      id: rowData?.id || 'skill',
+                      tracks: [
+                        {
+                          id: 't1',
+                          timeMs: 0,
+                          command: '@camera',
+                          args: 'zoom [distance=11] [pitch=24] [duration=300]',
+                        },
+                        {
+                          id: 't2',
+                          timeMs: 250,
+                          command: '@sprite',
+                          args: 'hero anim [name=skill]',
+                        },
+                        {
+                          id: 't3',
+                          timeMs: 450,
+                          command: '@vfx',
+                          args: 'fire [x=5] [y=5] [z=1] [count=48]',
+                        },
+                      ],
+                    },
+                    null,
+                    2
+                  );
+                } else if (targetPath.endsWith('.pxc')) {
+                  scaffold = `# ${rowData?.name || 'Skill Cutaway'}\n@live3d on\n@end\n`;
+                } else {
+                  scaffold = `-- ${targetPath}\nreturn nil\n`;
+                }
+                await writeFileRef.current?.(targetPath, scaffold);
+                refreshPackageViewRef.current?.();
+                handleAssetSelectRef.current?.(targetPath);
+              }}
+              onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
               onSelectTable={async tableKey => {
                 const tablePath = `data/${tableKey}.json`;
                 let targetEntry = findEntryByPath(tablePath);
@@ -3195,6 +3250,9 @@ const App = () => {
               zip={zip}
               packageFiles={packageFilePaths}
               writeFile={writeFile}
+              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+              onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+              onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onRefresh={() => {
                 refreshPackageViewRef.current?.();
                 buildAssetListRef.current?.(zip);
@@ -3224,6 +3282,9 @@ const App = () => {
               documentPath={fullPath}
               initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
               initialTracks={parsedVfx.tracks || null}
+              packageFiles={Array.from(assetCatalog.byPath.keys())}
+              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+              onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSave={async vfxData => {
                 await writeFile(fullPath, JSON.stringify(vfxData, null, 2));
                 refreshPackageView();
@@ -3397,7 +3458,9 @@ const App = () => {
   // files continue to open as document tabs.
   const openPackageAsset = useCallback(
     (path, entry, opts = {}) => {
-      const modeMatch = path.match(/^modes\/([^/]+)\/(?:setup|update|teardown)\.pxs$/i);
+      const modeMatch = path.match(
+        /^modes\/([^/]+)\/(?:mode\.json|(?:setup|update|teardown)\.pxs)$/i
+      );
       if (modeMatch && !opts.openRaw) {
         setSelectedMode(modeMatch[1]);
         handleRailToolSelectRef.current?.('mode-editor', { mode: modeMatch[1] });
@@ -3814,10 +3877,16 @@ const App = () => {
             embedded
             mode={targetMode}
             modes={manifestData?.modes || []}
+            packageFiles={Array.from(assetCatalog.byPath.keys())}
+            manifestMaps={manifestData?.maps || []}
             readScript={readPackageText}
             onSave={handleSaveMode}
             onDelete={handleDeleteMode}
             onPreview={handlePreviewMode}
+            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+            onOpenInScriptEditor={scriptPath =>
+              handleAssetSelectRef.current?.(scriptPath, { openRaw: true })
+            }
             onClose={() => {
               setSelectedMode(null);
               doCloseTab('mode-editor');
@@ -4071,9 +4140,7 @@ const App = () => {
                 candidates.find(c => c.path.endsWith('/tileset.json')) ||
                 candidates[0];
             } else if (toolId === 'model-preview') {
-              chosen =
-                candidates.find(c => /\.(glb|gltf|obj)$/i.test(c.path)) ||
-                candidates[0];
+              chosen = candidates.find(c => /\.(glb|gltf|obj)$/i.test(c.path)) || candidates[0];
             }
             openFileRef.current(chosen.entry);
             return;
@@ -4083,6 +4150,16 @@ const App = () => {
 
       // Standalone / scratch fallbacks so every tool opens immediately even if no file exists yet
       if (toolId === 'vfx-skill-editor') {
+        const firstVfxPath = Array.from(assetCatalog.byPath.keys())
+          .filter(p => p.endsWith('.vfx.json'))
+          .sort()[0];
+        if (firstVfxPath) {
+          const entry = findEntryByPath(firstVfxPath);
+          if (entry) {
+            openFileRef.current?.(entry);
+            return;
+          }
+        }
         openTab(
           'vfx-skill-editor',
           'VFX & Skill Editor',
@@ -4090,6 +4167,9 @@ const App = () => {
             key="vfx-skill-editor"
             documentPath="vfx-skill-editor"
             initialSkillName="Crimson Flame"
+            packageFiles={Array.from(assetCatalog.byPath.keys())}
+            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+            onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onSave={async vfxData => {
               if (!zip) {
                 toast.info('Open or create a package to save VFX files.');
@@ -4128,6 +4208,20 @@ const App = () => {
         return;
       }
       if (toolId === 'rpg-database-editor') {
+        const firstDbPath = Array.from(assetCatalog.byPath.keys())
+          .filter(p =>
+            /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+              p
+            )
+          )
+          .sort()[0];
+        if (firstDbPath) {
+          const entry = findEntryByPath(firstDbPath);
+          if (entry) {
+            openFileRef.current?.(entry);
+            return;
+          }
+        }
         const loadTableIntoTab = async tableKey => {
           const tablePath = `data/${tableKey}.json`;
           let targetEntry = findEntryByPath(tablePath);
@@ -4155,16 +4249,18 @@ const App = () => {
               const targetEntry = findEntryByPath(targetPath);
               if (targetEntry) openFileRef.current?.(targetEntry);
             }}
+            onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
             onSelectTable={loadTableIntoTab}
-            onSave={async serialized => {
+            onSave={async (serialized, tableKey) => {
               if (!zip) {
                 toast.info('Open or create a package to save RPG database tables.');
                 return;
               }
-              await writeFile('data/classes.json', serialized);
+              const targetPath = `data/${tableKey || 'classes'}.json`;
+              await writeFile(targetPath, serialized);
               refreshPackageView();
-              reportSaveOk('data/classes.json', 'Saved data/classes.json');
-              toast('Saved data/classes.json');
+              reportSaveOk(targetPath, `Saved ${targetPath}`);
+              toast(`Saved ${targetPath}`);
             }}
           />,
           'tool'
@@ -4172,6 +4268,16 @@ const App = () => {
         return;
       }
       if (toolId === 'character-builder') {
+        const firstCharPath = Array.from(assetCatalog.byPath.keys())
+          .filter(p => /^characters\/[^/]+\.json$/i.test(p))
+          .sort()[0];
+        if (firstCharPath) {
+          const entry = findEntryByPath(firstCharPath);
+          if (entry) {
+            openFileRef.current?.(entry);
+            return;
+          }
+        }
         openTab(
           'character-builder',
           'Character Builder',
@@ -4182,6 +4288,9 @@ const App = () => {
             zip={zip}
             packageFiles={Array.from(assetCatalog.byPath.keys())}
             writeFile={writeFile}
+            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+            onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+            onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onRefresh={() => {
               refreshPackageView();
               buildAssetList(zip);
@@ -4564,6 +4673,7 @@ const App = () => {
 
   const handleRailToolSelectRef = useRef(handleRailToolSelect);
   handleRailToolSelectRef.current = handleRailToolSelect;
+  handleAssetSelectRef.current = handleAssetSelect;
 
   // Delete the currently selected asset (active tab) with preventive reference check.
   const handleAssetDelete = useCallback(async () => {
@@ -5061,9 +5171,9 @@ const App = () => {
                 if (s.id !== portalId) return s;
                 const prevPos = Array.isArray(s.pos) ? s.pos : [0, 0, 0];
                 const nextPos = [
-                  x !== undefined ? x : prevPos[0] ?? 0,
-                  y !== undefined ? y : prevPos[1] ?? 0,
-                  z !== undefined ? z : prevPos[2] ?? 0,
+                  x !== undefined ? x : (prevPos[0] ?? 0),
+                  y !== undefined ? y : (prevPos[1] ?? 0),
+                  z !== undefined ? z : (prevPos[2] ?? 0),
                 ];
                 return {
                   ...s,

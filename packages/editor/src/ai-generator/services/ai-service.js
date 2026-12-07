@@ -255,8 +255,7 @@ export class AIService {
    * @param {object} newConfig - Configuration updates
    */
   updateConfig(newConfig) {
-    const providerChanged =
-      newConfig?.provider && newConfig.provider !== this.config.provider;
+    const providerChanged = newConfig?.provider && newConfig.provider !== this.config.provider;
     let nextModels = this.config.models;
     if (providerChanged) {
       const defaults = DEFAULT_MODELS[newConfig.provider] || {};
@@ -512,9 +511,7 @@ export class AIService {
     // Add structured output if schema provided
     if (schema) {
       const canUseStrictSchema =
-        schema.type === 'object' &&
-        schema.properties &&
-        schema.additionalProperties === false;
+        schema.type === 'object' && schema.properties && schema.additionalProperties === false;
       body.response_format = canUseStrictSchema
         ? {
             type: 'json_schema',

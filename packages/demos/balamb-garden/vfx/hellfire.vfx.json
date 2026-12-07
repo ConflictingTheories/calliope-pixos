@@ -1,0 +1,9 @@
+{
+  "id": "hellfire",
+  "name": "GF Ifrit — Hellfire",
+  "sprite": "sprites/ifrit.json",
+  "cutawayScript": "cutscenes/vfx_hellfire.pxc",
+  "color": "#f97316",
+  "particles": 64,
+  "durationMs": 1250
+}

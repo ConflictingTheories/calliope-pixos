@@ -18,7 +18,11 @@ export const ScriptEditorTool = createMigratedTool({
   // Tab identity: app.jsx opens each tool in a tab keyed by documentPath and
   // dispatches 'px:shell-save' with detail.tabId = the active tab id, so the
   // editor answers Ctrl+S only when it is the active tab.
-  mapProps: ({ documentPath }) => ({ tabId: documentPath }),
+  mapProps: ({ documentPath, onOpenAsset, onOpenMode }) => ({
+    tabId: documentPath,
+    onOpenAsset,
+    onOpenMode,
+  }),
   commands: [
     // Note: Run and Format commands removed — they dispatched dead px:* events
     // with no handlers. Re-add when the script editor implements these actions.

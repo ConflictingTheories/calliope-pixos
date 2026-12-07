@@ -1,0 +1,29 @@
+# PixoSpritz FF8 Material Library: balamb_town_ext
+newmtl stucco_wall
+Ka 0.25 0.25 0.28
+Kd 0.925 0.894 0.831
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_town_ext_tex.png
+newmtl terracotta_roof
+Ka 0.25 0.25 0.28
+Kd 0.737 0.361 0.243
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_town_ext_tex.png
+newmtl harbor_wood
+Ka 0.25 0.25 0.28
+Kd 0.518 0.369 0.227
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_town_ext_tex.png
+newmtl sea_trim
+Ka 0.25 0.25 0.28
+Kd 0.282 0.518 0.643
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_town_ext_tex.png

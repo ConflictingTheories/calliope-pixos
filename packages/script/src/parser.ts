@@ -264,10 +264,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
             )
           : decodeLuaStringRaw(node.raw || '');
 
-      const S = text
-        .replace(/\\/g, '\\\\')
-        .replace(/`/g, '\\`')
-        .replace(/\$\{/g, '\\${');
+      const S = text.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
 
       return `\`${S}\``;
     }

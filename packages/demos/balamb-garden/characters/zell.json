@@ -1,0 +1,12 @@
+{
+  "id": "zell",
+  "name": "Zell Dincht",
+  "classId": "seed_brawler",
+  "outfitId": "garden_uniform",
+  "sprite": "sprites/zell.json",
+  "portraitSrc": "textures/portraits/zell.png",
+  "skills": [
+    "fire",
+    "cure"
+  ]
+}

@@ -964,6 +964,10 @@ export default class PixoScriptLibrary {
           const em = engine.renderManager && engine.renderManager.effectManager;
           if (em && typeof em.enableEffect === 'function') {
             if (active) {
+              const pObj = params && typeof params.toObject === 'function' ? params.toObject() : params;
+              if (pObj && typeof em.setEffectParams === 'function') {
+                em.setEffectParams(name, pObj);
+              }
               em.enableEffect(name);
             } else if (typeof em.disableEffect === 'function') {
               em.disableEffect(name);
@@ -1679,6 +1683,7 @@ export default class PixoScriptLibrary {
       emitHudEvent('interactionPrompt', { visible: true, text });
     };
     lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
+    lib.reset_hud = () => emitHudEvent('reset', {});
     lib.show_action_menu = options => {
       const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
       emitHudEvent('actionMenu', { visible: true, options: opts });

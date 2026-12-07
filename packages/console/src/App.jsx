@@ -16,6 +16,11 @@ const PHASE = {
 
 const BUILTIN_DEMOS = [
   {
+    id: 'balamb-garden',
+    label: 'Balamb Garden — SeeD Exam (FF8 Demake)',
+    manifest: 'demos/balamb-garden/manifest.json',
+  },
+  {
     id: 'skyward-citadel',
     label: 'Skyward Citadel (Action Platformer)',
     manifest: 'demos/skyward-citadel/manifest.json',

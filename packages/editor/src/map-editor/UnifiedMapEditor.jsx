@@ -1604,7 +1604,13 @@ function UnifiedMapEditor({
           const opts = { replaceTop: strokeActiveRef.current };
           if (currentTool === 'height') {
             if (lastPaintedCell) {
-              cellCallbacksRef.current.paintHeightLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
+              cellCallbacksRef.current.paintHeightLine(
+                lastPaintedCell.x,
+                lastPaintedCell.y,
+                x,
+                y,
+                opts
+              );
             } else {
               cellCallbacksRef.current.paintHeightCell(x, y, opts);
             }
@@ -2602,7 +2608,9 @@ function UnifiedMapEditor({
             <label className="map-editor__label">ID</label>
             <Input
               value={item.id || ''}
-              onChange={v => updateFn(idx, { id: typeof v === 'string' ? v : (v?.target?.value ?? '') })}
+              onChange={v =>
+                updateFn(idx, { id: typeof v === 'string' ? v : (v?.target?.value ?? '') })
+              }
             />
           </div>
 
@@ -2670,7 +2678,9 @@ function UnifiedMapEditor({
                         <Input
                           value={item.type || ''}
                           onChange={v =>
-                            updateFn(idx, { type: typeof v === 'string' ? v : (v?.target?.value ?? '') })
+                            updateFn(idx, {
+                              type: typeof v === 'string' ? v : (v?.target?.value ?? ''),
+                            })
                           }
                         />
                       )}
@@ -3161,7 +3171,6 @@ function UnifiedMapEditor({
   };
 
   const placementList = editorMode === 'sprites' ? sprites : objects;
-  const placementUpdate = editorMode === 'sprites' ? updateSprite : updateObject;
   const placementSelected = editorMode === 'sprites' ? selectedSprite : selectedObject;
   const placementSetSelected = editorMode === 'sprites' ? setSelectedSprite : setSelectedObject;
   const placementRemove = editorMode === 'sprites' ? removeSprite : removeObject;
@@ -3658,7 +3667,9 @@ function UnifiedMapEditor({
                               id="placement-type"
                               value={objectTypeInput}
                               onChange={v =>
-                                setObjectTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                                setObjectTypeInput(
+                                  typeof v === 'string' ? v : (v?.target?.value ?? '')
+                                )
                               }
                               placeholder="e.g. furniture/chest or models/tree"
                             />
@@ -3676,7 +3687,9 @@ function UnifiedMapEditor({
                             id="placement-type"
                             value={spriteTypeInput}
                             onChange={v =>
-                              setSpriteTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                              setSpriteTypeInput(
+                                typeof v === 'string' ? v : (v?.target?.value ?? '')
+                              )
                             }
                             placeholder="e.g. characters/male"
                           />
@@ -3926,7 +3939,9 @@ function UnifiedMapEditor({
                           <Input
                             value={spriteTypeInput}
                             onChange={v =>
-                              setSpriteTypeInput(typeof v === 'string' ? v : (v?.target?.value ?? ''))
+                              setSpriteTypeInput(
+                                typeof v === 'string' ? v : (v?.target?.value ?? '')
+                              )
                             }
                             placeholder="e.g. effects/fire"
                           />
@@ -4055,7 +4070,8 @@ function UnifiedMapEditor({
                                 <Input
                                   value={script.id}
                                   onChange={v => {
-                                    const nextId = typeof v === 'string' ? v : (v?.target?.value ?? '');
+                                    const nextId =
+                                      typeof v === 'string' ? v : (v?.target?.value ?? '');
                                     const newScripts = triggers.scripts.map((s, i) =>
                                       i === idx ? { ...s, id: nextId } : s
                                     );

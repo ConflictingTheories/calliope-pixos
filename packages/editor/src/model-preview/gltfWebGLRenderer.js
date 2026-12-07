@@ -1469,7 +1469,9 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
           jointBuf: makeBuffer(gl.ARRAY_BUFFER, clampedJoints, targetBuffers),
           weightBuf: makeBuffer(gl.ARRAY_BUFFER, dummyWeights, targetBuffers),
           colorBuf: makeBuffer(gl.ARRAY_BUFFER, dummyColor, targetBuffers),
-          idxBuf: prim.indices ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices, targetBuffers) : null,
+          idxBuf: prim.indices
+            ? makeBuffer(gl.ELEMENT_ARRAY_BUFFER, prim.indices, targetBuffers)
+            : null,
           idxType: prim.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
           count: prim.indices ? prim.indices.length : prim.vertCount,
           hasSkin: prim.hasSkin,

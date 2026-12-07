@@ -637,15 +637,13 @@ export default class GLEngine {
         case 'sprite':
           this.spritz.world.spriteList = this.spritz.world.spriteList.map(sprite => {
             if (sprite.objId === id) {
-              sprite.isSelected = true;
+              const handled = this.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite');
+              sprite.isSelected = !handled;
               if (this.spritz.world.spriteDict[sprite.id]) {
-                this.spritz.world.spriteDict[sprite.id].isSelected = true;
-                // Allow mode to handle selection first
-                if (!this.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite')) {
-                  // onSelect trigger: called when sprite/object is selected
-                  if (typeof this.spritz.world.spriteDict[sprite.id].onSelect === 'function') {
-                    this.spritz.world.spriteDict[sprite.id].onSelect(sprite.zone, sprite);
-                  }
+                this.spritz.world.spriteDict[sprite.id].isSelected = !handled;
+                // onSelect trigger: called when sprite/object is selected and mode did not consume it
+                if (!handled && typeof this.spritz.world.spriteDict[sprite.id].onSelect === 'function') {
+                  this.spritz.world.spriteDict[sprite.id].onSelect(sprite.zone, sprite);
                 }
               }
             } else {
@@ -657,15 +655,12 @@ export default class GLEngine {
         case 'object':
           this.spritz.world.objectList = this.spritz.world.objectList.map(obj => {
             if (obj.objId === id) {
-              obj.isSelected = true;
+              const handled = this.modeManager.handleSelect(obj.zone, obj, null, 'object');
+              obj.isSelected = !handled;
               if (this.spritz.world.objectDict[obj.id]) {
-                this.spritz.world.objectDict[obj.id].isSelected = true;
-                // Allow mode to handle selection first
-                if (!this.modeManager.handleSelect(obj.zone, obj, null, 'object')) {
-                  // onSelect trigger: called when sprite/object is selected
-                  if (typeof this.spritz.world.objectDict[obj.id].onSelect === 'function') {
-                    this.spritz.world.objectDict[obj.id].onSelect(obj.zone, obj);
-                  }
+                this.spritz.world.objectDict[obj.id].isSelected = !handled;
+                if (!handled && typeof this.spritz.world.objectDict[obj.id].onSelect === 'function') {
+                  this.spritz.world.objectDict[obj.id].onSelect(obj.zone, obj);
                 }
               }
             } else {
@@ -674,7 +669,10 @@ export default class GLEngine {
             return obj;
           });
           break;
-        case 'tile':
+        case 'tile': {
+          // Clicking terrain clears active sprite/object highlight flash
+          for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
+          for (const o of this.spritz.world.objectList || []) o.isSelected = false;
           // Read in zone, tile, and cell data from pixel
           let zoneObjId = data[0];
           let row = data[1];
@@ -692,6 +690,7 @@ export default class GLEngine {
             }
           });
           break;
+        }
       }
     });
 

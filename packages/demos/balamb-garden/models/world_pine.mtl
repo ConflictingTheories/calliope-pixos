@@ -1,0 +1,22 @@
+# PixoSpritz FF8 Material Library: world_pine
+newmtl trunk_bark
+Ka 0.25 0.25 0.28
+Kd 0.361 0.251 0.165
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd world_pine_tex.png
+newmtl pine_dark
+Ka 0.25 0.25 0.28
+Kd 0.149 0.361 0.212
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd world_pine_tex.png
+newmtl pine_light
+Ka 0.25 0.25 0.28
+Kd 0.251 0.502 0.290
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd world_pine_tex.png

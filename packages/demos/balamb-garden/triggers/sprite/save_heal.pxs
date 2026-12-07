@@ -1,0 +1,6 @@
+pixos.play_sfx('audio/sfx/sfx_victory.wav')
+FF8State.hp = FF8State.maxHp
+FF8State.mp = FF8State.maxMp
+pixos.update_health_bar('Squall', FF8State.hp, FF8State.maxHp)
+pixos.update_mp_bar('Squall', FF8State.mp, FF8State.maxMp)
+pixos.show_banner('SAVE POINT — Party HP & MP Fully Restored!', '#4ade80', 1500)

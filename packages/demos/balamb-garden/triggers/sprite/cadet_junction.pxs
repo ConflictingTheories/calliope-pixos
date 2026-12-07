@@ -1,0 +1,4 @@
+pixos.show_message("Tip from the Training Terminal: Junction Blizzard to Elem-Atk, or summon GF Shiva against Fire-elemental foes in Fire Cavern!", {
+  speaker = 'SeeD Cadet',
+  portrait = 'textures/portraits/cadet_f.png'
+})

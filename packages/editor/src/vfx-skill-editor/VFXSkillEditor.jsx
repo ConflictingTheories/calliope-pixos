@@ -1,9 +1,11 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Play, Pause, RotateCcw } from 'lucide-react';
+import { Play, Pause, RotateCcw, ExternalLink } from 'lucide-react';
 import { keymap } from '../shell/commands/keymap.js';
 import { Button } from '../ui';
 import './VFXSkillEditor.css';
+
+const EMPTY_FILES = [];
 
 const DEFAULT_TRACKS = [
   { id: 't1', timeMs: 0, command: '@camera', args: 'zoom [distance=12] [pitch=24] [duration=350]' },
@@ -343,7 +345,7 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   }
 }
 
-function TypedArgsEditor({ step, onChangeArgs }) {
+function TypedArgsEditor({ step, onChangeArgs, spriteIds = EMPTY_FILES, onOpenAsset = null }) {
   const parsed = parseBracketArgs(step.args);
   const inputStyle = {
     background: 'var(--color-bg-elevated)',
@@ -561,13 +563,17 @@ function TypedArgsEditor({ step, onChangeArgs }) {
   }
 
   if (step.command === '@sprite') {
+    const spriteName = parsed.positional[0] || 'hero';
+    const matchingSpritePath = `sprites/${spriteName}.json`;
+    const hasSpriteAsset = spriteIds.includes(spriteName);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
         <input
           type="text"
+          list="vfx-sprite-ids"
           aria-label="Sprite ID"
           placeholder="sprite"
-          value={parsed.positional[0] || 'hero'}
+          value={spriteName}
           onChange={e =>
             onChangeArgs(
               formatBracketArgs([e.target.value, parsed.positional[1] || 'anim'], {
@@ -575,7 +581,7 @@ function TypedArgsEditor({ step, onChangeArgs }) {
               })
             )
           }
-          style={{ ...inputStyle, width: 72 }}
+          style={{ ...inputStyle, width: 88 }}
         />
         <input
           type="text"
@@ -591,6 +597,16 @@ function TypedArgsEditor({ step, onChangeArgs }) {
           }
           style={{ ...inputStyle, width: 72 }}
         />
+        {onOpenAsset && hasSpriteAsset && (
+          <Button
+            size="xs"
+            appearance="ghost"
+            onClick={() => onOpenAsset(matchingSpritePath)}
+            title={`Open ${matchingSpritePath}`}
+          >
+            <ExternalLink size={11} /> Sprite
+          </Button>
+        )}
       </div>
     );
   }
@@ -612,13 +628,23 @@ function TypedArgsEditor({ step, onChangeArgs }) {
   );
 }
 
+TypedArgsEditor.propTypes = {
+  step: PropTypes.object.isRequired,
+  onChangeArgs: PropTypes.func.isRequired,
+  spriteIds: PropTypes.arrayOf(PropTypes.string),
+  onOpenAsset: PropTypes.func,
+};
+
 export default function VFXSkillEditor({
   documentPath = null,
   initialSkillName = 'Crimson Flame',
   initialTracks = null,
   initialPxcContent = '',
+  packageFiles = EMPTY_FILES,
   onSave,
   onExportPxc,
+  onOpenAsset = null,
+  onSelectVfxFile = null,
 }) {
   const parsedPxc = useMemo(
     () => (initialPxcContent ? parsePxcToTracks(initialPxcContent) : null),
@@ -673,7 +699,7 @@ export default function VFXSkillEditor({
     const snap = history[nextIdx];
     setSkillName(snap.skillName);
     setTracks(JSON.parse(JSON.stringify(snap.tracks)));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -683,7 +709,7 @@ export default function VFXSkillEditor({
     const snap = history[nextIdx];
     setSkillName(snap.skillName);
     setTracks(JSON.parse(JSON.stringify(snap.tracks)));
-    setHistoryIndex(nextIdx);
+    setHistoryState(prev => ({ ...prev, index: nextIdx }));
     setDirty(true);
   }, [history, historyIndex]);
 
@@ -721,6 +747,32 @@ export default function VFXSkillEditor({
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
   }, [dirty, documentPath, onSave, skillName, tracks]);
+
+  const vfxFiles = useMemo(
+    () => (packageFiles || []).filter(p => p.endsWith('.vfx.json')).sort(),
+    [packageFiles]
+  );
+  const spriteIds = useMemo(
+    () =>
+      (packageFiles || [])
+        .filter(p => /^sprites\/[^/]+\.json$/i.test(p))
+        .map(p => p.replace(/^sprites\//, '').replace(/\.json$/i, ''))
+        .sort(),
+    [packageFiles]
+  );
+  const companionPxc = useMemo(() => {
+    const slug =
+      String(skillName || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'skill';
+    const byDoc = documentPath?.endsWith('.vfx.json')
+      ? documentPath.replace(/\.vfx\.json$/i, '.pxc')
+      : null;
+    const candidates = [byDoc, `vfx/${slug}.pxc`, `cutscenes/${slug}.pxc`].filter(Boolean);
+    return candidates.find(c => (packageFiles || []).includes(c)) || null;
+  }, [documentPath, skillName, packageFiles]);
+  const hasSkillsDb = (packageFiles || []).includes('data/skills.json');
 
   const pxcSource = useMemo(() => compileTracksToPxc(skillName, tracks), [skillName, tracks]);
   const maxTimeMs = useMemo(
@@ -789,6 +841,25 @@ export default function VFXSkillEditor({
       <div className="vfx-skill-editor__topbar">
         <div className="vfx-skill-editor__identity">
           <span className="vfx-skill-editor__title">VFX &amp; Skill Timeline</span>
+          {vfxFiles.length > 0 && (
+            <select
+              aria-label="Switch VFX file"
+              value={vfxFiles.includes(documentPath) ? documentPath : ''}
+              onChange={e => {
+                const next = e.target.value;
+                if (next) (onSelectVfxFile || onOpenAsset)?.(next);
+              }}
+              className="ps-input"
+              style={{ width: 155 }}
+            >
+              <option value="">VFX Files ({vfxFiles.length})</option>
+              {vfxFiles.map(vf => (
+                <option key={vf} value={vf}>
+                  {vf.replace(/^vfx\//, '')}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             type="text"
             aria-label="Skill name"
@@ -868,6 +939,26 @@ export default function VFXSkillEditor({
           ))}
         </div>
         <div className="vfx-skill-editor__actions">
+          {onOpenAsset && companionPxc && (
+            <Button
+              size="xs"
+              appearance="ghost"
+              onClick={() => onOpenAsset(companionPxc)}
+              title={`Open ${companionPxc}`}
+            >
+              <ExternalLink size={11} /> Cutaway .pxc
+            </Button>
+          )}
+          {onOpenAsset && hasSkillsDb && (
+            <Button
+              size="xs"
+              appearance="ghost"
+              onClick={() => onOpenAsset('data/skills.json')}
+              title="Open Skills Database"
+            >
+              <ExternalLink size={11} /> Skills DB
+            </Button>
+          )}
           <Button
             size="xs"
             appearance={rawMode ? 'primary' : 'default'}
@@ -978,6 +1069,8 @@ export default function VFXSkillEditor({
                   ) : (
                     <TypedArgsEditor
                       step={step}
+                      spriteIds={spriteIds}
+                      onOpenAsset={onOpenAsset}
                       onChangeArgs={nextArgs =>
                         commitState(
                           skillName,
@@ -1006,7 +1099,8 @@ export default function VFXSkillEditor({
                   </Button>
                   <Button
                     size="xs"
-                    appearance="danger"
+                    appearance="primary"
+                    color="red"
                     aria-label="Delete keyframe"
                     onClick={() =>
                       commitState(
@@ -1021,6 +1115,13 @@ export default function VFXSkillEditor({
               );
             })}
           </div>
+          {spriteIds.length > 0 && (
+            <datalist id="vfx-sprite-ids">
+              {spriteIds.map(id => (
+                <option key={id} value={id} />
+              ))}
+            </datalist>
+          )}
 
           {showDsl && <pre className="vfx-skill-editor__pxc">{pxcSource}</pre>}
         </div>
@@ -1034,6 +1135,9 @@ VFXSkillEditor.propTypes = {
   initialSkillName: PropTypes.string,
   initialTracks: PropTypes.array,
   initialPxcContent: PropTypes.string,
+  packageFiles: PropTypes.arrayOf(PropTypes.string),
   onSave: PropTypes.func,
   onExportPxc: PropTypes.func,
+  onOpenAsset: PropTypes.func,
+  onSelectVfxFile: PropTypes.func,
 };

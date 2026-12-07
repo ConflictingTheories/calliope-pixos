@@ -3,42 +3,15 @@
   "setup": "setup.pxs",
   "update": "update.pxs",
   "mappings": {
-    "move_up": [
-      "w",
-      "ArrowUp"
-    ],
-    "move_down": [
-      "s",
-      "ArrowDown"
-    ],
-    "move_left": [
-      "a",
-      "ArrowLeft"
-    ],
-    "move_right": [
-      "d",
-      "ArrowRight"
-    ],
-    "interact": [
-      "e",
-      "k",
-      "Enter",
-      " "
-    ],
-    "cam_left": [
-      "q"
-    ],
-    "cam_right": [
-      "r"
-    ],
-    "cam_pitch": [
-      "c"
-    ],
-    "battle": [
-      "b"
-    ],
-    "cancel": [
-      "Escape"
-    ]
+    "move_up": ["w", "ArrowUp"],
+    "move_down": ["s", "ArrowDown"],
+    "move_left": ["a", "ArrowLeft"],
+    "move_right": ["d", "ArrowRight"],
+    "interact": ["e", "k", "Enter", " "],
+    "cam_left": ["q"],
+    "cam_right": ["r"],
+    "cam_pitch": ["c"],
+    "battle": ["b"],
+    "cancel": ["Escape"]
   }
 }

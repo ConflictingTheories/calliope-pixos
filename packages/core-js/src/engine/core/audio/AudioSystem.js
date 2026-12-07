@@ -302,8 +302,7 @@ export default class AudioSystem {
       }
 
       if (!arrayBuffer) {
-        const fetchUrl =
-          this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
+        const fetchUrl = this.engine?.spritz?.resources?.audioRequestUrl?.(url) || url;
         const response = await fetch(fetchUrl);
         if (!response || response.ok === false) {
           return null;

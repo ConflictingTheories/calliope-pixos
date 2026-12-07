@@ -47,7 +47,14 @@ export default class DynamicAvatar extends Avatar {
         const out = { ...target };
         for (const key of Object.keys(src)) {
           const val = src[key];
-          if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+          if (
+            val &&
+            typeof val === 'object' &&
+            !Array.isArray(val) &&
+            out[key] &&
+            typeof out[key] === 'object' &&
+            !Array.isArray(out[key])
+          ) {
             out[key] = mergeChildOverParent(out[key], val);
           } else {
             out[key] = val;

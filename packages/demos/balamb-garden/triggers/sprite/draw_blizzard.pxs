@@ -1,0 +1,4 @@
+pixos.play_sfx('audio/sfx/sfx_draw.wav')
+pixos.emit_particles({ 4.5, 4.5, 0.8 }, { count = 32, life = 900, speed = 0.08, size = 0.15, color = { 0.55, 0.88, 1.0 } })
+FF8State.blizzardStock = (FF8State.blizzardStock or 0) + 5
+pixos.show_banner('Drew +5 BLIZZARD spells! Junction ready for Ifrit!', '#60a5fa', 1600)

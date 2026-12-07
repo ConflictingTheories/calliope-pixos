@@ -12,7 +12,6 @@
 \*                                                 */
 
 import { lerp, Vector } from '@Engine/utils/math/vector.js';
-import { Camera } from '@Engine/core/render/camera.js'; // Import Camera class for JSDoc
 import { Direction } from '@Engine/utils/enums.js';
 
 const lerpNum = (a, b, t) => a + (b - a) * t;
@@ -225,7 +224,8 @@ export default {
               );
               camera.cameraDistance = lerpNum(startDistance, distance, progress);
               if (targetYaw !== undefined) camera.yaw = lerpNum(startYaw, targetYaw, progress);
-              if (targetPitch !== undefined) camera.pitch = lerpNum(startPitch, targetPitch, progress);
+              if (targetPitch !== undefined)
+                camera.pitch = lerpNum(startPitch, targetPitch, progress);
               camera.updateViewFromAngles();
             }
           }
@@ -233,7 +233,8 @@ export default {
           // Handle sprite binding for follow mode
           if (this.options.bind) {
             const zone = this.engine.spritz?.world?.currentZone;
-            const sprite = zone?.getSpriteById?.(this.options.bind) || zone?.spriteDict?.[this.options.bind];
+            const sprite =
+              zone?.getSpriteById?.(this.options.bind) || zone?.spriteDict?.[this.options.bind];
             if (sprite) {
               camera.cameraTarget = new Vector(sprite.pos.x, sprite.pos.y, sprite.pos.z || 0);
               camera.updateViewFromAngles();

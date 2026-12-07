@@ -55,14 +55,22 @@ function ScriptEditor({
   tabId,
   documentPath,
   initialLine = null,
+  onOpenAsset = null,
+  onOpenMode = null,
 }) {
   const effectiveTabId = tabId || documentPath;
+  const modeScriptMatch = useMemo(
+    () =>
+      String(documentPath || '').match(
+        /^modes\/([^/]+)\/(mode\.json|(?:setup|update|teardown)\.pxs)$/i
+      ),
+    [documentPath]
+  );
   // Empty string = clean empty document. The placeholder text is display-only
   // (rendered as an overlay below), never editor state, so saving an untouched
   // empty file writes '' instead of the placeholder string.
   const [content, setContent] = useState(initialContent || '');
   const [lang, setLang] = useState(initialLang || 'lua');
-  const [type] = useState(initialType || 'script-only');
   const [hasChanges, setHasChanges] = useState(false);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
@@ -334,6 +342,44 @@ function ScriptEditor({
           border: '1px solid var(--color-border-default)',
         }}
       >
+        {modeScriptMatch && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: '6px 12px',
+              background: 'var(--color-bg-elevated)',
+              borderBottom: '1px solid var(--color-border-subtle)',
+              fontSize: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span>
+                🎮 Mode: <strong>{modeScriptMatch[1]}</strong>
+              </span>
+              {onOpenAsset &&
+                ['setup.pxs', 'update.pxs', 'mode.json'].map(sibling => (
+                  <Button
+                    key={sibling}
+                    size="xs"
+                    appearance={modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'subtle'}
+                    onClick={() =>
+                      onOpenAsset(`modes/${modeScriptMatch[1]}/${sibling}`, { openRaw: true })
+                    }
+                  >
+                    {sibling}
+                  </Button>
+                ))}
+            </div>
+            {onOpenMode && (
+              <Button size="xs" appearance="primary" onClick={() => onOpenMode(modeScriptMatch[1])}>
+                Open in Mode Studio
+              </Button>
+            )}
+          </div>
+        )}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {/* Display-only placeholder: Monaco has no placeholder prop, so the
               hint is an overlay shown only when the document is empty. It is

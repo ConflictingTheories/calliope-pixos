@@ -40,6 +40,10 @@ import { useMemo } from 'react';
 /** Category order for display. */
 const CATEGORY_ORDER = [
   'maps',
+  'modes',
+  'characters',
+  'database',
+  'vfx',
   'tilesets',
   'sprites',
   'objects',
@@ -54,6 +58,10 @@ const CATEGORY_ORDER = [
 
 const CATEGORY_LABELS = {
   maps: 'Maps',
+  modes: 'Game Modes',
+  characters: 'Characters',
+  database: 'RPG Database',
+  vfx: 'VFX & Skills',
   tilesets: 'Tilesets',
   sprites: 'Sprites',
   objects: 'Objects',
@@ -68,6 +76,10 @@ const CATEGORY_LABELS = {
 
 const CATEGORY_ICONS = {
   maps: '🗺️',
+  modes: '🎮',
+  characters: '👤',
+  database: '📊',
+  vfx: '💥',
   tilesets: '🧱',
   sprites: '🎨',
   objects: '📦',
@@ -93,10 +105,16 @@ const CUTSCENE_EXTS = new Set(['pxc']);
  * folder is a whole: nav shows `map.json`, the GUI owns `cells.json`
  * and `heights.json`.
  */
-const PARENT_DOCUMENTS = ['map.json', 'tileset.json'];
+const PARENT_DOCUMENTS = ['map.json', 'tileset.json', 'mode.json'];
 
 /** Sidecar file names that are folded into their parent document. */
 const SIDECAR_FILES = ['cells.json', 'heights.json', 'attributes.json'];
+const MODE_SIDECAR_LABELS = {
+  'setup.pxs': 'Setup script',
+  'update.pxs': 'Update loop',
+  'teardown.pxs': 'Teardown script',
+  'mode.json': 'Mode config',
+};
 
 /** Sidecar file names (for quick lookup); exported for the shell. */
 export const SIDECARS = new Set(SIDECAR_FILES);
@@ -139,6 +157,26 @@ function dirOf(path) {
 function categorizePath(path, manifestCategories) {
   const lower = path.toLowerCase();
   const basename = basenameOf(lower);
+
+  if (/^modes\/[^/]+\/(?:mode\.json|(?:setup|update|teardown)\.pxs)$/i.test(lower)) {
+    return 'modes';
+  }
+  if (lower.endsWith('.vfx.json') || /^vfx\/.*\.pxc$/i.test(lower)) {
+    return 'vfx';
+  }
+  if (
+    /^characters\/[^/]+\.json$/i.test(lower) ||
+    /(?:^|\/)data\/character-schema\.json$/i.test(lower)
+  ) {
+    return 'characters';
+  }
+  if (
+    /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+      lower
+    )
+  ) {
+    return 'database';
+  }
 
   // Exact manifest membership wins (designer intent).
   for (const cat of CATEGORY_ORDER) {
@@ -249,6 +287,17 @@ export function buildAssetCatalog(zip, manifest, getData) {
 
     if (isSidecar) {
       parentPath = PARENT_DOCUMENTS.map(name => `${dir}${name}`).find(p => byPath.has(p)) || null;
+    } else if (/^modes\/[^/]+\/$/i.test(dir) && MODE_SIDECAR_LABELS[basename]) {
+      const modeParent = byPath.has(`${dir}mode.json`)
+        ? `${dir}mode.json`
+        : byPath.has(`${dir}setup.pxs`)
+          ? `${dir}setup.pxs`
+          : null;
+      if (modeParent && modeParent !== e.fullPath) {
+        isSidecar = true;
+        parentPath = modeParent;
+        sidecarLabel = MODE_SIDECAR_LABELS[basename];
+      }
     } else if (ext === 'mtl' && siblingObjs.length > 0) {
       const mtlStem = stemOf(e.fullPath);
       const exactObj = siblingObjs.find(p => stemOf(p) === mtlStem);
@@ -322,6 +371,49 @@ export function buildAssetCatalog(zip, manifest, getData) {
             links.push({ type: 'model', target: cand, label: basenameOf(cand) });
           }
         }
+      } else if (cat === 'vfx') {
+        const stem = basenameOf(e.fullPath)
+          .replace(/\.vfx\.json$/i, '')
+          .replace(/\.pxc$/i, '');
+        for (const cand of [`vfx/${stem}.pxc`, `cutscenes/${stem}.pxc`, 'data/skills.json']) {
+          if (cand !== e.fullPath && byPath.has(cand)) {
+            links.push({ type: 'related', target: cand, label: basenameOf(cand) });
+          }
+        }
+      } else if (cat === 'characters') {
+        const stem = stemOf(e.fullPath);
+        for (const cand of [
+          `sprites/${stem}.json`,
+          `sprites/characters/${stem}.json`,
+          'data/classes.json',
+          'data/items.json',
+          'data/statuses.json',
+          'data/skills.json',
+        ]) {
+          if (cand !== e.fullPath && byPath.has(cand)) {
+            links.push({ type: 'related', target: cand, label: basenameOf(cand) });
+          }
+        }
+      } else if (cat === 'database') {
+        if (basename === 'skills.json') {
+          for (const p of byPath.keys()) {
+            if (p.endsWith('.vfx.json') || /^cutscenes\/.*\.pxc$/i.test(p)) {
+              links.push({ type: 'vfx', target: p, label: basenameOf(p) });
+            }
+          }
+        } else if (basename === 'stages.json') {
+          for (const p of byPath.keys()) {
+            if (/^maps\/[^/]+\/map\.json$/i.test(p)) {
+              links.push({ type: 'map', target: p, label: p.split('/')[1] });
+            }
+          }
+        } else if (basename === 'outfits.json') {
+          for (const p of byPath.keys()) {
+            if (/^sprites\/overlays\/.*\.json$/i.test(p)) {
+              links.push({ type: 'overlay', target: p, label: basenameOf(p) });
+            }
+          }
+        }
       }
     }
 
@@ -333,8 +425,10 @@ export function buildAssetCatalog(zip, manifest, getData) {
         links.findIndex(other => other.target === link.target) === index
     );
 
-    // Determine if this is a parent document (map.json, tileset.json, or .obj)
-    const isParentDoc = PARENT_DOCUMENTS.includes(basename) || ext === 'obj';
+    // Determine if this is a parent document (map.json, tileset.json, mode root, or .obj)
+    const isModeParent =
+      /^modes\/[^/]+\/(?:mode\.json|setup\.pxs)$/i.test(e.fullPath) && !isSidecar;
+    const isParentDoc = PARENT_DOCUMENTS.includes(basename) || ext === 'obj' || isModeParent;
 
     items.set(e.fullPath, {
       path: e.fullPath,
@@ -404,7 +498,10 @@ export function buildAssetCatalog(zip, manifest, getData) {
   // ("village") than by its shared filename ("map.json").
   const displayNameOf = item => {
     const base = item.name.toLowerCase();
-    if (PARENT_DOCUMENTS.includes(base)) {
+    if (
+      PARENT_DOCUMENTS.includes(base) ||
+      (/^modes\/[^/]+\/setup\.pxs$/i.test(item.path) && !item.hidden)
+    ) {
       const dir = dirOf(item.path).replace(/\/$/, '');
       const folder = dir.split('/').pop();
       if (folder) return folder;

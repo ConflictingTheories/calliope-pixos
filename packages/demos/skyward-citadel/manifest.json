@@ -5,27 +5,11 @@
   "formatVersion": "1.1.0",
   "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "sunlit_keep"
-  ],
-  "maps": [
-    "sunlit_keep",
-    "sky_spire"
-  ],
-  "modes": [
-    "platformer"
-  ],
-  "tilesets": [
-    "skyward"
-  ],
-  "sprites": [
-    "hero",
-    "lyra_npc",
-    "iron_sentinel",
-    "chest",
-    "sundial",
-    "portal_arch"
-  ],
+  "initialZones": ["sunlit_keep"],
+  "maps": ["sunlit_keep", "sky_spire"],
+  "modes": ["platformer"],
+  "tilesets": ["skyward"],
+  "sprites": ["hero", "lyra_npc", "iron_sentinel", "chest", "sundial", "portal_arch"],
   "models": [
     "models/coin-gold.obj",
     "models/jewel.obj",
@@ -58,10 +42,7 @@
     "audio/sfx/slash.wav",
     "audio/sfx/pickup.wav"
   ],
-  "cutscenes": [
-    "cutscenes/lyra_talk.pxc",
-    "cutscenes/victory.pxc"
-  ],
+  "cutscenes": ["cutscenes/lyra_talk.pxc", "cutscenes/victory.pxc"],
   "scripts": [
     "scripts/sprites/hero.pxs",
     "scripts/sprites/lyra_npc.pxs",
@@ -109,10 +90,7 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,

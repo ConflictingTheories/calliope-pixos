@@ -2,41 +2,16 @@
   "name": "Sunlit Keep",
   "mode": "platformer",
   "tileset": "skyward",
-  "bounds": [
-    0,
-    0,
-    18,
-    14
-  ],
+  "bounds": [0, 0, 18, 14],
   "skyboxShader": "morning",
   "audioSrc": "audio/music/skyward_theme.wav",
   "atmosphere": {
-    "sunDirection": [
-      0.45,
-      -0.5,
-      0.74
-    ],
-    "sunColor": [
-      1,
-      0.95,
-      0.84
-    ],
+    "sunDirection": [0.45, -0.5, 0.74],
+    "sunColor": [1, 0.95, 0.84],
     "sunIntensity": 1.25,
-    "skyAmbient": [
-      0.52,
-      0.68,
-      0.92
-    ],
-    "groundAmbient": [
-      0.26,
-      0.34,
-      0.24
-    ],
-    "fogColor": [
-      0.76,
-      0.86,
-      0.96
-    ],
+    "skyAmbient": [0.52, 0.68, 0.92],
+    "groundAmbient": [0.26, 0.34, 0.24],
+    "fogColor": [0.76, 0.86, 0.96],
     "fogDensity": 0.16,
     "fogHeightFalloff": 0.28
   },
@@ -44,149 +19,69 @@
     {
       "id": "tree_nw",
       "type": "tree",
-      "pos": [
-        2,
-        11,
-        0
-      ],
-      "useScale": [
-        0.9,
-        0.9,
-        0.9
-      ]
+      "pos": [2, 11, 0],
+      "useScale": [0.9, 0.9, 0.9]
     },
     {
       "id": "tree_se",
       "type": "tree",
-      "pos": [
-        15,
-        11,
-        0
-      ],
-      "useScale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [15, 11, 0],
+      "useScale": [0.95, 0.95, 0.95]
     },
     {
       "id": "crate_1",
       "type": "crate",
-      "pos": [
-        5,
-        6,
-        0
-      ],
-      "useScale": [
-        0.7,
-        0.7,
-        0.7
-      ]
+      "pos": [5, 6, 0],
+      "useScale": [0.7, 0.7, 0.7]
     },
     {
       "id": "sign_start",
       "type": "sign",
-      "pos": [
-        4,
-        11,
-        0
-      ],
-      "useScale": [
-        0.8,
-        0.8,
-        0.8
-      ]
+      "pos": [4, 11, 0],
+      "useScale": [0.8, 0.8, 0.8]
     },
     {
       "id": "coin_1",
       "type": "coin-gold",
-      "pos": [
-        8,
-        7,
-        1.2
-      ],
-      "useScale": [
-        0.65,
-        0.65,
-        0.65
-      ]
+      "pos": [8, 7, 1.2],
+      "useScale": [0.65, 0.65, 0.65]
     },
     {
       "id": "coin_2",
       "type": "coin-gold",
-      "pos": [
-        9,
-        6,
-        1.2
-      ],
-      "useScale": [
-        0.65,
-        0.65,
-        0.65
-      ]
+      "pos": [9, 6, 1.2],
+      "useScale": [0.65, 0.65, 0.65]
     },
     {
       "id": "jewel_west",
       "type": "jewel",
-      "pos": [
-        4,
-        3,
-        1.2
-      ],
-      "useScale": [
-        0.7,
-        0.7,
-        0.7
-      ]
+      "pos": [4, 3, 1.2],
+      "useScale": [0.7, 0.7, 0.7]
     },
     {
       "id": "heart_east",
       "type": "heart",
-      "pos": [
-        14,
-        8,
-        0.2
-      ],
-      "useScale": [
-        0.65,
-        0.65,
-        0.65
-      ]
+      "pos": [14, 8, 0.2],
+      "useScale": [0.65, 0.65, 0.65]
     },
     {
       "id": "flag_spire",
       "type": "flag",
-      "pos": [
-        15,
-        3,
-        2
-      ],
-      "useScale": [
-        0.9,
-        0.9,
-        0.9
-      ]
+      "pos": [15, 3, 2],
+      "useScale": [0.9, 0.9, 0.9]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "hero",
-      "pos": [
-        3,
-        11,
-        0
-      ],
+      "pos": [3, 11, 0],
       "facing": "E"
     },
     {
       "id": "lyra_npc",
       "type": "lyra_npc",
-      "pos": [
-        5,
-        11,
-        0
-      ],
+      "pos": [5, 11, 0],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/lyra_talk"
@@ -195,22 +90,14 @@
     {
       "id": "iron_sentinel",
       "type": "iron_sentinel",
-      "pos": [
-        9,
-        7,
-        1
-      ],
+      "pos": [9, 7, 1],
       "facing": "W",
       "faction": "enemy"
     },
     {
       "id": "treasure_chest",
       "type": "chest",
-      "pos": [
-        3,
-        3,
-        1
-      ],
+      "pos": [3, 3, 1],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/treasure_chest"
@@ -219,15 +106,9 @@
     {
       "id": "spire_portal",
       "type": "portal_arch",
-      "pos": [
-        14,
-        3,
-        2
-      ],
+      "pos": [14, 3, 2],
       "facing": "S",
-      "zones": [
-        "sky_spire"
-      ],
+      "zones": ["sky_spire"],
       "scripts": {
         "onInteract": "sprite/spire_portal"
       }

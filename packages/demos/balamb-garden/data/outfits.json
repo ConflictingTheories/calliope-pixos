@@ -1,0 +1,17 @@
+[
+  {
+    "id": "seed_cadet_coat",
+    "name": "Balamb SeeD Jacket",
+    "sprite": "sprites/squall.json"
+  },
+  {
+    "id": "garden_uniform",
+    "name": "Garden Cadet Uniform",
+    "sprite": "sprites/zell.json"
+  },
+  {
+    "id": "instructor_attire",
+    "name": "SeeD Instructor Coat",
+    "sprite": "sprites/quistis.json"
+  }
+]

@@ -1,0 +1,2 @@
+pixos.hide_interaction_prompt()
+pixos.set_zone('balamb_overworld')

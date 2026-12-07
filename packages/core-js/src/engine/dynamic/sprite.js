@@ -13,10 +13,9 @@
 
 import { Vector } from '@Engine/utils/math/vector.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
-import { mergeDeep } from '@Engine/utils/enums.js';
 import Sprite from '@Engine/core/scene/sprite.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { debug, debugError } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * DynamicSprite - A dynamic sprite with JSON loading, state machines, and Lua scripting support.
@@ -53,7 +52,14 @@ export default class DynamicSprite extends Sprite {
         const out = { ...target };
         for (const key of Object.keys(src)) {
           const val = src[key];
-          if (val && typeof val === 'object' && !Array.isArray(val) && out[key] && typeof out[key] === 'object' && !Array.isArray(out[key])) {
+          if (
+            val &&
+            typeof val === 'object' &&
+            !Array.isArray(val) &&
+            out[key] &&
+            typeof out[key] === 'object' &&
+            !Array.isArray(out[key])
+          ) {
             out[key] = mergeChildOverParent(out[key], val);
           } else {
             out[key] = val;

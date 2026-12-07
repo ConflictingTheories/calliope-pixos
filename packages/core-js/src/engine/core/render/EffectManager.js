@@ -29,6 +29,8 @@ export default class EffectManager {
     this.programs = {};
     /** @type {string[]} */
     this.activeEffects = [];
+    /** @type {Object.<string, Record<string, number>>} */
+    this.effectParams = {};
 
     /** @type {WebGLFramebuffer|null} */
     this.sceneFBO = null;
@@ -251,10 +253,21 @@ export default class EffectManager {
   }
 
   /**
+   * Stores per-effect uniform parameter overrides (e.g. `{ uThreshold: 0.82 }`).
+   * @param {string} effectId
+   * @param {Record<string, number>} params
+   */
+  setEffectParams(effectId, params) {
+    if (!effectId || !params || typeof params !== 'object') return;
+    this.effectParams[effectId] = { ...(this.effectParams[effectId] || {}), ...params };
+  }
+
+  /**
    * Clears all active effects.
    */
   clearEffects() {
     this.activeEffects = [];
+    this.effectParams = {};
   }
 
   /**
@@ -283,6 +296,8 @@ export default class EffectManager {
     if (this.activeEffects.length === 0) return;
 
     const gl = this.gl;
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
 
     let currentSource = this.sceneTexture;
     let currentDest = this.pingPongFBO;
@@ -335,6 +350,8 @@ export default class EffectManager {
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
   }
 
   /**
@@ -346,7 +363,6 @@ export default class EffectManager {
     const uniforms = program.uniforms;
 
     // Default configuration for effects
-    // In a real implementation, these would come from an EffectState object
     switch (effectId) {
       case 'crt':
         if (uniforms.uCurvature) gl.uniform1f(uniforms.uCurvature, 0.1);
@@ -354,18 +370,27 @@ export default class EffectManager {
         if (uniforms.uVignette) gl.uniform1f(uniforms.uVignette, 0.3);
         break;
       case 'bloom':
-        if (uniforms.uThreshold) gl.uniform1f(uniforms.uThreshold, 0.7);
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 1.0);
-        if (uniforms.uRadius) gl.uniform1f(uniforms.uRadius, 2.0);
+        if (uniforms.uThreshold) gl.uniform1f(uniforms.uThreshold, 0.78);
+        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.28);
+        if (uniforms.uRadius) gl.uniform1f(uniforms.uRadius, 1.8);
         break;
       case 'vignette':
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.5);
-        if (uniforms.uSoftness) gl.uniform1f(uniforms.uSoftness, 0.5);
+        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.24);
+        if (uniforms.uSoftness) gl.uniform1f(uniforms.uSoftness, 0.65);
         break;
       case 'chromaticAberration':
         if (uniforms.uAmount) gl.uniform1f(uniforms.uAmount, 0.005);
         break;
       // Add more as needed
+    }
+
+    const overrides = this.effectParams?.[effectId];
+    if (overrides) {
+      for (const [key, val] of Object.entries(overrides)) {
+        if (uniforms[key] !== undefined && uniforms[key] !== null && Number.isFinite(Number(val))) {
+          gl.uniform1f(uniforms[key], Number(val));
+        }
+      }
     }
   }
 

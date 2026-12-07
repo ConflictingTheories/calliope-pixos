@@ -1,0 +1,2 @@
+pixos.play_bgm('audio/music/bgm_balamb_garden.wav')
+pixos.show_banner('Balamb Garden — Main Hall (Press M for Menu | Click or WASD to Move)', '#38bdf8', 2200)

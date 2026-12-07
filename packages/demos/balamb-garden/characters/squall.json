@@ -1,0 +1,14 @@
+{
+  "id": "squall",
+  "name": "Squall Leonhart",
+  "classId": "seed_gunblade",
+  "outfitId": "seed_cadet_coat",
+  "sprite": "sprites/squall.json",
+  "portraitSrc": "textures/portraits/squall.png",
+  "skills": [
+    "renzokuken",
+    "blizzard",
+    "cure",
+    "gf_shiva"
+  ]
+}

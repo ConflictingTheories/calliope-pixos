@@ -1,0 +1,4 @@
+pixos.play_sfx('audio/sfx/sfx_draw.wav')
+pixos.emit_particles({ 12.5, 5.5, 0.8 }, { count = 28, life = 900, speed = 0.08, size = 0.14, color = { 0.95, 0.85, 0.25 } })
+FF8State.thunderStock = (FF8State.thunderStock or 0) + 4
+pixos.show_banner('Drew +4 THUNDER spells from Peninsula Draw Point!', '#facc15', 1500)

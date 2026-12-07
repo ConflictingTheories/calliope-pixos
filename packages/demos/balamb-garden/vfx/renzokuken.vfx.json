@@ -1,0 +1,9 @@
+{
+  "id": "renzokuken",
+  "name": "Gunblade Trigger & Renzokuken",
+  "sprite": "sprites/squall.json",
+  "cutawayScript": "cutscenes/vfx_renzokuken.pxc",
+  "color": "#38bdf8",
+  "particles": 44,
+  "durationMs": 900
+}

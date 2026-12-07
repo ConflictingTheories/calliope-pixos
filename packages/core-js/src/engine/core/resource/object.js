@@ -609,7 +609,11 @@ export default class ModelObject extends Loadable {
           // During normal render, set main shader uniforms
           rm.shaderProgram.setMatrixUniforms({
             isSelected: this.isSelected,
-            colorMultiplier: this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1],
+            colorMultiplier: this.isSelected
+              ? this.engine.frameCount & 0x8
+                ? [1, 0, 0, 1]
+                : [1, 1, 0, 1]
+              : [1, 1, 1, 1],
             scale: this.scale,
             sampler: 0.0,
           });
@@ -644,7 +648,11 @@ export default class ModelObject extends Loadable {
         // During normal render, set main shader uniforms
         rm.shaderProgram.setMatrixUniforms({
           isSelected: this.isSelected,
-          colorMultiplier: this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1],
+          colorMultiplier: this.isSelected
+            ? this.engine.frameCount & 0x8
+              ? [1, 0, 0, 1]
+              : [1, 1, 0, 1]
+            : [1, 1, 1, 1],
           scale: this.scale,
           sampler: 0.0,
         });
@@ -712,7 +720,12 @@ export default class ModelObject extends Loadable {
       });
     } else {
       // During normal render, set main shader uniforms
-      rm.shaderProgram.setMatrixUniforms({ scale: this.scale, sampler: 1.0 });
+      rm.shaderProgram.setMatrixUniforms({
+        isSelected: false,
+        colorMultiplier: [1, 1, 1, 1],
+        scale: this.scale,
+        sampler: 1.0,
+      });
     }
     engine.gl.drawElements(
       engine.gl.TRIANGLES,

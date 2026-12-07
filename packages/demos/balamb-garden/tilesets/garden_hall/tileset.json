@@ -1,0 +1,218 @@
+{
+  "name": "garden_hall",
+  "src": "balamb_garden_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    24,
+    34,
+    48
+  ],
+  "textures": {
+    "GARDEN_MARBLE": [
+      0,
+      0
+    ],
+    "GARDEN_MARBLE_ALT": [
+      1,
+      0
+    ],
+    "GARDEN_TEAL_RING": [
+      2,
+      0
+    ],
+    "GARDEN_LIGHT_STRIP": [
+      3,
+      0
+    ],
+    "GARDEN_STEEL_WALL": [
+      4,
+      0
+    ],
+    "GARDEN_ARCH_WALL": [
+      5,
+      0
+    ],
+    "GARDEN_DIR_PLINTH": [
+      6,
+      0
+    ],
+    "GARDEN_CREVICE_BORDER": [
+      7,
+      0
+    ],
+    "GARDEN_QUAD_GRASS": [
+      0,
+      1
+    ],
+    "GARDEN_PLANTER": [
+      1,
+      1
+    ],
+    "GARDEN_CREST_TILE": [
+      2,
+      1
+    ],
+    "STAIR_N": [
+      3,
+      1
+    ],
+    "STAIR_S": [
+      4,
+      1
+    ],
+    "STAIR_E": [
+      5,
+      1
+    ],
+    "STAIR_W": [
+      6,
+      1
+    ],
+    "GARDEN_GLOW_PAD": [
+      7,
+      1
+    ],
+    "GARDEN_WATER_1": [
+      0,
+      2
+    ],
+    "GARDEN_WATER_2": [
+      1,
+      2
+    ],
+    "GARDEN_WATER_3": [
+      2,
+      2
+    ],
+    "GARDEN_WATER_4": [
+      3,
+      2
+    ],
+    "GARDEN_WOOD_DECK": [
+      4,
+      2
+    ]
+  },
+  "sideTextures": {
+    "GARDEN_MARBLE": "GARDEN_STEEL_WALL",
+    "GARDEN_MARBLE_ALT": "GARDEN_STEEL_WALL",
+    "GARDEN_TEAL_RING": "GARDEN_STEEL_WALL",
+    "GARDEN_LIGHT_STRIP": "GARDEN_STEEL_WALL",
+    "GARDEN_QUAD_GRASS": "GARDEN_CREVICE_BORDER",
+    "GARDEN_CREST_TILE": "GARDEN_STEEL_WALL",
+    "GARDEN_GLOW_PAD": "GARDEN_STEEL_WALL",
+    "GARDEN_WOOD_DECK": "GARDEN_CREVICE_BORDER",
+    "STAIR_N": "GARDEN_STEEL_WALL",
+    "STAIR_S": "GARDEN_STEEL_WALL",
+    "STAIR_E": "GARDEN_STEEL_WALL",
+    "STAIR_W": "GARDEN_STEEL_WALL"
+  },
+  "animations": {
+    "GARDEN_WATER_1": {
+      "frames": [
+        "GARDEN_WATER_1",
+        "GARDEN_WATER_2",
+        "GARDEN_WATER_3",
+        "GARDEN_WATER_4"
+      ],
+      "fps": 5
+    }
+  },
+  "emissive": {
+    "GARDEN_LIGHT_STRIP": 0.72,
+    "GARDEN_GLOW_PAD": 0.85,
+    "GARDEN_TEAL_RING": 0.35
+  },
+  "tileLights": {
+    "GARDEN_GLOW_PAD": {
+      "color": [
+        0.35,
+        0.92,
+        1
+      ],
+      "radius": 4.5,
+      "intensity": 1.15,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.08
+      }
+    },
+    "GARDEN_LIGHT_STRIP": {
+      "color": [
+        0.55,
+        0.9,
+        1
+      ],
+      "radius": 3.2,
+      "intensity": 0.75
+    }
+  },
+  "tileEmitters": {
+    "GARDEN_WATER_1": {
+      "preset": "fountain",
+      "rate": 3
+    }
+  },
+  "tileMetadata": {
+    "GARDEN_MARBLE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "GARDEN_STEEL_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "GARDEN_ARCH_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "GARDEN_PLANTER": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "GARDEN_PARAPET": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "GARDEN_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "GARDEN_WATER_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

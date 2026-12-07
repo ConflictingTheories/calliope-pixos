@@ -1,0 +1,229 @@
+// @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { createEnv } from 'pixoscript';
+import SpritzPlayer from '../../../core-js/src/spritz/player.js';
+import PixoScriptInterpreter from '../../../core-js/src/engine/scripting/PixoScriptInterpreter.js';
+import { parseObjAsset } from '../../../editor/src/model-preview/gltfWebGLRenderer.js';
+
+vi.stubGlobal('FontFace', class FontFace {});
+vi.stubGlobal('CanvasRenderingContext2D', class CanvasRenderingContext2D {});
+vi.stubGlobal('SpeechSynthesisUtterance', class SpeechSynthesisUtterance {});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PXZ_PATH = path.resolve(__dirname, '../balamb-garden.pxz');
+
+describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
+  it('validates manifest, maps, tileset cell integrity, linked assets, and portal walkability', async () => {
+    expect(fs.existsSync(PXZ_PATH)).toBe(true);
+    const zip = await JSZip.loadAsync(fs.readFileSync(PXZ_PATH));
+    const files = Object.keys(zip.files).filter(f => !zip.files[f].dir);
+
+    const manifestRaw = JSON.parse(await zip.file('manifest.json').async('string'));
+    const prepared = SpritzPlayer.prepareManifest(manifestRaw);
+    expect(prepared.manifest.title).toBe('Balamb Garden — SeeD Exam');
+    expect(prepared.manifest.initialZones).toEqual(['balamb_garden']);
+    expect(prepared.manifest.maps).toEqual([
+      'balamb_garden',
+      'balamb_overworld',
+      'balamb_town',
+      'fire_cavern',
+    ]);
+    expect(prepared.manifest.modes).toEqual(['explore', 'battle']);
+    expect(prepared.manifest.models).toHaveLength(6);
+
+    for (const propId of [
+      'prop_bollard_lamp',
+      'prop_holo_console',
+      'prop_dock_crates',
+      'prop_town_bench',
+      'prop_cavern_brazier',
+      'prop_magma_crystal',
+      'prop_pine_tree',
+      'prop_cypress_tree',
+      'prop_potted_palm',
+      'prop_fountain_statue',
+      'prop_streetlamp',
+      'prop_harbor_boat',
+    ]) {
+      expect(prepared.manifest.sprites).toContain(propId);
+    }
+
+    for (const refList of [
+      prepared.manifest.models,
+      prepared.manifest.textures,
+      prepared.manifest.audio,
+      prepared.manifest.cutscenes,
+      prepared.manifest.triggers,
+    ]) {
+      for (const relPath of refList || []) {
+        expect(zip.file(relPath), `Missing referenced asset: ${relPath}`).not.toBeNull();
+      }
+    }
+
+    const portalCfg = JSON.parse(await zip.file('sprites/zone_portal.json').async('string'));
+    expect(portalCfg.blocking).toBe(false);
+
+    for (const mapId of prepared.manifest.maps) {
+      const mapCfg = JSON.parse(await zip.file(`maps/${mapId}/map.json`).async('string'));
+      const cells = JSON.parse(await zip.file(`maps/${mapId}/cells.json`).async('string'));
+      const tiles = JSON.parse(
+        await zip.file(`tilesets/${mapCfg.tileset}/tiles.json`).async('string')
+      );
+      const geometryCfg = JSON.parse(
+        await zip.file(`tilesets/${mapCfg.tileset}/geometry.json`).async('string')
+      );
+      for (const customGeom of ['BRIDGE_DECK_3D', 'PLANTER_PARAPET_3D', 'PILLAR_3D']) {
+        expect(geometryCfg[customGeom]?.type).toBeTypeOf('number');
+      }
+      expect(geometryCfg.FLAT?.type).toBe(15);
+      expect(geometryCfg.FLAT?.vertices?.length).toBeGreaterThanOrEqual(2);
+      expect(geometryCfg.WALL_T?.vertices?.length).toBeGreaterThanOrEqual(2);
+      expect(geometryCfg.PLANTER_PARAPET_3D?.type).toBe(0);
+      expect(geometryCfg.PILLAR_3D?.type).toBe(0);
+      expect(Array.isArray(mapCfg.lights)).toBe(true);
+      expect(mapCfg.lights.length).toBeGreaterThan(0);
+      for (const light of mapCfg.lights) {
+        expect(Array.isArray(light.attenuation)).toBe(true);
+        expect(light.attenuation).toHaveLength(3);
+      }
+      const tilesetCfg = JSON.parse(
+        await zip.file(`tilesets/${mapCfg.tileset}/tileset.json`).async('string')
+      );
+      expect(zip.file(`textures/${tilesetCfg.src}`)).not.toBeNull();
+      expect(zip.file(mapCfg.audioSrc)).not.toBeNull();
+
+      for (const row of cells) {
+        for (const tileKey of row) {
+          expect(
+            Object.prototype.hasOwnProperty.call(tiles, tileKey),
+            `Map "${mapId}" cell "${tileKey}" missing from tileset "${mapCfg.tileset}"`
+          ).toBe(true);
+        }
+      }
+
+      for (const obj of mapCfg.objects || []) {
+        expect(zip.file(`models/${obj.type}.obj`), `Missing OBJ for ${obj.type}`).not.toBeNull();
+        expect(zip.file(`models/${obj.type}.mtl`), `Missing MTL for ${obj.type}`).not.toBeNull();
+      }
+      for (const sp of mapCfg.sprites || []) {
+        expect(zip.file(`sprites/${sp.type}.json`), `Missing sprite ${sp.type}`).not.toBeNull();
+      }
+    }
+
+    expect(files.filter(f => f.startsWith('characters/'))).toHaveLength(4);
+    expect(files.filter(f => f.startsWith('data/'))).toHaveLength(6);
+    expect(files.filter(f => f.startsWith('vfx/'))).toHaveLength(3);
+
+    const readPngSize = buf => {
+      expect(buf.slice(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    };
+
+    for (const spId of prepared.manifest.sprites) {
+      const spCfg = JSON.parse(await zip.file(`sprites/${spId}.json`).async('string'));
+      const pngBuf = await zip.file(`textures/${spCfg.src}`).async('nodebuffer');
+      expect(readPngSize(pngBuf)).toEqual(spCfg.sheetSize);
+    }
+    for (const tileAtlas of [
+      'textures/balamb_garden_tiles.png',
+      'textures/balamb_overworld_tiles.png',
+      'textures/fire_cavern_tiles.png',
+    ]) {
+      const pngBuf = await zip.file(tileAtlas).async('nodebuffer');
+      expect(readPngSize(pngBuf)).toEqual([512, 512]);
+    }
+    for (const portId of ['squall', 'quistis', 'zell', 'selphie', 'cadet_m', 'cadet_f', 'ifrit']) {
+      const pngBuf = await zip.file(`textures/portraits/${portId}.png`).async('nodebuffer');
+      expect(readPngSize(pngBuf)).toEqual([256, 256]);
+    }
+  });
+
+  it('parses all .pxs scripts cleanly and parses all 6 procedural .obj/.mtl landmark models', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(PXZ_PATH));
+    const env = createEnv();
+
+    const pxsFiles = Object.keys(zip.files).filter(f => !zip.files[f].dir && f.endsWith('.pxs'));
+    expect(pxsFiles.length).toBeGreaterThan(10);
+    for (const scriptPath of pxsFiles) {
+      const code = await zip.file(scriptPath).async('string');
+      expect(() => env.parse(code), `Script parse failure in ${scriptPath}`).not.toThrow();
+    }
+
+    const modelNames = [
+      'balamb_garden_ext',
+      'garden_directory_ring',
+      'balamb_town_ext',
+      'fire_cavern_arch',
+      'world_pine',
+      'balamb_harbor_ship',
+    ];
+    for (const modelName of modelNames) {
+      const objText = await zip.file(`models/${modelName}.obj`).async('string');
+      const mtlText = await zip.file(`models/${modelName}.mtl`).async('string');
+      const parsed = parseObjAsset(objText, mtlText);
+      expect(parsed.meshes.length).toBeGreaterThan(0);
+      expect(parsed.meshes[0].primitives.length).toBeGreaterThan(0);
+      expect(parsed.meshes[0].primitives[0].positions.length).toBeGreaterThan(18);
+    }
+  });
+
+  it('registers explore and battle modes and initializes FF8 state cleanly via PixoScriptInterpreter', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(PXZ_PATH));
+    const registered = Object.create(null);
+    const flags = {};
+    const worldObj = {
+      currentZoneId: 'balamb_garden',
+      modeManager: {
+        registered,
+        register(name, cfg) {
+          registered[name] = cfg;
+        },
+      },
+      _hud: {},
+    };
+    const engine = {
+      store: {
+        all: () => flags,
+        get: k => flags[k],
+        set: (k, v) => (flags[k] = v),
+      },
+      world: worldObj,
+      renderManager: {
+        camera: { setMode: vi.fn(), setDistance: vi.fn(), setPitch: vi.fn(), setYaw: vi.fn() },
+        effectManager: { enableEffect: vi.fn(), disableEffect: vi.fn(), setEffectParams: vi.fn() },
+      },
+      audioManager: { playMusic: vi.fn(), playSound: vi.fn() },
+      spritz: {
+        world: worldObj,
+      },
+    };
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.initLibrary();
+
+    const exploreCode = await zip.file('modes/explore/setup.pxs').async('string');
+    await expect(interpreter.run(exploreCode)).resolves.not.toThrow();
+    expect(registered.explore).toBeDefined();
+    expect(typeof registered.explore.onSelect).toBe('function');
+    worldObj._tacticalHudState = {};
+    expect(() => registered.explore.setup({})).not.toThrow();
+    expect(worldObj._tacticalHudState.reset).toEqual({});
+    expect(worldObj._tacticalHudState.unitHealth).toBeUndefined();
+
+    const battleCode = await zip.file('modes/battle/setup.pxs').async('string');
+    await expect(interpreter.run(battleCode)).resolves.not.toThrow();
+    expect(registered.battle).toBeDefined();
+    worldObj._tacticalHudState = {};
+    expect(() => registered.battle.setup({})).not.toThrow();
+    expect(worldObj._tacticalHudState.unitHealth).toBeDefined();
+    expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('bloom');
+    expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('vignette');
+  });
+});

@@ -1,0 +1,2 @@
+pixos.play_bgm('audio/music/bgm_overworld.wav')
+pixos.show_banner('Balamb Town — Harbor & Cobalt Square', '#f59e0b', 1800)

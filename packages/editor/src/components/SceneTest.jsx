@@ -82,8 +82,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
 
-  const effectiveModeFromState =
-    activeMode === '__map_default__' ? '' : activeMode || mode || '';
+  const effectiveModeFromState = activeMode === '__map_default__' ? '' : activeMode || mode || '';
 
   useEffect(() => {
     setActiveMapId(mapId || '');
@@ -567,7 +566,8 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         </div>
 
         <div className="ps-scene-test-hint">
-          Playing <strong>{scope === 'game' ? 'all initial game zones' : activeMapId || mapId}</strong>
+          Playing{' '}
+          <strong>{scope === 'game' ? 'all initial game zones' : activeMapId || mapId}</strong>
           {scope !== 'game' && (
             <>
               {' '}

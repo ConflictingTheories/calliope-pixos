@@ -1,0 +1,4 @@
+pixos.show_message("Yo Squall! Cafeteria ran out of hot dogs again, so let's work off the steam on those overworld Bite Bugs!", {
+  speaker = 'Zell Dincht',
+  portrait = 'textures/portraits/zell.png'
+})

@@ -61,7 +61,12 @@ export default class PortalManager {
       this.getPortals(mapId).find(p => {
         const px = p.x !== undefined ? p.x : p.pos?.[0];
         const py = p.y !== undefined ? p.y : p.pos?.[1];
-        return px !== undefined && py !== undefined && Math.round(px) === Math.round(x) && Math.round(py) === Math.round(y);
+        return (
+          px !== undefined &&
+          py !== undefined &&
+          Math.round(px) === Math.round(x) &&
+          Math.round(py) === Math.round(y)
+        );
       }) || null
     );
   }
@@ -81,8 +86,8 @@ export default class PortalManager {
       );
       return null;
     }
-    const dx = dest.x !== undefined ? dest.x : dest.pos?.[0] ?? 0;
-    const dy = dest.y !== undefined ? dest.y : dest.pos?.[1] ?? 0;
+    const dx = dest.x !== undefined ? dest.x : (dest.pos?.[0] ?? 0);
+    const dy = dest.y !== undefined ? dest.y : (dest.pos?.[1] ?? 0);
     // Offset by 1 tile so avatar doesn't stand ON the portal
     // (prevents immediate re-trigger)
     return {

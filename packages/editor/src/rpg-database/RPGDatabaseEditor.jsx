@@ -127,6 +127,8 @@ export default function RPGDatabaseEditor({
   content = '[]',
   packageFiles = null,
   onOpenAsset = null,
+  onCreateAsset = null,
+  onOpenTool = null,
   onSelectTable = null,
   onSave,
 }) {
@@ -276,12 +278,12 @@ export default function RPGDatabaseEditor({
     const serialized = JSON.stringify(rows, null, 2);
     setSaveError(null);
     try {
-      if (typeof onSave === 'function') await onSave(serialized);
+      if (typeof onSave === 'function') await onSave(serialized, tableKey);
       setDirty(false);
     } catch (err) {
       setSaveError(err?.message || 'Failed to save database entries.');
     }
-  }, [rows, onSave]);
+  }, [rows, onSave, tableKey]);
 
   const effectivePath = documentPath || filePath;
 
@@ -304,7 +306,7 @@ export default function RPGDatabaseEditor({
 
   const resolveCrossRef = (field, val) => {
     if (!val || typeof val !== 'string') return null;
-    if (field === 'cutawayScript' || field === 'script') {
+    if (field === 'cutawayScript' || field === 'vfxScript' || field === 'script') {
       const exists = Array.isArray(packageFiles) ? packageFiles.includes(val) : null;
       return { targetPath: val, exists };
     }
@@ -313,8 +315,55 @@ export default function RPGDatabaseEditor({
       const exists = Array.isArray(packageFiles) ? packageFiles.includes(targetPath) : null;
       return { targetPath, exists };
     }
+    if (field === 'sprite' || field === 'spriteId') {
+      const targetPath = val.startsWith('sprites/') ? val : `sprites/${val}.json`;
+      const exists = Array.isArray(packageFiles) ? packageFiles.includes(targetPath) : null;
+      return { targetPath, exists };
+    }
+    if (field === 'portraitSrc' || field === 'src') {
+      const alt = val.startsWith('textures/') ? val : `textures/${val}`;
+      const match = Array.isArray(packageFiles)
+        ? packageFiles.includes(val)
+          ? val
+          : packageFiles.includes(alt)
+            ? alt
+            : val
+        : val;
+      const exists = Array.isArray(packageFiles) ? packageFiles.includes(match) : null;
+      return { targetPath: match, exists };
+    }
+    if (field === 'classId') {
+      const exists = Array.isArray(packageFiles)
+        ? packageFiles.includes('data/classes.json')
+        : null;
+      return { targetPath: 'data/classes.json', exists };
+    }
+    if (field === 'statusId') {
+      const exists = Array.isArray(packageFiles)
+        ? packageFiles.includes('data/statuses.json')
+        : null;
+      return { targetPath: 'data/statuses.json', exists };
+    }
     return null;
   };
+
+  const pkgSuggestions = useMemo(() => {
+    const files = Array.isArray(packageFiles) ? packageFiles : [];
+    return {
+      mapId: files.filter(p => /^maps\/[^/]+\/map\.json$/i.test(p)).map(p => p.split('/')[1]),
+      script: files.filter(
+        p => p.endsWith('.vfx.json') || p.endsWith('.pxc') || p.endsWith('.pxs')
+      ),
+      sprite: files
+        .filter(p => /^sprites\/.*\.json$/i.test(p))
+        .map(p => p.replace(/^sprites\//, '').replace(/\.json$/i, '')),
+      src: files.filter(
+        p =>
+          /\.(png|jpg|jpeg|gif|json)$/i.test(p) &&
+          (p.startsWith('textures/') || p.startsWith('sprites/'))
+      ),
+    };
+  }, [packageFiles]);
 
   const filteredRows = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -350,6 +399,17 @@ export default function RPGDatabaseEditor({
           ))}
         </div>
         <div className="rpg-db-editor__actions">
+          {onOpenTool &&
+            ['classes', 'items', 'statuses', 'outfits', 'skills'].includes(tableKey) && (
+              <Button
+                size="sm"
+                appearance="subtle"
+                onClick={() => onOpenTool('character-builder')}
+                title="Open Character Builder"
+              >
+                Character Designer
+              </Button>
+            )}
           <Button size="sm" appearance="subtle" disabled={historyIndex <= 0} onClick={undo}>
             Undo
           </Button>
@@ -498,8 +558,25 @@ export default function RPGDatabaseEditor({
                             <input
                               type={typeof val === 'number' ? 'number' : 'text'}
                               className="ps-input"
+                              list={
+                                field === 'mapId'
+                                  ? 'rpgdb-list-mapId'
+                                  : field === 'cutawayScript' ||
+                                      field === 'vfxScript' ||
+                                      field === 'script'
+                                    ? 'rpgdb-list-script'
+                                    : field === 'sprite' || field === 'spriteId'
+                                      ? 'rpgdb-list-sprite'
+                                      : field === 'src' || field === 'portraitSrc'
+                                        ? 'rpgdb-list-src'
+                                        : undefined
+                              }
                               value={
-                                typeof val === 'number' ? (Number.isFinite(val) ? val : '') : (val ?? '')
+                                typeof val === 'number'
+                                  ? Number.isFinite(val)
+                                    ? val
+                                    : ''
+                                  : (val ?? '')
                               }
                               onChange={e => {
                                 if (typeof val === 'number') {
@@ -524,6 +601,15 @@ export default function RPGDatabaseEditor({
                                 Open
                               </Button>
                             )}
+                            {xref && xref.exists === false && onCreateAsset && (
+                              <Button
+                                size="sm"
+                                appearance="subtle"
+                                onClick={() => onCreateAsset(xref.targetPath, selected)}
+                              >
+                                Create &amp; Open
+                              </Button>
+                            )}
                           </div>
                           {xref && xref.exists === false && (
                             <span className="rpg-db-editor__missing">
@@ -542,6 +628,26 @@ export default function RPGDatabaseEditor({
           )}
         </div>
       </div>
+      <datalist id="rpgdb-list-mapId">
+        {pkgSuggestions.mapId.map(m => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
+      <datalist id="rpgdb-list-script">
+        {pkgSuggestions.script.map(s => (
+          <option key={s} value={s} />
+        ))}
+      </datalist>
+      <datalist id="rpgdb-list-sprite">
+        {pkgSuggestions.sprite.map(sp => (
+          <option key={sp} value={sp} />
+        ))}
+      </datalist>
+      <datalist id="rpgdb-list-src">
+        {pkgSuggestions.src.map(srcPath => (
+          <option key={srcPath} value={srcPath} />
+        ))}
+      </datalist>
     </div>
   );
 }
@@ -552,6 +658,8 @@ RPGDatabaseEditor.propTypes = {
   content: PropTypes.oneOfType([PropTypes.string, PropTypes.array, PropTypes.object]),
   packageFiles: PropTypes.arrayOf(PropTypes.string),
   onOpenAsset: PropTypes.func,
+  onCreateAsset: PropTypes.func,
+  onOpenTool: PropTypes.func,
   onSave: PropTypes.func,
   onSelectTable: PropTypes.func,
 };

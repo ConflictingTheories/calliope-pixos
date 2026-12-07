@@ -104,7 +104,7 @@ export default class LightManager {
     if (!light) return;
     if (pos) light.pos = pos;
     if (color) light.color = color;
-    if (attenuation) light.attenuation = attenuation;
+    if (attenuation !== undefined) light.attenuation = normalizeAttenuation(attenuation);
     if (direction) light.direction = direction;
     if (density) light.density = density;
     if (scatteringCoefficients) light.scatteringCoefficients = scatteringCoefficients;
@@ -173,6 +173,22 @@ export default class LightManager {
 }
 
 /**
+ * Normalize point light attenuation into a 3-element `[constant, linear, quadratic]` vector.
+ * @param {number|number[]|null|undefined} atten
+ * @returns {number[]}
+ */
+export function normalizeAttenuation(atten) {
+  if (typeof atten === 'number' && Number.isFinite(atten)) {
+    const a = Math.max(0.05, atten);
+    return [0.5, a, a * 0.5];
+  }
+  if (Array.isArray(atten) && atten.length >= 3) {
+    return [Number(atten[0]) || 0.5, Number(atten[1]) || 0.25, Number(atten[2]) || 0.12];
+  }
+  return [0.5, 0.25, 0.12];
+}
+
+/**
  * PointLight - Represents a point light source in the scene.
  */
 export class PointLight {
@@ -182,7 +198,7 @@ export class PointLight {
    * @param {string} id - The light ID.
    * @param {number[]} color - The color [r, g, b].
    * @param {number[]} position - The position [x, y, z].
-   * @param {number[]} attenuation - The attenuation factors.
+   * @param {number|number[]} attenuation - The attenuation factors.
    * @param {number[]} direction - The direction vector.
    * @param {number} density - The density.
    * @param {number[]} scatteringCoefficients - The scattering coefficients.
@@ -211,17 +227,19 @@ export class PointLight {
     /** @type {number[]} */
     this.pos = position ?? [0.0, 0.0, 0.0];
     /** @type {number[]} */
-    this.attenuation = attenuation ?? [0.5, 0.1, 0.0];
+    this.attenuation = normalizeAttenuation(attenuation);
     /** @type {number} */
     this.density = density ?? 0.8;
     /** @type {number[]} */
-    this.scatteringCoefficients = scatteringCoefficients ?? [0.5, 0.5, 0.5];
+    this.scatteringCoefficients = Array.isArray(scatteringCoefficients)
+      ? scatteringCoefficients
+      : [0.06, 0.05, 0.04];
     /** @type {number[]} */
     this.direction = direction ?? [1.0, 1.0, 1.0];
     /** @type {boolean} */
     this.enabled = enabled ?? true;
     /** @type {{speed?:number, amount?:number}|null} */
-    this.flicker = flicker;
+    this.flicker = flicker === true ? { speed: 0.14, amount: 0.12 } : flicker;
     /** @type {number} */
     this.frame = Math.floor(Math.random() * 600);
   }

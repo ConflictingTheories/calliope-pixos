@@ -794,11 +794,10 @@ export class AssetOrchestrator {
    */
   async generateAudioAsset(description, config, metadata = {}) {
     const result = { asset: null, error: null };
+    const name = this.sanitizeName(metadata.name || this.extractName(description) || 'audio');
+    const folder = config.type === 'music' ? 'audio/music' : 'audio/sfx';
 
     try {
-      const name = this.sanitizeName(metadata.name || this.extractName(description) || 'audio');
-      const folder = config.type === 'music' ? 'audio/music' : 'audio/sfx';
-
       if (config.type === 'voice') {
         // Generate speech from the prompt/description via the tool layer
         const { audio: audioBuffer } = await this.callTool('generate_audio', {

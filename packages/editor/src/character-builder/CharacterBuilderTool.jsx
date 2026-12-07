@@ -32,6 +32,7 @@ import { readZipEntryData } from '../shell/zipEntryData.js';
 import './CharacterBuilderTool.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const EMPTY_FILES = [];
 
 const RANDOM_PALETTE = [
   '#f6d2b8',
@@ -184,15 +185,21 @@ export default function CharacterBuilderTool({
   filePath = '',
   initialContent = '',
   zip = null,
-  packageFiles = [],
+  packageFiles = EMPTY_FILES,
   writeFile = null,
   onSave = null,
   onRefresh = null,
+  onOpenAsset = null,
+  onOpenTool = null,
+  onSelectCharacter = null,
 }) {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('appearance'); // 'appearance' | 'equipment' | 'status' | 'schema'
   const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
   const [itemsCatalog, setItemsCatalog] = useState([]);
+  const [skillsCatalog, setSkillsCatalog] = useState([]);
+  const [characterFiles, setCharacterFiles] = useState([]);
+  const [linkedMaps, setLinkedMaps] = useState([]);
   const [charData, setCharData] = useState(() =>
     createDefaultCharacter(resolveCharacterSchema('classic-rpg'))
   );
@@ -231,6 +238,9 @@ export default function CharacterBuilderTool({
         loadedSchema = resolveCharacterSchema({ ...loadedSchema, statuses: statusesJson });
       }
 
+      const skillsJson = await readZipJson(zip, 'data/skills.json');
+      const normalizedSkills = Array.isArray(skillsJson) ? skillsJson : [];
+
       const allPackagePaths =
         Array.isArray(packageFiles) && packageFiles.length > 0
           ? packageFiles
@@ -244,36 +254,74 @@ export default function CharacterBuilderTool({
         if (parsed) defs[sp] = parsed;
       }
 
+      const charList = allPackagePaths.filter(p => /^characters\/[^/]+\.json$/i.test(p)).sort();
+
+      const effectivePath = filePath || documentPath || '';
+      let parsedChar = null;
+      if (initialContent && typeof initialContent === 'string' && initialContent.trim()) {
+        try {
+          parsedChar = JSON.parse(initialContent);
+        } catch {
+          parsedChar = null;
+        }
+      } else if (zip && effectivePath.endsWith('.json')) {
+        parsedChar = await readZipJson(zip, effectivePath);
+      }
+
+      const targetId =
+        parsedChar?.id ||
+        effectivePath
+          .split('/')
+          .pop()
+          ?.replace(/\.json$/i, '') ||
+        '';
+      const targetSprite = parsedChar?.sprite || '';
+      const targetSpriteStem = targetSprite.replace(/^sprites\//, '').replace(/\.json$/i, '');
+      const mapPaths = allPackagePaths.filter(p => /^maps\/[^/]+\/map\.json$/i.test(p));
+      const foundMaps = [];
+      for (const mp of mapPaths) {
+        const mJson = await readZipJson(zip, mp);
+        const spritesArr = Array.isArray(mJson?.sprites) ? mJson.sprites : [];
+        const matched = spritesArr.some(s => {
+          const st = String(s?.type || '');
+          const sid = String(s?.id || '');
+          return (
+            (targetId && (sid === targetId || st === targetId || st.endsWith(`/${targetId}`))) ||
+            (targetSpriteStem && (st === targetSpriteStem || st === targetSprite))
+          );
+        });
+        if (matched) {
+          foundMaps.push({ id: mp.split('/')[1] || mp, path: mp });
+        }
+      }
+
       if (cancelled) return;
       setSchema(loadedSchema);
       setItemsCatalog(normalizedItems);
+      setSkillsCatalog(normalizedSkills);
+      setCharacterFiles(charList);
+      setLinkedMaps(foundMaps);
       setSpriteDefs(defs);
 
-      const effectivePath = filePath || documentPath || '';
       if (effectivePath.endsWith('character-schema.json')) {
         setActiveTab('schema');
       }
 
-      if (initialContent && typeof initialContent === 'string' && initialContent.trim()) {
-        try {
-          const parsed = JSON.parse(initialContent);
-          if (effectivePath.endsWith('character-schema.json')) {
-            setSchema(resolveCharacterSchema(parsed));
-          } else if (parsed && typeof parsed === 'object') {
-            setCharData({
-              ...createDefaultCharacter(loadedSchema),
-              ...parsed,
-              appearance: {
-                ...createDefaultCharacter(loadedSchema).appearance,
-                ...(parsed.appearance || {}),
-              },
-            });
-          }
-          setDirty(false);
-          return;
-        } catch {
-          // fall through to default
+      if (parsedChar && typeof parsedChar === 'object') {
+        if (effectivePath.endsWith('character-schema.json')) {
+          setSchema(resolveCharacterSchema(parsedChar));
+        } else {
+          setCharData({
+            ...createDefaultCharacter(loadedSchema),
+            ...parsedChar,
+            appearance: {
+              ...createDefaultCharacter(loadedSchema).appearance,
+              ...(parsedChar.appearance || {}),
+            },
+          });
         }
+        setDirty(false);
+        return;
       }
 
       const firstBaseSprite =
@@ -711,7 +759,31 @@ export default function CharacterBuilderTool({
             <Sliders size={13} /> Game Schema
           </button>
         </div>
-        <div className="char-builder__save-bar">
+        <div
+          className="char-builder__save-bar"
+          style={{ display: 'flex', gap: 6, alignItems: 'center' }}
+        >
+          {characterFiles.length > 0 && (
+            <select
+              className="ps-input"
+              aria-label="Switch character"
+              value={characterFiles.includes(filePath) ? filePath : ''}
+              onChange={e => {
+                const nextPath = e.target.value;
+                if (!nextPath) return;
+                if (typeof onSelectCharacter === 'function') onSelectCharacter(nextPath);
+                else onOpenAsset?.(nextPath);
+              }}
+              style={{ maxWidth: 165, fontSize: 12 }}
+            >
+              <option value="">Characters ({characterFiles.length})</option>
+              {characterFiles.map(cf => (
+                <option key={cf} value={cf}>
+                  {cf.replace(/^characters\//, '').replace(/\.json$/i, '')}
+                </option>
+              ))}
+            </select>
+          )}
           <Button size="sm" appearance={dirty ? 'primary' : 'subtle'} onClick={handleSaveCharacter}>
             <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
           </Button>
@@ -829,26 +901,57 @@ export default function CharacterBuilderTool({
                   </label>
                   <label className="char-builder__field">
                     <span>Class / Role</span>
-                    <Input
-                      value={charData.classId || ''}
-                      onChange={v => mutateChar({ classId: v })}
-                      placeholder="valkyrie"
-                    />
+                    <div className="char-builder__row">
+                      <Input
+                        value={charData.classId || ''}
+                        onChange={v => mutateChar({ classId: v })}
+                        placeholder="valkyrie"
+                      />
+                      {onOpenAsset && (
+                        <Button
+                          size="xs"
+                          appearance="subtle"
+                          onClick={() => onOpenAsset('data/classes.json')}
+                        >
+                          Classes DB
+                        </Button>
+                      )}
+                    </div>
                   </label>
                   <label className="char-builder__field">
                     <span>Base Sprite Config</span>
-                    <select
-                      className="ps-input"
-                      value={charData.sprite || ''}
-                      onChange={e => mutateChar({ sprite: e.target.value })}
-                    >
-                      <option value="">-- Select base sprite --</option>
-                      {availableSpriteChoices.map(({ path }) => (
-                        <option key={path} value={path}>
-                          {path}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="char-builder__row">
+                      <select
+                        className="ps-input"
+                        value={charData.sprite || ''}
+                        onChange={e => mutateChar({ sprite: e.target.value })}
+                      >
+                        <option value="">-- Select base sprite --</option>
+                        {availableSpriteChoices.map(({ path }) => (
+                          <option key={path} value={path}>
+                            {path}
+                          </option>
+                        ))}
+                      </select>
+                      {onOpenAsset && charData.sprite && (
+                        <Button
+                          size="xs"
+                          appearance="subtle"
+                          onClick={() => onOpenAsset(charData.sprite)}
+                        >
+                          Edit Sprite
+                        </Button>
+                      )}
+                      {onOpenTool && (
+                        <Button
+                          size="xs"
+                          appearance="subtle"
+                          onClick={() => onOpenTool('sprite-baker')}
+                        >
+                          3D Baker
+                        </Button>
+                      )}
+                    </div>
                   </label>
                   <label className="char-builder__field">
                     <span>Skin / Base Tint</span>
@@ -951,13 +1054,126 @@ export default function CharacterBuilderTool({
                   })}
                 </div>
               </section>
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Character Skills &amp; Limit Breaks</h3>
+                  {onOpenAsset && (
+                    <Button
+                      size="xs"
+                      appearance="subtle"
+                      onClick={() => onOpenAsset('data/skills.json')}
+                    >
+                      Edit Skills DB
+                    </Button>
+                  )}
+                </div>
+                {skillsCatalog.length > 0 && (
+                  <div className="char-builder__row">
+                    <select
+                      className="ps-input"
+                      aria-label="Add skill to character"
+                      defaultValue=""
+                      onChange={e => {
+                        const skillId = e.target.value;
+                        if (!skillId) return;
+                        mutateChar(prev => ({
+                          ...prev,
+                          skills: (prev.skills || []).includes(skillId)
+                            ? prev.skills
+                            : [...(prev.skills || []), skillId],
+                        }));
+                        e.target.value = '';
+                      }}
+                    >
+                      <option value="">+ Assign skill from RPG Database…</option>
+                      {skillsCatalog.map(sk => (
+                        <option key={sk.id} value={sk.id}>
+                          {sk.name || sk.id} ({sk.element || 'none'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="char-builder__chips">
+                  {(charData.skills || []).map(skId => {
+                    const skObj = skillsCatalog.find(s => s.id === skId);
+                    const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
+                    return (
+                      <span key={skId} className="char-builder__chip">
+                        {skObj?.name || skId}
+                        {onOpenAsset && vfxTarget && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenAsset(vfxTarget)}
+                            title={`Open ${vfxTarget}`}
+                          >
+                            VFX
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              skills: (prev.skills || []).filter(s => s !== skId),
+                            }))
+                          }
+                          aria-label={`Remove skill ${skId}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {(charData.skills || []).length === 0 && (
+                    <span className="char-builder__hint">No skills assigned yet.</span>
+                  )}
+                </div>
+              </section>
+              {linkedMaps.length > 0 && (
+                <section className="char-builder__card">
+                  <h3>Placed on Maps</h3>
+                  <div className="char-builder__chips">
+                    {linkedMaps.map(m => (
+                      <Button
+                        key={m.path}
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset?.(m.path)}
+                      >
+                        🗺️ {m.id}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
           {activeTab === 'equipment' && (
             <div className="char-builder__section-stack">
               <section className="char-builder__card">
-                <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
+                  {onOpenAsset && (
+                    <div className="char-builder__row" style={{ gap: 6 }}>
+                      <Button
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset('data/items.json')}
+                      >
+                        Edit Items DB
+                      </Button>
+                      <Button
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset('data/outfits.json')}
+                      >
+                        Edit Outfits DB
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 <div className="char-builder__layers-list">
                   {(schema.equipmentSlots || []).map(slotDef => {
                     const equippedRaw = charData.equipment?.[slotDef.id];
@@ -1045,6 +1261,99 @@ export default function CharacterBuilderTool({
                   })}
                 </div>
               </section>
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Character Skills &amp; Limit Breaks</h3>
+                  {onOpenAsset && (
+                    <Button
+                      size="xs"
+                      appearance="subtle"
+                      onClick={() => onOpenAsset('data/skills.json')}
+                    >
+                      Edit Skills DB
+                    </Button>
+                  )}
+                </div>
+                {skillsCatalog.length > 0 && (
+                  <div className="char-builder__row">
+                    <select
+                      className="ps-input"
+                      aria-label="Add skill to character"
+                      defaultValue=""
+                      onChange={e => {
+                        const skillId = e.target.value;
+                        if (!skillId) return;
+                        mutateChar(prev => ({
+                          ...prev,
+                          skills: (prev.skills || []).includes(skillId)
+                            ? prev.skills
+                            : [...(prev.skills || []), skillId],
+                        }));
+                        e.target.value = '';
+                      }}
+                    >
+                      <option value="">+ Assign skill from RPG Database…</option>
+                      {skillsCatalog.map(sk => (
+                        <option key={sk.id} value={sk.id}>
+                          {sk.name || sk.id} ({sk.element || 'none'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="char-builder__chips">
+                  {(charData.skills || []).map(skId => {
+                    const skObj = skillsCatalog.find(s => s.id === skId);
+                    const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
+                    return (
+                      <span key={skId} className="char-builder__chip">
+                        {skObj?.name || skId}
+                        {onOpenAsset && vfxTarget && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenAsset(vfxTarget)}
+                            title={`Open ${vfxTarget}`}
+                          >
+                            VFX
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              skills: (prev.skills || []).filter(s => s !== skId),
+                            }))
+                          }
+                          aria-label={`Remove skill ${skId}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {(charData.skills || []).length === 0 && (
+                    <span className="char-builder__hint">No skills assigned yet.</span>
+                  )}
+                </div>
+              </section>
+              {linkedMaps.length > 0 && (
+                <section className="char-builder__card">
+                  <h3>Placed on Maps</h3>
+                  <div className="char-builder__chips">
+                    {linkedMaps.map(m => (
+                      <Button
+                        key={m.path}
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset?.(m.path)}
+                      >
+                        🗺️ {m.id}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
@@ -1084,9 +1393,20 @@ export default function CharacterBuilderTool({
               <section className="char-builder__card">
                 <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
                   <h3>Status Effects Sandbox</h3>
-                  <Button size="xs" appearance="primary" onClick={handleSimulateTickTurn}>
-                    Tick Turn (Simulate)
-                  </Button>
+                  <div className="char-builder__row" style={{ gap: 6 }}>
+                    {onOpenAsset && (
+                      <Button
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset('data/statuses.json')}
+                      >
+                        Edit Statuses DB
+                      </Button>
+                    )}
+                    <Button size="xs" appearance="primary" onClick={handleSimulateTickTurn}>
+                      Tick Turn (Simulate)
+                    </Button>
+                  </div>
                 </div>
                 <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
                   {(schema.resources || []).map(res => (
@@ -1117,6 +1437,99 @@ export default function CharacterBuilderTool({
                   })}
                 </div>
               </section>
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Character Skills &amp; Limit Breaks</h3>
+                  {onOpenAsset && (
+                    <Button
+                      size="xs"
+                      appearance="subtle"
+                      onClick={() => onOpenAsset('data/skills.json')}
+                    >
+                      Edit Skills DB
+                    </Button>
+                  )}
+                </div>
+                {skillsCatalog.length > 0 && (
+                  <div className="char-builder__row">
+                    <select
+                      className="ps-input"
+                      aria-label="Add skill to character"
+                      defaultValue=""
+                      onChange={e => {
+                        const skillId = e.target.value;
+                        if (!skillId) return;
+                        mutateChar(prev => ({
+                          ...prev,
+                          skills: (prev.skills || []).includes(skillId)
+                            ? prev.skills
+                            : [...(prev.skills || []), skillId],
+                        }));
+                        e.target.value = '';
+                      }}
+                    >
+                      <option value="">+ Assign skill from RPG Database…</option>
+                      {skillsCatalog.map(sk => (
+                        <option key={sk.id} value={sk.id}>
+                          {sk.name || sk.id} ({sk.element || 'none'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="char-builder__chips">
+                  {(charData.skills || []).map(skId => {
+                    const skObj = skillsCatalog.find(s => s.id === skId);
+                    const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
+                    return (
+                      <span key={skId} className="char-builder__chip">
+                        {skObj?.name || skId}
+                        {onOpenAsset && vfxTarget && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenAsset(vfxTarget)}
+                            title={`Open ${vfxTarget}`}
+                          >
+                            VFX
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              skills: (prev.skills || []).filter(s => s !== skId),
+                            }))
+                          }
+                          aria-label={`Remove skill ${skId}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {(charData.skills || []).length === 0 && (
+                    <span className="char-builder__hint">No skills assigned yet.</span>
+                  )}
+                </div>
+              </section>
+              {linkedMaps.length > 0 && (
+                <section className="char-builder__card">
+                  <h3>Placed on Maps</h3>
+                  <div className="char-builder__chips">
+                    {linkedMaps.map(m => (
+                      <Button
+                        key={m.path}
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset?.(m.path)}
+                      >
+                        🗺️ {m.id}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
@@ -1297,6 +1710,99 @@ export default function CharacterBuilderTool({
                   </Button>
                 </div>
               </section>
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Character Skills &amp; Limit Breaks</h3>
+                  {onOpenAsset && (
+                    <Button
+                      size="xs"
+                      appearance="subtle"
+                      onClick={() => onOpenAsset('data/skills.json')}
+                    >
+                      Edit Skills DB
+                    </Button>
+                  )}
+                </div>
+                {skillsCatalog.length > 0 && (
+                  <div className="char-builder__row">
+                    <select
+                      className="ps-input"
+                      aria-label="Add skill to character"
+                      defaultValue=""
+                      onChange={e => {
+                        const skillId = e.target.value;
+                        if (!skillId) return;
+                        mutateChar(prev => ({
+                          ...prev,
+                          skills: (prev.skills || []).includes(skillId)
+                            ? prev.skills
+                            : [...(prev.skills || []), skillId],
+                        }));
+                        e.target.value = '';
+                      }}
+                    >
+                      <option value="">+ Assign skill from RPG Database…</option>
+                      {skillsCatalog.map(sk => (
+                        <option key={sk.id} value={sk.id}>
+                          {sk.name || sk.id} ({sk.element || 'none'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="char-builder__chips">
+                  {(charData.skills || []).map(skId => {
+                    const skObj = skillsCatalog.find(s => s.id === skId);
+                    const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
+                    return (
+                      <span key={skId} className="char-builder__chip">
+                        {skObj?.name || skId}
+                        {onOpenAsset && vfxTarget && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenAsset(vfxTarget)}
+                            title={`Open ${vfxTarget}`}
+                          >
+                            VFX
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              skills: (prev.skills || []).filter(s => s !== skId),
+                            }))
+                          }
+                          aria-label={`Remove skill ${skId}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {(charData.skills || []).length === 0 && (
+                    <span className="char-builder__hint">No skills assigned yet.</span>
+                  )}
+                </div>
+              </section>
+              {linkedMaps.length > 0 && (
+                <section className="char-builder__card">
+                  <h3>Placed on Maps</h3>
+                  <div className="char-builder__chips">
+                    {linkedMaps.map(m => (
+                      <Button
+                        key={m.path}
+                        size="xs"
+                        appearance="subtle"
+                        onClick={() => onOpenAsset?.(m.path)}
+                      >
+                        🗺️ {m.id}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </main>
@@ -1314,4 +1820,7 @@ CharacterBuilderTool.propTypes = {
   writeFile: PropTypes.func,
   onSave: PropTypes.func,
   onRefresh: PropTypes.func,
+  onOpenAsset: PropTypes.func,
+  onOpenTool: PropTypes.func,
+  onSelectCharacter: PropTypes.func,
 };

@@ -1,0 +1,9 @@
+{
+  "id": "diamond_dust",
+  "name": "GF Shiva — Diamond Dust",
+  "sprite": "sprites/quistis.json",
+  "cutawayScript": "cutscenes/vfx_diamond_dust.pxc",
+  "color": "#93c5fd",
+  "particles": 60,
+  "durationMs": 1200
+}

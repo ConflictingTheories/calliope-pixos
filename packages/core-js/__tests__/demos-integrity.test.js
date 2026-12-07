@@ -40,8 +40,14 @@ async function verifyPxzArchive(archivePath) {
 }
 
 describe('All Demo Packages Integrity & Script Parse Check', () => {
+  it('validates balamb-garden.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/balamb-garden/balamb-garden.pxz'));
+  });
+
   it('validates verdant-sanctum.pxz scripts, manifest, and portals', async () => {
-    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/verdant-sanctum/verdant-sanctum.pxz'));
+    await verifyPxzArchive(
+      path.join(repoRoot, 'packages/demos/verdant-sanctum/verdant-sanctum.pxz')
+    );
   });
 
   it('validates aether-chronicles.pxz scripts, manifest, and portals', async () => {
@@ -77,7 +83,12 @@ describe('All Demo Packages Integrity & Script Parse Check', () => {
       expect(() => env.parse(code), `Failed parsing ${file}`).not.toThrow();
     }
 
-    for (const ev of ['boss_victory.pxs', 'boss_defeat.pxs', 'battle_victory.pxs', 'battle_defeat.pxs']) {
+    for (const ev of [
+      'boss_victory.pxs',
+      'boss_defeat.pxs',
+      'battle_victory.pxs',
+      'battle_defeat.pxs',
+    ]) {
       expect(fs.existsSync(path.join(base, 'triggers/event', ev))).toBe(true);
     }
 

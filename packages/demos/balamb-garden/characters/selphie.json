@@ -1,0 +1,12 @@
+{
+  "id": "selphie",
+  "name": "Selphie Tilmitt",
+  "classId": "garden_committee",
+  "outfitId": "garden_uniform",
+  "sprite": "sprites/selphie.json",
+  "portraitSrc": "textures/portraits/selphie.png",
+  "skills": [
+    "cure",
+    "thunder"
+  ]
+}

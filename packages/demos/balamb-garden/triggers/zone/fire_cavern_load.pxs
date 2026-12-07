@@ -1,0 +1,2 @@
+pixos.play_bgm('audio/music/bgm_fire_cavern.wav')
+pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)

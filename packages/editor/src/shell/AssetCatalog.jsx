@@ -17,16 +17,20 @@ import {
   Box,
   ChevronRight,
   Code,
+  Database,
   File as FileIcon,
   Film,
+  Gamepad2,
   Image as ImageIcon,
   Layers,
   Map as MapIcon,
   Music,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Upload,
+  User,
   X,
   Zap,
 } from 'lucide-react';
@@ -35,6 +39,14 @@ function CategoryIcon({ category, size = 15 }) {
   switch (category) {
     case 'maps':
       return <MapIcon size={size} />;
+    case 'modes':
+      return <Gamepad2 size={size} />;
+    case 'characters':
+      return <User size={size} />;
+    case 'database':
+      return <Database size={size} />;
+    case 'vfx':
+      return <Sparkles size={size} />;
     case 'tilesets':
       return <Layers size={size} />;
     case 'sprites':
