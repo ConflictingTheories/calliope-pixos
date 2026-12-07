@@ -179,7 +179,12 @@ export const AI_TOOLS = [
               cellHeight,
               dirCount,
               clips: clipSpecs,
-              filterOpts: { pixelate: true, outline: true, groundShadow: true, posterizeLevels: 12 },
+              filterOpts: {
+                pixelate: true,
+                outline: true,
+                groundShadow: true,
+                posterizeLevels: 12,
+              },
             });
             image = sheetCanvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
           } finally {

@@ -124,7 +124,8 @@ export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
     const match =
       list.find(c => c.toLowerCase() === targetAction && !used.has(c)) ||
       list.find(
-        c => !used.has(c) && mapClipToCanonicalAction(c)?.action === targetAction && /right/i.test(c)
+        c =>
+          !used.has(c) && mapClipToCanonicalAction(c)?.action === targetAction && /right/i.test(c)
       ) ||
       list.find(c => !used.has(c) && mapClipToCanonicalAction(c)?.action === targetAction);
     if (match) {

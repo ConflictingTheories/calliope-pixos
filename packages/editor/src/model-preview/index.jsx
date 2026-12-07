@@ -11,6 +11,7 @@
  * rigging/skeleton & scene inspector.
  */
 
+/* eslint-disable no-unused-vars */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import ObjModelViewer from './ObjModelViewer.jsx';
@@ -217,7 +218,6 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
       viewer.dispose();
       if (viewerRef.current === viewer) viewerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parsedAsset]);
 
   useEffect(() => {
@@ -255,7 +255,6 @@ function GltfPreview({ content, fileName, missingBanner, onBakeToSprite }) {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, autoRotate, speed, activeClip, clips.length]);
 
   const resetCamera = () => {

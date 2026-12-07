@@ -198,6 +198,78 @@ export class AssetOrchestrator {
     );
     const folderPath = `sprites/${config.preset || 'characters'}`;
 
+    // Token-saving fast path: if a matching 3D .glb/.gltf model is available in
+    // the project repository (or supplied via metadata.modelPath), bake it
+    // deterministically via `bake_3d_sprite` instead of spending LLM/image tokens.
+    try {
+      let modelPath = metadata.modelPath || null;
+      const repo = this.toolContext?.projectRepository;
+      if (!modelPath && repo && typeof repo.list === 'function') {
+        const allFiles = await repo.list('');
+        const models = (Array.isArray(allFiles) ? allFiles : []).filter(p =>
+          /\.(glb|gltf)$/i.test(p)
+        );
+        const tokens = `${spriteName} ${description}`
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter(t => t.length >= 3);
+        modelPath =
+          models.find(m => {
+            const base = m.split('/').pop().toLowerCase();
+            return tokens.some(tok => base.includes(tok));
+          }) || null;
+      }
+
+      if (modelPath) {
+        this.onProgress({
+          step: 1,
+          total: 2,
+          message: `Baking 3D model ${modelPath} deterministically (0 tokens)...`,
+        });
+        const baked = await this.callTool('bake_3d_sprite', {
+          modelPath,
+          spriteId: spriteName,
+          cellWidth: Array.isArray(config.tileSize) ? config.tileSize[0] : config.tileSize || 96,
+          cellHeight: Array.isArray(config.tileSize) ? config.tileSize[1] : config.tileSize || 128,
+          directions: config.directions || 8,
+          framesPerClip: config.framesPerDirection || 4,
+          preset: config.preset || 'character',
+        });
+        results.assets.push({
+          type: 'config',
+          name: `${baked.spriteId}.json`,
+          path: `sprites/${baked.spriteId}.json`,
+          content: JSON.stringify(baked.config, null, 2),
+          contentType: 'application/json',
+        });
+        if (baked.pixoscriptDeclaration) {
+          results.assets.push({
+            type: 'text',
+            subtype: 'script',
+            name: `${baked.spriteId}.pxs`,
+            path: `scripts/sprites/${baked.spriteId}.pxs`,
+            content: baked.pixoscriptDeclaration,
+            contentType: 'text/plain',
+          });
+        }
+        if (baked.image) {
+          results.assets.push({
+            type: 'image',
+            subtype: 'spritesheet',
+            name: `${baked.spriteId}.png`,
+            path: `textures/sprites/${baked.spriteId}.png`,
+            content: base64ToBlob(baked.image, 'image/png'),
+            contentType: 'image/png',
+            base64: baked.image,
+          });
+        }
+        this.onProgress({ step: 2, total: 2, message: '3D sprite bake complete (0 tokens used).' });
+        return results;
+      }
+    } catch {
+      // Fall through to standard AI generation if 3D baking is not applicable
+    }
+
     try {
       // Step 1: Generate sprite configuration JSON
       this.onProgress({ step: 1, total: 4, message: 'Generating sprite configuration...' });

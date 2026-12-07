@@ -190,7 +190,6 @@ export default function SpriteBaker({
       viewer.dispose();
       if (viewerRef.current === viewer) viewerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parsedAsset, activeTab]);
 
   // Sync camera pitch with live viewer

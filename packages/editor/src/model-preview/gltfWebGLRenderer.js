@@ -381,9 +381,12 @@ export function parseGltfAsset(source) {
     } else {
       bytes = new TextEncoder().encode(source);
     }
-  } else if (source instanceof Uint8Array) {
-    bytes = source;
-  } else if (source instanceof ArrayBuffer) {
+  } else if (ArrayBuffer.isView(source)) {
+    bytes = new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+  } else if (
+    source instanceof ArrayBuffer ||
+    Object.prototype.toString.call(source) === '[object ArrayBuffer]'
+  ) {
     bytes = new Uint8Array(source);
   } else {
     throw new Error('Unsupported GLTF/GLB input source');
@@ -397,8 +400,7 @@ export function parseGltfAsset(source) {
   let binChunk = null;
 
   // Detect GLB binary header: magic 'glTF' (0x46546C67)
-  const isGlb =
-    bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46;
+  const isGlb = bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46;
 
   if (isGlb) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -628,7 +630,8 @@ export function parseGltfAsset(source) {
   });
 
   const sceneIdx = json.scene ?? 0;
-  const rootNodes = json.scenes?.[sceneIdx]?.nodes || nodes.filter(n => n.parent === -1).map(n => n.index);
+  const rootNodes =
+    json.scenes?.[sceneIdx]?.nodes || nodes.filter(n => n.parent === -1).map(n => n.index);
 
   const asset = {
     nodes,
@@ -679,12 +682,22 @@ export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
       if (t <= times[0] || times.length === 1) {
         k = 0;
         const off = k * valBlock + valOffset;
-        const dst = path === 'translation' ? localT[targetNode] : path === 'scale' ? localS[targetNode] : localR[targetNode];
+        const dst =
+          path === 'translation'
+            ? localT[targetNode]
+            : path === 'scale'
+              ? localS[targetNode]
+              : localR[targetNode];
         for (let c = 0; c < stride; c++) dst[c] = values[off + c];
       } else if (t >= times[times.length - 1]) {
         k = times.length - 1;
         const off = k * valBlock + valOffset;
-        const dst = path === 'translation' ? localT[targetNode] : path === 'scale' ? localS[targetNode] : localR[targetNode];
+        const dst =
+          path === 'translation'
+            ? localT[targetNode]
+            : path === 'scale'
+              ? localS[targetNode]
+              : localR[targetNode];
         for (let c = 0; c < stride; c++) dst[c] = values[off + c];
       } else {
         // Binary search keyframe bracket
@@ -702,7 +715,12 @@ export function evaluateGltfPose(asset, clipNameOrIndex = null, timeSec = 0) {
         const off1 = hi * valBlock + valOffset;
 
         if (interpolation === 'STEP') {
-          const dst = path === 'translation' ? localT[targetNode] : path === 'scale' ? localS[targetNode] : localR[targetNode];
+          const dst =
+            path === 'translation'
+              ? localT[targetNode]
+              : path === 'scale'
+                ? localS[targetNode]
+                : localR[targetNode];
           for (let c = 0; c < stride; c++) dst[c] = values[off0 + c];
         } else if (path === 'rotation') {
           const q0 = [values[off0], values[off0 + 1], values[off0 + 2], values[off0 + 3]];
@@ -793,9 +811,14 @@ function computeAssetBounds(asset) {
             if (w <= 0) continue;
             const jIdx = Math.min(MAX_JOINTS - 1, Math.max(0, Math.round(prim.joints[i * 4 + k])));
             const o = jIdx * 16;
-            wx += (skinMat[o] * vx + skinMat[o + 4] * vy + skinMat[o + 8] * vz + skinMat[o + 12]) * w;
-            wy += (skinMat[o + 1] * vx + skinMat[o + 5] * vy + skinMat[o + 9] * vz + skinMat[o + 13]) * w;
-            wz += (skinMat[o + 2] * vx + skinMat[o + 6] * vy + skinMat[o + 10] * vz + skinMat[o + 14]) * w;
+            wx +=
+              (skinMat[o] * vx + skinMat[o + 4] * vy + skinMat[o + 8] * vz + skinMat[o + 12]) * w;
+            wy +=
+              (skinMat[o + 1] * vx + skinMat[o + 5] * vy + skinMat[o + 9] * vz + skinMat[o + 13]) *
+              w;
+            wz +=
+              (skinMat[o + 2] * vx + skinMat[o + 6] * vy + skinMat[o + 10] * vz + skinMat[o + 14]) *
+              w;
           }
         } else {
           wx = m[0] * vx + m[4] * vy + m[8] * vz + m[12];
@@ -1005,7 +1028,9 @@ export function createGltfWebGLViewer(canvas, asset, options = {}) {
     throw new Error('WebGL context is unavailable in this browser.');
   }
 
-  const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const isWebGL2 =
+    typeof globalThis.WebGL2RenderingContext !== 'undefined' &&
+    gl instanceof globalThis.WebGL2RenderingContext;
   if (!isWebGL2) {
     gl.getExtension('OES_element_index_uint');
   }
