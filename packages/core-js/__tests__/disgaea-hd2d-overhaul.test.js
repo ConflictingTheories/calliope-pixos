@@ -10,6 +10,10 @@ import DamagePopupManager from '../src/engine/core/hud/DamagePopupManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
 import Sprite from '../src/engine/core/scene/sprite.js';
 import Zone from '../src/engine/core/scene/zone.js';
+import Mouse from '../src/engine/core/input/mouse.js';
+import Touch from '../src/engine/core/input/touch.js';
+import Tileset from '../src/engine/core/resource/tileset.js';
+import SpritzPlayer from '../src/spritz/player.js';
 
 describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
   it('GeoGridSystem resolves cascading Geo Chains across connected panels', () => {
@@ -261,5 +265,72 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(rm.fogEnabled).toBe(true);
     expect(rm.fogColor).toEqual([0.85, 0.9, 0.82]);
     expect(rm.fogFar).toBeGreaterThan(rm.fogNear);
+  });
+
+  it('Mouse and Touch bind to engine.hudCanvas when engine.hud is a non-DOM Hud instance', () => {
+    const listeners = new Map();
+    const mockCanvas = {
+      addEventListener: (evt, fn) => listeners.set(evt, fn),
+      removeEventListener: evt => listeners.delete(evt),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+    };
+    const mockEngine = {
+      hud: { clearHud: () => {} }, // Non-DOM Hud class instance (regression for console crash)
+      hudCanvas: mockCanvas,
+      canvas: mockCanvas,
+    };
+    const mouse = new Mouse(mockEngine);
+    const touch = new Touch(mockEngine);
+    expect(() => mouse.init()).not.toThrow();
+    expect(() => touch.init()).not.toThrow();
+    expect(listeners.has('mousedown')).toBe(true);
+    expect(listeners.has('touchstart')).toBe(true);
+    mouse.dispose();
+    touch.dispose();
+    expect(listeners.has('mousedown')).toBe(false);
+    expect(listeners.has('touchstart')).toBe(false);
+  });
+
+  it('Verdant Sanctum 3D tileset geometry builds valid multi-triangle 3D meshes and passes archive inspection', async () => {
+    const demoRoot = path.resolve(__dirname, '../../demos/verdant-sanctum');
+    const geometry = JSON.parse(
+      fs.readFileSync(path.join(demoRoot, 'tilesets/garden/geometry.json'), 'utf8')
+    );
+    const tilesetJson = JSON.parse(
+      fs.readFileSync(path.join(demoRoot, 'tilesets/garden/tileset.json'), 'utf8')
+    );
+    const ts = new Tileset({});
+    Object.assign(ts, tilesetJson, { geometry });
+
+    const shapes3D = [
+      ['STAIR_N_3D', 'STAIR_N'],
+      ['BRIDGE_DECK_3D', 'WOOD_BRIDGE'],
+      ['BRIDGE_RAILS_3D', 'ROSEWOOD_WALL'],
+      ['FOUNTAIN_STONE_3D', 'MARBLE_PLAZA'],
+      ['FOUNTAIN_WATER_3D', 'FOUNTAIN_1'],
+      ['LANTERN_STONE_3D', 'PATH_STONE'],
+      ['LANTERN_GLOW_3D', 'LANTERN_1'],
+      ['BRAZIER_BASE_3D', 'ROSEWOOD_WALL'],
+      ['BRAZIER_FLAME_3D', 'BRAZIER_1'],
+      ['CLOCK_PLINTH_3D', 'SUNDIAL_PAD'],
+      ['PILLAR_3D', 'MARBLE_PLAZA'],
+      ['BATTLEMENT_3D', 'ROSEWOOD_WALL'],
+      ['HEDGE_CANOPY_3D', 'ROSE_HEDGE'],
+    ];
+    for (const [geoId, texId] of shapes3D) {
+      expect(geometry[geoId]).toBeDefined();
+      const verts = ts.getTileVertices(geoId, [0, 0, 0]);
+      const uvs = ts.getTileTexCoords(geoId, texId);
+      expect(verts.length).toBeGreaterThanOrEqual(18); // Multi-triangle 3D mesh
+      expect(verts.length / 3).toBe(uvs.length / 2);
+      expect(verts.every(Number.isFinite)).toBe(true);
+      expect(uvs.every(Number.isFinite)).toBe(true);
+    }
+
+    const pxzBytes = fs.readFileSync(path.join(demoRoot, 'verdant-sanctum.pxz'));
+    const report = await SpritzPlayer.inspectArchive(pxzBytes);
+    expect(report.valid).toBe(true);
+    expect(report.title).toBe('Verdant Sanctum');
+    expect(report.issues.filter(i => i.severity === 'error')).toEqual([]);
   });
 });

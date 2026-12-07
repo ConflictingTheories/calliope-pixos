@@ -99,7 +99,6 @@ import {
   localDownloadTarget,
 } from './svrn-publish/index.js';
 import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
-import elementalTrialsPackageUrl from '../../demos/example-spritz/elemental-trials.pxz?url';
 import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
@@ -2983,19 +2982,6 @@ const App = () => {
       );
     } catch (err) {
       toast(`Failed to load Verdant Sanctum: ${err.message}`);
-    }
-  }, [handleLoadPackageFile, toast]);
-
-  const handleLoadBundledDemo = useCallback(async () => {
-    try {
-      const response = await fetch(elementalTrialsPackageUrl);
-      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
-      const blob = await response.blob();
-      await handleLoadPackageFile(
-        new File([blob], 'elemental-trials.pxz', { type: 'application/zip' })
-      );
-    } catch (err) {
-      toast(`Failed to load Elemental Trials: ${err.message}`);
     }
   }, [handleLoadPackageFile, toast]);
 

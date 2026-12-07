@@ -98,7 +98,18 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, opts = {}) {
   // East (+X face, x = x1)
   pushQuad(verts, surfs, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], 0, 0, vMax, hMax);
   if (!skipBottom) {
-    pushQuad(verts, surfs, [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], 0, 0, uMax, vMax);
+    pushQuad(
+      verts,
+      surfs,
+      [x0, y1, z0],
+      [x1, y1, z0],
+      [x1, y0, z0],
+      [x0, y0, z0],
+      0,
+      0,
+      uMax,
+      vMax
+    );
   }
 }
 
@@ -191,9 +202,23 @@ function buildFountainWaterGeometry() {
   const verts = [];
   const surfs = [];
   // Lower basin water surface
-  pushQuad(verts, surfs, [0.16, 0.16, 0.38], [0.84, 0.16, 0.38], [0.84, 0.84, 0.38], [0.16, 0.84, 0.38]);
+  pushQuad(
+    verts,
+    surfs,
+    [0.16, 0.16, 0.38],
+    [0.84, 0.16, 0.38],
+    [0.84, 0.84, 0.38],
+    [0.16, 0.84, 0.38]
+  );
   // Upper bowl water surface
-  pushQuad(verts, surfs, [0.27, 0.27, 0.96], [0.73, 0.27, 0.96], [0.73, 0.73, 0.96], [0.27, 0.73, 0.96]);
+  pushQuad(
+    verts,
+    surfs,
+    [0.27, 0.27, 0.96],
+    [0.73, 0.27, 0.96],
+    [0.73, 0.73, 0.96],
+    [0.27, 0.73, 0.96]
+  );
   // 4 cascading water jets
   addBox(verts, surfs, 0.47, 0.18, 0.38, 0.53, 0.32, 0.92);
   addBox(verts, surfs, 0.47, 0.68, 0.38, 0.53, 0.82, 0.92);

@@ -60,7 +60,7 @@
     "GEO_EMERALD": "ROSEWOOD_WALL",
     "GEO_AMBER": "ROSEWOOD_WALL",
     "GEO_AZURE": "ROSEWOOD_WALL",
-    "SUNDIAL_PAD": "MOSS_CLIFF",
+    "SUNDIAL_PAD": "MARBLE_PLAZA",
     "GROTTO_PAD": "GROTTO_ROCK",
     "BASTION_PAD": "ROSEWOOD_WALL"
   },
@@ -170,6 +170,16 @@
       "flags": {
         "solid": true,
         "hazard": true
+      }
+    },
+    "PILLAR_3D": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "BATTLEMENT_3D": {
+      "flags": {
+        "solid": true
       }
     },
     "STAIR_N": {

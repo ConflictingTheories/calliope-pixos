@@ -15,7 +15,10 @@ import GLEngine from '../index.js';
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
 
-export const minecraftia = new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)');
+export const minecraftia =
+  typeof FontFace !== 'undefined'
+    ? new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)')
+    : null;
 
 /**
  * Hud - Manages Heads-Up Display elements for the Pixos game engine.
