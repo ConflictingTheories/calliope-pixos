@@ -456,7 +456,11 @@ const WebGLView = ({
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
-          <TacticalHudOverlay renderDialogue controlsHint={controlsHint} />
+          <TacticalHudOverlay
+            renderDialogue
+            controlsHint={controlsHint}
+            theme={manifestTheme || manifest?.theme}
+          />
         </div>
       </div>
       {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}

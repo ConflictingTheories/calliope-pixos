@@ -1690,6 +1690,18 @@ export default class PixoScriptLibrary {
     };
     lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
     lib.reset_hud = () => emitHudEvent('reset', {});
+    lib.set_hud_theme = themeOrPreset => {
+      if (typeof themeOrPreset === 'string') {
+        emitHudEvent('theme', { theme: { preset: themeOrPreset } });
+        return;
+      }
+      const themeObj =
+        themeOrPreset && typeof themeOrPreset.toObject === 'function'
+          ? themeOrPreset.toObject()
+          : themeOrPreset;
+      emitHudEvent('theme', { theme: themeObj && typeof themeObj === 'object' ? themeObj : null });
+    };
+    lib.reset_hud_theme = () => emitHudEvent('themeReset', {});
     lib.set_hud_timer = (label, seconds) => {
       emitHudEvent('timer', {
         visible: true,

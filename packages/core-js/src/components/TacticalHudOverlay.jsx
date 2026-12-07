@@ -1,38 +1,24 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
+import {
+  DEFAULT_HUD_THEME,
+  HUD_THEME_PRESETS,
+  HUD_THEME_OPTIONS,
+  resolveHudTheme,
+  themeToCssVars,
+  themeToDataAttrs,
+} from './hudThemes.js';
+import PanelOrnaments from './PanelOrnaments.jsx';
 import './TacticalHudOverlay.css';
 
-/**
- * Convert a manifest `theme` object into inline CSS custom properties so each
- * game can theme its HUD, dialogue boxes, turn order ribbon, and menus from JSON.
- * @param {object|null|undefined} theme
- * @returns {Record<string, string>}
- */
-export function themeToCssVars(theme) {
-  if (!theme || typeof theme !== 'object') return {};
-  const vars = {};
-  if (theme.fontFamily) vars['--pixos-font'] = theme.fontFamily;
-  if (theme.panelBg) vars['--pixos-panel-bg'] = theme.panelBg;
-  if (theme.panelBorder) vars['--pixos-panel-border'] = theme.panelBorder;
-  if (theme.accentColor) vars['--pixos-accent'] = theme.accentColor;
-  if (theme.textColor) vars['--pixos-text'] = theme.textColor;
-  if (theme.mutedTextColor) vars['--pixos-text-muted'] = theme.mutedTextColor;
-  if (theme.dangerColor) vars['--pixos-danger'] = theme.dangerColor;
-  if (theme.successColor) vars['--pixos-success'] = theme.successColor;
-  if (theme.borderRadius !== undefined) {
-    vars['--pixos-radius'] =
-      typeof theme.borderRadius === 'number'
-        ? `${theme.borderRadius}px`
-        : String(theme.borderRadius);
-  }
-  if (theme.backdropBlur !== undefined) {
-    vars['--pixos-blur'] =
-      typeof theme.backdropBlur === 'number'
-        ? `${theme.backdropBlur}px`
-        : String(theme.backdropBlur);
-  }
-  return vars;
-}
+export {
+  DEFAULT_HUD_THEME,
+  HUD_THEME_PRESETS,
+  HUD_THEME_OPTIONS,
+  resolveHudTheme,
+  themeToCssVars,
+  themeToDataAttrs,
+};
 
 const DEFAULT_HUD_STATE = {
   actionMenu: null,
@@ -49,8 +35,13 @@ const DEFAULT_HUD_STATE = {
  * Context Interaction Prompts, Dialogue/Choice boxes (when renderDialogue=true),
  * Battle Results overlay, and a subtle controls legend.
  */
-export default function TacticalHudOverlay({ renderDialogue = false, controlsHint }) {
+export default function TacticalHudOverlay({
+  renderDialogue = false,
+  controlsHint,
+  theme = null,
+}) {
   const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
+  const [runtimeTheme, setRuntimeTheme] = useState(null);
   const [menuIndex, setMenuIndex] = useState(0);
   const [message, setMessage] = useState(null);
   const [portraitSrc, setPortraitSrc] = useState(null);
@@ -186,6 +177,10 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
             ? { label: payload.label || 'TIME', seconds: Number(payload.seconds) || 0 }
             : null,
         }));
+      } else if (type === 'theme') {
+        setRuntimeTheme(payload?.theme || null);
+      } else if (type === 'themeReset') {
+        setRuntimeTheme(null);
       }
     };
 
@@ -357,8 +352,14 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
     if (typeof cb === 'function') cb();
   }, [battleResults]);
 
+  const effectiveTheme = runtimeTheme || theme || null;
+  const resolvedTheme = resolveHudTheme(effectiveTheme);
+  const themeVars = effectiveTheme ? themeToCssVars(effectiveTheme) : {};
+  const themeAttrs = themeToDataAttrs(effectiveTheme);
+  const cursorGlyph = resolvedTheme.cursorSymbol || '▶';
+
   return (
-    <div className="pixos-hud-overlay" aria-live="polite">
+    <div className="pixos-hud-overlay" aria-live="polite" style={themeVars} {...themeAttrs}>
       {timerState && (
         <div
           className={`pixos-hud-timer ${timerState.seconds <= 60 ? 'is-urgent' : ''}`}
@@ -447,7 +448,8 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       )}
 
       {menuItems.length > 0 && (
-        <div className="pixos-hud-action-menu" role="menu" aria-label="Battle Command Menu">
+        <div className="pixos-hud-action-menu pixos-themed-panel" role="menu" aria-label="Battle Command Menu">
+          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-action-title">
             {hudState.actionMenu?.unit
               ? `${String(hudState.actionMenu.unit).toUpperCase()} · COMMAND`
@@ -464,7 +466,9 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                 onClick={() => selectMenuItem(item)}
               >
                 <span>{item}</span>
-                {idx === menuIndex && <span className="pixos-hud-action-cursor">◀</span>}
+                {idx === menuIndex && (
+                  <span className="pixos-hud-action-cursor">{cursorGlyph}</span>
+                )}
               </button>
             ))}
           </div>
@@ -477,11 +481,12 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
 
       {renderDialogue && message && (
         <div
-          className="pixos-hud-dialogue"
+          className="pixos-hud-dialogue pixos-themed-panel"
           role="dialog"
           aria-modal="true"
           onClick={dismissMessage}
         >
+          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-inner">
             {portraitSrc && (
               <div className="pixos-hud-dialogue-portrait-frame">
@@ -506,7 +511,12 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       )}
 
       {renderDialogue && choice && (
-        <div className="pixos-hud-dialogue" role="dialog" aria-modal="true">
+        <div
+          className="pixos-hud-dialogue pixos-themed-panel"
+          role="dialog"
+          aria-modal="true"
+        >
+          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
           <div className="pixos-hud-dialogue-text">{choice.prompt}</div>
           <div className="pixos-hud-dialogue-choices">
@@ -518,7 +528,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                 onMouseEnter={() => setChoiceIndex(idx)}
                 onClick={() => selectChoice(idx)}
               >
-                {idx === choiceIndex ? '▸ ' : ''}
+                {idx === choiceIndex ? `${cursorGlyph} ` : ''}
                 {opt}
               </button>
             ))}
@@ -529,10 +539,11 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       {battleResults && (
         <div className="pixos-hud-battle-results" role="dialog" aria-label="Battle results">
           <div
-            className={`pixos-hud-battle-card ${
+            className={`pixos-hud-battle-card pixos-themed-panel ${
               battleResults.victory === false ? 'is-defeat' : 'is-victory'
             }`}
           >
+            <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
             <div className="pixos-hud-battle-badge">
               {battleResults.victory === false ? 'DEFEAT' : 'VICTORY'}
             </div>
@@ -567,4 +578,5 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
 TacticalHudOverlay.propTypes = {
   renderDialogue: PropTypes.bool,
   controlsHint: PropTypes.string,
+  theme: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
 };

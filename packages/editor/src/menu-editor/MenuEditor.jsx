@@ -135,20 +135,18 @@ function sanitizeItems(items) {
   }));
 }
 
-import { themeToCssVars } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import {
+  DEFAULT_HUD_THEME,
+  HUD_THEME_OPTIONS,
+  HUD_THEME_PRESETS,
+  resolveHudTheme,
+  themeToCssVars,
+  themeToDataAttrs,
+} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import PanelOrnaments from 'pixospritz-core/components/PanelOrnaments.jsx';
+import 'pixospritz-core/components/TacticalHudOverlay.css';
 
-const DEFAULT_UI_THEME = {
-  fontFamily: 'Inter, system-ui, sans-serif',
-  panelBg: 'rgba(12, 18, 30, 0.92)',
-  panelBorder: '#38bdf8',
-  accentColor: '#fde047',
-  textColor: '#f8fafc',
-  mutedTextColor: '#94a3b8',
-  dangerColor: '#ef4444',
-  successColor: '#22c55e',
-  borderRadius: 10,
-  backdropBlur: 8,
-};
+const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
 
 export default function MenuEditor({
   content,
@@ -719,164 +717,485 @@ export default function MenuEditor({
           )}
 
           {tab === 'theme' && (
-            <div className="ps-menu-editor__fields" style={{ display: 'grid', gap: 10 }}>
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
-                <strong>Manifest UI Theme (manifest.json → theme)</strong>
-                {onSaveTheme && (
+            <div className="ps-menu-editor__theme-studio">
+              <div className="ps-menu-editor__theme-head">
+                <strong>Manifest UI & HUD Theme (manifest.json → theme)</strong>
+                <div style={{ display: 'flex', gap: 6 }}>
                   <Button
                     size="sm"
-                    appearance="primary"
-                    disabled={!themeDirty}
-                    onClick={async () => {
-                      await onSaveTheme(themeDraft);
-                      setThemeDirty(false);
+                    appearance="subtle"
+                    onClick={() => {
+                      setThemeDraft({ ...DEFAULT_UI_THEME });
+                      setThemeDirty(true);
                     }}
                   >
-                    {themeDirty ? 'Save Theme to Manifest' : 'Theme Saved'}
+                    Reset Default
                   </Button>
-                )}
+                  {onSaveTheme && (
+                    <Button
+                      size="sm"
+                      appearance="primary"
+                      disabled={!themeDirty}
+                      onClick={async () => {
+                        await onSaveTheme(themeDraft);
+                        setThemeDirty(false);
+                      }}
+                    >
+                      {themeDirty ? 'Save Theme to Manifest' : 'Theme Saved'}
+                    </Button>
+                  )}
+                </div>
               </div>
-              <label>
-                <span>Font Family</span>
-                <Input
-                  size="sm"
-                  value={themeDraft.fontFamily || ''}
-                  onChange={v => {
-                    setThemeDraft(p => ({ ...p, fontFamily: v }));
-                    setThemeDirty(true);
-                  }}
-                />
-              </label>
-              <label>
-                <span>Panel Background (CSS color)</span>
-                <Input
-                  size="sm"
-                  value={themeDraft.panelBg || ''}
-                  onChange={v => {
-                    setThemeDraft(p => ({ ...p, panelBg: v }));
-                    setThemeDirty(true);
-                  }}
-                />
-              </label>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                  gap: 8,
-                }}
-              >
-                {[
-                  ['panelBorder', 'Panel Border'],
-                  ['accentColor', 'Accent Gold'],
-                  ['textColor', 'Text Color'],
-                  ['mutedTextColor', 'Muted Text'],
-                  ['successColor', 'Success / HP'],
-                  ['dangerColor', 'Danger / Enemy'],
-                ].map(([key, label]) => (
-                  <label
-                    key={key}
-                    style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}
-                  >
-                    <span>{label}</span>
-                    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                      <input
-                        type="color"
-                        value={
-                          /^#[0-9a-fA-F]{6}$/.test(themeDraft[key] || '')
-                            ? themeDraft[key]
-                            : '#38bdf8'
-                        }
+
+              <div className="ps-menu-editor__theme-section">
+                <div className="ps-menu-editor__theme-section-title">Curated JRPG Theme Presets</div>
+                <div className="ps-menu-editor__preset-grid">
+                  {Object.values(HUD_THEME_PRESETS).map(preset => {
+                    const isActive = (themeDraft.preset || '') === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`ps-menu-editor__preset-card${isActive ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setThemeDraft({ ...preset });
+                          setThemeDirty(true);
+                        }}
+                      >
+                        <div className="ps-menu-editor__preset-swatches">
+                          <span style={{ background: preset.panelBg }} />
+                          <span style={{ background: preset.panelBorder }} />
+                          <span style={{ background: preset.accentColor }} />
+                          <span style={{ background: preset.textColor }} />
+                        </div>
+                        <div className="ps-menu-editor__preset-name">
+                          {preset.cursorSymbol} {preset.name}
+                        </div>
+                        <div className="ps-menu-editor__preset-sub">{preset.subtitle}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="ps-menu-editor__theme-section">
+                <div className="ps-menu-editor__theme-section-title">Decorations & Ornate Framing</div>
+                <div className="ps-menu-editor__theme-grid-2">
+                  {[
+                    ['frameStyle', 'Frame Style', HUD_THEME_OPTIONS.frameStyles],
+                    ['cornerOrnament', 'Corner Ornament', HUD_THEME_OPTIONS.cornerOrnaments],
+                    ['headerDecoration', 'Header Decoration', HUD_THEME_OPTIONS.headerDecorations],
+                    ['bgPattern', 'Panel Texture', HUD_THEME_OPTIONS.bgPatterns],
+                    ['shadowDepth', 'Shadow Depth', HUD_THEME_OPTIONS.shadowDepths],
+                    ['portraitStyle', 'Portrait Rendering', HUD_THEME_OPTIONS.portraitStyles],
+                    ['portraitShape', 'Portrait Frame', HUD_THEME_OPTIONS.portraitShapes],
+                  ].map(([key, label, opts]) => (
+                    <label key={key} className="ps-menu-editor__theme-field">
+                      <span>{label}</span>
+                      <select
+                        className="ps-input"
+                        value={themeDraft[key] || opts[0].value}
                         onChange={e => {
                           setThemeDraft(p => ({ ...p, [key]: e.target.value }));
                           setThemeDirty(true);
                         }}
-                      />
-                      <Input
-                        size="sm"
-                        value={themeDraft[key] || ''}
-                        onChange={v => {
-                          setThemeDraft(p => ({ ...p, [key]: v }));
-                          setThemeDirty(true);
-                        }}
-                      />
+                      >
+                        {opts.map(opt => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Selection Cursor</span>
+                    <div className="ps-menu-editor__cursor-row">
+                      {HUD_THEME_OPTIONS.cursorSymbols.map(sym => (
+                        <button
+                          key={sym}
+                          type="button"
+                          className={`ps-menu-editor__chip${themeDraft.cursorSymbol === sym ? ' is-active' : ''}`}
+                          onClick={() => {
+                            setThemeDraft(p => ({ ...p, cursorSymbol: sym }));
+                            setThemeDirty(true);
+                          }}
+                        >
+                          {sym}
+                        </button>
+                      ))}
                     </div>
                   </label>
-                ))}
+                </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <label>
-                  <span>Border Radius (px)</span>
-                  <Input
-                    size="sm"
-                    type="number"
-                    value={String(themeDraft.borderRadius ?? 10)}
-                    onChange={v => {
-                      setThemeDraft(p => ({ ...p, borderRadius: Number(v) || 0 }));
-                      setThemeDirty(true);
-                    }}
-                  />
-                </label>
-                <label>
-                  <span>Backdrop Blur (px)</span>
-                  <Input
-                    size="sm"
-                    type="number"
-                    value={String(themeDraft.backdropBlur ?? 8)}
-                    onChange={v => {
-                      setThemeDraft(p => ({ ...p, backdropBlur: Number(v) || 0 }));
-                      setThemeDirty(true);
-                    }}
-                  />
-                </label>
+
+              <div className="ps-menu-editor__theme-section">
+                <div className="ps-menu-editor__theme-section-title">Colors, Gradients & HUD Bars</div>
+                <div className="ps-menu-editor__theme-grid-3">
+                  {[
+                    ['panelBg', 'Panel Top'],
+                    ['panelBgSecondary', 'Panel Bottom'],
+                    ['panelBorder', 'Outer Border'],
+                    ['innerBorderColor', 'Inner Bevel'],
+                    ['ornamentColor', 'Ornament Ink'],
+                    ['accentColor', 'Accent / Title'],
+                    ['textColor', 'Body Text'],
+                    ['mutedTextColor', 'Muted Text'],
+                    ['selectionBg', 'Selection Fill'],
+                    ['selectionBorder', 'Selection Edge'],
+                    ['hpBarColor', 'HP Bar'],
+                    ['mpBarColor', 'MP / SP Bar'],
+                    ['enemyBarColor', 'Enemy Bar'],
+                    ['staminaBarColor', 'ATB / Stamina'],
+                    ['successColor', 'Success'],
+                    ['dangerColor', 'Danger'],
+                  ].map(([key, label]) => (
+                    <label key={key} className="ps-menu-editor__color-field">
+                      <span>{label}</span>
+                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                        <input
+                          type="color"
+                          value={
+                            /^#[0-9a-fA-F]{6}$/.test(themeDraft[key] || '')
+                              ? themeDraft[key]
+                              : '#38bdf8'
+                          }
+                          onChange={e => {
+                            setThemeDraft(p => ({ ...p, [key]: e.target.value }));
+                            setThemeDirty(true);
+                          }}
+                        />
+                        <Input
+                          size="sm"
+                          value={themeDraft[key] || ''}
+                          onChange={v => {
+                            setThemeDraft(p => ({ ...p, [key]: v }));
+                            setThemeDirty(true);
+                          }}
+                        />
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ps-menu-editor__theme-section">
+                <div className="ps-menu-editor__theme-section-title">Typography</div>
+                <div className="ps-menu-editor__cursor-row" style={{ marginBottom: 6 }}>
+                  {HUD_THEME_OPTIONS.fontStacks.map(fs => (
+                    <button
+                      key={fs.label}
+                      type="button"
+                      className={`ps-menu-editor__chip${themeDraft.fontFamily === fs.value ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setThemeDraft(p => ({ ...p, fontFamily: fs.value, titleFontFamily: fs.value }));
+                        setThemeDirty(true);
+                      }}
+                    >
+                      {fs.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="ps-menu-editor__theme-grid-2">
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Body Font Family</span>
+                    <Input
+                      size="sm"
+                      value={themeDraft.fontFamily || ''}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, fontFamily: v }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Header Title Font Family</span>
+                    <Input
+                      size="sm"
+                      value={themeDraft.titleFontFamily || ''}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, titleFontFamily: v }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="ps-menu-editor__theme-grid-3" style={{ marginTop: 6 }}>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Body Size (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(parseFloat(themeDraft.fontSize ?? 13) || 13)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, fontSize: Number(v) || 13 }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Title Size (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(parseFloat(themeDraft.titleFontSize ?? 11) || 11)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, titleFontSize: Number(v) || 11 }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Title Tracking</span>
+                    <Input
+                      size="sm"
+                      value={themeDraft.letterSpacing || '0.06em'}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, letterSpacing: v }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="ps-menu-editor__theme-section">
+                <div className="ps-menu-editor__theme-section-title">Spacing, Padding & Borders</div>
+                <div className="ps-menu-editor__theme-grid-3">
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Panel Padding (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(parseFloat(themeDraft.panelPadding ?? 10) || 10)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, panelPadding: Math.max(2, Number(v) || 0) }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Item Padding</span>
+                    <Input
+                      size="sm"
+                      value={String(themeDraft.itemPadding || '7px 11px')}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, itemPadding: v }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Item Gap (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(parseFloat(themeDraft.itemGap ?? 3) || 0)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, itemGap: Math.max(0, Number(v) || 0) }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Border Width (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(parseFloat(themeDraft.borderWidth ?? 2) || 0)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, borderWidth: Math.max(0, Number(v) || 0) }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Border Radius (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(themeDraft.borderRadius ?? 8)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, borderRadius: Math.max(0, Number(v) || 0) }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label className="ps-menu-editor__theme-field">
+                    <span>Backdrop Blur (px)</span>
+                    <Input
+                      size="sm"
+                      type="number"
+                      value={String(themeDraft.backdropBlur ?? 8)}
+                      onChange={v => {
+                        setThemeDraft(p => ({ ...p, backdropBlur: Math.max(0, Number(v) || 0) }));
+                        setThemeDirty(true);
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             </div>
           )}
         </section>
 
         {/* Live preview */}
-        <aside className="ps-menu-editor__preview" aria-label="Menu preview">
-          <div className="ps-menu-editor__preview-head">Preview</div>
-          <div
-            className="ps-menu-editor__preview-box"
-            style={{
-              ...themeToCssVars(themeDraft),
-              background: themeDraft.panelBg,
-              borderColor: themeDraft.panelBorder,
-              color: themeDraft.textColor,
-              borderRadius: `${themeDraft.borderRadius ?? 10}px`,
-              fontFamily: themeDraft.fontFamily,
-            }}
-            tabIndex={0}
-            onKeyDown={onPreviewKeyDown}
-            aria-label={`${menu.title} preview — use arrow keys to move selection`}
-          >
-            <div className="ps-menu-editor__preview-title">{menu.title || '(no title)'}</div>
-            <ul>
-              {menu.items.map((row, index) => (
-                <li
-                  key={index}
-                  className={`ps-menu-editor__preview-item${index === previewSelection ? ' is-selected' : ''}${
-                    row.enabled === false ? ' is-disabled' : ''
-                  }`}
-                  onMouseEnter={() => setPreviewSelection(index)}
-                  onClick={() => setSelectedItem(index)}
+        {(() => {
+          const resolvedPreview = resolveHudTheme(themeDraft);
+          const previewVars = themeToCssVars(resolvedPreview);
+          const previewAttrs = themeToDataAttrs(resolvedPreview);
+          const previewCursor = resolvedPreview.cursorSymbol || '▶';
+          return (
+            <aside className="ps-menu-editor__preview" aria-label="Menu preview">
+              <div className="ps-menu-editor__preview-head">Preview</div>
+              <div
+                className="ps-menu-editor__preview-box pixos-themed-panel"
+                style={{
+                  ...previewVars,
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: previewVars['--pixos-panel-surface'],
+                  borderColor: previewVars['--pixos-panel-border'],
+                  borderWidth: previewVars['--pixos-border-width'],
+                  borderStyle: 'solid',
+                  color: previewVars['--pixos-text'],
+                  borderRadius: previewVars['--pixos-radius'],
+                  padding: previewVars['--pixos-panel-padding'],
+                  fontFamily: previewVars['--pixos-font'],
+                  boxShadow: previewVars['--pixos-shadow'],
+                }}
+                {...previewAttrs}
+                tabIndex={0}
+                onKeyDown={onPreviewKeyDown}
+                aria-label={`${menu.title} preview — use arrow keys to move selection`}
+              >
+                <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
+                <div
+                  className="ps-menu-editor__preview-title pixos-hud-action-title"
+                  style={{
+                    color: previewVars['--pixos-accent'],
+                    fontFamily: previewVars['--pixos-title-font'],
+                  }}
                 >
-                  {row.label || '(untitled)'}
-                </li>
-              ))}
-              {menu.items.length === 0 && (
-                <li className="ps-menu-editor__preview-empty">Empty menu</li>
-              )}
-            </ul>
-          </div>
-          <p className="ps-menu-editor__hint">
-            {menu.items[previewSelection]
-              ? `Selected: ${menu.items[previewSelection].label} → ${menu.items[previewSelection].action || '(no action)'}`
-              : 'Add items to preview navigation.'}
-          </p>
-        </aside>
+                  {menu.title || '(no title)'}
+                </div>
+                <ul style={{ position: 'relative', zIndex: 3, gap: previewVars['--pixos-item-gap'] }}>
+                  {menu.items.map((row, index) => {
+                    const isSel = index === previewSelection;
+                    return (
+                      <li
+                        key={index}
+                        className={`ps-menu-editor__preview-item${isSel ? ' is-selected' : ''}${
+                          row.enabled === false ? ' is-disabled' : ''
+                        }`}
+                        style={{
+                          padding: previewVars['--pixos-item-padding'],
+                          fontSize: previewVars['--pixos-font-size'],
+                          color: isSel ? previewVars['--pixos-text'] : previewVars['--pixos-text-muted'],
+                          background: isSel ? previewVars['--pixos-selection-bg'] : 'transparent',
+                          borderColor: isSel ? previewVars['--pixos-selection-border'] : 'transparent',
+                        }}
+                        onMouseEnter={() => setPreviewSelection(index)}
+                        onClick={() => setSelectedItem(index)}
+                      >
+                        {isSel && (
+                          <span
+                            className="ps-menu-editor__preview-cursor"
+                            style={{ color: previewVars['--pixos-accent'] }}
+                          >
+                            {previewCursor}{' '}
+                          </span>
+                        )}
+                        {row.label || '(untitled)'}
+                      </li>
+                    );
+                  })}
+                  {menu.items.length === 0 && (
+                    <li className="ps-menu-editor__preview-empty">Empty menu</li>
+                  )}
+                </ul>
+              </div>
+              <p className="ps-menu-editor__hint">
+                {menu.items[previewSelection]
+                  ? `Selected: ${menu.items[previewSelection].label} → ${menu.items[previewSelection].action || '(no action)'}`
+                  : 'Add items to preview navigation.'}
+              </p>
+
+              {/* Miniature HUD Preview Strip */}
+              <div className="ps-menu-editor__hud-strip" style={previewVars} {...previewAttrs}>
+                <div
+                  className="ps-menu-editor__hud-mini-card pixos-themed-panel"
+                  style={{
+                    background: previewVars['--pixos-panel-surface'],
+                    border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
+                    borderRadius: previewVars['--pixos-radius'],
+                    color: previewVars['--pixos-text'],
+                    padding: '8px 10px',
+                    fontFamily: previewVars['--pixos-font'],
+                  }}
+                >
+                  <div className="pixos-hud-unit-header" style={{ color: previewVars['--pixos-accent'] }}>
+                    <span>SQUALL</span>
+                    <span>520/520</span>
+                  </div>
+                  <div className="pixos-hud-bar-row">
+                    <span>HP</span>
+                    <div className="pixos-hud-bar-track">
+                      <div className="pixos-hud-bar-fill hp" style={{ width: '86%' }} />
+                    </div>
+                  </div>
+                  <div className="pixos-hud-bar-row">
+                    <span>MP</span>
+                    <div className="pixos-hud-bar-track">
+                      <div className="pixos-hud-bar-fill sp" style={{ width: '64%' }} />
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className="ps-menu-editor__hud-mini-dialogue pixos-themed-panel"
+                  style={{
+                    position: 'relative',
+                    overflow: 'hidden',
+                    background: previewVars['--pixos-panel-surface'],
+                    border: `${previewVars['--pixos-border-width']} solid ${previewVars['--pixos-panel-border']}`,
+                    borderRadius: previewVars['--pixos-radius'],
+                    color: previewVars['--pixos-text'],
+                    padding: '10px 12px',
+                    fontFamily: previewVars['--pixos-font'],
+                  }}
+                  {...previewAttrs}
+                >
+                  <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 3 }}>
+                    <div
+                      className="pixos-hud-dialogue-portrait-frame"
+                      style={{ width: 40, height: 40, flex: '0 0 40px', fontSize: 16 }}
+                    >
+                      <span>{previewCursor}</span>
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontFamily: previewVars['--pixos-title-font'],
+                          fontSize: 10,
+                          fontWeight: 800,
+                          letterSpacing: previewVars['--pixos-letter-spacing'],
+                          color: previewVars['--pixos-accent'],
+                        }}
+                      >
+                        INSTRUCTOR QUISTIS
+                      </div>
+                      <div style={{ fontSize: 11, color: previewVars['--pixos-text'] }}>
+                        SeeD Briefing ready.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          );
+        })()}
       </div>
     </div>
   );
