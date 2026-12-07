@@ -1,2 +1,2 @@
-FF8State.enemyTarget = 'bomb'
+pixos.set_flag('ff8_enemy_target', 'bomb')
 pixos.set_mode('battle')

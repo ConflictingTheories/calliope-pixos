@@ -1352,8 +1352,16 @@ export default class Zone extends Loadable {
         continue;
       }
 
-      rm.bindBuffer(vPos, shaderProgram.aVertexPosition);
-      rm.bindBuffer(vTex, shaderProgram.aTextureCoord);
+      const posAttr =
+        rm.isPickerPass && pickerProgram?.aVertexPosition >= 0
+          ? pickerProgram.aVertexPosition
+          : shaderProgram.aVertexPosition;
+      const texAttr =
+        rm.isPickerPass && pickerProgram?.aTextureCoord >= 0
+          ? pickerProgram.aTextureCoord
+          : shaderProgram.aTextureCoord;
+      rm.bindBuffer(vPos, posAttr);
+      rm.bindBuffer(vTex, texAttr);
 
       const id = pickingRow[cell];
 
@@ -1392,8 +1400,14 @@ export default class Zone extends Loadable {
 
     const vPos = this.cellVertexPosBuf[row][cell];
     const vTex = this.cellVertexTexBuf[row][cell];
-    rm.bindBuffer(vPos, shader.aVertexPosition);
-    rm.bindBuffer(vTex, shader.aTextureCoord);
+    const posAttr =
+      isPickerPass && picker?.aVertexPosition >= 0
+        ? picker.aVertexPosition
+        : shader.aVertexPosition;
+    const texAttr =
+      isPickerPass && picker?.aTextureCoord >= 0 ? picker.aTextureCoord : shader.aTextureCoord;
+    rm.bindBuffer(vPos, posAttr);
+    rm.bindBuffer(vTex, texAttr);
 
     const id = this.cellPickingId[row][cell];
 

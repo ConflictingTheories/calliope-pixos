@@ -5,10 +5,5 @@
   "outfitId": "seed_cadet_coat",
   "sprite": "sprites/squall.json",
   "portraitSrc": "textures/portraits/squall.png",
-  "skills": [
-    "renzokuken",
-    "blizzard",
-    "cure",
-    "gf_shiva"
-  ]
+  "skills": ["renzokuken", "blizzard", "cure", "gf_shiva"]
 }

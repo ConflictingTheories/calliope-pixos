@@ -48,6 +48,8 @@ export default class Mouse {
       this.engine = engine;
       /** @type {boolean[]} */
       this.buttons = [false, false, false]; // Left, Middle, Right
+      /** @type {boolean[]} */
+      this.justClicked = [false, false, false]; // Latched clicks so fast taps aren't lost before update()
       /** @type {MousePosition} */
       this.position = { x: 0, y: 0 };
       /** @type {MouseMovement} */
@@ -101,6 +103,7 @@ export default class Mouse {
       this._listenersBound = null;
     }
     this.buttons = [false, false, false];
+    this.justClicked = [false, false, false];
     this.hoveredTile = null;
     this.clickedTile = null;
   }
@@ -142,6 +145,7 @@ export default class Mouse {
     this.position.y = (e.clientY - rect.top) * scaleY;
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = true;
+      this.justClicked[e.button] = true;
     }
     this._updatePickedTile(e);
     if (e.button === 0 && this.hoveredTile) {
@@ -232,6 +236,19 @@ export default class Mouse {
       button = buttonMap[button];
     }
     return this.buttons[button] || false;
+  }
+
+  /**
+   * Consumes a latched click event for a button so fast clicks between frames are never missed.
+   * @param {number|string} button
+   * @returns {boolean}
+   */
+  consumeClick(button) {
+    const buttonMap = { left: 0, middle: 1, right: 2 };
+    const idx = typeof button === 'string' ? buttonMap[button] : button;
+    if (idx === undefined || !this.justClicked[idx]) return false;
+    this.justClicked[idx] = false;
+    return true;
   }
 
   /**

@@ -964,7 +964,8 @@ export default class PixoScriptLibrary {
           const em = engine.renderManager && engine.renderManager.effectManager;
           if (em && typeof em.enableEffect === 'function') {
             if (active) {
-              const pObj = params && typeof params.toObject === 'function' ? params.toObject() : params;
+              const pObj =
+                params && typeof params.toObject === 'function' ? params.toObject() : params;
               if (pObj && typeof em.setEffectParams === 'function') {
                 em.setEffectParams(name, pObj);
               }
@@ -1033,7 +1034,12 @@ export default class PixoScriptLibrary {
           const mm = engine.modeManager || engine.spritz?.world?.modeManager;
           if (mm) {
             const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
-            mm.set(name, p);
+            const zone = engine.spritz?.world?.currentZone || envScope.zone;
+            if (!mm.registered?.[name] && zone && typeof zone.loadMode === 'function') {
+              zone.loadMode(name);
+            } else {
+              mm.set(name, p);
+            }
           }
         } catch (e) {
           console.warn('set_mode failed', e);

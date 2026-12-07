@@ -1,4 +1,4 @@
 pixos.play_sfx('audio/sfx/sfx_draw.wav')
 pixos.emit_particles({ 6.5, 3.5, 1.8 }, { count = 28, life = 900, speed = 0.08, size = 0.14, color = { 0.3, 0.9, 1.0 } })
-FF8State.cureStock = (FF8State.cureStock or 0) + 4
+pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 4)
 pixos.show_banner('Drew +4 CURE spells from Garden Draw Point!', '#38bdf8', 1500)

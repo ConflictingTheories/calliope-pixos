@@ -6,13 +6,13 @@ if c2 == 0 then score = score + 1 end
 local c3 = pixos.show_choice('Triple Triad Final — Flip Opponent:', { 'Shiva Card (Rank 8)', 'Funguar (Rank 3)' })
 if c3 == 0 then score = score + 1 end
 if score >= 2 then
-  FF8State.tripleTriadWins = (FF8State.tripleTriadWins or 0) + 1
+  pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
   pixos.play_sfx('audio/sfx/sfx_victory.wav')
   pixos.show_message('Triple Triad Victory (' .. tostring(score) .. '/3)! You won a MiniMog Card (+1 Potion bonus)!', {
     speaker = 'Card Club Cadet',
     portrait = 'textures/portraits/cadet_m.png'
   })
-  FF8State.potions = (FF8State.potions or 0) + 1
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
 else
   pixos.show_message('Tough match (' .. tostring(score) .. '/3)! Challenge me anytime for another Triple Triad duel!', {
     speaker = 'Card Club Cadet',

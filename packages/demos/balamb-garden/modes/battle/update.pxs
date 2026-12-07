@@ -1,4 +1,10 @@
 -- FF8 Active Turn Battle Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
@@ -12,6 +18,8 @@ return function(time, params)
 
   if pixos.is_action_pressed('explore') then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end
@@ -25,39 +33,42 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
     pixos.hit_stop(75)
     pixos.screen_shake(0.3, 180)
-    local critBonus = FF8State.hasIfrit and 45 or 0
+    local critBonus = ff8_flag('ff8_has_ifrit', false) and 45 or 0
     dmg = 165 + critBonus
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('TRIGGER CRITICAL! ' .. tostring(dmg) .. ' DMG', '#38bdf8', 1100)
   elseif string.find(chosen, 'Blizzard', 1, true) then
-    if FF8State.blizzardStock <= 0 then
+    local blizzardStock = ff8_flag('ff8_blizzard', 4)
+    if blizzardStock <= 0 then
       pixos.show_banner('No Blizzard stock! Draw more or use Gunblade!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.blizzardStock = FF8State.blizzardStock - 1
+    pixos.set_flag('ff8_blizzard', blizzardStock - 1)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
     dmg = FF8Battle.weakness == 'ice' and 260 or 150
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
   elseif string.find(chosen, 'Thunder', 1, true) then
-    if FF8State.thunderStock <= 0 then
+    local thunderStock = ff8_flag('ff8_thunder', 2)
+    if thunderStock <= 0 then
       pixos.show_banner('No Thunder stock!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.thunderStock = FF8State.thunderStock - 1
+    pixos.set_flag('ff8_thunder', thunderStock - 1)
     pixos.play_sfx('audio/sfx/sfx_thunder.wav')
     dmg = 175
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('THUNDER! ' .. tostring(dmg) .. ' DMG', '#facc15', 1100)
   elseif string.find(chosen, 'Shiva', 1, true) then
-    if FF8State.mp < 18 then
+    local mp = ff8_flag('ff8_mp', 80)
+    if mp < 18 then
       pixos.show_banner('Needs 18 MP to Summon Shiva!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.mp = FF8State.mp - 18
+    pixos.set_flag('ff8_mp', mp - 18)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
     pixos.screen_shake(0.4, 300)
     dmg = FF8Battle.weakness == 'ice' and 420 or 260
@@ -65,30 +76,36 @@ return function(time, params)
     pixos.show_banner('GF SHIVA — DIAMOND DUST! ' .. tostring(dmg) .. ' DMG!', '#93c5fd', 1400)
   elseif string.find(chosen, 'Draw Magic', 1, true) then
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
-    FF8State.blizzardStock = FF8State.blizzardStock + 3
-    FF8State.cureStock = FF8State.cureStock + 2
+    pixos.set_flag('ff8_blizzard', ff8_flag('ff8_blizzard', 4) + 3)
+    pixos.set_flag('ff8_cure', ff8_flag('ff8_cure', 4) + 2)
     pixos.show_banner('DRAWN +3 Blizzard, +2 Cure to Junction Stock!', '#2dd4bf', 1200)
   elseif string.find(chosen, 'Cure', 1, true) then
-    if FF8State.cureStock <= 0 then
+    local cureStock = ff8_flag('ff8_cure', 4)
+    if cureStock <= 0 then
       pixos.show_banner('No Cure stock!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.cureStock = FF8State.cureStock - 1
+    pixos.set_flag('ff8_cure', cureStock - 1)
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
-    FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 240)
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 240))
     pixos.show_banner('CURE! +240 HP', '#4ade80', 1100)
   elseif string.find(chosen, 'Potion', 1, true) then
-    if FF8State.potions <= 0 then
+    local potions = ff8_flag('ff8_potions', 3)
+    if potions <= 0 then
       pixos.show_banner('No Potions remaining!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.potions = FF8State.potions - 1
-    FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 200)
+    pixos.set_flag('ff8_potions', potions - 1)
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 200))
     pixos.show_banner('POTION! +200 HP', '#4ade80', 1100)
-  elseif chosen == 'Retreat' then
+  elseif chosen == 'Retreat' or chosen == '__cancel__' then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end
@@ -96,16 +113,18 @@ return function(time, params)
   ff8_sync_bars()
   if FF8Battle.enemyHp <= 0 then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
     pixos.play_sfx('audio/sfx/sfx_victory.wav')
     if FF8Battle.enemyId == 'ifrit' then
-      FF8State.hasIfrit = true
+      pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
       pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
     else
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
-      FF8State.potions = FF8State.potions + 2
+      pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
     end
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end

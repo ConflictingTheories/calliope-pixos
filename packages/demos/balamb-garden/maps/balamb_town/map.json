@@ -2,186 +2,73 @@
   "name": "Balamb Town — Harbor & Plaza",
   "mode": "explore",
   "tileset": "peninsula_world",
-  "bounds": [
-    0,
-    0,
-    20,
-    16
-  ],
+  "bounds": [0, 0, 20, 16],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/bgm_overworld.wav",
   "atmosphere": {
-    "sunDirection": [
-      0.46,
-      -0.38,
-      0.78
-    ],
-    "sunColor": [
-      1,
-      0.82,
-      0.56
-    ],
-    "sunIntensity": 1.28,
-    "skyAmbient": [
-      0.58,
-      0.62,
-      0.86
-    ],
-    "groundAmbient": [
-      0.34,
-      0.3,
-      0.28
-    ],
-    "fogColor": [
-      0.88,
-      0.78,
-      0.72
-    ],
-    "fogDensity": 0.14,
+    "sunDirection": [0.46, -0.38, 0.78],
+    "sunColor": [0.98, 0.8, 0.56],
+    "sunIntensity": 0.78,
+    "skyAmbient": [0.42, 0.46, 0.64],
+    "groundAmbient": [0.24, 0.22, 0.2],
+    "fogColor": [0.78, 0.7, 0.64],
+    "fogDensity": 0.09,
     "fogHeightFalloff": 0.26
   },
   "lights": [
     {
       "id": "town_lamp_nw",
-      "pos": [
-        5.5,
-        4.5,
-        1.8
-      ],
-      "color": [
-        1,
-        0.78,
-        0.4
-      ],
-      "attenuation": [
-        0.6,
-        0.32,
-        0.15
-      ],
+      "pos": [5.5, 4.5, 1.8],
+      "color": [0.6, 0.46, 0.24],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.85,
-      "scatteringCoefficients": [
-        0.05,
-        0.04,
-        0.03
-      ]
+      "scatteringCoefficients": [0.03, 0.02, 0.02]
     },
     {
       "id": "town_lamp_ne",
-      "pos": [
-        14.5,
-        4.5,
-        1.8
-      ],
-      "color": [
-        1,
-        0.78,
-        0.4
-      ],
-      "attenuation": [
-        0.6,
-        0.32,
-        0.15
-      ],
+      "pos": [14.5, 4.5, 1.8],
+      "color": [0.6, 0.46, 0.24],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.85,
-      "scatteringCoefficients": [
-        0.05,
-        0.04,
-        0.03
-      ]
+      "scatteringCoefficients": [0.03, 0.02, 0.02]
     },
     {
       "id": "town_lamp_sw",
-      "pos": [
-        6.5,
-        9.5,
-        1.8
-      ],
-      "color": [
-        1,
-        0.78,
-        0.4
-      ],
-      "attenuation": [
-        0.6,
-        0.32,
-        0.15
-      ],
+      "pos": [6.5, 9.5, 1.8],
+      "color": [0.6, 0.46, 0.24],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.85,
-      "scatteringCoefficients": [
-        0.05,
-        0.04,
-        0.03
-      ]
+      "scatteringCoefficients": [0.03, 0.02, 0.02]
     },
     {
       "id": "town_lamp_se",
-      "pos": [
-        12.5,
-        9.5,
-        1.8
-      ],
-      "color": [
-        1,
-        0.78,
-        0.4
-      ],
-      "attenuation": [
-        0.6,
-        0.32,
-        0.15
-      ],
+      "pos": [12.5, 9.5, 1.8],
+      "color": [0.6, 0.46, 0.24],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.85,
-      "scatteringCoefficients": [
-        0.05,
-        0.04,
-        0.03
-      ]
+      "scatteringCoefficients": [0.03, 0.02, 0.02]
     },
     {
       "id": "town_ship_glow",
-      "pos": [
-        14.8,
-        12.6,
-        1.6
-      ],
-      "color": [
-        1,
-        0.74,
-        0.38
-      ],
-      "attenuation": [
-        0.56,
-        0.28,
-        0.14
-      ],
+      "pos": [14.8, 12.6, 1.6],
+      "color": [0.62, 0.46, 0.24],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.85,
-      "scatteringCoefficients": [
-        0.05,
-        0.04,
-        0.03
-      ]
+      "scatteringCoefficients": [0.03, 0.02, 0.02]
     }
   ],
   "emitters": [
     {
       "id": "harbor_fireflies",
       "preset": "fireflies",
-      "pos": [
-        9.5,
-        8.5,
-        1.6
-      ],
+      "pos": [9.5, 8.5, 1.6],
       "rate": 5,
       "radius": 6
     },
     {
       "id": "harbor_spray",
       "preset": "water",
-      "pos": [
-        10,
-        13.5,
-        0.8
-      ],
+      "pos": [10, 13.5, 0.8],
       "rate": 4,
       "radius": 4
     }
@@ -190,51 +77,27 @@
     {
       "id": "town_hotel_building",
       "type": "balamb_town_ext",
-      "pos": [
-        4.2,
-        2.2,
-        0.05
-      ],
-      "useScale": [
-        1.3,
-        1.3,
-        1.3
-      ]
+      "pos": [4.2, 2.2, 0.05],
+      "useScale": [1.3, 1.3, 1.3]
     },
     {
       "id": "harbor_caravel",
       "type": "balamb_harbor_ship",
-      "pos": [
-        14.8,
-        12.8,
-        0.05
-      ],
-      "useScale": [
-        1.6,
-        1.6,
-        1.6
-      ]
+      "pos": [14.8, 12.8, 0.05],
+      "useScale": [1.6, 1.6, 1.6]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "squall",
-      "pos": [
-        9,
-        5,
-        0
-      ],
+      "pos": [9, 5, 0],
       "facing": "S"
     },
     {
       "id": "harbor_triad",
       "type": "cadet_m",
-      "pos": [
-        9,
-        11,
-        0
-      ],
+      "pos": [9, 11, 0],
       "facing": "N",
       "scripts": {
         "onInteract": "sprite/harbor_triad"
@@ -243,11 +106,7 @@
     {
       "id": "town_host",
       "type": "cadet_f",
-      "pos": [
-        6,
-        6,
-        0
-      ],
+      "pos": [6, 6, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/town_innkeeper"
@@ -256,11 +115,7 @@
     {
       "id": "draw_town",
       "type": "draw_point",
-      "pos": [
-        15,
-        7,
-        0
-      ],
+      "pos": [15, 7, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/draw_cure"
@@ -269,11 +124,7 @@
     {
       "id": "save_town",
       "type": "save_point",
-      "pos": [
-        4,
-        8,
-        0
-      ],
+      "pos": [4, 8, 0],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/save_heal"
@@ -282,15 +133,9 @@
     {
       "id": "portal_town_exit",
       "type": "zone_portal",
-      "pos": [
-        9,
-        3,
-        0
-      ],
+      "pos": [9, 3, 0],
       "facing": "S",
-      "zones": [
-        "balamb_overworld"
-      ],
+      "zones": ["balamb_overworld"],
       "scripts": {
         "onInteract": "sprite/to_overworld"
       }
@@ -298,121 +143,73 @@
     {
       "id": "streetlamp_nw",
       "type": "prop_streetlamp",
-      "pos": [
-        5,
-        4,
-        0
-      ],
+      "pos": [5, 4, 0],
       "facing": "S"
     },
     {
       "id": "streetlamp_ne",
       "type": "prop_streetlamp",
-      "pos": [
-        14,
-        4,
-        0
-      ],
+      "pos": [14, 4, 0],
       "facing": "S"
     },
     {
       "id": "streetlamp_sw",
       "type": "prop_streetlamp",
-      "pos": [
-        6,
-        9,
-        0
-      ],
+      "pos": [6, 9, 0],
       "facing": "S"
     },
     {
       "id": "streetlamp_se",
       "type": "prop_streetlamp",
-      "pos": [
-        12,
-        9,
-        0
-      ],
+      "pos": [12, 9, 0],
       "facing": "S"
     },
     {
       "id": "town_bench_w",
       "type": "prop_town_bench",
-      "pos": [
-        7,
-        4,
-        0
-      ],
+      "pos": [7, 4, 0],
       "facing": "S"
     },
     {
       "id": "town_bench_e",
       "type": "prop_town_bench",
-      "pos": [
-        12,
-        4,
-        0
-      ],
+      "pos": [12, 4, 0],
       "facing": "S"
     },
     {
       "id": "town_cypress_w",
       "type": "prop_cypress_tree",
-      "pos": [
-        3,
-        4,
-        0
-      ],
+      "pos": [3, 4, 0],
       "facing": "S"
     },
     {
       "id": "town_cypress_e",
       "type": "prop_cypress_tree",
-      "pos": [
-        17,
-        4,
-        0
-      ],
+      "pos": [17, 4, 0],
       "facing": "S"
     },
     {
       "id": "pier_crates_1",
       "type": "prop_dock_crates",
-      "pos": [
-        7,
-        12,
-        0
-      ],
+      "pos": [7, 12, 0],
       "facing": "S"
     },
     {
       "id": "pier_crates_2",
       "type": "prop_dock_crates",
-      "pos": [
-        11,
-        11,
-        0
-      ],
+      "pos": [11, 11, 0],
       "facing": "S"
     },
     {
       "id": "cove_boat_1",
       "type": "prop_harbor_boat",
-      "pos": [
-        4,
-        13,
-        0
-      ],
+      "pos": [4, 13, 0],
       "facing": "S"
     },
     {
       "id": "cove_boat_2",
       "type": "prop_harbor_boat",
-      "pos": [
-        10,
-        14,
-        0
-      ],
+      "pos": [10, 14, 0],
       "facing": "S"
     }
   ],

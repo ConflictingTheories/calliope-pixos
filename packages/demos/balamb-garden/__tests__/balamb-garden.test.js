@@ -209,7 +209,10 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     interpreter.initLibrary();
 
     const exploreCode = await zip.file('modes/explore/setup.pxs').async('string');
+    const exploreUpdateCode = await zip.file('modes/explore/update.pxs').async('string');
     await expect(interpreter.run(exploreCode)).resolves.not.toThrow();
+    const exploreUpdateFn = await interpreter.run(exploreUpdateCode);
+    expect(typeof exploreUpdateFn).toBe('function');
     expect(registered.explore).toBeDefined();
     expect(typeof registered.explore.onSelect).toBe('function');
     worldObj._tacticalHudState = {};
@@ -217,13 +220,27 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     expect(worldObj._tacticalHudState.reset).toEqual({});
     expect(worldObj._tacticalHudState.unitHealth).toBeUndefined();
 
+    // Battle mode must run cleanly in a separate isolated PixoScriptInterpreter (shared flags via store)
+    const setModeMock = vi.fn();
+    worldObj.modeManager.set = setModeMock;
+    const battleEngine = { ...engine, modeManager: worldObj.modeManager };
+    const battleInterpreter = new PixoScriptInterpreter(battleEngine);
+    battleInterpreter.initLibrary();
+
     const battleCode = await zip.file('modes/battle/setup.pxs').async('string');
-    await expect(interpreter.run(battleCode)).resolves.not.toThrow();
+    const battleUpdateCode = await zip.file('modes/battle/update.pxs').async('string');
+    await expect(battleInterpreter.run(battleCode)).resolves.not.toThrow();
+    const battleUpdateFn = await battleInterpreter.run(battleUpdateCode);
+    expect(typeof battleUpdateFn).toBe('function');
     expect(registered.battle).toBeDefined();
     worldObj._tacticalHudState = {};
     expect(() => registered.battle.setup({})).not.toThrow();
     expect(worldObj._tacticalHudState.unitHealth).toBeDefined();
     expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('bloom');
     expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('vignette');
+
+    worldObj._selectedMenuAction = 'Retreat';
+    expect(() => battleUpdateFn(100, {})).not.toThrow();
+    expect(setModeMock).toHaveBeenCalledWith('explore', undefined);
   });
 });

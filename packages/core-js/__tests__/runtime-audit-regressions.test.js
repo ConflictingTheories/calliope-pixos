@@ -26,6 +26,11 @@ import ResourceManager from '../src/engine/core/resource/manager.js';
 import { PointLight } from '../src/engine/core/render/light.js';
 import EffectManager from '../src/engine/core/render/EffectManager.js';
 import Object3D from '../src/engine/core/resource/object.js';
+import Avatar from '../src/engine/core/scene/avatar.js';
+import Mouse from '../src/engine/core/input/mouse.js';
+import RenderManager from '../src/engine/core/render/manager.js';
+import ModeManager from '../src/engine/core/mode/manager.js';
+import { frustum, perspective } from '../src/engine/utils/math/matrix4.js';
 
 afterAll(() => {
   ResourceManager._instance = null;
@@ -182,7 +187,18 @@ Guard: Only initiates may pass.
   });
 
   it('normalizes scalar PointLight attenuation, stores EffectManager params, resets HUD, and prevents unselected Object3D flash', async () => {
-    const light = new PointLight(null, 'lamp', [1, 0.8, 0.5], [1, 2, 3], 0.34, null, 0.9, null, true, true);
+    const light = new PointLight(
+      null,
+      'lamp',
+      [1, 0.8, 0.5],
+      [1, 2, 3],
+      0.34,
+      null,
+      0.9,
+      null,
+      true,
+      true
+    );
     expect(light.attenuation).toEqual([0.5, 0.34, 0.17]);
     expect(light.flicker).toEqual({ speed: 0.14, amount: 0.12 });
     expect(light.scatteringCoefficients).toEqual([0.06, 0.05, 0.04]);
@@ -242,10 +258,7 @@ Guard: Only initiates may pass.
         setMatrixUniforms: args => capturedUniforms.push(args),
       },
     };
-    const obj = new Object3D(
-      { gl: glObj, frameCount: 8, renderManager: fakeRm },
-      { id: 'ship' }
-    );
+    const obj = new Object3D({ gl: glObj, frameCount: 8, renderManager: fakeRm }, { id: 'ship' });
     obj.isSelected = false;
     obj.mesh = {
       vertexBuffer: {},
@@ -256,5 +269,109 @@ Guard: Only initiates may pass.
     obj.drawTexturedObj();
     expect(capturedUniforms[0].isSelected).toBe(false);
     expect(capturedUniforms[0].colorMultiplier).toEqual([1, 1, 1, 1]);
+
+    const avatar = new Avatar({});
+    expect(avatar.isSelected).toBe(false);
+
+    Mouse._instance = null;
+    const mouse = new Mouse({});
+    mouse.onMouseDown({
+      preventDefault: vi.fn(),
+      button: 0,
+      clientX: 10,
+      clientY: 10,
+      target: {
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+        width: 100,
+        height: 100,
+      },
+    });
+    mouse.onMouseUp({
+      preventDefault: vi.fn(),
+      button: 0,
+      clientX: 10,
+      clientY: 10,
+      target: {
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+        width: 100,
+        height: 100,
+      },
+    });
+    expect(mouse.isButtonPressed('left')).toBe(false);
+    expect(mouse.consumeClick('left')).toBe(true);
+    expect(mouse.consumeClick('left')).toBe(false);
+    Mouse._instance = null;
+
+    const loadModeMock = vi.fn(async () => {});
+    const mm = { registered: {}, set: vi.fn() };
+    const modeWorld = { currentZone: { loadMode: loadModeMock }, modeManager: mm };
+    const modeInterp = new PixoScriptInterpreter({
+      modeManager: mm,
+      world: modeWorld,
+      spritz: { world: modeWorld },
+    });
+    modeInterp.initLibrary();
+    await modeInterp.run(`pixos.set_mode('battle')`);
+    expect(loadModeMock).toHaveBeenCalledWith('battle');
+  });
+
+  it('uses column-major frustum, canvas mouse coords in applyPixelFrustum, unwraps Lua handleSelect arrays, and supports boolean plain in string.find', async () => {
+    const p = perspective((45 * Math.PI) / 180, 16 / 9, 0.1, 100);
+    const f = frustum(
+      -0.1 * Math.tan(Math.PI / 8) * (16 / 9),
+      0.1 * Math.tan(Math.PI / 8) * (16 / 9),
+      -0.1 * Math.tan(Math.PI / 8),
+      0.1 * Math.tan(Math.PI / 8),
+      0.1,
+      100
+    );
+    expect(f[11]).toBe(-1);
+    expect(f[14]).toBeCloseTo(p[14], 5);
+    expect(f[10]).toBeCloseTo(p[10], 5);
+    const asym = frustum(-0.2, 0.4, -0.1, 0.3, 0.1, 100);
+    expect(asym[8]).not.toBe(0);
+    expect(asym[9]).not.toBe(0);
+    expect(asym[2]).toBe(0);
+    expect(asym[6]).toBe(0);
+
+    const disableCalls = [];
+    RenderManager._instance = null;
+    const rm = new RenderManager({
+      gl: {
+        canvas: { width: 1000, height: 500, clientWidth: 1000, clientHeight: 500 },
+        enable: vi.fn(),
+        disable: cap => disableCalls.push(cap),
+        viewport: vi.fn(),
+        DEPTH_TEST: 0x0b71,
+        BLEND: 0x0be2,
+      },
+      fullscreen: false,
+      gamepad: { x: 0, y: 0 },
+      inputManager: { mouse: { position: { x: 800, y: 100 }, canvas: {} } },
+    });
+    rm.camera.fov = 60;
+    rm.applyPixelFrustum();
+    expect(disableCalls).toContain(0x0be2);
+    expect(rm.uProjMat[5]).toBeLessThan(0);
+    expect(rm.uProjMat[8]).toBeGreaterThan(0);
+    expect(rm.uProjMat[9]).toBeGreaterThan(0);
+    RenderManager._instance = null;
+
+    const mm = new ModeManager({});
+    mm.register('explore', {
+      onSelect: (_z, _t, _c, selType) => [selType === 'tile'],
+      checkInput: () => [false],
+    });
+    await mm.set('explore', {});
+    expect(mm.handleSelect({}, 5, 5, 'tile')).toBe(true);
+    expect(mm.handleSelect({}, null, null, 'none')).toBe(false);
+    expect(mm.handleInput(0)).toBe(false);
+
+    const strInterp = new PixoScriptInterpreter({});
+    strInterp.initLibrary();
+    const res = await strInterp.run(
+      `local s, e = string.find('Cast Cure (4)', 'Cast Cure', 1, true); return s * 100 + e`
+    );
+    expect(res).toBe(109);
   });
 });

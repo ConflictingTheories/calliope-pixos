@@ -600,6 +600,7 @@ export default class RenderManager {
     // Set picker pass flag - objects will check this to use picker uniforms only
     this.isPickerPass = true;
 
+    this.resetVertexAttribArrays();
     gl.useProgram(this.effectPrograms['picker']);
 
     // Use the optimized 1x1 pixel FBO
@@ -766,7 +767,11 @@ export default class RenderManager {
     const zNear = 0.1;
     const zFar = 100.0;
 
-    const aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+    const canvasW = Math.max(1, gl.canvas.width || gl.canvas.clientWidth || 1);
+    const canvasH = Math.max(1, gl.canvas.height || gl.canvas.clientHeight || 1);
+    const clientW = Math.max(1, gl.canvas.clientWidth || canvasW);
+    const clientH = Math.max(1, gl.canvas.clientHeight || canvasH);
+    const aspect = clientW / clientH;
     const top = Math.tan(degToRad(this.camera.fov) * 0.5) * zNear;
     const bottom = -top;
     const left = aspect * bottom;
@@ -774,20 +779,36 @@ export default class RenderManager {
     const width = Math.abs(right - left);
     const height = Math.abs(top - bottom);
 
-    // Compute the portion of the near plane that covers the 1 pixel under the mouse.
-    const mouseX = this.engine.gamepad.x || 0;
-    const mouseY = this.engine.gamepad.y || 0;
-    const pixelX = (mouseX * gl.canvas.width) / gl.canvas.clientWidth;
-    const pixelY = gl.canvas.height - (mouseY * gl.canvas.height) / gl.canvas.clientHeight - 1;
+    // Prefer canvas mouse position (already scaled to gl.canvas buffer pixels);
+    // fall back to virtual gamepad cursor scaled to canvas pixels when absent.
+    const mousePos = this.engine.inputManager?.mouse?.position;
+    let rawPixelX;
+    let rawPixelY;
+    if (
+      mousePos &&
+      Number.isFinite(mousePos.x) &&
+      Number.isFinite(mousePos.y) &&
+      (this.engine.inputManager?.mouse?.canvas || mousePos.x !== 0 || mousePos.y !== 0)
+    ) {
+      rawPixelX = mousePos.x;
+      rawPixelY = mousePos.y;
+    } else {
+      const gpX = this.engine.gamepad?.x || 0;
+      const gpY = this.engine.gamepad?.y || 0;
+      rawPixelX = (gpX * canvasW) / clientW;
+      rawPixelY = (gpY * canvasH) / clientH;
+    }
+    const pixelX = Math.max(0, Math.min(canvasW - 1, rawPixelX));
+    const pixelY = Math.max(0, Math.min(canvasH - 1, rawPixelY));
 
-    const subLeft = left + (pixelX * width) / gl.canvas.width;
-    const subBottom = bottom + (pixelY * height) / gl.canvas.height;
-    const subWidth = width / gl.canvas.width;
-    const subHeight = height / gl.canvas.height;
+    // Match initProjection()'s clip-Y flip (top of DOM canvas maps to bottom=-top pre-flip).
+    const subLeft = left + (pixelX * width) / canvasW;
+    const subBottom = bottom + (pixelY * height) / canvasH;
+    const subWidth = width / canvasW;
+    const subHeight = height / canvasH;
 
     gl.enable(gl.DEPTH_TEST);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.enable(gl.BLEND);
+    gl.disable(gl.BLEND);
     gl.viewport(0, 0, 1, 1); // Set viewport to 1x1 pixel
 
     this.uProjMat = frustum(
@@ -799,6 +820,7 @@ export default class RenderManager {
       zFar
     );
     this.uProjMat[5] *= -1; // Apply the same Y-axis inversion as in initProjection
+    this.uProjMat[9] *= -1;
   };
 
   /**

@@ -388,14 +388,17 @@ export default class GLEngine {
     // the pixel on select, so an unconditional picking render was a wasted
     // full scene draw every frame (P1-09).
     if (this.modeManager.hasPicker() && this.inputManager.isActionPressed('select')) {
-      // Enable picker shader - Optimized with 1x1 pixel framebuffer
-      this.renderManager.activatePickerShaderProgram();
-      this.spritz.render(this, timestamp); // Render scene for picking pass
-      // Read pixel data using optimized path
-      this.getSelectedObject('sprite|object|tile');
-      // The picker leaves its 1x1 FBO and viewport bound. Restore the normal
-      // render target immediately so the skybox is not drawn into the picker.
-      this.renderManager.activateShaderProgram();
+      try {
+        // Enable picker shader - Optimized with 1x1 pixel framebuffer
+        this.renderManager.activatePickerShaderProgram();
+        this.spritz.render(this, timestamp); // Render scene for picking pass
+        // Read pixel data using optimized path
+        this.getSelectedObject('sprite|object|tile');
+      } finally {
+        // The picker leaves its 1x1 FBO and viewport bound. Restore the normal
+        // render target immediately so the skybox is not drawn into the picker.
+        this.renderManager.activateShaderProgram();
+      }
     }
 
     // Run physics update (respecting hit-stop & timeScale)
@@ -631,18 +634,29 @@ export default class GLEngine {
       return id;
     }
 
-    // Select type(s) based on request
+    if (id === 0) {
+      for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
+      for (const o of this.spritz.world.objectList || []) o.isSelected = false;
+      return 0;
+    }
+
+    const decodedKind = this.decodeObjId(id);
+
+    // Select type(s) based on request, routed strictly by the decoded 2-bit tag
     type.split('|').forEach(t => {
       switch (t) {
         case 'sprite':
           this.spritz.world.spriteList = this.spritz.world.spriteList.map(sprite => {
-            if (sprite.objId === id) {
+            if (decodedKind === 'sprite' && sprite.objId === id) {
               const handled = this.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite');
               sprite.isSelected = !handled;
               if (this.spritz.world.spriteDict[sprite.id]) {
                 this.spritz.world.spriteDict[sprite.id].isSelected = !handled;
                 // onSelect trigger: called when sprite/object is selected and mode did not consume it
-                if (!handled && typeof this.spritz.world.spriteDict[sprite.id].onSelect === 'function') {
+                if (
+                  !handled &&
+                  typeof this.spritz.world.spriteDict[sprite.id].onSelect === 'function'
+                ) {
                   this.spritz.world.spriteDict[sprite.id].onSelect(sprite.zone, sprite);
                 }
               }
@@ -654,12 +668,15 @@ export default class GLEngine {
           break;
         case 'object':
           this.spritz.world.objectList = this.spritz.world.objectList.map(obj => {
-            if (obj.objId === id) {
+            if (decodedKind === 'object' && obj.objId === id) {
               const handled = this.modeManager.handleSelect(obj.zone, obj, null, 'object');
               obj.isSelected = !handled;
               if (this.spritz.world.objectDict[obj.id]) {
                 this.spritz.world.objectDict[obj.id].isSelected = !handled;
-                if (!handled && typeof this.spritz.world.objectDict[obj.id].onSelect === 'function') {
+                if (
+                  !handled &&
+                  typeof this.spritz.world.objectDict[obj.id].onSelect === 'function'
+                ) {
                   this.spritz.world.objectDict[obj.id].onSelect(obj.zone, obj);
                 }
               }
@@ -670,6 +687,7 @@ export default class GLEngine {
           });
           break;
         case 'tile': {
+          if (decodedKind !== 'tile') break;
           // Clicking terrain clears active sprite/object highlight flash
           for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
           for (const o of this.spritz.world.objectList || []) o.isSelected = false;

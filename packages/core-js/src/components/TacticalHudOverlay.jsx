@@ -313,7 +313,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          setHudState(prev => ({ ...prev, actionMenu: null }));
+          selectMenuItem('__cancel__');
         }
       }
     };

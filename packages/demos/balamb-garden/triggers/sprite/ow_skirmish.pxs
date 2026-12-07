@@ -1,2 +1,2 @@
-FF8State.enemyTarget = 'bite_bug'
+pixos.set_flag('ff8_enemy_target', 'bite_bug')
 pixos.set_mode('battle')

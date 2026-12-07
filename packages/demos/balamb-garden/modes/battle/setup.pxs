@@ -1,4 +1,10 @@
 -- FF8 Active Turn Battle (Gunblade Trigger, Draw, Magic, GF Summon)
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 FF8Battle = FF8Battle or {
   phase = 'player',
   turn = 1,
@@ -11,8 +17,8 @@ FF8Battle = FF8Battle or {
 }
 
 function ff8_sync_bars()
-  pixos.update_health_bar('Squall', FF8State.hp, FF8State.maxHp)
-  pixos.update_mp_bar('Squall', FF8State.mp, FF8State.maxMp)
+  pixos.update_health_bar('Squall', ff8_flag('ff8_hp', 520), ff8_flag('ff8_max_hp', 520))
+  pixos.update_mp_bar('Squall', ff8_flag('ff8_mp', 80), ff8_flag('ff8_max_mp', 80))
   pixos.update_health_bar(FF8Battle.enemyName, FF8Battle.enemyHp, FF8Battle.enemyMaxHp)
   pixos.update_turn_order({ 'Squall', 'Quistis', FF8Battle.enemyName })
 end
@@ -21,12 +27,12 @@ function ff8_open_battle_menu()
   FF8Battle.phase = 'player'
   local items = {
     'Gunblade Trigger (Attack)',
-    'Magic: Blizzard (' .. tostring(FF8State.blizzardStock) .. ')',
-    'Magic: Thunder (' .. tostring(FF8State.thunderStock) .. ')',
+    'Magic: Blizzard (' .. tostring(ff8_flag('ff8_blizzard', 4)) .. ')',
+    'Magic: Thunder (' .. tostring(ff8_flag('ff8_thunder', 2)) .. ')',
     'GF: Shiva — Diamond Dust',
     'Draw Magic (+Stock)',
-    'Magic: Cure (' .. tostring(FF8State.cureStock) .. ')',
-    'Item: Potion (' .. tostring(FF8State.potions) .. ')',
+    'Magic: Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+    'Item: Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
     'Retreat'
   }
   pixos.show_action_menu({ unit = 'Squall', items = items })
@@ -41,7 +47,8 @@ function ff8_enemy_strike()
   pixos.play_sfx('audio/sfx/sfx_fire.wav')
   pixos.screen_shake(0.28, 220)
   local dmg = FF8Battle.enemyAtk + (FF8Battle.turn % 2 == 0 and 18 or 0)
-  FF8State.hp = math.max(1, FF8State.hp - dmg)
+  local nextHp = math.max(1, ff8_flag('ff8_hp', 520) - dmg)
+  pixos.set_flag('ff8_hp', nextHp)
   pixos.show_banner(FF8Battle.enemyName .. ' casts Fire Strike! -' .. tostring(dmg) .. ' HP', '#fb923c', 1100)
   FF8Battle.turn = FF8Battle.turn + 1
   ff8_open_battle_menu()
@@ -50,7 +57,7 @@ end
 pixos.register_mode('battle', {
   picker = true,
   setup = function(params)
-    local target = (FF8State and FF8State.enemyTarget) or 'ifrit'
+    local target = ff8_flag('ff8_enemy_target', 'bite_bug')
     FF8Battle.turn = 1
     FF8Battle.enemyId = target
     if target == 'ifrit' then
@@ -72,8 +79,8 @@ pixos.register_mode('battle', {
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
     pixos.play_bgm('audio/music/bgm_battle.wav')
     pixos.camera_hd2d_preset()
-    pixos.set_effect('bloom', true, { uThreshold = 0.8, uIntensity = 0.25, uRadius = 1.8 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.24, uSoftness = 0.62 })
+    pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
+    pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
     pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
     ff8_open_battle_menu()
     return {}
@@ -81,5 +88,6 @@ pixos.register_mode('battle', {
   teardown = function(params)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
+    pixos.reset_hud()
   end
 })

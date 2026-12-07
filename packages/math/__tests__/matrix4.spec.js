@@ -77,7 +77,8 @@ describe('Matrix4 projection', () => {
     const matrix = frustum(-1, 1, -1, 1, 0.1, 100);
     expect(matrix[0] !== 0).toBeTruthy();
     expect(matrix[5] !== 0).toBeTruthy();
-    expect(matrix[14]).toBe(-1);
+    expect(matrix[11]).toBe(-1);
+    expect(matrix[14]).toBeCloseTo((2 * 100 * 0.1) / (0.1 - 100), 5);
   });
 });
 

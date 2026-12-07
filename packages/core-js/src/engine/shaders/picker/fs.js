@@ -25,9 +25,10 @@ export default function fs() {
     void main() {
         if(useSampler == 1.0) { // sampler
             vec4 texelColors = texture2D(uSampler, vTextureCoord);
-            gl_FragColor= vec4(vec3(u_id),texelColors.a);
+            if (texelColors.a < 0.5) discard;
+            gl_FragColor = vec4(vec3(u_id), 1.0);
         } else {
-            gl_FragColor = vec4(vec3(u_id),1.0);
+            gl_FragColor = vec4(vec3(u_id), 1.0);
         }
     }
   `;

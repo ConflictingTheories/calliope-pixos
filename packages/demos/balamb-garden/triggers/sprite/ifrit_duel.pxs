@@ -1,3 +1,3 @@
 pixos.play_pxc_cutscene('cutscenes/ifrit_challenge.pxc')
-FF8State.enemyTarget = 'ifrit'
+pixos.set_flag('ff8_enemy_target', 'ifrit')
 pixos.set_mode('battle')

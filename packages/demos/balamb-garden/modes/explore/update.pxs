@@ -1,13 +1,19 @@
 -- FF8 Balamb Garden Explore Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 function ff8_open_field_menu()
-  FF8State.menuOpen = true
-  FF8State.walkTarget = nil
+  FF8Local.menuOpen = true
+  FF8Local.walkTarget = nil
   pixos.show_action_menu({
     unit = 'SeeD Field Menu',
     items = {
       'Party & Junction Status',
-      'Cast Cure (' .. tostring(FF8State.cureStock) .. ')',
-      'Use Potion (' .. tostring(FF8State.potions) .. ')',
+      'Cast Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+      'Use Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
       'Training Battle',
       'Resume'
     }
@@ -17,8 +23,8 @@ end
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
-  if FF8State.cooldown > 0 then
-    FF8State.cooldown = math.max(0, FF8State.cooldown - 16.67)
+  if FF8Local.cooldown > 0 then
+    FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
   end
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
@@ -29,9 +35,9 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('menu') or (FF8State.menuOpen and pixos.is_action_pressed('cancel')) then
-    if FF8State.menuOpen then
-      FF8State.menuOpen = false
+  if pixos.is_action_pressed('menu') or (FF8Local.menuOpen and pixos.is_action_pressed('cancel')) then
+    if FF8Local.menuOpen then
+      FF8Local.menuOpen = false
       pixos.hide_action_menu()
     else
       ff8_open_field_menu()
@@ -39,51 +45,59 @@ return function(time, params)
     return
   end
 
-  if FF8State.menuOpen then
+  if FF8Local.menuOpen then
     local chosen = pixos.consume_menu_action()
     if chosen then
       if chosen == 'Party & Junction Status' then
-        FF8State.menuOpen = false
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
-        local gfStr = FF8State.hasIfrit and 'Shiva + Ifrit' or 'Shiva'
+        local gfStr = ff8_flag('ff8_has_ifrit', false) and 'Shiva + Ifrit' or 'Shiva'
         pixos.show_message(
-          'Squall HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp) ..
-          ' | MP ' .. tostring(FF8State.mp) .. '/' .. tostring(FF8State.maxMp) ..
+          'Squall HP ' .. tostring(ff8_flag('ff8_hp', 520)) .. '/' .. tostring(ff8_flag('ff8_max_hp', 520)) ..
+          ' | MP ' .. tostring(ff8_flag('ff8_mp', 80)) .. '/' .. tostring(ff8_flag('ff8_max_mp', 80)) ..
           ' | Junction GFs: ' .. gfStr ..
-          ' | Stock: Blizzard(' .. tostring(FF8State.blizzardStock) ..
-          '), Cure(' .. tostring(FF8State.cureStock) ..
-          '), Thunder(' .. tostring(FF8State.thunderStock) ..
-          ') | Triple Triad Wins: ' .. tostring(FF8State.tripleTriadWins),
+          ' | Stock: Blizzard(' .. tostring(ff8_flag('ff8_blizzard', 4)) ..
+          '), Cure(' .. tostring(ff8_flag('ff8_cure', 4)) ..
+          '), Thunder(' .. tostring(ff8_flag('ff8_thunder', 2)) ..
+          ') | Triple Triad Wins: ' .. tostring(ff8_flag('ff8_triad_wins', 0)),
           { speaker = 'SeeD Field Menu', portrait = 'textures/portraits/squall.png' }
         )
       elseif string.find(chosen, 'Cast Cure', 1, true) then
-        if FF8State.cureStock > 0 then
-          FF8State.cureStock = FF8State.cureStock - 1
-          FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 220)
+        local cureStock = ff8_flag('ff8_cure', 4)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if cureStock > 0 then
+          pixos.set_flag('ff8_cure', cureStock - 1)
+          hp = math.min(maxHp, hp + 220)
+          pixos.set_flag('ff8_hp', hp)
           pixos.play_sfx('audio/sfx/sfx_draw.wav')
-          pixos.show_banner('CURE CAST! HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp), '#4ade80', 1400)
+          pixos.show_banner('CURE CAST! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
         else
           pixos.show_banner('No Cure spells stocked!', '#ef4444', 1200)
         end
         ff8_open_field_menu()
       elseif string.find(chosen, 'Use Potion', 1, true) then
-        if FF8State.potions > 0 then
-          FF8State.potions = FF8State.potions - 1
-          FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 200)
+        local potions = ff8_flag('ff8_potions', 3)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if potions > 0 then
+          pixos.set_flag('ff8_potions', potions - 1)
+          hp = math.min(maxHp, hp + 200)
+          pixos.set_flag('ff8_hp', hp)
           pixos.play_sfx('audio/sfx/sfx_draw.wav')
-          pixos.show_banner('POTION! HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp), '#4ade80', 1400)
+          pixos.show_banner('POTION! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
         else
           pixos.show_banner('No Potions remaining!', '#ef4444', 1200)
         end
         ff8_open_field_menu()
       elseif chosen == 'Training Battle' then
-        FF8State.menuOpen = false
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
         local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
-        FF8State.enemyTarget = zone == 'fire_cavern' and 'bomb' or 'bite_bug'
+        pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
         pixos.set_mode('battle')
-      elseif chosen == 'Resume' then
-        FF8State.menuOpen = false
+      elseif chosen == 'Resume' or chosen == '__cancel__' then
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
       end
     end
@@ -93,7 +107,7 @@ return function(time, params)
   if pixos.is_action_pressed('battle') then
     pixos.hide_interaction_prompt()
     local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
-    FF8State.enemyTarget = zone == 'fire_cavern' and 'bomb' or 'bite_bug'
+    pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
     pixos.set_mode('battle')
     return
   end
@@ -108,14 +122,14 @@ return function(time, params)
   elseif pixos.is_action_held('move_right') then dx = 1 end
 
   if dx ~= 0 or dy ~= 0 then
-    FF8State.walkTarget = nil
+    FF8Local.walkTarget = nil
     local rel = pixos.camera_move_relative(dx, dy)
     local rfx = (rel and pixos.from(rel, 'fx')) or dx
     local rfy = (rel and pixos.from(rel, 'fy')) or dy
     local mag = math.sqrt(rfx * rfx + rfy * rfy)
     if mag > 0.001 then
-      local sx = (rfx / mag) * FF8State.speed
-      local sy = (rfy / mag) * FF8State.speed
+      local sx = (rfx / mag) * FF8Local.speed
+      local sy = (rfy / mag) * FF8Local.speed
       if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', sx, sy)
       elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
@@ -124,15 +138,15 @@ return function(time, params)
         pixos.move_sprite('avatar', 0, sy)
       end
     end
-  elseif FF8State.walkTarget then
-    local tx = FF8State.walkTarget.x - pos[1]
-    local ty = FF8State.walkTarget.y - pos[2]
+  elseif FF8Local.walkTarget then
+    local tx = FF8Local.walkTarget.x - pos[1]
+    local ty = FF8Local.walkTarget.y - pos[2]
     local dist = math.sqrt(tx * tx + ty * ty)
     if dist < 0.18 then
-      FF8State.walkTarget = nil
+      FF8Local.walkTarget = nil
     else
-      local sx = (tx / dist) * FF8State.speed
-      local sy = (ty / dist) * FF8State.speed
+      local sx = (tx / dist) * FF8Local.speed
+      local sy = (ty / dist) * FF8Local.speed
       if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', sx, sy)
       elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
@@ -140,7 +154,7 @@ return function(time, params)
       elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', 0, sy)
       else
-        FF8State.walkTarget = nil
+        FF8Local.walkTarget = nil
       end
     end
   end
@@ -197,16 +211,16 @@ return function(time, params)
   end
 
   if near then
-    if FF8State.lastPrompt ~= near.prompt then
+    if FF8Local.lastPrompt ~= near.prompt then
       pixos.show_interaction_prompt(near.prompt)
-      FF8State.lastPrompt = near.prompt
+      FF8Local.lastPrompt = near.prompt
     end
-    if FF8State.cooldown <= 0 and pixos.is_action_pressed('interact') then
-      FF8State.cooldown = 380
+    if FF8Local.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      FF8Local.cooldown = 380
       pixos.run_trigger(near.script)
     end
-  elseif FF8State.lastPrompt then
+  elseif FF8Local.lastPrompt then
     pixos.hide_interaction_prompt()
-    FF8State.lastPrompt = nil
+    FF8Local.lastPrompt = nil
   end
 end

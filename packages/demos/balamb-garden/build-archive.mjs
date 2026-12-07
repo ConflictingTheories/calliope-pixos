@@ -380,21 +380,15 @@ putJson('tilesets/garden_hall/tileset.json', {
     },
   },
   emissive: {
-    GARDEN_LIGHT_STRIP: 0.72,
-    GARDEN_GLOW_PAD: 0.85,
-    GARDEN_TEAL_RING: 0.35,
+    GARDEN_LIGHT_STRIP: 0.14,
+    GARDEN_GLOW_PAD: 0.32,
   },
   tileLights: {
     GARDEN_GLOW_PAD: {
-      color: [0.35, 0.92, 1.0],
-      radius: 4.5,
-      intensity: 1.15,
-      flicker: { speed: 2.5, amount: 0.08 },
-    },
-    GARDEN_LIGHT_STRIP: {
-      color: [0.55, 0.9, 1.0],
-      radius: 3.2,
-      intensity: 0.75,
+      color: [0.28, 0.68, 0.82],
+      radius: 3.5,
+      intensity: 0.5,
+      flicker: { speed: 2.0, amount: 0.06 },
     },
   },
   tileEmitters: {
@@ -564,22 +558,22 @@ putJson('tilesets/volcanic_cavern/tileset.json', {
     FC_VENT_1: { frames: ['FC_VENT_1', 'FC_VENT_2'], fps: 4 },
   },
   emissive: {
-    FC_LAVA_1: 1.0,
-    FC_VENT_1: 0.95,
-    FC_CRACKED_MAGMA: 0.5,
+    FC_LAVA_1: 0.48,
+    FC_VENT_1: 0.42,
+    FC_CRACKED_MAGMA: 0.22,
   },
   tileLights: {
     FC_LAVA_1: {
-      color: [1.0, 0.42, 0.12],
-      radius: 4.5,
-      intensity: 1.3,
-      flicker: { speed: 6, amount: 0.16 },
+      color: [0.65, 0.26, 0.08],
+      radius: 3.6,
+      intensity: 0.45,
+      flicker: { speed: 4, amount: 0.12 },
     },
     FC_VENT_1: {
-      color: [1.0, 0.62, 0.22],
-      radius: 3.8,
-      intensity: 1.1,
-      flicker: { speed: 8, amount: 0.18 },
+      color: [0.65, 0.36, 0.12],
+      radius: 3.2,
+      intensity: 0.4,
+      flicker: { speed: 5, amount: 0.14 },
     },
   },
   tileEmitters: {
@@ -1036,21 +1030,21 @@ function buildBalambGardenMap() {
     audioSrc: 'audio/music/bgm_balamb_garden.wav',
     atmosphere: {
       sunDirection: [0.38, -0.46, 0.8],
-      sunColor: [1.0, 0.96, 0.88],
-      sunIntensity: 1.25,
-      skyAmbient: [0.62, 0.74, 0.88],
-      groundAmbient: [0.36, 0.34, 0.36],
-      fogColor: [0.86, 0.9, 0.96],
-      fogDensity: 0.12,
+      sunColor: [0.98, 0.94, 0.86],
+      sunIntensity: 0.72,
+      skyAmbient: [0.42, 0.48, 0.58],
+      groundAmbient: [0.22, 0.24, 0.28],
+      fogColor: [0.74, 0.8, 0.88],
+      fogDensity: 0.08,
       fogHeightFalloff: 0.28,
     },
     lights: [
-      { id: 'hall_dir_cyan', pos: [10.5, 11.5, 1.9], color: [0.42, 0.92, 1.0], attenuation: [0.55, 0.28, 0.14], density: 0.85, scatteringCoefficients: [0.04, 0.04, 0.05] },
-      { id: 'hall_lamp_nw', pos: [8.5, 8.5, 1.5], color: [1.0, 0.8, 0.44], attenuation: [0.6, 0.34, 0.16], density: 0.9, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'hall_lamp_ne', pos: [13.5, 8.5, 1.5], color: [1.0, 0.8, 0.44], attenuation: [0.6, 0.34, 0.16], density: 0.9, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'hall_lamp_sw', pos: [8.5, 16.5, 1.5], color: [1.0, 0.8, 0.44], attenuation: [0.6, 0.34, 0.16], density: 0.9, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'hall_lamp_se', pos: [13.5, 16.5, 1.5], color: [1.0, 0.8, 0.44], attenuation: [0.6, 0.34, 0.16], density: 0.9, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'quad_fountain_glow', pos: [10.5, 2.5, 2.2], color: [0.48, 0.94, 1.0], attenuation: [0.58, 0.3, 0.15], density: 0.85, scatteringCoefficients: [0.04, 0.04, 0.05] },
+      { id: 'hall_dir_cyan', pos: [10.5, 11.5, 1.9], color: [0.24, 0.54, 0.62], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
+      { id: 'hall_lamp_nw', pos: [8.5, 8.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'hall_lamp_ne', pos: [13.5, 8.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'hall_lamp_sw', pos: [8.5, 16.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'hall_lamp_se', pos: [13.5, 16.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'quad_fountain_glow', pos: [10.5, 2.5, 2.2], color: [0.24, 0.54, 0.62], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
     ],
     emitters: [
       { id: 'garden_halo_pollen', preset: 'pollen', pos: [10.5, 11.5, 2.2], rate: 5, radius: 6 },
@@ -1167,18 +1161,18 @@ function buildBalambOverworldMap() {
     audioSrc: 'audio/music/bgm_overworld.wav',
     atmosphere: {
       sunDirection: [0.5, -0.45, 0.74],
-      sunColor: [1.0, 0.96, 0.86],
-      sunIntensity: 1.25,
-      skyAmbient: [0.54, 0.72, 0.94],
-      groundAmbient: [0.28, 0.36, 0.24],
-      fogColor: [0.78, 0.88, 0.98],
-      fogDensity: 0.13,
+      sunColor: [0.98, 0.94, 0.84],
+      sunIntensity: 0.78,
+      skyAmbient: [0.42, 0.54, 0.72],
+      groundAmbient: [0.22, 0.28, 0.2],
+      fogColor: [0.72, 0.82, 0.92],
+      fogDensity: 0.09,
       fogHeightFalloff: 0.24,
     },
     lights: [
-      { id: 'ow_garden_halo', pos: [4.2, 3.2, 1.8], color: [0.42, 0.9, 1.0], attenuation: [0.55, 0.26, 0.12], density: 0.85, scatteringCoefficients: [0.04, 0.04, 0.05] },
-      { id: 'ow_town_glow', pos: [3.4, 9.5, 1.5], color: [1.0, 0.82, 0.45], attenuation: [0.58, 0.3, 0.14], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'ow_cavern_glow', pos: [21.0, 5.4, 1.8], color: [1.0, 0.44, 0.14], attenuation: [0.58, 0.3, 0.14], density: 0.9, scatteringCoefficients: [0.05, 0.03, 0.02] },
+      { id: 'ow_garden_halo', pos: [4.2, 3.2, 1.8], color: [0.26, 0.56, 0.65], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
+      { id: 'ow_town_glow', pos: [3.4, 9.5, 1.5], color: [0.58, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'ow_cavern_glow', pos: [21.0, 5.4, 1.8], color: [0.62, 0.28, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.01] },
     ],
     objects: [
       { id: 'garden_ext_landmark', type: 'balamb_garden_ext', pos: [4.2, 3.2, 0.05], useScale: [1.4, 1.4, 1.4] },
@@ -1271,20 +1265,20 @@ function buildBalambTownMap() {
     audioSrc: 'audio/music/bgm_overworld.wav',
     atmosphere: {
       sunDirection: [0.46, -0.38, 0.78],
-      sunColor: [1.0, 0.82, 0.56],
-      sunIntensity: 1.28,
-      skyAmbient: [0.58, 0.62, 0.86],
-      groundAmbient: [0.34, 0.3, 0.28],
-      fogColor: [0.88, 0.78, 0.72],
-      fogDensity: 0.14,
+      sunColor: [0.98, 0.8, 0.56],
+      sunIntensity: 0.78,
+      skyAmbient: [0.42, 0.46, 0.64],
+      groundAmbient: [0.24, 0.22, 0.2],
+      fogColor: [0.78, 0.7, 0.64],
+      fogDensity: 0.09,
       fogHeightFalloff: 0.26,
     },
     lights: [
-      { id: 'town_lamp_nw', pos: [5.5, 4.5, 1.8], color: [1.0, 0.78, 0.4], attenuation: [0.6, 0.32, 0.15], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'town_lamp_ne', pos: [14.5, 4.5, 1.8], color: [1.0, 0.78, 0.4], attenuation: [0.6, 0.32, 0.15], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'town_lamp_sw', pos: [6.5, 9.5, 1.8], color: [1.0, 0.78, 0.4], attenuation: [0.6, 0.32, 0.15], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'town_lamp_se', pos: [12.5, 9.5, 1.8], color: [1.0, 0.78, 0.4], attenuation: [0.6, 0.32, 0.15], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
-      { id: 'town_ship_glow', pos: [14.8, 12.6, 1.6], color: [1.0, 0.74, 0.38], attenuation: [0.56, 0.28, 0.14], density: 0.85, scatteringCoefficients: [0.05, 0.04, 0.03] },
+      { id: 'town_lamp_nw', pos: [5.5, 4.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'town_lamp_ne', pos: [14.5, 4.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'town_lamp_sw', pos: [6.5, 9.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'town_lamp_se', pos: [12.5, 9.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      { id: 'town_ship_glow', pos: [14.8, 12.6, 1.6], color: [0.62, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
     ],
     emitters: [
       { id: 'harbor_fireflies', preset: 'fireflies', pos: [9.5, 8.5, 1.6], rate: 5, radius: 6 },
@@ -1394,20 +1388,20 @@ function buildFireCavernMap() {
     audioSrc: 'audio/music/bgm_fire_cavern.wav',
     atmosphere: {
       sunDirection: [0.35, -0.5, 0.72],
-      sunColor: [1.0, 0.56, 0.34],
-      sunIntensity: 1.05,
-      skyAmbient: [0.34, 0.16, 0.14],
-      groundAmbient: [0.28, 0.1, 0.08],
-      fogColor: [0.26, 0.09, 0.07],
-      fogDensity: 0.25,
+      sunColor: [0.96, 0.56, 0.34],
+      sunIntensity: 0.76,
+      skyAmbient: [0.32, 0.16, 0.14],
+      groundAmbient: [0.24, 0.09, 0.07],
+      fogColor: [0.24, 0.09, 0.07],
+      fogDensity: 0.18,
       fogHeightFalloff: 0.25,
     },
     lights: [
-      { id: 'fc_brazier_nw', pos: [3.5, 5.5, 1.4], color: [1.0, 0.52, 0.16], attenuation: [0.6, 0.32, 0.15], density: 0.9, scatteringCoefficients: [0.06, 0.03, 0.02], flicker: { speed: 0.16, amount: 0.14 } },
-      { id: 'fc_brazier_sw', pos: [3.5, 10.5, 1.4], color: [1.0, 0.52, 0.16], attenuation: [0.6, 0.32, 0.15], density: 0.9, scatteringCoefficients: [0.06, 0.03, 0.02], flicker: { speed: 0.16, amount: 0.14 } },
-      { id: 'fc_magma_center', pos: [9.0, 7.5, 1.2], color: [1.0, 0.4, 0.1], attenuation: [0.55, 0.28, 0.12], density: 0.9, scatteringCoefficients: [0.06, 0.03, 0.02], flicker: { speed: 0.12, amount: 0.12 } },
-      { id: 'fc_dais_nw', pos: [14.5, 4.5, 2.2], color: [1.0, 0.56, 0.18], attenuation: [0.58, 0.3, 0.14], density: 0.9, scatteringCoefficients: [0.06, 0.03, 0.02], flicker: { speed: 0.15, amount: 0.13 } },
-      { id: 'fc_ifrit_aura', pos: [16.5, 7.5, 2.4], color: [1.0, 0.42, 0.12], attenuation: [0.55, 0.28, 0.12], density: 0.9, scatteringCoefficients: [0.06, 0.03, 0.02], flicker: { speed: 0.18, amount: 0.16 } },
+      { id: 'fc_brazier_nw', pos: [3.5, 5.5, 1.4], color: [0.65, 0.34, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.16, amount: 0.14 } },
+      { id: 'fc_brazier_sw', pos: [3.5, 10.5, 1.4], color: [0.65, 0.34, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.16, amount: 0.14 } },
+      { id: 'fc_magma_center', pos: [9.0, 7.5, 1.2], color: [0.65, 0.26, 0.08], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.12, amount: 0.12 } },
+      { id: 'fc_dais_nw', pos: [14.5, 4.5, 2.2], color: [0.65, 0.36, 0.12], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.15, amount: 0.13 } },
+      { id: 'fc_ifrit_aura', pos: [16.5, 7.5, 2.4], color: [0.65, 0.28, 0.08], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.18, amount: 0.16 } },
     ],
     emitters: [
       { id: 'cavern_embers_1', preset: 'embers', pos: [9.0, 7.0, 1.4], rate: 8, radius: 6 },
@@ -1589,6 +1583,7 @@ putJson('modes/explore/mode.json', {
     cam_right: ['r'],
     cam_pitch: ['c'],
     battle: ['b'],
+    bind_camera: false,
     menu: ['m', 'Tab'],
     cancel: ['Escape'],
   },
@@ -1597,24 +1592,19 @@ putJson('modes/explore/mode.json', {
 putFile(
   'modes/explore/setup.pxs',
   `-- FF8 Balamb Garden Explore Mode Setup
-FF8State = FF8State or {
+FF8Local = FF8Local or {
   speed = 0.11,
   cooldown = 0,
   lastPrompt = nil,
   walkTarget = nil,
-  menuOpen = false,
-  hp = 520,
-  maxHp = 520,
-  mp = 80,
-  maxMp = 80,
-  blizzardStock = 4,
-  cureStock = 4,
-  thunderStock = 2,
-  potions = 3,
-  hasIfrit = false,
-  tripleTriadWins = 0,
-  enemyTarget = 'bomb'
+  menuOpen = false
 }
+
+local function ff8_init_flag(key, defVal)
+  if pixos.get_flag(key) == nil then
+    pixos.set_flag(key, defVal)
+  end
+end
 
 FF8_SPRITE_SCRIPTS = {
   quistis = 'sprite/quistis_brief',
@@ -1646,18 +1636,30 @@ FF8_SPRITE_SCRIPTS = {
 pixos.register_mode('explore', {
   picker = true,
   setup = function(params)
-    FF8State.menuOpen = false
-    FF8State.walkTarget = nil
+    ff8_init_flag('ff8_hp', 520)
+    ff8_init_flag('ff8_max_hp', 520)
+    ff8_init_flag('ff8_mp', 80)
+    ff8_init_flag('ff8_max_mp', 80)
+    ff8_init_flag('ff8_blizzard', 4)
+    ff8_init_flag('ff8_cure', 4)
+    ff8_init_flag('ff8_thunder', 2)
+    ff8_init_flag('ff8_potions', 3)
+    ff8_init_flag('ff8_has_ifrit', false)
+    ff8_init_flag('ff8_triad_wins', 0)
+    ff8_init_flag('ff8_enemy_target', 'bomb')
+
+    FF8Local.menuOpen = false
+    FF8Local.walkTarget = nil
     pixos.reset_hud()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
-    pixos.set_effect('bloom', true, { uThreshold = 0.82, uIntensity = 0.22, uRadius = 1.6 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.18, uSoftness = 0.68 })
+    pixos.set_effect('bloom', true, { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
+    pixos.set_effect('vignette', true, { uIntensity = 0.16, uSoftness = 0.72 })
     pixos.hide_action_menu()
     return {}
   end,
   onSelect = function(zone, target, cell, selType, params)
-    if FF8State.menuOpen then return true end
+    if FF8Local.menuOpen then return true end
     local world = pixos.get_world()
     if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
       return true
@@ -1667,7 +1669,7 @@ pixos.register_mode('explore', {
       if sid and sid ~= 'avatar' then
         local trig = FF8_SPRITE_SCRIPTS[sid]
         if trig then
-          FF8State.walkTarget = nil
+          FF8Local.walkTarget = nil
           pixos.run_trigger(trig)
           return true
         end
@@ -1677,15 +1679,15 @@ pixos.register_mode('explore', {
       local gx = cell + 0.5
       local gy = target + 0.5
       if pixos.can_walk(gx, gy, 'avatar') then
-        FF8State.walkTarget = { x = gx, y = gy }
+        FF8Local.walkTarget = { x = gx, y = gy }
       end
       return true
     end
     return false
   end,
   teardown = function(params)
-    FF8State.menuOpen = false
-    FF8State.walkTarget = nil
+    FF8Local.menuOpen = false
+    FF8Local.walkTarget = nil
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
   end
@@ -1696,15 +1698,21 @@ pixos.register_mode('explore', {
 putFile(
   'modes/explore/update.pxs',
   `-- FF8 Balamb Garden Explore Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 function ff8_open_field_menu()
-  FF8State.menuOpen = true
-  FF8State.walkTarget = nil
+  FF8Local.menuOpen = true
+  FF8Local.walkTarget = nil
   pixos.show_action_menu({
     unit = 'SeeD Field Menu',
     items = {
       'Party & Junction Status',
-      'Cast Cure (' .. tostring(FF8State.cureStock) .. ')',
-      'Use Potion (' .. tostring(FF8State.potions) .. ')',
+      'Cast Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+      'Use Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
       'Training Battle',
       'Resume'
     }
@@ -1714,8 +1722,8 @@ end
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
-  if FF8State.cooldown > 0 then
-    FF8State.cooldown = math.max(0, FF8State.cooldown - 16.67)
+  if FF8Local.cooldown > 0 then
+    FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
   end
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
@@ -1726,9 +1734,9 @@ return function(time, params)
     return
   end
 
-  if pixos.is_action_pressed('menu') or (FF8State.menuOpen and pixos.is_action_pressed('cancel')) then
-    if FF8State.menuOpen then
-      FF8State.menuOpen = false
+  if pixos.is_action_pressed('menu') or (FF8Local.menuOpen and pixos.is_action_pressed('cancel')) then
+    if FF8Local.menuOpen then
+      FF8Local.menuOpen = false
       pixos.hide_action_menu()
     else
       ff8_open_field_menu()
@@ -1736,51 +1744,59 @@ return function(time, params)
     return
   end
 
-  if FF8State.menuOpen then
+  if FF8Local.menuOpen then
     local chosen = pixos.consume_menu_action()
     if chosen then
       if chosen == 'Party & Junction Status' then
-        FF8State.menuOpen = false
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
-        local gfStr = FF8State.hasIfrit and 'Shiva + Ifrit' or 'Shiva'
+        local gfStr = ff8_flag('ff8_has_ifrit', false) and 'Shiva + Ifrit' or 'Shiva'
         pixos.show_message(
-          'Squall HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp) ..
-          ' | MP ' .. tostring(FF8State.mp) .. '/' .. tostring(FF8State.maxMp) ..
+          'Squall HP ' .. tostring(ff8_flag('ff8_hp', 520)) .. '/' .. tostring(ff8_flag('ff8_max_hp', 520)) ..
+          ' | MP ' .. tostring(ff8_flag('ff8_mp', 80)) .. '/' .. tostring(ff8_flag('ff8_max_mp', 80)) ..
           ' | Junction GFs: ' .. gfStr ..
-          ' | Stock: Blizzard(' .. tostring(FF8State.blizzardStock) ..
-          '), Cure(' .. tostring(FF8State.cureStock) ..
-          '), Thunder(' .. tostring(FF8State.thunderStock) ..
-          ') | Triple Triad Wins: ' .. tostring(FF8State.tripleTriadWins),
+          ' | Stock: Blizzard(' .. tostring(ff8_flag('ff8_blizzard', 4)) ..
+          '), Cure(' .. tostring(ff8_flag('ff8_cure', 4)) ..
+          '), Thunder(' .. tostring(ff8_flag('ff8_thunder', 2)) ..
+          ') | Triple Triad Wins: ' .. tostring(ff8_flag('ff8_triad_wins', 0)),
           { speaker = 'SeeD Field Menu', portrait = 'textures/portraits/squall.png' }
         )
       elseif string.find(chosen, 'Cast Cure', 1, true) then
-        if FF8State.cureStock > 0 then
-          FF8State.cureStock = FF8State.cureStock - 1
-          FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 220)
+        local cureStock = ff8_flag('ff8_cure', 4)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if cureStock > 0 then
+          pixos.set_flag('ff8_cure', cureStock - 1)
+          hp = math.min(maxHp, hp + 220)
+          pixos.set_flag('ff8_hp', hp)
           pixos.play_sfx('audio/sfx/sfx_draw.wav')
-          pixos.show_banner('CURE CAST! HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp), '#4ade80', 1400)
+          pixos.show_banner('CURE CAST! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
         else
           pixos.show_banner('No Cure spells stocked!', '#ef4444', 1200)
         end
         ff8_open_field_menu()
       elseif string.find(chosen, 'Use Potion', 1, true) then
-        if FF8State.potions > 0 then
-          FF8State.potions = FF8State.potions - 1
-          FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 200)
+        local potions = ff8_flag('ff8_potions', 3)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if potions > 0 then
+          pixos.set_flag('ff8_potions', potions - 1)
+          hp = math.min(maxHp, hp + 200)
+          pixos.set_flag('ff8_hp', hp)
           pixos.play_sfx('audio/sfx/sfx_draw.wav')
-          pixos.show_banner('POTION! HP ' .. tostring(FF8State.hp) .. '/' .. tostring(FF8State.maxHp), '#4ade80', 1400)
+          pixos.show_banner('POTION! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
         else
           pixos.show_banner('No Potions remaining!', '#ef4444', 1200)
         end
         ff8_open_field_menu()
       elseif chosen == 'Training Battle' then
-        FF8State.menuOpen = false
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
         local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
-        FF8State.enemyTarget = zone == 'fire_cavern' and 'bomb' or 'bite_bug'
+        pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
         pixos.set_mode('battle')
-      elseif chosen == 'Resume' then
-        FF8State.menuOpen = false
+      elseif chosen == 'Resume' or chosen == '__cancel__' then
+        FF8Local.menuOpen = false
         pixos.hide_action_menu()
       end
     end
@@ -1790,7 +1806,7 @@ return function(time, params)
   if pixos.is_action_pressed('battle') then
     pixos.hide_interaction_prompt()
     local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
-    FF8State.enemyTarget = zone == 'fire_cavern' and 'bomb' or 'bite_bug'
+    pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
     pixos.set_mode('battle')
     return
   end
@@ -1805,14 +1821,14 @@ return function(time, params)
   elseif pixos.is_action_held('move_right') then dx = 1 end
 
   if dx ~= 0 or dy ~= 0 then
-    FF8State.walkTarget = nil
+    FF8Local.walkTarget = nil
     local rel = pixos.camera_move_relative(dx, dy)
     local rfx = (rel and pixos.from(rel, 'fx')) or dx
     local rfy = (rel and pixos.from(rel, 'fy')) or dy
     local mag = math.sqrt(rfx * rfx + rfy * rfy)
     if mag > 0.001 then
-      local sx = (rfx / mag) * FF8State.speed
-      local sy = (rfy / mag) * FF8State.speed
+      local sx = (rfx / mag) * FF8Local.speed
+      local sy = (rfy / mag) * FF8Local.speed
       if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', sx, sy)
       elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
@@ -1821,15 +1837,15 @@ return function(time, params)
         pixos.move_sprite('avatar', 0, sy)
       end
     end
-  elseif FF8State.walkTarget then
-    local tx = FF8State.walkTarget.x - pos[1]
-    local ty = FF8State.walkTarget.y - pos[2]
+  elseif FF8Local.walkTarget then
+    local tx = FF8Local.walkTarget.x - pos[1]
+    local ty = FF8Local.walkTarget.y - pos[2]
     local dist = math.sqrt(tx * tx + ty * ty)
     if dist < 0.18 then
-      FF8State.walkTarget = nil
+      FF8Local.walkTarget = nil
     else
-      local sx = (tx / dist) * FF8State.speed
-      local sy = (ty / dist) * FF8State.speed
+      local sx = (tx / dist) * FF8Local.speed
+      local sy = (ty / dist) * FF8Local.speed
       if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', sx, sy)
       elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
@@ -1837,7 +1853,7 @@ return function(time, params)
       elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
         pixos.move_sprite('avatar', 0, sy)
       else
-        FF8State.walkTarget = nil
+        FF8Local.walkTarget = nil
       end
     end
   end
@@ -1894,17 +1910,17 @@ return function(time, params)
   end
 
   if near then
-    if FF8State.lastPrompt ~= near.prompt then
+    if FF8Local.lastPrompt ~= near.prompt then
       pixos.show_interaction_prompt(near.prompt)
-      FF8State.lastPrompt = near.prompt
+      FF8Local.lastPrompt = near.prompt
     end
-    if FF8State.cooldown <= 0 and pixos.is_action_pressed('interact') then
-      FF8State.cooldown = 380
+    if FF8Local.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      FF8Local.cooldown = 380
       pixos.run_trigger(near.script)
     end
-  elseif FF8State.lastPrompt then
+  elseif FF8Local.lastPrompt then
     pixos.hide_interaction_prompt()
-    FF8State.lastPrompt = nil
+    FF8Local.lastPrompt = nil
   end
 end
 `
@@ -1912,7 +1928,9 @@ end
 
 putFile(
   'modes/explore/teardown.pxs',
-  `pixos.hide_interaction_prompt()
+  `FF8Local.menuOpen = false
+FF8Local.walkTarget = nil
+pixos.hide_interaction_prompt()
 pixos.hide_action_menu()
 `
 );
@@ -1932,6 +1950,12 @@ putJson('modes/battle/mode.json', {
 putFile(
   'modes/battle/setup.pxs',
   `-- FF8 Active Turn Battle (Gunblade Trigger, Draw, Magic, GF Summon)
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 FF8Battle = FF8Battle or {
   phase = 'player',
   turn = 1,
@@ -1944,8 +1968,8 @@ FF8Battle = FF8Battle or {
 }
 
 function ff8_sync_bars()
-  pixos.update_health_bar('Squall', FF8State.hp, FF8State.maxHp)
-  pixos.update_mp_bar('Squall', FF8State.mp, FF8State.maxMp)
+  pixos.update_health_bar('Squall', ff8_flag('ff8_hp', 520), ff8_flag('ff8_max_hp', 520))
+  pixos.update_mp_bar('Squall', ff8_flag('ff8_mp', 80), ff8_flag('ff8_max_mp', 80))
   pixos.update_health_bar(FF8Battle.enemyName, FF8Battle.enemyHp, FF8Battle.enemyMaxHp)
   pixos.update_turn_order({ 'Squall', 'Quistis', FF8Battle.enemyName })
 end
@@ -1954,12 +1978,12 @@ function ff8_open_battle_menu()
   FF8Battle.phase = 'player'
   local items = {
     'Gunblade Trigger (Attack)',
-    'Magic: Blizzard (' .. tostring(FF8State.blizzardStock) .. ')',
-    'Magic: Thunder (' .. tostring(FF8State.thunderStock) .. ')',
+    'Magic: Blizzard (' .. tostring(ff8_flag('ff8_blizzard', 4)) .. ')',
+    'Magic: Thunder (' .. tostring(ff8_flag('ff8_thunder', 2)) .. ')',
     'GF: Shiva — Diamond Dust',
     'Draw Magic (+Stock)',
-    'Magic: Cure (' .. tostring(FF8State.cureStock) .. ')',
-    'Item: Potion (' .. tostring(FF8State.potions) .. ')',
+    'Magic: Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+    'Item: Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
     'Retreat'
   }
   pixos.show_action_menu({ unit = 'Squall', items = items })
@@ -1974,7 +1998,8 @@ function ff8_enemy_strike()
   pixos.play_sfx('audio/sfx/sfx_fire.wav')
   pixos.screen_shake(0.28, 220)
   local dmg = FF8Battle.enemyAtk + (FF8Battle.turn % 2 == 0 and 18 or 0)
-  FF8State.hp = math.max(1, FF8State.hp - dmg)
+  local nextHp = math.max(1, ff8_flag('ff8_hp', 520) - dmg)
+  pixos.set_flag('ff8_hp', nextHp)
   pixos.show_banner(FF8Battle.enemyName .. ' casts Fire Strike! -' .. tostring(dmg) .. ' HP', '#fb923c', 1100)
   FF8Battle.turn = FF8Battle.turn + 1
   ff8_open_battle_menu()
@@ -1983,7 +2008,7 @@ end
 pixos.register_mode('battle', {
   picker = true,
   setup = function(params)
-    local target = (FF8State and FF8State.enemyTarget) or 'ifrit'
+    local target = ff8_flag('ff8_enemy_target', 'bite_bug')
     FF8Battle.turn = 1
     FF8Battle.enemyId = target
     if target == 'ifrit' then
@@ -2005,8 +2030,8 @@ pixos.register_mode('battle', {
     FF8Battle.enemyHp = FF8Battle.enemyMaxHp
     pixos.play_bgm('audio/music/bgm_battle.wav')
     pixos.camera_hd2d_preset()
-    pixos.set_effect('bloom', true, { uThreshold = 0.8, uIntensity = 0.25, uRadius = 1.8 })
-    pixos.set_effect('vignette', true, { uIntensity = 0.24, uSoftness = 0.62 })
+    pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
+    pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
     pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
     ff8_open_battle_menu()
     return {}
@@ -2014,6 +2039,7 @@ pixos.register_mode('battle', {
   teardown = function(params)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
+    pixos.reset_hud()
   end
 })
 `
@@ -2022,6 +2048,12 @@ pixos.register_mode('battle', {
 putFile(
   'modes/battle/update.pxs',
   `-- FF8 Active Turn Battle Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
@@ -2035,6 +2067,8 @@ return function(time, params)
 
   if pixos.is_action_pressed('explore') then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end
@@ -2048,39 +2082,42 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
     pixos.hit_stop(75)
     pixos.screen_shake(0.3, 180)
-    local critBonus = FF8State.hasIfrit and 45 or 0
+    local critBonus = ff8_flag('ff8_has_ifrit', false) and 45 or 0
     dmg = 165 + critBonus
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('TRIGGER CRITICAL! ' .. tostring(dmg) .. ' DMG', '#38bdf8', 1100)
   elseif string.find(chosen, 'Blizzard', 1, true) then
-    if FF8State.blizzardStock <= 0 then
+    local blizzardStock = ff8_flag('ff8_blizzard', 4)
+    if blizzardStock <= 0 then
       pixos.show_banner('No Blizzard stock! Draw more or use Gunblade!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.blizzardStock = FF8State.blizzardStock - 1
+    pixos.set_flag('ff8_blizzard', blizzardStock - 1)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
     dmg = FF8Battle.weakness == 'ice' and 260 or 150
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
   elseif string.find(chosen, 'Thunder', 1, true) then
-    if FF8State.thunderStock <= 0 then
+    local thunderStock = ff8_flag('ff8_thunder', 2)
+    if thunderStock <= 0 then
       pixos.show_banner('No Thunder stock!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.thunderStock = FF8State.thunderStock - 1
+    pixos.set_flag('ff8_thunder', thunderStock - 1)
     pixos.play_sfx('audio/sfx/sfx_thunder.wav')
     dmg = 175
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('THUNDER! ' .. tostring(dmg) .. ' DMG', '#facc15', 1100)
   elseif string.find(chosen, 'Shiva', 1, true) then
-    if FF8State.mp < 18 then
+    local mp = ff8_flag('ff8_mp', 80)
+    if mp < 18 then
       pixos.show_banner('Needs 18 MP to Summon Shiva!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.mp = FF8State.mp - 18
+    pixos.set_flag('ff8_mp', mp - 18)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
     pixos.screen_shake(0.4, 300)
     dmg = FF8Battle.weakness == 'ice' and 420 or 260
@@ -2088,30 +2125,36 @@ return function(time, params)
     pixos.show_banner('GF SHIVA — DIAMOND DUST! ' .. tostring(dmg) .. ' DMG!', '#93c5fd', 1400)
   elseif string.find(chosen, 'Draw Magic', 1, true) then
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
-    FF8State.blizzardStock = FF8State.blizzardStock + 3
-    FF8State.cureStock = FF8State.cureStock + 2
+    pixos.set_flag('ff8_blizzard', ff8_flag('ff8_blizzard', 4) + 3)
+    pixos.set_flag('ff8_cure', ff8_flag('ff8_cure', 4) + 2)
     pixos.show_banner('DRAWN +3 Blizzard, +2 Cure to Junction Stock!', '#2dd4bf', 1200)
   elseif string.find(chosen, 'Cure', 1, true) then
-    if FF8State.cureStock <= 0 then
+    local cureStock = ff8_flag('ff8_cure', 4)
+    if cureStock <= 0 then
       pixos.show_banner('No Cure stock!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.cureStock = FF8State.cureStock - 1
+    pixos.set_flag('ff8_cure', cureStock - 1)
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
-    FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 240)
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 240))
     pixos.show_banner('CURE! +240 HP', '#4ade80', 1100)
   elseif string.find(chosen, 'Potion', 1, true) then
-    if FF8State.potions <= 0 then
+    local potions = ff8_flag('ff8_potions', 3)
+    if potions <= 0 then
       pixos.show_banner('No Potions remaining!', '#ef4444', 1100)
       ff8_open_battle_menu()
       return
     end
-    FF8State.potions = FF8State.potions - 1
-    FF8State.hp = math.min(FF8State.maxHp, FF8State.hp + 200)
+    pixos.set_flag('ff8_potions', potions - 1)
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 200))
     pixos.show_banner('POTION! +200 HP', '#4ade80', 1100)
-  elseif chosen == 'Retreat' then
+  elseif chosen == 'Retreat' or chosen == '__cancel__' then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end
@@ -2119,16 +2162,18 @@ return function(time, params)
   ff8_sync_bars()
   if FF8Battle.enemyHp <= 0 then
     pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
     pixos.play_sfx('audio/sfx/sfx_victory.wav')
     if FF8Battle.enemyId == 'ifrit' then
-      FF8State.hasIfrit = true
+      pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
       pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
     else
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
-      FF8State.potions = FF8State.potions + 2
+      pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
     end
+    pixos.reset_hud()
     pixos.set_mode('explore')
     return
   end
@@ -2142,6 +2187,7 @@ putFile(
   'modes/battle/teardown.pxs',
   `pixos.hide_action_menu()
 pixos.hide_interaction_prompt()
+pixos.reset_hud()
 `
 );
 
@@ -2226,13 +2272,13 @@ if c2 == 0 then score = score + 1 end
 local c3 = pixos.show_choice('Triple Triad Final — Flip Opponent:', { 'Shiva Card (Rank 8)', 'Funguar (Rank 3)' })
 if c3 == 0 then score = score + 1 end
 if score >= 2 then
-  FF8State.tripleTriadWins = (FF8State.tripleTriadWins or 0) + 1
+  pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
   pixos.play_sfx('audio/sfx/sfx_victory.wav')
   pixos.show_message('Triple Triad Victory (' .. tostring(score) .. '/3)! You won a MiniMog Card (+1 Potion bonus)!', {
     speaker = 'Card Club Cadet',
     portrait = 'textures/portraits/cadet_m.png'
   })
-  FF8State.potions = (FF8State.potions or 0) + 1
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
 else
   pixos.show_message('Tough match (' .. tostring(score) .. '/3)! Challenge me anytime for another Triple Triad duel!', {
     speaker = 'Card Club Cadet',
@@ -2258,8 +2304,8 @@ putTrigger(
   'sprite/harbor_triad',
   `local round = pixos.show_choice('Balamb Harbor Card Challenge — Play Rare Cards?', { 'Challenge with Ifrit / Quistis', 'Watch the Sea Breeze' })
 if round == 0 then
-  FF8State.tripleTriadWins = (FF8State.tripleTriadWins or 0) + 1
-  FF8State.blizzardStock = (FF8State.blizzardStock or 0) + 2
+  pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
+  pixos.set_flag('ff8_blizzard', (pixos.get_flag('ff8_blizzard') or 4) + 2)
   pixos.play_sfx('audio/sfx/sfx_victory.wav')
   pixos.show_message("Nice match! Ships depart for Dollet soon—take these +2 Blizzard stocks for Fire Cavern!", {
     speaker = 'Harbor Card Master',
@@ -2287,7 +2333,7 @@ putTrigger(
   'sprite/draw_cure',
   `pixos.play_sfx('audio/sfx/sfx_draw.wav')
 pixos.emit_particles({ 6.5, 3.5, 1.8 }, { count = 28, life = 900, speed = 0.08, size = 0.14, color = { 0.3, 0.9, 1.0 } })
-FF8State.cureStock = (FF8State.cureStock or 0) + 4
+pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 4)
 pixos.show_banner('Drew +4 CURE spells from Garden Draw Point!', '#38bdf8', 1500)
 `
 );
@@ -2296,7 +2342,7 @@ putTrigger(
   'sprite/draw_thunder',
   `pixos.play_sfx('audio/sfx/sfx_draw.wav')
 pixos.emit_particles({ 12.5, 5.5, 0.8 }, { count = 28, life = 900, speed = 0.08, size = 0.14, color = { 0.95, 0.85, 0.25 } })
-FF8State.thunderStock = (FF8State.thunderStock or 0) + 4
+pixos.set_flag('ff8_thunder', (pixos.get_flag('ff8_thunder') or 2) + 4)
 pixos.show_banner('Drew +4 THUNDER spells from Peninsula Draw Point!', '#facc15', 1500)
 `
 );
@@ -2305,7 +2351,7 @@ putTrigger(
   'sprite/draw_blizzard',
   `pixos.play_sfx('audio/sfx/sfx_draw.wav')
 pixos.emit_particles({ 4.5, 4.5, 0.8 }, { count = 32, life = 900, speed = 0.08, size = 0.15, color = { 0.55, 0.88, 1.0 } })
-FF8State.blizzardStock = (FF8State.blizzardStock or 0) + 5
+pixos.set_flag('ff8_blizzard', (pixos.get_flag('ff8_blizzard') or 4) + 5)
 pixos.show_banner('Drew +5 BLIZZARD spells! Junction ready for Ifrit!', '#60a5fa', 1600)
 `
 );
@@ -2313,10 +2359,8 @@ pixos.show_banner('Drew +5 BLIZZARD spells! Junction ready for Ifrit!', '#60a5fa
 putTrigger(
   'sprite/save_heal',
   `pixos.play_sfx('audio/sfx/sfx_victory.wav')
-FF8State.hp = FF8State.maxHp
-FF8State.mp = FF8State.maxMp
-pixos.update_health_bar('Squall', FF8State.hp, FF8State.maxHp)
-pixos.update_mp_bar('Squall', FF8State.mp, FF8State.maxMp)
+pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+pixos.set_flag('ff8_mp', pixos.get_flag('ff8_max_mp') or 80)
 pixos.show_banner('SAVE POINT — Party HP & MP Fully Restored!', '#4ade80', 1500)
 `
 );
@@ -2348,20 +2392,20 @@ pixos.set_zone('fire_cavern')
 
 putTrigger(
   'sprite/ow_skirmish',
-  `FF8State.enemyTarget = 'bite_bug'
+  `pixos.set_flag('ff8_enemy_target', 'bite_bug')
 pixos.set_mode('battle')
 `
 );
 putTrigger(
   'sprite/cavern_bomb',
-  `FF8State.enemyTarget = 'bomb'
+  `pixos.set_flag('ff8_enemy_target', 'bomb')
 pixos.set_mode('battle')
 `
 );
 putTrigger(
   'sprite/ifrit_duel',
   `pixos.play_pxc_cutscene('cutscenes/ifrit_challenge.pxc')
-FF8State.enemyTarget = 'ifrit'
+pixos.set_flag('ff8_enemy_target', 'ifrit')
 pixos.set_mode('battle')
 `
 );

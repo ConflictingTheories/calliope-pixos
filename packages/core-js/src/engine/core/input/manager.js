@@ -97,6 +97,9 @@ export default class InputManager {
    * Initializes the InputManager.
    */
   init() {
+    this.currentMode = 'default';
+    this.actionStates = {};
+    this.actionPressed = {};
     this.keyboard.init();
     this.mouse.init();
     this.gamepad.init();
@@ -253,7 +256,10 @@ export default class InputManager {
           active = true;
         }
       }
-      if (mapping.mouse && this.mouse.isButtonPressed(mapping.mouse)) {
+      if (
+        mapping.mouse &&
+        (this.mouse.isButtonPressed(mapping.mouse) || this.mouse.consumeClick?.(mapping.mouse))
+      ) {
         active = true;
       }
       if (mapping.touch && this.touch.isGestureActive(mapping.touch)) {

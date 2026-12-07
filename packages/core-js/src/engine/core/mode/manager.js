@@ -194,8 +194,10 @@ export default class ModeManager {
       console.log('ModeManager.handleInput: current handlers ->', handlers);
     }
     try {
-      if (handlers && handlers.checkInput)
-        return !!handlers.checkInput(time, this.currentMode.params);
+      if (handlers && handlers.checkInput) {
+        const res = handlers.checkInput(time, this.currentMode.params);
+        return Array.isArray(res) ? Boolean(res[0]) : Boolean(res);
+      }
     } catch (e) {
       console.warn(`Mode input handler failed for mode "${this.currentMode.name}":`, e);
     }
@@ -217,8 +219,10 @@ export default class ModeManager {
       console.log('ModeManager.handleSelect: current handlers ->', handlers);
     }
     try {
-      if (handlers && handlers.onSelect)
-        return !!handlers.onSelect(zone, row, cell, type, this.currentMode.params);
+      if (handlers && handlers.onSelect) {
+        const res = handlers.onSelect(zone, row, cell, type, this.currentMode.params);
+        return Array.isArray(res) ? Boolean(res[0]) : Boolean(res);
+      }
     } catch (e) {
       console.warn(`Mode onSelect handler failed for mode "${this.currentMode.name}":`, e);
     }

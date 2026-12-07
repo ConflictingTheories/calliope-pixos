@@ -68,14 +68,17 @@ export const perspective = (fovy, aspect, near, far) => {
  * Creates a frustum projection Matrix4.
  */
 export const frustum = (l, r, b, t, n, f) => {
-  let m = new Float32Array(16);
-  m[0] = (2 * n) / (r - l);
-  m[2] = (r + l) / (r - l);
-  m[5] = (2 * n) / (t - b);
-  m[6] = (t + b) / (t - b);
-  m[10] = -(f + n) / (f - n);
-  m[11] = (-2 * f * n) / (f - n);
-  m[14] = -1;
+  const m = new Float32Array(16);
+  const rl = 1 / (r - l);
+  const tb = 1 / (t - b);
+  const nf = 1 / (n - f);
+  m[0] = 2 * n * rl;
+  m[5] = 2 * n * tb;
+  m[8] = (r + l) * rl;
+  m[9] = (t + b) * tb;
+  m[10] = (f + n) * nf;
+  m[11] = -1;
+  m[14] = 2 * f * n * nf;
   return m;
 };
 

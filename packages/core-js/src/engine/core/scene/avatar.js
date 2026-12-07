@@ -62,7 +62,7 @@ export default class Avatar extends Sprite {
     /** @type {boolean} */
     this.isLit = true;
     /** @type {boolean} */
-    this.isSelected = true;
+    this.isSelected = false;
     /** @type {Inventory} */
     this.inventory = new Inventory(30); // 30 slot inventory
   }

@@ -5,8 +5,5 @@
   "outfitId": "garden_uniform",
   "sprite": "sprites/selphie.json",
   "portraitSrc": "textures/portraits/selphie.png",
-  "skills": [
-    "cure",
-    "thunder"
-  ]
+  "skills": ["cure", "thunder"]
 }
