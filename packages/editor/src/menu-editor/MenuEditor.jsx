@@ -748,7 +748,9 @@ export default function MenuEditor({
               </div>
 
               <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">Curated JRPG Theme Presets</div>
+                <div className="ps-menu-editor__theme-section-title">
+                  Curated JRPG Theme Presets
+                </div>
                 <div className="ps-menu-editor__preset-grid">
                   {Object.values(HUD_THEME_PRESETS).map(preset => {
                     const isActive = (themeDraft.preset || '') === preset.id;
@@ -779,7 +781,9 @@ export default function MenuEditor({
               </div>
 
               <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">Decorations & Ornate Framing</div>
+                <div className="ps-menu-editor__theme-section-title">
+                  Decorations & Ornate Framing
+                </div>
                 <div className="ps-menu-editor__theme-grid-2">
                   {[
                     ['frameStyle', 'Frame Style', HUD_THEME_OPTIONS.frameStyles],
@@ -830,7 +834,9 @@ export default function MenuEditor({
               </div>
 
               <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">Colors, Gradients & HUD Bars</div>
+                <div className="ps-menu-editor__theme-section-title">
+                  Colors, Gradients & HUD Bars
+                </div>
                 <div className="ps-menu-editor__theme-grid-3">
                   {[
                     ['panelBg', 'Panel Top'],
@@ -888,7 +894,11 @@ export default function MenuEditor({
                       type="button"
                       className={`ps-menu-editor__chip${themeDraft.fontFamily === fs.value ? ' is-active' : ''}`}
                       onClick={() => {
-                        setThemeDraft(p => ({ ...p, fontFamily: fs.value, titleFontFamily: fs.value }));
+                        setThemeDraft(p => ({
+                          ...p,
+                          fontFamily: fs.value,
+                          titleFontFamily: fs.value,
+                        }));
                         setThemeDirty(true);
                       }}
                     >
@@ -960,7 +970,9 @@ export default function MenuEditor({
               </div>
 
               <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">Spacing, Padding & Borders</div>
+                <div className="ps-menu-editor__theme-section-title">
+                  Spacing, Padding & Borders
+                </div>
                 <div className="ps-menu-editor__theme-grid-3">
                   <label className="ps-menu-editor__theme-field">
                     <span>Panel Padding (px)</span>
@@ -1079,7 +1091,9 @@ export default function MenuEditor({
                 >
                   {menu.title || '(no title)'}
                 </div>
-                <ul style={{ position: 'relative', zIndex: 3, gap: previewVars['--pixos-item-gap'] }}>
+                <ul
+                  style={{ position: 'relative', zIndex: 3, gap: previewVars['--pixos-item-gap'] }}
+                >
                   {menu.items.map((row, index) => {
                     const isSel = index === previewSelection;
                     return (
@@ -1091,9 +1105,13 @@ export default function MenuEditor({
                         style={{
                           padding: previewVars['--pixos-item-padding'],
                           fontSize: previewVars['--pixos-font-size'],
-                          color: isSel ? previewVars['--pixos-text'] : previewVars['--pixos-text-muted'],
+                          color: isSel
+                            ? previewVars['--pixos-text']
+                            : previewVars['--pixos-text-muted'],
                           background: isSel ? previewVars['--pixos-selection-bg'] : 'transparent',
-                          borderColor: isSel ? previewVars['--pixos-selection-border'] : 'transparent',
+                          borderColor: isSel
+                            ? previewVars['--pixos-selection-border']
+                            : 'transparent',
                         }}
                         onMouseEnter={() => setPreviewSelection(index)}
                         onClick={() => setSelectedItem(index)}
@@ -1134,7 +1152,10 @@ export default function MenuEditor({
                     fontFamily: previewVars['--pixos-font'],
                   }}
                 >
-                  <div className="pixos-hud-unit-header" style={{ color: previewVars['--pixos-accent'] }}>
+                  <div
+                    className="pixos-hud-unit-header"
+                    style={{ color: previewVars['--pixos-accent'] }}
+                  >
                     <span>SQUALL</span>
                     <span>520/520</span>
                   </div>
@@ -1167,7 +1188,15 @@ export default function MenuEditor({
                   {...previewAttrs}
                 >
                   <PanelOrnaments ornament={resolvedPreview.cornerOrnament} />
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative', zIndex: 3 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      position: 'relative',
+                      zIndex: 3,
+                    }}
+                  >
                     <div
                       className="pixos-hud-dialogue-portrait-frame"
                       style={{ width: 40, height: 40, flex: '0 0 40px', fontSize: 16 }}

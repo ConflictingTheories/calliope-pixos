@@ -1,4 +1,1 @@
-pixos.show_message("Morning, Squall. Today is your Fire Cavern preliminary exam—head past the Garden gate into Balamb Peninsula, visit Balamb Town Harbor if you want to restock, and subdue GF Ifrit cleanly!", {
-  speaker = 'Instructor Quistis',
-  portrait = 'textures/portraits/quistis.png'
-})
+pixos.play_pxc_cutscene('cutscenes/garden_morning.pxc')

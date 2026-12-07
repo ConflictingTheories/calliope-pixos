@@ -147,7 +147,7 @@ export default class SaveManager {
         sprite: avatar.objId || null,
         state: avatar.state || 'idle',
       },
-      flags: {},
+      flags: this.engine.store?.all ? { ...this.engine.store.all() } : {},
       zones: this.collectZoneStates(world),
     };
 
@@ -170,7 +170,10 @@ export default class SaveManager {
         return false;
       }
 
-      // 1. Save data to IndexedDB
+      // 1. Replace previous entries for this slot so IndexedDB does not grow unbounded
+      if (db.db.saves?.where) {
+        await db.db.saves.where('slotId').equals(slotId).delete();
+      }
       await db.dbAdd('saves', {
         slotId,
         gameId: saveData.gameId,
@@ -283,11 +286,16 @@ export default class SaveManager {
         return false;
       }
 
-      // Load zone first
-      await world.loadZone(saveData.player.zone);
+      // Load zone first (prefer zip loader when running from a .pxz archive)
+      const zip = spritz?.zip || world?.spritz?.zip;
+      if (zip && typeof world.loadZoneFromZip === 'function') {
+        await world.loadZoneFromZip(saveData.player.zone, zip, false);
+      } else {
+        await world.loadZone(saveData.player.zone);
+      }
 
       // Restore player position and state
-      const avatar = world.avatarManager?.avatar;
+      const avatar = world.avatarManager?.avatar || world.currentZone?.avatar;
       if (avatar) {
         avatar.pos = new Vector(
           saveData.player.position[0],
@@ -299,8 +307,12 @@ export default class SaveManager {
         if (saveData.player.state) avatar.state = saveData.player.state;
       }
 
-      // Restore flags
-      // (World does not have a flags property; flags are stored per-game via settings)
+      // Restore game store flags
+      if (saveData.flags && typeof saveData.flags === 'object' && this.engine.store?.set) {
+        for (const [k, v] of Object.entries(saveData.flags)) {
+          this.engine.store.set(k, v);
+        }
+      }
 
       // Restore zone states
       if (saveData.zones) {
@@ -534,5 +546,12 @@ export default class SaveManager {
    */
   async quickSave() {
     return this.saveGame(this.autoSaveSlotId, 'Quick Save');
+  }
+
+  /**
+   * Releases auto-save timers on engine shutdown.
+   */
+  dispose() {
+    this.disableAutoSave();
   }
 }

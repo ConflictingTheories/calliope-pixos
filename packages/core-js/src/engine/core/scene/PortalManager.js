@@ -72,28 +72,68 @@ export default class PortalManager {
   }
 
   /**
-   * Resolve where the avatar should appear when entering via a portal.
-   * Returns {x, y} or null if no linked portal found.
+   * Resolve where the avatar should appear when entering via a portal,
+   * including transition effect metadata and spawn overrides.
+   * Returns {targetMap, x, y, z, facing, transition, cutscene, script} or null.
    */
   resolveDestination(portal) {
-    if (!portal.targetMap || !portal.targetPortal) {
-      return null;
+    if (!portal) return null;
+    const targetMap = portal.targetMap || portal.zones?.[0] || null;
+    if (!targetMap) return null;
+
+    const transition = portal.transition
+      ? {
+          effect: portal.transition.effect || 'fade',
+          duration: Number(portal.transition.duration) || 450,
+        }
+      : { effect: 'fade', duration: 450 };
+
+    if (typeof portal.targetX === 'number' && typeof portal.targetY === 'number') {
+      return {
+        targetMap,
+        x: portal.targetX,
+        y: portal.targetY,
+        z: typeof portal.targetZ === 'number' ? portal.targetZ : 0,
+        facing: portal.targetFacing || portal.facing || 'S',
+        transition,
+        cutscene: portal.cutscene || null,
+        script: portal.scripts?.onEnter || portal.scripts?.onInteract || null,
+      };
     }
-    const dest = this.findPortal(portal.targetMap, portal.targetPortal);
+
+    if (!portal.targetPortal) {
+      return {
+        targetMap,
+        x: null,
+        y: null,
+        z: null,
+        facing: portal.targetFacing || 'S',
+        transition,
+        cutscene: portal.cutscene || null,
+        script: portal.scripts?.onEnter || portal.scripts?.onInteract || null,
+      };
+    }
+
+    const dest = this.findPortal(targetMap, portal.targetPortal);
     if (!dest) {
       console.warn(
-        `PortalManager: target portal "${portal.targetPortal}" not found in "${portal.targetMap}"`
+        `PortalManager: target portal "${portal.targetPortal}" not found in "${targetMap}"`
       );
       return null;
     }
     const dx = dest.x !== undefined ? dest.x : (dest.pos?.[0] ?? 0);
     const dy = dest.y !== undefined ? dest.y : (dest.pos?.[1] ?? 0);
-    // Offset by 1 tile so avatar doesn't stand ON the portal
-    // (prevents immediate re-trigger)
+    const dz = dest.z !== undefined ? dest.z : (dest.pos?.[2] ?? 0);
+    const offset = Array.isArray(portal.spawnOffset) ? portal.spawnOffset : [0, 1];
     return {
-      x: dx,
-      y: dy + 1,
-      facing: 'Up', // Face back toward the portal
+      targetMap,
+      x: dx + (Number(offset[0]) || 0),
+      y: dy + (Number(offset[1]) || 0),
+      z: dz,
+      facing: portal.targetFacing || dest.facing || 'N',
+      transition,
+      cutscene: portal.cutscene || null,
+      script: portal.scripts?.onEnter || portal.scripts?.onInteract || null,
     };
   }
 
@@ -104,15 +144,16 @@ export default class PortalManager {
     const broken = [];
     for (const [mapId, portals] of Object.entries(this.portalsByMap)) {
       for (const portal of portals) {
-        if (!portal.targetMap) {
+        const targetMap = portal.targetMap || portal.zones?.[0];
+        if (!targetMap) {
           broken.push({ map: mapId, portal: portal.id, issue: 'missing targetMap' });
         } else if (portal.targetPortal) {
-          const dest = this.findPortal(portal.targetMap, portal.targetPortal);
+          const dest = this.findPortal(targetMap, portal.targetPortal);
           if (!dest) {
             broken.push({
               map: mapId,
               portal: portal.id,
-              issue: `target portal "${portal.targetPortal}" not found in "${portal.targetMap}"`,
+              issue: `target portal "${portal.targetPortal}" not found in "${targetMap}"`,
             });
           }
         }

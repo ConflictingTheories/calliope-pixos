@@ -71,6 +71,9 @@ export default class API {
         isGuest: authResult.isGuest || false,
         sessionId: authResult.sessionId,
       });
+      if (ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'connected', clientId }));
+      }
       console.log(
         `[API] Client ${clientId} connected from ${ip} (${authResult.isGuest ? 'guest' : 'authenticated'})`
       );
@@ -219,6 +222,20 @@ export default class API {
         case 'action':
           this.actionQueue.push({ clientId, action: data.payload });
           break;
+        case 'tactical-command-batch':
+        case 'tactical-turn-commit':
+        case 'assembly-vote':
+        case 'pirate-crew-upload': {
+          const client = this.clientManager.getClient(clientId);
+          if (client && client.getZoneId()) {
+            this.zoneHandler.broadcastToZone(
+              client.getZoneId(),
+              { type: data.type, payload: { clientId, ...(data.payload || {}) } },
+              clientId
+            );
+          }
+          break;
+        }
         default:
           console.warn(`[API] Unknown message type from ${clientId}: ${data.type}`);
       }
@@ -243,7 +260,7 @@ export default class API {
    * Processes the action queue, broadcasting actions to the appropriate zones.
    */
   processActionQueue() {
-    if (this.actionQueue?.length > 0) {
+    while (this.actionQueue?.length > 0) {
       const { clientId, action } = this.actionQueue.shift();
       const client = this.clientManager.getClient(clientId);
       if (client && client.getZoneId()) {

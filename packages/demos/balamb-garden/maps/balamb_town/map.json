@@ -136,6 +136,12 @@
       "pos": [9, 3, 0],
       "facing": "S",
       "zones": ["balamb_overworld"],
+      "targetPortal": "portal_town",
+      "targetFacing": "N",
+      "transition": {
+        "effect": "cross",
+        "duration": 500
+      },
       "scripts": {
         "onInteract": "sprite/to_overworld"
       }

@@ -88,7 +88,11 @@ export default class ZoneHandler {
 
     const playersInZone = Array.from(zone)
       .filter(id => id !== clientId)
-      .map(id => ({ clientId: id, avatar: this.clientManager.getClient(id).getAvatar() }));
+      .map(id => {
+        const c = this.clientManager.getClient(id);
+        return c ? { clientId: id, avatar: c.getAvatar() } : null;
+      })
+      .filter(Boolean);
 
     client.sendMessage('zone-joined', { zoneId, players: playersInZone });
 
@@ -99,10 +103,12 @@ export default class ZoneHandler {
       clientId
     );
 
-    const updatedPlayers = Array.from(zone).map(id => ({
-      clientId: id,
-      avatar: this.clientManager.getClient(id).getAvatar(),
-    }));
+    const updatedPlayers = Array.from(zone)
+      .map(id => {
+        const c = this.clientManager.getClient(id);
+        return c ? { clientId: id, avatar: c.getAvatar() } : null;
+      })
+      .filter(Boolean);
 
     this.broadcastToZone(zoneId, { type: 'players-update', payload: { players: updatedPlayers } });
 
@@ -143,6 +149,9 @@ export default class ZoneHandler {
           type: 'players-update',
           payload: { players: updatedPlayers },
         });
+        if (zone.size === 0) {
+          this.zones.delete(zoneId);
+        }
       }
     }
 

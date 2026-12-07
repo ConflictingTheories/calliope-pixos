@@ -86,8 +86,11 @@ export default class TransitionManager {
     }
 
     const now = performance.now();
-    let progress = (now - this.transitionStartTime) / this.transitionDuration;
-    if (progress >= 1.0) {
+    let progress =
+      this.transitionDuration > 0
+        ? (now - this.transitionStartTime) / this.transitionDuration
+        : 1.0;
+    if (!Number.isFinite(progress) || progress >= 1.0) {
       progress = 1.0;
     }
 
@@ -210,5 +213,21 @@ export default class TransitionManager {
     const cb = this.transitionCallback;
     this.transitionCallback = null;
     cb && cb();
+  }
+
+  /**
+   * Releases all cached WebGL transition programs and buffers.
+   * @returns {void}
+   */
+  dispose() {
+    this.stop();
+    const gl = this.engine?.gl;
+    if (gl) {
+      for (const trans of Object.values(this.transitionGL)) {
+        if (trans?.buffer) gl.deleteBuffer(trans.buffer);
+        if (trans?.program) gl.deleteProgram(trans.program);
+      }
+    }
+    this.transitionGL = {};
   }
 }

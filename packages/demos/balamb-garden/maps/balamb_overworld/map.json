@@ -120,6 +120,12 @@
       "pos": [5, 5, 0],
       "facing": "S",
       "zones": ["balamb_garden"],
+      "targetPortal": "exit_to_overworld",
+      "targetFacing": "N",
+      "transition": {
+        "effect": "fade",
+        "duration": 500
+      },
       "scripts": {
         "onInteract": "sprite/to_garden"
       }
@@ -130,6 +136,12 @@
       "pos": [4, 10, 0],
       "facing": "N",
       "zones": ["balamb_town"],
+      "targetPortal": "portal_town_exit",
+      "targetFacing": "S",
+      "transition": {
+        "effect": "cross",
+        "duration": 500
+      },
       "scripts": {
         "onInteract": "sprite/to_balamb_town"
       }
@@ -140,6 +152,12 @@
       "pos": [20, 6, 1],
       "facing": "W",
       "zones": ["fire_cavern"],
+      "targetPortal": "portal_cavern_exit",
+      "targetFacing": "E",
+      "transition": {
+        "effect": "swirl",
+        "duration": 600
+      },
       "scripts": {
         "onInteract": "sprite/to_fire_cavern"
       }

@@ -20,21 +20,17 @@ import RenderManager from './manager.js';
 export default class LightManager {
   /**
    * Creates an instance of LightManager.
+   * Each RenderManager owns its own LightManager so lights and WebGL contexts
+   * never leak across engine restarts or multiple views.
    * @param {RenderManager} renderManager - The render manager instance.
-   * @returns {LightManager} The singleton instance.
    */
   constructor(renderManager) {
-    if (!LightManager.instance) {
-      /** @type {Object.<string, PointLight>} */
-      this.lights = {};
-      /** @type {RenderManager} */
-      this.renderManager = renderManager;
-      /** @type {GLEngine} */
-      this.engine = renderManager.engine;
-      LightManager.instance = this;
-    }
-
-    return LightManager.instance;
+    /** @type {Object.<string, PointLight>} */
+    this.lights = {};
+    /** @type {RenderManager} */
+    this.renderManager = renderManager;
+    /** @type {GLEngine} */
+    this.engine = renderManager.engine;
   }
 
   /**
@@ -103,10 +99,13 @@ export default class LightManager {
     let light = this.lights[id];
     if (!light) return;
     if (pos) light.pos = pos;
-    if (color) light.color = color;
+    if (color) {
+      light.baseColor = [...color];
+      light.color = [...color];
+    }
     if (attenuation !== undefined) light.attenuation = normalizeAttenuation(attenuation);
     if (direction) light.direction = direction;
-    if (density) light.density = density;
+    if (density !== undefined) light.density = density;
     if (scatteringCoefficients) light.scatteringCoefficients = scatteringCoefficients;
     if (enabled !== undefined) light.enabled = Boolean(enabled);
     this.lights[id] = light;
@@ -128,6 +127,20 @@ export default class LightManager {
    */
   removeLight = id => {
     delete this.lights[id];
+  };
+
+  /**
+   * Clears all registered lights.
+   */
+  clear = () => {
+    this.lights = {};
+  };
+
+  /**
+   * Releases references on engine shutdown.
+   */
+  dispose = () => {
+    this.lights = {};
   };
 
   /**

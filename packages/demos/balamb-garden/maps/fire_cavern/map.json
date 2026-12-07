@@ -142,6 +142,7 @@
       "pos": [16, 7, 1],
       "facing": "W",
       "faction": "enemy",
+      "cutscene": "cutscenes/ifrit_challenge.pxc",
       "scripts": {
         "onInteract": "sprite/ifrit_duel"
       }
@@ -152,6 +153,12 @@
       "pos": [1, 7, 0],
       "facing": "E",
       "zones": ["balamb_overworld"],
+      "targetPortal": "portal_cavern",
+      "targetFacing": "W",
+      "transition": {
+        "effect": "swirl",
+        "duration": 600
+      },
       "scripts": {
         "onInteract": "sprite/to_overworld"
       }

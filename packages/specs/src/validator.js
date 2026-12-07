@@ -60,6 +60,21 @@ function typeOf(value) {
 
 function checkType(value, expected, path, issues) {
   const actual = typeOf(value);
+  if (Array.isArray(expected)) {
+    const matches = expected.some(t =>
+      t === 'integer' ? actual === 'number' && Number.isInteger(value) : actual === t
+    );
+    if (!matches) {
+      issues.push({
+        code: ISSUE_CODES.WRONG_TYPE,
+        path,
+        severity: 'error',
+        message: `Expected ${expected.join(' | ')} at ${path}, got ${actual}`,
+      });
+      return false;
+    }
+    return true;
+  }
   if (expected === 'integer') {
     if (actual !== 'number' || !Number.isInteger(value)) {
       issues.push({

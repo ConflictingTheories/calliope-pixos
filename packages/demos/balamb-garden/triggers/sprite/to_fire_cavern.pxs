@@ -1,2 +1,2 @@
 pixos.hide_interaction_prompt()
-pixos.set_zone('fire_cavern')
+pixos.transition_zone('fire_cavern', 'swirl', 600)

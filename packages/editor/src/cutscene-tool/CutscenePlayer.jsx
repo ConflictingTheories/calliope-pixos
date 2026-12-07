@@ -84,13 +84,34 @@ function parseBracket(s) {
 function parseScript(text) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const scene = { meta: {}, chars: {}, resources: [], events: [] };
+  let pendingSpeaker = null;
+  let pendingChoices = null;
+  const flushChoices = () => {
+    if (pendingChoices && pendingChoices.length > 0) {
+      scene.events.push({ type: 'choice', payload: { options: pendingChoices }, blocking: true });
+      pendingChoices = null;
+    }
+  };
   let i = 0;
   while (i < lines.length) {
     let raw = lines[i].trim();
-    if (!raw || raw.startsWith('#')) {
+    if (!raw || raw.startsWith('#') || raw.startsWith('//')) {
+      flushChoices();
+      if (!raw) pendingSpeaker = null;
       i++;
       continue;
     }
+    if (raw.startsWith('?')) {
+      pendingSpeaker = null;
+      const cm = raw.match(/^\?\s*(.+?)\s*->\s*(\S+)\s*$/);
+      if (cm) {
+        pendingChoices = pendingChoices || [];
+        pendingChoices.push({ text: cm[1].trim(), label: cm[2].trim() });
+      }
+      i++;
+      continue;
+    }
+    flushChoices();
     const dlg = raw.match(/^(\*?)([A-Za-z0-9_]+)\s*:\s*(.*)$/);
     if (dlg) {
       const isCut = !!dlg[1];
@@ -220,6 +241,41 @@ function parseScript(text) {
           payload: { name, params: bracket || {} },
           blocking: !(bracket && bracket.nonblocking),
         });
+      } else if (cmd === 'mode') {
+        const modeVal = rest.trim().toLowerCase() === 'live' ? 'live' : 'backdrop';
+        scene.meta.mode = modeVal;
+        scene.events.push({ type: 'mode', payload: { mode: modeVal }, blocking: false });
+      } else if (cmd === 'speaker') {
+        pendingSpeaker = { actor: rest.trim(), meta: bracket || {} };
+        if (bracket?.portrait) scene.resources.push(bracket.portrait);
+      } else if (cmd === 'label') {
+        scene.events.push({ type: 'label', payload: { name: rest.trim() }, blocking: false });
+      } else if (cmd === 'goto' || cmd === 'jump') {
+        scene.events.push({ type: 'goto', payload: { target: rest.trim() }, blocking: false });
+      } else if (cmd === 'choice') {
+        const opts = rest
+          .split('|')
+          .map(seg => seg.trim())
+          .filter(Boolean)
+          .map(seg => {
+            const cm = seg.match(/^["']?(.+?)["']?\s*->\s*(\S+)$/);
+            return cm ? { text: cm[1].trim(), label: cm[2].trim() } : { text: seg, label: null };
+          });
+        scene.events.push({ type: 'choice', payload: { options: opts }, blocking: true });
+      } else if (cmd === 'sprite') {
+        const sp = rest.split(/\s+/).filter(Boolean);
+        scene.events.push({
+          type: 'sprite',
+          actor: sp[0] || '',
+          payload: { subcmd: sp[1] || '', params: sp.slice(2), args: bracket || {} },
+          blocking: true,
+        });
+      } else if (cmd === 'zone') {
+        scene.events.push({
+          type: 'zone',
+          payload: { zoneId: rest.split(/\s+/)[0] || '', options: bracket || {} },
+          blocking: true,
+        });
       } else if (cmd === 'end') {
         scene.events.push({ type: 'end', payload: {}, blocking: false });
       }
@@ -227,20 +283,39 @@ function parseScript(text) {
       continue;
     }
     if (raw.startsWith('waitInput')) {
+      pendingSpeaker = null;
       scene.events.push({ type: 'waitInput', payload: {}, blocking: true });
       i++;
       continue;
     }
     if (raw.startsWith('wait ')) {
+      pendingSpeaker = null;
       const mm = raw.match(/^wait\s+(\d+)/);
       if (mm)
         scene.events.push({ type: 'wait', payload: { ms: parseInt(mm[1], 10) }, blocking: true });
       i++;
       continue;
     }
+    if (pendingSpeaker && !raw.includes(':')) {
+      scene.events.push({
+        type: 'dialogue',
+        actor: pendingSpeaker.actor,
+        payload: {
+          text: raw.replace(/^["']|["']$/g, ''),
+          meta: {
+            ...pendingSpeaker.meta,
+            sprite: pendingSpeaker.meta.portrait || pendingSpeaker.meta.sprite || '',
+          },
+        },
+        blocking: true,
+      });
+      i++;
+      continue;
+    }
     scene.events.push({ type: 'raw', payload: { text: raw }, blocking: false });
     i++;
   }
+  flushChoices();
   return scene;
 }
 
@@ -267,6 +342,10 @@ const CutscenePlayer = forwardRef(
     const [cutinVisible, setCutinVisible] = useState(false);
     const [portraitVisible, setPortraitVisible] = useState(false);
     const [currentExpression, setCurrentExpression] = useState(null);
+    const [sceneMode, setSceneMode] = useState('backdrop');
+    const [liveActors, setLiveActors] = useState({});
+    const [pendingChoice, setPendingChoice] = useState(null);
+    const [zoneBanner, setZoneBanner] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
@@ -352,6 +431,10 @@ const CutscenePlayer = forwardRef(
       setCutinVisible(false);
       setPortraitVisible(false);
       setCurrentExpression(null);
+      setSceneMode(scene?.meta?.mode || 'backdrop');
+      setLiveActors({});
+      setPendingChoice(null);
+      setZoneBanner(null);
     }
 
     // Load asset with fallback to placeholder
@@ -410,10 +493,33 @@ const CutscenePlayer = forwardRef(
       setPlaying(true);
       resetDisplay();
 
-      for (const ev of scene.events) {
+      const labelMap = Object.create(null);
+      scene.events.forEach((ev, idx) => {
+        if (ev.type === 'label' && ev.payload?.name) labelMap[ev.payload.name] = idx;
+      });
+
+      for (let idx = 0; idx < scene.events.length; idx++) {
         if (stopFlag.current) break;
+        const ev = scene.events[idx];
+        if (ev.type === 'end') break;
+        if (ev.type === 'label') continue;
+        if (ev.type === 'goto') {
+          if (ev.payload?.target && labelMap[ev.payload.target] !== undefined) {
+            idx = labelMap[ev.payload.target];
+          }
+          continue;
+        }
+        if (ev.type === 'choice') {
+          const chosen = await showChoicePrompt(ev.payload?.options || []);
+          if (stopFlag.current) break;
+          if (chosen?.label && labelMap[chosen.label] !== undefined) {
+            idx = labelMap[chosen.label];
+          }
+          continue;
+        }
         await handleEvent(ev);
       }
+      setPendingChoice(null);
       setPlaying(false);
       if (onPlayStop) onPlayStop();
     }
@@ -848,7 +954,60 @@ const CutscenePlayer = forwardRef(
       }
     }
 
+    function showChoicePrompt(options) {
+      if (!Array.isArray(options) || options.length === 0) return Promise.resolve(null);
+      return new Promise(resolve => {
+        const finish = opt => {
+          setPendingChoice(null);
+          if (waitInputCleanupRef.current === cancel) waitInputCleanupRef.current = null;
+          resolve(opt);
+        };
+        const cancel = () => {
+          setPendingChoice(null);
+          resolve(null);
+        };
+        waitInputCleanupRef.current = cancel;
+        setPendingChoice({ options, onSelect: finish });
+      });
+    }
+
     async function handleEvent(ev) {
+      if (ev.type === 'mode') {
+        setSceneMode(ev.payload?.mode || 'backdrop');
+        if (ev.payload?.mode === 'live') setBackdropSrc(null);
+        return Promise.resolve();
+      }
+      if (ev.type === 'sprite') {
+        setSceneMode('live');
+        const id = ev.actor || 'actor';
+        const { subcmd, params = [], args = {} } = ev.payload || {};
+        setLiveActors(prev => {
+          const cur = prev[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+          const next = { ...cur };
+          if (
+            (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
+            params.length >= 2
+          ) {
+            next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
+            next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
+            next.anim = subcmd === 'walk' ? 'walk' : 'idle';
+          } else if (subcmd === 'face' && params[0]) {
+            next.facing = params[0];
+          } else if (subcmd === 'animate' && params[0]) {
+            next.anim = params[0];
+          }
+          return { ...prev, [id]: next };
+        });
+        return waitMs(Number(args.duration) || 350);
+      }
+      if (ev.type === 'zone') {
+        setZoneBanner(
+          `Transition → ${ev.payload?.zoneId || 'zone'} (${ev.payload?.options?.effect || 'fade'})`
+        );
+        await waitMs(Number(ev.payload?.options?.duration) || 450);
+        setZoneBanner(null);
+        return;
+      }
       if (ev.type === 'backdrop') return showBackdrop(ev);
       if (ev.type === 'dialogue' || ev.type === 'cutin') return showDialogue(ev);
       if (ev.type === 'action') return doAction(ev);
@@ -860,7 +1019,13 @@ const CutscenePlayer = forwardRef(
     }
 
     async function showBackdrop(ev) {
-      const file = ev.payload.file;
+      const file = String(ev.payload.file || '').trim();
+      if (!file || ['none', 'clear', 'live'].includes(file.toLowerCase())) {
+        setBackdropSrc(null);
+        setSceneMode('live');
+        return;
+      }
+      setSceneMode('backdrop');
       const url = await loadAsset(file, true);
       setBackdropSrc(url);
       if (ev.payload.options && ev.payload.options.fadeIn) {
@@ -1463,6 +1628,121 @@ const CutscenePlayer = forwardRef(
             />
           )}
         </div>
+        <div
+          style={{
+            position: 'absolute',
+            top: 12,
+            left: 14,
+            zIndex: 15,
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          <span
+            style={{
+              padding: '3px 8px',
+              borderRadius: 999,
+              fontSize: 11,
+              fontWeight: 600,
+              background:
+                sceneMode === 'live' && !backdropSrc
+                  ? 'rgba(16, 185, 129, 0.22)'
+                  : 'rgba(56, 189, 248, 0.22)',
+              border:
+                sceneMode === 'live' && !backdropSrc
+                  ? '1px solid rgba(52, 211, 153, 0.65)'
+                  : '1px solid rgba(56, 189, 248, 0.65)',
+              color: '#f8fafc',
+            }}
+          >
+            {sceneMode === 'live' && !backdropSrc ? '🎬 Live In-Scene' : '🖼️ Background Cutscene'}
+          </span>
+          {zoneBanner && (
+            <span
+              style={{
+                padding: '3px 10px',
+                borderRadius: 999,
+                fontSize: 11,
+                background: 'rgba(168, 85, 247, 0.35)',
+                border: '1px solid rgba(192, 132, 252, 0.7)',
+                color: '#f8fafc',
+              }}
+            >
+              {zoneBanner}
+            </span>
+          )}
+        </div>
+        {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
+          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 8 }}>
+            {Object.values(liveActors).map(actor => (
+              <div
+                key={actor.id}
+                style={{
+                  position: 'absolute',
+                  left: `${actor.x}%`,
+                  top: `${actor.y}%`,
+                  transform: 'translate(-50%, -50%)',
+                  transition: 'left 0.35s ease, top 0.35s ease',
+                  padding: '6px 10px',
+                  borderRadius: 8,
+                  background: 'rgba(15, 23, 42, 0.86)',
+                  border: '1px solid rgba(56, 189, 248, 0.7)',
+                  color: '#f8fafc',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textAlign: 'center',
+                }}
+              >
+                <div>☃ {actor.id}</div>
+                <div style={{ fontSize: 10, opacity: 0.75 }}>
+                  {actor.facing} · {actor.anim}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {pendingChoice && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '44%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: 25,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              minWidth: 260,
+              padding: 12,
+              borderRadius: 10,
+              background: 'rgba(9, 14, 26, 0.94)',
+              border: '1px solid rgba(56, 189, 248, 0.7)',
+              boxShadow: '0 16px 40px rgba(0,0,0,0.65)',
+            }}
+          >
+            {pendingChoice.options.map((opt, oIdx) => (
+              <button
+                key={oIdx}
+                type="button"
+                onClick={() => pendingChoice.onSelect(opt)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(148, 163, 184, 0.35)',
+                  background: 'rgba(30, 41, 59, 0.9)',
+                  color: '#f8fafc',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                ▸ {opt.text}
+              </button>
+            ))}
+          </div>
+        )}
         <div
           className="dialogueBox"
           style={{

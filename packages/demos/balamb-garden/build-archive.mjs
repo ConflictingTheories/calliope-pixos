@@ -1058,7 +1058,7 @@ function buildBalambGardenMap() {
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [10, 15, 0], facing: 'N' },
-      { id: 'quistis', type: 'quistis', pos: [11, 9, 0], facing: 'S', scripts: { onInteract: 'sprite/quistis_brief' } },
+      { id: 'quistis', type: 'quistis', pos: [11, 9, 0], facing: 'S', cutscene: 'cutscenes/garden_morning.pxc', scripts: { onInteract: 'sprite/quistis_brief' } },
       { id: 'zell', type: 'zell', pos: [5, 12, 0], facing: 'E', scripts: { onInteract: 'sprite/zell_banter' } },
       { id: 'selphie', type: 'selphie', pos: [16, 12, 0], facing: 'W', scripts: { onInteract: 'sprite/selphie_tour' } },
       { id: 'cadet_m', type: 'cadet_m', pos: [4, 9, 0], facing: 'S', scripts: { onInteract: 'sprite/triple_triad' } },
@@ -1066,7 +1066,7 @@ function buildBalambGardenMap() {
       { id: 'draw_cure', type: 'draw_point', pos: [7, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/draw_cure' } },
       { id: 'save_garden', type: 'save_point', pos: [14, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/save_heal' } },
       { id: 'dir_kiosk', type: 'directory_kiosk', pos: [10, 12, 0], facing: 'S', scripts: { onInteract: 'sprite/directory_kiosk' } },
-      { id: 'exit_to_overworld', type: 'zone_portal', pos: [10, 18, 0], facing: 'S', zones: ['balamb_overworld'], scripts: { onInteract: 'sprite/to_overworld' } },
+      { id: 'exit_to_overworld', type: 'zone_portal', pos: [10, 18, 0], facing: 'S', zones: ['balamb_overworld'], targetPortal: 'portal_garden', targetFacing: 'E', transition: { effect: 'fade', duration: 500 }, scripts: { onInteract: 'sprite/to_overworld' } },
       { id: 'garden_fountain', type: 'prop_fountain_statue', pos: [10, 2, 1], facing: 'S' },
       { id: 'palm_w', type: 'prop_potted_palm', pos: [4, 2, 1], facing: 'S' },
       { id: 'palm_e', type: 'prop_potted_palm', pos: [17, 2, 1], facing: 'S' },
@@ -1187,9 +1187,9 @@ function buildBalambOverworldMap() {
       { id: 'quistis', type: 'quistis', pos: [7, 6, 0], facing: 'S', scripts: { onInteract: 'sprite/quistis_brief' } },
       { id: 'draw_thunder', type: 'draw_point', pos: [12, 5, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_thunder' } },
       { id: 'bite_bug_patrol', type: 'bite_bug', pos: [13, 9, 0], facing: 'W', faction: 'enemy', scripts: { onInteract: 'sprite/ow_skirmish' } },
-      { id: 'portal_garden', type: 'zone_portal', pos: [5, 5, 0], facing: 'S', zones: ['balamb_garden'], scripts: { onInteract: 'sprite/to_garden' } },
-      { id: 'portal_town', type: 'zone_portal', pos: [4, 10, 0], facing: 'N', zones: ['balamb_town'], scripts: { onInteract: 'sprite/to_balamb_town' } },
-      { id: 'portal_cavern', type: 'zone_portal', pos: [20, 6, 1], facing: 'W', zones: ['fire_cavern'], scripts: { onInteract: 'sprite/to_fire_cavern' } },
+      { id: 'portal_garden', type: 'zone_portal', pos: [5, 5, 0], facing: 'S', zones: ['balamb_garden'], targetPortal: 'exit_to_overworld', targetFacing: 'N', transition: { effect: 'fade', duration: 500 }, scripts: { onInteract: 'sprite/to_garden' } },
+      { id: 'portal_town', type: 'zone_portal', pos: [4, 10, 0], facing: 'N', zones: ['balamb_town'], targetPortal: 'portal_town_exit', targetFacing: 'S', transition: { effect: 'cross', duration: 500 }, scripts: { onInteract: 'sprite/to_balamb_town' } },
+      { id: 'portal_cavern', type: 'zone_portal', pos: [20, 6, 1], facing: 'W', zones: ['fire_cavern'], targetPortal: 'portal_cavern_exit', targetFacing: 'E', transition: { effect: 'swirl', duration: 600 }, scripts: { onInteract: 'sprite/to_fire_cavern' } },
       { id: 'ow_pine_bb_1', type: 'prop_pine_tree', pos: [9, 3, 0], facing: 'S' },
       { id: 'ow_cypress_bb_1', type: 'prop_cypress_tree', pos: [7, 4, 0], facing: 'S' },
       { id: 'ow_cypress_bb_2', type: 'prop_cypress_tree', pos: [15, 5, 0], facing: 'S' },
@@ -1294,7 +1294,7 @@ function buildBalambTownMap() {
       { id: 'town_host', type: 'cadet_f', pos: [6, 6, 0], facing: 'E', scripts: { onInteract: 'sprite/town_innkeeper' } },
       { id: 'draw_town', type: 'draw_point', pos: [15, 7, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_cure' } },
       { id: 'save_town', type: 'save_point', pos: [4, 8, 0], facing: 'E', scripts: { onInteract: 'sprite/save_heal' } },
-      { id: 'portal_town_exit', type: 'zone_portal', pos: [9, 3, 0], facing: 'S', zones: ['balamb_overworld'], scripts: { onInteract: 'sprite/to_overworld' } },
+      { id: 'portal_town_exit', type: 'zone_portal', pos: [9, 3, 0], facing: 'S', zones: ['balamb_overworld'], targetPortal: 'portal_town', targetFacing: 'N', transition: { effect: 'cross', duration: 500 }, scripts: { onInteract: 'sprite/to_overworld' } },
       { id: 'streetlamp_nw', type: 'prop_streetlamp', pos: [5, 4, 0], facing: 'S' },
       { id: 'streetlamp_ne', type: 'prop_streetlamp', pos: [14, 4, 0], facing: 'S' },
       { id: 'streetlamp_sw', type: 'prop_streetlamp', pos: [6, 9, 0], facing: 'S' },
@@ -1415,8 +1415,8 @@ function buildFireCavernMap() {
       { id: 'draw_blizzard', type: 'draw_point', pos: [4, 3, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_blizzard' } },
       { id: 'save_cavern', type: 'save_point', pos: [4, 11, 0], facing: 'N', scripts: { onInteract: 'sprite/save_heal' } },
       { id: 'bomb_guard', type: 'bomb', pos: [9, 7, 0], facing: 'W', faction: 'enemy', scripts: { onInteract: 'sprite/cavern_bomb' } },
-      { id: 'ifrit', type: 'ifrit', pos: [16, 7, 1], facing: 'W', faction: 'enemy', scripts: { onInteract: 'sprite/ifrit_duel' } },
-      { id: 'portal_cavern_exit', type: 'zone_portal', pos: [1, 7, 0], facing: 'E', zones: ['balamb_overworld'], scripts: { onInteract: 'sprite/to_overworld' } },
+      { id: 'ifrit', type: 'ifrit', pos: [16, 7, 1], facing: 'W', faction: 'enemy', cutscene: 'cutscenes/ifrit_challenge.pxc', scripts: { onInteract: 'sprite/ifrit_duel' } },
+      { id: 'portal_cavern_exit', type: 'zone_portal', pos: [1, 7, 0], facing: 'E', zones: ['balamb_overworld'], targetPortal: 'portal_cavern', targetFacing: 'W', transition: { effect: 'swirl', duration: 600 }, scripts: { onInteract: 'sprite/to_overworld' } },
       { id: 'brazier_nw', type: 'prop_cavern_brazier', pos: [3, 5, 0], facing: 'S' },
       { id: 'brazier_sw', type: 'prop_cavern_brazier', pos: [3, 10, 0], facing: 'N' },
       { id: 'brazier_dais_n', type: 'prop_cavern_brazier', pos: [14, 4, 1], facing: 'W' },
@@ -1519,19 +1519,54 @@ putJson('vfx/hellfire.vfx.json', {
 
 putFile(
   'cutscenes/garden_morning.pxc',
-  `@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
-Morning, Squall. Today is the Fire Cavern preliminary exam—head past the Garden gate into Balamb Overworld and subdue the Guardian Force inside.
+  `# Live In-Scene Cutscene: No background overlay — sprites walk, turn, and converse directly in Balamb Garden
+@mode live
+@backdrop none
+@sprite quistis walk 10 13 [duration=550]
+@sprite quistis face S
+@sprite avatar face N
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Morning, Squall. Today is the Fire Cavern preliminary exam—head past the Garden gate into Balamb Peninsula and subdue the Guardian Force inside.
+? Ready for the Fire Cavern. -> ready_branch
+? Review Junctioning first. -> tutorial_branch
+? ...Whatever. -> squall_classic
+@label ready_branch
 @speaker Squall Leonhart [portrait=textures/portraits/squall.png]
-(...Whatever. Junction Shiva first, Draw Blizzard along the way, and finish it cleanly.)
+Let's head out. No point wasting time in the hall.
+@do setFlag [name=quistis_briefed,value=true]
+@goto end_brief
+@label tutorial_branch
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Stock Blizzard from the Draw Point inside Fire Cavern, or summon GF Shiva—Ifrit is weak to Ice.
+@do setFlag [name=quistis_briefed,value=true]
+@goto end_brief
+@label squall_classic
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+(...Whatever. Junction Shiva, Draw Blizzard along the way, and finish it cleanly.)
+@do setFlag [name=quistis_briefed,value=true]
+@label end_brief
+@sprite quistis walk 11 9 [duration=550]
+@sprite quistis face S
 @end
 `
 );
 putFile(
   'cutscenes/ifrit_challenge.pxc',
-  `@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
+  `# Background Cutscene with Camera Shake, VFX, and Branching Dialogue
+@mode backdrop
+@backdrop textures/fire_cavern_arch_tex.png [fadeIn=450]
+@camera shake 0.35 350
+@vfx embers 16 7 2
+@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
 You come seeking my flame, Garden whelps? Very well—show me the cold steel of your Gunblade!
+? Face Ifrit's Flame! -> engage_ifrit
+? Quistis, any tactical advice? -> tactic_tip
+@label tactic_tip
 @speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
 Watch his Hellfire! Stock Blizzard from the Draw Point or summon Shiva for Diamond Dust!
+@label engage_ifrit
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+Gunblade ready. Let's end this trial!
 @end
 `
 );
@@ -2228,10 +2263,7 @@ pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)
 
 putTrigger(
   'sprite/quistis_brief',
-  `pixos.show_message("Morning, Squall. Today is your Fire Cavern preliminary exam—head past the Garden gate into Balamb Peninsula, visit Balamb Town Harbor if you want to restock, and subdue GF Ifrit cleanly!", {
-  speaker = 'Instructor Quistis',
-  portrait = 'textures/portraits/quistis.png'
-})
+  `pixos.play_pxc_cutscene('cutscenes/garden_morning.pxc')
 `
 );
 
@@ -2368,25 +2400,25 @@ pixos.show_banner('SAVE POINT — Party HP & MP Fully Restored!', '#4ade80', 150
 putTrigger(
   'sprite/to_overworld',
   `pixos.hide_interaction_prompt()
-pixos.set_zone('balamb_overworld')
+pixos.transition_zone('balamb_overworld', 'fade', 500)
 `
 );
 putTrigger(
   'sprite/to_garden',
   `pixos.hide_interaction_prompt()
-pixos.set_zone('balamb_garden')
+pixos.transition_zone('balamb_garden', 'fade', 500)
 `
 );
 putTrigger(
   'sprite/to_balamb_town',
   `pixos.hide_interaction_prompt()
-pixos.set_zone('balamb_town')
+pixos.transition_zone('balamb_town', 'cross', 500)
 `
 );
 putTrigger(
   'sprite/to_fire_cavern',
   `pixos.hide_interaction_prompt()
-pixos.set_zone('fire_cavern')
+pixos.transition_zone('fire_cavern', 'swirl', 600)
 `
 );
 

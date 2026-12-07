@@ -35,11 +35,7 @@ const DEFAULT_HUD_STATE = {
  * Context Interaction Prompts, Dialogue/Choice boxes (when renderDialogue=true),
  * Battle Results overlay, and a subtle controls legend.
  */
-export default function TacticalHudOverlay({
-  renderDialogue = false,
-  controlsHint,
-  theme = null,
-}) {
+export default function TacticalHudOverlay({ renderDialogue = false, controlsHint, theme = null }) {
   const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
   const [runtimeTheme, setRuntimeTheme] = useState(null);
   const [menuIndex, setMenuIndex] = useState(0);
@@ -448,7 +444,11 @@ export default function TacticalHudOverlay({
       )}
 
       {menuItems.length > 0 && (
-        <div className="pixos-hud-action-menu pixos-themed-panel" role="menu" aria-label="Battle Command Menu">
+        <div
+          className="pixos-hud-action-menu pixos-themed-panel"
+          role="menu"
+          aria-label="Battle Command Menu"
+        >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-action-title">
             {hudState.actionMenu?.unit
@@ -511,11 +511,7 @@ export default function TacticalHudOverlay({
       )}
 
       {renderDialogue && choice && (
-        <div
-          className="pixos-hud-dialogue pixos-themed-panel"
-          role="dialog"
-          aria-modal="true"
-        >
+        <div className="pixos-hud-dialogue pixos-themed-panel" role="dialog" aria-modal="true">
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
           <div className="pixos-hud-dialogue-text">{choice.prompt}</div>

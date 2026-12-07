@@ -114,14 +114,16 @@ export default class PixoScriptLibrary {
         return engine.spritz.world;
       },
       // network functions
-      send_action: (action = false) => {
+      send_action: (payload, asAction = false) => {
         const { networkManager } = engine;
-        if (networkManager && networkManager.ws) {
-          const sent = networkManager.sendAction(action.toObject());
-          if (action) return () => Promise.resolve(sent);
+        const plain =
+          payload && typeof payload.toObject === 'function' ? payload.toObject() : payload;
+        if (networkManager && networkManager.ws && plain) {
+          const sent = networkManager.sendAction(plain);
+          if (asAction) return () => Promise.resolve(sent);
           return sent;
         }
-        if (action) return () => Promise.resolve(false);
+        if (asAction) return () => Promise.resolve(false);
         return false;
       },
       // flag functions
@@ -884,7 +886,7 @@ export default class PixoScriptLibrary {
           if (engine.audioSystem && typeof engine.audioSystem.play === 'function') {
             return engine.audioSystem.play(src, { channel: 'sfx', loop: Boolean(loop) });
           }
-          const loader = engine.resourceManager.audioLoader || engine.audioLoader;
+          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
           if (loader) {
             const instance = loader.load(src, loop);
             instance.playAudio();
@@ -901,7 +903,7 @@ export default class PixoScriptLibrary {
           if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
             return engine.audioSystem.playMusic(src, o);
           }
-          const loader = engine.resourceManager.audioLoader || engine.audioLoader;
+          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
           if (loader) {
             const instance = loader.load(src, true);
             instance.playAudio();
@@ -917,7 +919,7 @@ export default class PixoScriptLibrary {
           if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
             return engine.audioSystem.stopMusic(fadeOut);
           }
-          const loader = engine.resourceManager.audioLoader || engine.audioLoader;
+          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
           if (loader && loader.instances) {
             Object.values(loader.instances).forEach(track => {
               track.pauseAudio();
@@ -937,7 +939,7 @@ export default class PixoScriptLibrary {
               engine.audioSystem.stopChannel('sfx');
             }
           }
-          const loader = engine.resourceManager.audioLoader || engine.audioLoader;
+          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
           if (loader && loader.instances && loader.instances[src]) {
             loader.instances[src].pauseAudio();
           }
@@ -1611,7 +1613,53 @@ export default class PixoScriptLibrary {
     lib.clear_tile_highlights = () => lib.clear_highlight();
     lib.wait = ms => new Promise(resolve => setTimeout(resolve, Number(ms) || 0));
     lib.delay = ms => lib.wait(ms);
-    lib.set_interval = (fn, ms) => setInterval(fn, Number(ms) || 1000);
+    lib.set_interval = (fn, ms) => {
+      const id = setInterval(fn, Number(ms) || 1000);
+      engine._scriptIntervals = engine._scriptIntervals || [];
+      engine._scriptIntervals.push(id);
+      return id;
+    };
+    lib.clear_interval = id => {
+      clearInterval(id);
+      if (Array.isArray(engine._scriptIntervals)) {
+        engine._scriptIntervals = engine._scriptIntervals.filter(t => t !== id);
+      }
+    };
+    lib.transition_zone = (zoneId, effect = 'fade', duration = 450, targetPos = null) => {
+      const world = engine.world || engine.spritz?.world;
+      if (!world || !zoneId) return;
+      const rm = engine.renderManager;
+      const dur = Math.max(0, Number(duration) || 450);
+      const run = async () => {
+        try {
+          if (rm?.startTransition && effect && effect !== 'none') {
+            await rm.startTransition({ effect, direction: 'out', duration: Math.round(dur / 2) });
+          }
+          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
+          if (zip && world.loadZoneFromZip) {
+            await world.loadZoneFromZip(zoneId, zip, false, null);
+          } else if (world.loadZone) {
+            await world.loadZone(zoneId);
+          }
+          const pos =
+            targetPos && typeof targetPos.toObject === 'function'
+              ? targetPos.toObject()
+              : targetPos;
+          if (pos && (pos.x !== undefined || Array.isArray(pos))) {
+            const tx = Array.isArray(pos) ? pos[0] : pos.x;
+            const ty = Array.isArray(pos) ? pos[1] : pos.y;
+            const tz = Array.isArray(pos) ? pos[2] : pos.z;
+            lib.set_sprite_pos('avatar', tx, ty, tz);
+          }
+          if (rm?.startTransition && effect && effect !== 'none') {
+            await rm.startTransition({ effect, direction: 'in', duration: Math.round(dur / 2) });
+          }
+        } catch (e) {
+          console.warn('pixos.transition_zone failed:', zoneId, e);
+        }
+      };
+      run();
+    };
     lib.get_state = key => lib.get_flag(key);
     lib.set_state = (key, val) => {
       if (key && typeof key === 'object') {

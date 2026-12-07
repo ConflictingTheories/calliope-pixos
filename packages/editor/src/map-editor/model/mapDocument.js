@@ -273,21 +273,34 @@ export function buildMapSaveDocument(meta, state = {}) {
 export function normalizeLight(light, idx = 0) {
   const source = light && typeof light === 'object' ? light : {};
   const pos = Array.isArray(source.pos) ? source.pos : [];
-  const color = Array.isArray(source.color) ? source.color : [];
+  const rawColor = Array.isArray(source.color) ? source.color : [];
+  // Engine maps may store RGB as normalized 0..1 floats or 0..255 ints.
+  const isNormalized =
+    rawColor.length >= 3 &&
+    rawColor.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
+    rawColor.some(c => c > 0 && c < 1);
+  const color = isNormalized
+    ? [Math.round(rawColor[0] * 255), Math.round(rawColor[1] * 255), Math.round(rawColor[2] * 255)]
+    : [rawColor[0] ?? 255, rawColor[1] ?? 255, rawColor[2] ?? 255];
   return {
     enabled: true,
     ...source,
     id: source.id || `light-${idx + 1}`,
     pos: [pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0],
-    color: [color[0] ?? 255, color[1] ?? 255, color[2] ?? 255],
+    color,
     density: typeof source.density === 'number' ? source.density : 1,
   };
 }
 
-/** `[r,g,b]` (0-255) -> `#rrggbb` for `<input type="color">`. */
+/** `[r,g,b]` (0-255 or 0-1) -> `#rrggbb` for `<input type="color">`. */
 export function rgbToHex(rgb) {
-  const clamp = v => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
-  const [r = 255, g = 255, b = 255] = Array.isArray(rgb) ? rgb : [];
+  const arr = Array.isArray(rgb) ? rgb : [];
+  const isNorm =
+    arr.length >= 3 &&
+    arr.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
+    arr.some(c => c > 0 && c < 1);
+  const clamp = v => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * (isNorm ? 255 : 1))));
+  const [r = 255, g = 255, b = 255] = arr;
   return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
@@ -371,7 +384,7 @@ export function normalizePackagePath(path) {
  * @param {[number, number]} [opts.imageSize] Natural atlas size fallback
  * @returns {{u0:number,v0:number,u1:number,v1:number}|null}
  */
-export function textureCellUV(tileset, name, { imageSize } = {}) {
+export function textureCellUV(tileset, name, { imageSize, inset = false } = {}) {
   const pos = tileset?.textures?.[name];
   if (!Array.isArray(pos)) return null;
   const tileSize = Number(tileset?.tileSize) || 16;
@@ -380,11 +393,13 @@ export function textureCellUV(tileset, name, { imageSize } = {}) {
   const sheetH = Number(sheet[1]) || Number(imageSize?.[1]) || tileSize;
   const col = Number(pos[0]) || 0;
   const row = Number(pos[1]) || 0;
+  const padU = inset ? 0.25 / sheetW : 0;
+  const padV = inset ? 0.25 / sheetH : 0;
   return {
-    u0: (col * tileSize) / sheetW,
-    v0: (row * tileSize) / sheetH,
-    u1: ((col + 1) * tileSize) / sheetW,
-    v1: ((row + 1) * tileSize) / sheetH,
+    u0: (col * tileSize) / sheetW + padU,
+    v0: (row * tileSize) / sheetH + padV,
+    u1: ((col + 1) * tileSize) / sheetW - padU,
+    v1: ((row + 1) * tileSize) / sheetH - padV,
   };
 }
 

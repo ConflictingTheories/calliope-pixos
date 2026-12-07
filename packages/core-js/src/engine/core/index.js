@@ -583,8 +583,18 @@ export default class GLEngine {
     this.mouse?.dispose?.();
     this.touch?.dispose?.();
     this.audioSystem?.stopAll?.();
+    this.saveManager?.dispose?.();
+    this.networkManager?.disconnect?.();
     this.resourceManager?.resetGlCaches?.();
     this.renderManager?.particleManager?.clear?.();
+    this.renderManager?.transitionManager?.dispose?.();
+    this.renderManager?.lightManager?.dispose?.();
+    if (Array.isArray(this._scriptIntervals)) {
+      for (const timerId of this._scriptIntervals) {
+        clearInterval(timerId);
+      }
+      this._scriptIntervals = [];
+    }
     if (typeof window !== 'undefined' && window.__pixosEngine === this) {
       window.__pixosEngine = null;
     }

@@ -422,8 +422,8 @@ void main() {
     color.rgb = mix(color.rgb, vec3(1.0, 1.0, 0.5), 0.3);
   }
   
-  // Grid lines
-  if (uShowGrid) {
+  // Grid lines (horizontal surfaces only so vertical walls/cliffs do not stripe dark)
+  if (uShowGrid && abs(norm.z) > 0.5) {
     vec2 grid = fract(vPosition.xy);
     if (grid.x < 0.02 || grid.x > 0.98 || grid.y < 0.02 || grid.y > 0.98) {
       color.rgb = mix(color.rgb, vec3(0.2), 0.4);

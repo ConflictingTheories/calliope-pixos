@@ -409,7 +409,10 @@ export const HUD_THEME_OPTIONS = {
   fontStacks: [
     { label: 'Modern Sans', value: "'Inter', system-ui, -apple-system, sans-serif" },
     { label: 'Classic Serif', value: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif" },
-    { label: 'Holo Mono', value: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" },
+    {
+      label: 'Holo Mono',
+      value: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    },
     { label: 'Fantasy Humanist', value: "'Trebuchet MS', 'Gill Sans', sans-serif" },
   ],
 };

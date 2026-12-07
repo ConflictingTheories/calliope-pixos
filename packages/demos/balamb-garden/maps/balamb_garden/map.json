@@ -120,6 +120,7 @@
       "type": "quistis",
       "pos": [11, 9, 0],
       "facing": "S",
+      "cutscene": "cutscenes/garden_morning.pxc",
       "scripts": {
         "onInteract": "sprite/quistis_brief"
       }
@@ -193,6 +194,12 @@
       "pos": [10, 18, 0],
       "facing": "S",
       "zones": ["balamb_overworld"],
+      "targetPortal": "portal_garden",
+      "targetFacing": "E",
+      "transition": {
+        "effect": "fade",
+        "duration": 500
+      },
       "scripts": {
         "onInteract": "sprite/to_overworld"
       }

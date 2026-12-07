@@ -394,8 +394,35 @@ export default class PxcPlayer {
       case 'speaker':
         return { type: 'speaker', actor: remaining.trim(), meta: args };
 
+      case 'mode': {
+        const m = remaining.trim().toLowerCase();
+        return { type: 'mode', mode: m === 'live' || m === 'in-scene' ? 'live' : 'backdrop', args };
+      }
+
       case 'label':
         return { type: 'label', name: remaining.trim() };
+
+      case 'goto':
+      case 'jump':
+        return { type: 'goto', target: remaining.trim() };
+
+      case 'choice': {
+        // Supports: @choice "Option A" -> label_a | "Option B" -> label_b
+        const opts = remaining
+          .split('|')
+          .map(seg => seg.trim())
+          .filter(Boolean)
+          .map(seg => {
+            const m = seg.match(/^["']?(.+?)["']?\s*->\s*(\S+)$/);
+            return m ? { text: m[1].trim(), label: m[2].trim() } : { text: seg, label: null };
+          });
+        return { type: 'choice', options: opts, args };
+      }
+
+      case 'zone': {
+        const zParts = remaining.split(/\s+/).filter(Boolean);
+        return { type: 'zone', zoneId: zParts[0] || args.zone || '', options: args };
+      }
 
       case 'sprite': {
         const parts = remaining.split(/\s+/);
@@ -679,6 +706,13 @@ export default class PxcPlayer {
         break;
       }
 
+      if (event.type === 'goto') {
+        if (event.target && labelMap[event.target] !== undefined) {
+          i = labelMap[event.target];
+        }
+        continue;
+      }
+
       if (event.type === 'choice') {
         const chosenIdx = await this.showChoice(event.options || []);
         const chosen = event.options?.[chosenIdx] || event.options?.[0];
@@ -741,6 +775,17 @@ export default class PxcPlayer {
    */
   async handleEvent(event) {
     switch (event.type) {
+      case 'mode':
+        this.sceneMode = event.mode;
+        if (event.mode === 'live') {
+          await this.showBackdrop('none');
+        }
+        break;
+
+      case 'zone':
+        await this.handleZoneCommand(event.zoneId, event.options);
+        break;
+
       case 'backdrop':
         await this.showBackdrop(event.url, event.options);
         break;
@@ -864,15 +909,20 @@ export default class PxcPlayer {
    */
   evaluateCondition(expr = '') {
     const vars = this._vars || this.variables || {};
+    const readVar = k => {
+      if (k in vars) return vars[k];
+      if (this.engine?.store?.has?.(k)) return this.engine.store.get(k);
+      return undefined;
+    };
     const m = String(expr)
       .trim()
       .match(/^(\S+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
     if (!m) {
-      const val = vars[String(expr).trim()];
+      const val = readVar(String(expr).trim());
       return Boolean(val && val !== 'false' && val !== '0');
     }
     const [, key, op, rawRhs] = m;
-    const lhs = vars[key];
+    const lhs = readVar(key);
     const rhsClean = rawRhs.trim().replace(/^["']|["']$/g, '');
     const lhsNum = Number(lhs);
     const rhsNum = Number(rhsClean);
@@ -931,17 +981,93 @@ export default class PxcPlayer {
     }
   }
 
+  async handleZoneCommand(zoneId, options = {}) {
+    if (!zoneId) return;
+    const world = this.engine?.spritz?.world;
+    if (!world) return;
+    const effect = options.effect || 'fade';
+    const duration = Number(options.duration ?? 450);
+    const rm = this.engine?.renderManager;
+    if (rm?.startTransition && effect !== 'none') {
+      await rm.startTransition({ effect, direction: 'out', duration: Math.round(duration / 2) });
+    }
+    const zip = world.spritz?.zip || this.engine?.spritz?.zip;
+    if (zip && typeof world.loadZoneFromZip === 'function') {
+      await world.loadZoneFromZip(zoneId, zip, false, null);
+    } else if (typeof world.loadZone === 'function') {
+      await world.loadZone(zoneId);
+    }
+    if (rm?.startTransition && effect !== 'none') {
+      await rm.startTransition({ effect, direction: 'in', duration: Math.round(duration / 2) });
+    }
+  }
+
   async handleSpriteCommand(targetId, subcmd, params = [], args = {}) {
     const zone = this.engine?.spritz?.world?.currentZone;
-    const spr = zone?.getSpriteById?.(targetId);
+    const spr =
+      zone?.getSpriteById?.(targetId) || this.engine?.spritz?.world?.spriteDict?.[targetId];
     if (!spr) return;
-    if (subcmd === 'animate' && params[0]) {
+    const cmd = String(subcmd || '').toLowerCase();
+    if (cmd === 'animate' && params[0]) {
       spr.playAnimation?.(params[0]);
-    } else if (subcmd === 'move' && params.length >= 2) {
-      spr.arcMoveTo?.(
-        { x: Number(params[0]), y: Number(params[1]) },
-        { durationMs: Number(args.duration ?? 350) }
-      );
+    } else if (cmd === 'face' && params[0]) {
+      spr.setFacing?.(params[0]);
+    } else if (cmd === 'hide') {
+      spr.visible = false;
+    } else if (cmd === 'show') {
+      spr.visible = true;
+    } else if (cmd === 'teleport' && params.length >= 2) {
+      const tx = Number(params[0]);
+      const ty = Number(params[1]);
+      const tz =
+        params[2] !== undefined
+          ? Number(params[2])
+          : (zone?.getHeight?.(tx, ty) ?? spr.pos?.z ?? 0);
+      if (spr.pos) {
+        spr.pos.x = tx;
+        spr.pos.y = ty;
+        spr.pos.z = tz;
+      }
+    } else if ((cmd === 'walk' || cmd === 'move') && params.length >= 2) {
+      const tx = Number(params[0]);
+      const ty = Number(params[1]);
+      const durationMs = Number(args.duration ?? (cmd === 'walk' ? 550 : 350));
+      const startX = spr.pos?.x ?? tx;
+      const startY = spr.pos?.y ?? ty;
+      const dx = tx - startX;
+      const dy = ty - startY;
+      if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+        spr.setFacing?.(dx > 0 ? 'E' : 'W');
+      } else if (dy !== 0) {
+        spr.setFacing?.(dy > 0 ? 'S' : 'N');
+      }
+      if (cmd === 'walk' || typeof spr.arcMoveTo !== 'function') {
+        spr.playAnimation?.('walk');
+        const steps = Math.max(1, Math.round(durationMs / 32));
+        for (let s = 1; s <= steps; s++) {
+          if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+          const t = s / steps;
+          const nx = startX + dx * t;
+          const ny = startY + dy * t;
+          if (spr.pos) {
+            spr.pos.x = nx;
+            spr.pos.y = ny;
+            const hz = zone?.getHeight?.(nx, ny);
+            if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+          }
+          await this.wait(Math.round(durationMs / steps));
+        }
+        if (spr.pos) {
+          spr.pos.x = tx;
+          spr.pos.y = ty;
+          const hz = zone?.getHeight?.(tx, ty);
+          if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+        }
+        spr.playAnimation?.('idle');
+      } else {
+        spr.arcMoveTo({ x: tx, y: ty }, { durationMs });
+        await this.wait(durationMs);
+      }
     }
   }
 
@@ -1044,7 +1170,23 @@ export default class PxcPlayer {
    * Show backdrop
    */
   async showBackdrop(url, options = {}) {
+    const normalized = String(url || '')
+      .trim()
+      .toLowerCase();
+    if (!normalized || normalized === 'none' || normalized === 'clear' || normalized === 'live') {
+      this.currentBackdrop = null;
+      this.backdropImage = null;
+      this.sceneMode = 'live';
+      if (this.engine?.hud) {
+        this.engine.hud.setBackdrop(null);
+      }
+      if (this.callbacks.onBackdropChange) {
+        this.callbacks.onBackdropChange(null, options);
+      }
+      return;
+    }
     this.currentBackdrop = url;
+    this.sceneMode = 'backdrop';
     console.log('[PxcPlayer] Backdrop:', url, options);
 
     try {
@@ -1590,27 +1732,43 @@ export default class PxcPlayer {
    * Wait for duration
    */
   wait(duration) {
-    return new Promise(resolve => setTimeout(resolve, duration));
+    if (this.skipRequested || duration <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+      const id = setTimeout(resolve, duration);
+      if (this.skipRequested) {
+        clearTimeout(id);
+        resolve();
+      }
+    });
   }
 
   /**
    * Wait for user input (click, key, or touch)
    */
   waitForInput() {
+    if (this.skipRequested) return Promise.resolve();
     return new Promise(resolve => {
+      const cleanup = () => {
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('click', handler);
+          document.removeEventListener('keydown', handler);
+          document.removeEventListener('touchend', handler);
+        }
+      };
       const handler = e => {
         // Ignore if modifier keys are held
         if (e.ctrlKey || e.altKey || e.metaKey) return;
-
-        document.removeEventListener('click', handler);
-        document.removeEventListener('keydown', handler);
-        document.removeEventListener('touchend', handler);
+        cleanup();
         resolve();
       };
 
-      document.addEventListener('click', handler);
-      document.addEventListener('keydown', handler);
-      document.addEventListener('touchend', handler);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('click', handler);
+        document.addEventListener('keydown', handler);
+        document.addEventListener('touchend', handler);
+      } else {
+        resolve();
+      }
     });
   }
 

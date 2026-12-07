@@ -67,9 +67,16 @@ export default class NetworkManager {
     }
 
     return new Promise(resolve => {
+      let settled = false;
+      const finish = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
       this.ws.onopen = () => {
         console.log('[NetworkManager] WebSocket connection established');
-        resolve();
+        finish();
       };
 
       this.ws.onmessage = event => {
@@ -79,6 +86,7 @@ export default class NetworkManager {
       this.ws.onclose = () => {
         console.log('[NetworkManager] WebSocket connection closed');
         this.ws = null;
+        finish();
       };
 
       this.ws.onerror = error => {
@@ -88,7 +96,7 @@ export default class NetworkManager {
         );
         // Don't reject - resolve to allow game to continue offline
         this.ws = null;
-        resolve();
+        finish();
       };
     });
   }
@@ -124,9 +132,19 @@ export default class NetworkManager {
    */
   disconnect() {
     if (this.ws) {
-      this.ws.close();
+      this.ws.onopen = null;
+      this.ws.onmessage = null;
+      this.ws.onclose = null;
+      this.ws.onerror = null;
+      try {
+        this.ws.close();
+      } catch {
+        // Ignore close errors on already-closed sockets
+      }
       this.ws = null;
     }
+    this.players.clear();
+    this._session = null;
   }
 
   /**
@@ -168,7 +186,11 @@ export default class NetworkManager {
           this.handlePlayerJoined(data.payload);
           break;
         case 'player-left':
+        case 'player-disconnected':
           this.handlePlayerLeft(data.payload);
+          break;
+        case 'player-reconnected':
+          this.handlePlayerJoined({ client: data.payload });
           break;
         case 'players-update':
           this.handlePlayersUpdate(data.payload);
@@ -545,8 +567,14 @@ export default class NetworkManager {
     }
     const player = this.players.get(payload.clientId);
     if (player) {
-      const world = this.engine.spritz.world;
-      if (world) world.removeAvatar(player);
+      const world = this.engine.spritz?.world;
+      if (world) {
+        if (typeof world.removeRemoteAvatar === 'function') {
+          world.removeRemoteAvatar(payload.clientId);
+        } else if (typeof world.removeAvatar === 'function') {
+          world.removeAvatar(player);
+        }
+      }
       this.players.delete(payload.clientId);
     }
   }

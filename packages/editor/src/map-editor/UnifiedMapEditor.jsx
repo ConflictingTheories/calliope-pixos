@@ -757,13 +757,17 @@ function UnifiedMapEditor({
     }
   }, [content]);
 
-  // Load texture atlas
+  // Load texture atlas (disposing previous GL texture on swap to prevent GPU leaks)
   useEffect(() => {
     if (!textureAtlas || !glRef.current) return;
 
     const img = new Image();
     img.onload = () => {
       if (glRef.current) {
+        if (textureRef.current) {
+          glRef.current.deleteTexture(textureRef.current);
+          textureRef.current = null;
+        }
         const texture = createTextureFromImage(glRef.current, img);
         textureRef.current = texture;
         atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
@@ -1085,13 +1089,18 @@ function UnifiedMapEditor({
         if (light) {
           const pos = Array.isArray(light.pos) ? light.pos : [0, 0, 0];
           const color = Array.isArray(light.color) ? light.color : [255, 255, 255];
+          const isNorm =
+            color.length >= 3 &&
+            color.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
+            color.some(c => c > 0 && c < 1);
+          const scale = isNorm ? 1 : 1 / 255;
           gl.uniform1f(loc.enabled, light.enabled !== false ? 1 : 0);
           gl.uniform3f(loc.position, pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0);
           gl.uniform3f(
             loc.color,
-            (color[0] ?? 255) / 255,
-            (color[1] ?? 255) / 255,
-            (color[2] ?? 255) / 255
+            (color[0] ?? 255) * scale,
+            (color[1] ?? 255) * scale,
+            (color[2] ?? 255) * scale
           );
           gl.uniform1f(loc.density, typeof light.density === 'number' ? light.density : 1);
         } else {
@@ -1274,6 +1283,7 @@ function UnifiedMapEditor({
       lights,
       lightsEnabled,
       modelMeshVersion,
+      atlasImage,
     ]
   );
 
@@ -1297,22 +1307,114 @@ function UnifiedMapEditor({
     scratch.uvs = nextUvs;
   }
 
+  function getEffectiveCellTopZ(cx, cy) {
+    if (cy < 0 || cy >= cells.length || cx < 0 || cx >= (cells[cy]?.length || 0)) return -0.5;
+    const tName = cells[cy]?.[cx];
+    if (!tName || tName === 'EMPTY') return -0.5;
+    const h = heights[cy]?.[cx];
+    if (typeof h === 'number' && !Number.isNaN(h) && h !== 0) return h;
+    const tData = tiles?.[tName];
+    if (Array.isArray(tData) && tData.length >= 3 && typeof tData[2] === 'number') {
+      return tData[2];
+    }
+    return 0;
+  }
+
+  function resolveSideUV(tileType, fallbackTexName) {
+    const sideKey =
+      tileset?.tileMetadata?.[tileType]?.sideTexture ||
+      tileset?.sideTextures?.[fallbackTexName] ||
+      tileset?.sideTextures?.[tileType];
+    const candidates = [sideKey, 'cliff', 'CLIFF', 'wall', 'WALL', fallbackTexName].filter(Boolean);
+    for (const key of candidates) {
+      const uv = textureCellUV(tileset, key, { imageSize: atlasSizeRef.current, inset: true });
+      if (uv) return uv;
+    }
+    return null;
+  }
+
+  function emitSkirtSide(x, y, zTop, zBottom, side, uv) {
+    if (zTop <= zBottom + 0.001) return;
+    const scratch = scratchRef.current;
+    const span = Math.max(1, Math.ceil(zTop - zBottom));
+    const stepZ = (zTop - zBottom) / span;
+    ensureScratchCapacity(scratch.vertexCount + span * 6);
+    const normal =
+      side === 'S' ? [0, -1, 0] : side === 'N' ? [0, 1, 0] : side === 'W' ? [-1, 0, 0] : [1, 0, 0];
+    const u0 = uv ? uv.u0 : 0;
+    const v0 = uv ? uv.v0 : 0;
+    const u1 = uv ? uv.u1 : 1;
+    const v1 = uv ? uv.v1 : 1;
+
+    for (let s = 0; s < span; s++) {
+      const zb = zBottom + s * stepZ;
+      const zt = zb + stepZ;
+      let p0, p1, p2, p3;
+      if (side === 'S') {
+        p0 = [x, y, zb];
+        p1 = [x + 1, y, zb];
+        p2 = [x + 1, y, zt];
+        p3 = [x, y, zt];
+      } else if (side === 'N') {
+        p0 = [x + 1, y + 1, zb];
+        p1 = [x, y + 1, zb];
+        p2 = [x, y + 1, zt];
+        p3 = [x + 1, y + 1, zt];
+      } else if (side === 'W') {
+        p0 = [x, y + 1, zb];
+        p1 = [x, y, zb];
+        p2 = [x, y, zt];
+        p3 = [x, y + 1, zt];
+      } else {
+        p0 = [x + 1, y, zb];
+        p1 = [x + 1, y + 1, zb];
+        p2 = [x + 1, y + 1, zt];
+        p3 = [x + 1, y, zt];
+      }
+      const quadVerts = [p0, p1, p2, p0, p2, p3];
+      const quadUvs = [
+        [u0, v1],
+        [u1, v1],
+        [u1, v0],
+        [u0, v1],
+        [u1, v0],
+        [u0, v0],
+      ];
+      for (let k = 0; k < 6; k++) {
+        const vi = scratchRef.current.vertexCount++;
+        scratch.positions[vi * 3] = quadVerts[k][0];
+        scratch.positions[vi * 3 + 1] = quadVerts[k][1];
+        scratch.positions[vi * 3 + 2] = quadVerts[k][2];
+        scratch.normals[vi * 3] = normal[0];
+        scratch.normals[vi * 3 + 1] = normal[1];
+        scratch.normals[vi * 3 + 2] = normal[2];
+        scratch.uvs[vi * 2] = quadUvs[k][0];
+        scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+      }
+    }
+  }
+
   function emitTile(x, y, tileType, cellHeight) {
     const tileData = tiles?.[tileType];
     if (!tileData || !Array.isArray(tileData)) return;
     const scratch = scratchRef.current;
+    let lastTexName = null;
 
     for (let i = 0; i < tileData.length; i += 3) {
       const geometryName = tileData[i];
       const textureName = tileData[i + 1];
-      const heightOffset = cellHeight + (tileData[i + 2] || 0);
+      const layerZ = Number(tileData[i + 2]) || 0;
+      lastTexName = textureName || lastTexName;
+      // Match ZoneMeshBuilder heightOverride semantics: explicit cell height sets top elevation
+      // without double-offsetting wallBlock layers into floating gaps.
+      const heightOffset = cellHeight !== 0 ? cellHeight : layerZ;
       const geom = geometry?.[geometryName];
       if (!geom || !Array.isArray(geom.vertices)) continue;
 
       ensureScratchCapacity(scratch.vertexCount + geom.vertices.length * 3);
 
       const uv = textureName
-        ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current })
+        ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current, inset: true })
         : null;
 
       for (let t = 0; t < geom.vertices.length; t++) {
@@ -1353,6 +1455,18 @@ function UnifiedMapEditor({
         }
       }
     }
+
+    // Emit vertical cliff/terrace skirt walls down to lower neighbor cells (matching ZoneMeshBuilder)
+    const zTop = getEffectiveCellTopZ(x, y);
+    const sideUV = resolveSideUV(tileType, lastTexName);
+    const zS = getEffectiveCellTopZ(x, y - 1);
+    const zN = getEffectiveCellTopZ(x, y + 1);
+    const zW = getEffectiveCellTopZ(x - 1, y);
+    const zE = getEffectiveCellTopZ(x + 1, y);
+    if (zTop > zS) emitSkirtSide(x, y, zTop, zS, 'S', sideUV);
+    if (zTop > zN) emitSkirtSide(x, y, zTop, zN, 'N', sideUV);
+    if (zTop > zW) emitSkirtSide(x, y, zTop, zW, 'W', sideUV);
+    if (zTop > zE) emitSkirtSide(x, y, zTop, zE, 'E', sideUV);
   }
 
   function renderMarker(gl, info, pos, color, sizeOpts) {
@@ -2902,7 +3016,7 @@ function UnifiedMapEditor({
           {isPortal && (
             <div className="map-editor__divider">
               <div className="map-editor__section-title">
-                <span>Portal Destination</span>
+                <span>Portal Destination &amp; Transition</span>
               </div>
               <div className="map-editor__field" style={{ marginTop: 8 }}>
                 <label className="map-editor__label">Target Map</label>
@@ -2953,6 +3067,57 @@ function UnifiedMapEditor({
                   </select>
                 </div>
               )}
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Transition Effect &amp; Duration (ms)</label>
+                <div className="map-editor__row">
+                  <select
+                    className="ps-input"
+                    aria-label="Transition effect"
+                    value={item.transition?.effect || 'fade'}
+                    onChange={e =>
+                      updateFn(idx, {
+                        transition: {
+                          ...(item.transition || {}),
+                          effect: e.target.value,
+                          duration: item.transition?.duration ?? 450,
+                        },
+                      })
+                    }
+                  >
+                    <option value="fade">Fade</option>
+                    <option value="cross">Crossfade</option>
+                    <option value="swirl">Swirl</option>
+                    <option value="wipe">Wipe</option>
+                    <option value="none">Instant (None)</option>
+                  </select>
+                  <InputNumber
+                    min={0}
+                    max={5000}
+                    step={50}
+                    value={item.transition?.duration ?? 450}
+                    onChange={v =>
+                      updateFn(idx, {
+                        transition: {
+                          ...(item.transition || {}),
+                          effect: item.transition?.effect || 'fade',
+                          duration: Math.max(0, Number(v) || 0),
+                        },
+                      })
+                    }
+                    aria-label="Transition duration ms"
+                  />
+                </div>
+              </div>
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Arrival Facing</label>
+                <SelectPicker
+                  data={FACINGS}
+                  value={item.targetFacing || 'Down'}
+                  onChange={v => updateFn(idx, { targetFacing: v })}
+                  cleanable={false}
+                  block
+                />
+              </div>
             </div>
           )}
 
@@ -3899,7 +4064,7 @@ function UnifiedMapEditor({
                             renderPlacedItem(sprite, index, {
                               swatch: '#c084fc',
                               title: sprite.id,
-                              meta: `[${(sprite.pos || []).join(', ')}]`,
+                              meta: `[${(sprite.pos || []).join(', ')}]${sprite.transition?.effect ? ` · ${sprite.transition.effect} ${sprite.transition.duration ?? 450}ms` : ''}`,
                               selected: selectedSprite,
                               onToggle: setSelectedSprite,
                               onRemove: () => removeSprite(index),
@@ -3910,6 +4075,62 @@ function UnifiedMapEditor({
                           )}
                         </div>
                       </div>
+
+                      {(() => {
+                        const currentMapId =
+                          String(documentPath || entryName || '').match(/^maps\/([^/]+)\//)?.[1] ||
+                          map?.id ||
+                          null;
+                        const incoming = [];
+                        for (const [mId, list] of Object.entries(portalsByMap || {})) {
+                          if (mId === currentMapId) continue;
+                          for (const p of list || []) {
+                            if (currentMapId && p.targetMap === currentMapId) {
+                              incoming.push({ fromMap: mId, portal: p });
+                            }
+                          }
+                        }
+                        return (
+                          <div className="map-editor__divider">
+                            <div className="map-editor__section-title">
+                              <span>Multi-Zone Connections ({incoming.length} incoming)</span>
+                            </div>
+                            <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
+                              {incoming.map(({ fromMap, portal }) => (
+                                <div key={`${fromMap}:${portal.id}`} className="map-editor__item">
+                                  <span
+                                    className="map-editor__swatch"
+                                    style={{ background: '#38bdf8' }}
+                                  />
+                                  <span className="map-editor__item-main">
+                                    <span className="map-editor__list-item-title">
+                                      {fromMap} → {portal.targetPortal || 'spawn'}
+                                    </span>
+                                    <span className="map-editor__list-item-meta">
+                                      via {portal.id} ({portal.x}, {portal.y})
+                                    </span>
+                                  </span>
+                                  {onOpenAsset && (
+                                    <Button
+                                      size="xs"
+                                      appearance="ghost"
+                                      title={`Open maps/${fromMap}/map.json`}
+                                      onClick={() => onOpenAsset(`maps/${fromMap}/map.json`)}
+                                    >
+                                      <ExternalLink size={12} />
+                                    </Button>
+                                  )}
+                                </div>
+                              ))}
+                              {incoming.length === 0 && (
+                                <div className="map-editor__hint">
+                                  No incoming portals from other zones yet.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}
@@ -4114,6 +4335,120 @@ function UnifiedMapEditor({
                           )}
                         </div>
                       </div>
+
+                      {(() => {
+                        const wired = [];
+                        sprites.forEach((s, idx) => {
+                          const links = [];
+                          if (s.selectTrigger)
+                            links.push({ hook: 'selectTrigger', path: s.selectTrigger });
+                          if (s.onStep) links.push({ hook: 'onStep', path: s.onStep });
+                          if (s.cutscene) links.push({ hook: 'cutscene', path: s.cutscene });
+                          if (s.scripts && typeof s.scripts === 'object') {
+                            for (const [k, v] of Object.entries(s.scripts)) {
+                              if (v) links.push({ hook: k, path: v });
+                            }
+                          }
+                          if (links.length > 0) {
+                            wired.push({
+                              kind: isPortalSprite(s) ? 'portals' : 'sprites',
+                              index: idx,
+                              id: s.id,
+                              links,
+                            });
+                          }
+                        });
+                        objects.forEach((o, idx) => {
+                          const links = [];
+                          if (o.selectTrigger)
+                            links.push({ hook: 'selectTrigger', path: o.selectTrigger });
+                          if (o.cutscene) links.push({ hook: 'cutscene', path: o.cutscene });
+                          if (o.scripts && typeof o.scripts === 'object') {
+                            for (const [k, v] of Object.entries(o.scripts)) {
+                              if (v) links.push({ hook: k, path: v });
+                            }
+                          }
+                          if (links.length > 0) {
+                            wired.push({ kind: 'objects', index: idx, id: o.id, links });
+                          }
+                        });
+                        return (
+                          <div className="map-editor__divider">
+                            <div className="map-editor__section-title">
+                              <span>Wired Entity Triggers ({wired.length})</span>
+                            </div>
+                            <div className="map-editor__scroll-list" style={{ marginTop: 6 }}>
+                              {wired.map(entry => (
+                                <div
+                                  key={`${entry.kind}:${entry.id}:${entry.index}`}
+                                  className="map-editor__item"
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => {
+                                    if (entry.kind === 'objects') {
+                                      setSelectedObject(entry.index);
+                                      setSelectedSprite(null);
+                                      setEditorMode(editorModeMachine, 'objects');
+                                    } else {
+                                      setSelectedSprite(entry.index);
+                                      setSelectedObject(null);
+                                      setEditorMode(editorModeMachine, entry.kind);
+                                    }
+                                  }}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      if (entry.kind === 'objects') {
+                                        setSelectedObject(entry.index);
+                                        setEditorMode(editorModeMachine, 'objects');
+                                      } else {
+                                        setSelectedSprite(entry.index);
+                                        setEditorMode(editorModeMachine, entry.kind);
+                                      }
+                                    }
+                                  }}
+                                >
+                                  <span
+                                    className="map-editor__swatch"
+                                    style={{
+                                      background:
+                                        entry.kind === 'portals'
+                                          ? '#c084fc'
+                                          : entry.kind === 'objects'
+                                            ? '#6aa9ff'
+                                            : '#5fd38d',
+                                    }}
+                                  />
+                                  <span className="map-editor__item-main">
+                                    <span className="map-editor__list-item-title">{entry.id}</span>
+                                    <div className="map-editor__chips">
+                                      {entry.links.map((lk, i) => (
+                                        <span
+                                          key={i}
+                                          className="map-editor__conn-chip"
+                                          title={`Open ${lk.path}`}
+                                          onClick={e => {
+                                            e.stopPropagation();
+                                            openScriptPath(lk.path);
+                                          }}
+                                        >
+                                          ⚡ {lk.hook}: {lk.path}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </span>
+                                </div>
+                              ))}
+                              {wired.length === 0 && (
+                                <div className="map-editor__hint">
+                                  No sprite, portal, or object triggers wired yet. Select any entity
+                                  to attach scripts or cutscenes.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 )}

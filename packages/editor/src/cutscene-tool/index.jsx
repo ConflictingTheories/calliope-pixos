@@ -1756,18 +1756,40 @@ function CutsceneTool({
               }}
             >
               {[
-                { label: '🖼️ Backdrop', template: '@backdrop textures/room.gif [fadeIn=800]' },
+                { label: '🎬 Live Scene', template: '@mode live\n@backdrop none' },
+                {
+                  label: '🖼️ Backdrop',
+                  template: '@mode backdrop\n@backdrop textures/room.png [fadeIn=500]',
+                },
+                { label: '🚶 Walk Sprite', template: '@sprite quistis walk 10 13 [duration=550]' },
+                { label: '🧭 Face Sprite', template: '@sprite squall face N' },
                 { label: '👤 Character', template: '@char HERO sprite=characters/male' },
-                { label: '🎵 BGM', template: '@do playBgm [name=audio/brass-loop.mp3]' },
-                { label: '🔊 SFX', template: '@do playSfx [name=audio/organ.mp3]' },
+                {
+                  label: '💬 Speaker',
+                  template: '@speaker Quistis [portrait=textures/portraits/quistis.png]\nHello!',
+                },
+                {
+                  label: '🔀 Branch Choice',
+                  template:
+                    '? Ready to go -> ready_branch\n? Tell me more -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
+                },
+                { label: '🏷️ Label', template: '@label branch_a' },
+                { label: '↪️ Goto', template: '@goto end_scene' },
+                {
+                  label: '🗺️ Zone Transition',
+                  template: '@zone balamb_overworld [effect=fade,duration=500]',
+                },
+                {
+                  label: '🎵 BGM',
+                  template: '@do playBgm [name=audio/music/bgm_balamb_garden.wav]',
+                },
+                { label: '🚩 Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
                 { label: '⏱️ Wait', template: 'wait 1000' },
-                { label: '⌨️ Input', template: 'waitInput' },
-                { label: '🌀 Transition', template: '@transition fadeOutBackdrop [duration=600]' },
-                { label: '⚡ Action', template: '@action HERO moveTo [x=40,duration=600]' },
-                { label: '🔀 Choice', template: '@choice "Yes" -> yes_branch | "No" -> no_branch' },
-                { label: '🏷️ Label', template: '@label yes_branch' },
-                { label: '↪️ Jump', template: '@jump yes_branch' },
-                { label: '💬 Comment', template: '# Comment or scene header' },
+                { label: '⌨️ Wait Input', template: 'waitInput' },
+                {
+                  label: '🌀 Transition',
+                  template: '@transition fade [direction=out,duration=500]',
+                },
               ].map(({ label, template }) => (
                 <button
                   key={label}

@@ -1,2 +1,2 @@
 pixos.hide_interaction_prompt()
-pixos.set_zone('balamb_garden')
+pixos.transition_zone('balamb_garden', 'fade', 500)
