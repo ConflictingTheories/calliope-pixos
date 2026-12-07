@@ -33,6 +33,41 @@ export const Direction = {
   Down: 8, //1000
   All: 15, //1111
 
+  /**
+   * Normalizes numeric bitmasks or cardinal/relative string names into a canonical Direction bitmask.
+   * @param {number|string} dir
+   * @returns {number}
+   */
+  normalize(dir) {
+    if (typeof dir === 'number' && Number.isFinite(dir)) return dir;
+    if (typeof dir !== 'string') return Direction.Down;
+    const key = dir.trim().toLowerCase();
+    switch (key) {
+      case 'e':
+      case 'east':
+      case 'right':
+      case 'se':
+        return Direction.Right;
+      case 'w':
+      case 'west':
+      case 'left':
+      case 'nw':
+        return Direction.Left;
+      case 'n':
+      case 'north':
+      case 'up':
+      case 'ne':
+        return Direction.Up;
+      case 's':
+      case 'south':
+      case 'down':
+      case 'sw':
+        return Direction.Down;
+      default:
+        return Direction.Down;
+    }
+  },
+
   fromOffset(dp) {
     if (dp[0] > 0) return Direction.Right;
     if (dp[0] < 0) return Direction.Left;
@@ -125,12 +160,12 @@ export const Direction = {
         left: Direction.Left,
         right: Direction.Right,
       },
-      // Camera NE: forward moves up-right diagonally
+      // Camera NE: forward moves up-right, left/right stay orthogonal
       NE: {
         forward: Direction.Up,
         backward: Direction.Down,
-        left: Direction.Up,
-        right: Direction.Down,
+        left: Direction.Left,
+        right: Direction.Right,
       },
       // Camera East: forward moves right, left moves up
       E: {
@@ -180,11 +215,12 @@ export const Direction = {
     return mapping[inputDir] || Direction.None;
   },
 
-  // sprite sequence facing (Needs work -- still not quite right)
+  // Resolve facing sprite sheet key (handles both Direction bitmasks & string names)
   spriteSequence(dir, camera = 'N') {
+    const norm = Direction.normalize(dir);
     switch (camera) {
       case 'N':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'N';
           case Direction.Right:
@@ -195,7 +231,7 @@ export const Direction = {
             return 'W';
         }
       case 'E':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'W';
           case Direction.Right:
@@ -206,7 +242,7 @@ export const Direction = {
             return 'S';
         }
       case 'S':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'S';
           case Direction.Right:
@@ -217,7 +253,7 @@ export const Direction = {
             return 'E';
         }
       case 'W':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'E';
           case Direction.Right:
@@ -228,7 +264,7 @@ export const Direction = {
             return 'N';
         }
       case 'NE':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'NW';
           case Direction.Right:
@@ -239,7 +275,7 @@ export const Direction = {
             return 'SW';
         }
       case 'SE':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'SW';
           case Direction.Right:
@@ -250,7 +286,7 @@ export const Direction = {
             return 'NE';
         }
       case 'SW':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'NE';
           case Direction.Right:
@@ -261,7 +297,7 @@ export const Direction = {
             return 'SE';
         }
       case 'NW':
-        switch (dir) {
+        switch (norm) {
           case Direction.Up:
             return 'SE';
           case Direction.Right:

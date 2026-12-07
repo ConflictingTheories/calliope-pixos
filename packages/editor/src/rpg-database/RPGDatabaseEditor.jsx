@@ -119,7 +119,23 @@ export default function RPGDatabaseEditor({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [filterText, setFilterText] = useState('');
   const [dirty, setDirty] = useState(false);
+  const [jsonDrafts, setJsonDrafts] = useState({});
   const rootRef = useRef(null);
+
+  // Keep rows synced when switching tables or reloading file content
+  useEffect(() => {
+    setTableKey(initialKey);
+    setRows(initialRows);
+    setHistory([JSON.parse(JSON.stringify(initialRows))]);
+    setHistoryIndex(0);
+    setSelectedIndex(0);
+    setJsonDrafts({});
+    setDirty(false);
+  }, [filePath, initialKey, initialRows]);
+
+  useEffect(() => {
+    setJsonDrafts({});
+  }, [selectedIndex]);
 
   const selected = rows[selectedIndex] || null;
 
@@ -358,12 +374,35 @@ export default function RPGDatabaseEditor({
                         <textarea
                           rows={4}
                           className="ps-input ps-code"
-                          value={JSON.stringify(val, null, 2)}
+                          value={
+                            jsonDrafts[field] !== undefined
+                              ? jsonDrafts[field].text
+                              : JSON.stringify(val, null, 2)
+                          }
+                          aria-invalid={Boolean(jsonDrafts[field]?.error)}
                           onChange={e => {
+                            const text = e.target.value;
                             try {
-                              updateRowField(field, JSON.parse(e.target.value));
-                            } catch {
-                              // Wait for valid JSON
+                              const nextParsed = JSON.parse(text);
+                              setJsonDrafts(prev => ({
+                                ...prev,
+                                [field]: { text, error: null },
+                              }));
+                              updateRowField(field, nextParsed);
+                            } catch (err) {
+                              setJsonDrafts(prev => ({
+                                ...prev,
+                                [field]: { text, error: err?.message || 'Invalid JSON' },
+                              }));
+                            }
+                          }}
+                          onBlur={() => {
+                            if (!jsonDrafts[field]?.error) {
+                              setJsonDrafts(prev => {
+                                const copy = { ...prev };
+                                delete copy[field];
+                                return copy;
+                              });
                             }
                           }}
                         />

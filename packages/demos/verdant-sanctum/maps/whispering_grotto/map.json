@@ -1,0 +1,69 @@
+{
+  "name": "Whispering Grotto",
+  "mode": "explore",
+  "tileset": "garden",
+  "bounds": [0, 0, 14, 12],
+  "skyboxShader": "cosmic",
+  "audioSrc": "audio/music/grotto_whispers.wav",
+  "atmosphere": {
+    "sunDirection": [-0.35, -0.45, 0.82],
+    "sunColor": [0.62, 0.82, 1],
+    "sunIntensity": 0.72,
+    "skyAmbient": [0.24, 0.36, 0.56],
+    "groundAmbient": [0.12, 0.22, 0.28],
+    "fogColor": [0.1, 0.18, 0.28],
+    "fogDensity": 0.38,
+    "fogHeightFalloff": 0.25
+  },
+  "emitters": [
+    {
+      "id": "grotto_fireflies",
+      "preset": "fireflies",
+      "pos": [7, 6, 1.8],
+      "rate": 5,
+      "radius": 5
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "aurelia",
+      "pos": [10, 6, 0],
+      "facing": "W"
+    },
+    {
+      "id": "wisp_keeper",
+      "type": "wisp_keeper",
+      "pos": [7, 5, 0],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/wisp_keeper"
+      }
+    },
+    {
+      "id": "relic_chest",
+      "type": "chest",
+      "pos": [6, 2, 1],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/relic_chest"
+      }
+    },
+    {
+      "id": "terrace_return",
+      "type": "portal_arch",
+      "pos": [11, 6, 0],
+      "facing": "W",
+      "zones": ["sunlit_terrace"],
+      "scripts": {
+        "onInteract": "sprite/terrace_return"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "grotto_init",
+      "trigger": "zone/grotto_load"
+    }
+  ]
+}

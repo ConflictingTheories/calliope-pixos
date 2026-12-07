@@ -19,6 +19,8 @@ import {
   frustum,
   perspective,
   set,
+  mul,
+  invert,
 } from '../../utils/math/matrix4.js';
 import { Vector, degToRad } from '../../utils/math/vector.js';
 
@@ -942,12 +944,39 @@ export default class RenderManager {
   };
 
   /**
-   * Renders the skybox.
+   * Renders the skybox using an inverse view-rotation projection matrix mapped
+   * from world Z-up to skybox Y-up coordinates so the sky orbits with camera yaw/pitch.
    * @returns {void}
    */
   renderSkybox = () => {
     if (!this.engine.spritz.loaded) return;
-    this.skyboxManager.renderSkybox(this.uProjMat);
+    let matrix = this.uProjMat;
+    if (this.camera?.uViewMat && this.uProjMat) {
+      const vm = this.camera.uViewMat;
+      const viewRot = [
+        vm[0],
+        vm[1],
+        vm[2],
+        0,
+        vm[4],
+        vm[5],
+        vm[6],
+        0,
+        vm[8],
+        vm[9],
+        vm[10],
+        0,
+        0,
+        0,
+        0,
+        1,
+      ];
+      const vpInv = invert(mul(this.uProjMat, viewRot));
+      // Column-major basis swap: world (X, Y, Z) -> skybox (X, Z, -Y)
+      const zUpToYUp = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];
+      matrix = mul(zUpToYUp, vpInv);
+    }
+    this.skyboxManager.renderSkybox(matrix);
   };
 
   /**

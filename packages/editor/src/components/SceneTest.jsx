@@ -14,9 +14,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
-import { Pause, Play, RotateCcw, Square, Terminal, X } from 'lucide-react';
+import {
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  Terminal,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
-import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay, {
+  themeToCssVars,
+} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -49,19 +62,33 @@ async function readPackageText(zip, path) {
 export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, onError }) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
+  const stageRef = useRef(null);
   const mipmapRef = useRef(null);
   const gamepadRef = useRef(null);
   const fileRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
   const [aspectPreset, setAspectPreset] = useState('fit'); // 'fit' | '16:10' | '16:9' | '4:3'
   const [fps, setFps] = useState(null);
+  const [activeMapId, setActiveMapId] = useState(mapId || '');
+  const [activeMode, setActiveMode] = useState(mode || '');
+  const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null });
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
+
+  useEffect(() => {
+    setActiveMapId(mapId || '');
+  }, [mapId]);
+
+  useEffect(() => {
+    setActiveMode(mode || '');
+  }, [mode]);
 
   // Live FPS telemetry while playtesting
   useEffect(() => {
@@ -143,6 +170,34 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
     setRunKey(k => k + 1);
   }, []);
 
+  const toggleMute = useCallback(() => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    const audio = engineRef.current?.audioSystem;
+    if (audio) {
+      if (typeof audio.setMuted === 'function') audio.setMuted(nextMuted);
+      else if (typeof audio.setMasterVolume === 'function')
+        audio.setMasterVolume(nextMuted ? 0 : 1);
+    }
+  }, [muted]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.();
+      setIsFullscreen(false);
+    } else if (stageRef.current?.requestFullscreen) {
+      stageRef.current.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     let errored = false;
@@ -211,23 +266,46 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
           }
         }
 
+        let manifestTheme = null;
+        try {
+          const manifestText = await readPackageText(runtimeZip, 'manifest.json');
+          if (manifestText) {
+            const parsedManifest = JSON.parse(manifestText);
+            manifestTheme = parsedManifest.theme || null;
+            const mapList = (parsedManifest.maps || [])
+              .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
+              .filter(Boolean);
+            const modeList = (parsedManifest.modes || [])
+              .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
+              .filter(Boolean);
+            if (!cancelled) {
+              setManifestMeta({ maps: mapList, modes: modeList, theme: manifestTheme });
+            }
+          }
+        } catch {
+          // Optional manifest metadata for switcher / theme
+        }
+
+        const effectiveMapId = activeMapId || mapId;
+        const effectiveMode = activeMode || mode;
+
         if (runtimeZip && scope === 'game') {
           const manifestText = await readPackageText(runtimeZip, 'manifest.json');
           if (!manifestText) throw new Error('Package has no root manifest.json');
           const manifest = SpritzPlayer.prepareManifest(JSON.parse(manifestText)).manifest;
           player.bundleGame = { zip: runtimeZip, manifest };
-        } else if (runtimeZip && mapId) {
-          const mapPath = `maps/${mapId}/map.json`;
-          const cellsPath = `maps/${mapId}/cells.json`;
+        } else if (runtimeZip && effectiveMapId) {
+          const mapPath = `maps/${effectiveMapId}/map.json`;
+          const cellsPath = `maps/${effectiveMapId}/cells.json`;
           const mapText = await readPackageText(runtimeZip, mapPath);
           if (!mapText) throw new Error(`Map not found: ${mapPath}`);
           const cellsText = await readPackageText(runtimeZip, cellsPath);
 
           const mapJson = mapText ? JSON.parse(mapText) : null;
-          if (mapJson && mode) mapJson.mode = mode;
+          if (mapJson && effectiveMode) mapJson.mode = effectiveMode;
           const cellsJson = cellsText ? JSON.parse(cellsText) : null;
           player.bundleZip = runtimeZip;
-          player.bundleMap = { id: mapId, mapJson, cellsJson };
+          player.bundleMap = { id: effectiveMapId, mapJson, cellsJson };
         }
 
         setStatus('starting');
@@ -259,6 +337,15 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         };
       } catch (e) {
         console.error('SceneTest failed:', e);
+        try {
+          if (engineRef.current?.requestId) {
+            cancelAnimationFrame(engineRef.current.requestId);
+            engineRef.current.requestId = null;
+          }
+          engineRef.current?.close?.();
+        } catch {
+          // ignore cleanup failure after init error
+        }
         if (!cancelled) {
           setError(e?.message || String(e));
           setStatus('error');
@@ -279,8 +366,9 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       }
       disposeRef.current = null;
       engineRef.current = null;
+      window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
     };
-  }, [mapId, mode, scope, zip, runKey]);
+  }, [activeMapId, activeMode, mapId, mode, scope, zip, runKey]);
 
   return (
     <div
@@ -292,7 +380,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       <div className="ps-scene-test">
         <div className="ps-scene-test-header">
           <span className="ps-scene-test-title">
-            <span>{scope === 'game' ? 'Full Game' : `Scene: ${mapId}`}</span>
+            <span>{scope === 'game' ? 'Full Game' : `Scene: ${activeMapId || mapId}`}</span>
             {status === 'running' && !paused && (
               <span className="ps-badge ps-badge-live">● LIVE</span>
             )}
@@ -309,6 +397,39 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             {status === 'loading' && <span className="ps-badge">Loading…</span>}
           </span>
           <div className="ps-scene-test-controls">
+            {manifestMeta.maps.length > 0 && scope !== 'game' && (
+              <select
+                aria-label="Test map"
+                className="ps-input"
+                value={activeMapId || mapId || ''}
+                onChange={e => setActiveMapId(e.target.value)}
+                style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
+                title="Switch tested zone"
+              >
+                {manifestMeta.maps.map(m => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            )}
+            {manifestMeta.modes.length > 0 && scope !== 'game' && (
+              <select
+                aria-label="Test mode"
+                className="ps-input"
+                value={activeMode || ''}
+                onChange={e => setActiveMode(e.target.value)}
+                style={{ fontSize: 11, padding: '3px 6px', width: 'auto' }}
+                title="Override map script mode"
+              >
+                <option value="">Map Default Mode</option>
+                {manifestMeta.modes.map(m => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               aria-label="Viewport aspect ratio"
               className="ps-input"
@@ -328,6 +449,22 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
                 {paused ? 'Resume' : 'Pause'}
               </button>
             )}
+            <button
+              type="button"
+              className="ps-btn"
+              onClick={toggleMute}
+              title={muted ? 'Unmute audio' : 'Mute audio'}
+            >
+              {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+            </button>
+            <button
+              type="button"
+              className="ps-btn"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
+            >
+              {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
             <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
               <RotateCcw size={13} />
               Restart
@@ -359,17 +496,19 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             </div>
           ) : (
             <div
-              className="ps-scene-test-stage"
-              style={
-                aspectPreset === 'fit'
-                  ? undefined
+              ref={stageRef}
+              className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
+              style={{
+                ...themeToCssVars(manifestMeta.theme),
+                ...(aspectPreset === 'fit'
+                  ? { width: '100%', height: '100%', maxWidth: 'none' }
                   : {
                       aspectRatio: aspectPreset.replace(':', ' / '),
                       maxHeight: '100%',
                       maxWidth: '100%',
                       margin: 'auto',
-                    }
-              }
+                    }),
+              }}
             >
               <canvas ref={canvasRef} className="ps-scene-test-canvas" width={960} height={600} />
               <canvas
@@ -390,7 +529,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               <input ref={fileRef} type="file" hidden />
               <TacticalHudOverlay
                 renderDialogue={true}
-                controlsHint="WASD: Move · E: Interact · Q/R: Rotate · C: Pitch · B: Battle · Shift+Esc: Exit"
+                controlsHint="WASD: Move · E: Interact · Drag/Q/R: Rotate · Scroll: Zoom · Enter/Click: Select · Shift+Esc: Exit"
               />
             </div>
           )}

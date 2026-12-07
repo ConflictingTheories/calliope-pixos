@@ -17,6 +17,7 @@
  * `{ menus: [...] }` array is normalised into the canonical shape.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Button, Input, Tabs } from '../ui';
 import { keymap } from '../shell/commands/keymap.js';
 import './menu-editor.css';
@@ -134,13 +135,42 @@ function sanitizeItems(items) {
   }));
 }
 
-export default function MenuEditor({ content, onSave, tabId = null, documentPath = null }) {
+import { themeToCssVars } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+
+const DEFAULT_UI_THEME = {
+  fontFamily: 'Inter, system-ui, sans-serif',
+  panelBg: 'rgba(12, 18, 30, 0.92)',
+  panelBorder: '#38bdf8',
+  accentColor: '#fde047',
+  textColor: '#f8fafc',
+  mutedTextColor: '#94a3b8',
+  dangerColor: '#ef4444',
+  successColor: '#22c55e',
+  borderRadius: 10,
+  backdropBlur: 8,
+};
+
+export default function MenuEditor({
+  content,
+  onSave,
+  tabId = null,
+  documentPath = null,
+  theme = null,
+  onSaveTheme = null,
+}) {
   const effectiveTabId = tabId || documentPath;
   const [menus, setMenus] = useState(null);
   const [selectedMenuId, setSelectedMenuId] = useState('');
   const [selectedItem, setSelectedItem] = useState(0);
   const [tab, setTab] = useState('items');
   const [dirty, setDirty] = useState(false);
+  const [themeDraft, setThemeDraft] = useState(() => ({ ...DEFAULT_UI_THEME, ...(theme || {}) }));
+  const [themeDirty, setThemeDirty] = useState(false);
+
+  useEffect(() => {
+    setThemeDraft({ ...DEFAULT_UI_THEME, ...(theme || {}) });
+    setThemeDirty(false);
+  }, [theme]);
   const [error, setError] = useState('');
   const [previewSelection, setPreviewSelection] = useState(0);
   const [history, setHistory] = useState([]);
@@ -419,6 +449,7 @@ export default function MenuEditor({ content, onSave, tabId = null, documentPath
   const tabs = [
     { key: 'items', label: 'Items', icon: '📋', badge: menu?.items.length || 0 },
     { key: 'settings', label: 'Menu', icon: '⚙️' },
+    { key: 'theme', label: 'UI Theme', icon: '🎨' },
   ];
 
   return (
@@ -684,6 +715,122 @@ export default function MenuEditor({ content, onSave, tabId = null, documentPath
               </Button>
             </div>
           )}
+
+          {tab === 'theme' && (
+            <div className="ps-menu-editor__fields" style={{ display: 'grid', gap: 10 }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <strong>Manifest UI Theme (manifest.json → theme)</strong>
+                {onSaveTheme && (
+                  <Button
+                    size="sm"
+                    appearance="primary"
+                    disabled={!themeDirty}
+                    onClick={async () => {
+                      await onSaveTheme(themeDraft);
+                      setThemeDirty(false);
+                    }}
+                  >
+                    {themeDirty ? 'Save Theme to Manifest' : 'Theme Saved'}
+                  </Button>
+                )}
+              </div>
+              <label>
+                <span>Font Family</span>
+                <Input
+                  size="sm"
+                  value={themeDraft.fontFamily || ''}
+                  onChange={v => {
+                    setThemeDraft(p => ({ ...p, fontFamily: v }));
+                    setThemeDirty(true);
+                  }}
+                />
+              </label>
+              <label>
+                <span>Panel Background (CSS color)</span>
+                <Input
+                  size="sm"
+                  value={themeDraft.panelBg || ''}
+                  onChange={v => {
+                    setThemeDraft(p => ({ ...p, panelBg: v }));
+                    setThemeDirty(true);
+                  }}
+                />
+              </label>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  gap: 8,
+                }}
+              >
+                {[
+                  ['panelBorder', 'Panel Border'],
+                  ['accentColor', 'Accent Gold'],
+                  ['textColor', 'Text Color'],
+                  ['mutedTextColor', 'Muted Text'],
+                  ['successColor', 'Success / HP'],
+                  ['dangerColor', 'Danger / Enemy'],
+                ].map(([key, label]) => (
+                  <label
+                    key={key}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}
+                  >
+                    <span>{label}</span>
+                    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                      <input
+                        type="color"
+                        value={
+                          /^#[0-9a-fA-F]{6}$/.test(themeDraft[key] || '')
+                            ? themeDraft[key]
+                            : '#38bdf8'
+                        }
+                        onChange={e => {
+                          setThemeDraft(p => ({ ...p, [key]: e.target.value }));
+                          setThemeDirty(true);
+                        }}
+                      />
+                      <Input
+                        size="sm"
+                        value={themeDraft[key] || ''}
+                        onChange={v => {
+                          setThemeDraft(p => ({ ...p, [key]: v }));
+                          setThemeDirty(true);
+                        }}
+                      />
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label>
+                  <span>Border Radius (px)</span>
+                  <Input
+                    size="sm"
+                    type="number"
+                    value={String(themeDraft.borderRadius ?? 10)}
+                    onChange={v => {
+                      setThemeDraft(p => ({ ...p, borderRadius: Number(v) || 0 }));
+                      setThemeDirty(true);
+                    }}
+                  />
+                </label>
+                <label>
+                  <span>Backdrop Blur (px)</span>
+                  <Input
+                    size="sm"
+                    type="number"
+                    value={String(themeDraft.backdropBlur ?? 8)}
+                    onChange={v => {
+                      setThemeDraft(p => ({ ...p, backdropBlur: Number(v) || 0 }));
+                      setThemeDirty(true);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Live preview */}
@@ -691,6 +838,14 @@ export default function MenuEditor({ content, onSave, tabId = null, documentPath
           <div className="ps-menu-editor__preview-head">Preview</div>
           <div
             className="ps-menu-editor__preview-box"
+            style={{
+              ...themeToCssVars(themeDraft),
+              background: themeDraft.panelBg,
+              borderColor: themeDraft.panelBorder,
+              color: themeDraft.textColor,
+              borderRadius: `${themeDraft.borderRadius ?? 10}px`,
+              fontFamily: themeDraft.fontFamily,
+            }}
             tabIndex={0}
             onKeyDown={onPreviewKeyDown}
             aria-label={`${menu.title} preview — use arrow keys to move selection`}
@@ -757,3 +912,17 @@ function MenuIdField({ value, onCommit }) {
     />
   );
 }
+
+MenuEditor.propTypes = {
+  content: PropTypes.string,
+  onSave: PropTypes.func,
+  tabId: PropTypes.string,
+  documentPath: PropTypes.string,
+  theme: PropTypes.object,
+  onSaveTheme: PropTypes.func,
+};
+
+MenuIdField.propTypes = {
+  value: PropTypes.string,
+  onCommit: PropTypes.func,
+};

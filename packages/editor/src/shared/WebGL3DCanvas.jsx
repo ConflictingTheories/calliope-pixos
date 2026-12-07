@@ -9,6 +9,7 @@
  */
 
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import PropTypes from 'prop-types';
 import {
   initWebGL2,
   resizeCanvas,
@@ -96,8 +97,14 @@ export default function WebGL3DCanvas({
   onRender,
   onInit,
   initialCamera = {},
+  cameraPreset = null,
   onCellClick,
   onCellHover,
+  paintDragEnabled = false,
+  showGrid: controlledShowGrid,
+  onShowGridChange,
+  onStrokeStart,
+  onStrokeEnd,
   style = {},
   showControls = true,
   viewMode = '3D',
@@ -109,6 +116,7 @@ export default function WebGL3DCanvas({
   const animationFrameRef = useRef(null);
   const dragMovedRef = useRef(false);
   const pointerDownRef = useRef(false);
+  const spaceHeldRef = useRef(false);
 
   // Seed only from the initial camera; later reseeds are keyed on map dims
   // (see the ``defaultCamera`` effect below).
@@ -155,8 +163,24 @@ export default function WebGL3DCanvas({
   }, [defaultCamera]);
 
   const [isDragging, setIsDragging] = useState(false);
-  const interactStateRef = useRef({ lastX: 0, lastY: 0, pointerIsPan: false });
-  const [showGrid, setShowGrid] = useState(true);
+  const interactStateRef = useRef({
+    lastX: 0,
+    lastY: 0,
+    mode: null, // 'paint' | 'pan' | 'orbit'
+    wasPaintStroke: false,
+  });
+  const [internalShowGrid, setInternalShowGrid] = useState(true);
+  const showGrid = controlledShowGrid !== undefined ? controlledShowGrid : internalShowGrid;
+  const toggleShowGrid = useCallback(() => {
+    const next = !showGrid;
+    setInternalShowGrid(next);
+    onShowGridChange?.(next);
+  }, [showGrid, onShowGridChange]);
+
+  useEffect(() => {
+    if (!cameraPreset || !cameraPreset.nonce) return;
+    setCamera(prev => ({ ...prev, ...cameraPreset }));
+  }, [cameraPreset]);
 
   // Initialize WebGL (once)
   useEffect(() => {
@@ -235,15 +259,11 @@ export default function WebGL3DCanvas({
       const mode = viewModeRef.current;
       const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.006;
       if (mode === '2D') {
-        // 2D is a top-down grab pan: the content must follow the pointer.
-        // Screen +Y runs DOWN the map (y-down view), so both axes move the
-        // camera centre opposite to the drag. Getting the Y sign wrong made
-        // the map slide the other way under the cursor, so the cell you
-        // aimed at was never the cell you hit.
+        // 2D is a top-down grab pan (+Y runs UP in lookAt up=[0,1,0]).
         return {
           ...prev,
           centerX: prev.centerX - dxPixels * speed,
-          centerY: prev.centerY - dyPixels * speed,
+          centerY: prev.centerY + dyPixels * speed,
         };
       }
       // Y-up ground plane: right vector from yaw, forward vector toward the
@@ -273,16 +293,28 @@ export default function WebGL3DCanvas({
       if (!interactive) return;
       dragMovedRef.current = false;
       pointerDownRef.current = true;
-      const wantsPan = e.button === 1 || e.button === 2 || e.altKey || e.shiftKey;
-      setIsDragging(true);
+      const wantsPan =
+        e.button === 1 || e.button === 2 || e.altKey || e.shiftKey || spaceHeldRef.current;
+      const wantsPaint =
+        paintDragEnabled && e.button === 0 && !wantsPan && !e.metaKey && !e.ctrlKey;
+
+      const mode = wantsPaint ? 'paint' : wantsPan ? 'pan' : 'orbit';
+      setIsDragging(mode !== 'paint');
       interactStateRef.current = {
         lastX: e.clientX,
         lastY: e.clientY,
-        pointerIsPan: wantsPan,
+        mode,
+        wasPaintStroke: false,
       };
       e.currentTarget.setPointerCapture?.(e.pointerId);
+
+      if (wantsPaint && canvasRef.current) {
+        onStrokeStart?.();
+        const rect = canvasRef.current.getBoundingClientRect();
+        onCellClick?.(e.clientX - rect.left, e.clientY - rect.top, cameraRef.current, e);
+      }
     },
-    [interactive]
+    [interactive, paintDragEnabled, onCellClick, onStrokeStart]
   );
 
   const handlePointerMove = useCallback(
@@ -303,13 +335,15 @@ export default function WebGL3DCanvas({
       state.lastX = e.clientX;
       state.lastY = e.clientY;
 
+      if (state.mode === 'paint') {
+        return;
+      }
+
       const mode = viewModeRef.current;
-      // 2D always pans; 3D pans with alt/shift/right/middle, rotates otherwise.
-      if (state.pointerIsPan || mode === '2D') {
+      // 2D pans; 3D pans with pan modifier/right/middle, orbits otherwise.
+      if (state.mode === 'pan' || mode === '2D') {
         panBy(dx, dy);
       } else {
-        // Drag right orbits right; drag down raises the camera to look from
-        // above (angleX += dy). Same orbit as every 3D tool in the editor.
         setCamera(prev => ({
           ...prev,
           angleY: prev.angleY - dx * 0.005,
@@ -320,13 +354,43 @@ export default function WebGL3DCanvas({
     [onCellHover, panBy]
   );
 
-  const endPointer = useCallback(e => {
-    pointerDownRef.current = false;
-    setIsDragging(false);
-    if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  }, []);
+  const endPointer = useCallback(
+    e => {
+      const wasPainting = interactStateRef.current.mode === 'paint';
+      if (wasPainting) {
+        interactStateRef.current.wasPaintStroke = true;
+      }
+      interactStateRef.current.mode = null;
+      pointerDownRef.current = false;
+      setIsDragging(false);
+      onStrokeEnd?.();
+      if (e?.currentTarget?.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    },
+    [onStrokeEnd]
+  );
+
+  useEffect(() => {
+    const onBlur = () => {
+      spaceHeldRef.current = false;
+      if (pointerDownRef.current || interactStateRef.current.mode) {
+        interactStateRef.current.mode = null;
+        pointerDownRef.current = false;
+        setIsDragging(false);
+        onStrokeEnd?.();
+      }
+    };
+    const onKeyUpWindow = e => {
+      if (e.key === ' ') spaceHeldRef.current = false;
+    };
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('keyup', onKeyUpWindow);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keyup', onKeyUpWindow);
+    };
+  }, [onStrokeEnd]);
 
   const handleWheel = useCallback(
     e => {
@@ -339,6 +403,11 @@ export default function WebGL3DCanvas({
 
   const handleClick = useCallback(
     e => {
+      if (interactStateRef.current.wasPaintStroke) {
+        interactStateRef.current.wasPaintStroke = false;
+        dragMovedRef.current = false;
+        return;
+      }
       if (dragMovedRef.current) {
         dragMovedRef.current = false;
         return;
@@ -373,6 +442,10 @@ export default function WebGL3DCanvas({
   const onKeyDown = useCallback(
     e => {
       if (!interactive) return;
+      if (e.key === ' ') {
+        spaceHeldRef.current = true;
+        return;
+      }
       const step = 0.6;
       const map = {
         arrowleft: () => panBy(step * 20, 0),
@@ -394,7 +467,7 @@ export default function WebGL3DCanvas({
 
   const resetCamera = useCallback(() => setCamera(defaultCamera), [defaultCamera]);
 
-  const cursor = isDragging ? 'grabbing' : 'crosshair';
+  const cursor = isDragging ? 'grabbing' : paintDragEnabled ? 'crosshair' : 'default';
 
   return (
     <div className="webgl-canvas" style={{ position: 'relative', ...style }}>
@@ -434,7 +507,7 @@ export default function WebGL3DCanvas({
             <button
               type="button"
               className={`webgl-canvas__hud-btn${showGrid ? ' is-active' : ''}`}
-              onClick={() => setShowGrid(v => !v)}
+              onClick={toggleShowGrid}
             >
               Grid
             </button>
@@ -448,3 +521,22 @@ export default function WebGL3DCanvas({
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
+
+WebGL3DCanvas.propTypes = {
+  onRender: PropTypes.func,
+  onInit: PropTypes.func,
+  initialCamera: PropTypes.object,
+  cameraPreset: PropTypes.object,
+  onCellClick: PropTypes.func,
+  onCellHover: PropTypes.func,
+  paintDragEnabled: PropTypes.bool,
+  showGrid: PropTypes.bool,
+  onShowGridChange: PropTypes.func,
+  onStrokeStart: PropTypes.func,
+  onStrokeEnd: PropTypes.func,
+  style: PropTypes.object,
+  showControls: PropTypes.bool,
+  viewMode: PropTypes.string,
+  interactive: PropTypes.bool,
+  transparentBackground: PropTypes.bool,
+};

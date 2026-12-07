@@ -1,28 +1,111 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import './TacticalHudOverlay.css';
 
 /**
+ * Convert a manifest `theme` object into inline CSS custom properties so each
+ * game can theme its HUD, dialogue boxes, turn order ribbon, and menus from JSON.
+ * @param {object|null|undefined} theme
+ * @returns {Record<string, string>}
+ */
+export function themeToCssVars(theme) {
+  if (!theme || typeof theme !== 'object') return {};
+  const vars = {};
+  if (theme.fontFamily) vars['--pixos-font'] = theme.fontFamily;
+  if (theme.panelBg) vars['--pixos-panel-bg'] = theme.panelBg;
+  if (theme.panelBorder) vars['--pixos-panel-border'] = theme.panelBorder;
+  if (theme.accentColor) vars['--pixos-accent'] = theme.accentColor;
+  if (theme.textColor) vars['--pixos-text'] = theme.textColor;
+  if (theme.mutedTextColor) vars['--pixos-text-muted'] = theme.mutedTextColor;
+  if (theme.dangerColor) vars['--pixos-danger'] = theme.dangerColor;
+  if (theme.successColor) vars['--pixos-success'] = theme.successColor;
+  if (theme.borderRadius !== undefined) {
+    vars['--pixos-radius'] =
+      typeof theme.borderRadius === 'number'
+        ? `${theme.borderRadius}px`
+        : String(theme.borderRadius);
+  }
+  if (theme.backdropBlur !== undefined) {
+    vars['--pixos-blur'] =
+      typeof theme.backdropBlur === 'number'
+        ? `${theme.backdropBlur}px`
+        : String(theme.backdropBlur);
+  }
+  return vars;
+}
+
+const DEFAULT_HUD_STATE = {
+  actionMenu: null,
+  interactionPrompt: null,
+  units: {},
+  turnOrder: [],
+  battleResults: null,
+};
+
+/**
  * Shared HD-2D Tactical / Explore HUD Overlay.
- * Renders Battle Command Menus, Unit HP/SP bars, Context Interaction Prompts,
- * Dialogue/Choice boxes (when renderDialogue=true), and a subtle controls legend.
+ * Renders Battle Command Menus, Unit HP/SP/Stamina bars, Turn Order ribbon,
+ * Context Interaction Prompts, Dialogue/Choice boxes (when renderDialogue=true),
+ * Battle Results overlay, and a subtle controls legend.
  */
 export default function TacticalHudOverlay({ renderDialogue = false, controlsHint }) {
-  const [hudState, setHudState] = useState({
-    actionMenu: null,
-    interactionPrompt: null,
-    units: {},
-  });
+  const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
   const [menuIndex, setMenuIndex] = useState(0);
   const [message, setMessage] = useState(null);
+  const [portraitSrc, setPortraitSrc] = useState(null);
   const [choice, setChoice] = useState(null);
   const [choiceIndex, setChoiceIndex] = useState(0);
+  const portraitCacheRef = useRef({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const raw = message?.portrait;
+    if (!raw || typeof raw !== 'string') {
+      setPortraitSrc(null);
+      return;
+    }
+    if (raw.startsWith('blob:') || raw.startsWith('data:') || raw.startsWith('http')) {
+      setPortraitSrc(raw);
+      return;
+    }
+    if (portraitCacheRef.current[raw]) {
+      setPortraitSrc(portraitCacheRef.current[raw]);
+      return;
+    }
+    const zip = typeof window !== 'undefined' ? window.__pixosWorld?.spritz?.zip : null;
+    if (zip && typeof zip.file === 'function') {
+      const clean = raw.replace(/^\/+/, '');
+      const entry = zip.file(clean) || zip.file(`assets/${clean}`);
+      if (entry && typeof entry.async === 'function') {
+        entry
+          .async('blob')
+          .then(blob => {
+            if (cancelled || !blob) return;
+            const url = URL.createObjectURL(blob);
+            portraitCacheRef.current[raw] = url;
+            setPortraitSrc(url);
+          })
+          .catch(() => {
+            if (!cancelled) setPortraitSrc(raw);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
+    setPortraitSrc(raw);
+    return () => {
+      cancelled = true;
+    };
+  }, [message?.portrait]);
 
   useEffect(() => {
     const onHud = e => {
       const { type, payload } = e.detail || {};
       if (!type) return;
-      if (type === 'actionMenu') {
+      if (type === 'reset') {
+        setHudState(DEFAULT_HUD_STATE);
+      } else if (type === 'actionMenu') {
         setHudState(prev => ({
           ...prev,
           actionMenu: payload?.visible ? payload.options || {} : null,
@@ -32,6 +115,19 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         setHudState(prev => ({
           ...prev,
           interactionPrompt: payload?.visible ? payload.text : null,
+        }));
+      } else if (type === 'turnOrder') {
+        const rawList = Array.isArray(payload) ? payload : payload?.units || payload;
+        const list = Array.isArray(rawList) ? rawList : Object.values(rawList || {});
+        setHudState(prev => ({
+          ...prev,
+          turnOrder: payload?.visible === false ? [] : list,
+        }));
+      } else if (type === 'battleResults') {
+        const res = payload?.results || payload || null;
+        setHudState(prev => ({
+          ...prev,
+          battleResults: payload?.visible === false ? null : res,
         }));
       } else if (type === 'unitHealth') {
         setHudState(prev => {
@@ -63,11 +159,31 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
             },
           };
         });
+      } else if (type === 'unitStamina') {
+        setHudState(prev => {
+          const prevUnit = prev.units[payload.unitId] || { id: payload.unitId };
+          return {
+            ...prev,
+            units: {
+              ...prev.units,
+              [payload.unitId]: {
+                ...prevUnit,
+                stamina: payload.stamina ?? payload.val ?? payload.current,
+                maxStamina: payload.maxStamina ?? payload.maxVal ?? payload.max,
+              },
+            },
+          };
+        });
       }
     };
 
+    const onReset = () => setHudState(DEFAULT_HUD_STATE);
     window.addEventListener('pixos:tactical-hud', onHud);
-    return () => window.removeEventListener('pixos:tactical-hud', onHud);
+    window.addEventListener('pixos:hud-reset', onReset);
+    return () => {
+      window.removeEventListener('pixos:tactical-hud', onHud);
+      window.removeEventListener('pixos:hud-reset', onReset);
+    };
   }, []);
 
   // Poll world state for dialogue/choices when enabled (e.g. inside Editor SceneTest)
@@ -213,14 +329,45 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
 
   const unitList = Object.values(hudState.units);
   const menuItems = Array.isArray(hudState.actionMenu?.items) ? hudState.actionMenu.items : [];
+  const turnOrder = Array.isArray(hudState.turnOrder) ? hudState.turnOrder : [];
+  const battleResults = hudState.battleResults;
+
+  const dismissBattleResults = useCallback(() => {
+    const cb = battleResults?.onDismiss;
+    setHudState(prev => ({ ...prev, battleResults: null }));
+    if (typeof cb === 'function') cb();
+  }, [battleResults]);
 
   return (
     <div className="pixos-hud-overlay" aria-live="polite">
+      {turnOrder.length > 0 && (
+        <div className="pixos-hud-turn-ribbon" role="status" aria-label="Turn order">
+          <span className="pixos-hud-turn-label">TURN</span>
+          {turnOrder.slice(0, 8).map((entry, idx) => {
+            const label =
+              typeof entry === 'string' ? entry : entry.name || entry.id || `U${idx + 1}`;
+            const team = typeof entry === 'object' ? entry.team || entry.faction || 'ally' : 'ally';
+            const isActive =
+              typeof entry === 'object' ? Boolean(entry.active) || idx === 0 : idx === 0;
+            return (
+              <span
+                key={`${label}-${idx}`}
+                className={`pixos-hud-turn-pill pixos-hud-turn-pill--${team} ${isActive ? 'is-active' : ''}`}
+              >
+                {label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {unitList.length > 0 && (
         <div className="pixos-hud-units">
           {unitList.map(u => {
             const hpPct = u.maxHp > 0 ? Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100)) : 0;
             const spPct = u.maxSp > 0 ? Math.max(0, Math.min(100, (u.sp / u.maxSp) * 100)) : 0;
+            const stamPct =
+              u.maxStamina > 0 ? Math.max(0, Math.min(100, (u.stamina / u.maxStamina) * 100)) : 0;
             const isEnemy =
               u.faction === 'enemy' ||
               u.team === 'enemy' ||
@@ -248,6 +395,17 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                     <span>SP</span>
                     <div className="pixos-hud-bar-track">
                       <div className="pixos-hud-bar-fill sp" style={{ width: `${spPct}%` }} />
+                    </div>
+                  </div>
+                )}
+                {u.maxStamina > 0 && (
+                  <div className="pixos-hud-bar-row">
+                    <span>ST</span>
+                    <div className="pixos-hud-bar-track">
+                      <div
+                        className="pixos-hud-bar-fill stamina"
+                        style={{ width: `${stamPct}%` }}
+                      />
                     </div>
                   </div>
                 )}
@@ -282,7 +440,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         </div>
       )}
 
-      {hudState.interactionPrompt && !message && !choice && (
+      {hudState.interactionPrompt && !message && !choice && !battleResults && (
         <div className="pixos-hud-prompt">{hudState.interactionPrompt}</div>
       )}
 
@@ -293,9 +451,26 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
           aria-modal="true"
           onClick={dismissMessage}
         >
-          {message.speaker && <div className="pixos-hud-dialogue-speaker">{message.speaker}</div>}
-          <div className="pixos-hud-dialogue-text">{message.text}</div>
-          <div className="pixos-hud-dialogue-footer">Press Enter / Space or click to continue</div>
+          <div className="pixos-hud-dialogue-inner">
+            {portraitSrc && (
+              <div className="pixos-hud-dialogue-portrait-frame">
+                <img
+                  src={portraitSrc}
+                  alt={message.speaker || 'Portrait'}
+                  className="pixos-hud-dialogue-portrait"
+                />
+              </div>
+            )}
+            <div className="pixos-hud-dialogue-copy">
+              {message.speaker && (
+                <div className="pixos-hud-dialogue-speaker">{message.speaker}</div>
+              )}
+              <div className="pixos-hud-dialogue-text">{message.text}</div>
+              <div className="pixos-hud-dialogue-footer">
+                Press Enter / Space or click to continue
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -316,6 +491,37 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                 {opt}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {battleResults && (
+        <div className="pixos-hud-battle-results" role="dialog" aria-label="Battle results">
+          <div
+            className={`pixos-hud-battle-card ${
+              battleResults.victory === false ? 'is-defeat' : 'is-victory'
+            }`}
+          >
+            <div className="pixos-hud-battle-badge">
+              {battleResults.victory === false ? 'DEFEAT' : 'VICTORY'}
+            </div>
+            <h3 className="pixos-hud-battle-title">
+              {battleResults.title ||
+                (battleResults.victory === false ? 'Fallen in Battle' : 'Encounter Cleared')}
+            </h3>
+            {battleResults.summary && (
+              <p className="pixos-hud-battle-summary">{battleResults.summary}</p>
+            )}
+            {Array.isArray(battleResults.rewards) && battleResults.rewards.length > 0 && (
+              <ul className="pixos-hud-battle-rewards">
+                {battleResults.rewards.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            )}
+            <button type="button" className="pixos-hud-battle-btn" onClick={dismissBattleResults}>
+              Continue
+            </button>
           </div>
         </div>
       )}

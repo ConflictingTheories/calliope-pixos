@@ -14,6 +14,7 @@
  */
 
 import React from 'react';
+import PropTypes from 'prop-types';
 import WebGL3DCanvas from '../../shared/WebGL3DCanvas.jsx';
 import './MapCanvas.css';
 
@@ -24,6 +25,9 @@ function propsEqual(prev, next) {
     prev.heights === next.heights &&
     prev.error === next.error &&
     prev.cameraSeed === next.cameraSeed &&
+    prev.cameraPreset === next.cameraPreset &&
+    prev.paintDragEnabled === next.paintDragEnabled &&
+    prev.showGrid === next.showGrid &&
     prev.skyboxBackground === next.skyboxBackground &&
     prev.onRender === next.onRender &&
     prev.onInit === next.onInit &&
@@ -42,6 +46,10 @@ export const MapCanvas = React.memo(function MapCanvas({
   cells,
   heights,
   cameraSeed,
+  cameraPreset = null,
+  paintDragEnabled = false,
+  showGrid = true,
+  onShowGridChange,
   skyboxBackground = null,
 }) {
   return (
@@ -62,10 +70,31 @@ export const MapCanvas = React.memo(function MapCanvas({
         viewMode={viewMode}
         showControls={false}
         initialCamera={cameraSeed}
+        cameraPreset={cameraPreset}
+        paintDragEnabled={paintDragEnabled}
+        showGrid={showGrid}
+        onShowGridChange={onShowGridChange}
         transparentBackground={Boolean(skyboxBackground)}
       />
     </div>
   );
 }, propsEqual);
+
+MapCanvas.propTypes = {
+  onRender: PropTypes.func,
+  onInit: PropTypes.func,
+  onCellClick: PropTypes.func,
+  onCellHover: PropTypes.func,
+  viewMode: PropTypes.string,
+  error: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  cells: PropTypes.array,
+  heights: PropTypes.array,
+  cameraSeed: PropTypes.object,
+  cameraPreset: PropTypes.object,
+  paintDragEnabled: PropTypes.bool,
+  showGrid: PropTypes.bool,
+  onShowGridChange: PropTypes.func,
+  skyboxBackground: PropTypes.string,
+};
 
 export default MapCanvas;

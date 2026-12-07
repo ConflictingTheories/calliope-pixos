@@ -644,6 +644,13 @@ textarea::placeholder {
   overflow: hidden;
 }
 
+.ps-scene-test-stage.is-fit {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  aspect-ratio: auto;
+}
+
 .ps-scene-test-canvas {
   position: absolute;
   inset: 0;

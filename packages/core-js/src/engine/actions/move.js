@@ -19,7 +19,10 @@ export default {
     this.zone = zone;
     this.from = new Vector(...from);
     this.to = new Vector(...to);
-    this.facing = Direction.fromOffset([Math.round(to.x - from.x), Math.round(to.y - from.y)]);
+    this.facing = Direction.fromOffset([
+      Math.round(this.to.x - this.from.x),
+      Math.round(this.to.y - this.from.y),
+    ]);
     this.length = length;
     this.spriteList = this.zone.spriteList.filter(
       sprite => sprite.pos.x === this.to.x && sprite.pos.y === this.to.y
@@ -28,8 +31,12 @@ export default {
   // move
   tick: function (time) {
     if (!this.loaded) return;
-    // Set facing
+    // Set facing & ensure walk animation is active
     if (this.facing && this.facing != this.sprite.facing) this.sprite.setFacing(this.facing);
+    if (this.sprite.currentAnimation !== 'walk' && this.sprite.animations?.walk) {
+      this.sprite.setAnimation?.('walk');
+    }
+    this.sprite._lastMoveTime = time;
     // Transition & Move
     let endTime = this.startTime + this.length;
     let frac = (time - this.startTime) / this.length;
@@ -39,21 +46,19 @@ export default {
       let hx = this.sprite.pos.x + this.sprite.hotspotOffset.x;
       let hy = this.sprite.pos.y + this.sprite.hotspotOffset.y;
       this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy);
-      frac = 1;
       this.onStep();
-      // Get next frame
-      let newFrame = Math.floor(frac * 4);
-      if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
-      return time >= endTime;
+      this.sprite.setAnimation?.(this.sprite.defaultAnimation || 'idle');
+      return true;
     } else {
       this.sprite.pos.x = this.from.x + frac * (this.to.x - this.from.x);
       this.sprite.pos.y = this.from.y + frac * (this.to.y - this.from.y);
       let hx = this.sprite.pos.x + this.sprite.hotspotOffset.x;
       let hy = this.sprite.pos.y + this.sprite.hotspotOffset.y;
       this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy);
-      // Get next frame
-      let newFrame = Math.floor(frac * 4);
-      if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
+      if (!this.sprite.animations?.walk) {
+        let newFrame = Math.floor(frac * 4);
+        if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
+      }
     }
     return false;
   },

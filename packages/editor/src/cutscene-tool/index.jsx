@@ -1714,7 +1714,12 @@ function CutsceneTool({
             flexDirection: 'column',
             overflow: 'hidden',
           }}
-          onKeyDown={e => e.stopPropagation()}
+          onKeyDown={e => {
+            if ((e.ctrlKey || e.metaKey) && ['s', 'k', 'p', 't'].includes(e.key.toLowerCase())) {
+              return;
+            }
+            e.stopPropagation();
+          }}
           onKeyUp={e => e.stopPropagation()}
           onClick={e => e.stopPropagation()}
           onMouseDown={e => e.stopPropagation()}

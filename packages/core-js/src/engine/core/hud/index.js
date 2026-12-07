@@ -258,6 +258,7 @@ export default class Hud {
    * Draws the active mode name in the HUD (top-left).
    */
   drawModeLabel = () => {
+    if (!this.engine?.debug) return;
     try {
       const mode = this.engine?.spritz?.world?.modeManager?.getMode();
       if (!mode) return;

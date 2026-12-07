@@ -1,0 +1,708 @@
+[
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true,
+      "geoColor": "yellow",
+      "geoSymbol": "atk_up_50"
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true,
+      "geoColor": "blue",
+      "geoSymbol": "def_up_50"
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true,
+      "geoColor": "green",
+      "geoSymbol": "regen"
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": true
+    },
+    {
+      "walkable": false
+    }
+  ],
+  [
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    },
+    {
+      "walkable": false
+    }
+  ]
+]

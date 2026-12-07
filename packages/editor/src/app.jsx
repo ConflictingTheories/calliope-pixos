@@ -98,6 +98,7 @@ import {
   uploadBundle,
   localDownloadTarget,
 } from './svrn-publish/index.js';
+import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
 import elementalTrialsPackageUrl from '../../demos/example-spritz/elemental-trials.pxz?url';
 import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
@@ -277,7 +278,34 @@ const App = () => {
     }
     if (!activeTabId) return;
     const tool = resolveToolForFile(activeTabId);
-    if (tool) setActiveTool(tool.id);
+    if (tool) {
+      setActiveTool(tool.id);
+      return;
+    }
+    const nonFileTools = new Set([
+      'world-overview',
+      'map-editor',
+      'sprite-editor',
+      'tileset-editor',
+      'tile-editor',
+      'script-editor',
+      'mode-editor',
+      'skybox-editor',
+      'menu-editor',
+      'vfx-skill-editor',
+      'rpg-database-editor',
+      'shader-editor',
+      'portal-editor',
+      'behavior-editor',
+      'light-editor',
+      'network-editor',
+      'update-tracker',
+      'geometry-editor',
+      'ai-generator',
+    ]);
+    if (nonFileTools.has(activeTabId)) {
+      setActiveTool(activeTabId);
+    }
   }, [activeTabId]);
 
   // Validation report state.  When set, contains `errors`, `warnings`, and structured `issues`
@@ -419,6 +447,8 @@ const App = () => {
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
   const [portalsByMap, setPortalsByMap] = useState({});
   const [sceneTestOpen, setSceneTestOpen] = useState(false);
+  const sceneTestOpenRef = useRef(false);
+  sceneTestOpenRef.current = sceneTestOpen;
   const [sceneTestScope, setSceneTestScope] = useState('scene');
   const [menuEditorOpen, setMenuEditorOpen] = useState(false);
   useEffect(() => {
@@ -498,6 +528,13 @@ const App = () => {
       shortcut: 'ctrl+t',
       run: async () => {
         await flushDirtySavesRef.current?.();
+        const tabId = activeTabIdRef.current;
+        if (typeof tabId === 'string') {
+          const match = tabId.match(/(?:^|\/)maps\/([^/]+)\//);
+          if (match && match[1]) {
+            setActiveSceneMapId(match[1]);
+          }
+        }
         setSceneTestScope('scene');
         setSceneTestOpen(true);
       },
@@ -548,7 +585,10 @@ const App = () => {
         }
       },
     });
-    const onKeyDown = e => keymap.handleKeyDown(e);
+    const onKeyDown = e => {
+      if (sceneTestOpenRef.current) return;
+      keymap.handleKeyDown(e);
+    };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
@@ -2787,7 +2827,16 @@ const App = () => {
           openTab(
             fullPath,
             entry.name,
-            <MenuEditorTool key={fullPath} documentPath={fullPath} core={toolCore} text={text} />
+            <MenuEditorTool
+              key={fullPath}
+              documentPath={fullPath}
+              core={toolCore}
+              text={text}
+              theme={manifestData?.theme || null}
+              onSaveTheme={nextTheme =>
+                handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
+              }
+            />
           );
           return;
         }
@@ -2923,6 +2972,19 @@ const App = () => {
     },
     [loadZipFile, toast]
   );
+
+  const handleLoadVerdantSanctumDemo = useCallback(async () => {
+    try {
+      const response = await fetch(verdantSanctumPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'verdant-sanctum.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Verdant Sanctum: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
 
   const handleLoadBundledDemo = useCallback(async () => {
     try {
@@ -3280,7 +3342,10 @@ const App = () => {
           setSceneTestScope('scene');
           setSceneTestOpen(true);
         }}
-        onExport={() => setExportDialogOpen(true)}
+        onExport={async () => {
+          await flushDirtySaves();
+          setExportDialogOpen(true);
+        }}
         onAddAsset={() => setNewFileDialogOpen(true)}
         onCreatePortalLink={async ({ sourceMapId, targetMapId, portalId }) => {
           const mapPath = `maps/${sourceMapId}/map.json`;
@@ -3382,7 +3447,7 @@ const App = () => {
 
   // When rail tool is clicked: open/focus its modal, matching tab, package file, or standalone studio.
   const handleRailToolSelect = useCallback(
-    toolId => {
+    (toolId, opts = {}) => {
       setActiveTool(toolId);
       if (toolId === 'settings') {
         setProjectSettingsOpen(true);
@@ -3602,6 +3667,10 @@ const App = () => {
             documentPath="menus.json"
             core={toolCore}
             text={defaultMenus}
+            theme={manifestData?.theme || null}
+            onSaveTheme={nextTheme =>
+              handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
+            }
           />
         );
         return;
@@ -3837,9 +3906,11 @@ const App = () => {
           'tile-editor',
           'script-editor',
         ];
-        toast.info('No matching asset found in this package — create or import one.');
-        if (creatable.includes(toolId)) {
+        if (!opts?.skipCreatePrompt && creatable.includes(toolId)) {
+          toast.info('No matching asset found in this package — create or import one.');
           setNewFileDialogOpen(true);
+        } else {
+          toast.info('No matching asset open for this perspective yet.');
         }
       } else {
         toast.info('Open or create a package first to edit project assets.');
@@ -3867,7 +3938,9 @@ const App = () => {
     nextPerspective => {
       setPerspective(nextPerspective);
       if (getPerspectiveForTool(activeTool) !== nextPerspective) {
-        handleRailToolSelect(getDefaultToolForPerspective(nextPerspective));
+        handleRailToolSelect(getDefaultToolForPerspective(nextPerspective), {
+          skipCreatePrompt: true,
+        });
       }
     },
     [activeTool, handleRailToolSelect]
@@ -4271,7 +4344,10 @@ const App = () => {
           const entry = findEntryByPath(path);
           if (entry) renderScriptEditor(entry, 'json');
         }}
-        onExport={() => setExportDialogOpen(true)}
+        onExport={async () => {
+          await flushDirtySaves();
+          setExportDialogOpen(true);
+        }}
         onOpenPackage={() => zipFileInputRef.current?.click()}
         onOpenCommandPalette={() => setPaletteOpen(true)}
         onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
@@ -4387,17 +4463,17 @@ const App = () => {
                 appearance="default"
                 size="lg"
                 className="editor-empty-state__btn--demo"
-                onClick={handleLoadAetherChroniclesDemo}
+                onClick={handleLoadVerdantSanctumDemo}
               >
-                Try Aether Chronicles (HD-2D)
+                Try Verdant Sanctum
               </Button>
               <Button
                 appearance="default"
                 size="lg"
                 className="editor-empty-state__btn--demo"
-                onClick={handleLoadBundledDemo}
+                onClick={handleLoadAetherChroniclesDemo}
               >
-                Try Elemental Trials
+                Try Aether Chronicles (HD-2D)
               </Button>
               <Button appearance="ghost" size="lg" onClick={handleCreateBlankProject}>
                 Create a blank project
@@ -4471,7 +4547,7 @@ const App = () => {
       {showWizard && (
         <FirstTimeWizard
           onClose={handleWizardClose}
-          onTryDemo={handleLoadBundledDemo}
+          onTryDemo={handleLoadVerdantSanctumDemo}
           onOpenPackage={() => zipFileInputRef.current?.click()}
           onCreateBlank={handleCreateBlankProject}
           onOpenShortcuts={() => setShortcutsOpen(true)}

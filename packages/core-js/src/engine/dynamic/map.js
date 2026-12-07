@@ -34,12 +34,15 @@ export async function loadMap(json, cells, zip, heights = null) {
   let $sprites =
     typeof json.sprites === 'string'
       ? json.sprites
-      : json.sprites.map(sprite => {
+      : (json.sprites ?? []).map(sprite => {
           return {
+            ...sprite,
             id: sprite.id,
             type: sprite.type,
             pos: new Vector(...sprite.pos),
-            facing: Direction[sprite.facing],
+            facing: Direction.normalize
+              ? Direction.normalize(sprite.facing)
+              : (Direction[sprite.facing] ?? sprite.facing),
             zones: sprite.zones ?? null,
           };
         });
@@ -129,6 +132,12 @@ export async function loadMap(json, cells, zip, heights = null) {
     objects: $objects,
     // lights
     lights: json.lights,
+    // atmosphere (sun, sky/ground ambient, fog, rimLight)
+    atmosphere: json.atmosphere ?? null,
+    // persistent zone particle emitters
+    emitters: json.emitters ?? null,
+    // zone portals metadata
+    portals: json.portals ?? null,
     // select Trigger
     selectTrigger: json.selectTrigger,
   };

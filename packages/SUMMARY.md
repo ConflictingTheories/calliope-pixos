@@ -52,4 +52,4 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/demos`
 
-- Playable sample packages and archives (`example-spritz`, `aether-chronicles`, `disgaea-2-hd2d`, plus experimental/starter packages).
+- Playable sample packages and archives (`verdant-sanctum`, `aether-chronicles`, `example-spritz`).

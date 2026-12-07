@@ -1,0 +1,7 @@
+pixos.play_music('audio/music/garden_serenade.wav', { fadeIn = 0.8, loop = true })
+if not pixos.get_flag('sanctum_intro_seen') then
+  pixos.set_flag('sanctum_intro_seen', true)
+  pixos.sync({
+    pixos.play_pxc_cutscene('cutscenes/sanctum_intro.pxc')
+  })
+end

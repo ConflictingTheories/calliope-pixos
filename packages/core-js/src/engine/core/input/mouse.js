@@ -54,6 +54,16 @@ export default class Mouse {
       this.movement = { x: 0, y: 0 };
       /** @type {MouseHookCallback[]} */
       this._hooks = []; // raw mouse event hooks
+      /** @type {{x:number,y:number,z:number}|null} */
+      this.hoveredTile = null;
+      /** @type {{x:number,y:number,z:number}|null} */
+      this.clickedTile = null;
+      this._listenersBound = null;
+      this._onDown = this.onMouseDown.bind(this);
+      this._onUp = this.onMouseUp.bind(this);
+      this._onMove = this.onMouseMove.bind(this);
+      this._onWheel = this.onWheel.bind(this);
+      this._onContext = e => e.preventDefault();
       Mouse._instance = this;
     } else if (engine) {
       // Singleton reuse: track the live engine (StrictMode remounts, players).
@@ -67,13 +77,54 @@ export default class Mouse {
    * @returns {void}
    */
   init() {
-    /** @type {HTMLCanvasElement} */
-    const canvas = this.engine.canvas;
-    canvas.addEventListener('mousedown', this.onMouseDown.bind(this));
-    canvas.addEventListener('mouseup', this.onMouseUp.bind(this));
-    canvas.addEventListener('mousemove', this.onMouseMove.bind(this));
-    // Prevent context menu on right click
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    this.dispose();
+    const canvas = this.engine?.hudCanvas || this.engine?.canvas;
+    if (!canvas || typeof canvas.addEventListener !== 'function') return;
+    canvas.addEventListener('mousedown', this._onDown);
+    canvas.addEventListener('mouseup', this._onUp);
+    canvas.addEventListener('mousemove', this._onMove);
+    canvas.addEventListener('wheel', this._onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', this._onContext);
+    this._listenersBound = canvas;
+  }
+
+  /**
+   * Removes mouse listeners and resets button/picking state.
+   */
+  dispose() {
+    if (this._listenersBound) {
+      this._listenersBound.removeEventListener('mousedown', this._onDown);
+      this._listenersBound.removeEventListener('mouseup', this._onUp);
+      this._listenersBound.removeEventListener('mousemove', this._onMove);
+      this._listenersBound.removeEventListener('wheel', this._onWheel);
+      this._listenersBound.removeEventListener('contextmenu', this._onContext);
+      this._listenersBound = null;
+    }
+    this.buttons = [false, false, false];
+    this.hoveredTile = null;
+    this.clickedTile = null;
+  }
+
+  _updatePickedTile(e) {
+    const cam = this.engine?.renderManager?.camera;
+    const zone = this.engine?.spritz?.world?.currentZone;
+    const canvas = this.engine?.canvas || e.target;
+    if (cam?.screenToTile && zone && canvas) {
+      this.hoveredTile = cam.screenToTile(e.clientX, e.clientY, canvas, zone);
+    }
+  }
+
+  /**
+   * Handles the `wheel` event for smooth camera zoom.
+   * @param {WheelEvent} e
+   */
+  onWheel(e) {
+    e.preventDefault();
+    const cam = this.engine?.renderManager?.camera;
+    if (cam?.zoom) {
+      const step = Math.sign(e.deltaY) * 1.1;
+      cam.zoom(step);
+    }
   }
 
   /**
@@ -91,8 +142,10 @@ export default class Mouse {
     this.position.y = (e.clientY - rect.top) * scaleY;
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = true;
-      if (process.env.NODE_ENV === 'development')
-        console.log('mouse:onMouseDown', e.button, this.position);
+    }
+    this._updatePickedTile(e);
+    if (e.button === 0 && this.hoveredTile) {
+      this.clickedTile = { ...this.hoveredTile };
     }
     this._notifyHooks(e, 'down');
   }
@@ -104,16 +157,14 @@ export default class Mouse {
    */
   onMouseUp(e) {
     e.preventDefault();
-    const canvas = e.target; // Use the actual event target
+    const canvas = this.engine?.canvas || e.target;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = canvas.width / Math.max(1, rect.width);
+    const scaleY = canvas.height / Math.max(1, rect.height);
     this.position.x = (e.clientX - rect.left) * scaleX;
     this.position.y = (e.clientY - rect.top) * scaleY;
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = false;
-      if (process.env.NODE_ENV === 'development')
-        console.log('mouse:onMouseUp', e.button, this.position);
     }
     this._notifyHooks(e, 'up');
   }
@@ -124,16 +175,25 @@ export default class Mouse {
    * @returns {void}
    */
   onMouseMove(e) {
-    const canvas = e.target; // Use the actual event target
+    const canvas = this.engine?.canvas || e.target;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = canvas.width / Math.max(1, rect.width);
+    const scaleY = canvas.height / Math.max(1, rect.height);
     const newX = (e.clientX - rect.left) * scaleX;
     const newY = (e.clientY - rect.top) * scaleY;
     this.movement.x = newX - this.position.x;
     this.movement.y = newY - this.position.y;
     this.position.x = newX;
     this.position.y = newY;
+    // Right/middle mouse drag orbits camera yaw/pitch
+    if (this.buttons[2] || this.buttons[1]) {
+      const cam = this.engine?.renderManager?.camera;
+      if (cam?.orbitBy) {
+        cam.orbitBy(-this.movement.x * 0.35, this.movement.y * 0.25);
+      }
+    } else {
+      this._updatePickedTile(e);
+    }
     this._notifyHooks(e, 'move');
   }
 

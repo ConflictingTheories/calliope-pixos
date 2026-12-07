@@ -1,11 +1,67 @@
 .pixos-hud-overlay {
+  --pixos-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --pixos-panel-bg: rgba(10, 14, 28, 0.9);
+  --pixos-panel-border: #38bdf8;
+  --pixos-accent: #fde047;
+  --pixos-text: #f8fafc;
+  --pixos-text-muted: #94a3b8;
+  --pixos-danger: #ef4444;
+  --pixos-success: #22c55e;
+  --pixos-radius: 10px;
+  --pixos-blur: 6px;
+
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 20;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  color: #f8fafc;
+  font-family: var(--pixos-font);
+  color: var(--pixos-text);
   user-select: none;
+}
+
+/* Top-left Turn Order Ribbon */
+.pixos-hud-turn-ribbon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pixos-panel-bg);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: var(--pixos-radius);
+  padding: 5px 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(var(--pixos-blur));
+}
+
+.pixos-hud-turn-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--pixos-accent);
+  margin-right: 4px;
+}
+
+.pixos-hud-turn-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pixos-text);
+}
+
+.pixos-hud-turn-pill--enemy {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.pixos-hud-turn-pill.is-active {
+  border-color: var(--pixos-accent);
+  background: rgba(253, 224, 71, 0.18);
+  color: var(--pixos-accent);
 }
 
 /* Top-right unit HP/SP status cards */
@@ -77,6 +133,10 @@
 
 .pixos-hud-bar-fill.sp {
   background: linear-gradient(90deg, #2563eb, #38bdf8);
+}
+
+.pixos-hud-bar-fill.stamina {
+  background: linear-gradient(90deg, #eab308, #22d3ee);
 }
 
 /* Disgaea-style Battle Command Menu */
@@ -180,13 +240,45 @@
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  width: min(92%, 680px);
-  background: linear-gradient(175deg, rgba(13, 18, 36, 0.96), rgba(8, 11, 22, 0.98));
-  border: 2px solid #38bdf8;
-  border-radius: 10px;
+  width: min(92%, 700px);
+  background: var(--pixos-panel-bg);
+  border: 2px solid var(--pixos-panel-border);
+  border-radius: var(--pixos-radius);
   padding: 14px 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 0 16px rgba(56, 189, 248, 0.14);
+  backdrop-filter: blur(var(--pixos-blur));
   pointer-events: auto;
+}
+
+.pixos-hud-dialogue-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pixos-hud-dialogue-portrait-frame {
+  flex: 0 0 84px;
+  width: 84px;
+  height: 84px;
+  border-radius: calc(var(--pixos-radius) - 2px);
+  border: 1.5px solid var(--pixos-accent);
+  background: rgba(8, 12, 24, 0.85);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pixos-hud-dialogue-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.pixos-hud-dialogue-copy {
+  flex: 1;
+  min-width: 0;
 }
 
 .pixos-hud-dialogue-speaker {
@@ -194,14 +286,14 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: var(--pixos-accent);
   margin-bottom: 6px;
 }
 
 .pixos-hud-dialogue-text {
   font-size: 14px;
   line-height: 1.5;
-  color: #f8fafc;
+  color: var(--pixos-text);
   margin-bottom: 10px;
 }
 
@@ -216,7 +308,7 @@
   background: rgba(30, 41, 59, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 6px;
-  color: #f1f5f9;
+  color: var(--pixos-text);
   font-size: 13px;
   font-weight: 600;
   padding: 8px 12px;
@@ -227,7 +319,7 @@
 .pixos-hud-dialogue-choice:hover,
 .pixos-hud-dialogue-choice.selected {
   background: rgba(56, 189, 248, 0.25);
-  border-color: #38bdf8;
+  border-color: var(--pixos-panel-border);
   color: #ffffff;
 }
 
@@ -235,5 +327,89 @@
   display: flex;
   justify-content: flex-end;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--pixos-text-muted);
+}
+
+/* Battle Results Overlay */
+.pixos-hud-battle-results {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 8, 14, 0.65);
+  pointer-events: auto;
+  backdrop-filter: blur(4px);
+}
+
+.pixos-hud-battle-card {
+  width: min(420px, calc(100% - 32px));
+  background: var(--pixos-panel-bg);
+  border: 2px solid var(--pixos-accent);
+  border-radius: calc(var(--pixos-radius) + 4px);
+  padding: 20px 24px;
+  text-align: center;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8);
+}
+
+.pixos-hud-battle-card.is-defeat {
+  border-color: var(--pixos-danger);
+}
+
+.pixos-hud-battle-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(253, 224, 71, 0.16);
+  color: var(--pixos-accent);
+  margin-bottom: 10px;
+}
+
+.pixos-hud-battle-card.is-defeat .pixos-hud-battle-badge {
+  background: rgba(239, 68, 68, 0.18);
+  color: var(--pixos-danger);
+}
+
+.pixos-hud-battle-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: var(--pixos-text);
+}
+
+.pixos-hud-battle-summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pixos-text-muted);
+}
+
+.pixos-hud-battle-rewards {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--pixos-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pixos-hud-battle-btn {
+  padding: 8px 22px;
+  border-radius: 8px;
+  border: 1px solid var(--pixos-accent);
+  background: rgba(253, 224, 71, 0.18);
+  color: var(--pixos-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pixos-hud-battle-btn:hover {
+  background: rgba(253, 224, 71, 0.3);
 }

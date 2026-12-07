@@ -18,7 +18,9 @@ export default function vs() {
   attribute vec3 aVertexPosition;
   attribute vec3 aVertexNormal;
   attribute vec2 aTextureCoord;
-  
+  attribute float aVertexAO;
+  attribute float aVertexEmissive;
+
   uniform mat4 uModelMatrix;
   uniform mat4 uViewMatrix;
   uniform mat4 uProjectionMatrix;
@@ -36,6 +38,8 @@ export default function vs() {
   varying vec3 vTransformedNormal;
   varying vec4 vPosition;
   varying vec2 vTextureCoord;
+  varying float vVertexAO;
+  varying float vVertexEmissive;
 
   uniform vec3 u_scale;
 
@@ -46,11 +50,13 @@ export default function vs() {
     vPosition = uModelMatrix * vec4(scaledPosition, 1.0);
     vTextureCoord = aTextureCoord;
     vTransformedNormal = uNormalMatrix * aVertexNormal;
-    vWorldNormal = normalize(mat3(uModelMatrix) * aVertexNormal);
+    vWorldNormal = mat3(uModelMatrix) * aVertexNormal;
+    vVertexAO = aVertexAO > 0.01 ? aVertexAO : 1.0;
+    vVertexEmissive = aVertexEmissive;
 
     // Pass fragment position to fragment shader
     vFragPos = vec3(uModelMatrix * vec4(scaledPosition, 1.0));
-    
+
     // Calculate view direction and pass to fragment shader
     vViewDir = normalize(uCameraPosition - vFragPos);
 

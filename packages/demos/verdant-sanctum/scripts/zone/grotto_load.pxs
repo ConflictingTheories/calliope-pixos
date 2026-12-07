@@ -1,0 +1,2 @@
+pixos.play_music('audio/music/grotto_whispers.wav', { fadeIn = 0.8, loop = true })
+pixos.show_banner('WHISPERING GROTTO — SECRET SANCTUM', '#38bdf8', 1800)

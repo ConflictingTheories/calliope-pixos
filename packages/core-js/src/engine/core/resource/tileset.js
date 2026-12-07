@@ -25,7 +25,12 @@ export default class Tileset extends Loadable {
     this.sheetSize = [0, 0];
     this.tileSize = 0;
     this.tiles = {};
-    this.tileMetadata = {}; // Metadata per tile (e.g., preserveHeightOnWalk)
+    this.tileMetadata = {}; // Metadata per tile (e.g., preserveHeightOnWalk, sideTexture, emissive)
+    this.sideTextures = {};
+    this.animations = {};
+    this.emissive = {};
+    this.tileLights = {};
+    this.tileEmitters = {};
     this.loaded = false;
     this.onLoadActions = new ActionQueue();
     this.onDefinitionLoadActions = new ActionQueue();

@@ -304,49 +304,42 @@ export default class PixoScriptLibrary {
        * @returns {function} Async function that resolves when cutscene completes
        */
       play_cutscene: cutscene => {
-        return () =>
-          new Promise(async resolve => {
-            try {
-              // Check if this is a file path (ends with .pxc) or a registered cutscene name
-              if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
-                // Load and play .pxc file
-                const scriptText = await loadPackageText(cutscene);
-                if (scriptText) {
-                  const player = new PxcPlayer(engine, {
-                    onEnd: () => resolve(),
-                  });
-                  await player.playCutscene(scriptText);
-                } else {
-                  console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
-                  resolve();
-                }
+        const runPromise = new Promise(async resolve => {
+          try {
+            if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
+              const scriptText = await loadPackageText(cutscene);
+              if (scriptText) {
+                const player = new PxcPlayer(engine, {
+                  onEnd: () => resolve(),
+                });
+                await player.playCutscene(scriptText);
               } else {
-                // Try registered cutscene first
-                if (engine.cutsceneManager && engine.cutsceneManager.isRegistered?.(cutscene)) {
-                  engine.cutsceneManager.start(cutscene);
-                  // Poll until cutscene finishes
-                  const poll = () => {
-                    if (!engine.cutsceneManager.isRunning()) {
-                      resolve();
-                    } else {
-                      setTimeout(poll, 30);
-                    }
-                  };
-                  poll();
-                } else if (envScope.zone?.playCutscene) {
-                  // Fallback to zone's playCutscene method
-                  await envScope.zone.playCutscene(cutscene);
+                console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
+                resolve();
+              }
+            } else if (engine.cutsceneManager && engine.cutsceneManager.isRegistered?.(cutscene)) {
+              engine.cutsceneManager.start(cutscene);
+              const poll = () => {
+                if (!engine.cutsceneManager.isRunning()) {
                   resolve();
                 } else {
-                  console.warn('[play_cutscene] Cutscene not found:', cutscene);
-                  resolve();
+                  setTimeout(poll, 30);
                 }
-              }
-            } catch (e) {
-              console.warn('[play_cutscene] Error playing cutscene:', e);
+              };
+              poll();
+            } else if (envScope.zone?.playCutscene) {
+              await envScope.zone.playCutscene(cutscene);
+              resolve();
+            } else {
+              console.warn('[play_cutscene] Cutscene not found:', cutscene);
               resolve();
             }
-          });
+          } catch (e) {
+            console.error('[play_cutscene] Error playing cutscene:', e);
+            resolve();
+          }
+        });
+        return () => runPromise;
       },
 
       /**
@@ -446,24 +439,29 @@ export default class PixoScriptLibrary {
         try {
           const world = engine.world || engine.spritz?.world;
           if (!world) return;
-          const sprite = world.spriteDict?.[spriteId];
+          const zone = world.currentZone || envScope.zone || envScope.map;
+          const sprite = zone?.getSpriteById?.(spriteId) || world.spriteDict?.[spriteId];
           if (!sprite || !sprite.pos) return;
+          let tz = z;
+          if ((tz === undefined || tz === null) && zone && typeof zone.getHeight === 'function') {
+            tz = zone.getHeight(x, y);
+          }
           const p = sprite.pos;
           if (Array.isArray(p)) {
             p[0] = x;
             p[1] = y;
-            if (z !== undefined) p[2] = z;
+            if (typeof tz === 'number' && !Number.isNaN(tz)) p[2] = tz;
           } else {
             p.x = x;
             p.y = y;
-            if (z !== undefined) p.z = z;
+            if (typeof tz === 'number' && !Number.isNaN(tz)) p.z = tz;
           }
         } catch (e) {
           console.warn('set_sprite_pos failed', e);
         }
       },
       move_sprite: (spriteId, location, running) => {
-        // Support relative (dx, dy) step calls from mode update loops (e.g. Disgaea hub)
+        // Support relative (dx, dy) step calls from mode update loops
         if (typeof location === 'number' && typeof running === 'number') {
           try {
             const world = engine.world || engine.spritz?.world;
@@ -492,6 +490,8 @@ export default class PixoScriptLibrary {
               sprite.setFacing?.(dy > 0 ? 'S' : 'N');
             }
             if (dx !== 0 || dy !== 0) {
+              sprite._lastMoveTime =
+                typeof performance !== 'undefined' ? performance.now() : (engine.time ?? 0);
               sprite.playAnimation?.('walk');
             }
             return true;
@@ -540,46 +540,41 @@ export default class PixoScriptLibrary {
        *   pixos.sync({ pixos.play_pxc_cutscene('cutscenes/intro.pxc') })
        */
       play_pxc_cutscene: (filePath, options = {}) => {
-        return () =>
-          new Promise(async resolve => {
-            try {
-              // Load the .pxc file from package zip / manifest
-              const scriptText = await loadPackageText(filePath);
-
-              if (!scriptText) {
-                console.error('[PixoScript] Failed to load cutscene:', filePath);
-                resolve();
-                return;
-              }
-
-              // Create PxcPlayer instance with callbacks
-              const callbacks = {
-                onDialogueShow:
-                  options.onDialogueShow ||
-                  (data => {
-                    debug('PxcPlayer', 'Dialogue:', data.actor, data.text);
-                  }),
-                onBackdropChange:
-                  options.onBackdropChange ||
-                  ((url, opts) => {
-                    debug('PxcPlayer', 'Backdrop:', url);
-                  }),
-                onEnd: () => {
-                  debug('PxcPlayer', 'Cutscene ended');
-                  if (options.onEnd) options.onEnd();
-                  resolve();
-                },
-              };
-
-              const player = new PxcPlayer(engine, callbacks);
-
-              // Play the cutscene
-              await player.playCutscene(scriptText);
-            } catch (e) {
-              console.error('[PixoScript] Error playing .pxc cutscene:', e);
+        const optsObj =
+          options && typeof options.toObject === 'function' ? options.toObject() : options || {};
+        const runPromise = new Promise(async resolve => {
+          try {
+            const scriptText = await loadPackageText(filePath);
+            if (!scriptText) {
+              console.error('[PixoScript] Failed to load cutscene:', filePath);
               resolve();
+              return;
             }
-          });
+            const callbacks = {
+              onDialogueShow:
+                optsObj.onDialogueShow ||
+                (data => {
+                  debug('PxcPlayer', 'Dialogue:', data.actor, data.text);
+                }),
+              onBackdropChange:
+                optsObj.onBackdropChange ||
+                (url => {
+                  debug('PxcPlayer', 'Backdrop:', url);
+                }),
+              onEnd: () => {
+                debug('PxcPlayer', 'Cutscene ended');
+                if (optsObj.onEnd) optsObj.onEnd();
+                resolve();
+              },
+            };
+            const player = new PxcPlayer(engine, callbacks);
+            await player.playCutscene(scriptText);
+          } catch (e) {
+            console.error('[PixoScript] Error playing .pxc cutscene:', e);
+            resolve();
+          }
+        });
+        return () => runPromise;
       },
 
       /**
@@ -1200,12 +1195,10 @@ export default class PixoScriptLibrary {
           const cfg =
             cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
           if (engine.renderManager && engine.renderManager.particleManager) {
-            // allow shorthand preset names
-            if (cfg.preset) {
-              const presetCfg = engine.renderManager.particleManager.preset(cfg.preset);
-              if (presetCfg) Object.assign(cfg, presetCfg);
-            }
-            engine.renderManager.particleManager.emit(pos, cfg);
+            const presetCfg = cfg.preset
+              ? engine.renderManager.particleManager.preset(cfg.preset) || {}
+              : {};
+            engine.renderManager.particleManager.emit(pos, { ...presetCfg, ...cfg });
           }
         } catch (e) {
           console.warn('emit_particles failed', e);
@@ -1266,16 +1259,21 @@ export default class PixoScriptLibrary {
           if (!world) return;
           const zone = world.getZoneById(world.currentZoneId);
           if (!zone) return;
-          // tiles is array of {x, y} or [x, y]
-          zone._highlightedTiles = tiles;
+          const arr = tiles && typeof tiles.toObject === 'function' ? tiles.toObject() : tiles;
+          const list = Array.isArray(arr) ? arr : Object.values(arr || {});
+          zone._highlightedTiles = list;
           zone._highlightStyle = style || 'move';
-          // Set highlight color based on style
           const colors = {
             move: [0.3, 0.8, 0.3, 0.5],
             targetable: [0.8, 0.3, 0.3, 0.5],
             targeted: [1.0, 0.2, 0.2, 0.7],
           };
           zone._highlight = colors[style] || colors.move;
+          if (typeof zone.setTileOverlay === 'function') {
+            const layer = style === 'targetable' || style === 'targeted' ? 2 : 1;
+            const val = style === 'targeted' ? 240 : 180;
+            zone.setTileOverlay(layer, list, val);
+          }
         } catch (e) {
           console.warn('highlight_tiles failed', e);
         }
@@ -1288,7 +1286,8 @@ export default class PixoScriptLibrary {
           if (!zone) return;
           zone._highlightedUnits = null;
           zone._highlightedTiles = null;
-          zone._highlight = null;
+          zone.clearTileOverlay?.(1);
+          zone.clearTileOverlay?.(2);
         } catch (e) {
           console.warn('clear_highlight failed', e);
         }
@@ -1410,11 +1409,10 @@ export default class PixoScriptLibrary {
           console.warn('show_hud failed', e);
         }
       },
-      show_message: msg => {
+      show_message: (msg, meta) => {
         return new Promise(resolve => {
           try {
             const world = engine.world || engine.spritz?.world;
-            // Expose world globally for dialog UI polling
             if (typeof window !== 'undefined' && world) {
               window.__pixosWorld = world;
             }
@@ -1423,16 +1421,17 @@ export default class PixoScriptLibrary {
               resolve();
               return;
             }
-            // Store message with resolver for UI layer
+            const rawMeta = meta && typeof meta.toObject === 'function' ? meta.toObject() : meta;
+            const info = rawMeta && typeof rawMeta === 'object' ? rawMeta : {};
             world._pendingMessage = {
-              text: msg,
+              text: String(msg ?? ''),
+              speaker: info.speaker || null,
+              portrait: info.portrait || null,
               resolve: () => {
                 world._pendingMessage = null;
                 resolve();
               },
             };
-            console.log(`[Message] ${msg}`);
-            // If no UI layer, resolve immediately
             if (!world._dialogUIActive) {
               world._pendingMessage = null;
               resolve();
@@ -1472,8 +1471,11 @@ export default class PixoScriptLibrary {
       },
       input_down: key => {
         try {
-          // Check keyboard first, then gamepad
-          if (engine.inputManager?.keyboard?.isKeyPressed(key)) return true;
+          const kb = engine.inputManager?.keyboard;
+          if (kb) {
+            if (kb.isKeyPressed(key)) return true;
+            if (kb.isCodePressed(normalizeKeyName(key))) return true;
+          }
           if (engine.gamepad) {
             return engine.gamepad.keyDown(key);
           }
@@ -1574,18 +1576,28 @@ export default class PixoScriptLibrary {
       const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
       if (zone?.openMenu) zone.openMenu(menuId);
     };
-    lib.show_dialogue = (textOrSpeaker, optsOrText) => {
+    lib.show_dialogue = (textOrSpeaker, optsOrText, maybeOpts) => {
       const opts =
-        optsOrText && typeof optsOrText === 'object'
-          ? typeof optsOrText.toObject === 'function'
-            ? optsOrText.toObject()
-            : optsOrText
-          : null;
+        maybeOpts && typeof maybeOpts === 'object'
+          ? typeof maybeOpts.toObject === 'function'
+            ? maybeOpts.toObject()
+            : maybeOpts
+          : optsOrText && typeof optsOrText === 'object'
+            ? typeof optsOrText.toObject === 'function'
+              ? optsOrText.toObject()
+              : optsOrText
+            : null;
       if (typeof optsOrText === 'string') {
-        return lib.show_message(`${textOrSpeaker}: ${optsOrText}`);
+        return lib.show_message(optsOrText, {
+          speaker: String(textOrSpeaker || ''),
+          portrait: opts?.portrait || null,
+        });
       }
-      if (opts && opts.speaker) {
-        return lib.show_message(`${opts.speaker}: ${textOrSpeaker}`);
+      if (opts && (opts.speaker || opts.portrait)) {
+        return lib.show_message(String(textOrSpeaker || ''), {
+          speaker: opts.speaker || null,
+          portrait: opts.portrait || null,
+        });
       }
       return lib.show_message(String(textOrSpeaker || ''));
     };
@@ -1695,6 +1707,13 @@ export default class PixoScriptLibrary {
       }
       return true;
     };
+    lib.get_cell_height = (x, y) => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      if (!zone || typeof zone.getHeight !== 'function') return 0;
+      const h = zone.getHeight(Number(x) + 0.5, Number(y) + 0.5);
+      return typeof h === 'number' && !Number.isNaN(h) ? h : 0;
+    };
     lib.set_sprite_facing = (spriteId, facing) => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
@@ -1744,10 +1763,78 @@ export default class PixoScriptLibrary {
       if (!zone?.setTileOverlay) return;
       const arr = tiles && typeof tiles.toObject === 'function' ? tiles.toObject() : tiles;
       const list = Array.isArray(arr) ? arr : Object.values(arr || {});
-      zone.setTileOverlay(Number(layer) || 1, list, value);
+      const ch = layer === undefined || layer === null ? 1 : Number(layer);
+      zone.setTileOverlay(ch, list, value);
     };
     lib.clear_tile_overlay = layer => {
-      engine.spritz?.world?.currentZone?.clearTileOverlay?.(Number(layer) || 1);
+      const ch = layer === undefined || layer === null ? 1 : Number(layer);
+      engine.spritz?.world?.currentZone?.clearTileOverlay?.(ch);
+    };
+    lib.camera_orbit = (dYaw = 0, dPitch = 0) => {
+      engine.renderManager?.camera?.orbitBy?.(Number(dYaw) || 0, Number(dPitch) || 0);
+    };
+    lib.camera_pan = (dx = 0, dy = 0) => {
+      engine.renderManager?.camera?.panBy?.(Number(dx) || 0, Number(dy) || 0);
+    };
+    lib.camera_zoom = (delta = 0) => {
+      engine.renderManager?.camera?.zoom?.(Number(delta) || 0);
+    };
+    lib.get_camera_yaw = () => {
+      return engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
+    };
+    lib.camera_move_relative = (dx = 0, dy = 0) => {
+      const yawDeg = engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
+      const rad = (yawDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      // Transform camera-screen (dx = right, dy = down) into world XY step
+      const wx = cos * dx - sin * dy;
+      const wy = sin * dx + cos * dy;
+      return { x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy };
+    };
+    lib.get_hovered_tile = () => {
+      return engine.mouse?.hoveredTile || null;
+    };
+    lib.get_clicked_tile = () => {
+      return engine.mouse?.clickedTile || null;
+    };
+    lib.consume_clicked_tile = () => {
+      const t = engine.mouse?.clickedTile || null;
+      if (engine.mouse) engine.mouse.clickedTile = null;
+      return t;
+    };
+    lib.set_atmosphere = cfgTbl => {
+      const cfg =
+        cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
+      const zone = engine.spritz?.world?.currentZone;
+      if (zone?.applyAtmosphere) {
+        zone.atmosphere = cfg;
+        zone.applyAtmosphere(cfg);
+      }
+    };
+    lib.set_fog = fogTbl => {
+      const fog =
+        fogTbl && typeof fogTbl.toObject === 'function' ? fogTbl.toObject() : fogTbl || {};
+      const rm = engine.renderManager;
+      if (!rm) return;
+      rm.fogEnabled = fog.enabled !== undefined ? Boolean(fog.enabled) : true;
+      if (fog.color) rm.fogColor = Array.isArray(fog.color) ? fog.color : Object.values(fog.color);
+      if (fog.near !== undefined) rm.fogNear = Number(fog.near);
+      if (fog.far !== undefined) rm.fogFar = Number(fog.far);
+      rm.fogConfig = {
+        enabled: rm.fogEnabled,
+        color: rm.fogColor,
+        near: rm.fogNear,
+        far: rm.fogFar,
+      };
+    };
+    lib.add_emitter = (id, cfgTbl) => {
+      const cfg =
+        cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
+      return engine.renderManager?.particleManager?.addEmitter?.(String(id), cfg);
+    };
+    lib.remove_emitter = id => {
+      engine.renderManager?.particleManager?.removeEmitter?.(String(id));
     };
     lib.resolve_geo_chain = (symbolId, x, y) => {
       const zone = engine.spritz?.world?.currentZone;

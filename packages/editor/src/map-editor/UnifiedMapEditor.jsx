@@ -368,6 +368,9 @@ function UnifiedMapEditor({
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState(null);
   const [viewMode, setViewMode] = useState('3D');
+  const [cameraPreset, setCameraPreset] = useState(null);
+  const [leftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [attributes, setAttributes] = useState([]);
   const [selectedCell, setSelectedCell] = useState(null);
   const [atlasImage, setAtlasImage] = useState(null);
@@ -934,6 +937,8 @@ function UnifiedMapEditor({
     };
 
     window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('pointerup', handleMouseUp);
+    window.addEventListener('blur', handleMouseUp);
 
     const modeUnsub = editorModeMachine.on(() => {
       if (!editorModeMachine.matches('tiles')) {
@@ -948,6 +953,8 @@ function UnifiedMapEditor({
       offs.forEach(off => off());
       document.removeEventListener('px:map-mode', onExternalMode);
       window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('pointerup', handleMouseUp);
+      window.removeEventListener('blur', handleMouseUp);
       modeUnsub();
     };
   }, [editorModeMachine, paintingMachine, toolMachine]);
@@ -1161,6 +1168,43 @@ function UnifiedMapEditor({
         });
       }
 
+      // 3b) Cell attribute overlays (Unwalkable, Geo Color, Base Deploy Panels)
+      const GEO_COLOR_RGB = {
+        red: [0.95, 0.28, 0.28],
+        blue: [0.25, 0.56, 0.96],
+        green: [0.24, 0.84, 0.45],
+        yellow: [0.96, 0.82, 0.24],
+        purple: [0.74, 0.42, 0.96],
+        null: [0.78, 0.78, 0.84],
+      };
+      for (let ay = 0; ay < attributes.length; ay++) {
+        const row = attributes[ay];
+        if (!Array.isArray(row)) continue;
+        for (let ax = 0; ax < row.length; ax++) {
+          const attr = row[ax];
+          if (!attr) continue;
+          const az = heights[ay]?.[ax] || 0;
+          if (attr.walkable === false) {
+            renderMarker(gl, info, [ax, ay, az + 0.025], [0.92, 0.22, 0.22], {
+              size: 0.42,
+              height: 0.04,
+            });
+          }
+          if (attr.geoColor && GEO_COLOR_RGB[attr.geoColor]) {
+            renderMarker(gl, info, [ax, ay, az + 0.018], GEO_COLOR_RGB[attr.geoColor], {
+              size: 0.86,
+              height: 0.025,
+            });
+          }
+          if (attr.basePanel) {
+            renderMarker(gl, info, [ax, ay, az + 0.032], [0.22, 0.88, 0.98], {
+              size: 0.62,
+              height: 0.05,
+            });
+          }
+        }
+      }
+
       // 4) Placement markers
       gl.uniform1i(info.uUseLights, lightsEnabled ? 1 : 0);
 
@@ -1208,6 +1252,7 @@ function UnifiedMapEditor({
     [
       cells,
       heights,
+      attributes,
       hoveredCell,
       selectedCell,
       selectedSprite,
@@ -1528,6 +1573,18 @@ function UnifiedMapEditor({
       const cellCoords = screenToCell(screenX, screenY, camera, glRef.current?.canvas);
       setHoveredCell(cellCoords);
 
+      // Hard guard: stop paint stroke immediately if primary mouse button is released
+      if (
+        paintingMachine.matches('painting') &&
+        event &&
+        typeof event.buttons === 'number' &&
+        !(event.buttons & 1)
+      ) {
+        strokeActiveRef.current = false;
+        paintEnd(paintingMachine);
+        return;
+      }
+
       if (
         editorModeMachine.matches('tiles') &&
         (currentTool === 'paint' || currentTool === 'erase' || currentTool === 'height') &&
@@ -1536,7 +1593,7 @@ function UnifiedMapEditor({
       ) {
         const { x, y } = cellCoords;
         if (!lastPaintedCell || lastPaintedCell.x !== x || lastPaintedCell.y !== y) {
-          const isErase = currentTool === 'erase' || event?.buttons === 2;
+          const isErase = currentTool === 'erase';
           const opts = { replaceTop: strokeActiveRef.current };
           if (currentTool === 'height') {
             if (lastPaintedCell) paintHeightLine(lastPaintedCell.x, lastPaintedCell.y, x, y, opts);
@@ -1556,6 +1613,7 @@ function UnifiedMapEditor({
     },
     [
       cells,
+      heights,
       paintingMachine,
       lastPaintedCell,
       selectedTile,
@@ -1671,16 +1729,22 @@ function UnifiedMapEditor({
           }
         } else if (currentTool === 'height' && isLeft) {
           paintHeightCell(x, y);
-          strokeActiveRef.current = true;
-          paintStart(paintingMachine, { x, y });
+          if (event.type === 'pointerdown') {
+            strokeActiveRef.current = true;
+            paintStart(paintingMachine, { x, y });
+          }
         } else if (currentTool === 'erase') {
           eraseCell(x, y);
-          strokeActiveRef.current = true;
-          paintStart(paintingMachine, { x, y });
+          if (event.type === 'pointerdown') {
+            strokeActiveRef.current = true;
+            paintStart(paintingMachine, { x, y });
+          }
         } else if (currentTool === 'paint' && isLeft) {
           paintCell(x, y);
-          strokeActiveRef.current = true;
-          paintStart(paintingMachine, { x, y });
+          if (event.type === 'pointerdown') {
+            strokeActiveRef.current = true;
+            paintStart(paintingMachine, { x, y });
+          }
         }
       }
     },
@@ -1767,14 +1831,38 @@ function UnifiedMapEditor({
     const rayDirZ = fZ + rightZ * normX * tanFov * aspect + upZ * normY * tanFov;
 
     if (Math.abs(rayDirZ) < 0.0001) return null;
-    const t = -camZ / rayDirZ;
-    if (t < 0) return null;
 
-    const cellX = Math.floor(camX + t * rayDirX);
-    const cellY = Math.floor(camY + t * rayDirY);
+    // Height-aware picking: test unique elevation planes from highest to lowest
+    const uniqueHeights = new Set([0]);
+    for (let hy = 0; hy < heights.length; hy++) {
+      const row = heights[hy];
+      if (!row) continue;
+      for (let hx = 0; hx < row.length; hx++) {
+        if (typeof row[hx] === 'number' && !Number.isNaN(row[hx])) {
+          uniqueHeights.add(row[hx]);
+        }
+      }
+    }
+    const sortedPlanes = Array.from(uniqueHeights).sort((a, b) => b - a);
+    for (const planeZ of sortedPlanes) {
+      const t = (planeZ - camZ) / rayDirZ;
+      if (t <= 0) continue;
+      const cellX = Math.floor(camX + t * rayDirX);
+      const cellY = Math.floor(camY + t * rayDirY);
+      if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
+        const cellHeight = heights[cellY]?.[cellX] ?? 0;
+        if (cellHeight >= planeZ - 0.01) {
+          return { x: cellX, y: cellY };
+        }
+      }
+    }
 
-    if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
-      return { x: cellX, y: cellY };
+    const tFloor = -camZ / rayDirZ;
+    if (tFloor < 0) return null;
+    const fx = Math.floor(camX + tFloor * rayDirX);
+    const fy = Math.floor(camY + tFloor * rayDirY);
+    if (fx >= 0 && fx < cells[0].length && fy >= 0 && fy < cells.length) {
+      return { x: fx, y: fy };
     }
 
     return null;
@@ -3337,795 +3425,1041 @@ function UnifiedMapEditor({
 
       {/* Main 3-Region Workspace */}
       <div className="map-editor__workspace">
-        <ResizablePanel
-          id="map-editor-sidebar"
-          initialWidth={268}
-          minWidth={220}
-          maxWidth={440}
-          handleSide="right"
-        >
-          <div className="map-editor__sidebar">
-            <MapToolbar
-              editorMode={editorMode}
-              currentTool={currentTool}
-              onSelectTool={tool => {
-                setTool(toolMachine, tool);
-                paintToolChange(paintingMachine);
-              }}
-              selectedTile={selectedTile}
-              onSelectTile={setSelectedTile}
-              tileOptions={tileOptions}
-              tiles={tiles}
-              tileset={tileset}
-              atlasImage={atlasImage}
-              currentHeight={currentHeight}
-              onHeightChange={setCurrentHeight}
-              onInspectTile={name => setSelectedTile(name)}
-              autotileEnabled={autotileEnabled}
-              onToggleAutotile={setAutotileEnabled}
-            />
+        {leftPanelOpen && (
+          <ResizablePanel
+            id="map-editor-sidebar"
+            initialWidth={268}
+            minWidth={220}
+            maxWidth={440}
+            handleSide="right"
+          >
+            <div className="map-editor__sidebar">
+              <MapToolbar
+                editorMode={editorMode}
+                currentTool={currentTool}
+                onSelectTool={tool => {
+                  setTool(toolMachine, tool);
+                  paintToolChange(paintingMachine);
+                }}
+                selectedTile={selectedTile}
+                onSelectTile={setSelectedTile}
+                tileOptions={tileOptions}
+                tiles={tiles}
+                tileset={tileset}
+                atlasImage={atlasImage}
+                currentHeight={currentHeight}
+                onHeightChange={setCurrentHeight}
+                onInspectTile={name => setSelectedTile(name)}
+                autotileEnabled={autotileEnabled}
+                onToggleAutotile={setAutotileEnabled}
+              />
 
-            <div id="map-mode-panel" role="tabpanel" aria-labelledby={`map-mode-${editorMode}`}>
-              {editorMode === 'tiles' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Grid & View</span>
+              <div id="map-mode-panel" role="tabpanel" aria-labelledby={`map-mode-${editorMode}`}>
+                {editorMode === 'tiles' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Grid & View</span>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      <div className="map-editor__row" style={{ flexWrap: 'wrap' }}>
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={showGrid}
+                            onChange={() => setShowGrid(v => !v)}
+                          />
+                          Show grid
+                        </label>
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={lightsEnabled}
+                            onChange={() => setLightsEnabled(v => !v)}
+                          />
+                          Preview lights
+                        </label>
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={skyboxEnabled}
+                            onChange={() => setSkyboxEnabled(v => !v)}
+                          />
+                          Preview skybox
+                        </label>
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Grid size</label>
+                        <div className="map-editor__row">
+                          <InputNumber
+                            min={1}
+                            value={newMapWidth}
+                            onChange={v => setNewMapWidth(Math.max(1, Math.round(v)))}
+                            aria-label="Map width"
+                          />
+                          <span className="map-editor__hint">×</span>
+                          <InputNumber
+                            min={1}
+                            value={newMapHeight}
+                            onChange={v => setNewMapHeight(Math.max(1, Math.round(v)))}
+                            aria-label="Map height"
+                          />
+                          <Button
+                            size="sm"
+                            appearance="default"
+                            onClick={() => resizeMap(newMapWidth, newMapHeight)}
+                          >
+                            Resize
+                          </Button>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        appearance="ghost"
+                        onClick={async () => {
+                          if (await confirm('Clear every tile on this map?')) clearMap();
+                        }}
+                      >
+                        Clear all tiles
+                      </Button>
+                    </div>
                   </div>
-                  <div className="map-editor__panel-body">
-                    <div className="map-editor__row" style={{ flexWrap: 'wrap' }}>
-                      <label className="map-editor__toggle">
-                        <input
-                          type="checkbox"
-                          checked={showGrid}
-                          onChange={() => setShowGrid(v => !v)}
+                )}
+
+                {(editorMode === 'sprites' || editorMode === 'objects') && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>{editorMode === 'sprites' ? 'Place sprite' : 'Place object'}</span>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      <div className="map-editor__info-banner">
+                        <span>
+                          Click an empty cell to place, or click an existing marker in the preview
+                          to inspect its scripts & behaviors.
+                        </span>
+                      </div>
+                      {editorMode === 'sprites' && (
+                        <Button
+                          size="sm"
+                          appearance="primary"
+                          onClick={async () => {
+                            const npcId = (spriteIdInput || `npc_${sprites.length + 1}`).trim();
+                            const scriptPath = `scripts/${npcId}.pxs`;
+                            const chosenType =
+                              spriteTypeInput || availableSprites[0] || 'characters/npc';
+                            const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
+                            const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
+                            const cz = heights[cy]?.[cx] ?? 0;
+                            const newNpc = {
+                              id: npcId,
+                              type: chosenType,
+                              pos: [cx, cy, cz],
+                              facing: spriteFacing || 'Down',
+                              scripts: { onInteract: scriptPath },
+                            };
+                            const nextSprites = [...sprites, newNpc];
+                            setSprites(nextSprites);
+                            setSelectedSprite(nextSprites.length - 1);
+                            setSelectedCell({ x: cx, y: cy });
+                            pushHistory(cells, heights, attributes, { sprites: nextSprites });
+                            setSpriteIdInput('');
+                            if (onCreateAsset) {
+                              try {
+                                if (!availableSprites.includes(chosenType)) {
+                                  await onCreateAsset(`sprites/${chosenType}.json`, {
+                                    open: false,
+                                  });
+                                }
+                                await onCreateAsset(scriptPath);
+                              } catch {
+                                /* ignore if cancelled */
+                              }
+                            }
+                          }}
+                          title="Create NPC script stub, place sprite on map, and open inspector"
+                        >
+                          + New NPC (Sprite + Script)
+                        </Button>
+                      )}
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label" htmlFor="placement-id">
+                          ID (auto-generated if blank)
+                        </label>
+                        <Input
+                          id="placement-id"
+                          value={spriteIdInput}
+                          onChange={e => setSpriteIdInput(e.target.value)}
+                          placeholder="e.g. avatar, chest1"
                         />
-                        Show grid
-                      </label>
+                      </div>
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label" htmlFor="placement-type">
+                          {editorMode === 'objects' ? 'Model / Object Asset' : 'Type'}
+                        </label>
+                        {editorMode === 'objects' ? (
+                          availableModelAssets.length > 0 ? (
+                            <select
+                              id="placement-type"
+                              className="ps-input"
+                              value={objectTypeInput}
+                              onChange={e => {
+                                const nextType = e.target.value;
+                                setObjectTypeInput(nextType);
+                                const clips = gltfAnimationsByType[nextType] || [];
+                                setObjectAnimInput(clips[0]?.name || '');
+                              }}
+                            >
+                              {availableModelAssets.map(m => (
+                                <option key={m.type} value={m.type}>
+                                  {m.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              id="placement-type"
+                              value={objectTypeInput}
+                              onChange={e => setObjectTypeInput(e.target.value)}
+                              placeholder="e.g. furniture/chest or models/tree"
+                            />
+                          )
+                        ) : availableSprites.length > 0 ? (
+                          <SelectPicker
+                            data={availableSprites.map(type => ({ value: type, label: type }))}
+                            value={spriteTypeInput}
+                            onChange={v => setSpriteTypeInput(v)}
+                            cleanable={false}
+                            block
+                          />
+                        ) : (
+                          <Input
+                            id="placement-type"
+                            value={spriteTypeInput}
+                            onChange={e => setSpriteTypeInput(e.target.value)}
+                            placeholder="e.g. characters/male"
+                          />
+                        )}
+                      </div>
+
+                      {editorMode === 'objects' &&
+                        (() => {
+                          const activeModel = availableModelAssets.find(
+                            m => m.type === objectTypeInput
+                          );
+                          if (
+                            !activeModel ||
+                            (activeModel.format !== 'gltf' && activeModel.format !== 'glb')
+                          ) {
+                            return null;
+                          }
+                          const clips = gltfAnimationsByType[activeModel.type] || [];
+                          return (
+                            <div className="map-editor__divider">
+                              <div className="map-editor__section-title">
+                                <span>GLTF Animation ({clips.length})</span>
+                              </div>
+                              {clips.length > 0 ? (
+                                <>
+                                  <div className="map-editor__field" style={{ marginTop: 6 }}>
+                                    <label
+                                      className="map-editor__label"
+                                      htmlFor="placement-gltf-anim"
+                                    >
+                                      Default Clip
+                                    </label>
+                                    <select
+                                      id="placement-gltf-anim"
+                                      className="ps-input"
+                                      value={objectAnimInput}
+                                      onChange={e => setObjectAnimInput(e.target.value)}
+                                    >
+                                      <option value="">— None (static) —</option>
+                                      {clips.map(c => (
+                                        <option key={c.index} value={c.name}>
+                                          {c.name}
+                                          {c.duration > 0 ? ` (${c.duration.toFixed(2)}s)` : ''}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  <div
+                                    className="map-editor__row"
+                                    style={{ alignItems: 'center', marginTop: 6 }}
+                                  >
+                                    <label className="map-editor__toggle">
+                                      <input
+                                        type="checkbox"
+                                        checked={objectAnimLoop}
+                                        onChange={e => setObjectAnimLoop(e.target.checked)}
+                                      />
+                                      Loop
+                                    </label>
+                                    <InputNumber
+                                      min={0}
+                                      step={0.1}
+                                      value={objectAnimSpeed}
+                                      onChange={v => setObjectAnimSpeed(v)}
+                                      aria-label="Default GLTF animation speed"
+                                    />
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                                  No embedded animation clips in this{' '}
+                                  {activeModel.format.toUpperCase()} model.
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Facing</label>
+                        <SelectPicker
+                          data={FACINGS}
+                          value={spriteFacing}
+                          onChange={v => setSpriteFacing(v)}
+                          cleanable={false}
+                          block
+                        />
+                      </div>
+
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>
+                            Placed {editorMode === 'sprites' ? 'sprites' : 'objects'} (
+                            {placementList.length})
+                          </span>
+                        </div>
+                        {placementList.length > 4 && (
+                          <input
+                            type="search"
+                            className="map-toolbar__filter"
+                            value={entityFilter}
+                            onChange={e => setEntityFilter(e.target.value)}
+                            placeholder={`Filter ${editorMode}…`}
+                            aria-label={`Filter placed ${editorMode}`}
+                            style={{ marginTop: 6 }}
+                          />
+                        )}
+                        <div className="map-editor__scroll-list">
+                          {placementList
+                            .map((item, idx) => ({ item, idx }))
+                            .filter(({ item }) => {
+                              const q = entityFilter.trim().toLowerCase();
+                              if (!q) return true;
+                              return `${item.id || ''} ${item.type || ''}`
+                                .toLowerCase()
+                                .includes(q);
+                            })
+                            .map(({ item, idx }) =>
+                              renderPlacedItem(item, idx, {
+                                selected: placementSelected,
+                                swatch:
+                                  editorMode === 'sprites'
+                                    ? isPortalSprite(item)
+                                      ? '#c084fc'
+                                      : '#5fd38d'
+                                    : '#6aa9ff',
+                                title: item.id,
+                                meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
+                                onToggle: placementSetSelected,
+                                onRemove: () => placementRemove(idx),
+                              })
+                            )}
+                          {placementList.length === 0 && (
+                            <div className="map-editor__hint">
+                              Nothing placed yet — click the map to add one.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'portals' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Portals ({portalEntries.length})</span>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      <div className="map-editor__info-banner">
+                        <span>
+                          Click a cell in the preview to place a portal, or click an existing purple
+                          portal to link its destination.
+                        </span>
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">New Portal ID</label>
+                        <Input
+                          value={spriteIdInput}
+                          onChange={e => setSpriteIdInput(e.target.value)}
+                          placeholder="north-door"
+                        />
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Default Target Map</label>
+                        <select
+                          className="ps-input"
+                          value={portalTargetMapInput}
+                          onChange={e => {
+                            setPortalTargetMapInput(e.target.value);
+                            setPortalTargetPortalInput('');
+                          }}
+                        >
+                          <option value="">— Select map —</option>
+                          {availableTargetMaps.map(m => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {portalTargetMapInput && (
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Default Target Portal</label>
+                          <select
+                            className="ps-input"
+                            value={portalTargetPortalInput}
+                            onChange={e => setPortalTargetPortalInput(e.target.value)}
+                          >
+                            <option value="">— Default spawn —</option>
+                            {targetPortalsForNew.map(p => (
+                              <option key={p.id} value={p.id}>
+                                {p.id} ({p.x}, {p.y})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Map Portals ({portalEntries.length})</span>
+                        </div>
+                        <div className="map-editor__scroll-list">
+                          {portalEntries.map(({ sprite, index }) =>
+                            renderPlacedItem(sprite, index, {
+                              swatch: '#c084fc',
+                              title: sprite.id,
+                              meta: `[${(sprite.pos || []).join(', ')}]`,
+                              selected: selectedSprite,
+                              onToggle: setSelectedSprite,
+                              onRemove: () => removeSprite(index),
+                            })
+                          )}
+                          {portalEntries.length === 0 && (
+                            <div className="map-editor__hint">No portals on this map yet.</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'animatedTiles' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Animated tiles</span>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      <div className="map-editor__info-banner">
+                        <span>
+                          Click a cell to place an animated sprite (fire, water, fixtures).
+                        </span>
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Sprite type</label>
+                        {availableSprites.length > 0 ? (
+                          <SelectPicker
+                            data={availableSprites.map(type => ({ value: type, label: type }))}
+                            value={spriteTypeInput}
+                            onChange={v => setSpriteTypeInput(v)}
+                            cleanable={false}
+                            block
+                          />
+                        ) : (
+                          <Input
+                            value={spriteTypeInput}
+                            onChange={e => setSpriteTypeInput(e.target.value)}
+                            placeholder="e.g. effects/fire"
+                          />
+                        )}
+                      </div>
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Placed ({animatedTiles.length})</span>
+                        </div>
+                        <div className="map-editor__scroll-list">
+                          {animatedTiles.map((tile, idx) =>
+                            renderPlacedItem(tile, idx, {
+                              swatch: '#e8c65a',
+                              title: tile.type,
+                              meta: `Animated · [${(tile.pos || []).join(', ')}]`,
+                              selected: -1,
+                              onToggle: () => {},
+                              onRemove: () => removeAnimatedTile(idx),
+                            })
+                          )}
+                          {animatedTiles.length === 0 && (
+                            <div className="map-editor__hint">No animated tiles placed yet.</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'lights' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Lights ({lights.length})</span>
+                      <Button
+                        size="sm"
+                        appearance="primary"
+                        onClick={() => {
+                          const cx = Math.floor((cells[0]?.length || 0) / 2);
+                          const cy = Math.floor(cells.length / 2);
+                          addLight(cx, cy);
+                        }}
+                      >
+                        + Center
+                      </Button>
+                    </div>
+                    <div className="map-editor__panel-body">
                       <label className="map-editor__toggle">
                         <input
                           type="checkbox"
                           checked={lightsEnabled}
                           onChange={() => setLightsEnabled(v => !v)}
                         />
-                        Preview lights
+                        Preview lights in viewport
                       </label>
+                      <div className="map-editor__scroll-list">
+                        {lights.map((light, idx) =>
+                          renderPlacedItem(light, idx, {
+                            swatch: rgbToHex(light.color),
+                            title: light.id,
+                            meta: `[${(light.pos || []).join(', ')}] · intensity ${light.density ?? 1}${light.enabled === false ? ' · off' : ''}`,
+                            selected: selectedLight,
+                            onToggle: setSelectedLight,
+                            onRemove: () => removeLight(idx),
+                          })
+                        )}
+                        {lights.length === 0 && (
+                          <div className="map-editor__hint">No lights yet.</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'attributes' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Cell Attributes</span>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      <div className="map-editor__info-banner">
+                        <span>
+                          Click any cell in the preview to inspect & edit its walkability, geo
+                          panel, and event script in the right inspector.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'triggers' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Map logic</span>
+                      <Button
+                        size="sm"
+                        appearance="primary"
+                        onClick={() => {
+                          const newScript = { id: `script-${Date.now()}`, trigger: '' };
+                          const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
+                          setTriggers(next);
+                          pushHistory(cells, heights, attributes, { triggers: next });
+                        }}
+                      >
+                        Add script
+                      </Button>
+                    </div>
+                    <div className="map-editor__panel-body">
+                      {renderScriptConnector(
+                        'Select trigger (tile click)',
+                        triggers.selectTrigger,
+                        val => {
+                          setTriggers({ ...triggers, selectTrigger: val });
+                          setDirty(true);
+                        },
+                        'e.g. tile/select_test'
+                      )}
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Scripts on load ({triggers.scripts.length})</span>
+                        </div>
+                        <div className="map-editor__scroll-list">
+                          {triggers.scripts.map((script, idx) => (
+                            <div key={script.id || idx} className="map-editor__item-editor">
+                              <div className="map-editor__field">
+                                <label className="map-editor__label">ID</label>
+                                <Input
+                                  value={script.id}
+                                  onChange={e => {
+                                    const newScripts = triggers.scripts.map((s, i) =>
+                                      i === idx ? { ...s, id: e.target.value } : s
+                                    );
+                                    setTriggers({ ...triggers, scripts: newScripts });
+                                    setDirty(true);
+                                  }}
+                                />
+                              </div>
+                              {renderScriptConnector(
+                                'Trigger',
+                                script.trigger,
+                                val => {
+                                  const newScripts = triggers.scripts.map((s, i) =>
+                                    i === idx ? { ...s, trigger: val } : s
+                                  );
+                                  setTriggers({ ...triggers, scripts: newScripts });
+                                  setDirty(true);
+                                },
+                                'e.g. zone/room_clear_path'
+                              )}
+                              <Button
+                                size="sm"
+                                appearance="danger"
+                                onClick={() => {
+                                  const next = {
+                                    ...triggers,
+                                    scripts: triggers.scripts.filter((_, i) => i !== idx),
+                                  };
+                                  setTriggers(next);
+                                  pushHistory(cells, heights, attributes, { triggers: next });
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                          {triggers.scripts.length === 0 && (
+                            <div className="map-editor__hint">No scripts configured.</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {editorMode === 'skybox' && (
+                  <div className="map-editor__panel">
+                    <div className="map-editor__panel-header">
+                      <span>Sky, Mode & References</span>
+                    </div>
+                    <div className="map-editor__panel-body">
                       <label className="map-editor__toggle">
                         <input
                           type="checkbox"
                           checked={skyboxEnabled}
                           onChange={() => setSkyboxEnabled(v => !v)}
                         />
-                        Preview skybox
+                        Preview skybox in viewport
                       </label>
-                    </div>
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Grid size</label>
-                      <div className="map-editor__row">
-                        <InputNumber
-                          min={1}
-                          value={newMapWidth}
-                          onChange={v => setNewMapWidth(Math.max(1, Math.round(v)))}
-                          aria-label="Map width"
-                        />
-                        <span className="map-editor__hint">×</span>
-                        <InputNumber
-                          min={1}
-                          value={newMapHeight}
-                          onChange={v => setNewMapHeight(Math.max(1, Math.round(v)))}
-                          aria-label="Map height"
-                        />
-                        <Button
-                          size="sm"
-                          appearance="default"
-                          onClick={() => resizeMap(newMapWidth, newMapHeight)}
-                        >
-                          Resize
-                        </Button>
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      appearance="ghost"
-                      onClick={async () => {
-                        if (await confirm('Clear every tile on this map?')) clearMap();
-                      }}
-                    >
-                      Clear all tiles
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {(editorMode === 'sprites' || editorMode === 'objects') && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>{editorMode === 'sprites' ? 'Place sprite' : 'Place object'}</span>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <div className="map-editor__info-banner">
-                      <span>
-                        Click an empty cell to place, or click an existing marker in the preview to
-                        inspect its scripts & behaviors.
-                      </span>
-                    </div>
-                    {editorMode === 'sprites' && (
-                      <Button
-                        size="sm"
-                        appearance="primary"
-                        onClick={async () => {
-                          const npcId = (spriteIdInput || `npc_${sprites.length + 1}`).trim();
-                          const scriptPath = `scripts/${npcId}.pxs`;
-                          const chosenType =
-                            spriteTypeInput || availableSprites[0] || 'characters/npc';
-                          const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
-                          const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
-                          const cz = heights[cy]?.[cx] ?? 0;
-                          const newNpc = {
-                            id: npcId,
-                            type: chosenType,
-                            pos: [cx, cy, cz],
-                            facing: spriteFacing || 'Down',
-                            scripts: { onInteract: scriptPath },
-                          };
-                          const nextSprites = [...sprites, newNpc];
-                          setSprites(nextSprites);
-                          setSelectedSprite(nextSprites.length - 1);
-                          setSelectedCell({ x: cx, y: cy });
-                          pushHistory(cells, heights, attributes, { sprites: nextSprites });
-                          setSpriteIdInput('');
-                          if (onCreateAsset) {
-                            try {
-                              if (!availableSprites.includes(chosenType)) {
-                                await onCreateAsset(`sprites/${chosenType}.json`, { open: false });
-                              }
-                              await onCreateAsset(scriptPath);
-                            } catch {
-                              /* ignore if cancelled */
-                            }
-                          }
-                        }}
-                        title="Create NPC script stub, place sprite on map, and open inspector"
-                      >
-                        + New NPC (Sprite + Script)
-                      </Button>
-                    )}
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label" htmlFor="placement-id">
-                        ID (auto-generated if blank)
-                      </label>
-                      <Input
-                        id="placement-id"
-                        value={spriteIdInput}
-                        onChange={e => setSpriteIdInput(e.target.value)}
-                        placeholder="e.g. avatar, chest1"
-                      />
-                    </div>
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label" htmlFor="placement-type">
-                        {editorMode === 'objects' ? 'Model / Object Asset' : 'Type'}
-                      </label>
-                      {editorMode === 'objects' ? (
-                        availableModelAssets.length > 0 ? (
-                          <select
-                            id="placement-type"
-                            className="ps-input"
-                            value={objectTypeInput}
-                            onChange={e => {
-                              const nextType = e.target.value;
-                              setObjectTypeInput(nextType);
-                              const clips = gltfAnimationsByType[nextType] || [];
-                              setObjectAnimInput(clips[0]?.name || '');
-                            }}
-                          >
-                            {availableModelAssets.map(m => (
-                              <option key={m.type} value={m.type}>
-                                {m.label}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <Input
-                            id="placement-type"
-                            value={objectTypeInput}
-                            onChange={e => setObjectTypeInput(e.target.value)}
-                            placeholder="e.g. furniture/chest or models/tree"
-                          />
-                        )
-                      ) : availableSprites.length > 0 ? (
-                        <SelectPicker
-                          data={availableSprites.map(type => ({ value: type, label: type }))}
-                          value={spriteTypeInput}
-                          onChange={v => setSpriteTypeInput(v)}
-                          cleanable={false}
-                          block
-                        />
-                      ) : (
-                        <Input
-                          id="placement-type"
-                          value={spriteTypeInput}
-                          onChange={e => setSpriteTypeInput(e.target.value)}
-                          placeholder="e.g. characters/male"
-                        />
-                      )}
-                    </div>
-
-                    {editorMode === 'objects' &&
-                      (() => {
-                        const activeModel = availableModelAssets.find(
-                          m => m.type === objectTypeInput
-                        );
-                        if (
-                          !activeModel ||
-                          (activeModel.format !== 'gltf' && activeModel.format !== 'glb')
-                        ) {
-                          return null;
-                        }
-                        const clips = gltfAnimationsByType[activeModel.type] || [];
-                        return (
-                          <div className="map-editor__divider">
-                            <div className="map-editor__section-title">
-                              <span>GLTF Animation ({clips.length})</span>
-                            </div>
-                            {clips.length > 0 ? (
-                              <>
-                                <div className="map-editor__field" style={{ marginTop: 6 }}>
-                                  <label
-                                    className="map-editor__label"
-                                    htmlFor="placement-gltf-anim"
-                                  >
-                                    Default Clip
-                                  </label>
-                                  <select
-                                    id="placement-gltf-anim"
-                                    className="ps-input"
-                                    value={objectAnimInput}
-                                    onChange={e => setObjectAnimInput(e.target.value)}
-                                  >
-                                    <option value="">— None (static) —</option>
-                                    {clips.map(c => (
-                                      <option key={c.index} value={c.name}>
-                                        {c.name}
-                                        {c.duration > 0 ? ` (${c.duration.toFixed(2)}s)` : ''}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <div
-                                  className="map-editor__row"
-                                  style={{ alignItems: 'center', marginTop: 6 }}
-                                >
-                                  <label className="map-editor__toggle">
-                                    <input
-                                      type="checkbox"
-                                      checked={objectAnimLoop}
-                                      onChange={e => setObjectAnimLoop(e.target.checked)}
-                                    />
-                                    Loop
-                                  </label>
-                                  <InputNumber
-                                    min={0}
-                                    step={0.1}
-                                    value={objectAnimSpeed}
-                                    onChange={v => setObjectAnimSpeed(v)}
-                                    aria-label="Default GLTF animation speed"
-                                  />
-                                </div>
-                              </>
-                            ) : (
-                              <div className="map-editor__hint" style={{ marginTop: 4 }}>
-                                No embedded animation clips in this{' '}
-                                {activeModel.format.toUpperCase()} model.
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Facing</label>
-                      <SelectPicker
-                        data={FACINGS}
-                        value={spriteFacing}
-                        onChange={v => setSpriteFacing(v)}
-                        cleanable={false}
-                        block
-                      />
-                    </div>
-
-                    <div className="map-editor__divider">
-                      <div className="map-editor__section-title">
-                        <span>
-                          Placed {editorMode === 'sprites' ? 'sprites' : 'objects'} (
-                          {placementList.length})
-                        </span>
-                      </div>
-                      {placementList.length > 4 && (
-                        <input
-                          type="search"
-                          className="map-toolbar__filter"
-                          value={entityFilter}
-                          onChange={e => setEntityFilter(e.target.value)}
-                          placeholder={`Filter ${editorMode}…`}
-                          aria-label={`Filter placed ${editorMode}`}
-                          style={{ marginTop: 6 }}
-                        />
-                      )}
-                      <div className="map-editor__scroll-list">
-                        {placementList
-                          .map((item, idx) => ({ item, idx }))
-                          .filter(({ item }) => {
-                            const q = entityFilter.trim().toLowerCase();
-                            if (!q) return true;
-                            return `${item.id || ''} ${item.type || ''}`.toLowerCase().includes(q);
-                          })
-                          .map(({ item, idx }) =>
-                            renderPlacedItem(item, idx, {
-                              selected: placementSelected,
-                              swatch:
-                                editorMode === 'sprites'
-                                  ? isPortalSprite(item)
-                                    ? '#c084fc'
-                                    : '#5fd38d'
-                                  : '#6aa9ff',
-                              title: item.id,
-                              meta: `${item.type} · [${(item.pos || []).join(', ')}]`,
-                              onToggle: placementSetSelected,
-                              onRemove: () => placementRemove(idx),
-                            })
-                          )}
-                        {placementList.length === 0 && (
-                          <div className="map-editor__hint">
-                            Nothing placed yet — click the map to add one.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editorMode === 'portals' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Portals ({portalEntries.length})</span>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <div className="map-editor__info-banner">
-                      <span>
-                        Click a cell in the preview to place a portal, or click an existing purple
-                        portal to link its destination.
-                      </span>
-                    </div>
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">New Portal ID</label>
-                      <Input
-                        value={spriteIdInput}
-                        onChange={e => setSpriteIdInput(e.target.value)}
-                        placeholder="north-door"
-                      />
-                    </div>
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Default Target Map</label>
-                      <select
-                        className="ps-input"
-                        value={portalTargetMapInput}
-                        onChange={e => {
-                          setPortalTargetMapInput(e.target.value);
-                          setPortalTargetPortalInput('');
-                        }}
-                      >
-                        <option value="">— Select map —</option>
-                        {availableTargetMaps.map(m => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {portalTargetMapInput && (
                       <div className="map-editor__field">
-                        <label className="map-editor__label">Default Target Portal</label>
-                        <select
-                          className="ps-input"
-                          value={portalTargetPortalInput}
-                          onChange={e => setPortalTargetPortalInput(e.target.value)}
-                        >
-                          <option value="">— Default spawn —</option>
-                          {targetPortalsForNew.map(p => (
-                            <option key={p.id} value={p.id}>
-                              {p.id} ({p.x}, {p.y})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    <div className="map-editor__divider">
-                      <div className="map-editor__section-title">
-                        <span>Map Portals ({portalEntries.length})</span>
-                      </div>
-                      <div className="map-editor__scroll-list">
-                        {portalEntries.map(({ sprite, index }) =>
-                          renderPlacedItem(sprite, index, {
-                            swatch: '#c084fc',
-                            title: sprite.id,
-                            meta: `[${(sprite.pos || []).join(', ')}]`,
-                            selected: selectedSprite,
-                            onToggle: setSelectedSprite,
-                            onRemove: () => removeSprite(index),
-                          })
-                        )}
-                        {portalEntries.length === 0 && (
-                          <div className="map-editor__hint">No portals on this map yet.</div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editorMode === 'animatedTiles' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Animated tiles</span>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <div className="map-editor__info-banner">
-                      <span>Click a cell to place an animated sprite (fire, water, fixtures).</span>
-                    </div>
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Sprite type</label>
-                      {availableSprites.length > 0 ? (
-                        <SelectPicker
-                          data={availableSprites.map(type => ({ value: type, label: type }))}
-                          value={spriteTypeInput}
-                          onChange={v => setSpriteTypeInput(v)}
-                          cleanable={false}
-                          block
-                        />
-                      ) : (
-                        <Input
-                          value={spriteTypeInput}
-                          onChange={e => setSpriteTypeInput(e.target.value)}
-                          placeholder="e.g. effects/fire"
-                        />
-                      )}
-                    </div>
-                    <div className="map-editor__divider">
-                      <div className="map-editor__section-title">
-                        <span>Placed ({animatedTiles.length})</span>
-                      </div>
-                      <div className="map-editor__scroll-list">
-                        {animatedTiles.map((tile, idx) =>
-                          renderPlacedItem(tile, idx, {
-                            swatch: '#e8c65a',
-                            title: tile.type,
-                            meta: `Animated · [${(tile.pos || []).join(', ')}]`,
-                            selected: -1,
-                            onToggle: () => {},
-                            onRemove: () => removeAnimatedTile(idx),
-                          })
-                        )}
-                        {animatedTiles.length === 0 && (
-                          <div className="map-editor__hint">No animated tiles placed yet.</div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editorMode === 'lights' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Lights ({lights.length})</span>
-                    <Button
-                      size="sm"
-                      appearance="primary"
-                      onClick={() => {
-                        const cx = Math.floor((cells[0]?.length || 0) / 2);
-                        const cy = Math.floor(cells.length / 2);
-                        addLight(cx, cy);
-                      }}
-                    >
-                      + Center
-                    </Button>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <label className="map-editor__toggle">
-                      <input
-                        type="checkbox"
-                        checked={lightsEnabled}
-                        onChange={() => setLightsEnabled(v => !v)}
-                      />
-                      Preview lights in viewport
-                    </label>
-                    <div className="map-editor__scroll-list">
-                      {lights.map((light, idx) =>
-                        renderPlacedItem(light, idx, {
-                          swatch: rgbToHex(light.color),
-                          title: light.id,
-                          meta: `[${(light.pos || []).join(', ')}] · intensity ${light.density ?? 1}${light.enabled === false ? ' · off' : ''}`,
-                          selected: selectedLight,
-                          onToggle: setSelectedLight,
-                          onRemove: () => removeLight(idx),
-                        })
-                      )}
-                      {lights.length === 0 && (
-                        <div className="map-editor__hint">No lights yet.</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editorMode === 'attributes' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Cell Attributes</span>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <div className="map-editor__info-banner">
-                      <span>
-                        Click any cell in the preview to inspect & edit its walkability, geo panel,
-                        and event script in the right inspector.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {editorMode === 'triggers' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Map logic</span>
-                    <Button
-                      size="sm"
-                      appearance="primary"
-                      onClick={() => {
-                        const newScript = { id: `script-${Date.now()}`, trigger: '' };
-                        const next = { ...triggers, scripts: [...triggers.scripts, newScript] };
-                        setTriggers(next);
-                        pushHistory(cells, heights, attributes, { triggers: next });
-                      }}
-                    >
-                      Add script
-                    </Button>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    {renderScriptConnector(
-                      'Select trigger (tile click)',
-                      triggers.selectTrigger,
-                      val => {
-                        setTriggers({ ...triggers, selectTrigger: val });
-                        setDirty(true);
-                      },
-                      'e.g. tile/select_test'
-                    )}
-                    <div className="map-editor__divider">
-                      <div className="map-editor__section-title">
-                        <span>Scripts on load ({triggers.scripts.length})</span>
-                      </div>
-                      <div className="map-editor__scroll-list">
-                        {triggers.scripts.map((script, idx) => (
-                          <div key={script.id || idx} className="map-editor__item-editor">
-                            <div className="map-editor__field">
-                              <label className="map-editor__label">ID</label>
-                              <Input
-                                value={script.id}
-                                onChange={e => {
-                                  const newScripts = triggers.scripts.map((s, i) =>
-                                    i === idx ? { ...s, id: e.target.value } : s
-                                  );
-                                  setTriggers({ ...triggers, scripts: newScripts });
+                        <label className="map-editor__label">Skybox Shader</label>
+                        <div className="map-editor__skybox-grid">
+                          {SKYBOX_PRESETS.map(preset => {
+                            const active = (map?.skyboxShader || 'cosmic') === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
+                                onClick={() => {
+                                  setMap(prev => ({ ...(prev || {}), skyboxShader: preset.id }));
                                   setDirty(true);
                                 }}
-                              />
-                            </div>
-                            {renderScriptConnector(
-                              'Trigger',
-                              script.trigger,
-                              val => {
-                                const newScripts = triggers.scripts.map((s, i) =>
-                                  i === idx ? { ...s, trigger: val } : s
-                                );
-                                setTriggers({ ...triggers, scripts: newScripts });
+                              >
+                                <div
+                                  className="map-editor__skybox-swatch"
+                                  style={{ background: preset.bg }}
+                                />
+                                <span>{preset.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Tileset Reference</label>
+                        <div className="map-editor__script-row">
+                          {availableTilesets.length > 0 ? (
+                            <select
+                              className="ps-input"
+                              value={map?.tileset || ''}
+                              onChange={e => {
+                                setMap(prev => ({ ...(prev || {}), tileset: e.target.value }));
                                 setDirty(true);
-                              },
-                              'e.g. zone/room_clear_path'
-                            )}
+                              }}
+                            >
+                              {!availableTilesets.includes(map?.tileset) && map?.tileset && (
+                                <option value={map.tileset}>{map.tileset}</option>
+                              )}
+                              {availableTilesets.map(ts => (
+                                <option key={ts} value={ts}>
+                                  {ts}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              value={map?.tileset || ''}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setMap(prev => ({ ...(prev || {}), tileset: val }));
+                                setDirty(true);
+                              }}
+                            />
+                          )}
+                          {onOpenAsset && map?.tileset && (
                             <Button
                               size="sm"
-                              appearance="danger"
-                              onClick={() => {
-                                const next = {
-                                  ...triggers,
-                                  scripts: triggers.scripts.filter((_, i) => i !== idx),
-                                };
-                                setTriggers(next);
-                                pushHistory(cells, heights, attributes, { triggers: next });
-                              }}
+                              appearance="ghost"
+                              title={`Open tilesets/${map.tileset}/tileset.json`}
+                              onClick={() => onOpenAsset(`tilesets/${map.tileset}/tileset.json`)}
                             >
-                              Remove
+                              <ExternalLink size={12} />
                             </Button>
-                          </div>
-                        ))}
-                        {triggers.scripts.length === 0 && (
-                          <div className="map-editor__hint">No scripts configured.</div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Default Game Mode</label>
+                        {availableModes.length > 0 ? (
+                          <select
+                            className="ps-input"
+                            value={map?.mode || ''}
+                            onChange={e => {
+                              setMap(prev => ({ ...(prev || {}), mode: e.target.value }));
+                              setDirty(true);
+                            }}
+                          >
+                            <option value="">— Default —</option>
+                            {availableModes.map(m => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            value={map?.mode || ''}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setMap(prev => ({ ...(prev || {}), mode: val }));
+                              setDirty(true);
+                            }}
+                            placeholder="e.g. explore, battle"
+                          />
                         )}
                       </div>
-                    </div>
-                  </div>
-                </div>
-              )}
 
-              {editorMode === 'skybox' && (
-                <div className="map-editor__panel">
-                  <div className="map-editor__panel-header">
-                    <span>Sky, Mode & References</span>
-                  </div>
-                  <div className="map-editor__panel-body">
-                    <label className="map-editor__toggle">
-                      <input
-                        type="checkbox"
-                        checked={skyboxEnabled}
-                        onChange={() => setSkyboxEnabled(v => !v)}
-                      />
-                      Preview skybox in viewport
-                    </label>
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Skybox Shader</label>
-                      <div className="map-editor__skybox-grid">
-                        {SKYBOX_PRESETS.map(preset => {
-                          const active = (map?.skyboxShader || 'cosmic') === preset.id;
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
-                              onClick={() => {
-                                setMap(prev => ({ ...(prev || {}), skyboxShader: preset.id }));
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Background Music (BGM)</label>
+                        <div className="map-editor__script-row">
+                          {availableAudio.length > 0 ? (
+                            <select
+                              className="ps-input"
+                              value={map?.audioSrc || ''}
+                              onChange={e => {
+                                setMap(prev => ({ ...(prev || {}), audioSrc: e.target.value }));
                                 setDirty(true);
                               }}
                             >
-                              <div
-                                className="map-editor__skybox-swatch"
-                                style={{ background: preset.bg }}
+                              <option value="">— None —</option>
+                              {map?.audioSrc && !availableAudio.includes(map.audioSrc) && (
+                                <option value={map.audioSrc}>{map.audioSrc}</option>
+                              )}
+                              {availableAudio.map(a => (
+                                <option key={a} value={a}>
+                                  {a}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <Input
+                              value={map?.audioSrc || ''}
+                              onChange={e => {
+                                const val = e.target.value;
+                                setMap(prev => ({ ...(prev || {}), audioSrc: val }));
+                                setDirty(true);
+                              }}
+                              placeholder="audio/bgm.mp3"
+                            />
+                          )}
+                          {onOpenAsset && map?.audioSrc && (
+                            <Button
+                              size="sm"
+                              appearance="ghost"
+                              title={`Open ${map.audioSrc}`}
+                              onClick={() => onOpenAsset(map.audioSrc)}
+                            >
+                              <ExternalLink size={12} />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Atmosphere & Sun/Fog Lighting */}
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Atmosphere &amp; Fog</span>
+                        </div>
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Sun Color &amp; Intensity</label>
+                          <div className="map-editor__row">
+                            <input
+                              type="color"
+                              aria-label="Sun color"
+                              value={
+                                Array.isArray(map?.atmosphere?.sunColor)
+                                  ? `#${map.atmosphere.sunColor
+                                      .map(c =>
+                                        Math.round(Math.max(0, Math.min(1, c)) * 255)
+                                          .toString(16)
+                                          .padStart(2, '0')
+                                      )
+                                      .join('')}`
+                                  : '#fff4db'
+                              }
+                              onChange={e => {
+                                const hex = e.target.value.replace('#', '');
+                                const rgb = [
+                                  parseInt(hex.slice(0, 2), 16) / 255,
+                                  parseInt(hex.slice(2, 4), 16) / 255,
+                                  parseInt(hex.slice(4, 6), 16) / 255,
+                                ];
+                                setMap(prev => ({
+                                  ...(prev || {}),
+                                  atmosphere: { ...(prev?.atmosphere || {}), sunColor: rgb },
+                                }));
+                                setDirty(true);
+                              }}
+                            />
+                            <InputNumber
+                              min={0}
+                              max={3}
+                              step={0.1}
+                              value={map?.atmosphere?.sunIntensity ?? 1.15}
+                              onChange={v => {
+                                setMap(prev => ({
+                                  ...(prev || {}),
+                                  atmosphere: {
+                                    ...(prev?.atmosphere || {}),
+                                    sunIntensity: Number(v) || 0,
+                                  },
+                                }));
+                                setDirty(true);
+                              }}
+                              aria-label="Sun intensity"
+                            />
+                          </div>
+                        </div>
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Sun Direction (X, Y, Z)</label>
+                          <div className="map-editor__row">
+                            {[0, 1, 2].map(axis => (
+                              <InputNumber
+                                key={axis}
+                                step={0.1}
+                                value={
+                                  (Array.isArray(map?.atmosphere?.sunDirection)
+                                    ? map.atmosphere.sunDirection[axis]
+                                    : [0.45, -0.55, 0.7][axis]) ?? 0
+                                }
+                                onChange={v => {
+                                  const cur = Array.isArray(map?.atmosphere?.sunDirection)
+                                    ? [...map.atmosphere.sunDirection]
+                                    : [0.45, -0.55, 0.7];
+                                  cur[axis] = Number(v) || 0;
+                                  setMap(prev => ({
+                                    ...(prev || {}),
+                                    atmosphere: { ...(prev?.atmosphere || {}), sunDirection: cur },
+                                  }));
+                                  setDirty(true);
+                                }}
+                                aria-label={`Sun direction axis ${axis}`}
                               />
-                              <span>{preset.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Tileset Reference</label>
-                      <div className="map-editor__script-row">
-                        {availableTilesets.length > 0 ? (
-                          <select
-                            className="ps-input"
-                            value={map?.tileset || ''}
-                            onChange={e => {
-                              setMap(prev => ({ ...(prev || {}), tileset: e.target.value }));
-                              setDirty(true);
-                            }}
-                          >
-                            {!availableTilesets.includes(map?.tileset) && map?.tileset && (
-                              <option value={map.tileset}>{map.tileset}</option>
-                            )}
-                            {availableTilesets.map(ts => (
-                              <option key={ts} value={ts}>
-                                {ts}
-                              </option>
                             ))}
-                          </select>
-                        ) : (
-                          <Input
-                            value={map?.tileset || ''}
-                            onChange={e => {
-                              const val = e.target.value;
-                              setMap(prev => ({ ...(prev || {}), tileset: val }));
-                              setDirty(true);
-                            }}
-                          />
-                        )}
-                        {onOpenAsset && map?.tileset && (
+                          </div>
+                        </div>
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Fog Color &amp; Density</label>
+                          <div className="map-editor__row">
+                            <input
+                              type="color"
+                              aria-label="Fog color"
+                              value={
+                                Array.isArray(map?.atmosphere?.fogColor)
+                                  ? `#${map.atmosphere.fogColor
+                                      .map(c =>
+                                        Math.round(Math.max(0, Math.min(1, c)) * 255)
+                                          .toString(16)
+                                          .padStart(2, '0')
+                                      )
+                                      .join('')}`
+                                  : '#1e2838'
+                              }
+                              onChange={e => {
+                                const hex = e.target.value.replace('#', '');
+                                const rgb = [
+                                  parseInt(hex.slice(0, 2), 16) / 255,
+                                  parseInt(hex.slice(2, 4), 16) / 255,
+                                  parseInt(hex.slice(4, 6), 16) / 255,
+                                ];
+                                setMap(prev => ({
+                                  ...(prev || {}),
+                                  atmosphere: { ...(prev?.atmosphere || {}), fogColor: rgb },
+                                }));
+                                setDirty(true);
+                              }}
+                            />
+                            <InputNumber
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={map?.atmosphere?.fogDensity ?? 0.35}
+                              onChange={v => {
+                                setMap(prev => ({
+                                  ...(prev || {}),
+                                  atmosphere: {
+                                    ...(prev?.atmosphere || {}),
+                                    fogDensity: Number(v) || 0,
+                                  },
+                                }));
+                                setDirty(true);
+                              }}
+                              aria-label="Fog density"
+                            />
+                            <InputNumber
+                              min={0}
+                              max={2}
+                              step={0.05}
+                              value={map?.atmosphere?.fogHeightFalloff ?? 0.25}
+                              onChange={v => {
+                                setMap(prev => ({
+                                  ...(prev || {}),
+                                  atmosphere: {
+                                    ...(prev?.atmosphere || {}),
+                                    fogHeightFalloff: Number(v) || 0,
+                                  },
+                                }));
+                                setDirty(true);
+                              }}
+                              aria-label="Fog height falloff"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Looping Ambient Particle Emitters */}
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Particle Emitters ({(map?.emitters || []).length})</span>
                           <Button
                             size="sm"
                             appearance="ghost"
-                            title={`Open tilesets/${map.tileset}/tileset.json`}
-                            onClick={() => onOpenAsset(`tilesets/${map.tileset}/tileset.json`)}
+                            onClick={() => {
+                              const cx = Math.floor((cells[0]?.length || 10) / 2);
+                              const cy = Math.floor((cells.length || 10) / 2);
+                              const nextEmitter = {
+                                id: `emitter_${Date.now()}`,
+                                preset: 'petals',
+                                pos: [cx, cy, 3],
+                                rate: 4,
+                                radius: 6,
+                              };
+                              setMap(prev => ({
+                                ...(prev || {}),
+                                emitters: [...(prev?.emitters || []), nextEmitter],
+                              }));
+                              setDirty(true);
+                            }}
                           >
-                            <ExternalLink size={12} />
+                            + Add
                           </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Default Game Mode</label>
-                      {availableModes.length > 0 ? (
-                        <select
-                          className="ps-input"
-                          value={map?.mode || ''}
-                          onChange={e => {
-                            setMap(prev => ({ ...(prev || {}), mode: e.target.value }));
-                            setDirty(true);
-                          }}
-                        >
-                          <option value="">— Default —</option>
-                          {availableModes.map(m => (
-                            <option key={m} value={m}>
-                              {m}
-                            </option>
+                        </div>
+                        <div className="map-editor__scroll-list">
+                          {(map?.emitters || []).map((em, idx) => (
+                            <div key={em.id || idx} className="map-editor__item-editor">
+                              <div className="map-editor__row">
+                                <select
+                                  className="ps-input"
+                                  value={em.preset || 'petals'}
+                                  onChange={e => {
+                                    const next = (map.emitters || []).map((it, i) =>
+                                      i === idx ? { ...it, preset: e.target.value } : it
+                                    );
+                                    setMap(prev => ({ ...(prev || {}), emitters: next }));
+                                    setDirty(true);
+                                  }}
+                                >
+                                  {[
+                                    'petals',
+                                    'pollen',
+                                    'fireflies',
+                                    'embers',
+                                    'fountain',
+                                    'sparks',
+                                    'water',
+                                  ].map(p => (
+                                    <option key={p} value={p}>
+                                      {p}
+                                    </option>
+                                  ))}
+                                </select>
+                                <InputNumber
+                                  min={1}
+                                  max={60}
+                                  value={em.rate ?? 4}
+                                  onChange={v => {
+                                    const next = (map.emitters || []).map((it, i) =>
+                                      i === idx ? { ...it, rate: Number(v) || 1 } : it
+                                    );
+                                    setMap(prev => ({ ...(prev || {}), emitters: next }));
+                                    setDirty(true);
+                                  }}
+                                  aria-label="Emitter rate"
+                                />
+                                <Button
+                                  size="sm"
+                                  appearance="danger"
+                                  onClick={() => {
+                                    const next = (map.emitters || []).filter((_, i) => i !== idx);
+                                    setMap(prev => ({ ...(prev || {}), emitters: next }));
+                                    setDirty(true);
+                                  }}
+                                >
+                                  ×
+                                </Button>
+                              </div>
+                            </div>
                           ))}
-                        </select>
-                      ) : (
-                        <Input
-                          value={map?.mode || ''}
-                          onChange={e => {
-                            const val = e.target.value;
-                            setMap(prev => ({ ...(prev || {}), mode: val }));
-                            setDirty(true);
-                          }}
-                          placeholder="e.g. explore, battle"
-                        />
-                      )}
-                    </div>
-
-                    <div className="map-editor__field">
-                      <label className="map-editor__label">Background Music (BGM)</label>
-                      <div className="map-editor__script-row">
-                        {availableAudio.length > 0 ? (
-                          <select
-                            className="ps-input"
-                            value={map?.audioSrc || ''}
-                            onChange={e => {
-                              setMap(prev => ({ ...(prev || {}), audioSrc: e.target.value }));
-                              setDirty(true);
-                            }}
-                          >
-                            <option value="">— None —</option>
-                            {map?.audioSrc && !availableAudio.includes(map.audioSrc) && (
-                              <option value={map.audioSrc}>{map.audioSrc}</option>
-                            )}
-                            {availableAudio.map(a => (
-                              <option key={a} value={a}>
-                                {a}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <Input
-                            value={map?.audioSrc || ''}
-                            onChange={e => {
-                              const val = e.target.value;
-                              setMap(prev => ({ ...(prev || {}), audioSrc: val }));
-                              setDirty(true);
-                            }}
-                            placeholder="audio/bgm.mp3"
-                          />
-                        )}
-                        {onOpenAsset && map?.audioSrc && (
-                          <Button
-                            size="sm"
-                            appearance="ghost"
-                            title={`Open ${map.audioSrc}`}
-                            onClick={() => onOpenAsset(map.audioSrc)}
-                          >
-                            <ExternalLink size={12} />
-                          </Button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-        </ResizablePanel>
+          </ResizablePanel>
+        )}
 
         <div className="map-editor__main">
           <div className="map-editor__toolbar-strip">
@@ -4163,6 +4497,45 @@ function UnifiedMapEditor({
               </span>
             </div>
             <div className="map-editor__toolbar-group">
+              <button
+                type="button"
+                className={`map-segmented__btn map-segmented__btn--compact${leftPanelOpen ? ' is-active' : ''}`}
+                onClick={() => setLeftPanelOpen(v => !v)}
+                title="Toggle left tool panel"
+              >
+                {leftPanelOpen ? '◀ Tools' : '▶ Tools'}
+              </button>
+              <button
+                type="button"
+                className="map-segmented__btn map-segmented__btn--compact"
+                onClick={() => setCameraPreset({ nonce: Date.now(), ...cameraSeed })}
+                title="Recenter camera on map"
+              >
+                Recenter
+              </button>
+              <button
+                type="button"
+                className={`map-segmented__btn map-segmented__btn--compact${viewMode === '3D' ? ' is-active' : ''}`}
+                onClick={() => {
+                  setViewMode('3D');
+                  setCameraPreset({ nonce: Date.now(), angleX: 0.65, angleY: 0.5, distance: 25 });
+                }}
+                title="Switch to 3D Isometric view"
+              >
+                3D Iso
+              </button>
+              <button
+                type="button"
+                className={`map-segmented__btn map-segmented__btn--compact${viewMode === '2D' ? ' is-active' : ''}`}
+                onClick={() => setViewMode('2D')}
+                title="Switch to 2D Top-Down view"
+              >
+                2D Top
+              </button>
+              <label className="map-editor__toggle" style={{ fontSize: 11 }}>
+                <input type="checkbox" checked={showGrid} onChange={() => setShowGrid(v => !v)} />
+                Grid
+              </label>
               <label className="map-editor__toggle" style={{ fontSize: 11 }}>
                 <input
                   type="checkbox"
@@ -4179,6 +4552,16 @@ function UnifiedMapEditor({
                 />
                 Lights
               </label>
+              {activeInspectorNode && (
+                <button
+                  type="button"
+                  className={`map-segmented__btn map-segmented__btn--compact${rightPanelOpen ? ' is-active' : ''}`}
+                  onClick={() => setRightPanelOpen(v => !v)}
+                  title="Toggle right inspector panel"
+                >
+                  Inspector
+                </button>
+              )}
               <span className="map-editor__statusbar-sep" />
               {LAYER_LEGEND.map(layer => (
                 <span key={layer.key} className="map-editor__legend">
@@ -4199,6 +4582,12 @@ function UnifiedMapEditor({
             cells={cells}
             heights={heights}
             cameraSeed={cameraSeed}
+            cameraPreset={cameraPreset}
+            paintDragEnabled={
+              editorMode === 'tiles' && ['paint', 'erase', 'height'].includes(currentTool)
+            }
+            showGrid={showGrid}
+            onShowGridChange={setShowGrid}
             skyboxBackground={
               skyboxEnabled
                 ? SKYBOX_PRESETS.find(p => p.id === (map?.skyboxShader || 'cosmic'))?.bg ||
@@ -4234,7 +4623,7 @@ function UnifiedMapEditor({
           </div>
         </div>
 
-        {activeInspectorNode && (
+        {activeInspectorNode && rightPanelOpen && (
           <aside className="map-editor__inspector" aria-label="Map Contextual Inspector">
             {activeInspectorNode}
           </aside>

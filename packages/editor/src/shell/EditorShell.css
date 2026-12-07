@@ -74,24 +74,29 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border-radius: var(--radius-md);
   background: var(--color-bg-base);
   border: 1px solid var(--color-border-default);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 .editor-shell__perspective-pill {
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 10px;
+  letter-spacing: 0.01em;
+  padding: 4px 12px;
   border-radius: calc(var(--radius-md) - 2px);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .editor-shell__perspective-pill:hover {
@@ -102,6 +107,7 @@
 .editor-shell__perspective-pill.is-active {
   background: var(--color-brand-secondary-muted);
   color: var(--color-brand-secondary);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 42%, transparent);
 }
 
 .editor-shell__transport {
@@ -110,8 +116,9 @@
   gap: 3px;
   padding: 2px;
   border-radius: var(--radius-md);
-  background: var(--color-bg-surface);
-  border: 1px solid var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-bg-surface) 92%, var(--color-brand-secondary) 8%);
+  border: 1px solid
+    color-mix(in srgb, var(--color-border-default) 80%, var(--color-brand-secondary) 20%);
 }
 
 .editor-shell__header__label {
@@ -356,7 +363,7 @@ button.editor-shell__pill:hover {
 
 .editor-empty-state__actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   width: 100%;
   margin-top: var(--space-3);

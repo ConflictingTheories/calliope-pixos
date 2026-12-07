@@ -1,5 +1,25 @@
 [
   {
+    "id": "verdant-sanctum",
+    "title": "Verdant Sanctum",
+    "description": "Flagship PixoSpritz 3D Garden & Tactical RPG showcase featuring sunlit elevated terraces, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
+    "image": "assets/placeholder-game.png",
+    "links": [
+      {
+        "label": "Play Now",
+        "url": "console/index.html?manifest=/packages/demos/verdant-sanctum/manifest.json",
+        "icon": "▶️",
+        "external": false
+      },
+      {
+        "label": "View Source",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/verdant-sanctum",
+        "icon": "📂",
+        "external": true
+      }
+    ]
+  },
+  {
     "id": "example-spritz",
     "title": "The Elemental Trials",
     "description": "Flagship PixoSpritz RPG showcase featuring explore, tactics, and battle modes, portals across zones, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript triggers.",

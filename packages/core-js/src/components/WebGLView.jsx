@@ -16,7 +16,7 @@ import PropTypes from 'prop-types';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
-import TacticalHudOverlay from './TacticalHudOverlay.jsx';
+import TacticalHudOverlay, { themeToCssVars } from './TacticalHudOverlay.jsx';
 //
 const WebGLView = ({
   width,
@@ -39,6 +39,7 @@ const WebGLView = ({
   const engineRef = useRef(null);
 
   const [error, setError] = useState(null);
+  const [manifestTheme, setManifestTheme] = useState(() => manifest?.theme || null);
 
   // keyboard & touch - use wrapper functions to guard against uninitialized engine
   const onKeyEvent = e => {
@@ -280,6 +281,12 @@ const WebGLView = ({
         }
 
         // render loop
+        setManifestTheme(
+          engine?.spritz?.manifest?.theme ||
+            SpritzProvider?.spritz?.manifest?.theme ||
+            manifest?.theme ||
+            null
+        );
         engine.render();
       } catch (e) {
         console.error('WebGLView initialization error:', e);
@@ -379,9 +386,12 @@ const WebGLView = ({
   const showGamepad = screenSize.dynamicWidth <= 900 && isTouchDevice;
   const gamepadHeight = 200;
 
+  const activeThemeVars = themeToCssVars(manifestTheme || manifest?.theme);
+
   return (
     <div
       style={{
+        ...activeThemeVars,
         width: '100%',
         height: '100%',
         display: 'flex',
@@ -446,7 +456,7 @@ const WebGLView = ({
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
-          <TacticalHudOverlay renderDialogue={false} controlsHint={controlsHint} />
+          <TacticalHudOverlay renderDialogue controlsHint={controlsHint} />
         </div>
       </div>
       {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}

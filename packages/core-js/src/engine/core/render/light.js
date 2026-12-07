@@ -57,11 +57,12 @@ export default class LightManager {
     direction = [1, 1, 1],
     density = 1.0,
     scatteringCoefficients = [1, 1, 1],
-    enabled = true
+    enabled = true,
+    flicker = null
   ) => {
     const { shaderProgram } = this.renderManager;
     let index = Object.keys(this.lights).length;
-    if (index >= shaderProgram.maxLights) return;
+    if (!this.lights[id] && index >= shaderProgram.maxLights) return;
     let light = new PointLight(
       this.renderManager.engine,
       id,
@@ -71,7 +72,8 @@ export default class LightManager {
       direction,
       density,
       scatteringCoefficients,
-      enabled
+      enabled,
+      flicker
     );
     this.lights[id] = light;
     return id;
@@ -106,8 +108,18 @@ export default class LightManager {
     if (direction) light.direction = direction;
     if (density) light.density = density;
     if (scatteringCoefficients) light.scatteringCoefficients = scatteringCoefficients;
-    if (enabled) light.enabled = enabled;
+    if (enabled !== undefined) light.enabled = Boolean(enabled);
     this.lights[id] = light;
+  };
+
+  /**
+   * Removes all lights whose IDs match the given prefix.
+   * @param {string} prefix
+   */
+  removeByPrefix = prefix => {
+    for (const key of Object.keys(this.lights)) {
+      if (key.startsWith(prefix)) delete this.lights[key];
+    }
   };
 
   /**
@@ -129,21 +141,22 @@ export default class LightManager {
   };
 
   /**
-   * Renders lights to the scene.
+   * Renders lights to the scene and explicitly zeroes inactive GPU light slots.
    */
   render = () => {
     const { shaderProgram } = this.renderManager;
+    const { gl } = this.engine;
     let lightUniforms = shaderProgram.uLights;
 
     if (!lightUniforms) return;
 
+    const activeLights = Object.values(this.lights).filter(l => l && l.enabled);
     for (let i = 0; i < shaderProgram.maxLights; i++) {
-      let keys = Object.keys(this.lights);
-
-      if (!this.lights[keys[i]]) continue;
-      if (!this.lights[keys[i]].enabled) continue;
-
-      this.lights[keys[i]].draw(lightUniforms[i]);
+      if (i < activeLights.length) {
+        activeLights[i].draw(lightUniforms[i]);
+      } else if (lightUniforms[i]?.enabled) {
+        gl.uniform1f(lightUniforms[i].enabled, 0.0);
+      }
     }
   };
 
@@ -184,14 +197,17 @@ export class PointLight {
     direction,
     density,
     scatteringCoefficients,
-    enabled
+    enabled,
+    flicker = null
   ) {
     /** @type {GLEngine} */
     this.engine = engine;
     /** @type {string} */
     this.id = id ?? 'light';
     /** @type {number[]} */
-    this.color = color ?? [1.0, 1.0, 1.0];
+    this.baseColor = color ? [...color] : [1.0, 1.0, 1.0];
+    /** @type {number[]} */
+    this.color = [...this.baseColor];
     /** @type {number[]} */
     this.pos = position ?? [0.0, 0.0, 0.0];
     /** @type {number[]} */
@@ -204,16 +220,27 @@ export class PointLight {
     this.direction = direction ?? [1.0, 1.0, 1.0];
     /** @type {boolean} */
     this.enabled = enabled ?? true;
+    /** @type {{speed?:number, amount?:number}|null} */
+    this.flicker = flicker;
     /** @type {number} */
-    this.frame = 0;
+    this.frame = Math.floor(Math.random() * 600);
   }
 
   /**
-   * Updates the light (e.g., for flicker effects).
+   * Updates the light (e.g., for organic warm flicker effects).
    */
   tick = () => {
-    // for (var i = 0; i < 3; i++) this.color[i] += Math.sin((0.0005 * this.frame * 180) / Math.PI) * 0.002;
     this.frame++;
+    if (this.flicker && this.baseColor) {
+      const speed = Number(this.flicker.speed) || 0.14;
+      const amount = Number(this.flicker.amount) || 0.12;
+      const wave =
+        Math.sin(this.frame * speed) * 0.6 + Math.sin(this.frame * speed * 2.37 + 1.4) * 0.4;
+      const mod = Math.max(0.4, 1.0 + wave * amount);
+      this.color[0] = this.baseColor[0] * mod;
+      this.color[1] = this.baseColor[1] * mod;
+      this.color[2] = this.baseColor[2] * mod;
+    }
   };
 
   /**

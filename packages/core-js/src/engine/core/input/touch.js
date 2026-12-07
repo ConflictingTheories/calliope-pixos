@@ -55,10 +55,30 @@ export default class Touch {
    * Initializes touch event listeners on the canvas.
    */
   init() {
-    const canvas = this.engine.canvas;
-    canvas.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: false });
-    canvas.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: false });
-    canvas.addEventListener('touchend', this.onTouchEnd.bind(this), { passive: false });
+    this.dispose();
+    const canvas = this.engine?.hudCanvas || this.engine?.canvas;
+    if (!canvas || typeof canvas.addEventListener !== 'function') return;
+    this._onStart = this.onTouchStart.bind(this);
+    this._onMove = this.onTouchMove.bind(this);
+    this._onEnd = this.onTouchEnd.bind(this);
+    canvas.addEventListener('touchstart', this._onStart, { passive: false });
+    canvas.addEventListener('touchmove', this._onMove, { passive: false });
+    canvas.addEventListener('touchend', this._onEnd, { passive: false });
+    this._listenersBound = canvas;
+  }
+
+  /**
+   * Removes touch event listeners.
+   */
+  dispose() {
+    if (this._listenersBound) {
+      this._listenersBound.removeEventListener('touchstart', this._onStart);
+      this._listenersBound.removeEventListener('touchmove', this._onMove);
+      this._listenersBound.removeEventListener('touchend', this._onEnd);
+      this._listenersBound = null;
+    }
+    this.touches = [];
+    this.gestures = {};
   }
 
   /**

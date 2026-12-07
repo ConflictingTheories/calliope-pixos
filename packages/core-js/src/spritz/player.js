@@ -380,6 +380,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         await z.loadZoneFromZip(mapJson, cellsJson, adapter, true);
         world.zoneDict[mapId] = z;
         world.zoneList.push(z);
+        world.currentZoneId = mapId;
         // Play any zone audio
         if (z.audio) z.audio.playAudio();
         world.isPaused = false;

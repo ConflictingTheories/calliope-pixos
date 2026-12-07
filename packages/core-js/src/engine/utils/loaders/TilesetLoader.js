@@ -113,12 +113,14 @@ export class TilesetLoader {
       sheetOffsetY: tilesetJson.sheetOffsetY,
       tileSize: tilesetJson.tileSize,
       bgColor: tilesetJson.bgColor,
-      // Tile Locations on resource (based on size)
       textures: tilesetJson.textures,
-      // Geometries for the tileset
-      // type --> walkability -- 1/0 --> [down,left,up,right]
+      sideTextures: tilesetJson.sideTextures || null,
+      animations: tilesetJson.animations || null,
+      emissive: tilesetJson.emissive || null,
+      tileLights: tilesetJson.tileLights || null,
+      tileEmitters: tilesetJson.tileEmitters || null,
+      tileMetadata: tilesetJson.tileMetadata || null,
       geometry: tilesetJson.geometry,
-      // tiles to use
       tiles: tilesetJson.tiles,
     };
   }

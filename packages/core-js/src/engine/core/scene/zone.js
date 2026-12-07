@@ -32,7 +32,12 @@ import Loadable from '@Engine/core/queue/loadable.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
 import RemotePackage from '@Engine/utils/RemotePackage.js';
-import { buildZoneChunks, TileOverlayBuffer } from './ZoneMeshBuilder.js';
+import {
+  buildZoneChunks,
+  getCellTopZ,
+  TileOverlayBuffer,
+  updateAnimatedChunks,
+} from './ZoneMeshBuilder.js';
 import GeoGridSystem from './GeoGridSystem.js';
 
 export async function resolveZoneExtensions(zoneJson, cellJson, zip) {
@@ -162,9 +167,111 @@ export default class Zone extends Loadable {
     )
       return;
 
+    this.applyAtmosphere();
+    this.spawnZoneEmitters();
     this.loaded = true;
     this.loadScripts(true);
     this.onLoadActions.run();
+  };
+
+  /**
+   * Applies map-declared atmosphere (sun, sky/ground ambient, fog, rim lighting)
+   * to RenderManager, resetting defaults when a zone omits atmosphere settings.
+   */
+  applyAtmosphere = (atmOverride = null) => {
+    const rm = this.engine?.renderManager;
+    if (!rm) return;
+    const atm = atmOverride || this.atmosphere || {};
+    rm.atmosphere = {
+      sunDirection: atm.sunDirection || [0.45, -0.55, 0.72],
+      sunColor: atm.sunColor || [1.0, 0.96, 0.88],
+      sunIntensity: atm.sunIntensity ?? 0.45,
+      skyAmbient: atm.skyAmbient || [0.68, 0.74, 0.86],
+      groundAmbient: atm.groundAmbient || [0.36, 0.34, 0.42],
+      rimLightStrength: atm.rimLightStrength ?? 0.24,
+      rimLightColor: atm.rimLightColor || [0.85, 0.9, 1.0],
+      fogHeightFalloff: atm.fogHeightFalloff ?? 0.0,
+    };
+    rm.ambientColor = rm.atmosphere.skyAmbient;
+    const fog = atm.fog || {};
+    const flatDensity = typeof atm.fogDensity === 'number' ? atm.fogDensity : 0;
+    rm.fogEnabled = fog.enabled !== undefined ? Boolean(fog.enabled) : flatDensity > 0.001;
+    rm.fogColor = fog.color || atm.fogColor || [0.08, 0.06, 0.14];
+    rm.fogNear = fog.near ?? (flatDensity > 0 ? Math.max(8.0, 28.0 - flatDensity * 28.0) : 22.0);
+    rm.fogFar = fog.far ?? (flatDensity > 0 ? Math.max(30.0, 105.0 - flatDensity * 95.0) : 85.0);
+    rm.fogConfig = {
+      enabled: rm.fogEnabled,
+      color: rm.fogColor,
+      near: rm.fogNear,
+      far: rm.fogFar,
+    };
+  };
+
+  /**
+   * Spawns persistent map emitters and tileset tile-attached lights/emitters.
+   */
+  spawnZoneEmitters = () => {
+    const rm = this.engine?.renderManager;
+    const pm = rm?.particleManager;
+    const lm = rm?.lightManager;
+    if (pm?.removeByPrefix) pm.removeByPrefix(`zone:${this.id}:`);
+    if (lm?.removeByPrefix) lm.removeByPrefix(`tile:${this.id}:`);
+
+    if (pm?.addEmitter && Array.isArray(this.emitters)) {
+      this.emitters.forEach((em, idx) => {
+        if (!em || typeof em !== 'object') return;
+        const id = em.id ? `zone:${this.id}:${em.id}` : `zone:${this.id}:em_${idx}`;
+        pm.addEmitter(id, em);
+      });
+    }
+
+    const tileLights = this.tileset?.tileLights;
+    const tileEmitters = this.tileset?.tileEmitters;
+    if ((!tileLights && !tileEmitters) || !this.cells || !this.size) return;
+
+    const width = this.size[0];
+    const height = this.size[1];
+    const bx = this.bounds?.[0] || 0;
+    const by = this.bounds?.[1] || 0;
+
+    for (let j = 0; j < height; j++) {
+      for (let i = 0; i < width; i++) {
+        const cell = this.cells[j * width + i];
+        if (!Array.isArray(cell)) continue;
+        const zTop = getCellTopZ(this, i, j);
+        const layers = Math.floor(cell.length / 3);
+        for (let l = 0; l < layers; l++) {
+          const variant = cell[3 * l + 1];
+          const lightSpec = tileLights?.[variant];
+          if (lightSpec && lm?.addLight) {
+            const ox = lightSpec.offset?.[0] ?? 0.5;
+            const oy = lightSpec.offset?.[1] ?? 0.5;
+            const oz = lightSpec.offset?.[2] ?? 0.85;
+            lm.addLight(
+              `tile:${this.id}:${i}_${j}_${l}`,
+              [bx + i + ox, by + j + oy, zTop + oz],
+              lightSpec.color || [1.0, 0.78, 0.42],
+              lightSpec.attenuation || [0.15, 0.28, 0.16],
+              lightSpec.direction || [0, 0, -1],
+              lightSpec.density ?? 0.35,
+              lightSpec.scatteringCoefficients || [0.35, 0.28, 0.18],
+              lightSpec.enabled ?? true,
+              lightSpec.flicker || null
+            );
+          }
+          const emitterSpec = tileEmitters?.[variant];
+          if (emitterSpec && pm?.addEmitter) {
+            const ox = emitterSpec.offset?.[0] ?? 0.5;
+            const oy = emitterSpec.offset?.[1] ?? 0.5;
+            const oz = emitterSpec.offset?.[2] ?? 0.55;
+            pm.addEmitter(`zone:${this.id}:tile_${i}_${j}_${l}`, {
+              ...emitterSpec,
+              position: [bx + i + ox, by + j + oy, zTop + oz],
+            });
+          }
+        }
+      }
+    }
   };
 
   /**
@@ -615,7 +722,8 @@ export default class Zone extends Loadable {
             l.direction,
             l.density,
             l.scatteringCoefficients,
-            l.enabled
+            l.enabled,
+            l.flicker || null
           );
       } catch (e) {
         console.error('lights', e);
@@ -670,11 +778,17 @@ export default class Zone extends Loadable {
    */
   dispose = () => {
     const gl = this.engine?.gl;
+    const rm = this.engine?.renderManager;
+    rm?.particleManager?.removeByPrefix?.(`zone:${this.id}:`);
+    rm?.lightManager?.removeByPrefix?.(`tile:${this.id}:`);
     if (gl) {
       if (Array.isArray(this.chunks)) {
         for (const chunk of this.chunks) {
           if (chunk?.vPos) gl.deleteBuffer(chunk.vPos);
           if (chunk?.vTex) gl.deleteBuffer(chunk.vTex);
+          if (chunk?.vNorm) gl.deleteBuffer(chunk.vNorm);
+          if (chunk?.vAO) gl.deleteBuffer(chunk.vAO);
+          if (chunk?.vEmissive) gl.deleteBuffer(chunk.vEmissive);
         }
       }
       if (Array.isArray(this.cellVertexPosBuf)) {
@@ -955,17 +1069,15 @@ export default class Zone extends Loadable {
    * @param {boolean} [refresh=false] - Whether to refresh.
    */
   loadScripts = (refresh = false) => {
-    if (this.world.isPaused) return;
-    // CRITICAL: Zone load scripts must run even when paused
-    // They are responsible for initializing the zone state
+    if (!refresh || !Array.isArray(this.scripts)) return;
     const zone = this;
     for (const x of this.scripts) {
-      if (x.id === 'load-spritz' && refresh) {
-        // Call trigger immediately when loading/refreshing
+      if (!x || typeof x.trigger !== 'function') continue;
+      if (x.id === 'load-spritz' || !this.world?.isPaused) {
         try {
           x.trigger.call(zone);
         } catch (e) {
-          console.error('[Zone.loadScripts] Error calling load-spritz trigger:', e);
+          console.error(`[Zone.loadScripts] Error calling trigger "${x.id}":`, e);
         }
       }
     }
@@ -1151,21 +1263,20 @@ export default class Zone extends Loadable {
       const poly = this.tileset.getTileWalkPoly(cell[3 * l]);
       if (!poly) continue;
       const baseZ = typeof cell[3 * l + 2] === 'number' ? cell[3 * l + 2] : 0;
-      // Add heightOverride to baseZ (heights.json is an offset, not a replacement)
-      const heightOffset = heightOverride !== null ? heightOverride : 0;
+      // Consistent with ZoneMeshBuilder.getCellTopZ & Tileset.getTileVertices: heights.json overrides baseZ
+      const effectiveBaseZ = heightOverride !== null ? heightOverride : baseZ;
 
       for (let p = 0; p < poly.length; p++) {
         const uv = triUV(poly[p]);
         const w = uv[0] + uv[1];
         if (uv[0] >= 0 && uv[1] >= 0 && w <= 1) {
           const t = poly[p];
-          const computed =
-            baseZ + heightOffset + (1 - w) * t[0][2] + uv[0] * t[1][2] + uv[1] * t[2][2];
+          const computed = effectiveBaseZ + (1 - w) * t[0][2] + uv[0] * t[1][2] + uv[1] * t[2][2];
           if (this.engine?.debug) {
             this.__getHeightLogCount = (this.__getHeightLogCount || 0) + 1;
             if (this.__getHeightLogCount < 4)
               console.log(
-                `[Zone.getHeight] sample (x=${x},y=${y}) -> i=${i}, j=${j}, baseZ=${baseZ}, heightOffset=${heightOffset}, uv=[${uv[0].toFixed(2)},${uv[1].toFixed(2)}], w=${w.toFixed(2)}, computed=${computed.toFixed(2)}`
+                `[Zone.getHeight] sample (x=${x},y=${y}) -> i=${i}, j=${j}, effectiveBaseZ=${effectiveBaseZ}, uv=[${uv[0].toFixed(2)},${uv[1].toFixed(2)}], w=${w.toFixed(2)}, computed=${computed.toFixed(2)}`
               );
           }
           return computed;
@@ -1173,16 +1284,14 @@ export default class Zone extends Loadable {
       }
     }
 
-    // No polygon matches - this shouldn't happen if walkPoly is properly defined
-    // Use the walkPoly itself for fallback by finding closest triangle
+    // No polygon matches - fallback to first walkPoly triangle
     if (n > 0) {
       const poly = this.tileset.getTileWalkPoly(cell[0]);
       if (poly && poly.length > 0) {
         const baseZ = typeof cell[2] === 'number' ? cell[2] : 0;
-        const heightOffset = heightOverride !== null ? heightOverride : 0;
-        // Use first triangle's average as fallback
+        const effectiveBaseZ = heightOverride !== null ? heightOverride : baseZ;
         const t = poly[0];
-        const avgZ = baseZ + heightOffset + (t[0][2] + t[1][2] + t[2][2]) / 3;
+        const avgZ = effectiveBaseZ + (t[0][2] + t[1][2] + t[2][2]) / 3;
         if (this.engine?.debug)
           console.log(
             `[Zone.getHeight] walkPoly fallback for (${x},${y}), using avg of first tri = ${avgZ.toFixed(2)}`
@@ -1360,9 +1469,32 @@ export default class Zone extends Loadable {
         }
       }
 
+      const timeSec =
+        typeof performance !== 'undefined'
+          ? performance.now() * 0.001
+          : (this.engine.time || 0) * 0.001;
+      updateAnimatedChunks(this.chunks, this.tileset, timeSec, gl);
+
       for (const chunk of this.chunks) {
         rm.bindBuffer(chunk.vPos, shaderProgram.aVertexPosition);
         rm.bindBuffer(chunk.vTex, shaderProgram.aTextureCoord);
+        if (
+          chunk.vNorm &&
+          shaderProgram.aVertexNormal !== -1 &&
+          shaderProgram.aVertexNormal !== undefined
+        ) {
+          rm.bindBuffer(chunk.vNorm, shaderProgram.aVertexNormal);
+        }
+        if (chunk.vAO && shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined) {
+          rm.bindBuffer(chunk.vAO, shaderProgram.aVertexAO);
+        }
+        if (
+          chunk.vEmissive &&
+          shaderProgram.aVertexEmissive !== -1 &&
+          shaderProgram.aVertexEmissive !== undefined
+        ) {
+          rm.bindBuffer(chunk.vEmissive, shaderProgram.aVertexEmissive);
+        }
         shaderProgram.setMatrixUniforms({
           id: [0, 0, 0, 1],
           isSelected: false,
@@ -1375,6 +1507,20 @@ export default class Zone extends Loadable {
         }
         gl.drawArrays(gl.TRIANGLES, 0, chunk.numItems);
         if (rm.debug) rm.debug.tilesDrawn += chunk.numItems / 6;
+      }
+
+      // Restore clean default vertex attributes so sprites & models never read stale chunk arrays
+      if (shaderProgram.aVertexNormal !== -1 && shaderProgram.aVertexNormal !== undefined) {
+        gl.disableVertexAttribArray(shaderProgram.aVertexNormal);
+        gl.vertexAttrib3f(shaderProgram.aVertexNormal, 0, 0, 1);
+      }
+      if (shaderProgram.aVertexAO !== -1 && shaderProgram.aVertexAO !== undefined) {
+        gl.disableVertexAttribArray(shaderProgram.aVertexAO);
+        gl.vertexAttrib1f(shaderProgram.aVertexAO, 1.0);
+      }
+      if (shaderProgram.aVertexEmissive !== -1 && shaderProgram.aVertexEmissive !== undefined) {
+        gl.disableVertexAttribArray(shaderProgram.aVertexEmissive);
+        gl.vertexAttrib1f(shaderProgram.aVertexEmissive, 0.0);
       }
 
       if (shaderProgram.uUseTileOverlay) {

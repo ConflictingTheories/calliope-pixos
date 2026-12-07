@@ -54,6 +54,8 @@ export default class ParticleManager {
     this.engine = renderManager.engine;
     /** @type {Particle[]} */
     this.particles = [];
+    /** @type {Map<string, object>} */
+    this.emitters = new Map();
     /** @type {boolean} */
     this.initialized = false;
     /** @type {WebGLBuffer|null} */
@@ -187,31 +189,70 @@ export default class ParticleManager {
   };
 
   /**
+   * Registers a persistent looping particle emitter (e.g., drifting petals, fireflies, embers, fountain spray).
+   * @param {string} id
+   * @param {object} config
+   */
+  addEmitter = (id, config = {}) => {
+    if (!id) return;
+    const presetCfg = config.preset ? this.preset(config.preset) || {} : {};
+    const merged = {
+      id,
+      rate: 4, // particles per second
+      area: [1.0, 1.0, 0.2],
+      position: [0, 0, 0],
+      relativeToZone: false,
+      accumMs: 0,
+      ...presetCfg,
+      ...config,
+    };
+    this.emitters.set(id, merged);
+    return id;
+  };
+
+  /**
+   * Removes a persistent emitter by ID.
+   * @param {string} id
+   */
+  removeEmitter = id => {
+    this.emitters.delete(id);
+  };
+
+  /**
+   * Removes all emitters whose IDs match the given prefix.
+   * @param {string} prefix
+   */
+  removeByPrefix = prefix => {
+    for (const key of this.emitters.keys()) {
+      if (key.startsWith(prefix)) this.emitters.delete(key);
+    }
+  };
+
+  /**
    * Emits particles based on a config object.
    * @param {number[]|Vector} [position=[0, 0, 0]] - Position [x, y, z] or Vector.
    * @param {ParticleConfig} [config={}] - Configuration for particles.
    * @returns {void}
    */
   emit = (position = [0, 0, 0], config = {}) => {
-    /** @type {number[]} */
     let pos = Array.isArray(position)
       ? position
       : position.toArray
         ? position.toArray()
         : [0, 0, 0];
-    let x = pos[0],
-      y = pos[1],
-      zOffset = pos[2] || 0;
-    /** @type {import('../../scene/zone.js').Zone|null} */
-    let zone = this.engine.spritz.world.zoneContaining(x, y);
+    const x = pos[0] || 0;
+    const y = pos[1] || 0;
+    const zOffset = pos[2] || 0;
     let z = zOffset;
-    if (zone) {
-      z += zone.getHeight(x, y);
+    if (config.relativeToZone !== false) {
+      const zone = this.engine?.spritz?.world?.zoneContaining?.(x, y);
+      if (zone && typeof zone.getHeight === 'function') {
+        z += zone.getHeight(x, y);
+      }
     }
 
     pos = [x, y, z];
 
-    /** @type {ParticleConfig} */
     const c = Object.assign(
       {
         count: 8,
@@ -220,38 +261,51 @@ export default class ParticleManager {
         spread: 0.5,
         size: 0.5,
         color: [1.0, 0.7, 0.2],
-        gravity: [0, -0.00098, 0],
+        gravity: [0, 0, -0.00098],
+        velocity: null,
+        sway: 0,
         drag: 0.995,
+        area: null,
       },
       config
     );
 
+    const ax = c.area?.[0] ?? 0;
+    const ay = c.area?.[1] ?? 0;
+    const az = c.area?.[2] ?? 0;
+
     for (let i = 0; i < c.count; i++) {
-      // random direction in unit sphere
+      if (this.particles.length >= this.maxInstances) break;
+      const sx = pos[0] + (ax ? (Math.random() - 0.5) * ax : 0);
+      const sy = pos[1] + (ay ? (Math.random() - 0.5) * ay : 0);
+      const sz = pos[2] + (az ? (Math.random() - 0.5) * az : 0);
+
       const rx = (Math.random() * 2 - 1) * c.spread;
       const ry = (Math.random() * 2 - 1) * c.spread;
       const rz = (Math.random() * 2 - 1) * c.spread;
-      const vx = rx * c.speed * (0.5 + Math.random() * 1.5);
-      const vy = ry * c.speed * (0.5 + Math.random() * 1.5);
-      const vz = rz * c.speed * (0.5 + Math.random() * 1.5);
+      const baseV = c.velocity || [0, 0, 0];
+      const vx = (baseV[0] || 0) + rx * c.speed * (0.5 + Math.random() * 1.5);
+      const vy = (baseV[1] || 0) + ry * c.speed * (0.5 + Math.random() * 1.5);
+      const vz = (baseV[2] || 0) + rz * c.speed * (0.5 + Math.random() * 1.5);
 
-      /** @type {Particle} */
       const particle = {
-        pos: [pos[0], pos[1], pos[2]],
+        pos: [sx, sy, sz],
         vel: [vx, vy, vz],
-        life: c.life,
+        life: c.life * (0.8 + Math.random() * 0.4),
         age: 0,
-        size: c.size * (0.8 + Math.random() * 0.8),
+        size: c.size * (0.8 + Math.random() * 0.6),
         color: c.color,
         gravity: c.gravity,
         drag: c.drag,
+        sway: c.sway || 0,
+        phase: Math.random() * Math.PI * 2,
       };
       this.particles.push(particle);
     }
   };
 
   /**
-   * Returns a preset configuration for particles.
+   * Returns a preset configuration for particles (world-space Z-up!).
    * @param {string} name - The preset name.
    * @returns {ParticleConfig|null} The preset config or null if not found.
    */
@@ -259,45 +313,80 @@ export default class ParticleManager {
     switch ((name || '').toLowerCase()) {
       case 'sparks':
         return {
-          count: 12,
-          life: 700,
-          speed: 0.06,
-          spread: 1.2,
-          size: 0.15,
-          color: [1, 0.8, 0.2],
-          gravity: [0, -0.002, 0],
+          count: 14,
+          life: 650,
+          speed: 0.005,
+          velocity: [0, 0, 0.004],
+          spread: 1.1,
+          size: 0.16,
+          color: [1.0, 0.85, 0.3],
+          gravity: [0, 0, -0.000012],
         };
       case 'flame':
+      case 'embers':
         return {
-          count: 200,
-          life: 2000,
-          speed: 0.02,
-          spread: 0.8,
-          size: 0.06,
-          color: [1, 0.5, 0.1],
-          gravity: [0, -0.0003, 0],
-          drag: 0.995,
+          count: 16,
+          life: 1600,
+          speed: 0.0012,
+          velocity: [0, 0, 0.0022],
+          spread: 0.7,
+          size: 0.14,
+          color: [1.0, 0.52, 0.15],
+          gravity: [0, 0, 0.000002],
+          sway: 0.0008,
+          drag: 0.992,
         };
       case 'water':
+      case 'fountain':
         return {
-          count: 20,
-          life: 800,
-          speed: 0.05,
-          spread: 1.5,
-          size: 0.12,
-          color: [0.6, 0.7, 1.0],
-          gravity: [0, -0.003, 0],
+          count: 18,
+          life: 900,
+          speed: 0.0025,
+          velocity: [0, 0, 0.0055],
+          spread: 0.9,
+          size: 0.14,
+          color: [0.65, 0.85, 1.0],
+          gravity: [0, 0, -0.000015],
+          drag: 0.994,
+        };
+      case 'petals':
+        return {
+          count: 1,
+          rate: 3.5,
+          life: 4500,
+          speed: 0.0007,
+          velocity: [0.0006, 0.0002, -0.0012],
+          spread: 0.8,
+          size: 0.16,
+          color: [1.0, 0.74, 0.84],
+          gravity: [0, 0, -0.0000004],
+          sway: 0.0012,
+          drag: 0.996,
+        };
+      case 'pollen':
+      case 'fireflies':
+        return {
+          count: 1,
+          rate: 3.0,
+          life: 3800,
+          speed: 0.0006,
+          velocity: [0, 0, 0.0005],
+          spread: 1.0,
+          size: 0.14,
+          color: [0.85, 1.0, 0.45],
+          gravity: [0, 0, 0],
+          sway: 0.0014,
           drag: 0.996,
         };
       case 'weapon':
         return {
-          count: 6,
-          life: 600,
-          speed: 0.08,
-          spread: 0.3,
-          size: 0.18,
-          color: [1, 1, 0.6],
-          gravity: [0, -0.001, 0],
+          count: 10,
+          life: 550,
+          speed: 0.006,
+          spread: 0.6,
+          size: 0.2,
+          color: [1, 0.96, 0.55],
+          gravity: [0, 0, -0.000006],
         };
       default:
         return null;
@@ -305,29 +394,47 @@ export default class ParticleManager {
   };
 
   /**
-   * Updates particle physics. Timestamp in ms.
+   * Updates particle physics & ticks persistent emitters. Timestamp in ms.
    * @param {number} timestamp - Current timestamp.
    * @returns {void}
    */
   update = timestamp => {
     if (!this.lastUpdateTime) this.lastUpdateTime = timestamp;
-    const dt = timestamp - this.lastUpdateTime;
+    const rawDt = timestamp - this.lastUpdateTime;
     this.lastUpdateTime = timestamp;
-    if (!dt) return;
+    if (!rawDt) return;
+    const dt = Math.min(60, Math.max(0, rawDt));
 
-    // Update particle physics
+    // Step persistent ambient emitters
+    for (const emitter of this.emitters.values()) {
+      const rate = Number(emitter.rate) || 4;
+      emitter.accumMs = (emitter.accumMs || 0) + dt;
+      const intervalMs = 1000 / rate;
+      if (emitter.accumMs >= intervalMs) {
+        const bursts = Math.min(4, Math.floor(emitter.accumMs / intervalMs));
+        emitter.accumMs -= bursts * intervalMs;
+        this.emit(emitter.position || [0, 0, 0], {
+          ...emitter,
+          count: bursts,
+        });
+      }
+    }
+
+    // Update particle physics (Z-up world)
     for (let i = this.particles.length - 1; i >= 0; i--) {
-      /** @type {Particle} */
       const p = this.particles[i];
-      // apply gravity
       p.vel[0] += (p.gravity[0] || 0) * dt;
       p.vel[1] += (p.gravity[1] || 0) * dt;
       p.vel[2] += (p.gravity[2] || 0) * dt;
-      // apply drag
-      p.vel[0] *= Math.pow(p.drag || 1, dt / 16.6667);
-      p.vel[1] *= Math.pow(p.drag || 1, dt / 16.6667);
-      p.vel[2] *= Math.pow(p.drag || 1, dt / 16.6667);
-      // integrate
+      const dragFactor = Math.pow(p.drag || 1, dt / 16.6667);
+      p.vel[0] *= dragFactor;
+      p.vel[1] *= dragFactor;
+      p.vel[2] *= dragFactor;
+      if (p.sway) {
+        const t = (p.age + p.phase * 1000) * 0.003;
+        p.pos[0] += Math.sin(t) * p.sway * dt;
+        p.pos[1] += Math.cos(t * 0.8) * p.sway * dt;
+      }
       p.pos[0] += p.vel[0] * dt;
       p.pos[1] += p.vel[1] * dt;
       p.pos[2] += p.vel[2] * dt;
@@ -544,11 +651,12 @@ export default class ParticleManager {
   getParticleCount = () => this.particles.length;
 
   /**
-   * Clears all particles.
+   * Clears all particles and persistent emitters.
    * @returns {void}
    */
   clear = () => {
     this.particles = [];
+    this.emitters.clear();
   };
 
   /**

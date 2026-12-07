@@ -11,7 +11,15 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { create, normalize, rotate, translate, set } from '../../utils/math/matrix4.js';
+import {
+  create,
+  normalize,
+  rotate,
+  translate,
+  set,
+  mul,
+  invert,
+} from '../../utils/math/matrix4.js';
 import { Vector, negate, degToRad } from '../../utils/math/vector.js';
 import { Direction } from '../../utils/enums.js';
 import { subtractVectors } from '../../utils/math/matrix4.js';
@@ -228,9 +236,13 @@ export class Camera {
         ? this._legacyYawDeg
         : this.cameraAngle * this.cameraVector.z;
     const zoomDist = this._legacyZoomDist ?? -15.0;
+    const fxOffset = this.renderingManager?.cameraEffects?.getTotalOffset?.();
+    const sx = fxOffset?.x || 0;
+    const sy = fxOffset?.y || 0;
+    const sz = fxOffset?.z || 0;
 
     set(create(), this.uViewMat);
-    translate(this.uViewMat, this.uViewMat, [0.0, 0.0, zoomDist]);
+    translate(this.uViewMat, this.uViewMat, [sx, sy, zoomDist + sz]);
     rotate(this.uViewMat, this.uViewMat, degToRad(pitchDeg), [1, 0, 0]);
     rotate(
       this.uViewMat,
@@ -247,9 +259,144 @@ export class Camera {
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     const oct = Math.round(normYaw / 45) % 8;
     this.cameraDir =
-      this._legacyYawTarget !== undefined
+      this._legacyYawTarget !== undefined || this._legacyYawDeg !== undefined
         ? dirs[oct]
         : Direction.adjustCameraDirection(this.cameraVector);
+  };
+
+  /**
+   * Returns active camera yaw in degrees for billboard alignment across both legacy and rig modes.
+   * @returns {number}
+   */
+  getEffectiveYawDeg = () => {
+    if (this.uViewMat) {
+      const m0 = this.uViewMat[0];
+      const m4 = this.uViewMat[4];
+      if (Math.hypot(m0, m4) > 1e-4) {
+        return (-Math.atan2(m4, m0) * 180) / Math.PI;
+      }
+    }
+    if (typeof this._legacyYawDeg === 'number') return this._legacyYawDeg;
+    return this.cameraAngle * (this.cameraVector?.z || 0);
+  };
+
+  /**
+   * Smoothly orbits camera yaw and/or pitch (supports mouse drag & scripts).
+   * Works cleanly in both legacy explore mode and rig-managed tactical mode.
+   */
+  orbitBy = (dYawDeg = 0, dPitchDeg = 0) => {
+    if (this._rigManaged) {
+      this.yaw += degToRad(dYawDeg);
+      this.pitch = Math.max(degToRad(14), Math.min(degToRad(75), this.pitch + degToRad(dPitchDeg)));
+      this.updateViewFromAngles();
+      return;
+    }
+    const baseYaw =
+      this._legacyYawTarget ?? this._legacyYawDeg ?? this.cameraAngle * this.cameraVector.z;
+    const basePitch =
+      this._legacyPitchTarget ?? this._legacyPitchDeg ?? this.cameraAngle * this.cameraVector.x;
+    const nextYaw = baseYaw + dYawDeg;
+    const nextPitch = Math.max(15, Math.min(78, basePitch + dPitchDeg));
+    this._legacyYawTarget = nextYaw;
+    this._legacyYawDeg = nextYaw;
+    this._legacyPitchTarget = nextPitch;
+    this._legacyPitchDeg = nextPitch;
+  };
+
+  /**
+   * Pans camera target along the camera-relative horizontal XY ground plane.
+   */
+  panBy = (dx = 0, dy = 0) => {
+    const yawRad = degToRad(this.getEffectiveYawDeg());
+    const c = Math.cos(yawRad);
+    const s = Math.sin(yawRad);
+    const wx = c * dx - s * dy;
+    const wy = s * dx + c * dy;
+    if (this._rigManaged) {
+      this.cameraTarget.x += wx;
+      this.cameraTarget.y += wy;
+      this.updateViewFromAngles();
+    } else {
+      this.cameraPosition.x += wx;
+      this.cameraPosition.y += wy;
+    }
+  };
+
+  /**
+   * Analytical 3D raycast from screen coordinates onto the closest elevated tile top surface.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @param {HTMLCanvasElement} canvas
+   * @param {object} zone
+   * @returns {{x:number, y:number, z:number, worldX:number, worldY:number}|null}
+   */
+  screenToTile = (clientX, clientY, canvas, zone) => {
+    if (!canvas || !zone || !this.renderingManager?.uProjMat || !this.uViewMat) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const invVP = invert(mul(this.renderingManager.uProjMat, this.uViewMat));
+    if (!invVP) return null;
+
+    const unproject = ndcZ => {
+      const x = ndcX * invVP[0] + ndcY * invVP[4] + ndcZ * invVP[8] + invVP[12];
+      const y = ndcX * invVP[1] + ndcY * invVP[5] + ndcZ * invVP[9] + invVP[13];
+      const z = ndcX * invVP[2] + ndcY * invVP[6] + ndcZ * invVP[10] + invVP[14];
+      const w = ndcX * invVP[3] + ndcY * invVP[7] + ndcZ * invVP[11] + invVP[15];
+      return Math.abs(w) > 1e-6 ? [x / w, y / w, z / w] : [x, y, z];
+    };
+
+    const nearPt = unproject(-1);
+    const farPt = unproject(1);
+    const dx = farPt[0] - nearPt[0];
+    const dy = farPt[1] - nearPt[1];
+    const dz = farPt[2] - nearPt[2];
+
+    const width = zone.size?.[0] || 0;
+    const height = zone.size?.[1] || 0;
+    const bx = zone.bounds?.[0] || 0;
+    const by = zone.bounds?.[1] || 0;
+
+    let bestHit = null;
+    let bestT = Infinity;
+
+    if (Math.abs(dz) > 1e-6) {
+      for (let j = 0; j < height; j++) {
+        for (let i = 0; i < width; i++) {
+          const zTop =
+            typeof zone.getHeight === 'function' ? zone.getHeight(bx + i + 0.5, by + j + 0.5) : 0;
+          const t = (zTop - nearPt[2]) / dz;
+          if (t < 0 || t >= bestT) continue;
+          const hx = nearPt[0] + dx * t;
+          const hy = nearPt[1] + dy * t;
+          if (hx >= bx + i && hx <= bx + i + 1 && hy >= by + j && hy <= by + j + 1) {
+            bestT = t;
+            bestHit = { x: bx + i, y: by + j, z: zTop, worldX: hx, worldY: hy };
+          }
+        }
+      }
+    }
+
+    if (bestHit) return bestHit;
+
+    // Fallback: z = 0 ground plane inside zone bounds
+    if (Math.abs(dz) > 1e-6) {
+      const t0 = -nearPt[2] / dz;
+      if (t0 > 0) {
+        const hx = nearPt[0] + dx * t0;
+        const hy = nearPt[1] + dy * t0;
+        const tx = Math.floor(hx);
+        const ty = Math.floor(hy);
+        if (tx >= bx && ty >= by && tx < bx + width && ty < by + height) {
+          const zTop =
+            typeof zone.getHeight === 'function' ? zone.getHeight(tx + 0.5, ty + 0.5) : 0;
+          return { x: tx, y: ty, z: zTop, worldX: hx, worldY: hy };
+        }
+      }
+    }
+    return null;
   };
 
   /**
@@ -286,23 +433,23 @@ export class Camera {
       xAxis = new Vector(1, 0, 0);
     }
     const yAxis = zAxis.cross(xAxis).normal();
-    // Build matrix in same layout used elsewhere in engine
+    // World-to-view inverse rotation + translation (-dot(axis, eye))
     const viewMatrix = [
       xAxis.x,
-      xAxis.y,
-      xAxis.z,
-      0,
       yAxis.x,
-      yAxis.y,
-      yAxis.z,
-      0,
       zAxis.x,
+      0,
+      xAxis.y,
+      yAxis.y,
       zAxis.y,
+      0,
+      xAxis.z,
+      yAxis.z,
       zAxis.z,
       0,
-      pos.x,
-      pos.y,
-      pos.z,
+      -(xAxis.x * pos.x + xAxis.y * pos.y + xAxis.z * pos.z),
+      -(yAxis.x * pos.x + yAxis.y * pos.y + yAxis.z * pos.z),
+      -(zAxis.x * pos.x + zAxis.y * pos.y + zAxis.z * pos.z),
       1,
     ];
     this.uViewMat = set(viewMatrix, this.uViewMat);
@@ -361,7 +508,12 @@ export class Camera {
     const ey =
       this.cameraTarget.y + this.cameraDistance * Math.cos(this.pitch) * Math.sin(this.yaw);
     const ez = this.cameraTarget.z + this.cameraDistance * Math.sin(this.pitch);
-    const pos = new Vector(ex, ey, ez);
+    const fxOffset = this.renderingManager?.cameraEffects?.getTotalOffset?.();
+    const pos = new Vector(
+      ex + (fxOffset?.x || 0),
+      ey + (fxOffset?.y || 0),
+      ez + (fxOffset?.z || 0)
+    );
     // update stored cameraPosition
     this.cameraPosition = new Vector(pos.x, pos.y, pos.z);
     const target = new Vector(this.cameraTarget.x, this.cameraTarget.y, this.cameraTarget.z);
@@ -443,12 +595,14 @@ export class Camera {
   };
 
   /**
-   * Zooms the camera in/out (positive delta zooms in).
+   * Zooms the camera in/out across both rig-managed and legacy camera modes.
    * @param {number} delta - The zoom delta.
    */
   zoom = delta => {
-    this.cameraDistance = Math.max(0.1, this.cameraDistance + delta);
-    this.updateViewFromAngles();
+    this.cameraDistance = Math.max(4, Math.min(48, this.cameraDistance + delta));
+    const currentLegacy = this._legacyZoomDist ?? -16.5;
+    this._legacyZoomDist = Math.max(-42, Math.min(-5.5, currentLegacy - delta));
+    if (this._rigManaged) this.updateViewFromAngles();
   };
 
   /**

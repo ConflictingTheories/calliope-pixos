@@ -44,7 +44,7 @@ export default class ModelObject extends Loadable {
     this.actionList = [];
     this.speech = {};
     this.portrait = null;
-    this.isLit = true;
+    this.isLit = false;
     this.lightColor = [1.0, 1.0, 1.0];
     this.lightIndex = null;
     this.onLoadActions = new ActionQueue();

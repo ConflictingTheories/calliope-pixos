@@ -45,6 +45,11 @@ export default class Keyboard {
       this.shift = false; // True if Shift key is currently pressed
       /** @type {GLEngine} */
       this.engine = engine;
+      this._active = false;
+      this._bound = false;
+      this._handleKeyDown = this.onKeyDown.bind(this);
+      this._handleKeyUp = this.onKeyUp.bind(this);
+      this._handleBlur = this.resetKeys.bind(this);
       Keyboard._instance = this;
     } else if (engine) {
       // Singleton reuse: track the live engine (StrictMode remounts, players).
@@ -54,12 +59,58 @@ export default class Keyboard {
   }
 
   /**
-   * Initializes keyboard event listeners on the window.
+   * Resets all currently held key states cleanly (e.g. on window blur or dispose).
+   */
+  resetKeys() {
+    this.activeKeys = [];
+    this.activeCodes = [];
+    this.justPressedKeys = [];
+    this.justPressedCodes = [];
+    this.shift = false;
+  }
+
+  /**
+   * Initializes keyboard event listeners on the window (idempotent).
    * This should be called once during engine setup.
    */
   init() {
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
+    this._active = true;
+    if (this._bound) return;
+    window.addEventListener('keydown', this._handleKeyDown);
+    window.addEventListener('keyup', this._handleKeyUp);
+    window.addEventListener('blur', this._handleBlur);
+    this._bound = true;
+  }
+
+  /**
+   * Unregisters window keyboard listeners and clears key buffers (e.g. when closing SceneTest).
+   */
+  dispose() {
+    if (this._bound) {
+      window.removeEventListener('keydown', this._handleKeyDown);
+      window.removeEventListener('keyup', this._handleKeyUp);
+      window.removeEventListener('blur', this._handleBlur);
+      this._bound = false;
+    }
+    this._active = false;
+    this.resetKeys();
+  }
+
+  /**
+   * Checks whether an event target belongs to a UI text input or code editor.
+   */
+  _isEditableTarget(target) {
+    if (!target || typeof target !== 'object') return false;
+    const tag = (target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+    if (target.isContentEditable) return true;
+    if (
+      typeof target.closest === 'function' &&
+      target.closest('.monaco-editor, [contenteditable]')
+    ) {
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -67,28 +118,39 @@ export default class Keyboard {
    * @param {KeyboardEvent} e - The keyboard event.
    */
   onKeyDown(e) {
-    e.preventDefault();
+    const inst = Keyboard._instance;
+    if (!inst || !inst._active || inst._isEditableTarget(e.target)) return;
+
+    // Prevent browser scrolling only for gameplay navigation keys while game session is active
+    if (
+      e.key === 'ArrowUp' ||
+      e.key === 'ArrowDown' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight' ||
+      e.key === ' ' ||
+      e.key === 'Tab'
+    ) {
+      e.preventDefault();
+    }
+
     const c = String.fromCharCode(e.keyCode).toLowerCase();
-    if (Keyboard._instance.activeKeys.indexOf(c) < 0) {
-      Keyboard._instance.activeKeys.push(c);
+    if (inst.activeKeys.indexOf(c) < 0) {
+      inst.activeKeys.push(c);
     }
-    if (Keyboard._instance.activeCodes.indexOf(e.key) < 0) {
-      Keyboard._instance.activeCodes.push(e.key);
+    if (inst.activeCodes.indexOf(e.key) < 0) {
+      inst.activeCodes.push(e.key);
     }
-    // Record pressed-this-frame keys (consumed by ModeManager once per frame).
-    // Only record the initial press, not OS key-repeat while held.
-    if (!Keyboard._instance.justPressedKeys) Keyboard._instance.justPressedKeys = [];
-    if (!Keyboard._instance.justPressedCodes) Keyboard._instance.justPressedCodes = [];
-    if (Keyboard._instance.justPressedKeys.indexOf(c) < 0) {
-      Keyboard._instance.justPressedKeys.push(c);
+    if (!inst.justPressedKeys) inst.justPressedKeys = [];
+    if (!inst.justPressedCodes) inst.justPressedCodes = [];
+    if (inst.justPressedKeys.indexOf(c) < 0) {
+      inst.justPressedKeys.push(c);
     }
-    if (Keyboard._instance.justPressedCodes.indexOf(e.key) < 0) {
-      Keyboard._instance.justPressedCodes.push(e.key);
+    if (inst.justPressedCodes.indexOf(e.key) < 0) {
+      inst.justPressedCodes.push(e.key);
     }
-    Keyboard._instance.shift = e.shiftKey;
-    // Notify hooks (debug / custom controls) about raw key event
+    inst.shift = e.shiftKey;
     try {
-      (Keyboard._instance.hooks || []).forEach(h => h(e, 'down'));
+      (inst.hooks || []).forEach(h => h(e, 'down'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('Error in keyboard hook (keydown):', err);

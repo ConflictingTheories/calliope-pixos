@@ -8,6 +8,8 @@ import Item from '../src/engine/core/inventory/Item.js';
 import { TileOverlayBuffer, buildZoneChunks } from '../src/engine/core/scene/ZoneMeshBuilder.js';
 import DamagePopupManager from '../src/engine/core/hud/DamagePopupManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
+import Sprite from '../src/engine/core/scene/sprite.js';
+import Zone from '../src/engine/core/scene/zone.js';
 
 describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
   it('GeoGridSystem resolves cascading Geo Chains across connected panels', () => {
@@ -170,27 +172,20 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(dpm.banner.text).toBe('PLAYER TURN');
   });
 
-  it('Disgaea 2 HD-2D demo package contains all required data, maps, modes, sprites, and cutscenes', () => {
-    const demoRoot = path.resolve(__dirname, '../../demos/disgaea-2-hd2d');
+  it('Verdant Sanctum flagship demo package contains all required maps, modes, sprites, tilesets, and cutscenes', () => {
+    const demoRoot = path.resolve(__dirname, '../../demos/verdant-sanctum');
     const manifest = JSON.parse(fs.readFileSync(path.join(demoRoot, 'manifest.json'), 'utf8'));
-    expect(manifest.maps).toEqual([
-      'holt_village',
-      'dark_assembly',
-      'zenon_vanguard',
-      'crimson_citadel',
-      'item_world',
-    ]);
-    expect(manifest.modes).toEqual(['hub', 'tactics', 'assembly', 'item_world']);
+    expect(manifest.maps).toEqual(['sunlit_terrace', 'whispering_grotto', 'rosewood_bastion']);
+    expect(manifest.modes).toEqual(['explore', 'tactics']);
     for (const m of manifest.maps) {
       expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'map.json'))).toBe(true);
       expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'cells.json'))).toBe(true);
       expect(fs.existsSync(path.join(demoRoot, 'maps', m, 'heights.json'))).toBe(true);
     }
-    expect(fs.existsSync(path.join(demoRoot, 'data/classes.json'))).toBe(true);
-    expect(fs.existsSync(path.join(demoRoot, 'data/skills.json'))).toBe(true);
-    expect(fs.existsSync(path.join(demoRoot, 'data/items.json'))).toBe(true);
-    expect(fs.existsSync(path.join(demoRoot, 'data/senators.json'))).toBe(true);
-    expect(fs.existsSync(path.join(demoRoot, 'cutscenes/intro.pxc'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'tilesets/garden/tileset.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'sprites/aurelia.json'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'cutscenes/sanctum_intro.pxc'))).toBe(true);
+    expect(fs.existsSync(path.join(demoRoot, 'cutscenes/bastion_victory.pxc'))).toBe(true);
   });
 
   it('GeoGridSystem loads 2D per-cell attributes emitted by UnifiedMapEditor', () => {
@@ -205,5 +200,66 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(geo.getColorAt(1, 1)).toBe(GEO_COLORS.GREEN);
     expect(geo.symbols.size).toBe(2);
     expect(mockZone.basePanel).toEqual([0, 1]);
+  });
+
+  it('Sprite resolves index-based directional animations and respects anim.speed FPS', () => {
+    const mockEngine = {
+      renderManager: { camera: { cameraDir: 'N' }, updateBuffer: () => {} },
+      timer: { deltaTime: 130 },
+    };
+    const spr = new Sprite(mockEngine);
+    spr.loaded = true;
+    spr.sheetSize = [192, 256];
+    spr.tileSize = [48, 64];
+    spr.facing = 'W';
+    spr.frames = {
+      S: [
+        [0, 0],
+        [48, 0],
+        [96, 0],
+        [144, 0],
+      ],
+      W: [
+        [0, 64],
+        [48, 64],
+        [96, 64],
+        [144, 64],
+      ],
+    };
+    spr.animations = {
+      idle: { frames: [0, 2], speed: 2, loop: true },
+      walk: { frames: [0, 1, 2, 3], speed: 8, loop: true },
+    };
+    spr.currentAnimation = 'walk';
+
+    const resolved = spr._resolveAnimationFrames();
+    expect(resolved.frames).toEqual([
+      [0, 64],
+      [48, 64],
+      [96, 64],
+      [144, 64],
+    ]);
+    const uvs = spr.getTexCoords();
+    expect(uvs.length).toBe(12);
+    expect(uvs.every(Number.isFinite)).toBe(true);
+    spr.tickOuter(200);
+    expect(spr.animFrame).toBe(1);
+  });
+
+  it('Zone.applyAtmosphere supports flat fogColor/fogDensity fields from UnifiedMapEditor', () => {
+    const rm = {};
+    const zone = new Zone('test_zone', {
+      id: 'demo',
+      engine: { renderManager: rm, allocateZoneObjId: () => 1 },
+    });
+    zone.atmosphere = {
+      fogColor: [0.85, 0.9, 0.82],
+      fogDensity: 0.25,
+      fogHeightFalloff: 0.3,
+    };
+    zone.applyAtmosphere();
+    expect(rm.fogEnabled).toBe(true);
+    expect(rm.fogColor).toEqual([0.85, 0.9, 0.82]);
+    expect(rm.fogFar).toBeGreaterThan(rm.fogNear);
   });
 });

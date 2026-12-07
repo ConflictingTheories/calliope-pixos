@@ -15,7 +15,7 @@ import { Vector } from '@Engine/utils/math/vector.js';
 import { AABB } from '../../utils/math/collision.js';
 import { Direction } from '@Engine/utils/enums.js';
 import ActionQueue from '../queue/index.js';
-import { ActionLoader } from '@Engine/utils/loaders/index.js';
+import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
@@ -62,11 +62,12 @@ export default class Sprite extends Loadable {
     this.inventory = [];
     this.blocking = true; // default - cannot passthrough
     this.override = false;
-    this.isLit = true;
+    this.isLit = false;
     this.lightIndex = null;
-    this.lightColor = [0.1, 1.0, 0.1];
+    this.lightColor = [1.0, 0.9, 0.7];
     this.density = 1;
-    this.voice = new SpeechSynthesisUtterance();
+    this.voice =
+      typeof SpeechSynthesisUtterance !== 'undefined' ? new SpeechSynthesisUtterance() : null;
     this.isSelected = false;
   }
 
@@ -77,7 +78,7 @@ export default class Sprite extends Loadable {
    */
   onLoad = instanceData => {
     if (this.loaded) return;
-    if (!this.src || !this.sheetSize || !this.tileSize || !this.frames) {
+    if (!this.src || !this.sheetSize || !this.tileSize || (!this.frames && !this.animations)) {
       console.error('Invalid sprite definition');
       return;
     }
@@ -174,7 +175,7 @@ export default class Sprite extends Loadable {
    */
   onLoadFromZip = async (instanceData, zip) => {
     if (this.loaded) return;
-    if (!this.src || !this.sheetSize || !this.tileSize || !this.frames) {
+    if (!this.src || !this.sheetSize || !this.tileSize || (!this.frames && !this.animations)) {
       console.error('Invalid sprite definition');
       return;
     }
@@ -455,6 +456,9 @@ export default class Sprite extends Loadable {
 
   /**
    * Resolves active animation frames & horizontal mirroring for current facing + cameraDir.
+   * Supports both:
+   * - Sprite v2 directional coordinate maps: `anim.frames = { S: [[x,y], ...], N: ... }`
+   * - Index-based animation lists: `anim.frames = [0, 1, 2, 3]` referencing `this.frames[dir]` / `this.directions[dir]`
    */
   _resolveAnimationFrames = () => {
     const sequence = Direction.spriteSequence(
@@ -462,42 +466,74 @@ export default class Sprite extends Loadable {
       this.engine?.renderManager?.camera?.cameraDir || 'N'
     );
 
-    const anim =
-      this.animations?.[this.currentAnimation] || this.animations?.[this.defaultAnimation] || null;
-
-    if (anim && anim.frames) {
-      const mirrorFlag = anim.mirrorDiagonals ?? this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
-      let frames = anim.frames[sequence];
+    const resolveDirectionalSheet = dirMap => {
+      if (!dirMap || typeof dirMap !== 'object') return null;
+      const mirrorFlag = this.mirrorDiagonals ?? this.json?.mirrorDiagonals;
+      let frames = dirMap[sequence];
       let mirrorX = false;
 
       if (!frames && mirrorFlag) {
-        if (sequence === 'SW' && anim.frames['SE']) {
-          frames = anim.frames['SE'];
+        if (sequence === 'SW' && dirMap['SE']) {
+          frames = dirMap['SE'];
           mirrorX = true;
-        } else if (sequence === 'NW' && anim.frames['NE']) {
-          frames = anim.frames['NE'];
+        } else if (sequence === 'NW' && dirMap['NE']) {
+          frames = dirMap['NE'];
           mirrorX = true;
-        } else if (sequence === 'W' && anim.frames['E']) {
-          frames = anim.frames['E'];
+        } else if (sequence === 'W' && dirMap['E']) {
+          frames = dirMap['E'];
           mirrorX = true;
-        } else if (sequence === 'S' && anim.frames['SE']) {
-          frames = anim.frames['SE'];
-        } else if (sequence === 'N' && anim.frames['NE']) {
-          frames = anim.frames['NE'];
+        } else if (sequence === 'S' && dirMap['SE']) {
+          frames = dirMap['SE'];
+        } else if (sequence === 'N' && dirMap['NE']) {
+          frames = dirMap['NE'];
         }
       }
 
       if (!frames) {
-        const firstKey = Object.keys(anim.frames)[0];
-        frames = anim.frames['SE'] || anim.frames['S'] || anim.frames['N'] || anim.frames[firstKey];
+        const cardinalFallback = {
+          SE: 'S',
+          SW: 'S',
+          NE: 'N',
+          NW: 'N',
+        }[sequence];
+        if (cardinalFallback && dirMap[cardinalFallback]) {
+          frames = dirMap[cardinalFallback];
+        } else {
+          const firstKey = Object.keys(dirMap)[0];
+          frames = dirMap['SE'] || dirMap['S'] || dirMap['N'] || dirMap[firstKey];
+        }
       }
-      return { frames: frames || [[0, 0]], mirrorX, anim };
+      return Array.isArray(frames) ? { frames, mirrorX } : null;
+    };
+
+    const anim =
+      this.animations?.[this.currentAnimation] || this.animations?.[this.defaultAnimation] || null;
+
+    if (anim && anim.frames) {
+      if (Array.isArray(anim.frames)) {
+        const base = resolveDirectionalSheet(this.frames) ||
+          resolveDirectionalSheet(this.directions) || { frames: [[0, 0]], mirrorX: false };
+        const mapped = anim.frames
+          .map(idx =>
+            Array.isArray(idx) ? idx : base.frames[idx % Math.max(1, base.frames.length)]
+          )
+          .filter(Boolean);
+        return {
+          frames: mapped.length > 0 ? mapped : base.frames,
+          mirrorX: base.mirrorX,
+          anim,
+        };
+      }
+
+      const resolved = resolveDirectionalSheet(anim.frames);
+      if (resolved) {
+        return { frames: resolved.frames, mirrorX: resolved.mirrorX, anim };
+      }
     }
 
-    const v1Frames = this.frames?.[sequence] ||
-      this.frames?.['N'] ||
-      (this.frames ? Object.values(this.frames)[0] : null) || [[0, 0]];
-    return { frames: v1Frames, mirrorX: false, anim: null };
+    const v1 = resolveDirectionalSheet(this.frames) ||
+      resolveDirectionalSheet(this.directions) || { frames: [[0, 0]], mirrorX: false };
+    return { frames: v1.frames, mirrorX: v1.mirrorX, anim: null };
   };
 
   /**
@@ -511,10 +547,12 @@ export default class Sprite extends Loadable {
     const ss = this.sheetSize;
     const ts = this.tileSize;
 
-    const uLeft = t[0] / ss[0];
-    const uRight = (t[0] + ts[0]) / ss[0];
-    const vTop = t[1] / ss[1];
-    const vBot = (t[1] + ts[1]) / ss[1];
+    const uInset = 0.25 / ss[0];
+    const vInset = 0.25 / ss[1];
+    const uLeft = t[0] / ss[0] + uInset;
+    const uRight = (t[0] + ts[0]) / ss[0] - uInset;
+    const vTop = t[1] / ss[1] + vInset;
+    const vBot = (t[1] + ts[1]) / ss[1] - vInset;
 
     // Standard engine sprite quad flips horizontally by default; invert when mirrorX is active
     const u0 = mirrorX ? uLeft : uRight;
@@ -602,43 +640,43 @@ export default class Sprite extends Loadable {
     }
     const drawOffsetArr = drawOffsetVec.toArray ? drawOffsetVec.toArray() : [0, 0, 0];
 
+    // Refresh UVs automatically if camera yaw/octant changed since last draw
+    const camDir = rm.camera?.cameraDir || 'N';
+    if (this._lastCameraDir !== camDir) {
+      this._lastCameraDir = camDir;
+      if (this.vertexTexBuf) {
+        rm.updateBuffer(this.vertexTexBuf, this.getTexCoords());
+      }
+    }
+
     // Position the sprite at its world position
     translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
 
-    // scale & rotate sprite to handle walls
+    // Billboard around tile center using the live camera yaw so sprites never turn edge-on
+    const yawDeg =
+      typeof rm.camera?.getEffectiveYawDeg === 'function'
+        ? rm.camera.getEffectiveYawDeg()
+        : (rm.camera?.cameraAngle || 0) * (rm.camera?.cameraVector?.z || 0);
+
     if (!this.fixed) {
-      // Only set main shader uniforms during normal render, not picker pass
-      if (!isPickerPass) {
-        rm.shaderProgram.setMatrixUniforms({
-          id: this.getPickingId(),
-          scale: new Vector(1, Math.cos(rm.camera.cameraAngle / 180), 1),
-        });
-      }
-
-      // Apply camera rotation for sprite billboarding
-      translate(rm.uModelMat, rm.uModelMat, [
-        0.5 * rm.camera.cameraVector.x,
-        0.5 * rm.camera.cameraVector.y,
-        0,
-      ]);
-      rotate(
-        rm.uModelMat,
-        rm.uModelMat,
-        degToRad(rm.camera.cameraAngle * rm.camera.cameraVector.z),
-        [0, 0, -1]
-      );
-      translate(rm.uModelMat, rm.uModelMat, [
-        -0.5 * rm.camera.cameraVector.x,
-        -0.5 * rm.camera.cameraVector.y,
-        0,
-      ]);
-
-      // Apply draw offset AFTER rotation so it's in screen-space
-      // This keeps the sprite at a consistent screen position regardless of camera angle
+      translate(rm.uModelMat, rm.uModelMat, [0.5, 0.5, 0]);
+      rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
+      translate(rm.uModelMat, rm.uModelMat, [-0.5, -0.5, 0]);
       translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
     } else {
-      // For fixed sprites, apply draw offset directly
       translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
+    }
+
+    // Point billboard normal toward camera + slight skyward tilt for natural soft shading
+    const gl = this.engine.gl;
+    if (
+      !isPickerPass &&
+      rm.shaderProgram?.aVertexNormal !== -1 &&
+      rm.shaderProgram?.aVertexNormal !== undefined
+    ) {
+      const yr = degToRad(yawDeg);
+      gl.disableVertexAttribArray(rm.shaderProgram.aVertexNormal);
+      gl.vertexAttrib3f(rm.shaderProgram.aVertexNormal, Math.sin(yr), -Math.cos(yr), 0.35);
     }
 
     // Bind texture - attribute locations are the same for both shaders (hardcoded to 0, 1)
@@ -651,22 +689,19 @@ export default class Sprite extends Loadable {
       rm.effectPrograms['picker'].setMatrixUniforms({
         sampler: 1.0,
         id: this.getPickingId(),
-        scale: new Vector(1, Math.cos(rm.camera.cameraAngle / 180), 1),
       });
     } else {
       // During normal render, set main shader uniforms
-      // if selected
       if (this.isSelected) {
         rm.shaderProgram.setMatrixUniforms({
           id: this.getPickingId(),
           isSelected: true,
+          isBillboard: true,
           sampler: 1.0,
           colorMultiplier: this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1],
         });
       } else {
         // Check if this sprite is highlighted by script (highlight_units API)
-        // zone._highlightedUnits is array of unit IDs or {id} objects
-        // zone._highlightStyle determines the color
         let highlightColor = null;
         const hlUnits = this.zone?._highlightedUnits;
         if (hlUnits && hlUnits.length && this.id) {
@@ -675,7 +710,6 @@ export default class Sprite extends Loadable {
             return uid === this.id;
           });
           if (isHighlighted) {
-            // Use style-based color, default to targetable red
             const styleColors = {
               selectable: [0.3, 0.8, 0.3, 0.6],
               targetable: [0.8, 0.3, 0.3, 0.6],
@@ -690,12 +724,14 @@ export default class Sprite extends Loadable {
           rm.shaderProgram.setMatrixUniforms({
             id: this.getPickingId(),
             isSelected: true,
+            isBillboard: true,
             sampler: 1.0,
             colorMultiplier: highlightColor,
           });
         } else {
           rm.shaderProgram.setMatrixUniforms({
             id: this.getPickingId(),
+            isBillboard: true,
             sampler: 1.0,
           });
         }
@@ -704,7 +740,6 @@ export default class Sprite extends Loadable {
 
     // Draw with true hardware depth testing (gl.LEQUAL + depthMask) so sprites
     // naturally tuck behind raised 3D cliffs from any 360° camera angle.
-    const gl = this.engine.gl;
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
     if (!isPickerPass && rm.shaderProgram?.uRimLightStrength) {
@@ -806,14 +841,16 @@ export default class Sprite extends Loadable {
    * @param {string} facing
    */
   setFacing = facing => {
-    if (facing) this.facing = facing;
+    if (facing !== undefined && facing !== null) {
+      this.facing = facing;
+    }
     if (this.vertexTexBuf && this.engine?.renderManager) {
       this.setFrame(this.animFrame);
     }
   };
 
   /**
-   * Moves this sprite directly to (x, y[, z]) and updates ground height from the zone.
+   * Moves this sprite directly to (x, y[, z]) and updates facing, walk cycle & ground height.
    * @param {number} x
    * @param {number} y
    * @param {number|object} [zOrOpts]
@@ -821,6 +858,26 @@ export default class Sprite extends Loadable {
   moveTo = (x, y, zOrOpts) => {
     const opts = zOrOpts && typeof zOrOpts === 'object' ? zOrOpts : null;
     const zVal = typeof zOrOpts === 'number' ? zOrOpts : opts?.z;
+    const dx = x - this.pos.x;
+    const dy = y - this.pos.y;
+    if (Math.abs(dx) > 1e-4 || Math.abs(dy) > 1e-4) {
+      const nextDir =
+        Math.abs(dx) >= Math.abs(dy)
+          ? dx > 0
+            ? Direction.Right
+            : Direction.Left
+          : dy > 0
+            ? Direction.Down
+            : Direction.Up;
+      this.facing = nextDir;
+      this._lastMoveTime =
+        typeof performance !== 'undefined' ? performance.now() : (this.engine?.time ?? 0);
+      if (this.currentAnimation === 'idle' || !this.currentAnimation) {
+        this.setAnimation('walk');
+      } else if (this.vertexTexBuf && this.engine?.renderManager) {
+        this.setFrame(this.animFrame);
+      }
+    }
     this.pos.x = x;
     this.pos.y = y;
     if (typeof zVal === 'number') {
@@ -914,10 +971,23 @@ export default class Sprite extends Loadable {
   tickOuter = time => {
     if (!this.loaded) return;
 
+    // Auto-return to idle when no scripted/manual movement occurred recently
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : time;
+    if (
+      this.currentAnimation === 'walk' &&
+      !this._arcMove &&
+      this._lastMoveTime &&
+      nowMs - this._lastMoveTime > 180
+    ) {
+      this._lastMoveTime = 0;
+      this.setAnimation(this.defaultAnimation || 'idle');
+    }
+
     // Advance Sprite v2 named animation & fire frame events
     const { frames, anim } = this._resolveAnimationFrames();
     if (anim && frames.length > 0) {
-      const frameTime = anim.frameTime || 140;
+      const frameTime =
+        anim.frameTime || (anim.speed && anim.speed > 0 ? Math.round(1000 / anim.speed) : 140);
       const loop = this._animLoopOverride !== null ? this._animLoopOverride : anim.loop !== false;
       const dt = this.engine?.timer?.deltaTime ?? 16.67;
       this._animElapsed += dt;

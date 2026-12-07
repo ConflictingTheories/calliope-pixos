@@ -1,0 +1,130 @@
+-- Verdant Sanctum 3D Tactical RPG Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if Tactics.cursorCool > 0 then Tactics.cursorCool = math.max(0, Tactics.cursorCool - 16.67) end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if pixos.is_action_pressed('explore') then
+    pixos.clear_highlight()
+    pixos.hide_action_menu()
+    pixos.set_zone('sunlit_terrace')
+    pixos.set_mode('explore')
+    return
+  end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+  if Tactics.phase ~= 'player' then return end
+
+  local unit = Tactics.units[Tactics.activeId]
+  if not unit then return end
+
+  -- Menu commands
+  local chosen = pixos.consume_menu_action()
+  if chosen then
+    if chosen == 'Move' and not unit.moved then
+      Tactics.substate = 'move'
+      tactics_compute_reachable(unit)
+      pixos.show_interaction_prompt('Select a blue tile to Move (Esc/Tab cancel)')
+    elseif chosen == 'Attack' and not unit.acted then
+      Tactics.substate = 'attack'
+      tactics_compute_targets(unit, 2)
+      pixos.show_interaction_prompt('Select an enemy within range (Click or E)')
+    elseif chosen == 'Sunburst Nova (15 SP)' and not unit.acted and unit.sp >= 15 then
+      Tactics.substate = 'skill'
+      tactics_compute_targets(unit, 4)
+      pixos.show_interaction_prompt('Target Sunburst Nova (Range 4) — Click or E')
+    elseif chosen == 'Thorn Bastion (12 SP)' and not unit.acted and unit.sp >= 12 then
+      unit.sp = unit.sp - 12
+      unit.hp = math.min(unit.maxHp, unit.hp + 35)
+      pixos.show_damage_number(unit.x, unit.y, 35, { type = 'heal' })
+      Tactics.substate = 'attack'
+      tactics_compute_targets(unit, 2)
+      pixos.show_interaction_prompt('Thorn Shield Raised! Pick enemy to Bash or Switch')
+    elseif chosen == 'Switch Ally' then
+      local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
+      if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
+        tactics_open_command(nextId)
+      else
+        tactics_open_command(unit.id)
+      end
+    elseif chosen == 'End Turn' then
+      tactics_enemy_phase()
+    end
+    return
+  end
+
+  if pixos.is_action_pressed('switch_unit') then
+    local nextId = unit.id == 'aurelia' and 'bramble' or 'aurelia'
+    if Tactics.units[nextId] and Tactics.units[nextId].hp > 0 then
+      tactics_open_command(nextId)
+    end
+    return
+  end
+
+  if Tactics.substate == 'move' or Tactics.substate == 'attack' or Tactics.substate == 'skill' then
+    -- Mouse hover cursor update
+    local hovered = pixos.get_hovered_tile()
+    if hovered then
+      local hx = pixos.from(hovered, 'x')
+      local hy = pixos.from(hovered, 'y')
+      if hx and hy then
+        Tactics.cursorX = hx
+        Tactics.cursorY = hy
+      end
+    end
+
+    -- Keyboard cursor step
+    if Tactics.cursorCool <= 0 then
+      local dx, dy = 0, 0
+      if pixos.is_action_held('cursor_up') then dy = -1
+      elseif pixos.is_action_held('cursor_down') then dy = 1
+      elseif pixos.is_action_held('cursor_left') then dx = -1
+      elseif pixos.is_action_held('cursor_right') then dx = 1 end
+      if dx ~= 0 or dy ~= 0 then
+        Tactics.cursorX = math.max(1, math.min(14, Tactics.cursorX + dx))
+        Tactics.cursorY = math.max(1, math.min(12, Tactics.cursorY + dy))
+        Tactics.cursorCool = 140
+      end
+    end
+    pixos.set_tile_overlay(3, { { x = Tactics.cursorX, y = Tactics.cursorY } }, 240)
+
+    local clicked = pixos.consume_clicked_tile()
+    local confirmed = pixos.is_action_pressed('confirm')
+    local tx = clicked and pixos.from(clicked, 'x') or Tactics.cursorX
+    local ty = clicked and pixos.from(clicked, 'y') or Tactics.cursorY
+
+    if clicked or confirmed then
+      if Tactics.substate == 'move' then
+        for _, cell in ipairs(Tactics.reachable) do
+          if cell.x == tx and cell.y == ty then
+            tactics_move_unit(unit, tx, ty)
+            return
+          end
+        end
+      else
+        for _, tgt in ipairs(Tactics.targets) do
+          if tgt.x == tx and tgt.y == ty then
+            local enemy = Tactics.units[tgt.targetId]
+            if enemy and enemy.hp > 0 then
+              local isSkill = Tactics.substate == 'skill'
+              if isSkill then unit.sp = math.max(0, unit.sp - 15) end
+              tactics_execute_strike(
+                unit,
+                enemy,
+                isSkill and 1.45 or 1.0,
+                isSkill and { 1.0, 0.85, 0.35 } or { 0.45, 0.95, 0.65 }
+              )
+              return
+            end
+          end
+        end
+      end
+    end
+  end
+end

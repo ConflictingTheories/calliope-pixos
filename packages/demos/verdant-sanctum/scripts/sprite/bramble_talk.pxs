@@ -1,0 +1,4 @@
+pixos.show_message(
+  "My shield is steady! Walk across the cedar bridge anytime — or press [B] to engage our 3D tactical formation at Rosewood Bastion.",
+  { speaker = 'Bramble', portrait = 'portraits/bramble.png' }
+)

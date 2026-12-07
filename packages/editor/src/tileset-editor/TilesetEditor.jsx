@@ -953,6 +953,484 @@ export default function TilesetEditor({
                   Remove mapping
                 </Button>
               </div>
+
+              {/* Engine Extended Material / Side Texture / Emissive / Animation / Tile Light */}
+              <div
+                style={{
+                  borderTop: '1px solid var(--color-border-subtle)',
+                  paddingTop: 10,
+                  marginTop: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11 }}>
+                  <span>Cliff / Side Texture</span>
+                  <select
+                    className="ps-input"
+                    value={data.sideTextures?.[selectedTexture] || ''}
+                    onChange={e => {
+                      const val = e.target.value;
+                      commitData(cur => {
+                        const sideTextures = { ...(cur.sideTextures || {}) };
+                        if (val) sideTextures[selectedTexture] = val;
+                        else delete sideTextures[selectedTexture];
+                        return { ...cur, sideTextures };
+                      });
+                    }}
+                  >
+                    <option value="">Same as top texture</option>
+                    {Object.keys(textures).map(t => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11 }}>
+                  <span>Collision &amp; Terrain Flags</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {['solid', 'water', 'hazard', 'stairs', 'noEntry'].map(flag => {
+                      const flags = data.tileMetadata?.[selectedTexture]?.flags || {};
+                      return (
+                        <label
+                          key={flag}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={Boolean(flags[flag])}
+                            onChange={e => {
+                              const checked = e.target.checked;
+                              commitData(cur => {
+                                const tileMetadata = { ...(cur.tileMetadata || {}) };
+                                const entry = { ...(tileMetadata[selectedTexture] || {}) };
+                                entry.flags = { ...(entry.flags || {}), [flag]: checked };
+                                tileMetadata[selectedTexture] = entry;
+                                return { ...cur, tileMetadata };
+                              });
+                            }}
+                          />
+                          {flag}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(data.emissive?.[selectedTexture])}
+                    onChange={e => {
+                      const checked = e.target.checked;
+                      commitData(cur => {
+                        const emissive = { ...(cur.emissive || {}) };
+                        if (checked) emissive[selectedTexture] = 1.0;
+                        else delete emissive[selectedTexture];
+                        return { ...cur, emissive };
+                      });
+                    }}
+                  />
+                  <span>Self-Illuminated (Emissive Glow)</span>
+                </label>
+
+                <div
+                  style={{
+                    border: '1px solid var(--color-border-subtle)',
+                    borderRadius: 6,
+                    padding: 6,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    fontSize: 11,
+                  }}
+                >
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(data.animations?.[selectedTexture])}
+                      onChange={e => {
+                        const checked = e.target.checked;
+                        commitData(cur => {
+                          const animations = { ...(cur.animations || {}) };
+                          if (checked) {
+                            animations[selectedTexture] = {
+                              frames: [selectedTexture],
+                              fps: 4,
+                              scroll: [0, 0],
+                            };
+                          } else {
+                            delete animations[selectedTexture];
+                          }
+                          return { ...cur, animations };
+                        });
+                      }}
+                    />
+                    <span>Animated Tile Texture</span>
+                  </label>
+                  {data.animations?.[selectedTexture] && (
+                    <>
+                      <Input
+                        size="sm"
+                        placeholder="Frames: tex1, tex2, ..."
+                        value={(data.animations[selectedTexture].frames || []).join(', ')}
+                        onChange={val => {
+                          const frames = val
+                            .split(',')
+                            .map(s => s.trim())
+                            .filter(Boolean);
+                          commitData(cur => ({
+                            ...cur,
+                            animations: {
+                              ...(cur.animations || {}),
+                              [selectedTexture]: {
+                                ...(cur.animations?.[selectedTexture] || {}),
+                                frames,
+                              },
+                            },
+                          }));
+                        }}
+                      />
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+                        <label>
+                          <span>FPS</span>
+                          <InputNumber
+                            size="sm"
+                            min={1}
+                            max={60}
+                            value={data.animations[selectedTexture].fps ?? 4}
+                            onChange={val => {
+                              commitData(cur => ({
+                                ...cur,
+                                animations: {
+                                  ...(cur.animations || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.animations?.[selectedTexture] || {}),
+                                    fps: Number(val) || 4,
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          <span>Scroll U</span>
+                          <InputNumber
+                            size="sm"
+                            step={0.05}
+                            value={data.animations[selectedTexture].scroll?.[0] ?? 0}
+                            onChange={val => {
+                              const prevScroll = data.animations[selectedTexture].scroll || [0, 0];
+                              commitData(cur => ({
+                                ...cur,
+                                animations: {
+                                  ...(cur.animations || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.animations?.[selectedTexture] || {}),
+                                    scroll: [Number(val) || 0, prevScroll[1] ?? 0],
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          <span>Scroll V</span>
+                          <InputNumber
+                            size="sm"
+                            step={0.05}
+                            value={data.animations[selectedTexture].scroll?.[1] ?? 0}
+                            onChange={val => {
+                              const prevScroll = data.animations[selectedTexture].scroll || [0, 0];
+                              commitData(cur => ({
+                                ...cur,
+                                animations: {
+                                  ...(cur.animations || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.animations?.[selectedTexture] || {}),
+                                    scroll: [prevScroll[0] ?? 0, Number(val) || 0],
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    border: '1px solid var(--color-border-subtle)',
+                    borderRadius: 6,
+                    padding: 6,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    fontSize: 11,
+                  }}
+                >
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(data.tileLights?.[selectedTexture])}
+                      onChange={e => {
+                        const checked = e.target.checked;
+                        commitData(cur => {
+                          const tileLights = { ...(cur.tileLights || {}) };
+                          if (checked) {
+                            tileLights[selectedTexture] = {
+                              color: [1.0, 0.78, 0.35],
+                              radius: 4.5,
+                              intensity: 1.2,
+                              flicker: { speed: 6, amount: 0.15 },
+                            };
+                          } else {
+                            delete tileLights[selectedTexture];
+                          }
+                          return { ...cur, tileLights };
+                        });
+                      }}
+                    />
+                    <span>Attached Point Light</span>
+                  </label>
+                  {data.tileLights?.[selectedTexture] && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span>Color</span>
+                        <input
+                          type="color"
+                          aria-label="Tile light color"
+                          value={(() => {
+                            const c = data.tileLights[selectedTexture].color || [1, 0.78, 0.35];
+                            return `#${c
+                              .map(v =>
+                                Math.round(Math.max(0, Math.min(1, v)) * 255)
+                                  .toString(16)
+                                  .padStart(2, '0')
+                              )
+                              .join('')}`;
+                          })()}
+                          onChange={e => {
+                            const hex = e.target.value.replace('#', '');
+                            const color = [
+                              parseInt(hex.slice(0, 2), 16) / 255,
+                              parseInt(hex.slice(2, 4), 16) / 255,
+                              parseInt(hex.slice(4, 6), 16) / 255,
+                            ];
+                            commitData(cur => ({
+                              ...cur,
+                              tileLights: {
+                                ...(cur.tileLights || {}),
+                                [selectedTexture]: {
+                                  ...(cur.tileLights?.[selectedTexture] || {}),
+                                  color,
+                                },
+                              },
+                            }));
+                          }}
+                        />
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                        <label>
+                          <span>Radius</span>
+                          <InputNumber
+                            size="sm"
+                            min={0.5}
+                            max={20}
+                            step={0.5}
+                            value={data.tileLights[selectedTexture].radius ?? 4.5}
+                            onChange={val => {
+                              commitData(cur => ({
+                                ...cur,
+                                tileLights: {
+                                  ...(cur.tileLights || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.tileLights?.[selectedTexture] || {}),
+                                    radius: Number(val) || 4.5,
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          <span>Intensity</span>
+                          <InputNumber
+                            size="sm"
+                            min={0.1}
+                            max={5}
+                            step={0.1}
+                            value={data.tileLights[selectedTexture].intensity ?? 1.2}
+                            onChange={val => {
+                              commitData(cur => ({
+                                ...cur,
+                                tileLights: {
+                                  ...(cur.tileLights || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.tileLights?.[selectedTexture] || {}),
+                                    intensity: Number(val) || 1.2,
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          <span>Flicker Hz</span>
+                          <InputNumber
+                            size="sm"
+                            min={0}
+                            max={24}
+                            step={0.5}
+                            value={data.tileLights[selectedTexture].flicker?.speed ?? 0}
+                            onChange={val => {
+                              const prevFlicker = data.tileLights[selectedTexture].flicker || {
+                                speed: 5,
+                                amount: 0.12,
+                              };
+                              commitData(cur => ({
+                                ...cur,
+                                tileLights: {
+                                  ...(cur.tileLights || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.tileLights?.[selectedTexture] || {}),
+                                    flicker: { ...prevFlicker, speed: Number(val) || 0 },
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                        <label>
+                          <span>Flicker Amt</span>
+                          <InputNumber
+                            size="sm"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={data.tileLights[selectedTexture].flicker?.amount ?? 0}
+                            onChange={val => {
+                              const prevFlicker = data.tileLights[selectedTexture].flicker || {
+                                speed: 5,
+                                amount: 0.12,
+                              };
+                              commitData(cur => ({
+                                ...cur,
+                                tileLights: {
+                                  ...(cur.tileLights || {}),
+                                  [selectedTexture]: {
+                                    ...(cur.tileLights?.[selectedTexture] || {}),
+                                    flicker: { ...prevFlicker, amount: Number(val) || 0 },
+                                  },
+                                },
+                              }));
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    border: '1px solid var(--color-border-subtle)',
+                    borderRadius: 6,
+                    padding: 6,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    fontSize: 11,
+                  }}
+                >
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(data.tileEmitters?.[selectedTexture])}
+                      onChange={e => {
+                        const checked = e.target.checked;
+                        commitData(cur => {
+                          const tileEmitters = { ...(cur.tileEmitters || {}) };
+                          if (checked) {
+                            tileEmitters[selectedTexture] = {
+                              preset: 'embers',
+                              rate: 4,
+                            };
+                          } else {
+                            delete tileEmitters[selectedTexture];
+                          }
+                          return { ...cur, tileEmitters };
+                        });
+                      }}
+                    />
+                    <span>Attached Particle Emitter</span>
+                  </label>
+                  {data.tileEmitters?.[selectedTexture] && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 72px', gap: 4 }}>
+                      <label>
+                        <span>Preset</span>
+                        <select
+                          className="ps-input"
+                          value={data.tileEmitters[selectedTexture].preset || 'embers'}
+                          onChange={e => {
+                            const preset = e.target.value;
+                            commitData(cur => ({
+                              ...cur,
+                              tileEmitters: {
+                                ...(cur.tileEmitters || {}),
+                                [selectedTexture]: {
+                                  ...(cur.tileEmitters?.[selectedTexture] || {}),
+                                  preset,
+                                },
+                              },
+                            }));
+                          }}
+                        >
+                          {[
+                            'fountain',
+                            'fireflies',
+                            'embers',
+                            'petals',
+                            'pollen',
+                            'sparks',
+                            'water',
+                          ].map(p => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>Rate</span>
+                        <InputNumber
+                          size="sm"
+                          min={1}
+                          max={30}
+                          value={data.tileEmitters[selectedTexture].rate ?? 4}
+                          onChange={val => {
+                            commitData(cur => ({
+                              ...cur,
+                              tileEmitters: {
+                                ...(cur.tileEmitters || {}),
+                                [selectedTexture]: {
+                                  ...(cur.tileEmitters?.[selectedTexture] || {}),
+                                  rate: Number(val) || 4,
+                                },
+                              },
+                            }));
+                          }}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
             </aside>
           )}
         </section>

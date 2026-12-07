@@ -3,9 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import PixosClient from 'pixospritz-core';
 import SpritzPlayer from '@Spritz/player.js';
 import ErrorBoundary from './components/ErrorBoundary';
-import DialogUI from './components/DialogUI';
 import { resolveManifestUrl, resolvePackageAssetUrl } from './manifest-url.js';
-import './components/DialogUI.css';
 import pkg from '../package.json';
 
 const PHASE = {
@@ -18,14 +16,14 @@ const PHASE = {
 
 const BUILTIN_DEMOS = [
   {
+    id: 'verdant-sanctum',
+    label: 'Verdant Sanctum (Tactical RPG)',
+    manifest: 'demos/verdant-sanctum/manifest.json',
+  },
+  {
     id: 'aether-chronicles',
     label: 'Aether Chronicles (HD-2D)',
     manifest: 'demos/aether-chronicles/manifest.json',
-  },
-  {
-    id: 'disgaea-2-hd2d',
-    label: 'Tactical RPG Showcase (HD-2D)',
-    manifest: 'demos/disgaea-2-hd2d/manifest.json',
   },
   {
     id: 'example-spritz',
@@ -311,8 +309,6 @@ function App() {
           </div>
         </div>
       )}
-
-      <DialogUI />
 
       {phase === PHASE.ERROR && problem && (
         <main className="launcher-shell">

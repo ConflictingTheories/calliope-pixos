@@ -11,9 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { create, normalFromMat4, frustum, perspective, set } from '../../utils/math/matrix4.js';
-import { Vector, degToRad } from '../../utils/math/vector.js';
-import { Texture } from '../resource/texture.js';
 import { fetchSkyboxShaderFiles } from './shaders.js';
 
 /**
@@ -111,15 +108,11 @@ export default class SkyboxManager {
   }
 
   /**
-   * Creates the cube vertex buffer for the skybox (cube skybox - TODO: look into other shapes like sphere).
+   * Creates a fullscreen clip-space quad for shader-driven skybox ray casting.
    * @returns {WebGLBuffer} The vertex buffer.
    */
   createSkyboxBuffer() {
-    this.vertices = [
-      -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
-      1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, -1.0,
-      -1.0, -1.0, -1.0, -1.0, -1.0, 1.0,
-    ];
+    this.vertices = [-1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 
     this.numVertices = this.vertices.length / 3;
 

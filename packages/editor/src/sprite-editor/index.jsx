@@ -1489,6 +1489,30 @@ export default function SpriteEditor({
                   </label>
                 </div>
 
+                <div
+                  className="sprite-editor__row"
+                  style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}
+                  aria-label="HD-2D Sprite Size Presets"
+                >
+                  <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
+                    HD-2D Presets:
+                  </span>
+                  {[
+                    [32, 64, '32×64 Min'],
+                    [48, 64, '48×64 Standard'],
+                    [64, 80, '64×80 Hero/Boss'],
+                  ].map(([pw, ph, label]) => (
+                    <Button
+                      key={label}
+                      size="xs"
+                      appearance={tile[0] === pw && tile[1] === ph ? 'primary' : 'ghost'}
+                      onClick={() => updateSpriteProperty('tileSize', [pw, ph])}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+
                 <h4 className="sprite-editor__section-title">
                   Draw offset · {selectedDirection} (X, Y, Z-up)
                 </h4>
@@ -1544,6 +1568,77 @@ export default function SpriteEditor({
               aria-label="Frame preview"
             />
           </div>
+          {/* 4-Direction Turntable (N / S / E / W) */}
+          <div
+            className="sprite-editor__turntable"
+            aria-label="4-direction turntable"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              gap: 6,
+              marginTop: 8,
+            }}
+          >
+            {['N', 'E', 'S', 'W'].map(dirKey => {
+              const dirFrames = spriteData?.directions?.[dirKey] || spriteData?.frames?.[dirKey];
+              const mapped =
+                Array.isArray(dirFrames) && dirFrames.length > 0
+                  ? dirFrames[selectedFrame % dirFrames.length]
+                  : null;
+              const isCurrent = selectedDirection === dirKey;
+              return (
+                <button
+                  key={dirKey}
+                  type="button"
+                  onClick={() => setSelectedDirection(dirKey)}
+                  style={{
+                    border: isCurrent
+                      ? '1px solid var(--color-brand-primary)'
+                      : '1px solid var(--color-border-subtle)',
+                    background: isCurrent
+                      ? 'var(--color-brand-primary-muted)'
+                      : 'var(--color-bg-elevated)',
+                    borderRadius: 6,
+                    padding: '4px 6px',
+                    fontSize: 11,
+                    color: 'var(--color-text-primary)',
+                    cursor: 'pointer',
+                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 3,
+                  }}
+                  title={`Inspect ${DIRECTION_LABEL[dirKey] || dirKey} direction`}
+                >
+                  <div style={{ fontWeight: 700 }}>{dirKey}</div>
+                  {spriteImage && mapped && imageRef.current ? (
+                    <div
+                      style={{
+                        width: 28,
+                        height: 28,
+                        imageRendering: 'pixelated',
+                        backgroundImage: `url(${spriteImage})`,
+                        backgroundRepeat: 'no-repeat',
+                        backgroundSize: `${
+                          ((imageRef.current.naturalWidth || 1) / Math.max(1, tile[0])) * 28
+                        }px ${
+                          ((imageRef.current.naturalHeight || 1) / Math.max(1, tile[1])) * 28
+                        }px`,
+                        backgroundPosition: `-${(mapped[0] / Math.max(1, tile[0])) * 28}px -${
+                          (mapped[1] / Math.max(1, tile[1])) * 28
+                        }px`,
+                      }}
+                    />
+                  ) : (
+                    <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+                      {mapped ? `[${mapped[0]},${mapped[1]}]` : '—'}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
           <div className="sprite-editor__preview-meta">
             <span>
               <strong>{DIRECTION_LABEL[selectedDirection]}</strong> frame{' '}
@@ -1585,7 +1680,22 @@ export default function SpriteEditor({
           </div>
           <div className="sprite-editor__transport">
             <label className="sprite-editor__inline-check">
-              <input type="checkbox" checked={loop} onChange={e => setLoop(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={
+                  selectedAnimation &&
+                  spriteData?.animations?.[selectedAnimation]?.loop !== undefined
+                    ? spriteData.animations[selectedAnimation].loop !== false
+                    : loop
+                }
+                onChange={e => {
+                  const nextLoop = e.target.checked;
+                  setLoop(nextLoop);
+                  if (selectedAnimation) {
+                    updateAnimation(selectedAnimation, { loop: nextLoop });
+                  }
+                }}
+              />
               Loop
             </label>
             <label className="sprite-editor__inline-check">
@@ -1598,14 +1708,24 @@ export default function SpriteEditor({
             </label>
           </div>
           <label className="sprite-editor__speed">
-            <span>Speed · {animationSpeed}ms</span>
+            <span>
+              Speed · {animationSpeed}ms ({Math.max(1, Math.round(1000 / animationSpeed))} fps)
+            </span>
             <input
               type="range"
               min={50}
               max={1000}
               step={50}
               value={animationSpeed}
-              onChange={e => setAnimationSpeed(Number(e.target.value))}
+              onChange={e => {
+                const ms = Number(e.target.value);
+                setAnimationSpeed(ms);
+                if (selectedAnimation) {
+                  updateAnimation(selectedAnimation, {
+                    speed: Math.max(1, Math.round(1000 / ms)),
+                  });
+                }
+              }}
             />
           </label>
           <div className="sprite-editor__scrub">

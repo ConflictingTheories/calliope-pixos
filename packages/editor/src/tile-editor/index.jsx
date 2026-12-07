@@ -1702,7 +1702,7 @@ function TileEditor({
                                 overflowY: 'auto',
                               }}
                             >
-                              {textureList.slice(0, 16).map(texName => (
+                              {textureList.map(texName => (
                                 <AtlasTextureThumb
                                   key={texName}
                                   atlasImage={atlasImage}

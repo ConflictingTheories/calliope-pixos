@@ -58,6 +58,8 @@ export default class DynamicAnimatedSprite extends DynamicSprite {
    * @param {number} time - The current time.
    */
   tick = time => {
+    // Sprite.tickOuter already advances v2 animation timelines; skip duplicate ticking here.
+    if (this._isV2) return;
     if (this.lastTime == 0) {
       this.lastTime = time;
       return;

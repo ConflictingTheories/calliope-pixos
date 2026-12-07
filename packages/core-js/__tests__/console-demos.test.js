@@ -14,21 +14,20 @@ import Sprite from '../src/engine/core/scene/sprite.js';
 afterAll(() => vi.unstubAllGlobals());
 
 describe('Console Demos Integration', () => {
-  it('validates the Disgaea 2 HD-2D demo manifest without errors', () => {
+  it('validates the Verdant Sanctum flagship demo manifest without errors', () => {
     const raw = JSON.parse(
-      fs.readFileSync(new URL('../../demos/disgaea-2-hd2d/manifest.json', import.meta.url), 'utf8')
+      fs.readFileSync(new URL('../../demos/verdant-sanctum/manifest.json', import.meta.url), 'utf8')
     );
     const prepared = SpritzPlayer.prepareManifest(raw);
-    expect(prepared.manifest.title).toBe('Disgaea 2 HD-2D: Netherworld Chronicles');
-    expect(prepared.manifest.initialZones).toEqual(['holt_village']);
-    expect(prepared.manifest.data).toEqual({
-      classes: 'data/classes.json',
-      skills: 'data/skills.json',
-      items: 'data/items.json',
-      senators: 'data/senators.json',
-      bills: 'data/bills.json',
-      stages: 'data/stages.json',
-    });
+    expect(prepared.manifest.title).toBe('Verdant Sanctum');
+    expect(prepared.manifest.initialZones).toEqual(['sunlit_terrace']);
+    expect(prepared.manifest.maps).toEqual([
+      'sunlit_terrace',
+      'whispering_grotto',
+      'rosewood_bastion',
+    ]);
+    expect(prepared.manifest.modes).toEqual(['explore', 'tactics']);
+    expect(prepared.manifest.theme?.accentColor).toBeTruthy();
   });
 
   it('allows Elemental Trials ExploreMode movement, NPC trigger interaction, chest opening, and portal transition after intro cutscene', async () => {

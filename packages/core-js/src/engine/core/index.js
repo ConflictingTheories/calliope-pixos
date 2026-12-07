@@ -566,13 +566,18 @@ export default class GLEngine {
   }
 
   /**
-   * Stops the main render loop.
+   * Stops the main render loop and releases input/audio/particle listeners cleanly.
    */
   close() {
     if (this.requestId) {
       cancelAnimationFrame(this.requestId);
       this.requestId = null;
     }
+    this.keyboard?.dispose?.();
+    this.mouse?.dispose?.();
+    this.touch?.dispose?.();
+    this.audioSystem?.stopAll?.();
+    this.renderManager?.particleManager?.clear?.();
     this.lifecycle.send({ type: 'STOP' });
   }
 
