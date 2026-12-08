@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
 
-const REPO = '/Users/kderbyma/Git/calliope-pixos';
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEMOS = path.join(REPO, 'packages', 'demos');
 
 // ---------------------------------------------------------------------------

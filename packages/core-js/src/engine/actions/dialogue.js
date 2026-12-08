@@ -162,8 +162,8 @@ export default {
   // Handle Keyboard
   checkInput: function (time) {
     if (time <= this.lastKey + 60) return;
-    const keyCode = this.engine.keyboard.lastPressedCode();
-    const gamepadA = this.engine.gamepad.keyPressed('a');
+    const keyCode = this.engine.inputManager.keyboard.lastPressedCode();
+    const gamepadA = this.engine.inputManager.gamepad.keyPressed('a');
 
     // Check for advance input (Enter, Space, or gamepad A)
     if (keyCode === 'Enter' || keyCode === ' ' || gamepadA) {

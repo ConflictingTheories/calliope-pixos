@@ -166,7 +166,7 @@ export const attachWebglDebugInfo = self => {
   window.addEventListener('keydown', onWebglKeyDown);
   // Free Camera toggle (F5) - register with engine keyboard so behavior matches other controls
   try {
-    const kb = self.keyboard;
+    const kb = self.inputManager?.keyboard;
     if (self._debugFreeCamHook && kb?.removeHook) {
       kb.removeHook(self._debugFreeCamHook);
     }
@@ -251,7 +251,7 @@ export const attachWebglDebugInfo = self => {
     const tick = () => {
       if (!self._freecamActive) return;
       // Use activeCodes which stores the unambiguous key strings (eg 'w', 'ArrowUp')
-      const codes = (self.keyboard && self.keyboard.activeCodes) || [];
+      const codes = self.inputManager?.keyboard?.activeCodes || [];
       const lower = codes.map(c => (c || '').toString().toLowerCase());
       // WASD movement - translate the view matrix in local camera space
       try {
@@ -420,7 +420,7 @@ export const attachWebglDebugInfo = self => {
           if (s)
             s.innerText =
               'Keys: ' +
-              JSON.stringify((self.keyboard && self.keyboard.activeCodes) || []) +
+              JSON.stringify(self.inputManager?.keyboard?.activeCodes || []) +
               ' | pointerLock: ' +
               (locked ? 'yes' : 'no');
           try {
@@ -603,7 +603,7 @@ export const detachDebugOverlays = self => {
   self.webglDebugDiv = null;
 
   if (self._debugFreeCamHook) {
-    self.keyboard?.removeHook?.(self._debugFreeCamHook);
+    self.inputManager?.keyboard?.removeHook?.(self._debugFreeCamHook);
     self._debugFreeCamHook = null;
   }
 

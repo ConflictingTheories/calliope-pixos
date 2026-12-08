@@ -1657,7 +1657,7 @@ export default class Zone extends Loadable {
    */
   checkInput = async time => {
     if (time <= this.lastKey + 200) return;
-    this.engine.gamepad.checkInput();
+    this.engine.inputManager?.gamepad?.checkInput();
     this.lastKey = time;
     // todo - look into hooks - game modes (allow for scripting keymaps)
   };

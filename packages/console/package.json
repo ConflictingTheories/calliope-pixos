@@ -25,7 +25,6 @@
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "pixospritz-core": "*",
-    "pixospritz-specs": "*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

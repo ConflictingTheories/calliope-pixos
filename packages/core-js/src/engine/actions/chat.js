@@ -82,7 +82,7 @@ export default {
   checkInput: function (time) {
     if (time > this.lastKey + 100) {
       let skipChar = false;
-      switch (this.engine.keyboard.lastPressedCode()) {
+      switch (this.engine.inputManager.keyboard.lastPressedCode()) {
         case 'Escape':
           this.completed = true;
           skipChar = true;
@@ -105,7 +105,7 @@ export default {
           break;
       }
       if (!skipChar) {
-        let char = this.engine.keyboard.lastPressedKey();
+        let char = this.engine.inputManager.keyboard.lastPressedKey();
         if (char) {
           this.lastKey = time;
           this.text += '' + char;

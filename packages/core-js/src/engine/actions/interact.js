@@ -90,7 +90,7 @@ export default {
   // Handle Keyboard
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(Number(this.length) || 0, 200)) {
-      switch (this.sprite.engine.keyboard.lastPressed('q')) {
+      switch (this.sprite.engine.inputManager.keyboard.lastPressed('q')) {
         // close dialogue on q key press
         case 'q':
           // Needs to Cancel the Interaction on the Affected Sprite as well
@@ -102,7 +102,7 @@ export default {
       }
     }
     // gamepad
-    if (this.sprite.engine.gamepad.keyPressed('a')) {
+    if (this.sprite.engine.inputManager.gamepad.keyPressed('a')) {
       this.completed = true;
     }
   },

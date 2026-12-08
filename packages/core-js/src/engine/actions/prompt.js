@@ -21,7 +21,7 @@ export default {
     this.options = options;
     this.completed = false;
     this.lastKey = 0;
-    this.listenerId = this.engine.gamepad.attachListener(this.hookListener());
+    this.listenerId = this.engine.inputManager.gamepad.attachListener(this.hookListener());
     this.touches = [];
     this.menuDict = menu ?? {};
     this.activeMenus = activeMenus ?? [];
@@ -78,7 +78,7 @@ export default {
 
   unhookListener: function () {
     // remove listener
-    this.engine.gamepad.removeListener(this.listenerId);
+    this.engine.inputManager.gamepad.removeListener(this.listenerId);
     this.listenerId = null;
   },
 
@@ -199,7 +199,7 @@ export default {
     // Keyboard
     if (time > this.lastKey + 200) {
       let skipChar = false;
-      switch (this.engine.keyboard.lastPressedCode()) {
+      switch (this.engine.inputManager.keyboard.lastPressedCode()) {
         case 'Escape':
           this.completed = true;
           skipChar = true;
@@ -224,7 +224,7 @@ export default {
       // debounce keypresses
       // write to chat box
       if (!skipChar) {
-        let char = this.engine.keyboard.lastPressedKey();
+        let char = this.engine.inputManager.keyboard.lastPressedKey();
         if (char) {
           this.lastKey = time;
           this.text += '' + char;

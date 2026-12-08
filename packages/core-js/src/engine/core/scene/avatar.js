@@ -209,7 +209,10 @@ export default class Avatar extends Sprite {
       facing = Direction.Up;
     }
 
-    if (this.engine.keyboard.shift || this.engine.gamepad.keyPressed('y')) {
+    if (
+      this.engine.inputManager?.keyboard?.shift ||
+      this.engine.inputManager?.gamepad?.keyPressed('y')
+    ) {
       moveTime = 200;
     } else {
       moveTime = 600;

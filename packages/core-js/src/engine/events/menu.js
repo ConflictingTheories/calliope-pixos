@@ -48,7 +48,7 @@ export default {
     this.isTouched = false;
     this.speechOutput = false;
     this.quittable = true;
-    this.listenerId = this.engine.gamepad.attachListener(this.hookListener());
+    this.listenerId = this.engine.inputManager.gamepad.attachListener(this.hookListener());
     this.speechOutput = true;
     // load voices and then play
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -133,7 +133,7 @@ export default {
   // Unhook from the Touch & mouse handler
   unhookListener: function () {
     // remove listener
-    this.engine.gamepad.removeListener(this.listenerId);
+    this.engine.inputManager.gamepad.removeListener(this.listenerId);
     this.listenerId = null;
     // Unregister from HUD to stop rendering
     if (this.hudElementId) {
@@ -244,7 +244,7 @@ export default {
   // Handle Keyboard & Input States
   checkInput: function (time) {
     if (time <= this.lastKey + 80) return;
-    const code = this.engine.keyboard.lastPressedCode();
+    const code = this.engine.inputManager.keyboard.lastPressedCode();
     if (!code) return;
     switch (code) {
       case 'Escape':

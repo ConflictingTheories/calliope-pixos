@@ -127,7 +127,7 @@ export default {
   // Handle Keyboard
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(this.moveLength, 200)) {
-      const kb = this.sprite.engine.inputManager?.keyboard ?? this.sprite.engine.keyboard;
+      const kb = this.sprite.engine.inputManager?.keyboard;
       if (kb?.lastPressed?.('q') === 'q') {
         if (this.zone.audio) this.zone.audio.playAudio();
         if (this.audio) this.audio.pauseAudio();

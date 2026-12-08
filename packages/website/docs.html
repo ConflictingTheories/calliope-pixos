@@ -4,19 +4,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation - PixoSpritz</title>
+    <title>Documentation — PixoSpritz</title>
     <link rel="stylesheet" href="css/styles.css">
     <style>
         main {
-            max-width: 800px;
+            max-width: 860px;
             margin: 2rem auto;
             padding: 2rem;
             background-color: #1a1a1a;
             border-radius: 8px;
         }
 
-        nav {
-            margin-bottom: 2rem;
+        .docs-nav {
+            max-width: 860px;
+            margin: 1.25rem auto 0;
+            padding: 0 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .docs-nav a {
+            color: #c8d2e0;
+            text-decoration: none;
+            padding: 0.35rem 0.65rem;
+            border-radius: 4px;
+        }
+
+        .docs-nav a:hover,
+        .docs-nav a.active {
+            background-color: #2a2a38;
+            color: #4ecdc4;
         }
 
         #doc-content h1,
@@ -28,7 +47,7 @@
         }
 
         #doc-content a {
-            color: #00aaff;
+            color: #4ecdc4;
         }
 
         #doc-content code {
@@ -43,20 +62,38 @@
             border-radius: 5px;
             overflow-x: auto;
         }
+
+        #doc-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.92rem;
+        }
+
+        #doc-content th,
+        #doc-content td {
+            border: 1px solid #3a3a4a;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+
+        #doc-content th {
+            background-color: #252534;
+        }
     </style>
 </head>
 
 <body>
-    <nav style="max-width:800px;margin:1.25rem auto 0;padding:0 1rem;display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+    <nav class="docs-nav" id="docs-nav">
         <a href="index.html">← Home</a>
-        <a href="docs.html?topic=getting-started">Getting Started</a>
-        <a href="docs.html?topic=editor-guide">Editor Guide</a>
-        <a href="docs.html?topic=scripting">PixoScript</a>
-        <a href="docs.html?topic=api">API</a>
-        <a href="docs.html?topic=format">Pixozine v1.1.0</a>
-        <a href="docs.html?topic=tutorials">Tutorials</a>
-        <a href="docs.html?topic=roadmap">Roadmap</a>
-        <a href="docs.html?topic=faq">FAQ</a>
+        <a href="docs.html?topic=getting-started" data-topic="getting-started">Getting Started</a>
+        <a href="docs.html?topic=editor-guide" data-topic="editor-guide">Editor Guide</a>
+        <a href="docs.html?topic=scripting" data-topic="scripting">PixoScript</a>
+        <a href="docs.html?topic=api" data-topic="api">API</a>
+        <a href="docs.html?topic=format" data-topic="format">Pixozine v1.1.0</a>
+        <a href="docs.html?topic=tutorials" data-topic="tutorials">Tutorials</a>
+        <a href="docs.html?topic=roadmap" data-topic="roadmap">Roadmap</a>
+        <a href="docs.html?topic=faq" data-topic="faq">FAQ</a>
     </nav>
     <main>
         <div id="doc-content">
@@ -64,15 +101,16 @@
         </div>
     </main>
 
-    <!-- Using a CDN for showdown, but you could also install it via npm -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const contentEl = document.getElementById('doc-content');
             const params = new URLSearchParams(window.location.search);
-            const topic = params.get('topic') || 'getting-started'; // Default to getting-started
+            const topic = params.get('topic') || 'getting-started';
 
-            // Map topics to their corresponding local Markdown files
+            const activeLink = document.querySelector(`.docs-nav a[data-topic="${topic}"]`);
+            if (activeLink) activeLink.classList.add('active');
+
             const docFiles = {
                 'getting-started': 'docs/GETTING_STARTED.md',
                 'api': 'docs/00-pixospritz-api.md',
@@ -90,7 +128,13 @@
                 fetch(filePath)
                     .then(response => response.ok ? response.text() : Promise.reject('File not found.'))
                     .then(markdown => {
-                        const converter = new showdown.Converter();
+                        const converter = new showdown.Converter({
+                            tables: true,
+                            strikethrough: true,
+                            tasklists: true,
+                            ghCodeBlocks: true,
+                            simplifiedAutoLink: true
+                        });
                         contentEl.innerHTML = converter.makeHtml(markdown);
                     })
                     .catch(error => {

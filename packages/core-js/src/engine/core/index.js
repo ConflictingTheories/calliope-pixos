@@ -338,19 +338,7 @@ export default class GLEngine {
 
       this.renderManager.init();
 
-      // Configure Gamepad & touch - now handled through InputManager
-      // Direct access deprecated, use inputManager instead
-      /** @deprecated Use inputManager.gamepad instead. */
-      this.gamepad = this.inputManager.gamepad;
-      /** @deprecated Use inputManager.keyboard instead. */
-      this.keyboard = this.inputManager.keyboard;
-      /** @deprecated Use inputManager.mouse instead. */
-      this.mouse = this.inputManager.mouse;
-      /** @deprecated Use inputManager.touch instead. */
-      this.touch = this.inputManager.touch;
-
-      /** @deprecated Eventually move this into inputManager.touch instead. */
-      this.touchHandler = this.gamepad.listen.bind(this.gamepad);
+      // Input devices (gamepad, keyboard, mouse, touch) are accessed via `this.inputManager`.
 
       // Initialize network if enabled
       if (spritz.manifest?.network?.enabled) {

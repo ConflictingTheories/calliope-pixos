@@ -661,7 +661,7 @@ export default class World {
 
     // Check for interact key (E) — trigger onInteract on nearby objects
     try {
-      const gamepad = this.engine?.gamepad;
+      const gamepad = this.engine?.inputManager?.gamepad;
       if (gamepad && gamepad.keyPressed('interact')) {
         // Find nearest interactable object within 2 tiles
         let nearest = null;
@@ -708,11 +708,13 @@ export default class World {
           console.warn('mode input handler error', e);
         }
       }
-      let touchmap = this.engine.gamepad.checkInput();
-      if (this.engine.gamepad.keyPressed('start')) {
+      const gp = this.engine?.inputManager?.gamepad;
+      if (!gp) return;
+      let touchmap = gp.checkInput();
+      if (gp.keyPressed('start')) {
         touchmap['start'] = 0;
       }
-      if (this.engine.gamepad.keyPressed('select')) {
+      if (gp.keyPressed('select')) {
         touchmap['select'] = 0;
         this.engine.toggleFullscreen();
       }

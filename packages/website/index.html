@@ -5,17 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="PixoSpritz - A modular game engine and storytelling platform built in JavaScript/WebGL with Lua scripting support.">
-    <meta name="keywords" content="game engine, pixospritz, webgl, lua scripting, javascript, retro games, indie games">
-    <meta name="author" content="PixoSpritz">
+        content="PixoSpritz — A retro-inspired PS1/PS2-era WebGL2 & native C/OpenGL game engine, Studio IDE, and cross-platform .pxz cartridge player for hybrid sprite + 3D RPGs and interactive stories.">
+    <meta name="keywords"
+        content="game engine, pixospritz, webgl2, hd-2d, pixoscript, lua scripting, pixozine, pxz, retro games, indie games, arm handheld">
+    <meta name="author" content="Kyle Derby MacInnis">
 
-    <title>PixoSpritz - Retro Game Engine & Storytelling Platform</title>
+    <title>PixoSpritz — WebGL2 & Native Retro Game Engine & Studio IDE</title>
 
     <!-- Preload critical assets -->
     <link rel="preload" href="css/styles.css" as="style">
     <link rel="stylesheet" href="css/styles.css">
 
-    <!-- Favicon placeholder -->
+    <!-- Favicon -->
     <link rel="icon" type="image/png" href="assets/favicon.png">
 </head>
 
@@ -40,7 +41,7 @@
                 <li><a href="#docs" class="nav-link">Docs</a></li>
                 <li><a href="#support" class="nav-link">Support</a></li>
                 <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
-                        class="nav-link nav-link-github">GitHub</a></li>
+                        rel="noopener noreferrer" class="nav-link nav-link-github">GitHub</a></li>
             </ul>
         </div>
     </nav>
@@ -53,12 +54,16 @@
             </h1>
             <p class="hero-subtitle">One Cartridge, Every Screen</p>
             <p class="hero-description">
-                Craft HD-2D retro RPGs, adventures, and cutscenes in PixoSpritz Studio with WebGL2 and PixoScript. Export self-contained <code>.pxz</code> cartridges that run on web, desktop, and Linux handhelds.
+                Craft PS1/PS2-era HD-2D RPGs, tactical adventures, and live-world cutscenes in
+                <strong>PixoSpritz Studio</strong> with WebGL2, <strong>PixoScript</strong>, and
+                <strong>SpritzCut 2.0</strong>. Export self-contained <code>.pxz</code> (Pixozine v1.1.0)
+                cartridges that run on web browsers, desktop, and ARM Linux handhelds.
             </p>
             <div class="hero-buttons">
                 <a href="#demo" class="btn btn-primary">Try Demo</a>
                 <a href="#docs" class="btn btn-secondary">Get Started</a>
-                <a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank" class="btn btn-outline">
+                <a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
+                    rel="noopener noreferrer" class="btn btn-outline">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                         <path
                             d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
@@ -79,51 +84,61 @@
             <div class="about-content">
                 <div class="about-text">
                     <p class="lead">
-                        PixoSpritz is a powerful, modular game engine built with JavaScript and WebGL,
-                        designed for creating retro-style games and interactive storytelling experiences.
+                        PixoSpritz is a retro-inspired PS1/PS2-era WebGL2 &amp; native OpenGL game engine,
+                        visual Studio IDE, and portable cartridge ecosystem designed for hybrid sprite + 3D
+                        RPGs, tactical adventures, and interactive storytelling.
                     </p>
                     <div class="features-grid">
                         <div class="feature-card">
                             <div class="feature-icon">📦</div>
-                            <h3>Package-Based Design</h3>
-                            <p>Games are distributed as "spritz" packages containing assets, configs, and scripts. Easy
-                                to share and deploy.</p>
+                            <h3>Pixozine (.pxz) Cartridges</h3>
+                            <p>Self-contained, schema-validated v1.1.0 archives bundling maps, sprites, 3D models,
+                                audio, scripts, and localization — ready to play or remix anywhere.</p>
                         </div>
                         <div class="feature-card">
-                            <div class="feature-icon">🔧</div>
-                            <h3>Lua Scripting</h3>
-                            <p>Full engine API access for custom logic, triggers, callbacks, and events. Powerful and
-                                flexible.</p>
+                            <div class="feature-icon">🛠️</div>
+                            <h3>PixoSpritz Studio IDE</h3>
+                            <p>Four focused perspectives — <strong>World</strong>, <strong>Story</strong>,
+                                <strong>Craft</strong>, and <strong>Code</strong> — with 2.5D/3D mapping, VFX
+                                timelines, RPG databases, and Local-First AI Studio.</p>
                         </div>
                         <div class="feature-card">
                             <div class="feature-icon">🎨</div>
-                            <h3>WebGL Rendering</h3>
-                            <p>Modern rendering pipeline with skybox shaders, tiles, sprites, 3D models, and smooth
-                                transitions.</p>
+                            <h3>WebGL2 HD-2D &amp; 3D Pipeline</h3>
+                            <p>Tactical HD-2D camera, dynamic lighting, particles, post-processing bloom,
+                                <code>.glb</code>/<code>.gltf</code>/<code>.obj</code> models, and live
+                                <strong>Mushu Flow</strong> (<code>.pxsl</code>) shaders.</p>
                         </div>
                         <div class="feature-card">
-                            <div class="feature-icon">🗺️</div>
-                            <h3>Modes & Maps</h3>
-                            <p>Define gameplay modes, spatial layouts, zones, and interactive elements with ease.</p>
+                            <div class="feature-icon">📜</div>
+                            <h3>PixoScript &amp; SpritzCut 2.0</h3>
+                            <p>Sandboxed Lua-compatible scripting (<code>.pxs</code>) with declarative
+                                <code>pixos.ui</code> HUDs, event hooks, and live-world cutscenes
+                                (<code>.pxc</code>) with camera rails and branching choices.</p>
                         </div>
                         <div class="feature-card">
-                            <div class="feature-icon">🔌</div>
-                            <h3>Extensible</h3>
-                            <p>Supports multiplayer, editor integration, and runtime customization for advanced users.
-                            </p>
+                            <div class="feature-icon">🌐</div>
+                            <h3>Multiplayer &amp; Shared Worlds</h3>
+                            <p>Built-in WebSocket zone sync server (<code>pixospritz-server</code>) and federated
+                                <code>pxz://</code> portals connecting independent creator worlds.</p>
                         </div>
                         <div class="feature-card">
-                            <div class="feature-icon">🚀</div>
-                            <h3>Performant</h3>
-                            <p>Optimized for web deployment with fast loading and smooth gameplay on modern browsers.
-                            </p>
+                            <div class="feature-icon">🕹️</div>
+                            <h3>Web, Desktop &amp; ARM Handhelds</h3>
+                            <p>Play instantly in WebGL2 browsers, export standalone desktop apps via Electron, or
+                                run natively on Linux &amp; ARM handhelds with <code>core-c</code>.</p>
                         </div>
                     </div>
                 </div>
                 <div class="about-video">
-                    <div class="video-placeholder">
-                        <div class="video-icon">▶️</div>
-                        <p>Demo Video Coming Soon</p>
+                    <div class="video-placeholder" style="text-align:left;padding:1.75rem;align-items:flex-start;">
+                        <h3 style="margin-bottom:1rem;">Studio Perspectives</h3>
+                        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.75rem;font-size:0.95rem;line-height:1.45;">
+                            <li><strong>🗺️ World:</strong> Zone portal graph, 2.5D/3D map editor, elevation, lights &amp; skybox.</li>
+                            <li><strong>🎬 Story:</strong> SpritzCut 2.0 cutscenes (<code>.pxc</code>), RPG database, modes &amp; HUD/menus.</li>
+                            <li><strong>✨ Craft:</strong> Sprites, tileset atlas, 3D block geometry, VFX timelines &amp; 3D model previewer.</li>
+                            <li><strong>💻 Code:</strong> Monaco PixoScript (<code>.pxs</code>), Mushu Flow shaders (<code>.pxsl</code>), networking &amp; Local AI.</li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -134,26 +149,28 @@
     <section id="demo" class="section demo">
         <div class="container">
             <h2 class="section-title">Try It Out</h2>
-            <p class="section-subtitle">Experience PixoSpritz in your browser</p>
+            <p class="section-subtitle">Play a showcase cartridge or launch PixoSpritz Studio right in your browser</p>
             <div class="demo-container">
                 <div class="demo-links">
                     <a href="" target="_blank" class="demo-link" id="demo-link">
                         <span class="demo-icon">🎮</span>
-                        <span class="demo-text">Launch Online Demo</span>
+                        <span class="demo-text">Play Flagship Demo (Emberfall Haven)</span>
                     </a>
-                    <form id="dynamic-console-form" class="demo-link" style="display:flex;align-items:center;gap:8px;" method="get" target="_blank">
+                    <form id="dynamic-console-form" class="demo-link" style="display:flex;align-items:center;gap:8px;"
+                        method="get" target="_blank">
                         <span class="demo-icon">🔗</span>
-                        <input type="text" name="manifest" placeholder="Enter manifest URL..." style="flex:1;min-width:120px;" required>
+                        <input type="text" name="manifest" placeholder="Enter manifest or .pxz URL..."
+                            style="flex:1;min-width:120px;" required>
                         <button type="submit" style="padding:4px 12px;">Open Console</button>
                     </form>
                     <a href="" target="_blank" class="demo-link" id="editor-link">
                         <span class="demo-icon">🛠️</span>
-                        <span class="demo-text">Open Editor</span>
+                        <span class="demo-text">Open PixoSpritz Studio</span>
                     </a>
                     <a href="https://github.com/ConflictingTheories/calliope-pixos/releases" target="_blank"
-                        class="demo-link">
+                        rel="noopener noreferrer" class="demo-link">
                         <span class="demo-icon">⬇️</span>
-                        <span class="demo-text">Download Desktop Version</span>
+                        <span class="demo-text">Download Desktop Player</span>
                     </a>
                 </div>
             </div>
@@ -163,8 +180,8 @@
     <!-- Games Section -->
     <section id="games" class="section games">
         <div class="container">
-            <h2 class="section-title">Game Catalog</h2>
-            <p class="section-subtitle">Explore games built with PixoSpritz</p>
+            <h2 class="section-title">Showcase Cartridges</h2>
+            <p class="section-subtitle">Playable .pxz demos built with PixoSpritz</p>
             <div id="gamesGrid" class="games-grid">
                 <!-- Games will be loaded dynamically via JavaScript -->
                 <div class="loading">Loading games...</div>
@@ -175,56 +192,59 @@
     <!-- Documentation Section -->
     <section id="docs" class="section docs">
         <div class="container">
-            <h2 class="section-title">Documentation & Resources</h2>
+            <h2 class="section-title">Documentation &amp; Resources</h2>
             <div class="docs-grid">
                 <div class="doc-card">
                     <h3>📚 Getting Started</h3>
-                    <p>Learn the basics of PixoSpritz, set up your development environment, and create your first game.
-                    </p>
-                    <a href="docs.html?topic=getting-started" class="doc-link">Read Tutorial →</a>
+                    <p>Set up the monorepo, open PixoSpritz Studio, and build your first playable <code>.pxz</code>
+                        zone in 10 minutes.</p>
+                    <a href="docs.html?topic=getting-started" class="doc-link">Read Guide →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>📖 API Reference</h3>
-                    <p>Comprehensive documentation of the PixoSpritz API, Lua scripting interfaces, and engine
-                        functions.</p>
-                    <a href="docs.html?topic=api" class="doc-link">View API Docs →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🎓 Tutorials</h3>
-                    <p>Step-by-step guides for building spritz packages, creating maps, sprites, and implementing game
-                        logic.</p>
-                    <a href="docs.html?topic=tutorials" class="doc-link">Browse Tutorials →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>❓ FAQ</h3>
-                    <p>Common questions about installation, development, deployment, and troubleshooting issues.</p>
-                    <a href="docs.html?topic=faq" class="doc-link">See FAQ →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🔧 Editor Guide</h3>
-                    <p>Learn how to use PixoSpritz Studio's World, Story, Craft, and Code perspectives.</p>
+                    <h3>🛠️ Studio Editor Guide</h3>
+                    <p>Master the World, Story, Craft, and Code perspectives, shortcuts, 2.5D/3D mapping, and asset
+                        workflows.</p>
                     <a href="docs.html?topic=editor-guide" class="doc-link">Editor Docs →</a>
                 </div>
                 <div class="doc-card">
                     <h3>📜 PixoScript Reference</h3>
-                    <p>Sandboxed Lua-compatible scripting syntax, async coroutines, events, and HUD APIs.</p>
+                    <p>Sandboxed Lua-compatible scripting syntax, engine callbacks, <code>pixos.ui</code> HUDs, and
+                        save APIs.</p>
                     <a href="docs.html?topic=scripting" class="doc-link">Scripting Docs →</a>
                 </div>
                 <div class="doc-card">
+                    <h3>📖 Engine API Reference</h3>
+                    <p>Comprehensive documentation of the PixoSpritz runtime API, scene objects, audio, and triggers.
+                    </p>
+                    <a href="docs.html?topic=api" class="doc-link">View API Docs →</a>
+                </div>
+                <div class="doc-card">
                     <h3>📦 Pixozine Format v1.1.0</h3>
-                    <p>Normative <code>.pxz</code> cartridge specification, JSON schemas, and migrations.</p>
+                    <p>Normative <code>.pxz</code> cartridge specification, JSON schemas, migrations, and conformance
+                        validators.</p>
                     <a href="docs.html?topic=format" class="doc-link">Format Spec →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>🗺️ Roadmap</h3>
-                    <p>Explore upcoming engine primitives, Studio UX milestones, and ARM handheld parity.</p>
+                    <h3>🎓 Tutorials</h3>
+                    <p>Step-by-step guides for building Pixozine packages, maps, sprites, cutscenes, and custom game
+                        modes.</p>
+                    <a href="docs.html?topic=tutorials" class="doc-link">Browse Tutorials →</a>
+                </div>
+                <div class="doc-card">
+                    <h3>🗺️ Strategic Roadmap</h3>
+                    <p>Explore upcoming engine primitives, Studio UX milestones, and ARM Linux handheld parity.</p>
                     <a href="docs.html?topic=roadmap" class="doc-link">View Roadmap →</a>
                 </div>
                 <div class="doc-card">
+                    <h3>❓ FAQ</h3>
+                    <p>Answers on licensing, supported platforms, 3D assets, scripting, and package distribution.</p>
+                    <a href="docs.html?topic=faq" class="doc-link">See FAQ →</a>
+                </div>
+                <div class="doc-card">
                     <h3>💬 Community</h3>
-                    <p>Join discussions, share your projects, get help from other developers, and contribute.</p>
+                    <p>Join GitHub Discussions to share cartridges, ask questions, and help shape PixoSpritz.</p>
                     <a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
-                        class="doc-link">Join Community →</a>
+                        rel="noopener noreferrer" class="doc-link">Join Community →</a>
                 </div>
             </div>
 
@@ -234,35 +254,43 @@
                 <div class="faq-list">
                     <details class="faq-item">
                         <summary>What is PixoSpritz?</summary>
-                        <p>PixoSpritz is a modular game engine and storytelling platform built in JavaScript/WebGL with
-                            Lua scripting support. It's designed for creating retro-style games with modern web
-                            technologies.</p>
+                        <p>PixoSpritz is a retro-inspired PS1/PS2-era WebGL2 &amp; native C/OpenGL game engine,
+                            visual Studio IDE (<code>packages/editor</code>), and cross-platform player ecosystem
+                            for hybrid sprite + 3D RPGs, tactical adventures, and interactive stories.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Is it free to use?</summary>
-                        <p>PixoSpritz uses a Dual License: it is free under CC-BY-NC-SA-4.0 for education,
-                            non-commercial projects, and individual non-profit artists. Commercial projects require a
-                            commercial license — check the root LICENSE file for details.</p>
+                        <p>PixoSpritz uses a Dual License: it is free under <strong>CC-BY-NC-SA-4.0</strong> for
+                            education, non-commercial projects, and individual non-profit artists. Commercial games,
+                            for-profit services, or client work require a commercial license — see the root
+                            <code>LICENSE</code> file for details.</p>
                     </details>
                     <details class="faq-item">
                         <summary>What platforms does it support?</summary>
-                        <p>PixoSpritz runs in any modern web browser and can be packaged for desktop (Windows, macOS,
-                            Linux) using Electron or similar tools.</p>
+                        <p>Games packaged as <code>.pxz</code> (Pixozine v1.1.0) cartridges run in any modern WebGL2
+                            browser via PixoSpritz Console, on macOS, Windows, and Linux desktops via the Electron
+                            Desktop Player (<code>packages/player-desktop</code>), and natively on Linux &amp; ARM
+                            handhelds via the C / OpenGL ES / Lua 5.4 runtime (<code>packages/core-c</code>).</p>
                     </details>
                     <details class="faq-item">
                         <summary>Do I need to know programming?</summary>
-                        <p>Basic knowledge of JSON configuration is helpful, but you can create simple games using the
-                            visual editor. Lua scripting knowledge unlocks advanced features.</p>
+                        <p>No. You can build zones, paint 2.5D/3D maps, wire portals and behaviors, direct
+                            <strong>SpritzCut 2.0</strong> cutscenes, and edit RPG databases visually inside
+                            PixoSpritz Studio. <strong>PixoScript</strong> (<code>.pxs</code>, sandboxed Lua) and
+                            <strong>Mushu Flow</strong> shaders (<code>.pxsl</code>) are ready whenever you want
+                            custom mechanics.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Can I use my own assets?</summary>
-                        <p>Absolutely! PixoSpritz supports custom sprites, 3D models (OBJ format), textures, audio
-                            files, and more. The editor makes it easy to import and configure assets.</p>
+                        <p>Absolutely. PixoSpritz supports custom sprite sheets, tileset atlases, 3D models
+                            (<code>.glb</code>, <code>.gltf</code>, and <code>.obj</code>), textures, OGG/WAV audio
+                            with layered music stems, custom shaders, and localization tables.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Is multiplayer supported?</summary>
-                        <p>Yes, PixoSpritz has built-in multiplayer support with client-server architecture. Check the
-                            server documentation for setup instructions.</p>
+                        <p>Yes. PixoSpritz includes a WebSocket multiplayer and zone synchronization server
+                            (<code>packages/server</code>) alongside federated <code>pxz://</code> cross-package
+                            portals for shared worlds.</p>
                     </details>
                 </div>
             </div>
@@ -276,18 +304,18 @@
             <div class="support-content">
                 <div class="support-text">
                     <p class="lead">
-                        PixoSpritz is a solo passion project created with love and dedication.
-                        As an independent developer from Canada, I pour my heart into building
-                        tools that empower creators and bring retro gaming experiences to life.
+                        PixoSpritz is an independent passion project created with love and dedication in Canada,
+                        built to empower creators and bring PS1/PS2-era HD-2D worlds to life.
                     </p>
                     <p>
-                        This project is entirely free and open-source, but development takes time and resources.
-                        Your support helps me dedicate more time to adding features, fixing bugs, improving
-                        documentation, and building a stronger community around PixoSpritz.
+                        PixoSpritz is free for education, non-commercial creators, and individual non-profit artists
+                        under our Community License (CC-BY-NC-SA-4.0), with commercial licenses available for
+                        for-profit releases. Community sponsorship helps fund continued engine, Studio IDE,
+                        documentation, and ARM handheld development.
                     </p>
                     <p>
                         <strong>Every contribution, no matter how small, makes a huge difference!</strong>
-                        Your support helps keep this project alive and growing.
+                        Your support helps keep PixoSpritz growing.
                     </p>
                 </div>
                 <div class="support-options">
@@ -320,8 +348,8 @@
                             <li>⭐ Star the project on GitHub</li>
                             <li>🐛 Report bugs and issues</li>
                             <li>💡 Suggest features and improvements</li>
-                            <li>📝 Contribute code or documentation</li>
-                            <li>📢 Share PixoSpritz with others</li>
+                            <li>📝 Contribute code, demos, or documentation</li>
+                            <li>📢 Share PixoSpritz with other creators</li>
                         </ul>
                     </div>
                 </div>
@@ -335,7 +363,8 @@
             <div class="footer-content">
                 <div class="footer-section">
                     <h4>PixoSpritz</h4>
-                    <p>A modular game engine for retro-style games and interactive storytelling.</p>
+                    <p>WebGL2 &amp; native OpenGL HD-2D game engine, Studio IDE, and <code>.pxz</code> cartridge
+                        ecosystem.</p>
                     <p class="footer-copyright">© 2026 PixoSpritz. Dual Licensed (CC-BY-NC-SA-4.0 / Commercial).</p>
                 </div>
                 <div class="footer-section">
@@ -352,19 +381,21 @@
                     <ul class="footer-links">
                         <li><a href="#docs">Documentation</a></li>
                         <li><a href="docs.html?topic=getting-started">Getting Started</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank">GitHub</a>
-                        </li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/issues"
-                                target="_blank">Report Issue</a></li>
+                        <li><a href="docs.html?topic=format">Pixozine v1.1.0 Spec</a></li>
+                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
+                                rel="noopener noreferrer">GitHub</a></li>
+                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/issues" target="_blank"
+                                rel="noopener noreferrer">Report Issue</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
                     <h4>Connect</h4>
                     <ul class="footer-links">
                         <li><a href="#support">Support Development</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions"
-                                target="_blank">Community</a></li>
-                        <li><a href="https://github.com/ConflictingTheories" target="_blank">Developer</a></li>
+                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
+                                rel="noopener noreferrer">Community</a></li>
+                        <li><a href="https://github.com/ConflictingTheories" target="_blank"
+                                rel="noopener noreferrer">Developer</a></li>
                     </ul>
                 </div>
             </div>

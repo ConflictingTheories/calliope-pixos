@@ -23,7 +23,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function sh(label, cmd, args) {
   console.log(`[verify] STEP ${label}: ${cmd} ${args.join(' ')}`);
-  const r = spawnSync(cmd, args, { cwd: root, stdio: 'inherit', shell: true });
+  const r = spawnSync(cmd, args, {
+    cwd: root,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
   if (r.status !== 0) {
     console.error(`[verify] FAILED at step "${label}" — aborting.`);
     process.exit(r.status ?? 1);

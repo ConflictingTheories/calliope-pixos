@@ -138,12 +138,14 @@ describe('Engine Overhaul Regressions', () => {
           unregisterElement,
           clearTextboxCache,
         },
-        gamepad: {
-          attachListener: vi.fn(() => 'gp-1'),
-          removeListener,
-        },
-        keyboard: {
-          lastPressedCode: vi.fn(() => null),
+        inputManager: {
+          gamepad: {
+            attachListener: vi.fn(() => 'gp-1'),
+            removeListener,
+          },
+          keyboard: {
+            lastPressedCode: vi.fn(() => null),
+          },
         },
       },
     };

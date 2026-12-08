@@ -2,7 +2,7 @@
 
 ## What is PixoSpritz?
 
-PixoSpritz is a retro-inspired PS1/PS2-era hybrid sprite and 3D game engine, visual studio (`packages/editor`), and runtime console (`packages/console`, `packages/player-desktop`) built for storytellers and world builders.
+PixoSpritz is a retro-inspired PS1/PS2-era hybrid sprite and 3D game engine, visual studio (`packages/editor`), and cross-platform player ecosystem (`packages/console`, `packages/player-desktop`, `packages/core-c`) built for storytellers and world builders.
 
 ## What license does PixoSpritz use?
 
@@ -13,7 +13,7 @@ PixoSpritz uses the **PixoSpritz Dual License** (see the root `LICENSE` file):
 
 ## What platforms are supported?
 
-Games packaged as `.pxz` (Pixozine) bundles run in modern WebGL2 browsers via the PixoSpritz Console (`packages/console`) and on macOS, Windows, and Linux desktops via the Electron desktop wrapper (`packages/player-desktop`), alongside an experimental native C/OpenGL runtime (`packages/core-c`).
+Games packaged as `.pxz` (Pixozine v1.1.0) bundles run in modern WebGL2 browsers via the PixoSpritz Console (`packages/console`), on macOS, Windows, and Linux desktops via the Electron desktop wrapper (`packages/player-desktop`), and natively on Linux & ARM handhelds (such as the Anbernic RG353V) via the C / OpenGL ES / Lua 5.4 runtime (`packages/core-c`).
 
 ## Do I need to be a programmer?
 
@@ -21,4 +21,4 @@ No. You can organize zones, paint 2.5D/3D maps, place portals and interactive be
 
 ## Can creators share assets and mods?
 
-Yes. Every game is a self-contained `.pxz` ZIP archive with JSON schemas, scripts, sprites, audio, and models, making packages easy to remix, expand episodically, or inspect in the editor.
+Yes. Every game is a self-contained `.pxz` ZIP archive with JSON schemas, scripts, sprites, 3D models (`.glb`/`.gltf`/`.obj`), audio, and shaders, making packages easy to remix, expand episodically, or inspect in the editor.

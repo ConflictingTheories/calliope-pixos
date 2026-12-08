@@ -224,9 +224,11 @@ export default class Spritz {
    * @param {*} e
    */
   onKeyEvent = e => {
+    const kb = Spritz._instance.engine?.inputManager?.keyboard;
+    if (!kb) return;
     if (e.type === 'keydown') {
-      Spritz._instance.engine.keyboard.onKeyDown(e);
-    } else Spritz._instance.engine.keyboard.onKeyUp(e);
+      kb.onKeyDown(e);
+    } else kb.onKeyUp(e);
   };
 
   /**
@@ -242,20 +244,17 @@ export default class Spritz {
       case 'touchend':
       case 'touchmove':
       case 'touchcancel':
-      default:
-        // Ensure engine and touchHandler exist before calling
-        if (
-          Spritz._instance &&
-          Spritz._instance.engine &&
-          typeof Spritz._instance.engine.touchHandler === 'function'
-        ) {
+      default: {
+        const gp = Spritz._instance?.engine?.inputManager?.gamepad;
+        if (gp && typeof gp.listen === 'function') {
           try {
-            Spritz._instance.engine.touchHandler(e);
+            gp.listen(e);
           } catch (err) {
             console.warn('touchHandler error', err);
           }
         }
         break;
+      }
     }
   };
 }

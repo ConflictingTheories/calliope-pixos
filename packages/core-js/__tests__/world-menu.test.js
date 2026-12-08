@@ -10,14 +10,16 @@ afterAll(() => vi.unstubAllGlobals());
 describe('World start menu', () => {
   it('tracks the loaded menu event and unregisters it after completion', async () => {
     const engine = {
-      gamepad: { attachListener: vi.fn(() => 'menu-listener'), removeListener: vi.fn() },
+      inputManager: {
+        gamepad: { attachListener: vi.fn(() => 'menu-listener'), removeListener: vi.fn() },
+        keyboard: { lastPressedCode: vi.fn(() => null) },
+      },
       hud: {
         drawButton: vi.fn(),
         registerElement: vi.fn(),
         scrollText: vi.fn(),
         unregisterElement: vi.fn(),
       },
-      keyboard: { lastPressedCode: vi.fn(() => null) },
     };
     const world = new World({ engine }, 'test-world');
     world.isPaused = false;
@@ -40,7 +42,7 @@ describe('World start menu', () => {
     world.tickOuter(Date.now() + 1000);
 
     expect(world.eventList).toHaveLength(0);
-    expect(engine.gamepad.removeListener).toHaveBeenCalledWith('menu-listener');
+    expect(engine.inputManager.gamepad.removeListener).toHaveBeenCalledWith('menu-listener');
     expect(engine.hud.unregisterElement).toHaveBeenCalledWith(menu.hudElementId);
   });
 });

@@ -809,8 +809,8 @@ export default class RenderManager {
       rawPixelX = mousePos.x;
       rawPixelY = mousePos.y;
     } else {
-      const gpX = this.engine.gamepad?.x || 0;
-      const gpY = this.engine.gamepad?.y || 0;
+      const gpX = this.engine.inputManager?.gamepad?.x || 0;
+      const gpY = this.engine.inputManager?.gamepad?.y || 0;
       rawPixelX = (gpX * canvasW) / clientW;
       rawPixelY = (gpY * canvasH) / clientH;
     }

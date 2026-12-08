@@ -1558,8 +1558,9 @@ export default class PixoScriptLibrary {
             if (kb.wasKeyPressed(key)) return true;
             if (kb.wasCodePressed(normalizeKeyName(key))) return true;
           }
-          if (engine.gamepad) {
-            return engine.gamepad.keyPressed(key);
+          const gp = engine.inputManager?.gamepad;
+          if (gp) {
+            return gp.keyPressed(key);
           }
           return false;
         } catch (e) {
@@ -1573,8 +1574,9 @@ export default class PixoScriptLibrary {
             if (kb.isKeyPressed(key)) return true;
             if (kb.isCodePressed(normalizeKeyName(key))) return true;
           }
-          if (engine.gamepad) {
-            return engine.gamepad.keyDown(key);
+          const gp = engine.inputManager?.gamepad;
+          if (gp) {
+            return gp.keyDown(key);
           }
           return false;
         } catch (e) {
@@ -1981,14 +1983,15 @@ export default class PixoScriptLibrary {
       return toLuaVal({ x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy });
     };
     lib.get_hovered_tile = () => {
-      return toLuaVal(engine.mouse?.hoveredTile || null);
+      return toLuaVal(engine.inputManager?.mouse?.hoveredTile || null);
     };
     lib.get_clicked_tile = () => {
-      return toLuaVal(engine.mouse?.clickedTile || null);
+      return toLuaVal(engine.inputManager?.mouse?.clickedTile || null);
     };
     lib.consume_clicked_tile = () => {
-      const t = engine.mouse?.clickedTile || null;
-      if (engine.mouse) engine.mouse.clickedTile = null;
+      const mouse = engine.inputManager?.mouse;
+      const t = mouse?.clickedTile || null;
+      if (mouse) mouse.clickedTile = null;
       return toLuaVal(t);
     };
     lib.set_atmosphere = cfgTbl => {

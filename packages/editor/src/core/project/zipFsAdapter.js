@@ -326,6 +326,9 @@ export class ZipFileSystem {
       const bytes = await entry.getUint8Array();
       archive.file(path, bytes, { date: DETERMINISTIC_DATE });
     }
+    for (const zipEntry of Object.values(archive.files)) {
+      zipEntry.date = DETERMINISTIC_DATE;
+    }
     return archive;
   }
 
