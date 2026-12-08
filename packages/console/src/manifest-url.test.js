@@ -20,4 +20,11 @@ describe('console package URLs', () => {
     );
     expect(resolvePackageAssetUrl('/custom/manifest.json')).toBe('/custom/manifest.json');
   });
+
+  it('blocks unsafe URI schemes in manifest and asset URLs', () => {
+    expect(resolveManifestUrl('?manifest=javascript:alert(1)')).toBeNull();
+    expect(resolveManifestUrl('?manifest=data:text/html,hi')).toBeNull();
+    expect(resolveManifestUrl('?manifest=file:///etc/passwd')).toBeNull();
+    expect(() => resolvePackageAssetUrl('javascript:alert(1)')).toThrow(/unsafe/i);
+  });
 });

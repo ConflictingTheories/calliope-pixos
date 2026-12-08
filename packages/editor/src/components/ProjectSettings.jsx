@@ -13,7 +13,31 @@
 
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Field, Input, Modal } from '@pixospritz/ui';
+import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
+import { BYOC_POLICIES, RIG_PROFILES, resolveByocPolicy } from 'pixospritz-specs';
+
+const BYOC_PRESET_INFO = [
+  {
+    id: BYOC_POLICIES.BASE_ONLY,
+    label: 'Level-1 Base',
+    desc: 'Visuals & shareable wardrobe only. Resets visitors to Level 1 and blocks outside items/skills.',
+  },
+  {
+    id: BYOC_POLICIES.UNIVERSE,
+    label: 'Shared Universe',
+    desc: 'Allows items, skills, wardrobe, and progression earned within this universe or allowed universes.',
+  },
+  {
+    id: BYOC_POLICIES.UNRESTRICTED,
+    label: 'Unrestricted Sandbox',
+    desc: 'Players can bring their entire accumulated arsenal, skills, outfits, and stats from any game.',
+  },
+  {
+    id: BYOC_POLICIES.CUSTOM,
+    label: 'Custom Rules',
+    desc: 'Fine-tune every cross-world carryover rule, level cap, stat cap, and tag filter manually.',
+  },
+];
 
 /**
  * Project Settings: form-based editor for manifest.json
@@ -79,7 +103,13 @@ const FIELD_DEFS = [
   },
 ];
 
-export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudStudio }) {
+export default function ProjectSettings({
+  manifest,
+  onSave,
+  onClose,
+  onOpenHudStudio,
+  onOpenAvatarViewer,
+}) {
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -131,6 +161,38 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
         },
       },
     }));
+  };
+
+  const handleByocPresetChange = preset => {
+    const defaults = resolveByocPolicy({ byoc: { enabled: true, policy: preset } });
+    setValues(prev => ({
+      ...prev,
+      byoc: {
+        ...(prev.byoc || {}),
+        enabled: prev.byoc?.enabled !== false,
+        policy: preset,
+        allowCrossWorldWardrobe: defaults.allowCrossWorldWardrobe,
+        allowCrossWorldItems: defaults.allowCrossWorldItems,
+        allowCrossWorldSkills: defaults.allowCrossWorldSkills,
+        allowCrossWorldStats: defaults.allowCrossWorldStats,
+        resetToLevel1: defaults.resetToLevel1,
+      },
+    }));
+  };
+
+  const handleToggleRigProfile = rigId => {
+    setValues(prev => {
+      const current = Array.isArray(prev.byoc?.allowedRigProfiles)
+        ? prev.byoc.allowedRigProfiles
+        : [];
+      const next = current.includes(rigId)
+        ? current.filter(id => id !== rigId)
+        : [...current, rigId];
+      return {
+        ...prev,
+        byoc: { ...(prev.byoc || {}), allowedRigProfiles: next },
+      };
+    });
   };
 
   const handleBlur = key => {
@@ -190,6 +252,7 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
   const resolution = Array.isArray(settings.resolution) ? settings.resolution : [960, 640];
   const saveConfig = values.saveConfig || {};
   const pp = values.postProcessing || {};
+  const byoc = resolveByocPolicy(values);
 
   return (
     <Modal
@@ -200,6 +263,7 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             gap: 6,
             padding: '8px 16px',
             borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
@@ -208,6 +272,7 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
           {[
             { id: 'general', label: 'Identity & World' },
             { id: 'display', label: 'Display, Audio & Saves' },
+            { id: 'byoc', label: 'BYOC & Avatars' },
             { id: 'effects', label: 'Post-Processing' },
           ].map(tab => (
             <Button
@@ -550,6 +615,240 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
           </Field>
         </div>
       )}
+
+      {section === 'byoc' && (
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+              padding: '10px 12px',
+              borderRadius: 6,
+              border: '1px solid var(--color-border-subtle, #2d3748)',
+              background: 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+            }}
+          >
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={byoc.enabled}
+                onChange={e => handleNestedChange('byoc', 'enabled', e.target.checked)}
+              />
+              Enable Bring Your Own Character (.pxa Universal Avatars)
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Badge variant={byoc.enabled ? 'success' : 'default'}>
+                {byoc.enabled ? byoc.policy : 'disabled'}
+              </Badge>
+              {onOpenAvatarViewer && (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  onClick={() => {
+                    onClose?.();
+                    onOpenAvatarViewer();
+                  }}
+                >
+                  Inspect .pxa Avatar…
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {!byoc.enabled ? (
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--color-text-secondary, #a0aec0)' }}>
+              When enabled, players can load their local <code>.pxa</code> avatar file into this
+              game. You control whether visitors start fresh at Level 1 with visual cosmetics only,
+              carry over gear within a shared universe, or bring everything freely.
+            </p>
+          ) : (
+            <>
+              <Field
+                label="BYOC Policy Preset"
+                hint="Choose the baseline rule set for visiting .pxa avatars."
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  {BYOC_PRESET_INFO.map(preset => {
+                    const active = byoc.policy === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleByocPresetChange(preset.id)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: 6,
+                          cursor: 'pointer',
+                          border: active
+                            ? '1px solid var(--color-accent, #6366f1)'
+                            : '1px solid var(--color-border-subtle, #2d3748)',
+                          background: active
+                            ? 'var(--color-accent-subtle, rgba(99,102,241,0.14))'
+                            : 'transparent',
+                          color: 'inherit',
+                        }}
+                      >
+                        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 3 }}>
+                          {preset.label}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 11,
+                            color: 'var(--color-text-secondary, #a0aec0)',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {preset.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+
+              <Field
+                label="Carryover & Balance Rules"
+                hint="Override what crosses from the player's .pxa archive into this world."
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={byoc.allowCrossWorldWardrobe}
+                      onChange={e =>
+                        handleNestedChange('byoc', 'allowCrossWorldWardrobe', e.target.checked)
+                      }
+                    />
+                    Allow Cross-World Wardrobe &amp; Outfits
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={byoc.allowCrossWorldItems}
+                      onChange={e =>
+                        handleNestedChange('byoc', 'allowCrossWorldItems', e.target.checked)
+                      }
+                    />
+                    Allow Cross-World Items &amp; Gear
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={byoc.allowCrossWorldSkills}
+                      onChange={e =>
+                        handleNestedChange('byoc', 'allowCrossWorldSkills', e.target.checked)
+                      }
+                    />
+                    Allow Cross-World Skills &amp; Spells
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={byoc.allowCrossWorldStats}
+                      onChange={e =>
+                        handleNestedChange('byoc', 'allowCrossWorldStats', e.target.checked)
+                      }
+                    />
+                    Allow Cross-World Levels &amp; Stats
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={byoc.resetToLevel1}
+                      onChange={e => handleNestedChange('byoc', 'resetToLevel1', e.target.checked)}
+                    />
+                    Reset First-Time Visitors to Level 1
+                  </label>
+                </div>
+              </Field>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
+                <Field label="Level Cap" hint="Leave blank for no cap">
+                  <Input
+                    type="number"
+                    min={1}
+                    max={999}
+                    placeholder="Uncapped"
+                    aria-label="BYOC Level Cap"
+                    value={byoc.levelCap ?? ''}
+                    onChange={e => {
+                      const raw = e.target.value.trim();
+                      handleNestedChange(
+                        'byoc',
+                        'levelCap',
+                        raw === '' ? undefined : Math.max(1, Number(raw) || 1)
+                      );
+                    }}
+                  />
+                </Field>
+                <Field
+                  label="Allowed Rig Profiles"
+                  hint="Leave all unchecked to accept any .pxa rig profile."
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {Object.values(RIG_PROFILES).map(rig => (
+                      <label
+                        key={rig.id}
+                        style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12 }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={byoc.allowedRigProfiles.includes(rig.id)}
+                          onChange={() => handleToggleRigProfile(rig.id)}
+                        />
+                        {rig.id}
+                      </label>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                <Field label="Allowed Universes" hint="For shared-universe mode">
+                  <ListEditor
+                    items={byoc.allowedUniverses}
+                    onChange={items => handleNestedChange('byoc', 'allowedUniverses', items)}
+                  />
+                </Field>
+                <Field label="Allowed Tags" hint="Require at least one tag">
+                  <ListEditor
+                    items={byoc.allowedTags}
+                    onChange={items => handleNestedChange('byoc', 'allowedTags', items)}
+                  />
+                </Field>
+                <Field label="Blocked Tags" hint="Deny items/skills with tag">
+                  <ListEditor
+                    items={byoc.blockedTags}
+                    onChange={items => handleNestedChange('byoc', 'blockedTags', items)}
+                  />
+                </Field>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <Field
+                  label="Default Stats"
+                  hint="Starting stat values for new BYOC visitors (e.g. hp, atk)"
+                >
+                  <StatMapEditor
+                    map={byoc.defaultStats}
+                    onChange={next => handleNestedChange('byoc', 'defaultStats', next)}
+                  />
+                </Field>
+                <Field label="Stat Caps" hint="Maximum allowed stat values in this game">
+                  <StatMapEditor
+                    map={byoc.statCaps}
+                    onChange={next => handleNestedChange('byoc', 'statCaps', next)}
+                  />
+                </Field>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }
@@ -559,6 +858,7 @@ ProjectSettings.propTypes = {
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
   onOpenHudStudio: PropTypes.func,
+  onOpenAvatarViewer: PropTypes.func,
 };
 
 function ListEditor({ items, onChange, onBlur, hasError }) {
@@ -615,4 +915,70 @@ ListEditor.propTypes = {
   onChange: PropTypes.func.isRequired,
   onBlur: PropTypes.func,
   hasError: PropTypes.bool,
+};
+
+function StatMapEditor({ map, onChange }) {
+  const [statKey, setStatKey] = useState('');
+  const [statVal, setStatVal] = useState('');
+  const entries = Object.entries(map || {});
+
+  const add = () => {
+    const k = statKey.trim();
+    const n = Number(statVal);
+    if (!k || !Number.isFinite(n)) return;
+    onChange({ ...(map || {}), [k]: n });
+    setStatKey('');
+    setStatVal('');
+  };
+
+  const remove = key => {
+    const next = { ...(map || {}) };
+    delete next[key];
+    onChange(next);
+  };
+
+  return (
+    <div className="ps-list-editor">
+      <div className="ps-list-items">
+        {entries.map(([k, v]) => (
+          <span key={k} className="ps-chip">
+            {k}: {v}
+            <button type="button" onClick={() => remove(k)} aria-label={`Remove ${k}`}>
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="ps-list-add" style={{ display: 'flex', gap: 6 }}>
+        <Input
+          type="text"
+          value={statKey}
+          placeholder="stat (e.g. hp)"
+          onChange={e => setStatKey(e.target.value)}
+          style={{ flex: 1 }}
+        />
+        <Input
+          type="number"
+          value={statVal}
+          placeholder="100"
+          onChange={e => setStatVal(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+          style={{ width: 76 }}
+        />
+        <Button variant="secondary" onClick={add}>
+          Add
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+StatMapEditor.propTypes = {
+  map: PropTypes.object,
+  onChange: PropTypes.func.isRequired,
 };

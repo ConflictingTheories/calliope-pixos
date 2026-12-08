@@ -50,6 +50,7 @@ import MenuEditor from './components/MenuEditor.jsx';
 import NetworkEditor from './components/NetworkEditor.jsx';
 import TriggerReferenceDrawer from './components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from './components/AssetImportDialog.jsx';
+import AvatarArchiveViewer from './character-builder/AvatarArchiveViewer.jsx';
 import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
@@ -500,6 +501,7 @@ const App = () => {
   const [svrnPublishBusy, setSvrnPublishBusy] = useState(false);
   // Project tools state.
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
+  const [avatarViewerOpen, setAvatarViewerOpen] = useState(false);
   const [selectedMode, setSelectedMode] = useState(null);
   const [selectedShader, setSelectedShader] = useState(null);
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
@@ -548,6 +550,12 @@ const App = () => {
       title: 'Project Settings…',
       group: 'project',
       run: () => setProjectSettingsOpen(true),
+    });
+    const offAvatarViewer = commands.register({
+      id: 'tools.avatar-viewer',
+      title: 'Universal Avatar (.pxa) Viewer…',
+      group: 'tools',
+      run: () => setAvatarViewerOpen(true),
     });
     const offModeEditor = commands.register({
       id: 'project.mode-editor',
@@ -708,6 +716,7 @@ const App = () => {
       offGlobalSearch();
       offPublish();
       offProjectSettings();
+      offAvatarViewer();
       offShaderEditor();
       offPortalEditor();
       offBehaviorEditor();
@@ -5275,7 +5284,14 @@ const App = () => {
           manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
           onSave={handleSaveManifest}
           onOpenHudStudio={() => handleRailToolSelect('hud-editor')}
+          onOpenAvatarViewer={() => setAvatarViewerOpen(true)}
           onClose={() => setProjectSettingsOpen(false)}
+        />
+      )}
+      {avatarViewerOpen && (
+        <AvatarArchiveViewer
+          projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
+          onClose={() => setAvatarViewerOpen(false)}
         />
       )}
       {portalEditorOpen && (

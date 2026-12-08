@@ -31,6 +31,7 @@ import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
 import MenuManager from './ui/MenuManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
+import AvatarBundleManager from './character/AvatarBundleManager.js';
 import IdentityContext from './identity/context.js';
 import WorldMerger from './scene/worldMerger.js';
 import { createMachine } from './stateMachine.js';
@@ -167,6 +168,9 @@ export default class GLEngine {
 
     /** @type {LocalizationManager} Standard `locales/<lang>.json` string tables */
     this.localization = new LocalizationManager(this);
+
+    /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
+    this.avatarBundleManager = new AvatarBundleManager(this);
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);

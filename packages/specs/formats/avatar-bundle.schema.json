@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "avatar-bundle.schema.json",
+  "title": "PixoSpritz Universal Avatar Bundle (.pxa)",
+  "description": "Portable local character avatar (D&D-style persistent persona) combining visual rig assets, accumulated wardrobe/armor/hairstyles/items/skills, and namespaced per-world save progression for Bring Your Own Character (BYOC) games.",
+  "type": "object",
+  "required": ["specVersion", "id", "name", "rigProfile", "appearance"],
+  "properties": {
+    "specVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "persona": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Optional persona label (e.g. 'Main Knight', 'Chaos Mage', 'Cozy Farmer')"
+    },
+    "pronouns": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "bio": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "creator": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "handle": { "type": "string" },
+        "license": { "type": "string" }
+      }
+    },
+    "rigProfile": {
+      "type": "object",
+      "required": ["id", "cellSize"],
+      "properties": {
+        "id": { "type": "string" },
+        "cellSize": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 8, "maximum": 512 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "portrait": {
+      "type": "string",
+      "description": "Relative path inside the .pxa archive (e.g. assets/portrait.png)"
+    },
+    "progression": {
+      "type": "object",
+      "description": "Cross-game persistent level, XP, titles, and travel log",
+      "properties": {
+        "level": { "type": "integer", "minimum": 1, "default": 1 },
+        "exp": { "type": "integer", "minimum": 0, "default": 0 },
+        "titles": { "type": "array", "items": { "type": "string" } },
+        "worldsVisited": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "required": ["layers"],
+      "properties": {
+        "bodyType": { "type": "string" },
+        "skinTint": { "type": "string" },
+        "hairTint": { "type": "string" },
+        "eyeTint": { "type": "string" },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["slot", "src"],
+            "properties": {
+              "slot": { "type": "string" },
+              "src": { "type": "string" },
+              "tint": { "type": "string" },
+              "visible": { "type": "boolean" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "wardrobe": {
+      "type": "array",
+      "description": "Accumulated shareable outfits, armor, hairstyles, hats, capes, and accessories earned across games (stored locally inside assets/)",
+      "items": {
+        "type": "object",
+        "required": ["id", "slot", "src"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "slot": { "type": "string" },
+          "src": { "type": "string" },
+          "tint": { "type": "string" },
+          "originUniverse": { "type": "string" },
+          "originWorld": { "type": "string" },
+          "shareable": { "type": "boolean", "default": true },
+          "earnedAt": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "description": "Accumulated shareable items and gear earned across games",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "quantity": { "type": "integer", "minimum": 1, "default": 1 },
+          "originUniverse": { "type": "string" },
+          "originWorld": { "type": "string" },
+          "shareable": { "type": "boolean", "default": true },
+          "earnedAt": { "type": "string" },
+          "stats": { "type": "object", "additionalProperties": { "type": "number" } },
+          "visualLayer": {
+            "type": "object",
+            "properties": {
+              "slot": { "type": "string" },
+              "src": { "type": "string" },
+              "tint": { "type": "string" }
+            }
+          },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "description": "Accumulated shareable skills, spells, and abilities learned across games",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "level": { "type": "integer", "minimum": 1, "default": 1 },
+          "cost": { "type": "number", "minimum": 0 },
+          "originUniverse": { "type": "string" },
+          "originWorld": { "type": "string" },
+          "shareable": { "type": "boolean", "default": true },
+          "earnedAt": { "type": "string" },
+          "scriptRef": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "traits": {
+      "type": "object",
+      "description": "Genre-agnostic narrative/roleplay traits",
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "saves": {
+      "type": "object",
+      "description": "Namespaced per-universe/world progression records keyed by '<universeId>/<worldId>'",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "updatedAt": { "type": "string" },
+          "level": { "type": "integer", "minimum": 1 },
+          "exp": { "type": "integer", "minimum": 0 },
+          "stats": { "type": "object", "additionalProperties": { "type": "number" } },
+          "equipment": { "type": "object" },
+          "inventory": { "type": "array" },
+          "skills": { "type": "array" },
+          "flags": { "type": "object" },
+          "checkpoint": { "type": "object" }
+        }
+      }
+    }
+  }
+}

@@ -79,6 +79,16 @@ export {
 } from './src/overlay-rig.js';
 
 export {
+  BYOC_POLICIES,
+  resolveByocPolicy,
+  isSafeAvatarAssetPath,
+  validateAvatarBundle,
+  checkByocCompatibility,
+  projectAvatarForWorld,
+  commitWorldSaveToAvatar,
+} from './src/byoc.js';
+
+export {
   validateSave,
   validateSprite,
   validateMap,

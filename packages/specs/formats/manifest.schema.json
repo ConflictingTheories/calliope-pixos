@@ -593,6 +593,31 @@
         }
       },
       "additionalProperties": false
+    },
+    "byoc": {
+      "type": "object",
+      "description": "Bring Your Own Character (BYOC) policy governing how local .pxa Universal Avatars enter and save progression in this game.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "policy": {
+          "type": "string",
+          "enum": ["base-only", "universe", "unrestricted", "custom"],
+          "default": "base-only"
+        },
+        "allowedRigProfiles": { "type": "array", "items": { "type": "string" } },
+        "allowedUniverses": { "type": "array", "items": { "type": "string" } },
+        "allowCrossWorldWardrobe": { "type": "boolean" },
+        "allowCrossWorldItems": { "type": "boolean" },
+        "allowCrossWorldSkills": { "type": "boolean" },
+        "allowCrossWorldStats": { "type": "boolean" },
+        "resetToLevel1": { "type": "boolean" },
+        "levelCap": { "type": "integer", "minimum": 1 },
+        "defaultStats": { "type": "object", "additionalProperties": { "type": "number" } },
+        "statCaps": { "type": "object", "additionalProperties": { "type": "number" } },
+        "allowedTags": { "type": "array", "items": { "type": "string" } },
+        "blockedTags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
     }
   }
 }

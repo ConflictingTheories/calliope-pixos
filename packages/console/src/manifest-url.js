@@ -1,13 +1,27 @@
+const UNSAFE_SCHEME_RE = /^\s*(javascript|vbscript|data|file):/i;
+
+export function isSafePackageUrl(raw) {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed || UNSAFE_SCHEME_RE.test(trimmed)) return false;
+  if (/^[a-z][a-z\d+.-]*:/i.test(trimmed)) {
+    return /^https?:/i.test(trimmed);
+  }
+  return true;
+}
+
 export function resolveManifestUrl(search = window.location.search) {
   const params = new URLSearchParams(search);
-  if (params.has('manifest')) return params.get('manifest') || null;
-  return null;
+  if (!params.has('manifest')) return null;
+  const val = params.get('manifest') || '';
+  return isSafePackageUrl(val) ? val.trim() : null;
 }
 
 export function resolvePxzUrl(search = window.location.search) {
   const params = new URLSearchParams(search);
-  if (params.has('pxz')) return params.get('pxz') || null;
-  return null;
+  if (!params.has('pxz')) return null;
+  const val = params.get('pxz') || '';
+  return isSafePackageUrl(val) ? val.trim() : null;
 }
 
 export function resolveEmbedMode(search = window.location.search) {
@@ -19,10 +33,14 @@ export function resolveEmbedMode(search = window.location.search) {
 }
 
 export function resolvePackageAssetUrl(url) {
-  if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(url) || url.startsWith('/')) {
-    return url;
+  if (!isSafePackageUrl(url)) {
+    throw new Error(`Blocked unsafe package URL: "${String(url || '').slice(0, 64)}"`);
   }
-  return `/spritz/${url}`;
+  const trimmed = url.trim();
+  if (/^(?:https?:)?\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  return `/spritz/${trimmed}`;
 }
 
 export function buildEmbedUrl({
@@ -33,10 +51,10 @@ export function buildEmbedUrl({
 } = {}) {
   const params = new URLSearchParams();
   params.set('embed', '1');
-  if (pxz) {
-    params.set('pxz', pxz);
-  } else if (manifest) {
-    params.set('manifest', manifest);
+  if (pxz && isSafePackageUrl(pxz)) {
+    params.set('pxz', pxz.trim());
+  } else if (manifest && isSafePackageUrl(manifest)) {
+    params.set('manifest', manifest.trim());
   }
   const cleanOrigin = String(origin || '').replace(/\/+$/, '');
   const cleanPath = String(pathname || '/').startsWith('/')

@@ -2388,6 +2388,20 @@ export default class PixoScriptLibrary {
       return engine.localization.loadFromZip(zip, lang);
     };
 
+    // ---- Universal Avatar (.pxa) & BYOC Progression Bindings ----
+    lib.get_byoc_avatar = () => {
+      const proj = engine.avatarBundleManager?.activeProjection;
+      return proj ? toLuaVal(proj) : null;
+    };
+    lib.commit_byoc_save = (saveStateTbl, ctxTbl) => {
+      if (!engine.avatarBundleManager?.avatarDoc) return false;
+      const manifest = engine.spritz?.manifest || {};
+      const state = toPlain(saveStateTbl) || {};
+      const ctx = toPlain(ctxTbl) || {};
+      engine.avatarBundleManager.commitSave(manifest, state, ctx);
+      return true;
+    };
+
     return new this.pixoscript.Table(lib);
   };
 }
