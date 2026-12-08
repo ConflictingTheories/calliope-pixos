@@ -93,6 +93,7 @@ export default class World {
     this.behaviorManager = new BehaviorManager(this);
     /** @type {CharacterManager} */
     this.characters = new CharacterManager(this);
+    this.engine?.unitDatabase?.attachCharacterManager?.(this.characters);
     /** @type {ActionQueue} */
     this.afterTickActions = new ActionQueue();
     /** @type {MenuConfig} */
@@ -221,6 +222,27 @@ export default class World {
   };
 
   /**
+   * Apply any manifest.hud.zoneThemes override configured for the incoming zone.
+   * Leaves runtime themes untouched when `zoneThemes` is not configured.
+   */
+  _applyZoneHudTheme = zoneId => {
+    const zoneThemes = this.spritz?.manifest?.hud?.zoneThemes;
+    if (!zoneThemes || typeof zoneThemes !== 'object' || Object.keys(zoneThemes).length === 0) {
+      return;
+    }
+    const override = zoneThemes[zoneId];
+    const type = override ? 'theme' : 'themeReset';
+    const payload = override
+      ? { theme: typeof override === 'string' ? { preset: override } : override }
+      : {};
+    this._tacticalHudState = this._tacticalHudState || {};
+    this._tacticalHudState[type] = payload;
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pixos:tactical-hud', { detail: { type, payload } }));
+    }
+  };
+
+  /**
    * Loads a zone from a zip archive.
    * @param {string} zoneId - The zone ID.
    * @param {object} zip - The zip archive.
@@ -240,6 +262,7 @@ export default class World {
         cached._active = true;
         this._deactivateOverlappingZones(zoneId, cached.bounds);
         this.currentZoneId = zoneId;
+        this._applyZoneHudTheme(zoneId);
         if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
           cached.applyAtmosphere(cached.atmosphere);
         }
@@ -256,6 +279,7 @@ export default class World {
 
       debug('World', 'Loading Zone from Zip:', zoneId);
 
+      this._applyZoneHudTheme(zoneId);
       let zoneJson = JSON.parse(await zip.file('maps/' + zoneId + '/map.json').async('string')); // main map file (/zip/maps/{zoneId}/map.json)
       let cellJson = JSON.parse(await zip.file('maps/' + zoneId + '/cells.json').async('string')); // cells (/zip/maps/{zoneId}/cells.json)
 
@@ -270,9 +294,14 @@ export default class World {
       }
 
       // Register zone and mark active BEFORE mode setup so mode scripts see the new zone
+      const previousZoneId = this.currentZoneId;
       this.zoneDict[zoneId] = z;
       if (!this.zoneList.includes(z)) this.zoneList.push(z);
       this.currentZoneId = zoneId;
+      this.engine?._callbackManager?.emit?.('zone:enter', {
+        zoneId,
+        previousZoneId,
+      });
 
       if (z.mode) {
         try {
@@ -612,6 +641,11 @@ export default class World {
       const lastPortal = this._lastPortal;
       if (!lastPortal || lastPortal.id !== portal.id) {
         this._lastPortal = portal;
+        this.engine?._callbackManager?.emit?.('portal:use', {
+          zoneId,
+          portalId: portal.id,
+          targetMap: portal.targetMap || portal.targetZone || null,
+        });
         this.avatarManager.travelViaPortal(portal).catch(e => {
           console.warn('Portal travel failed:', e);
         });
@@ -638,6 +672,12 @@ export default class World {
           }
         }
         if (nearest) {
+          this.engine?._callbackManager?.emit?.('entity:interact', {
+            zoneId,
+            entityId: nearest.id,
+            x: Math.round(nearest.pos?.[0] || nearest.pos?.x || 0),
+            y: Math.round(nearest.pos?.[1] || nearest.pos?.y || 0),
+          });
           this.behaviorManager.triggerHook(nearest, 'onInteract', ctx).catch(e => {
             console.warn(`Behavior onInteract failed for ${nearest.id}:`, e);
           });

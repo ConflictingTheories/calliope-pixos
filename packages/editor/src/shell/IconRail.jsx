@@ -32,6 +32,7 @@ import {
   History,
   FolderTree,
   Layers,
+  LayoutTemplate,
   Settings,
   UserCog,
 } from 'lucide-react';
@@ -106,6 +107,13 @@ export const RAIL_TOOLS = [
     title: 'Menu Editor',
   },
   // Compose & Systems
+  {
+    id: 'hud-editor',
+    Icon: LayoutTemplate,
+    label: 'HUD',
+    group: 'compose',
+    title: 'HUD & UI Theme Studio',
+  },
   {
     id: 'cutscene-tool',
     Icon: Clapperboard,

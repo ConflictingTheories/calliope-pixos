@@ -354,7 +354,7 @@ export default class PixoScriptLibrary {
             resolve();
           }
         });
-        return () => runPromise;
+        return runPromise;
       },
 
       /**
@@ -589,7 +589,7 @@ export default class PixoScriptLibrary {
             resolve();
           }
         });
-        return () => runPromise;
+        return runPromise;
       },
 
       /**
@@ -1001,6 +1001,7 @@ export default class PixoScriptLibrary {
         const list = Array.isArray(items) ? items : Object.values(items || {});
         for (const a of list) {
           if (typeof a === 'function') await a();
+          else if (a && typeof a.then === 'function') await a;
         }
       },
       as_obj: tbl => {
@@ -1363,31 +1364,57 @@ export default class PixoScriptLibrary {
       // Event system: expose CallbackManager to scripts
       // on_event(eventName, callback) - callback receives event data table
       // emit_event(eventName, data) - data is a Lua table (optional)
-      on_event: (eventName, callback) => {
+      on_event: (eventName, callback, opts = {}) => {
         try {
-          // Lazy-instantiate the CallbackManager on the engine
           if (!engine._callbackManager) {
             engine._callbackManager = new CallbackManager(engine);
           }
-          // Wrap the Lua callback so it can be called from JS
-          // The pixoscript function needs to be invoked via the env
+          if (!engine._scriptEventListeners) {
+            engine._scriptEventListeners = new Map();
+          }
           const wrappedCallback = event => {
             try {
-              // Call the Lua function with the event data
-              // event.data is a JS object; convert to Lua-friendly table
+              const payload =
+                event?.data && typeof event.data === 'object'
+                  ? new this.pixoscript.Table(event.data)
+                  : event?.data;
               if (callback && typeof callback === 'function') {
-                callback(event.data || {});
+                callback(payload);
               } else if (callback && callback.call) {
-                callback.call(event.data || {});
+                callback.call(payload);
               }
             } catch (e) {
-              console.warn('on_event callback failed', e);
+              console.warn('pixos.on callback failed', e);
             }
           };
-          return engine._callbackManager.on(eventName, wrappedCallback);
+          const id = engine._callbackManager.on(eventName, wrappedCallback, opts);
+          const key = `${eventName}`;
+          if (!engine._scriptEventListeners.has(key)) {
+            engine._scriptEventListeners.set(key, new Map());
+          }
+          engine._scriptEventListeners.get(key).set(callback, id);
+          return id;
         } catch (e) {
           console.warn('on_event failed', e);
           return null;
+        }
+      },
+      off_event: (eventNameOrId, maybeCallback) => {
+        try {
+          if (!engine._callbackManager) return false;
+          if (maybeCallback !== undefined) {
+            const byEvent = engine._scriptEventListeners?.get(`${eventNameOrId}`);
+            const id = byEvent?.get(maybeCallback);
+            if (id) {
+              byEvent.delete(maybeCallback);
+              return engine._callbackManager.off(id);
+            }
+            return false;
+          }
+          return engine._callbackManager.off(eventNameOrId);
+        } catch (e) {
+          console.warn('off_event failed', e);
+          return false;
         }
       },
       emit_event: (eventName, data) => {
@@ -1395,11 +1422,11 @@ export default class PixoScriptLibrary {
           if (!engine._callbackManager) {
             engine._callbackManager = new CallbackManager(engine);
           }
-          // Convert Lua table to JS object if needed
           const jsData = data && data.toObject ? data.toObject() : data || {};
-          engine._callbackManager.emit(eventName, jsData);
+          return engine._callbackManager.emit(eventName, jsData);
         } catch (e) {
           console.warn('emit_event failed', e);
+          return null;
         }
       },
       // Demo-required APIs
@@ -1658,8 +1685,22 @@ export default class PixoScriptLibrary {
           console.warn('pixos.transition_zone failed:', zoneId, e);
         }
       };
-      run();
+      return run();
     };
+    lib.move_to = (spriteId, x, y, opts = {}) => {
+      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      if (zone && typeof zone.moveSprite === 'function') {
+        return zone.moveSprite(spriteId, [Number(x) || 0, Number(y) || 0], Boolean(o.running));
+      }
+      lib.set_sprite_pos(spriteId, Number(x) || 0, Number(y) || 0, o.z);
+      return Promise.resolve(true);
+    };
+    lib.on = (eventName, callback, opts) => lib.on_event(eventName, callback, opts);
+    lib.once = (eventName, callback) => lib.on_event(eventName, callback, { once: true });
+    lib.off = (eventNameOrId, maybeCallback) => lib.off_event(eventNameOrId, maybeCallback);
+    lib.emit = (eventName, data) => lib.emit_event(eventName, data);
     lib.get_state = key => lib.get_flag(key);
     lib.set_state = (key, val) => {
       if (key && typeof key === 'object') {

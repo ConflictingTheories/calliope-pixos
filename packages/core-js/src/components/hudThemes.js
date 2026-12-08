@@ -516,3 +516,150 @@ export function themeToDataAttrs(theme) {
     'data-portrait-shape': t.portraitShape || 'rounded',
   };
 }
+
+/**
+ * Resolve a preset or partial theme into a clean serializable manifest.theme object,
+ * stripping UI gallery display metadata (`id`, `name`, `subtitle`).
+ * @param {string|object|null|undefined} theme
+ * @returns {object}
+ */
+export function stripThemePresetMeta(theme) {
+  const copy = { ...resolveHudTheme(theme) };
+  delete copy.id;
+  delete copy.name;
+  delete copy.subtitle;
+  return copy;
+}
+
+export const DEFAULT_HUD_LAYOUT = {
+  scale: 1,
+  safeAreaPadding: 14,
+  dialogue: { position: 'bottom', showPortrait: true, showContinueHint: true, maxWidth: 700 },
+  actionMenu: { position: 'top-left' },
+  unitCards: { position: 'top-right', showSp: true, showStamina: true, compact: false },
+  turnOrder: { visible: true, position: 'top-left' },
+  prompt: { position: 'bottom-center' },
+  timer: { position: 'top-center' },
+  controlsHint: { visible: true, position: 'bottom-left' },
+  zoneThemes: {},
+};
+
+export const HUD_LAYOUT_OPTIONS = {
+  dialoguePositions: [
+    { value: 'bottom', label: 'Bottom Center' },
+    { value: 'top', label: 'Top Center' },
+  ],
+  actionMenuPositions: [
+    { value: 'top-left', label: 'Top Left' },
+    { value: 'top-right', label: 'Top Right' },
+    { value: 'bottom-left', label: 'Bottom Left' },
+    { value: 'bottom-right', label: 'Bottom Right' },
+    { value: 'center', label: 'Center Stage' },
+  ],
+  unitCardPositions: [
+    { value: 'top-right', label: 'Top Right' },
+    { value: 'top-left', label: 'Top Left' },
+    { value: 'bottom-right', label: 'Bottom Right' },
+    { value: 'bottom-left', label: 'Bottom Left' },
+  ],
+  turnOrderPositions: [
+    { value: 'top-left', label: 'Top Left' },
+    { value: 'top-center', label: 'Top Center' },
+    { value: 'top-right', label: 'Top Right' },
+  ],
+  promptPositions: [
+    { value: 'bottom-center', label: 'Bottom Center' },
+    { value: 'top-center', label: 'Top Center' },
+  ],
+  timerPositions: [
+    { value: 'top-center', label: 'Top Center' },
+    { value: 'top-left', label: 'Top Left' },
+    { value: 'top-right', label: 'Top Right' },
+  ],
+  controlsHintPositions: [
+    { value: 'bottom-left', label: 'Bottom Left' },
+    { value: 'bottom-right', label: 'Bottom Right' },
+  ],
+};
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+/**
+ * Deep-merge a partial `manifest.hud` config over `DEFAULT_HUD_LAYOUT` and clamp bounds.
+ * @param {object|null|undefined} hud
+ * @returns {object}
+ */
+export function resolveHudLayout(hud) {
+  const src = hud && typeof hud === 'object' ? hud : {};
+  return {
+    scale: clampNum(src.scale, 0.7, 1.5, DEFAULT_HUD_LAYOUT.scale),
+    safeAreaPadding: clampNum(src.safeAreaPadding, 0, 64, DEFAULT_HUD_LAYOUT.safeAreaPadding),
+    dialogue: {
+      ...DEFAULT_HUD_LAYOUT.dialogue,
+      ...(src.dialogue || {}),
+      maxWidth: clampNum(src.dialogue?.maxWidth, 360, 1100, DEFAULT_HUD_LAYOUT.dialogue.maxWidth),
+    },
+    actionMenu: {
+      ...DEFAULT_HUD_LAYOUT.actionMenu,
+      ...(src.actionMenu || {}),
+    },
+    unitCards: {
+      ...DEFAULT_HUD_LAYOUT.unitCards,
+      ...(src.unitCards || {}),
+    },
+    turnOrder: {
+      ...DEFAULT_HUD_LAYOUT.turnOrder,
+      ...(src.turnOrder || {}),
+    },
+    prompt: {
+      ...DEFAULT_HUD_LAYOUT.prompt,
+      ...(src.prompt || {}),
+    },
+    timer: {
+      ...DEFAULT_HUD_LAYOUT.timer,
+      ...(src.timer || {}),
+    },
+    controlsHint: {
+      ...DEFAULT_HUD_LAYOUT.controlsHint,
+      ...(src.controlsHint || {}),
+    },
+    zoneThemes: src.zoneThemes && typeof src.zoneThemes === 'object' ? { ...src.zoneThemes } : {},
+  };
+}
+
+/**
+ * Project HUD layout numeric sizing into CSS custom properties.
+ * @param {object|null|undefined} hud
+ * @returns {Record<string, string>}
+ */
+export function hudLayoutToCssVars(hud) {
+  const l = resolveHudLayout(hud);
+  return {
+    '--pixos-hud-scale': String(l.scale),
+    '--pixos-safe-pad': `${l.safeAreaPadding}px`,
+    '--pixos-dialogue-max-w': `${l.dialogue.maxWidth}px`,
+  };
+}
+
+/**
+ * Return data-* attributes driving HUD widget anchor & compact layout variants.
+ * @param {object|null|undefined} hud
+ * @returns {Record<string, string>}
+ */
+export function hudLayoutToDataAttrs(hud) {
+  const l = resolveHudLayout(hud);
+  return {
+    'data-pos-menu': l.actionMenu.position || 'top-left',
+    'data-pos-units': l.unitCards.position || 'top-right',
+    'data-pos-turn': l.turnOrder.position || 'top-left',
+    'data-pos-dialogue': l.dialogue.position || 'bottom',
+    'data-pos-prompt': l.prompt.position || 'bottom-center',
+    'data-pos-timer': l.timer.position || 'top-center',
+    'data-pos-controls': l.controlsHint.position || 'bottom-left',
+    'data-units-compact': l.unitCards.compact ? 'true' : 'false',
+  };
+}

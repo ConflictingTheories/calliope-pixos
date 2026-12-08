@@ -84,6 +84,8 @@ const BIN_OP_MAP = {
   '>=': 'ge',
 };
 
+let asyncMode = false;
+
 const generate = (node: luaparse.Node): string | MemExpr => {
   switch (node.type) {
     case 'LabelStatement': {
@@ -156,7 +158,8 @@ const generate = (node: luaparse.Node): string | MemExpr => {
         const argsStr = params.length === 0 ? '' : '...args';
         const returnStr =
           node.body.findIndex(node => node.type === 'ReturnStatement') === -1 ? '\nreturn []' : '';
-        return `(${argsStr}) => {\n${body}${returnStr}\n}`;
+        const fnPrefix = asyncMode ? 'async ' : '';
+        return `${fnPrefix}(${argsStr}) => {\n${body}${returnStr}\n}`;
       };
 
       const params = node.parameters.map(param => {
@@ -207,12 +210,13 @@ const generate = (node: luaparse.Node): string | MemExpr => {
 
       const body = parseBody(node, variables);
 
-      return `for (let [iterator, table, next] = ${iterators}, res = __lua.call(iterator, table, next); res[0] !== undefined; res = __lua.call(iterator, table, res[0])) {\n${body}\n}`;
+      const callExpr = asyncMode ? 'await __lua.call' : '__lua.call';
+      return `for (let [iterator, table, next] = ${iterators}, res = ${callExpr}(iterator, table, next); res[0] !== undefined; res = ${callExpr}(iterator, table, res[0])) {\n${body}\n}`;
     }
 
     case 'Chunk': {
       const body = parseBody(node);
-      return `'use strict'\nconst $0 = __lua.globalScope\nlet vars\nlet vals\nlet label\n\n${body}`;
+      return `'use strict';\nconst $0 = __lua.globalScope;\nlet vars;\nlet vals;\nlet label;\n\n${body}`;
     }
 
     case 'Identifier': {
@@ -312,7 +316,9 @@ const generate = (node: luaparse.Node): string | MemExpr => {
         })
         .join(';\n');
 
-      return `new __lua.Table(t => {\n${fields}\n})`;
+      return asyncMode
+        ? `(await __lua.buildTable(async t => {\n${fields}\n}))`
+        : `new __lua.Table(t => {\n${fields}\n})`;
     }
 
     case 'UnaryExpression': {
@@ -371,15 +377,16 @@ const generate = (node: luaparse.Node): string | MemExpr => {
           ? parseExpressionList(node.arguments).join(', ')
           : expression(node.type === 'TableCallExpression' ? node.arguments : node.argument);
 
+      const callPrefix = asyncMode ? 'await __lua.call' : '__lua.call';
       if (
         functionName instanceof MemExpr &&
         node.base.type === 'MemberExpression' &&
         node.base.indexer === ':'
       ) {
-        return `__lua.call(${functionName}, ${functionName.base}, ${args})`;
+        return `${callPrefix}(${functionName}, ${functionName.base}, ${args})`;
       }
 
-      return `__lua.call(${functionName}, ${args})`;
+      return `${callPrefix}(${functionName}, ${args})`;
     }
 
     default:
@@ -393,21 +400,23 @@ const parseBody = (node: Block, header = ''): string => {
     scope === undefined ? '' : `const $${scope} = $${scopeToParentScope.get(scope)}.extend();`;
 
   const body = node.body.map(statement => generate(statement)).join(';\n');
+  const headerDef = header ? `${header};` : '';
+  const bodyDef = body ? `${body};` : '';
 
   const goto = nodeToGoto.get(node);
-  if (goto === undefined) return `${scopeDef}\n${header}\n${body}`;
+  if (goto === undefined) return `${scopeDef}\n${headerDef}\n${bodyDef}`;
 
   const gotoHeader = `L${goto}: do { switch(label) { case undefined:`;
   const gotoParent = gotoToParentGoto.get(goto);
   const def = gotoParent === undefined ? '' : `break; default: continue L${gotoParent}\n`;
   const footer = `${def}} } while (label)`;
 
-  return `${scopeDef}\n${gotoHeader}\n${header}\n${body}\n${footer}`;
+  return `${scopeDef}\n${gotoHeader}\n${headerDef}\n${bodyDef}\n${footer}`;
 };
 
 const expression = (node: luaparse.Expression): string | MemExpr => {
   const v = generate(node);
-  if (ExpressionReturnsArray(node)) return `${v}[0]`;
+  if (ExpressionReturnsArray(node)) return asyncMode ? `(${v})[0]` : `${v}[0]`;
   return v;
 };
 
@@ -424,7 +433,8 @@ const parseExpressionList = (expressions: luaparse.Expression[]): (string | MemE
   return expressions.map((node, index, arr) => {
     const value = generate(node);
     if (ExpressionReturnsArray(node)) {
-      return index === arr.length - 1 ? `...${value}` : `${value}[0]`;
+      if (index === arr.length - 1) return asyncMode ? `...(${value})` : `...${value}`;
+      return asyncMode ? `(${value})[0]` : `${value}[0]`;
     }
     return value;
   });
@@ -799,21 +809,26 @@ const setExtraInfo = (ast: luaparse.Chunk): void => {
   visitProp(ast, scopeID, gotoID);
 };
 
-const parse = (data: string): string => {
+const parse = (data: string, opts: { async?: boolean } = {}): string => {
   scopeToParentScope.clear();
   nodeToScope.clear();
   gotoToParentGoto.clear();
   nodeToGoto.clear();
+  asyncMode = Boolean(opts.async);
 
-  const ast = luaparse.parse(data.replace(/^#.*/, ''), {
-    scope: false,
-    comments: false,
-    luaVersion: '5.3',
-    encodingMode: 'none',
-  });
-  checkGoto(ast);
-  setExtraInfo(ast);
-  return generate(ast).toString();
+  try {
+    const ast = luaparse.parse(data.replace(/^#.*/, ''), {
+      scope: false,
+      comments: false,
+      luaVersion: '5.3',
+      encodingMode: 'none',
+    });
+    checkGoto(ast);
+    setExtraInfo(ast);
+    return generate(ast).toString();
+  } finally {
+    asyncMode = false;
+  }
 };
 
 export { parse };

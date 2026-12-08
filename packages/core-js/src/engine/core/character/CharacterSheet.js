@@ -44,6 +44,16 @@ export default class CharacterSheet {
     this.classId = spec.classId || '';
     this.level = Math.max(1, Number(spec.level) || 1);
     this.exp = Math.max(0, Number(spec.exp) || 0);
+    this.levelScaling =
+      spec.levelScaling !== undefined
+        ? Number(spec.levelScaling)
+        : this.schema.levelScaling !== undefined
+          ? Number(this.schema.levelScaling)
+          : 0.1;
+    this.statMultipliers = spec.statMultipliers ? { ...spec.statMultipliers } : {};
+    this.statModifiers = Array.isArray(spec.statModifiers)
+      ? spec.statModifiers.map(m => ({ ...m }))
+      : [];
     this.sprite = spec.sprite || null;
     this.portraitSrc = spec.portraitSrc || null;
     this.rigProfile = spec.rigProfile ? { ...spec.rigProfile } : null;
@@ -345,33 +355,108 @@ export default class CharacterSheet {
   }
 
   /**
-   * Computes derived stats: base stats (scaled mildly by level if desired)
-   * + equipped item stats + item statModifiers + active status modifiers.
+   * Adds a persistent stat modifier (e.g. passive trait, global buff, equipment set bonus).
+   * @param {{ stat: string, op?: 'add'|'mul'|'set', value: number, source?: string }} mod
+   */
+  addModifier(mod) {
+    if (!mod || !mod.stat) return;
+    this.statModifiers.push({ op: 'add', ...mod });
+    this.clampResources();
+    this._notifyChange();
+  }
+
+  /**
+   * Removes all persistent stat modifiers matching a `source` tag.
+   * @param {string} source
+   */
+  removeModifiersBySource(source) {
+    const before = this.statModifiers.length;
+    this.statModifiers = this.statModifiers.filter(m => m.source !== source);
+    if (this.statModifiers.length !== before) {
+      this.clampResources();
+      this._notifyChange();
+    }
+  }
+
+  clearModifiers() {
+    if (this.statModifiers.length > 0) {
+      this.statModifiers = [];
+      this.clampResources();
+      this._notifyChange();
+    }
+  }
+
+  expForNextLevel(level = this.level) {
+    return Math.round(25 * Math.pow(Math.max(1, level), 1.35));
+  }
+
+  /**
+   * Grants EXP and handles multi-level-ups, refilling schema resources on level-up.
+   * @param {number} expGain
+   * @param {{ maxLevel?: number, bonusPercent?: number, expCurve?: (lv: number) => number }} [opts]
+   * @returns {{ levelsGained: number, newLevel: number }}
+   */
+  grantExp(expGain, opts = {}) {
+    const maxLevel = opts.maxLevel ?? 9999;
+    const bonusMult = 1 + Math.min(300, Math.max(0, opts.bonusPercent ?? 0)) * 0.01;
+    const curve =
+      typeof opts.expCurve === 'function' ? opts.expCurve : lv => this.expForNextLevel(lv);
+    this.exp += Math.round(Math.max(0, Number(expGain) || 0) * bonusMult);
+
+    let levelsGained = 0;
+    while (this.level < maxLevel) {
+      const needed = Math.max(1, curve(this.level));
+      if (this.exp >= needed) {
+        this.exp -= needed;
+        this.level++;
+        levelsGained++;
+      } else {
+        break;
+      }
+    }
+    if (levelsGained > 0) {
+      const derived = this.getDerivedStats();
+      for (const res of this.schema.resources || []) {
+        if (derived[res.maxStat] !== undefined) {
+          this.resources[res.id] = derived[res.maxStat];
+        }
+      }
+      this._notifyChange();
+    }
+    return { levelsGained, newLevel: this.level };
+  }
+
+  /**
+   * Computes derived stats: base stats (scaled by `levelScaling`) + equipped item stats
+   * + percentage `statMultipliers` + sheet/item/status `statModifiers` (add -> mul -> set),
+   * clamped against `schema.stats` min/max.
    * @returns {object}
    */
   getDerivedStats() {
     const totals = {};
-    const lvScale = 1 + (this.level - 1) * 0.1;
+    const lvScale = 1 + (this.level - 1) * this.levelScaling;
+    const isFlatStat = id => id === 'mv' || id === 'jm' || id === 'MV' || id === 'JM';
 
     for (const st of this.schema.stats || []) {
       const base = this.baseStats[st.id] ?? st.default ?? 0;
-      const isFlatStat = st.id === 'mv' || st.id === 'jm' || st.id === 'MV' || st.id === 'JM';
-      totals[st.id] = isFlatStat ? base : Math.round(base * lvScale);
+      totals[st.id] = isFlatStat(st.id) ? base : Math.round(base * lvScale);
     }
     for (const [k, v] of Object.entries(this.baseStats)) {
       if (totals[k] === undefined) {
-        totals[k] = v;
+        totals[k] = isFlatStat(k) ? v : Math.round(v * lvScale);
       }
     }
 
-    const modifiers = [];
+    const modifiers = [...this.statModifiers];
 
     // Equipment contributions
     for (const eq of Object.values(this.equipment)) {
       if (!eq) continue;
-      const eff = eq.getEffectiveStats();
+      const eff =
+        typeof eq.getEffectiveStats === 'function' ? eq.getEffectiveStats() : eq.stats || {};
       for (const [k, v] of Object.entries(eff)) {
-        const key = totals[k] !== undefined ? k : k.toLowerCase();
+        const key =
+          totals[k] !== undefined ? k : totals[k.toLowerCase()] !== undefined ? k.toLowerCase() : k;
         totals[key] = (totals[key] || 0) + (Number(v) || 0);
       }
       if (Array.isArray(eq.statModifiers)) {
@@ -381,28 +466,45 @@ export default class CharacterSheet {
       }
     }
 
+    // Percentage stat multipliers (e.g. class aptitudes: 130 -> 1.3x)
+    for (const [k, pct] of Object.entries(this.statMultipliers || {})) {
+      if (isFlatStat(k)) continue;
+      const key =
+        totals[k] !== undefined ? k : totals[k.toLowerCase()] !== undefined ? k.toLowerCase() : k;
+      if (totals[key] !== undefined && pct !== 100) {
+        totals[key] = Math.round(totals[key] * (Number(pct) / 100));
+      }
+    }
+
     // Status modifiers
     for (const mod of this.statuses.getStatModifiers()) {
       modifiers.push(mod);
     }
 
     // Apply 'add' first, then 'mul', then 'set'
+    const resolveKey = stat =>
+      totals[stat] !== undefined
+        ? stat
+        : totals[stat.toLowerCase()] !== undefined
+          ? stat.toLowerCase()
+          : stat.toLowerCase();
+
     for (const mod of modifiers) {
       if (!mod || !mod.stat) continue;
-      const key = totals[mod.stat] !== undefined ? mod.stat : mod.stat.toLowerCase();
+      const key = resolveKey(mod.stat);
       if (mod.op === 'add' || !mod.op) {
         totals[key] = (totals[key] || 0) + (Number(mod.value) || 0);
       }
     }
     for (const mod of modifiers) {
       if (!mod || !mod.stat || mod.op !== 'mul') continue;
-      const key = totals[mod.stat] !== undefined ? mod.stat : mod.stat.toLowerCase();
+      const key = resolveKey(mod.stat);
       const factor = mod.value !== undefined ? Number(mod.value) : 1;
       totals[key] = Math.round((totals[key] || 0) * factor);
     }
     for (const mod of modifiers) {
       if (!mod || !mod.stat || mod.op !== 'set') continue;
-      const key = totals[mod.stat] !== undefined ? mod.stat : mod.stat.toLowerCase();
+      const key = resolveKey(mod.stat);
       totals[key] = Number(mod.value) || 0;
     }
 
@@ -503,6 +605,9 @@ export default class CharacterSheet {
       classId: this.classId,
       level: this.level,
       exp: this.exp,
+      levelScaling: this.levelScaling,
+      statMultipliers: { ...this.statMultipliers },
+      statModifiers: this.statModifiers.map(m => ({ ...m })),
       sprite: this.sprite,
       portraitSrc: this.portraitSrc,
       rigProfile: this.rigProfile,

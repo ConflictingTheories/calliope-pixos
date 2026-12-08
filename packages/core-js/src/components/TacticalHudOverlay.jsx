@@ -4,9 +4,15 @@ import {
   DEFAULT_HUD_THEME,
   HUD_THEME_PRESETS,
   HUD_THEME_OPTIONS,
+  DEFAULT_HUD_LAYOUT,
+  HUD_LAYOUT_OPTIONS,
   resolveHudTheme,
+  resolveHudLayout,
   themeToCssVars,
   themeToDataAttrs,
+  hudLayoutToCssVars,
+  hudLayoutToDataAttrs,
+  stripThemePresetMeta,
 } from './hudThemes.js';
 import PanelOrnaments from './PanelOrnaments.jsx';
 import './TacticalHudOverlay.css';
@@ -15,9 +21,15 @@ export {
   DEFAULT_HUD_THEME,
   HUD_THEME_PRESETS,
   HUD_THEME_OPTIONS,
+  DEFAULT_HUD_LAYOUT,
+  HUD_LAYOUT_OPTIONS,
   resolveHudTheme,
+  resolveHudLayout,
   themeToCssVars,
   themeToDataAttrs,
+  hudLayoutToCssVars,
+  hudLayoutToDataAttrs,
+  stripThemePresetMeta,
 };
 
 const DEFAULT_HUD_STATE = {
@@ -35,7 +47,15 @@ const DEFAULT_HUD_STATE = {
  * Context Interaction Prompts, Dialogue/Choice boxes (when renderDialogue=true),
  * Battle Results overlay, and a subtle controls legend.
  */
-export default function TacticalHudOverlay({ renderDialogue = false, controlsHint, theme = null }) {
+export default function TacticalHudOverlay({
+  renderDialogue = false,
+  controlsHint,
+  theme = null,
+  hudLayout = null,
+  previewState = null,
+  onPreviewAction = null,
+}) {
+  const isPreview = Boolean(previewState);
   const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
   const [runtimeTheme, setRuntimeTheme] = useState(null);
   const [menuIndex, setMenuIndex] = useState(0);
@@ -45,9 +65,16 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
   const [choiceIndex, setChoiceIndex] = useState(0);
   const portraitCacheRef = useRef({});
 
+  const activeMessage = isPreview ? previewState.message || null : message;
+  const activeChoice = isPreview ? previewState.choice || null : choice;
+  const activeHudState = isPreview ? { ...DEFAULT_HUD_STATE, ...previewState } : hudState;
+  const resolvedControlsHint = isPreview
+    ? (previewState.controlsHint ?? controlsHint)
+    : controlsHint;
+
   useEffect(() => {
     let cancelled = false;
-    const raw = message?.portrait;
+    const raw = activeMessage?.portrait;
     if (!raw || typeof raw !== 'string') {
       setPortraitSrc(null);
       return;
@@ -89,14 +116,16 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
     return () => {
       cancelled = true;
     };
-  }, [message?.portrait]);
+  }, [activeMessage?.portrait]);
 
   useEffect(() => {
+    if (isPreview) return undefined;
     const onHud = e => {
       const { type, payload } = e.detail || {};
       if (!type) return;
       if (type === 'reset') {
         setHudState(DEFAULT_HUD_STATE);
+        setRuntimeTheme(null);
       } else if (type === 'actionMenu') {
         setHudState(prev => ({
           ...prev,
@@ -180,18 +209,25 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       }
     };
 
-    const onReset = () => setHudState(DEFAULT_HUD_STATE);
+    const onReset = () => {
+      setHudState(DEFAULT_HUD_STATE);
+      setRuntimeTheme(null);
+    };
     window.addEventListener('pixos:tactical-hud', onHud);
     window.addEventListener('pixos:hud-reset', onReset);
     return () => {
       window.removeEventListener('pixos:tactical-hud', onHud);
       window.removeEventListener('pixos:hud-reset', onReset);
     };
-  }, []);
+  }, [isPreview]);
+
+  useEffect(() => {
+    setRuntimeTheme(null);
+  }, [theme]);
 
   // Poll world state for dialogue/choices when enabled (e.g. inside Editor SceneTest)
   useEffect(() => {
-    if (!renderDialogue) return undefined;
+    if (!renderDialogue || isPreview) return undefined;
     const id = setInterval(() => {
       try {
         const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
@@ -216,10 +252,14 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       }
     }, 80);
     return () => clearInterval(id);
-  }, [renderDialogue]);
+  }, [renderDialogue, isPreview]);
 
   const selectMenuItem = useCallback(
     item => {
+      if (isPreview) {
+        onPreviewAction?.('menu', item);
+        return;
+      }
       const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
       if (world) {
         world._selectedMenuAction = item;
@@ -229,15 +269,19 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       }
       window.dispatchEvent(
         new CustomEvent('pixos:action-menu-select', {
-          detail: { item, unit: hudState.actionMenu?.unit || null },
+          detail: { item, unit: activeHudState.actionMenu?.unit || null },
         })
       );
       setHudState(prev => ({ ...prev, actionMenu: null }));
     },
-    [hudState.actionMenu]
+    [isPreview, onPreviewAction, activeHudState.actionMenu]
   );
 
   const dismissMessage = useCallback(() => {
+    if (isPreview) {
+      onPreviewAction?.('dismissMessage');
+      return;
+    }
     try {
       const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
       if (world?._pendingMessage?.resolve) {
@@ -248,27 +292,38 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
       // ignore
     }
     setMessage(null);
-  }, []);
+  }, [isPreview, onPreviewAction]);
 
-  const selectChoice = useCallback(idx => {
-    try {
-      const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
-      if (world?._pendingChoice?.resolve) {
-        world._pendingChoice.resolve(idx);
-        world._pendingChoice = null;
+  const selectChoice = useCallback(
+    idx => {
+      if (isPreview) {
+        setChoiceIndex(idx);
+        onPreviewAction?.('choice', idx);
+        return;
       }
-    } catch {
-      // ignore
-    }
-    setChoice(null);
-  }, []);
+      try {
+        const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+        if (world?._pendingChoice?.resolve) {
+          world._pendingChoice.resolve(idx);
+          world._pendingChoice = null;
+        }
+      } catch {
+        // ignore
+      }
+      setChoice(null);
+    },
+    [isPreview, onPreviewAction]
+  );
 
   // Keyboard support for Action Menu and (when renderDialogue) Dialogue/Choices
   useEffect(() => {
-    const items = Array.isArray(hudState.actionMenu?.items) ? hudState.actionMenu.items : [];
+    if (isPreview) return undefined;
+    const items = Array.isArray(activeHudState.actionMenu?.items)
+      ? activeHudState.actionMenu.items
+      : [];
     const onKeyDown = e => {
-      if (renderDialogue && choice) {
-        const opts = choice.options || [];
+      if (renderDialogue && activeChoice) {
+        const opts = activeChoice.options || [];
         if (e.key === 'ArrowUp' || e.key === 'w') {
           e.preventDefault();
           e.stopPropagation();
@@ -288,7 +343,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         }
         return;
       }
-      if (renderDialogue && message) {
+      if (renderDialogue && activeMessage) {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape' || e.key === 'e') {
           e.preventDefault();
           e.stopPropagation();
@@ -319,22 +374,25 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [
-    hudState.actionMenu,
+    isPreview,
+    activeHudState.actionMenu,
     menuIndex,
     selectMenuItem,
     renderDialogue,
-    message,
-    choice,
+    activeMessage,
+    activeChoice,
     choiceIndex,
     dismissMessage,
     selectChoice,
   ]);
 
-  const unitList = Object.values(hudState.units);
-  const menuItems = Array.isArray(hudState.actionMenu?.items) ? hudState.actionMenu.items : [];
-  const turnOrder = Array.isArray(hudState.turnOrder) ? hudState.turnOrder : [];
-  const battleResults = hudState.battleResults;
-  const timerState = hudState.timer;
+  const unitList = Object.values(activeHudState.units || {});
+  const menuItems = Array.isArray(activeHudState.actionMenu?.items)
+    ? activeHudState.actionMenu.items
+    : [];
+  const turnOrder = Array.isArray(activeHudState.turnOrder) ? activeHudState.turnOrder : [];
+  const battleResults = activeHudState.battleResults;
+  const timerState = activeHudState.timer;
   const timerMins = timerState
     ? String(Math.floor(timerState.seconds / 60)).padStart(2, '0')
     : '00';
@@ -343,19 +401,30 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
     : '00';
 
   const dismissBattleResults = useCallback(() => {
+    if (isPreview) {
+      onPreviewAction?.('dismissResults');
+      return;
+    }
     const cb = battleResults?.onDismiss;
     setHudState(prev => ({ ...prev, battleResults: null }));
     if (typeof cb === 'function') cb();
-  }, [battleResults]);
+  }, [isPreview, onPreviewAction, battleResults]);
 
   const effectiveTheme = runtimeTheme || theme || null;
   const resolvedTheme = resolveHudTheme(effectiveTheme);
-  const themeVars = effectiveTheme ? themeToCssVars(effectiveTheme) : {};
-  const themeAttrs = themeToDataAttrs(effectiveTheme);
+  const resolvedLayout = resolveHudLayout(hudLayout);
+  const combinedStyle = {
+    ...(effectiveTheme ? themeToCssVars(effectiveTheme) : {}),
+    ...hudLayoutToCssVars(resolvedLayout),
+  };
+  const combinedAttrs = {
+    ...themeToDataAttrs(effectiveTheme),
+    ...hudLayoutToDataAttrs(resolvedLayout),
+  };
   const cursorGlyph = resolvedTheme.cursorSymbol || '▶';
 
   return (
-    <div className="pixos-hud-overlay" aria-live="polite" style={themeVars} {...themeAttrs}>
+    <div className="pixos-hud-overlay" aria-live="polite" style={combinedStyle} {...combinedAttrs}>
       {timerState && (
         <div
           className={`pixos-hud-timer ${timerState.seconds <= 60 ? 'is-urgent' : ''}`}
@@ -368,7 +437,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
           </span>
         </div>
       )}
-      {turnOrder.length > 0 && (
+      {resolvedLayout.turnOrder.visible !== false && turnOrder.length > 0 && (
         <div className="pixos-hud-turn-ribbon" role="status" aria-label="Turn order">
           <span className="pixos-hud-turn-label">TURN</span>
           {turnOrder.slice(0, 8).map((entry, idx) => {
@@ -418,7 +487,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                     />
                   </div>
                 </div>
-                {u.maxSp > 0 && (
+                {resolvedLayout.unitCards.showSp !== false && u.maxSp > 0 && (
                   <div className="pixos-hud-bar-row">
                     <span>SP</span>
                     <div className="pixos-hud-bar-track">
@@ -426,7 +495,7 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
                     </div>
                   </div>
                 )}
-                {u.maxStamina > 0 && (
+                {resolvedLayout.unitCards.showStamina !== false && u.maxStamina > 0 && (
                   <div className="pixos-hud-bar-row">
                     <span>ST</span>
                     <div className="pixos-hud-bar-track">
@@ -451,8 +520,8 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-action-title">
-            {hudState.actionMenu?.unit
-              ? `${String(hudState.actionMenu.unit).toUpperCase()} · COMMAND`
+            {activeHudState.actionMenu?.unit
+              ? `${String(activeHudState.actionMenu.unit).toUpperCase()} · COMMAND`
               : 'COMMAND'}
           </div>
           <div className="pixos-hud-action-list">
@@ -475,11 +544,11 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         </div>
       )}
 
-      {hudState.interactionPrompt && !message && !choice && !battleResults && (
-        <div className="pixos-hud-prompt">{hudState.interactionPrompt}</div>
+      {activeHudState.interactionPrompt && !activeMessage && !activeChoice && !battleResults && (
+        <div className="pixos-hud-prompt">{activeHudState.interactionPrompt}</div>
       )}
 
-      {renderDialogue && message && (
+      {renderDialogue && activeMessage && (
         <div
           className="pixos-hud-dialogue pixos-themed-panel"
           role="dialog"
@@ -488,35 +557,37 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-inner">
-            {portraitSrc && (
+            {resolvedLayout.dialogue.showPortrait !== false && portraitSrc && (
               <div className="pixos-hud-dialogue-portrait-frame">
                 <img
                   src={portraitSrc}
-                  alt={message.speaker || 'Portrait'}
+                  alt={activeMessage.speaker || 'Portrait'}
                   className="pixos-hud-dialogue-portrait"
                 />
               </div>
             )}
             <div className="pixos-hud-dialogue-copy">
-              {message.speaker && (
-                <div className="pixos-hud-dialogue-speaker">{message.speaker}</div>
+              {activeMessage.speaker && (
+                <div className="pixos-hud-dialogue-speaker">{activeMessage.speaker}</div>
               )}
-              <div className="pixos-hud-dialogue-text">{message.text}</div>
-              <div className="pixos-hud-dialogue-footer">
-                Press Enter / Space or click to continue
-              </div>
+              <div className="pixos-hud-dialogue-text">{activeMessage.text}</div>
+              {resolvedLayout.dialogue.showContinueHint !== false && (
+                <div className="pixos-hud-dialogue-footer">
+                  Press Enter / Space or click to continue
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {renderDialogue && choice && (
+      {renderDialogue && activeChoice && (
         <div className="pixos-hud-dialogue pixos-themed-panel" role="dialog" aria-modal="true">
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
-          <div className="pixos-hud-dialogue-text">{choice.prompt}</div>
+          <div className="pixos-hud-dialogue-text">{activeChoice.prompt}</div>
           <div className="pixos-hud-dialogue-choices">
-            {(choice.options || []).map((opt, idx) => (
+            {(activeChoice.options || []).map((opt, idx) => (
               <button
                 key={`${opt}-${idx}`}
                 type="button"
@@ -564,9 +635,10 @@ export default function TacticalHudOverlay({ renderDialogue = false, controlsHin
         </div>
       )}
 
-      {controlsHint && !message && !choice && (
-        <div className="pixos-hud-controls-hint">{controlsHint}</div>
-      )}
+      {resolvedLayout.controlsHint.visible !== false &&
+        resolvedControlsHint &&
+        !activeMessage &&
+        !activeChoice && <div className="pixos-hud-controls-hint">{resolvedControlsHint}</div>}
     </div>
   );
 }
@@ -575,4 +647,7 @@ TacticalHudOverlay.propTypes = {
   renderDialogue: PropTypes.bool,
   controlsHint: PropTypes.string,
   theme: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
+  hudLayout: PropTypes.object,
+  previewState: PropTypes.object,
+  onPreviewAction: PropTypes.func,
 };

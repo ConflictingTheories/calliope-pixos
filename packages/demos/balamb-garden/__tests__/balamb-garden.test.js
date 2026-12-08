@@ -216,7 +216,7 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     expect(registered.explore).toBeDefined();
     expect(typeof registered.explore.onSelect).toBe('function');
     worldObj._tacticalHudState = {};
-    expect(() => registered.explore.setup({})).not.toThrow();
+    await expect(Promise.resolve(registered.explore.setup({}))).resolves.not.toThrow();
     expect(worldObj._tacticalHudState.reset).toEqual({});
     expect(worldObj._tacticalHudState.unitHealth).toBeUndefined();
 
@@ -234,13 +234,13 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     expect(typeof battleUpdateFn).toBe('function');
     expect(registered.battle).toBeDefined();
     worldObj._tacticalHudState = {};
-    expect(() => registered.battle.setup({})).not.toThrow();
+    await expect(Promise.resolve(registered.battle.setup({}))).resolves.not.toThrow();
     expect(worldObj._tacticalHudState.unitHealth).toBeDefined();
     expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('bloom');
     expect(engine.renderManager.effectManager.enableEffect).toHaveBeenCalledWith('vignette');
 
     worldObj._selectedMenuAction = 'Retreat';
-    expect(() => battleUpdateFn(100, {})).not.toThrow();
+    await expect(Promise.resolve(battleUpdateFn(100, {}))).resolves.not.toThrow();
     expect(setModeMock).toHaveBeenCalledWith('explore', undefined);
   });
 });

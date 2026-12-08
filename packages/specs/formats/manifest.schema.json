@@ -458,6 +458,83 @@
       },
       "additionalProperties": true
     },
+    "hud": {
+      "type": "object",
+      "description": "HUD widget anchors, visibility toggles, scaling, safe area padding, and per-zone theme overrides",
+      "properties": {
+        "scale": { "type": "number", "minimum": 0.7, "maximum": 1.5 },
+        "safeAreaPadding": { "type": "number", "minimum": 0, "maximum": 64 },
+        "dialogue": {
+          "type": "object",
+          "properties": {
+            "position": { "type": "string", "enum": ["bottom", "top"] },
+            "showPortrait": { "type": "boolean" },
+            "showContinueHint": { "type": "boolean" },
+            "maxWidth": { "type": "number", "minimum": 360, "maximum": 1100 }
+          },
+          "additionalProperties": true
+        },
+        "actionMenu": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "string",
+              "enum": ["top-left", "top-right", "bottom-left", "bottom-right", "center"]
+            }
+          },
+          "additionalProperties": true
+        },
+        "unitCards": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "string",
+              "enum": ["top-right", "top-left", "bottom-right", "bottom-left"]
+            },
+            "showSp": { "type": "boolean" },
+            "showStamina": { "type": "boolean" },
+            "compact": { "type": "boolean" }
+          },
+          "additionalProperties": true
+        },
+        "turnOrder": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "position": { "type": "string", "enum": ["top-left", "top-center", "top-right"] }
+          },
+          "additionalProperties": true
+        },
+        "prompt": {
+          "type": "object",
+          "properties": {
+            "position": { "type": "string", "enum": ["bottom-center", "top-center"] }
+          },
+          "additionalProperties": true
+        },
+        "timer": {
+          "type": "object",
+          "properties": {
+            "position": { "type": "string", "enum": ["top-center", "top-left", "top-right"] }
+          },
+          "additionalProperties": true
+        },
+        "controlsHint": {
+          "type": "object",
+          "properties": {
+            "visible": { "type": "boolean" },
+            "position": { "type": "string", "enum": ["bottom-left", "bottom-right"] }
+          },
+          "additionalProperties": true
+        },
+        "zoneThemes": {
+          "type": "object",
+          "description": "Optional mapping from zone ID to preset name or partial HUD theme",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
     "permissions": {
       "type": "object",
       "description": "Access control for this package: visibility, merging, forking, and live sessions.",

@@ -56,7 +56,7 @@ const FIELD_DEFS = [
   },
 ];
 
-export default function ProjectSettings({ manifest, onSave, onClose }) {
+export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudStudio }) {
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -162,6 +162,19 @@ export default function ProjectSettings({ manifest, onSave, onClose }) {
         </div>
         <div className="ps-modal-body">{FIELD_DEFS.map(renderField)}</div>
         <div className="ps-modal-footer">
+          {onOpenHudStudio && (
+            <button
+              type="button"
+              className="ps-btn ps-btn-secondary"
+              style={{ marginRight: 'auto' }}
+              onClick={() => {
+                onClose?.();
+                onOpenHudStudio();
+              }}
+            >
+              Open HUD &amp; UI Theme Studio
+            </button>
+          )}
           <button className="ps-btn ps-btn-secondary" onClick={onClose}>
             Cancel
           </button>

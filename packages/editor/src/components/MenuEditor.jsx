@@ -6,7 +6,14 @@
 import PropTypes from 'prop-types';
 import CanonicalMenuEditor from '../menu-editor/MenuEditor.jsx';
 
-export default function MenuEditor({ menu: initialMenu, onSave, onClose }) {
+export default function MenuEditor({
+  menu: initialMenu,
+  onSave,
+  onClose,
+  theme = null,
+  onSaveTheme = null,
+  onOpenHudStudio = null,
+}) {
   const serialized = initialMenu ? JSON.stringify(initialMenu, null, 2) : '{}';
 
   const handleSave = nextDoc => {
@@ -52,7 +59,13 @@ export default function MenuEditor({ menu: initialMenu, onSave, onClose }) {
           )}
         </div>
         <div className="ps-modal-body" style={{ flex: 1, minHeight: 0, padding: 0 }}>
-          <CanonicalMenuEditor content={serialized} onSave={handleSave} />
+          <CanonicalMenuEditor
+            content={serialized}
+            onSave={handleSave}
+            theme={theme}
+            onSaveTheme={onSaveTheme}
+            onOpenHudStudio={onOpenHudStudio}
+          />
         </div>
       </div>
     </div>
@@ -63,4 +76,7 @@ MenuEditor.propTypes = {
   menu: PropTypes.object,
   onSave: PropTypes.func,
   onClose: PropTypes.func,
+  theme: PropTypes.object,
+  onSaveTheme: PropTypes.func,
+  onOpenHudStudio: PropTypes.func,
 };

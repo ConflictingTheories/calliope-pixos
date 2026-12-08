@@ -22,6 +22,12 @@ interface Script {
   exec: () => LuaType;
 }
 
+interface AsyncScript {
+  exec: () => Promise<LuaType>;
+}
+
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
 /**
  * Invoke a callable object, normal function, or table with a metamethod.
  * @param {Function|Table} f - Callable target.
@@ -35,6 +41,32 @@ const call = (f: Function | Table, ...args: LuaType[]): LuaType[] => {
   if (mm) return ensureArray(mm(f, ...args));
 
   throw new LuaError(`attempt to call an uncallable type`);
+};
+
+/**
+ * Async-aware invocation that transparently yields/awaits Promise-returning bindings
+ * (e.g. pixos.wait, pixos.move_to, pixos.play_cutscene, pixos.show_choice, pixos.transition_zone).
+ */
+const callAsync = async (f: Function | Table, ...args: LuaType[]): Promise<LuaType[]> => {
+  let raw: LuaType;
+  if (f instanceof Function) {
+    raw = f(...args);
+  } else {
+    const mm = f instanceof Table && f.getMetaMethod('__call');
+    if (!mm) throw new LuaError(`attempt to call an uncallable type`);
+    raw = mm(f, ...args);
+  }
+  const maybePromise = raw as unknown as PromiseLike<LuaType> | null;
+  if (maybePromise && typeof maybePromise.then === 'function') {
+    raw = await maybePromise;
+  }
+  return ensureArray(raw);
+};
+
+const buildTableAsync = async (fn: (t: Table) => Promise<void>): Promise<Table> => {
+  const t = new Table();
+  await fn(t);
+  return t;
 };
 
 const stringTable = new Table();
@@ -74,14 +106,32 @@ const execChunk = (_G: Table, chunk: string, chunkName?: string): LuaType[] => {
   return res === undefined ? [undefined] : res;
 };
 
+const execChunkAsync = async (_G: Table, chunk: string, chunkName?: string): Promise<LuaType[]> => {
+  const exec = new AsyncFunction('__lua', chunk);
+  const globalScope = new Scope(_G.strValues).extend();
+  if (chunkName) globalScope.setVarargs([chunkName]);
+  const res = await exec({
+    globalScope,
+    ...operators,
+    Table,
+    call: callAsync,
+    buildTable: buildTableAsync,
+    get,
+  });
+  return res === undefined ? [undefined] : res;
+};
+
 /**
  * Create a Pixoscript runtime environment with injected libraries.
  * @param {Config} [config={}] - Runtime overrides (paths, IO, filesystem helpers).
  */
 function createEnv(config: Config = {}): {
   parse: (script: string) => Script;
+  parseAsync: (script: string) => AsyncScript;
   parseFile: (path: string) => Script;
   loadLib: (name: string, value: Table) => void;
+  invalidateModule: (modname: string) => boolean;
+  clearModuleCache: () => void;
 } {
   const cfg: Config = {
     PIXOSCRIPT_PATH: './?.pxs',
@@ -91,14 +141,16 @@ function createEnv(config: Config = {}): {
   };
 
   const _G = createG(cfg, execChunk);
+  const builtinLibs = new Set<string>();
 
-  const { libPackage, _require } = getLibPackage(
+  const { libPackage, _require, invalidateModule, clearLoaded } = getLibPackage(
     (content, moduleName) => execChunk(_G, parseScript(content), moduleName)[0],
     cfg
   );
   const loaded = libPackage.get('loaded') as Table;
 
   const loadLib = (name: string, value: Table): void => {
+    builtinLibs.add(name);
     _G.rawset(name, value);
     loaded.rawset(name, value);
   };
@@ -117,7 +169,7 @@ function createEnv(config: Config = {}): {
   _G.rawset('require', _require);
 
   /**
-   * Parse in-memory script text.
+   * Parse in-memory script text (synchronous).
    * @param {string} code - PixoScript source text.
    * @returns {Script}
    */
@@ -125,6 +177,18 @@ function createEnv(config: Config = {}): {
     const script = parseScript(code);
     return {
       exec: () => execChunk(_G, script)[0],
+    };
+  };
+
+  /**
+   * Parse in-memory script text with async coroutine yielding.
+   * @param {string} code - PixoScript source text.
+   * @returns {AsyncScript}
+   */
+  const parseAsync = (code: string): AsyncScript => {
+    const script = parseScript(code, { async: true });
+    return {
+      exec: async () => (await execChunkAsync(_G, script))[0],
     };
   };
 
@@ -142,10 +206,17 @@ function createEnv(config: Config = {}): {
     return parse(cfg.loadFile(filename));
   };
 
+  const clearModuleCache = (): void => {
+    clearLoaded(builtinLibs);
+  };
+
   return {
     parse,
+    parseAsync,
     parseFile,
     loadLib,
+    invalidateModule,
+    clearModuleCache,
   };
 }
 

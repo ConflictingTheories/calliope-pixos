@@ -85,3 +85,58 @@ describe('FixedStepper', () => {
     expect(h1).toBe(h2);
   });
 });
+
+describe('GLEngine deterministic fixed-step integration', () => {
+  it('produces identical physics state at 60Hz and 120Hz', async () => {
+    const { default: GLEngine } = await import('../src/engine/core/index.js');
+
+    const runAtHz = hz => {
+      const engine = new GLEngine(null, null, null, null, null, 640, 480);
+      const bodies = makeBodies(77, 4);
+      for (const b of bodies) engine.physicsManager.addBody(b, 10, 10);
+      const fixedCalls = [];
+      engine.spritz = {
+        fixedUpdate: (dt, tick) => fixedCalls.push({ dt, tick }),
+      };
+
+      const totalFrames = hz; // 1.0 second total
+      const frameDt = 1 / hz;
+      for (let i = 0; i < totalFrames; i++) {
+        engine.stepSimulation(frameDt, (i + 1) * frameDt * 1000);
+      }
+      return { hash: hashState(bodies), tick: engine.simTick, fixedCalls: fixedCalls.length };
+    };
+
+    const at60 = runAtHz(60);
+    const at120 = runAtHz(120);
+
+    expect(at60.tick).toBe(60);
+    expect(at120.tick).toBe(60);
+    expect(at60.fixedCalls).toBe(60);
+    expect(at120.fixedCalls).toBe(60);
+    expect(at60.hash).toBe(at120.hash);
+  });
+
+  it('freezes simulation steps during hitStop and scales cleanly during slow-mo', async () => {
+    const { default: GLEngine } = await import('../src/engine/core/index.js');
+    const engine = new GLEngine(null, null, null, null, null, 640, 480);
+
+    engine.hitStop(50);
+    const frozen = engine.stepSimulation(0.025, 25);
+    expect(frozen.isHitStopped).toBe(true);
+    expect(frozen.steps).toBe(0);
+    expect(engine.simTick).toBe(0);
+
+    // Finish hit-stop window (remaining 25ms)
+    const unfreeze = engine.stepSimulation(0.03, 55);
+    expect(unfreeze.isHitStopped).toBe(false);
+    expect(unfreeze.steps).toBeGreaterThanOrEqual(1);
+
+    const tickBeforeSlowMo = engine.simTick;
+    engine.setTimeScale(0.5, 100);
+    // 2 frames of 1/60s at 0.5x timeScale -> 1 fixed step total
+    engine.stepSimulation(1 / 60, 72);
+    engine.stepSimulation(1 / 60, 89);
+    expect(engine.simTick - tickBeforeSlowMo).toBe(1);
+  });
+});

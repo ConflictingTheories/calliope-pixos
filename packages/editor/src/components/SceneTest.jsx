@@ -27,9 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
-import TacticalHudOverlay, {
-  themeToCssVars,
-} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -78,7 +76,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const [fps, setFps] = useState(null);
   const [activeMapId, setActiveMapId] = useState(mapId || '');
   const [activeMode, setActiveMode] = useState(mode || '');
-  const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null });
+  const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null, hud: null });
   const engineRef = useRef(null);
   const disposeRef = useRef(null);
 
@@ -269,11 +267,13 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
         }
 
         let manifestTheme = null;
+        let manifestHud = null;
         try {
           const manifestText = await readPackageText(runtimeZip, 'manifest.json');
           if (manifestText) {
             const parsedManifest = JSON.parse(manifestText);
             manifestTheme = parsedManifest.theme || null;
+            manifestHud = parsedManifest.hud || null;
             const mapList = (parsedManifest.maps || [])
               .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
               .filter(Boolean);
@@ -281,7 +281,12 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
               .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
               .filter(Boolean);
             if (!cancelled) {
-              setManifestMeta({ maps: mapList, modes: modeList, theme: manifestTheme });
+              setManifestMeta({
+                maps: mapList,
+                modes: modeList,
+                theme: manifestTheme,
+                hud: manifestHud,
+              });
             }
           }
         } catch {
@@ -501,7 +506,6 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             ref={stageRef}
             className={`ps-scene-test-stage ${aspectPreset === 'fit' ? 'is-fit' : ''}`}
             style={{
-              ...themeToCssVars(manifestMeta.theme),
               display: status === 'error' ? 'none' : undefined,
               ...(aspectPreset === 'fit'
                 ? { width: '100%', height: '100%', maxWidth: 'none' }
@@ -532,6 +536,8 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             <input ref={fileRef} type="file" hidden />
             <TacticalHudOverlay
               renderDialogue={true}
+              theme={manifestMeta.theme}
+              hudLayout={manifestMeta.hud}
               controlsHint="WASD: Move · E: Interact · Drag/Q/R: Rotate · Scroll: Zoom · Enter/Click: Select · Shift+Esc: Exit"
             />
           </div>

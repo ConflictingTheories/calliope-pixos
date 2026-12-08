@@ -171,4 +171,40 @@ describe('StatusManager, CharacterSheet & CharacterManager', () => {
     expect(restoredChar).toBeInstanceOf(CharacterSheet);
     expect(restoredChar.hasItem('iron_sword')).toBe(true);
   });
+
+  it('unifies UnitDatabase onto CharacterSheet and CharacterManager with modifiers and serialization', async () => {
+    const { default: UnitDatabase } = await import('../src/engine/core/database/UnitDatabase.js');
+    const mgr = new CharacterManager(null, 'classic-rpg');
+    const db = new UnitDatabase(null, mgr);
+
+    const unit = db.addUnit({
+      uid: 'valkyrie_1',
+      name: 'Aurelia',
+      level: 3,
+      baseStats: { HP: 40, ATK: 20, DEF: 15 },
+      statMultipliers: { ATK: 120 },
+    });
+
+    // Backing CharacterSheet is registered in CharacterManager automatically
+    expect(unit.sheet).toBeInstanceOf(CharacterSheet);
+    expect(mgr.getCharacter('valkyrie_1')).toBe(unit.sheet);
+
+    const beforeAtk = db.computeStats(unit).ATK;
+    unit.sheet.addModifier({ stat: 'ATK', op: 'add', value: 15, source: 'blessing' });
+    expect(db.computeStats(unit).ATK).toBe(beforeAtk + 15);
+
+    unit.sheet.removeModifiersBySource('blessing');
+    expect(db.computeStats(unit).ATK).toBe(beforeAtk);
+
+    // Round-trip serialization preserves backing sheet & modifiers
+    unit.sheet.addModifier({ stat: 'DEF', op: 'mul', value: 2, source: 'iron_skin' });
+    const boostedDef = db.computeStats(unit).DEF;
+    const saved = db.serialize();
+
+    const db2 = new UnitDatabase();
+    db2.deserialize(saved);
+    const restoredUnit = db2.getUnit('valkyrie_1');
+    expect(restoredUnit.sheet).toBeInstanceOf(CharacterSheet);
+    expect(db2.computeStats(restoredUnit).DEF).toBe(boostedDef);
+  });
 });

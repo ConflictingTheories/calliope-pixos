@@ -137,13 +137,14 @@ function sanitizeItems(items) {
 
 import {
   DEFAULT_HUD_THEME,
-  HUD_THEME_OPTIONS,
-  HUD_THEME_PRESETS,
   resolveHudTheme,
+  stripThemePresetMeta,
   themeToCssVars,
   themeToDataAttrs,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import PanelOrnaments from 'pixospritz-core/components/PanelOrnaments.jsx';
+// eslint-disable-next-line no-unused-vars
+import ThemeControlsPanel from '../hud-editor/ThemeControlsPanel.jsx';
 import 'pixospritz-core/components/TacticalHudOverlay.css';
 
 const DEFAULT_UI_THEME = { ...DEFAULT_HUD_THEME };
@@ -155,6 +156,7 @@ export default function MenuEditor({
   documentPath = null,
   theme = null,
   onSaveTheme = null,
+  onOpenHudStudio = null,
 }) {
   const effectiveTabId = tabId || documentPath;
   const [menus, setMenus] = useState(null);
@@ -162,11 +164,11 @@ export default function MenuEditor({
   const [selectedItem, setSelectedItem] = useState(0);
   const [tab, setTab] = useState('items');
   const [dirty, setDirty] = useState(false);
-  const [themeDraft, setThemeDraft] = useState(() => ({ ...DEFAULT_UI_THEME, ...(theme || {}) }));
+  const [themeDraft, setThemeDraft] = useState(() => stripThemePresetMeta(theme));
   const [themeDirty, setThemeDirty] = useState(false);
 
   useEffect(() => {
-    setThemeDraft({ ...DEFAULT_UI_THEME, ...(theme || {}) });
+    setThemeDraft(stripThemePresetMeta(theme));
     setThemeDirty(false);
   }, [theme]);
   const [error, setError] = useState('');
@@ -719,8 +721,13 @@ export default function MenuEditor({
           {tab === 'theme' && (
             <div className="ps-menu-editor__theme-studio">
               <div className="ps-menu-editor__theme-head">
-                <strong>Manifest UI & HUD Theme (manifest.json → theme)</strong>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <strong>Manifest UI &amp; HUD Theme (manifest.json → theme)</strong>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {onOpenHudStudio && (
+                    <Button size="sm" appearance="subtle" onClick={onOpenHudStudio}>
+                      Open Full HUD &amp; Layout Studio →
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     appearance="subtle"
@@ -737,7 +744,7 @@ export default function MenuEditor({
                       appearance="primary"
                       disabled={!themeDirty}
                       onClick={async () => {
-                        await onSaveTheme(themeDraft);
+                        await onSaveTheme(stripThemePresetMeta(themeDraft));
                         setThemeDirty(false);
                       }}
                     >
@@ -747,306 +754,13 @@ export default function MenuEditor({
                 </div>
               </div>
 
-              <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">
-                  Curated JRPG Theme Presets
-                </div>
-                <div className="ps-menu-editor__preset-grid">
-                  {Object.values(HUD_THEME_PRESETS).map(preset => {
-                    const isActive = (themeDraft.preset || '') === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        className={`ps-menu-editor__preset-card${isActive ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setThemeDraft({ ...preset });
-                          setThemeDirty(true);
-                        }}
-                      >
-                        <div className="ps-menu-editor__preset-swatches">
-                          <span style={{ background: preset.panelBg }} />
-                          <span style={{ background: preset.panelBorder }} />
-                          <span style={{ background: preset.accentColor }} />
-                          <span style={{ background: preset.textColor }} />
-                        </div>
-                        <div className="ps-menu-editor__preset-name">
-                          {preset.cursorSymbol} {preset.name}
-                        </div>
-                        <div className="ps-menu-editor__preset-sub">{preset.subtitle}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">
-                  Decorations & Ornate Framing
-                </div>
-                <div className="ps-menu-editor__theme-grid-2">
-                  {[
-                    ['frameStyle', 'Frame Style', HUD_THEME_OPTIONS.frameStyles],
-                    ['cornerOrnament', 'Corner Ornament', HUD_THEME_OPTIONS.cornerOrnaments],
-                    ['headerDecoration', 'Header Decoration', HUD_THEME_OPTIONS.headerDecorations],
-                    ['bgPattern', 'Panel Texture', HUD_THEME_OPTIONS.bgPatterns],
-                    ['shadowDepth', 'Shadow Depth', HUD_THEME_OPTIONS.shadowDepths],
-                    ['portraitStyle', 'Portrait Rendering', HUD_THEME_OPTIONS.portraitStyles],
-                    ['portraitShape', 'Portrait Frame', HUD_THEME_OPTIONS.portraitShapes],
-                  ].map(([key, label, opts]) => (
-                    <label key={key} className="ps-menu-editor__theme-field">
-                      <span>{label}</span>
-                      <select
-                        className="ps-input"
-                        value={themeDraft[key] || opts[0].value}
-                        onChange={e => {
-                          setThemeDraft(p => ({ ...p, [key]: e.target.value }));
-                          setThemeDirty(true);
-                        }}
-                      >
-                        {opts.map(opt => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Selection Cursor</span>
-                    <div className="ps-menu-editor__cursor-row">
-                      {HUD_THEME_OPTIONS.cursorSymbols.map(sym => (
-                        <button
-                          key={sym}
-                          type="button"
-                          className={`ps-menu-editor__chip${themeDraft.cursorSymbol === sym ? ' is-active' : ''}`}
-                          onClick={() => {
-                            setThemeDraft(p => ({ ...p, cursorSymbol: sym }));
-                            setThemeDirty(true);
-                          }}
-                        >
-                          {sym}
-                        </button>
-                      ))}
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">
-                  Colors, Gradients & HUD Bars
-                </div>
-                <div className="ps-menu-editor__theme-grid-3">
-                  {[
-                    ['panelBg', 'Panel Top'],
-                    ['panelBgSecondary', 'Panel Bottom'],
-                    ['panelBorder', 'Outer Border'],
-                    ['innerBorderColor', 'Inner Bevel'],
-                    ['ornamentColor', 'Ornament Ink'],
-                    ['accentColor', 'Accent / Title'],
-                    ['textColor', 'Body Text'],
-                    ['mutedTextColor', 'Muted Text'],
-                    ['selectionBg', 'Selection Fill'],
-                    ['selectionBorder', 'Selection Edge'],
-                    ['hpBarColor', 'HP Bar'],
-                    ['mpBarColor', 'MP / SP Bar'],
-                    ['enemyBarColor', 'Enemy Bar'],
-                    ['staminaBarColor', 'ATB / Stamina'],
-                    ['successColor', 'Success'],
-                    ['dangerColor', 'Danger'],
-                  ].map(([key, label]) => (
-                    <label key={key} className="ps-menu-editor__color-field">
-                      <span>{label}</span>
-                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <input
-                          type="color"
-                          value={
-                            /^#[0-9a-fA-F]{6}$/.test(themeDraft[key] || '')
-                              ? themeDraft[key]
-                              : '#38bdf8'
-                          }
-                          onChange={e => {
-                            setThemeDraft(p => ({ ...p, [key]: e.target.value }));
-                            setThemeDirty(true);
-                          }}
-                        />
-                        <Input
-                          size="sm"
-                          value={themeDraft[key] || ''}
-                          onChange={v => {
-                            setThemeDraft(p => ({ ...p, [key]: v }));
-                            setThemeDirty(true);
-                          }}
-                        />
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">Typography</div>
-                <div className="ps-menu-editor__cursor-row" style={{ marginBottom: 6 }}>
-                  {HUD_THEME_OPTIONS.fontStacks.map(fs => (
-                    <button
-                      key={fs.label}
-                      type="button"
-                      className={`ps-menu-editor__chip${themeDraft.fontFamily === fs.value ? ' is-active' : ''}`}
-                      onClick={() => {
-                        setThemeDraft(p => ({
-                          ...p,
-                          fontFamily: fs.value,
-                          titleFontFamily: fs.value,
-                        }));
-                        setThemeDirty(true);
-                      }}
-                    >
-                      {fs.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="ps-menu-editor__theme-grid-2">
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Body Font Family</span>
-                    <Input
-                      size="sm"
-                      value={themeDraft.fontFamily || ''}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, fontFamily: v }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Header Title Font Family</span>
-                    <Input
-                      size="sm"
-                      value={themeDraft.titleFontFamily || ''}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, titleFontFamily: v }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="ps-menu-editor__theme-grid-3" style={{ marginTop: 6 }}>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Body Size (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(parseFloat(themeDraft.fontSize ?? 13) || 13)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, fontSize: Number(v) || 13 }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Title Size (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(parseFloat(themeDraft.titleFontSize ?? 11) || 11)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, titleFontSize: Number(v) || 11 }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Title Tracking</span>
-                    <Input
-                      size="sm"
-                      value={themeDraft.letterSpacing || '0.06em'}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, letterSpacing: v }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="ps-menu-editor__theme-section">
-                <div className="ps-menu-editor__theme-section-title">
-                  Spacing, Padding & Borders
-                </div>
-                <div className="ps-menu-editor__theme-grid-3">
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Panel Padding (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(parseFloat(themeDraft.panelPadding ?? 10) || 10)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, panelPadding: Math.max(2, Number(v) || 0) }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Item Padding</span>
-                    <Input
-                      size="sm"
-                      value={String(themeDraft.itemPadding || '7px 11px')}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, itemPadding: v }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Item Gap (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(parseFloat(themeDraft.itemGap ?? 3) || 0)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, itemGap: Math.max(0, Number(v) || 0) }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Border Width (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(parseFloat(themeDraft.borderWidth ?? 2) || 0)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, borderWidth: Math.max(0, Number(v) || 0) }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Border Radius (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(themeDraft.borderRadius ?? 8)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, borderRadius: Math.max(0, Number(v) || 0) }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                  <label className="ps-menu-editor__theme-field">
-                    <span>Backdrop Blur (px)</span>
-                    <Input
-                      size="sm"
-                      type="number"
-                      value={String(themeDraft.backdropBlur ?? 8)}
-                      onChange={v => {
-                        setThemeDraft(p => ({ ...p, backdropBlur: Math.max(0, Number(v) || 0) }));
-                        setThemeDirty(true);
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
+              <ThemeControlsPanel
+                value={themeDraft}
+                onChange={next => {
+                  setThemeDraft(next);
+                  setThemeDirty(true);
+                }}
+              />
             </div>
           )}
         </section>
@@ -1270,6 +984,7 @@ MenuEditor.propTypes = {
   documentPath: PropTypes.string,
   theme: PropTypes.object,
   onSaveTheme: PropTypes.func,
+  onOpenHudStudio: PropTypes.func,
 };
 
 MenuIdField.propTypes = {

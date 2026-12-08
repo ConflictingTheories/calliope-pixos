@@ -1,0 +1,162 @@
+// @vitest-environment node
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+vi.stubGlobal('FontFace', class FontFace {});
+vi.stubGlobal('CanvasRenderingContext2D', class CanvasRenderingContext2D {});
+
+const [
+  {
+    DEFAULT_HUD_THEME,
+    DEFAULT_HUD_LAYOUT,
+    HUD_THEME_PRESETS,
+    resolveHudTheme,
+    resolveHudLayout,
+    stripThemePresetMeta,
+    themeToCssVars,
+    themeToDataAttrs,
+    hudLayoutToCssVars,
+    hudLayoutToDataAttrs,
+  },
+  { default: PixoScriptInterpreter },
+] = await Promise.all([
+  import('../src/components/hudThemes.js'),
+  import('../src/engine/scripting/PixoScriptInterpreter.js'),
+]);
+
+afterAll(() => vi.unstubAllGlobals());
+
+describe('HUD & Menu Theming System', () => {
+  it('resolves all 8 curated JRPG presets cleanly with required decorative keys', () => {
+    const presetIds = Object.keys(HUD_THEME_PRESETS);
+    expect(presetIds).toEqual(
+      expect.arrayContaining([
+        'cobalt-filigree',
+        'illuminated-parchment',
+        'classic-crystal',
+        'storybook-walnut',
+        'obsidian-forge',
+        'royal-velvet',
+        'holo-terminal',
+        'tactical-slate',
+      ])
+    );
+    expect(presetIds.length).toBe(8);
+
+    for (const presetId of presetIds) {
+      const resolved = resolveHudTheme(presetId);
+      expect(resolved.preset).toBe(presetId);
+      expect(resolved.frameStyle).toBeTruthy();
+      expect(resolved.cornerOrnament).toBeTruthy();
+      expect(resolved.headerDecoration).toBeTruthy();
+      expect(resolved.bgPattern).toBeTruthy();
+      expect(resolved.cursorSymbol).toBeTruthy();
+      expect(resolved.panelPadding).toBeGreaterThan(0);
+      expect(resolved.hpBarColor).toBeTruthy();
+    }
+
+    expect(resolveHudTheme(null)).toEqual(DEFAULT_HUD_THEME);
+  });
+
+  it('merges preset defaults with custom overrides and generates CSS vars & data attrs', () => {
+    const merged = resolveHudTheme({
+      preset: 'illuminated-parchment',
+      panelPadding: 18,
+      cursorSymbol: '✦',
+    });
+
+    expect(merged.preset).toBe('illuminated-parchment');
+    expect(merged.frameStyle).toBe('royal-crest');
+    expect(merged.cornerOrnament).toBe('filigree');
+    expect(merged.panelPadding).toBe(18);
+    expect(merged.cursorSymbol).toBe('✦');
+
+    const vars = themeToCssVars(merged);
+    expect(vars['--pixos-panel-surface']).toContain('linear-gradient(');
+    expect(vars['--pixos-panel-padding']).toBe('18px');
+    expect(vars['--pixos-item-padding']).toBe(merged.itemPadding);
+    expect(vars['--pixos-title-font']).toBe(merged.titleFontFamily);
+    expect(vars['--pixos-ornament']).toBe(merged.ornamentColor);
+    expect(vars['--pixos-hp-bar']).toBe(merged.hpBarColor);
+    expect(vars['--pixos-mp-bar']).toBe(merged.mpBarColor);
+    expect(vars['--pixos-cursor-symbol']).toBe("'✦ '");
+
+    const attrs = themeToDataAttrs(merged);
+    expect(attrs).toEqual({
+      'data-frame': 'royal-crest',
+      'data-ornament': 'filigree',
+      'data-header-deco': 'flourish',
+      'data-pattern': 'parchment',
+      'data-portrait-style': 'smooth',
+      'data-portrait-shape': 'arched',
+    });
+  });
+
+  it('supports runtime theme switching via pixos.set_hud_theme and pixos.reset_hud_theme in Lua', async () => {
+    const world = {};
+    const engine = {
+      world,
+      spritz: { world, zip: {} },
+    };
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.initLibrary();
+
+    await interpreter.run("pixos.set_hud_theme('illuminated-parchment')");
+    expect(world._tacticalHudState.theme).toEqual({ theme: { preset: 'illuminated-parchment' } });
+
+    await interpreter.run("pixos.set_hud_theme({ cornerOrnament = 'leaf', panelPadding = 18 })");
+    expect(world._tacticalHudState.theme).toEqual({
+      theme: { cornerOrnament: 'leaf', panelPadding: 18 },
+    });
+
+    await interpreter.run('pixos.reset_hud_theme()');
+    expect(world._tacticalHudState.themeReset).toEqual({});
+  });
+
+  it('resolves, clamps, and projects manifest.hud layout configs and strips preset display metadata', () => {
+    const clean = stripThemePresetMeta('cobalt-filigree');
+    expect(clean.preset).toBe('cobalt-filigree');
+    expect(clean).not.toHaveProperty('id');
+    expect(clean).not.toHaveProperty('name');
+    expect(clean).not.toHaveProperty('subtitle');
+
+    expect(resolveHudLayout(null)).toEqual(DEFAULT_HUD_LAYOUT);
+
+    const layout = resolveHudLayout({
+      scale: 3.5,
+      safeAreaPadding: -8,
+      dialogue: { position: 'top', showPortrait: false, maxWidth: 2000 },
+      actionMenu: { position: 'bottom-right' },
+      unitCards: { position: 'top-left', compact: true },
+      zoneThemes: { fire_cavern: 'obsidian-forge' },
+    });
+
+    expect(layout.scale).toBe(1.5);
+    expect(layout.safeAreaPadding).toBe(0);
+    expect(layout.dialogue).toEqual({
+      position: 'top',
+      showPortrait: false,
+      showContinueHint: true,
+      maxWidth: 1100,
+    });
+    expect(layout.actionMenu.position).toBe('bottom-right');
+    expect(layout.unitCards).toMatchObject({ position: 'top-left', compact: true, showSp: true });
+    expect(layout.zoneThemes).toEqual({ fire_cavern: 'obsidian-forge' });
+
+    expect(hudLayoutToCssVars(layout)).toEqual({
+      '--pixos-hud-scale': '1.5',
+      '--pixos-safe-pad': '0px',
+      '--pixos-dialogue-max-w': '1100px',
+    });
+
+    expect(hudLayoutToDataAttrs(layout)).toEqual({
+      'data-pos-menu': 'bottom-right',
+      'data-pos-units': 'top-left',
+      'data-pos-turn': 'top-left',
+      'data-pos-dialogue': 'top',
+      'data-pos-prompt': 'bottom-center',
+      'data-pos-timer': 'top-center',
+      'data-pos-controls': 'bottom-left',
+      'data-units-compact': 'true',
+    });
+  });
+});

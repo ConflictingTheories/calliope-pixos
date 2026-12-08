@@ -18,6 +18,7 @@ import Store from './store/index.js';
 import Hud from './hud/index.js';
 import RenderManager from './render/manager.js';
 import PhysicsManager from './physics/PhysicsManager.js';
+import FixedStepper, { DEFAULT_STEP_HZ } from './physics/FixedStep.js';
 import ResourceManager from './resource/manager.js';
 import CutsceneManager from './cutscene/manager.js';
 import ModeManager from './mode/manager.js'; // Import ModeManager
@@ -131,6 +132,15 @@ export default class GLEngine {
 
     /** @type {PhysicsManager} */
     this.physicsManager = new PhysicsManager(this);
+
+    /** @type {FixedStepper} Deterministic fixed-timestep simulation clock */
+    this.fixedStepper = new FixedStepper({ stepHz: DEFAULT_STEP_HZ, maxSteps: 5 });
+    /** @type {number} Render interpolation factor in [0, 1) */
+    this.fixedStepAlpha = 0;
+    /** @type {number} Total deterministic fixed steps executed */
+    this.simTick = 0;
+    /** @type {number} Deterministic accumulated simulation time in ms */
+    this.simTime = 0;
 
     /** @type {SaveManager} */
     this.saveManager = new SaveManager(this);
@@ -282,6 +292,10 @@ export default class GLEngine {
 
       // Initial time (monotonic clock, P1-09)
       this.time = performance.now();
+      this.fixedStepper.reset();
+      this.fixedStepAlpha = 0;
+      this.simTick = 0;
+      this.simTime = 0;
 
       // Init Input Manager
       this.inputManager.init();
@@ -401,24 +415,9 @@ export default class GLEngine {
       }
     }
 
-    // Run physics update (respecting hit-stop & timeScale)
+    // Advance deterministic fixed-timestep simulation (respecting hit-stop & timeScale)
     const rawDelta = Math.min(this.timer.deltaTime / 1000, 0.1);
-    if (this._hitStopRemaining > 0) {
-      this._hitStopRemaining -= this.timer.deltaTime;
-      if (this._hitStopRemaining <= 0) {
-        this._hitStopRemaining = 0;
-      }
-    }
-    if (this._timeScaleTimer > 0) {
-      this._timeScaleTimer -= this.timer.deltaTime;
-      if (this._timeScaleTimer <= 0) {
-        this._timeScaleTimer = 0;
-        this.timeScale = 1.0;
-      }
-    }
-    const isHitStopped = this._hitStopRemaining > 0;
-    const effectiveScale = isHitStopped ? 0.0 : this.timeScale;
-    const deltaTime = rawDelta * effectiveScale;
+    const { isHitStopped } = this.stepSimulation(rawDelta, timestamp);
 
     // Update and render based on the active game mode (frozen during hit-stop)
     if (!isHitStopped && !this.inputManager.handleInput(timestamp)) {
@@ -430,10 +429,6 @@ export default class GLEngine {
     const currentMode = this.modeManager.getMode();
     if (currentMode && this.inputManager.getMode() !== currentMode) {
       this.inputManager.setMode(currentMode);
-    }
-
-    if (!isHitStopped) {
-      this.physicsManager.update(deltaTime);
     }
 
     // Update camera rig & camera effects every frame (even during hit-stop!)
@@ -554,6 +549,57 @@ export default class GLEngine {
   }
 
   /**
+   * Advances deterministic fixed-timestep physics and simulation hooks for a frame.
+   * Exposed separately from `render()` so headless tests and lockstep replays can drive
+   * the exact same stepping loop across 60Hz, 120Hz, and ARM handheld frame rates.
+   * @param {number} rawDeltaSec - Real frame delta in seconds (clamped to <= 0.1s)
+   * @param {number} [timestamp=0] - Frame timestamp in ms
+   * @returns {{ steps: number, alpha: number, tick: number, isHitStopped: boolean }}
+   */
+  stepSimulation(rawDeltaSec, timestamp = 0) {
+    const clampedRaw = Math.max(0, Math.min(Number(rawDeltaSec) || 0, 0.1));
+    const rawMs = clampedRaw * 1000;
+
+    if (this._hitStopRemaining > 0) {
+      this._hitStopRemaining -= rawMs;
+      if (this._hitStopRemaining <= 0) {
+        this._hitStopRemaining = 0;
+      }
+    }
+    if (this._timeScaleTimer > 0) {
+      this._timeScaleTimer -= rawMs;
+      if (this._timeScaleTimer <= 0) {
+        this._timeScaleTimer = 0;
+        this.timeScale = 1.0;
+      }
+    }
+
+    const isHitStopped = this._hitStopRemaining > 0;
+    const effectiveScale = isHitStopped ? 0.0 : this.timeScale;
+    const scaledDelta = clampedRaw * effectiveScale;
+
+    let steps = 0;
+    if (!isHitStopped && scaledDelta > 0) {
+      const result = this.fixedStepper.update(scaledDelta, fixedDt => {
+        this.simTime += fixedDt * 1000;
+        this.physicsManager.update(fixedDt);
+        this.spritz?.fixedUpdate?.(fixedDt, this.fixedStepper.tick, timestamp);
+        this.modeManager?.fixedUpdate?.(fixedDt, this.fixedStepper.tick, timestamp);
+      });
+      steps = result.steps;
+      this.fixedStepAlpha = result.alpha;
+      this.simTick = result.tick;
+    }
+
+    this.timer.fixedDt = this.fixedStepper.stepDt;
+    this.timer.alpha = this.fixedStepAlpha;
+    this.timer.simTick = this.simTick;
+    this.timer.simTime = this.simTime;
+
+    return { steps, alpha: this.fixedStepAlpha, tick: this.simTick, isHitStopped };
+  }
+
+  /**
    * Freezes gameplay/animations for `ms` milliseconds while keeping camera shake active.
    * @param {number} ms
    */
@@ -579,6 +625,10 @@ export default class GLEngine {
       cancelAnimationFrame(this.requestId);
       this.requestId = null;
     }
+    this.fixedStepper?.reset?.();
+    this.fixedStepAlpha = 0;
+    this.simTick = 0;
+    this.simTime = 0;
     this.keyboard?.dispose?.();
     this.mouse?.dispose?.();
     this.touch?.dispose?.();

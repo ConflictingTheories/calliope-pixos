@@ -31,6 +31,7 @@ export const PERSPECTIVES = [
       'rpg-database-editor',
       'mode-editor',
       'menu-editor',
+      'hud-editor',
     ],
     defaultTool: 'cutscene-tool',
   },
@@ -65,7 +66,7 @@ export const PERSPECTIVES = [
 ];
 
 /** Tools that render their own built-in inspector and suppress Shell's auto-inspector. */
-export const TOOLS_WITH_OWN_INSPECTOR = new Set(['map-editor']);
+export const TOOLS_WITH_OWN_INSPECTOR = new Set(['map-editor', 'hud-editor']);
 
 /** Normalize legacy/registry tool aliases onto canonical rail IDs. */
 export function normalizeToolId(toolId) {

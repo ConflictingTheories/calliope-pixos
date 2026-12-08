@@ -187,6 +187,13 @@ export const TOOLS = [
     chunk: 'tool-menu',
   }),
   defineTool({
+    id: 'hud-editor',
+    title: 'HUD & UI Studio',
+    load: () => import('../hud-editor/index.jsx'),
+    matches: () => false,
+    chunk: 'tool-hud',
+  }),
+  defineTool({
     id: 'ai-generator',
     title: 'AI Generator',
     load: () => import('../ai-generator/index.jsx'),

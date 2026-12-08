@@ -8,6 +8,8 @@ const getLibPackage = (
 ): {
   libPackage: Table;
   _require: (modname: LuaType) => LuaType;
+  invalidateModule: (modname: string) => boolean;
+  clearLoaded: (preserve?: Set<string>) => void;
 } => {
   const LUA_DIRSEP = '/';
   const LUA_PATH_SEP = ';';
@@ -15,7 +17,7 @@ const getLibPackage = (
   const LUA_EXEC_DIR = '!';
   const LUA_IGMARK = '-';
 
-  const LUA_PATH = cfg.LUA_PATH;
+  const LUA_PATH = cfg.LUA_PATH || cfg.PIXOSCRIPT_PATH || './?.pxs';
 
   const config = [LUA_DIRSEP, LUA_PATH_SEP, LUA_PATH_MARK, LUA_EXEC_DIR, LUA_IGMARK].join('\n');
 
@@ -97,6 +99,28 @@ const getLibPackage = (
     throw new LuaError(`Module '${MODNAME}' not found!`);
   }
 
+  const invalidateModule = (modname: string): boolean => {
+    const normalized = String(modname || '')
+      .replace(/^\.\//, '')
+      .replace(/\.pxs$/, '');
+    let removed = false;
+    for (const candidate of [modname, normalized, `${normalized}.pxs`]) {
+      if (loaded.rawget(candidate) !== undefined) {
+        loaded.rawset(candidate, undefined);
+        removed = true;
+      }
+    }
+    return removed;
+  };
+
+  const clearLoaded = (preserve: Set<string> = new Set()): void => {
+    for (const key of Object.keys(loaded.strValues || {})) {
+      if (!preserve.has(key)) {
+        loaded.rawset(key, undefined);
+      }
+    }
+  };
+
   const libPackage = new Table({
     path: LUA_PATH,
     config,
@@ -106,7 +130,7 @@ const getLibPackage = (
     searchpath,
   });
 
-  return { libPackage, _require };
+  return { libPackage, _require, invalidateModule, clearLoaded };
 };
 
 export { getLibPackage };

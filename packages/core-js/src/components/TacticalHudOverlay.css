@@ -29,6 +29,9 @@
   --pixos-item-gap: 3px;
   --pixos-blur: 6px;
   --pixos-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --pixos-hud-scale: 1;
+  --pixos-safe-pad: 14px;
+  --pixos-dialogue-max-w: 700px;
 
   position: absolute;
   inset: 0;
@@ -711,4 +714,176 @@
 .pixos-themed-panel[data-portrait-shape='octagonal'] .pixos-hud-dialogue-portrait-frame {
   border-radius: 0;
   clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%);
+}
+
+/* =========================================================================
+   Declarative HUD Layout Anchors, Safe Area Padding & Scaling
+   ========================================================================= */
+
+.pixos-hud-overlay {
+  font-size: calc(var(--pixos-font-size) * var(--pixos-hud-scale, 1));
+}
+
+.pixos-hud-turn-ribbon,
+.pixos-hud-units,
+.pixos-hud-action-menu,
+.pixos-hud-prompt,
+.pixos-hud-controls-hint,
+.pixos-hud-dialogue,
+.pixos-hud-timer {
+  zoom: var(--pixos-hud-scale, 1);
+}
+
+.pixos-hud-dialogue {
+  width: min(92%, var(--pixos-dialogue-max-w, 700px));
+  bottom: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-dialogue='top'] .pixos-hud-dialogue {
+  top: var(--pixos-safe-pad, 14px);
+  bottom: auto;
+}
+
+/* Action Menu Anchors */
+.pixos-hud-action-menu {
+  top: calc(var(--pixos-safe-pad, 14px) + 34px);
+  left: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-menu='top-right'] .pixos-hud-action-menu {
+  left: auto;
+  right: var(--pixos-safe-pad, 14px);
+  top: calc(var(--pixos-safe-pad, 14px) + 34px);
+}
+
+.pixos-hud-overlay[data-pos-menu='bottom-left'] .pixos-hud-action-menu {
+  top: auto;
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  left: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-menu='bottom-right'] .pixos-hud-action-menu {
+  top: auto;
+  left: auto;
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  right: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-menu='center'] .pixos-hud-action-menu {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Auto-offset Action Menu beside Unit Cards when both share the same corner */
+.pixos-hud-overlay[data-pos-menu='top-right'][data-pos-units='top-right'] .pixos-hud-action-menu {
+  top: var(--pixos-safe-pad, 14px);
+  right: calc(var(--pixos-safe-pad, 14px) + 186px);
+}
+
+.pixos-hud-overlay[data-pos-menu='top-left'][data-pos-units='top-left'] .pixos-hud-action-menu {
+  top: var(--pixos-safe-pad, 14px);
+  left: calc(var(--pixos-safe-pad, 14px) + 186px);
+}
+
+.pixos-hud-overlay[data-pos-menu='bottom-right'][data-pos-units='bottom-right'] .pixos-hud-action-menu {
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  right: calc(var(--pixos-safe-pad, 14px) + 186px);
+}
+
+.pixos-hud-overlay[data-pos-menu='bottom-left'][data-pos-units='bottom-left'] .pixos-hud-action-menu {
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  left: calc(var(--pixos-safe-pad, 14px) + 186px);
+}
+
+/* Unit Cards Anchors & Compact Mode */
+.pixos-hud-units {
+  top: var(--pixos-safe-pad, 14px);
+  right: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-units='top-left'] .pixos-hud-units {
+  right: auto;
+  left: var(--pixos-safe-pad, 14px);
+  top: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-units='bottom-right'] .pixos-hud-units {
+  top: auto;
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  right: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-units='bottom-left'] .pixos-hud-units {
+  top: auto;
+  right: auto;
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+  left: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-units-compact='true'] .pixos-hud-units {
+  min-width: 142px;
+  gap: 4px;
+}
+
+.pixos-hud-overlay[data-units-compact='true'] .pixos-hud-unit-card {
+  padding: 4px 8px;
+}
+
+.pixos-hud-overlay[data-units-compact='true'] .pixos-hud-unit-header {
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+
+/* Turn Order Anchors */
+.pixos-hud-turn-ribbon {
+  top: var(--pixos-safe-pad, 14px);
+  left: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-turn='top-center'] .pixos-hud-turn-ribbon {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pixos-hud-overlay[data-pos-turn='top-right'] .pixos-hud-turn-ribbon {
+  left: auto;
+  right: var(--pixos-safe-pad, 14px);
+}
+
+/* Interaction Prompt Anchors */
+.pixos-hud-prompt {
+  bottom: calc(var(--pixos-safe-pad, 14px) + 28px);
+}
+
+.pixos-hud-overlay[data-pos-prompt='top-center'] .pixos-hud-prompt {
+  bottom: auto;
+  top: calc(var(--pixos-safe-pad, 14px) + 36px);
+}
+
+/* Timer Anchors */
+.pixos-hud-timer {
+  top: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-timer='top-left'] .pixos-hud-timer {
+  left: var(--pixos-safe-pad, 14px);
+  transform: none;
+}
+
+.pixos-hud-overlay[data-pos-timer='top-right'] .pixos-hud-timer {
+  left: auto;
+  right: var(--pixos-safe-pad, 14px);
+  transform: none;
+}
+
+/* Controls Hint Anchors */
+.pixos-hud-controls-hint {
+  bottom: max(6px, calc(var(--pixos-safe-pad, 14px) - 4px));
+  left: var(--pixos-safe-pad, 14px);
+}
+
+.pixos-hud-overlay[data-pos-controls='bottom-right'] .pixos-hud-controls-hint {
+  left: auto;
+  right: var(--pixos-safe-pad, 14px);
 }

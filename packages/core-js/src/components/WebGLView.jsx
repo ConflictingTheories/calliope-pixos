@@ -460,6 +460,7 @@ const WebGLView = ({
             renderDialogue
             controlsHint={controlsHint}
             theme={manifestTheme || manifest?.theme}
+            hudLayout={manifest?.hud || null}
           />
         </div>
       </div>

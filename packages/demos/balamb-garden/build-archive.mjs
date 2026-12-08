@@ -2235,28 +2235,32 @@ function putTrigger(name, code) {
 
 putTrigger(
   'zone/balamb_garden_load',
-  `pixos.play_bgm('audio/music/bgm_balamb_garden.wav')
+  `pixos.reset_hud_theme()
+pixos.play_bgm('audio/music/bgm_balamb_garden.wav')
 pixos.show_banner('Balamb Garden — Main Hall (Press M for Menu | Click or WASD to Move)', '#38bdf8', 2200)
 `
 );
 
 putTrigger(
   'zone/overworld_load',
-  `pixos.play_bgm('audio/music/bgm_overworld.wav')
+  `pixos.set_hud_theme('storybook-walnut')
+pixos.play_bgm('audio/music/bgm_overworld.wav')
 pixos.show_banner('Balamb Peninsula — Sea Breeze Overworld', '#38bdf8', 1800)
 `
 );
 
 putTrigger(
   'zone/balamb_town_load',
-  `pixos.play_bgm('audio/music/bgm_overworld.wav')
+  `pixos.set_hud_theme('illuminated-parchment')
+pixos.play_bgm('audio/music/bgm_overworld.wav')
 pixos.show_banner('Balamb Town — Harbor & Cobalt Square', '#f59e0b', 1800)
 `
 );
 
 putTrigger(
   'zone/fire_cavern_load',
-  `pixos.play_bgm('audio/music/bgm_fire_cavern.wav')
+  `pixos.set_hud_theme('obsidian-forge')
+pixos.play_bgm('audio/music/bgm_fire_cavern.wav')
 pixos.show_banner('FIRE CAVERN — Time Trial Initiated', '#f97316', 1800)
 `
 );
@@ -2491,16 +2495,43 @@ putJson('manifest.json', {
   },
   vfx: writtenFiles.filter(f => f.startsWith('vfx/')),
   theme: {
+    preset: 'cobalt-filigree',
     fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    panelBg: 'rgba(18, 28, 44, 0.92)',
-    panelBorder: '#38bdf8',
-    accentColor: '#facc15',
-    textColor: '#f4f8ff',
-    mutedTextColor: '#9ab4d4',
+    titleFontFamily: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif",
+    fontSize: 13,
+    titleFontSize: 12,
+    letterSpacing: '0.08em',
+    textShadow: '0 1px 3px rgba(0, 0, 0, 0.75)',
+    panelBg: 'rgba(20, 29, 46, 0.94)',
+    panelBgSecondary: 'rgba(10, 15, 28, 0.97)',
+    panelBorder: '#60a5fa',
+    innerBorderColor: '#d4af37',
+    ornamentColor: '#e9c46a',
+    accentColor: '#f6d365',
+    textColor: '#f4f7fc',
+    mutedTextColor: '#9fb4d6',
+    selectionBg: 'rgba(56, 189, 248, 0.24)',
+    selectionBorder: '#e9c46a',
     dangerColor: '#ef4444',
-    successColor: '#22c55e',
-    borderRadius: 8,
+    successColor: '#34d399',
+    hpBarColor: '#34d399',
+    mpBarColor: '#38bdf8',
+    enemyBarColor: '#f87171',
+    staminaBarColor: '#fbbf24',
+    borderRadius: 6,
+    borderWidth: 2,
+    panelPadding: 12,
+    itemPadding: '7px 12px',
+    itemGap: 4,
     backdropBlur: 10,
+    shadowDepth: 'deep',
+    frameStyle: 'filigree',
+    cornerOrnament: 'filigree',
+    headerDecoration: 'flourish',
+    bgPattern: 'weave',
+    cursorSymbol: '◆',
+    portraitStyle: 'smooth',
+    portraitShape: 'rounded',
   },
   settings: {
     resolution: [1280, 720],

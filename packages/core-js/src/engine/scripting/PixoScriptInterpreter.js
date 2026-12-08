@@ -2,7 +2,7 @@
 ** ----------------------------------------------- **
 **          Calliope - Pixos Game Engine   	       **
 ** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
 **                                                 **
 ** PixoSpritz Dual License - see LICENSE.          **
 ** Free for education, non-commercial use, and     **
@@ -35,21 +35,45 @@ export default class PixoScriptInterpreter {
   };
 
   /**
-   * Register a script in the virtual filesystem for require() support
+   * Register (or hot-update) a script in the virtual filesystem for require() support.
+   * Automatically invalidates `package.loaded` so Studio playtests pick up edits immediately.
    * @param {string} path - Virtual path like "mymodule" or "lib/utils"
    * @param {string} content - The script content
    */
   registerScript = (path, content) => {
-    this._scriptCache.set(path, content);
-    this._scriptCache.set(path + '.pxs', content);
+    const normalized = String(path || '')
+      .replace(/^\.\//, '')
+      .replace(/\.pxs$/, '');
+    this._scriptCache.set(normalized, content);
+    this._scriptCache.set(`${normalized}.pxs`, content);
+    if (this.env?.invalidateModule) {
+      this.env.invalidateModule(normalized);
+    }
+  };
+
+  /**
+   * Invalidate a cached module in `package.loaded` so the next `require()` reloads it.
+   * @param {string} path
+   * @returns {boolean}
+   */
+  invalidateModule = path => {
+    if (!this.env?.invalidateModule) return false;
+    return this.env.invalidateModule(path);
+  };
+
+  /**
+   * Clear all user-loaded modules from `package.loaded` (preserving built-in stdlibs and `pixos`).
+   */
+  clearModuleCache = () => {
+    this.env?.clearModuleCache?.();
   };
 
   createEnv = () => {
     // Create config with virtual filesystem handlers
     const config = {
       PIXOSCRIPT_PATH: './?.pxs;./?/init.pxs',
+      LUA_PATH: './?.pxs;./?/init.pxs',
       fileExists: path => {
-        // Check if path exists in our script cache
         const normalizedPath = path.replace(/^\.\//, '');
         return this._scriptCache.has(normalizedPath);
       },
@@ -73,10 +97,29 @@ export default class PixoScriptInterpreter {
     this.env.loadLib('pixos', this.library);
   };
 
-  run = async script => {
+  /**
+   * Executes a PixoScript chunk. Automatically uses async coroutine-yielding mode
+   * for scripts that call yielding APIs (`wait`, `move_to`, `play_cutscene`,
+   * `show_choice`, `transition_zone`, etc.) so creators can write linear scripts
+   * without `pixos.sync`, while keeping 60Hz `register_mode` hooks zero-overhead
+   * and synchronous. Pass `{ async: true }` or `{ sync: true }` to override.
+   * @param {string} script
+   * @param {{ sync?: boolean, async?: boolean }} [opts]
+   */
+  run = async (script, opts = {}) => {
     if (!this.env) this.createEnv();
     if (!this.library) this.initLibrary();
+    const hasYieldingCall =
+      /\bpixos\.(wait|delay|move_to|play_cutscene|play_pxc_cutscene|play_pxc_script|show_choice|show_message|show_dialogue|transition_zone|run_cutscene|run_transition|focus_camera|pan_camera|sprite_dialogue)\b/.test(
+        script
+      );
+    const isModeRegistrar = /\bpixos\.register_mode\b/.test(script);
+    const useAsync =
+      opts.async === true || (opts.sync !== true && hasYieldingCall && !isModeRegistrar);
     try {
+      if (useAsync && typeof this.env.parseAsync === 'function') {
+        return await this.env.parseAsync(script).exec();
+      }
       return await this.env.parse(script).exec();
     } catch (e) {
       console.error('[PixoScript] Runtime Error:', e.message);

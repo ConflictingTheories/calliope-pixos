@@ -16,6 +16,8 @@ import {
   DoorOpen,
   FileCode2,
   Gamepad2,
+  // eslint-disable-next-line no-unused-vars
+  LayoutTemplate,
   Map as MapIcon,
   Package,
   Play,
@@ -32,6 +34,7 @@ export default function ProjectOverview({
   zip,
   onOpenMap,
   onOpenSettings,
+  onOpenHudStudio,
   onTestScene,
   onExport,
   onAddAsset,
@@ -238,6 +241,17 @@ export default function ProjectOverview({
             >
               <Settings size={13} aria-hidden="true" />
               Settings
+            </Button>
+          )}
+          {onOpenHudStudio && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={onOpenHudStudio}
+              title="Customize HUD layout, themes & ornaments"
+            >
+              <LayoutTemplate size={13} aria-hidden="true" />
+              HUD &amp; Theme
             </Button>
           )}
           {onExport && (

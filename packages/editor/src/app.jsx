@@ -63,6 +63,8 @@ const CutsceneTool = getTool('cutscene-tool').component;
 const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator')?.component || null;
 const MenuEditorTool = getTool('menu-editor').component;
+// eslint-disable-next-line no-unused-vars
+const HudEditorTool = getTool('hud-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
@@ -283,6 +285,11 @@ const App = () => {
   const [manifestData, setManifestData] = useState(null);
   const manifestDataRef = useRef(manifestData);
   manifestDataRef.current = manifestData;
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('px:manifest-updated', { detail: { manifest: manifestData } })
+    );
+  }, [manifestData]);
   const refreshPackageViewRef = useRef(refreshPackageView);
   refreshPackageViewRef.current = refreshPackageView;
   const buildAssetListRef = useRef(null);
@@ -615,6 +622,12 @@ const App = () => {
         }
       },
     });
+    const offHudEditor = commands.register({
+      id: 'tools.hud-editor',
+      title: 'HUD & UI Theme Studio…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('hud-editor'),
+    });
     const offSkyboxEditor = commands.register({
       id: 'tools.skybox-editor',
       title: 'Skybox presets…',
@@ -672,6 +685,7 @@ const App = () => {
       offLightEditor();
       offSceneTest();
       offMenuEditor();
+      offHudEditor();
       offSkyboxEditor();
       offModeEditor();
       offNetworkEditor();
@@ -3143,11 +3157,14 @@ const App = () => {
               documentPath={fullPath}
               core={toolCore}
               text={text}
-              theme={manifestDataRef.current?.theme || null}
-              onSaveTheme={nextTheme => {
-                const baseManifest = manifestDataRef.current;
-                if (!baseManifest) return;
-                handleSaveManifestRef.current?.({ ...baseManifest, theme: nextTheme });
+              initialProps={{
+                theme: manifestDataRef.current?.theme || null,
+                onSaveTheme: nextTheme => {
+                  const baseManifest = manifestDataRef.current;
+                  if (!baseManifest) return;
+                  handleSaveManifestRef.current?.({ ...baseManifest, theme: nextTheme });
+                },
+                onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
               }}
             />
           );
@@ -3554,7 +3571,10 @@ const App = () => {
 
   const handleSaveManifest = useCallback(
     async newManifest => {
-      if (!zip) return;
+      if (!zip) {
+        toast('Open or create a project before saving manifest.json');
+        return;
+      }
       try {
         const jsonStr = JSON.stringify(newManifest, null, 2);
         await writeFile('manifest.json', jsonStr);
@@ -3733,6 +3753,7 @@ const App = () => {
           }
         }}
         onOpenSettings={() => setProjectSettingsOpen(true)}
+        onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
         onTestScene={mapId => {
           setActiveSceneMapId(mapId);
           setActiveSceneModeId(null);
@@ -3865,6 +3886,20 @@ const App = () => {
       }
       if (toolId === 'sprite-baker') {
         renderSpriteBaker();
+        return;
+      }
+      if (toolId === 'hud-editor') {
+        openTab(
+          'hud-editor',
+          'HUD & UI Studio',
+          <HudEditorTool
+            key="hud-editor"
+            tabId="hud-editor"
+            manifest={manifestDataRef.current}
+            onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
+          />,
+          'tool'
+        );
         return;
       }
       if (toolId === 'mode-editor') {
@@ -4081,10 +4116,12 @@ const App = () => {
             documentPath="menus.json"
             core={toolCore}
             text={defaultMenus}
-            theme={manifestData?.theme || null}
-            onSaveTheme={nextTheme =>
-              handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
-            }
+            initialProps={{
+              theme: manifestData?.theme || null,
+              onSaveTheme: nextTheme =>
+                handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
+              onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
+            }}
           />
         );
         return;
@@ -4873,6 +4910,7 @@ const App = () => {
         onOpenGettingStarted={() => setShowWizard(true)}
         onOpenWorld={openOverviewTab}
         onOpenSettings={() => setProjectSettingsOpen(true)}
+        onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
         onPlay={async () => {
           await flushDirtySaves();
           if (errorCount > 0) {
@@ -5130,6 +5168,7 @@ const App = () => {
         <ProjectSettings
           manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
           onSave={handleSaveManifest}
+          onOpenHudStudio={() => handleRailToolSelect('hud-editor')}
           onClose={() => setProjectSettingsOpen(false)}
         />
       )}
@@ -5282,6 +5321,14 @@ const App = () => {
       {menuEditorOpen && (
         <MenuEditor
           menu={mapMenu}
+          theme={manifestData?.theme || null}
+          onSaveTheme={nextTheme =>
+            handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
+          }
+          onOpenHudStudio={() => {
+            setMenuEditorOpen(false);
+            handleRailToolSelect('hud-editor');
+          }}
           onSave={menu => {
             if (!zip) return;
             if (activeMapPath) {

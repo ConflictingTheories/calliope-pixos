@@ -77,4 +77,28 @@ describe('MenuEditor', () => {
     expect(screen.getByDisplayValue('pause')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Paused')).toBeInTheDocument();
   });
+
+  it('renders the UI Theme studio presets and saves clean ornate theme config', async () => {
+    const onSaveTheme = vi.fn().mockResolvedValue(undefined);
+    render(<MenuEditor content={sample} onSave={vi.fn()} onSaveTheme={onSaveTheme} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: /UI Theme/ }));
+    expect(screen.getByText(/Cobalt Filigree/)).toBeInTheDocument();
+    const parchmentBtn = screen.getByRole('button', { name: /Illuminated Parchment/ });
+    fireEvent.click(parchmentBtn);
+
+    const saveThemeBtn = screen.getByRole('button', { name: 'Save Theme to Manifest' });
+    expect(saveThemeBtn).not.toBeDisabled();
+    fireEvent.click(saveThemeBtn);
+
+    expect(onSaveTheme).toHaveBeenCalledOnce();
+    const saved = onSaveTheme.mock.calls[0][0];
+    expect(saved.preset).toBe('illuminated-parchment');
+    expect(saved.frameStyle).toBe('royal-crest');
+    expect(saved.cornerOrnament).toBe('filigree');
+    expect(saved.panelPadding).toBeGreaterThan(0);
+    expect(saved).not.toHaveProperty('id');
+    expect(saved).not.toHaveProperty('name');
+    expect(saved).not.toHaveProperty('subtitle');
+  });
 });

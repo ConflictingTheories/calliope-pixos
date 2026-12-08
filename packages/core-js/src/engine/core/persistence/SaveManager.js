@@ -319,6 +319,13 @@ export default class SaveManager {
         this.applyZoneStates(world, saveData.zones);
       }
 
+      this.engine?._callbackManager?.emit?.('save:loaded', {
+        slotId,
+        zone: saveData.player?.zone || null,
+        gameId: saveData.gameId || null,
+        branch: saveData.branch || 'main',
+      });
+
       return true;
     } catch (e) {
       console.error('Failed to load game:', e);
