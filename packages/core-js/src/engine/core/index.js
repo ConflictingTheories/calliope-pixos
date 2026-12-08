@@ -28,6 +28,7 @@ import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
 import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
+import LocalizationManager from './i18n/LocalizationManager.js';
 import IdentityContext from './identity/context.js';
 import PermissionEvaluator from './permissions/evaluator.js';
 import WorldMerger from './scene/worldMerger.js';
@@ -154,6 +155,9 @@ export default class GLEngine {
 
     /** @type {DeclarativeHudManager} Scriptable data-driven HUD layer (`pixos.ui`) */
     this.uiManager = new DeclarativeHudManager(this);
+
+    /** @type {LocalizationManager} Standard `locales/<lang>.json` string tables */
+    this.localization = new LocalizationManager(this);
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);

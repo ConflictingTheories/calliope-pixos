@@ -2273,6 +2273,30 @@ export default class PixoScriptLibrary {
       return engine.physicsManager?.removeTriggerVolume?.(id) ?? false;
     };
 
+    // ---- Audio Loop Points, Layered Stems & Localization (`locales/<lang>.json`) ----
+    lib.register_track_meta = (url, meta) => {
+      engine.audioSystem?.registerTrackMetadata?.(url, toPlain(meta) || {});
+    };
+    lib.play_stems = (groupId, stems, opts) => {
+      return engine.audioSystem?.playStems?.(groupId, toPlain(stems) || {}, toPlain(opts) || {});
+    };
+    lib.set_stem_weight = (groupId, stemName, weight, fadeSec = 0.5) => {
+      return engine.audioSystem?.setStemWeight?.(groupId, stemName, weight, fadeSec) ?? false;
+    };
+    lib.stop_stems = (groupId, fadeOut = 1.0) => {
+      engine.audioSystem?.stopStems?.(groupId, fadeOut);
+    };
+    lib.t = (key, params) => {
+      return engine.localization?.t?.(key, toPlain(params) || {}) ?? String(key ?? '');
+    };
+    lib.set_locale = lang => engine.localization?.setLocale?.(lang) ?? lang;
+    lib.get_locale = () => engine.localization?.getLocale?.() ?? 'en';
+    lib.load_locale = async lang => {
+      const zip = engine.spritz?.zip || engine.world?.spritz?.zip;
+      if (!engine.localization || !zip) return false;
+      return engine.localization.loadFromZip(zip, lang);
+    };
+
     return new this.pixoscript.Table(lib);
   };
 }

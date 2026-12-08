@@ -98,10 +98,7 @@ export default class PhysicsBody {
     const hw = this.shape === 'cylinder' ? this.radius : this.width / 2;
     const hh = this.shape === 'cylinder' ? this.radius : this.height / 2;
 
-    return new AABB(
-      new Vector(x - hw, y - hh, z),
-      new Vector(x + hw, y + hh, z + this.depth)
-    );
+    return new AABB(new Vector(x - hw, y - hh, z), new Vector(x + hw, y + hh, z + this.depth));
   }
 
   /**

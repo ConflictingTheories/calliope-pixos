@@ -123,6 +123,10 @@ export default class AudioSystem {
     // Crossfade state
     /** @type {Map<string, { source: AudioBufferSourceNode, gain: GainNode }>} */
     this.musicTracks = new Map();
+    /** @type {Map<string, { loopStart?: number, loopEnd?: number, bpm?: number }>} */
+    this.trackMetadata = new Map();
+    /** @type {Map<string, Map<string, { source: AudioBufferSourceNode, gain: GainNode, weight: number }>>} */
+    this.stemGroups = new Map();
   }
 
   /**
@@ -425,7 +429,14 @@ export default class AudioSystem {
         await this.resume().catch(() => {});
       }
 
-      const { fadeIn = 2, fadeOut = 2, loop = true, loopStart = 0, loopEnd = 0 } = options;
+      const meta = typeof music === 'string' ? this.trackMetadata.get(music) || {} : {};
+      const {
+        fadeIn = 2,
+        fadeOut = 2,
+        loop = true,
+        loopStart = meta.loopStart ?? 0,
+        loopEnd = meta.loopEnd ?? 0,
+      } = options;
 
       const buffer = typeof music === 'string' ? await this.loadBuffer(music) : music;
       if (!buffer) return;
@@ -488,7 +499,127 @@ export default class AudioSystem {
   }
 
   /**
-   * Immediately stops all active sound effects and music tracks.
+   * Registers loop-point / BPM metadata for a music track URL (e.g. from `data/audio.json`).
+   * @param {string} url
+   * @param {{ loopStart?: number, loopEnd?: number, bpm?: number }} meta
+   */
+  registerTrackMetadata(url, meta = {}) {
+    if (!url || !meta || typeof meta !== 'object') return;
+    this.trackMetadata.set(url, { ...meta });
+  }
+
+  /**
+   * Starts a synchronized group of interactive music stems (e.g. `{ base, combat, melody }`).
+   * All stems start at the exact same WebAudio timestamp with shared loop points so they stay
+   * phase-locked when mixed dynamically via `setStemWeight()`.
+   */
+  async playStems(groupId, stems = {}, options = {}) {
+    if (!groupId || !stems || typeof stems !== 'object') return false;
+    if (!this.context) await this.init();
+    if (!this.context) return false;
+    if (this.context.state === 'suspended') {
+      await this.resume().catch(() => {});
+    }
+
+    const channel = this.channels.get('music');
+    if (!channel) return false;
+
+    this.stopStems(groupId, 0);
+
+    const entries = Object.entries(stems);
+    if (entries.length === 0) return false;
+
+    const decoded = await Promise.all(
+      entries.map(async ([name, src]) => {
+        const buffer = typeof src === 'string' ? await this.loadBuffer(src) : src;
+        return { name, src, buffer };
+      })
+    );
+
+    const valid = decoded.filter(d => d.buffer);
+    if (valid.length === 0) return false;
+
+    const { loop = true, loopStart = 0, loopEnd = 0, fadeIn = 0.25, weights = {} } = options;
+    const startAt = this.context.currentTime + 0.05;
+    const groupMap = new Map();
+
+    for (const { name, src, buffer } of valid) {
+      const meta = typeof src === 'string' ? this.trackMetadata.get(src) || {} : {};
+      const ls = loopStart || meta.loopStart || 0;
+      const le = loopEnd || meta.loopEnd || 0;
+      const targetWeight = Math.max(
+        0,
+        Math.min(1, Number(weights[name] ?? (name === 'base' ? 1 : 0)))
+      );
+
+      const source = this.context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = loop;
+      if (loop && ls > 0) source.loopStart = ls;
+      if (loop && le > ls) source.loopEnd = le;
+
+      const gainNode = this.context.createGain();
+      gainNode.gain.value = fadeIn > 0 ? 0 : targetWeight;
+      source.connect(gainNode);
+      gainNode.connect(channel.gainNode);
+      source.start(startAt);
+
+      if (fadeIn > 0 && targetWeight > 0) {
+        gainNode.gain.linearRampToValueAtTime(targetWeight, startAt + fadeIn);
+      }
+      groupMap.set(name, { source, gain: gainNode, weight: targetWeight });
+    }
+
+    this.stemGroups.set(groupId, groupMap);
+    return true;
+  }
+
+  /**
+   * Smoothly adjusts a single interactive music stem's volume weight (0..1).
+   */
+  setStemWeight(groupId, stemName, weight, fadeSec = 0.5) {
+    const group = this.stemGroups.get(groupId);
+    const stem = group?.get(stemName);
+    if (!stem) return false;
+    const w = Math.max(0, Math.min(1, Number(weight) || 0));
+    stem.weight = w;
+    if (fadeSec > 0 && this.context) {
+      stem.gain.gain.linearRampToValueAtTime(w, this.context.currentTime + fadeSec);
+    } else {
+      stem.gain.gain.value = w;
+    }
+    return true;
+  }
+
+  /**
+   * Stops all stems in a group with optional fade-out.
+   */
+  stopStems(groupId, fadeOut = 1.0) {
+    const group = this.stemGroups.get(groupId);
+    if (!group) return;
+    for (const stem of group.values()) {
+      if (fadeOut > 0 && this.context) {
+        stem.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
+        setTimeout(() => {
+          try {
+            stem.source.stop();
+          } catch {
+            // already stopped
+          }
+        }, fadeOut * 1000);
+      } else {
+        try {
+          stem.source.stop();
+        } catch {
+          // already stopped
+        }
+      }
+    }
+    this.stemGroups.delete(groupId);
+  }
+
+  /**
+   * Immediately stops all active sound effects, music tracks, and interactive stems.
    */
   stopAll() {
     this.activeSources.forEach(source => {
@@ -507,6 +638,10 @@ export default class AudioSystem {
         // Source already stopped
       }
       this.musicTracks.delete(id);
+    }
+
+    for (const groupId of Array.from(this.stemGroups.keys())) {
+      this.stopStems(groupId, 0);
     }
   }
 

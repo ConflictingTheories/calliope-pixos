@@ -5,9 +5,83 @@ local function ff8_flag(key, defVal)
   return v
 end
 
+local function ff8_update_cats(dt, avatarPos)
+  if not FF8Local.cats then return end
+  for cid, cat in pairs(FF8Local.cats) do
+    local cpos = pixos.get_sprite_pos(cid)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local follow = ff8_flag(cat.followFlag, false)
+      if follow and avatarPos then
+        local fx = avatarPos[1] - cpos[1]
+        local fy = avatarPos[2] - cpos[2]
+        local fdist = math.sqrt(fx * fx + fy * fy)
+        if fdist > 1.45 then
+          local spd = fdist > 3.0 and 0.085 or 0.055
+          local sx = (fx / fdist) * spd
+          local sy = (fy / fdist) * spd
+          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, sx, sy)
+            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
+          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
+            pixos.move_sprite(cid, sx, 0)
+          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, 0, sy)
+          end
+        else
+          cat.timer = (cat.timer or 0) - dt
+          if cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            local nextPose = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, nextPose)
+            cat.timer = 2400
+          end
+        end
+      else
+        cat.timer = (cat.timer or 0) - dt
+        if cat.state == 'wander' then
+          local wx = cat.tx - cpos[1]
+          local wy = cat.ty - cpos[2]
+          local wdist = math.sqrt(wx * wx + wy * wy)
+          if wdist < 0.22 or cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2600 + (cat.idx % 3) * 700
+          else
+            local sx = (wx / wdist) * 0.042
+            local sy = (wy / wdist) * 0.042
+            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+              pixos.move_sprite(cid, sx, sy)
+            else
+              cat.state = 'idle'
+              pixos.play_sprite_anim(cid, 'idle')
+              cat.timer = 2000
+            end
+          end
+        elseif cat.timer <= 0 then
+          cat.idx = (cat.idx % #cat.poses) + 1
+          if (cat.idx % 2) == 1 then
+            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
+            local wp = cat.home[wpIdx]
+            cat.tx = wp[1]
+            cat.ty = wp[2]
+            cat.state = 'wander'
+            cat.timer = 3200
+          else
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2400 + (cat.idx % 2) * 800
+          end
+        end
+      end
+    end
+  end
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end

@@ -162,6 +162,24 @@
       }
     },
     {
+      "id": "tuxedo_cat",
+      "type": "tuxedo_cat",
+      "pos": [8, 13, 0],
+      "facing": "E",
+      "scripts": {
+        "onInteract": "sprite/tuxedo_cat_interact"
+      }
+    },
+    {
+      "id": "orange_tabby_cat",
+      "type": "orange_tabby_cat",
+      "pos": [13, 13, 0],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/orange_tabby_cat_interact"
+      }
+    },
+    {
       "id": "draw_cure",
       "type": "draw_point",
       "pos": [7, 3, 1],

@@ -106,10 +106,9 @@ describe('M1-06: 2.5D Physics (Cylinders, One-Way Ledges, Moving Platforms & Tri
     high.position.z = 0.2;
     low.position.x = 0.3;
     pm.update(1 / 60);
-    expect(Math.hypot(low.position.x - high.position.x, low.position.y - high.position.y)).toBeCloseTo(
-      1.0,
-      3
-    );
+    expect(
+      Math.hypot(low.position.x - high.position.x, low.position.y - high.position.y)
+    ).toBeCloseTo(1.0, 3);
   });
 
   it('allows jumping up through one-way ledges and lands cleanly when descending from above', () => {

@@ -692,7 +692,10 @@ export default function TacticalHudOverlay({
             <div key={c.id} className={`pixos-ui-counter pixos-themed-panel anchor-${c.anchor}`}>
               {c.icon && <span className="pixos-ui-counter-icon">{c.icon}</span>}
               <span className="pixos-ui-counter-label">{c.label}</span>
-              <span className="pixos-ui-counter-val" style={c.color ? { color: c.color } : undefined}>
+              <span
+                className="pixos-ui-counter-val"
+                style={c.color ? { color: c.color } : undefined}
+              >
                 {c.prefix}
                 {c.value}
                 {c.suffix}
@@ -764,7 +767,10 @@ export default function TacticalHudOverlay({
       {declarativeUi.toasts?.length > 0 && (
         <div className="pixos-ui-toasts" role="status">
           {declarativeUi.toasts.map(t => (
-            <div key={t.id} className={`pixos-ui-toast pixos-ui-toast--${t.kind} pixos-themed-panel`}>
+            <div
+              key={t.id}
+              className={`pixos-ui-toast pixos-ui-toast--${t.kind} pixos-themed-panel`}
+            >
               {t.title && <div className="pixos-ui-toast-title">{t.title}</div>}
               <div className="pixos-ui-toast-msg">
                 {t.icon ? `${t.icon} ` : ''}

@@ -16,6 +16,8 @@
     "selphie",
     "cadet_m",
     "cadet_f",
+    "tuxedo_cat",
+    "orange_tabby_cat",
     "bite_bug",
     "bomb",
     "ifrit",
@@ -60,6 +62,10 @@
     "textures/portraits/cadet_m.png",
     "textures/sprites/cadet_f.png",
     "textures/portraits/cadet_f.png",
+    "textures/sprites/tuxedo_cat.png",
+    "textures/portraits/tuxedo_cat.png",
+    "textures/sprites/orange_tabby_cat.png",
+    "textures/portraits/orange_tabby_cat.png",
     "textures/sprites/bite_bug.png",
     "textures/sprites/bomb.png",
     "textures/sprites/ifrit.png",
@@ -97,7 +103,10 @@
     "audio/sfx/sfx_fire.wav",
     "audio/sfx/sfx_blizzard.wav",
     "audio/sfx/sfx_thunder.wav",
-    "audio/sfx/sfx_victory.wav"
+    "audio/sfx/sfx_victory.wav",
+    "audio/sfx/cat_meow_high.wav",
+    "audio/sfx/cat_meow_low.wav",
+    "audio/sfx/cat_purr.wav"
   ],
   "cutscenes": [
     "cutscenes/garden_morning.pxc",
@@ -131,7 +140,9 @@
     "triggers/sprite/to_fire_cavern.pxs",
     "triggers/sprite/ow_skirmish.pxs",
     "triggers/sprite/cavern_bomb.pxs",
-    "triggers/sprite/ifrit_duel.pxs"
+    "triggers/sprite/ifrit_duel.pxs",
+    "triggers/sprite/tuxedo_cat_interact.pxs",
+    "triggers/sprite/orange_tabby_cat_interact.pxs"
   ],
   "characters": [
     "characters/squall.json",

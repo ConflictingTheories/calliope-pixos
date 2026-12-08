@@ -52,6 +52,8 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
       'prop_fountain_statue',
       'prop_streetlamp',
       'prop_harbor_boat',
+      'tuxedo_cat',
+      'orange_tabby_cat',
     ]) {
       expect(prepared.manifest.sprites).toContain(propId);
     }
@@ -143,6 +145,38 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     for (const portId of ['squall', 'quistis', 'zell', 'selphie', 'cadet_m', 'cadet_f', 'ifrit']) {
       const pngBuf = await zip.file(`textures/portraits/${portId}.png`).async('nodebuffer');
       expect(readPngSize(pngBuf)).toEqual([256, 256]);
+    }
+
+    for (const catId of ['tuxedo_cat', 'orange_tabby_cat']) {
+      const spCfg = JSON.parse(await zip.file(`sprites/${catId}.json`).async('string'));
+      expect(spCfg.sheetSize).toEqual([288, 576]);
+      expect(spCfg.tileSize).toEqual([48, 48]);
+      expect(spCfg.blocking).toBe(false);
+      expect(Object.keys(spCfg.animations)).toEqual(
+        expect.arrayContaining([
+          'idle',
+          'walk',
+          'run',
+          'sleep',
+          'groom',
+          'stretch',
+          'pounce',
+          'happy',
+          'meow',
+          'belly_roll',
+        ])
+      );
+      const portraitBuf = await zip.file(`textures/portraits/${catId}.png`).async('nodebuffer');
+      expect(readPngSize(portraitBuf)).toEqual([128, 128]);
+      expect(zip.file(`triggers/sprite/${catId}_interact.pxs`)).not.toBeNull();
+    }
+
+    for (const sfxPath of [
+      'audio/sfx/cat_meow_high.wav',
+      'audio/sfx/cat_meow_low.wav',
+      'audio/sfx/cat_purr.wav',
+    ]) {
+      expect(zip.file(sfxPath)).not.toBeNull();
     }
   });
 
@@ -242,5 +276,114 @@ describe('Final Fantasy VIII — Balamb Garden Demake Archive', () => {
     worldObj._selectedMenuAction = 'Retreat';
     await expect(Promise.resolve(battleUpdateFn(100, {}))).resolves.not.toThrow();
     expect(setModeMock).toHaveBeenCalledWith('explore', undefined);
+  });
+
+  it('executes tuxedo_cat and orange_tabby_cat Easter egg scripts and explore cat AI cleanly', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(PXZ_PATH));
+    const registered = Object.create(null);
+    const flags = {
+      ff8_hp: 300,
+      ff8_max_hp: 520,
+      ff8_cure: 4,
+      ff8_potions: 3,
+    };
+
+    const makeMockCat = (id, x, y) => ({
+      id,
+      pos: { x, y, z: 0 },
+      facing: 'S',
+      animations: {
+        idle: {},
+        walk: {},
+        run: {},
+        sleep: {},
+        groom: {},
+        stretch: {},
+        pounce: {},
+        happy: {},
+        meow: {},
+        belly_roll: {},
+      },
+      playAnimation: vi.fn(),
+      setAnimation: vi.fn(),
+      setFacing: vi.fn(),
+    });
+
+    const sprites = {
+      avatar: { id: 'avatar', pos: { x: 10, y: 14, z: 0 }, facing: 'N' },
+      tuxedo_cat: makeMockCat('tuxedo_cat', 8, 13),
+      orange_tabby_cat: makeMockCat('orange_tabby_cat', 13, 13),
+    };
+
+    const currentZone = {
+      id: 'balamb_garden',
+      spriteList: Object.values(sprites),
+      getSpriteById: id => sprites[id] || null,
+      isWalkable: () => true,
+      getHeight: () => 0,
+    };
+
+    const worldObj = {
+      currentZoneId: 'balamb_garden',
+      currentZone,
+      spriteDict: sprites,
+      modeManager: {
+        registered,
+        register(name, cfg) {
+          registered[name] = cfg;
+        },
+      },
+      _hud: {},
+      _tacticalHudState: {},
+    };
+
+    const engine = {
+      store: {
+        all: () => flags,
+        get: k => flags[k],
+        set: (k, v) => (flags[k] = v),
+      },
+      world: worldObj,
+      renderManager: {
+        camera: { setMode: vi.fn(), setDistance: vi.fn(), setPitch: vi.fn(), setYaw: vi.fn() },
+        effectManager: { enableEffect: vi.fn(), disableEffect: vi.fn(), setEffectParams: vi.fn() },
+      },
+      audioManager: { playMusic: vi.fn(), playSound: vi.fn() },
+      spritz: { world: worldObj },
+    };
+
+    const interpreter = new PixoScriptInterpreter(engine);
+    interpreter.initLibrary();
+
+    const exploreCode = await zip.file('modes/explore/setup.pxs').async('string');
+    const exploreUpdateCode = await zip.file('modes/explore/update.pxs').async('string');
+    await expect(interpreter.run(exploreCode)).resolves.not.toThrow();
+    const exploreUpdateFn = await interpreter.run(exploreUpdateCode);
+    await expect(Promise.resolve(registered.explore.setup({}))).resolves.not.toThrow();
+
+    await expect(Promise.resolve(exploreUpdateFn(16.67, {}))).resolves.not.toThrow();
+    await expect(Promise.resolve(exploreUpdateFn(16.67, {}))).resolves.not.toThrow();
+
+    const tuxedoCode = await zip.file('triggers/sprite/tuxedo_cat_interact.pxs').async('string');
+    const tabbyCode = await zip
+      .file('triggers/sprite/orange_tabby_cat_interact.pxs')
+      .async('string');
+    await expect(interpreter.run(tuxedoCode)).resolves.not.toThrow();
+    await expect(interpreter.run(tabbyCode)).resolves.not.toThrow();
+
+    expect(flags.ff8_tuxedo_friend).toBe(true);
+    expect(flags.ff8_tabby_friend).toBe(true);
+    expect(flags.ff8_cat_whisperer).toBe(true);
+    expect(flags.ff8_hp).toBe(520);
+    expect(flags.ff8_cure).toBe(6);
+    expect(flags.ff8_potions).toBe(4);
+
+    expect(sprites.tuxedo_cat.playAnimation).toHaveBeenCalledWith('meow', expect.any(Object));
+    expect(sprites.tuxedo_cat.playAnimation).toHaveBeenCalledWith('happy', expect.any(Object));
+    expect(sprites.orange_tabby_cat.playAnimation).toHaveBeenCalledWith('meow', expect.any(Object));
+    expect(sprites.orange_tabby_cat.playAnimation).toHaveBeenCalledWith(
+      'happy',
+      expect.any(Object)
+    );
   });
 });

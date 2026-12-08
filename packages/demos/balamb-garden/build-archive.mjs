@@ -11,6 +11,11 @@ import {
   generateFF8Portrait,
   generateFF8PropSheet,
 } from './art-renderer.mjs';
+import {
+  buildCatSpriteConfig,
+  generateCatPortrait,
+  generateCatSpriteSheet,
+} from './cat-sprites.mjs';
 import { generateFF8Models } from './models-builder.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -659,6 +664,13 @@ for (const id of ['squall', 'quistis', 'zell', 'selphie', 'cadet_m', 'cadet_f'])
   });
 }
 
+for (const catVariant of ['tuxedo', 'orange_tabby']) {
+  const catId = catVariant === 'tuxedo' ? 'tuxedo_cat' : 'orange_tabby_cat';
+  putFile(`textures/sprites/${catId}.png`, generateCatSpriteSheet(catVariant));
+  putFile(`textures/portraits/${catId}.png`, generateCatPortrait(catVariant));
+  putJson(`sprites/${catId}.json`, buildCatSpriteConfig(catVariant));
+}
+
 for (const mob of ['bite_bug', 'bomb', 'ifrit']) {
   const isBoss = mob === 'ifrit';
   const cw = isBoss ? 128 : 64;
@@ -920,6 +932,42 @@ putFile(
     },
   })
 );
+putFile(
+  'audio/sfx/cat_meow_high.wav',
+  encodeWav({
+    durationSec: 0.36,
+    renderSample: t => {
+      const env = Math.sin(Math.min(1, t / 0.08) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.08) * 6.5);
+      const pitch = 780 + Math.sin((t / 0.36) * Math.PI) * 320 - t * 220;
+      const formant = Math.sin(2 * Math.PI * pitch * t) + 0.32 * Math.sin(4 * Math.PI * pitch * t);
+      return formant * 0.24 * env;
+    },
+  })
+);
+putFile(
+  'audio/sfx/cat_meow_low.wav',
+  encodeWav({
+    durationSec: 0.38,
+    renderSample: t => {
+      const env = Math.sin(Math.min(1, t / 0.09) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.09) * 5.8);
+      const pitch = 520 + Math.sin((t / 0.38) * Math.PI) * 210 - t * 140;
+      const formant = Math.sin(2 * Math.PI * pitch * t) + 0.38 * Math.sin(4 * Math.PI * pitch * t);
+      return formant * 0.26 * env;
+    },
+  })
+);
+putFile(
+  'audio/sfx/cat_purr.wav',
+  encodeWav({
+    durationSec: 0.55,
+    renderSample: t => {
+      const env = Math.sin((t / 0.55) * Math.PI);
+      const rattle = 0.55 + 0.45 * Math.sin(2 * Math.PI * 26 * t);
+      const tone = Math.sin(2 * Math.PI * 138 * t) + 0.4 * Math.sin(2 * Math.PI * 276 * t);
+      return tone * rattle * 0.22 * env;
+    },
+  })
+);
 
 // ---------------------------------------------------------------------------
 // 7. Maps: Balamb Garden Main Hall, Overworld, Balamb Town Harbor, Fire Cavern
@@ -1063,6 +1111,8 @@ function buildBalambGardenMap() {
       { id: 'selphie', type: 'selphie', pos: [16, 12, 0], facing: 'W', scripts: { onInteract: 'sprite/selphie_tour' } },
       { id: 'cadet_m', type: 'cadet_m', pos: [4, 9, 0], facing: 'S', scripts: { onInteract: 'sprite/triple_triad' } },
       { id: 'cadet_f', type: 'cadet_f', pos: [12, 4, 1], facing: 'S', scripts: { onInteract: 'sprite/cadet_junction' } },
+      { id: 'tuxedo_cat', type: 'tuxedo_cat', pos: [8, 13, 0], facing: 'E', scripts: { onInteract: 'sprite/tuxedo_cat_interact' } },
+      { id: 'orange_tabby_cat', type: 'orange_tabby_cat', pos: [13, 13, 0], facing: 'W', scripts: { onInteract: 'sprite/orange_tabby_cat_interact' } },
       { id: 'draw_cure', type: 'draw_point', pos: [7, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/draw_cure' } },
       { id: 'save_garden', type: 'save_point', pos: [14, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/save_heal' } },
       { id: 'dir_kiosk', type: 'directory_kiosk', pos: [10, 12, 0], facing: 'S', scripts: { onInteract: 'sprite/directory_kiosk' } },
@@ -1665,7 +1715,9 @@ FF8_SPRITE_SCRIPTS = {
   bomb_guard = 'sprite/cavern_bomb',
   ifrit = 'sprite/ifrit_duel',
   harbor_triad = 'sprite/harbor_triad',
-  town_host = 'sprite/town_innkeeper'
+  town_host = 'sprite/town_innkeeper',
+  tuxedo_cat = 'sprite/tuxedo_cat_interact',
+  orange_tabby_cat = 'sprite/orange_tabby_cat_interact'
 }
 
 pixos.register_mode('explore', {
@@ -1682,6 +1734,16 @@ pixos.register_mode('explore', {
     ff8_init_flag('ff8_has_ifrit', false)
     ff8_init_flag('ff8_triad_wins', 0)
     ff8_init_flag('ff8_enemy_target', 'bomb')
+    ff8_init_flag('ff8_tuxedo_friend', false)
+    ff8_init_flag('ff8_tabby_friend', false)
+    ff8_init_flag('ff8_tuxedo_follow', false)
+    ff8_init_flag('ff8_tabby_follow', false)
+    ff8_init_flag('ff8_cat_whisperer', false)
+
+    FF8Local.cats = {
+      tuxedo_cat = { timer = 1600, tx = 9, ty = 14, idx = 1, state = 'groom', followFlag = 'ff8_tuxedo_follow', home = { { 7, 13 }, { 9, 14 }, { 11, 13 }, { 8, 15 }, { 10, 12 } }, poses = { 'groom', 'idle', 'pounce', 'stretch', 'happy', 'meow', 'sleep' } },
+      orange_tabby_cat = { timer = 2000, tx = 12, ty = 14, idx = 1, state = 'stretch', followFlag = 'ff8_tabby_follow', home = { { 13, 13 }, { 11, 14 }, { 14, 15 }, { 12, 12 }, { 9, 13 } }, poses = { 'stretch', 'belly_roll', 'sleep', 'groom', 'meow', 'pounce', 'idle' } }
+    }
 
     FF8Local.menuOpen = false
     FF8Local.walkTarget = nil
@@ -1754,9 +1816,83 @@ function ff8_open_field_menu()
   })
 end
 
+local function ff8_update_cats(dt, avatarPos)
+  if not FF8Local.cats then return end
+  for cid, cat in pairs(FF8Local.cats) do
+    local cpos = pixos.get_sprite_pos(cid)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local follow = ff8_flag(cat.followFlag, false)
+      if follow and avatarPos then
+        local fx = avatarPos[1] - cpos[1]
+        local fy = avatarPos[2] - cpos[2]
+        local fdist = math.sqrt(fx * fx + fy * fy)
+        if fdist > 1.45 then
+          local spd = fdist > 3.0 and 0.085 or 0.055
+          local sx = (fx / fdist) * spd
+          local sy = (fy / fdist) * spd
+          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, sx, sy)
+            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
+          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
+            pixos.move_sprite(cid, sx, 0)
+          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, 0, sy)
+          end
+        else
+          cat.timer = (cat.timer or 0) - dt
+          if cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            local nextPose = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, nextPose)
+            cat.timer = 2400
+          end
+        end
+      else
+        cat.timer = (cat.timer or 0) - dt
+        if cat.state == 'wander' then
+          local wx = cat.tx - cpos[1]
+          local wy = cat.ty - cpos[2]
+          local wdist = math.sqrt(wx * wx + wy * wy)
+          if wdist < 0.22 or cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2600 + (cat.idx % 3) * 700
+          else
+            local sx = (wx / wdist) * 0.042
+            local sy = (wy / wdist) * 0.042
+            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+              pixos.move_sprite(cid, sx, sy)
+            else
+              cat.state = 'idle'
+              pixos.play_sprite_anim(cid, 'idle')
+              cat.timer = 2000
+            end
+          end
+        elseif cat.timer <= 0 then
+          cat.idx = (cat.idx % #cat.poses) + 1
+          if (cat.idx % 2) == 1 then
+            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
+            local wp = cat.home[wpIdx]
+            cat.tx = wp[1]
+            cat.ty = wp[2]
+            cat.state = 'wander'
+            cat.timer = 3200
+          else
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2400 + (cat.idx % 2) * 800
+          end
+        end
+      end
+    end
+  end
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
   if FF8Local.cooldown > 0 then
     FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
   end
@@ -1894,6 +2030,9 @@ return function(time, params)
   end
 
   local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
+  if zone == 'balamb_garden' then
+    ff8_update_cats(dt, pos)
+  end
   local targets = {}
   if zone == 'balamb_garden' then
     targets = {
@@ -1907,6 +2046,14 @@ return function(time, params)
       { x = 10, y = 12, prompt = '[E] Garden Directory Terminal', script = 'sprite/directory_kiosk' },
       { x = 10, y = 18, prompt = '[E] Exit to Balamb Overworld', script = 'sprite/to_overworld' },
     }
+    local tp = pixos.get_sprite_pos('tuxedo_cat')
+    if tp and type(tp[1]) == 'number' then
+      table.insert(targets, { x = tp[1], y = tp[2], prompt = '[E] Pet Midnight Tuxedo Kitty (Bella)', script = 'sprite/tuxedo_cat_interact' })
+    end
+    local op = pixos.get_sprite_pos('orange_tabby_cat')
+    if op and type(op[1]) == 'number' then
+      table.insert(targets, { x = op[1], y = op[2], prompt = '[E] Pet Marmalade Tabby Kitty (Sol)', script = 'sprite/orange_tabby_cat_interact' })
+    end
   elseif zone == 'balamb_overworld' then
     targets = {
       { x = 7, y = 6, prompt = '[E] Briefing with Quistis', script = 'sprite/quistis_brief' },
@@ -2089,9 +2236,83 @@ local function ff8_flag(key, defVal)
   return v
 end
 
+local function ff8_update_cats(dt, avatarPos)
+  if not FF8Local.cats then return end
+  for cid, cat in pairs(FF8Local.cats) do
+    local cpos = pixos.get_sprite_pos(cid)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local follow = ff8_flag(cat.followFlag, false)
+      if follow and avatarPos then
+        local fx = avatarPos[1] - cpos[1]
+        local fy = avatarPos[2] - cpos[2]
+        local fdist = math.sqrt(fx * fx + fy * fy)
+        if fdist > 1.45 then
+          local spd = fdist > 3.0 and 0.085 or 0.055
+          local sx = (fx / fdist) * spd
+          local sy = (fy / fdist) * spd
+          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, sx, sy)
+            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
+          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
+            pixos.move_sprite(cid, sx, 0)
+          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, 0, sy)
+          end
+        else
+          cat.timer = (cat.timer or 0) - dt
+          if cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            local nextPose = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, nextPose)
+            cat.timer = 2400
+          end
+        end
+      else
+        cat.timer = (cat.timer or 0) - dt
+        if cat.state == 'wander' then
+          local wx = cat.tx - cpos[1]
+          local wy = cat.ty - cpos[2]
+          local wdist = math.sqrt(wx * wx + wy * wy)
+          if wdist < 0.22 or cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2600 + (cat.idx % 3) * 700
+          else
+            local sx = (wx / wdist) * 0.042
+            local sy = (wy / wdist) * 0.042
+            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+              pixos.move_sprite(cid, sx, sy)
+            else
+              cat.state = 'idle'
+              pixos.play_sprite_anim(cid, 'idle')
+              cat.timer = 2000
+            end
+          end
+        elseif cat.timer <= 0 then
+          cat.idx = (cat.idx % #cat.poses) + 1
+          if (cat.idx % 2) == 1 then
+            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
+            local wp = cat.home[wpIdx]
+            cat.tx = wp[1]
+            cat.ty = wp[2]
+            cat.state = 'wander'
+            cat.timer = 3200
+          else
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2400 + (cat.idx % 2) * 800
+          end
+        end
+      end
+    end
+  end
+end
+
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
@@ -2446,6 +2667,143 @@ pixos.set_mode('battle')
 `
 );
 
+putTrigger(
+  'sprite/tuxedo_cat_interact',
+  `pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+pixos.play_sprite_anim('tuxedo_cat', 'meow')
+local following = pixos.get_flag('ff8_tuxedo_follow')
+local followLabel = following and 'Stay & nap by the Directory' or 'Follow me around Garden!'
+local choice = pixos.show_choice('Bella (Tuxedo Kitty) tilts her rose-ribboned head and purrs! What do you do?', {
+  'Pet behind her velvet ears',
+  'Play! (Watch her pounce & groom)',
+  'Share a Cafeteria Hot Dog bite',
+  followLabel
+})
+if choice == 0 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.show_message('Mrr-purr~ ♪ Bella leans into your gloved hand, little gold bell chiming softly as emerald eyes blink slow and happy.', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+elseif choice == 1 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'pounce')
+  pixos.show_message('Mew!! Bella does an adorable little wiggle-crouch, leaps up to bat a drifting Garden petal, and proudly sits to wash her white mittens!', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+elseif choice == 2 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.show_message('Mrrrow~ ♪ Even the dignified Main Hall tuxedo cat cannot resist sneaking a bite of Zell\\'s secret Balamb Cafeteria hot dogs!', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+else
+  local nextFollow = not following
+  pixos.set_flag('ff8_tuxedo_follow', nextFollow)
+  if nextFollow then
+    pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+    pixos.play_sprite_anim('tuxedo_cat', 'happy')
+    pixos.show_message('Mew! ♪ Bella trots happily up beside Squall with her tail curled high!', {
+      speaker = 'Bella · Tuxedo Kitty',
+      portrait = 'textures/portraits/tuxedo_cat.png'
+    })
+  else
+    pixos.play_sprite_anim('tuxedo_cat', 'sleep')
+    pixos.show_message('Purrrr... Bella curls into a tidy midnight croissant on the sunlit marble.', {
+      speaker = 'Bella · Tuxedo Kitty',
+      portrait = 'textures/portraits/tuxedo_cat.png'
+    })
+  end
+end
+
+if pixos.get_flag('ff8_tuxedo_friend') and pixos.get_flag('ff8_tabby_friend') and not pixos.get_flag('ff8_cat_whisperer') then
+  pixos.set_flag('ff8_cat_whisperer', true)
+  pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+  pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 2)
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
+  pixos.play_sfx('audio/sfx/sfx_victory.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_banner("EASTER EGG! Garden Mascots' Blessing — Full HP, +2 Cure & +1 Potion!", '#f472b6', 2600)
+end
+`
+);
+
+putTrigger(
+  'sprite/orange_tabby_cat_interact',
+  `pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+pixos.play_sprite_anim('orange_tabby_cat', 'meow')
+local following = pixos.get_flag('ff8_tabby_follow')
+local followLabel = following and 'Stay & bask in a sunbeam' or 'Tag along with Squall!'
+local choice = pixos.show_choice('Sol (Orange Tabby Kitty) swishes his striped tail and rolls his big amber eyes up at you!', {
+  'Give gentle chin & ear scritches',
+  'Belly rubs & Biiig Stretch!',
+  'Toss a Cafeteria Hot Dog treat',
+  followLabel
+})
+if choice == 0 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_message('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+elseif choice == 1 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'belly_roll')
+  pixos.show_message('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+  pixos.play_sprite_anim('orange_tabby_cat', 'stretch')
+elseif choice == 2 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'pounce')
+  pixos.show_message('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+else
+  local nextFollow = not following
+  pixos.set_flag('ff8_tabby_follow', nextFollow)
+  if nextFollow then
+    pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+    pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+    pixos.show_message('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
+      speaker = 'Sol · Orange Tabby',
+      portrait = 'textures/portraits/orange_tabby_cat.png'
+    })
+  else
+    pixos.play_sprite_anim('orange_tabby_cat', 'sleep')
+    pixos.show_message('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
+      speaker = 'Sol · Orange Tabby',
+      portrait = 'textures/portraits/orange_tabby_cat.png'
+    })
+  end
+end
+
+if pixos.get_flag('ff8_tuxedo_friend') and pixos.get_flag('ff8_tabby_friend') and not pixos.get_flag('ff8_cat_whisperer') then
+  pixos.set_flag('ff8_cat_whisperer', true)
+  pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+  pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 2)
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
+  pixos.play_sfx('audio/sfx/sfx_victory.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_banner("EASTER EGG! Garden Mascots' Blessing — Full HP, +2 Cure & +1 Potion!", '#f472b6', 2600)
+end
+`
+);
+
 // ---------------------------------------------------------------------------
 // 11. Manifest & .pxz Zip Bundle
 // ---------------------------------------------------------------------------
@@ -2468,6 +2826,8 @@ putJson('manifest.json', {
     'selphie',
     'cadet_m',
     'cadet_f',
+    'tuxedo_cat',
+    'orange_tabby_cat',
     'bite_bug',
     'bomb',
     'ifrit',

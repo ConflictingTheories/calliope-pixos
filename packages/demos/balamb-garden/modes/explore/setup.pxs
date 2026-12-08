@@ -37,7 +37,9 @@ FF8_SPRITE_SCRIPTS = {
   bomb_guard = 'sprite/cavern_bomb',
   ifrit = 'sprite/ifrit_duel',
   harbor_triad = 'sprite/harbor_triad',
-  town_host = 'sprite/town_innkeeper'
+  town_host = 'sprite/town_innkeeper',
+  tuxedo_cat = 'sprite/tuxedo_cat_interact',
+  orange_tabby_cat = 'sprite/orange_tabby_cat_interact'
 }
 
 pixos.register_mode('explore', {
@@ -54,6 +56,16 @@ pixos.register_mode('explore', {
     ff8_init_flag('ff8_has_ifrit', false)
     ff8_init_flag('ff8_triad_wins', 0)
     ff8_init_flag('ff8_enemy_target', 'bomb')
+    ff8_init_flag('ff8_tuxedo_friend', false)
+    ff8_init_flag('ff8_tabby_friend', false)
+    ff8_init_flag('ff8_tuxedo_follow', false)
+    ff8_init_flag('ff8_tabby_follow', false)
+    ff8_init_flag('ff8_cat_whisperer', false)
+
+    FF8Local.cats = {
+      tuxedo_cat = { timer = 1600, tx = 9, ty = 14, idx = 1, state = 'groom', followFlag = 'ff8_tuxedo_follow', home = { { 7, 13 }, { 9, 14 }, { 11, 13 }, { 8, 15 }, { 10, 12 } }, poses = { 'groom', 'idle', 'pounce', 'stretch', 'happy', 'meow', 'sleep' } },
+      orange_tabby_cat = { timer = 2000, tx = 12, ty = 14, idx = 1, state = 'stretch', followFlag = 'ff8_tabby_follow', home = { { 13, 13 }, { 11, 14 }, { 14, 15 }, { 12, 12 }, { 9, 13 } }, poses = { 'stretch', 'belly_roll', 'sleep', 'groom', 'meow', 'pounce', 'idle' } }
+    }
 
     FF8Local.menuOpen = false
     FF8Local.walkTarget = nil

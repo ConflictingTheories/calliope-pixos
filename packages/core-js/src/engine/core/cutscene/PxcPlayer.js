@@ -504,6 +504,21 @@ export default class PxcPlayer {
         };
       }
 
+      case 'bubble': {
+        // Non-blocking floating speech bubble over a moving sprite:
+        // @bubble hero "Watch out!" [duration=2000]  or  @bubble hero clear
+        const m = remaining.match(/^(\S+)\s+(.+)$/);
+        const spriteId = m ? m[1] : remaining.trim();
+        const rawText = m ? m[2].trim().replace(/^["']|["']$/g, '') : '';
+        return {
+          type: 'bubble',
+          spriteId,
+          text: rawText,
+          duration: Number(args.duration ?? 2200),
+          args,
+        };
+      }
+
       case 'if':
       case 'else':
       case 'endif':
@@ -823,7 +838,11 @@ export default class PxcPlayer {
         break;
 
       case 'camera':
-        this.handleCameraCommand(event.subcmd, event.params, event.args);
+        await this.handleCameraCommand(event.subcmd, event.params, event.args);
+        break;
+
+      case 'bubble':
+        this.handleBubbleCommand(event.spriteId, event.text, event.duration, event.args);
         break;
 
       case 'effect':
@@ -903,20 +922,98 @@ export default class PxcPlayer {
   }
 
   /**
-   * Evaluates a simple `@if <var> <op> <val>` conditional against cutscene variables.
+   * Evaluates `@if` conditionals against cutscene variables, store flags,
+   * character stats/resources (`stat(hero, atk) >= 20`, `hero.stats.atk >= 20`, `hero.level >= 5`),
+   * inventory (`has_item(hero, iron_key)`, `item:iron_key`), and statuses (`has_status(hero, poison)`).
    * @param {string} expr
    * @returns {boolean}
    */
   evaluateCondition(expr = '') {
     const vars = this._vars || this.variables || {};
-    const readVar = k => {
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    const charMgr = world?.characters || null;
+    const unitDb = this.engine?.unitDatabase || null;
+
+    const getSheet = charId =>
+      charMgr?.getCharacter?.(charId) ||
+      unitDb?.getSheet?.(charId) ||
+      unitDb?.getUnit?.(charId)?.sheet ||
+      null;
+
+    const checkHasItem = (charId, itemId) => {
+      const sheet = charId ? getSheet(charId) : null;
+      if (sheet && typeof sheet.hasItem === 'function') return sheet.hasItem(itemId);
+      if (charMgr) {
+        for (const s of charMgr.characters.values()) {
+          if (s.hasItem?.(itemId)) return true;
+        }
+      }
+      const inv = this.engine?.store?.get?.('inventory');
+      if (Array.isArray(inv)) return inv.includes(itemId);
+      return false;
+    };
+
+    const readVar = rawKey => {
+      const k = String(rawKey || '').trim();
+      // Function-style helpers: has_item(hero, key), has_status(hero, poison), stat(hero, atk)
+      const fnMatch = k.match(/^(has_item|has_status|stat)\(([^,)]+)(?:,\s*([^)]+))?\)$/);
+      if (fnMatch) {
+        const [, fnName, arg1, arg2] = fnMatch;
+        const a1 = arg1.trim().replace(/^["']|["']$/g, '');
+        const a2 = arg2 ? arg2.trim().replace(/^["']|["']$/g, '') : null;
+        if (fnName === 'has_item') {
+          return a2 ? checkHasItem(a1, a2) : checkHasItem(null, a1);
+        }
+        if (fnName === 'has_status') {
+          const sheet = getSheet(a1);
+          return Boolean(sheet?.hasStatus?.(a2));
+        }
+        if (fnName === 'stat') {
+          const sheet = getSheet(a1);
+          const derived = sheet?.getDerivedStats?.();
+          return derived?.[a2] ?? derived?.[a2?.toLowerCase()] ?? derived?.[a2?.toUpperCase()];
+        }
+      }
+
+      if (k.startsWith('item:')) {
+        return checkHasItem(null, k.slice(5));
+      }
+      if (k.startsWith('inventory.')) {
+        return checkHasItem(null, k.slice(10));
+      }
+
+      // Dotted character queries: hero.stats.atk, hero.resources.hp, hero.level
+      const parts = k.split('.');
+      if (parts.length >= 2) {
+        const sheet = getSheet(parts[0]);
+        if (sheet) {
+          if (parts[1] === 'level') return sheet.level;
+          if (parts[1] === 'stats' && parts[2]) {
+            const derived = sheet.getDerivedStats?.();
+            return (
+              derived?.[parts[2]] ??
+              derived?.[parts[2].toLowerCase()] ??
+              derived?.[parts[2].toUpperCase()]
+            );
+          }
+          if (parts[1] === 'resources' && parts[2]) {
+            return sheet.resources?.[parts[2]] ?? sheet.resources?.[parts[2].toLowerCase()];
+          }
+        }
+      }
+
       if (k in vars) return vars[k];
       if (this.engine?.store?.has?.(k)) return this.engine.store.get(k);
+      if (this.engine?.store?.get) {
+        const v = this.engine.store.get(k);
+        if (v !== undefined) return v;
+      }
       return undefined;
     };
+
     const m = String(expr)
       .trim()
-      .match(/^(\S+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+      .match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
     if (!m) {
       const val = readVar(String(expr).trim());
       return Boolean(val && val !== 'false' && val !== '0');
@@ -948,7 +1045,47 @@ export default class PxcPlayer {
     }
   }
 
-  handleCameraCommand(subcmd, params = [], args = {}) {
+  /**
+   * Non-blocking floating speech bubble over a live moving sprite.
+   */
+  handleBubbleCommand(spriteId, text, duration = 2200, args = {}) {
+    const zone = this.engine?.spritz?.world?.currentZone;
+    const spr =
+      zone?.getSpriteById?.(spriteId) || this.engine?.spritz?.world?.spriteDict?.[spriteId];
+    const resolvedText =
+      text === 'clear' || text === 'none'
+        ? ''
+        : (this.engine?.localization?.resolveText?.(text, this.variables) ?? text);
+
+    if (spr) {
+      if (!resolvedText) {
+        spr.speechBubble = null;
+      } else {
+        spr.speechBubble = {
+          text: resolvedText,
+          expiresAt: Date.now() + Math.max(200, Number(duration) || 2200),
+          style: args.style || 'default',
+        };
+        if (typeof spr.speak === 'function') {
+          try {
+            spr.speak(resolvedText, duration);
+          } catch {
+            // Optional visual hook
+          }
+        }
+      }
+    }
+
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('pixos:speech-bubble', {
+          detail: { spriteId, text: resolvedText || null, duration, args },
+        })
+      );
+    }
+  }
+
+  async handleCameraCommand(subcmd, params = [], args = {}) {
     const cam = this.engine?.renderManager?.camera;
     const ce = this.engine?.renderManager?.cameraEffects;
     if (subcmd === 'shake') {
@@ -962,6 +1099,68 @@ export default class PxcPlayer {
       cam?.snapYaw?.(Number(params[0] ?? 90), Number(args.duration ?? 250));
     } else if (subcmd === 'pop') {
       cam?.popCutaway?.(Number(params[0] ?? 280));
+    } else if ((subcmd === 'spline' || subcmd === 'rail') && cam) {
+      // Parse keyframes like "(0,0,0) (4,2,1) (8,0,0)"
+      const keyframes = params
+        .map(tok => tok.replace(/[()]/g, '').split(',').map(Number))
+        .filter(coords => coords.length >= 2 && coords.every(n => !Number.isNaN(n)))
+        .map(c => ({ x: c[0], y: c[1], z: c[2] ?? 0 }));
+      if (keyframes.length < 2) return;
+
+      const durationMs = Math.max(50, Number(args.duration ?? 1200));
+      const steps = Math.max(2, Math.round(durationMs / 32));
+      const catmullRom = (p0, p1, p2, p3, t) => {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return (
+          0.5 *
+          (2 * p1 +
+            (-p0 + p2) * t +
+            (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+            (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+        );
+      };
+
+      const sampleSpline = u => {
+        const n = keyframes.length - 1;
+        const scaled = Math.max(0, Math.min(n, u * n));
+        const idx = Math.min(n - 1, Math.floor(scaled));
+        const localT = scaled - idx;
+        const p0 = keyframes[Math.max(0, idx - 1)];
+        const p1 = keyframes[idx];
+        const p2 = keyframes[Math.min(n, idx + 1)];
+        const p3 = keyframes[Math.min(n, idx + 2)];
+        return {
+          x: catmullRom(p0.x, p1.x, p2.x, p3.x, localT),
+          y: catmullRom(p0.y, p1.y, p2.y, p3.y, localT),
+          z: catmullRom(p0.z, p1.z, p2.z, p3.z, localT),
+        };
+      };
+
+      if (args.distance !== undefined) cam.cameraDistance = Number(args.distance);
+      if (args.yaw !== undefined) cam.yaw = Number(args.yaw);
+      if (args.pitch !== undefined) cam.pitch = Number(args.pitch);
+
+      for (let s = 1; s <= steps; s++) {
+        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+        const rawU = s / steps;
+        const smoothU = rawU * rawU * (3 - 2 * rawU);
+        const pt = sampleSpline(smoothU);
+        if (cam.cameraTarget) {
+          cam.cameraTarget.x = pt.x;
+          cam.cameraTarget.y = pt.y;
+          cam.cameraTarget.z = pt.z;
+        }
+        cam.updateViewFromAngles?.();
+        await this.wait(Math.round(durationMs / steps));
+      }
+      const endPt = keyframes[keyframes.length - 1];
+      if (cam.cameraTarget) {
+        cam.cameraTarget.x = endPt.x;
+        cam.cameraTarget.y = endPt.y;
+        cam.cameraTarget.z = endPt.z;
+      }
+      cam.updateViewFromAngles?.();
     }
   }
 
@@ -1281,8 +1480,11 @@ export default class PxcPlayer {
     const sprite = char?.sprite || event.meta?.sprite;
     const portrait = char?.portrait || event.meta?.portrait;
 
+    const resolvedText =
+      this.engine?.localization?.resolveText?.(event.text, this.variables) ?? event.text;
+    event = { ...event, text: resolvedText };
     this.currentSpeaker = event.actor;
-    this.currentText = event.text;
+    this.currentText = resolvedText;
     this.displayedText = '';
     this.isTyping = true;
 
