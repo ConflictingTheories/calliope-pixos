@@ -3,8 +3,8 @@
  *         PixoSpritz – Editor – Live HUD Stage Preview
  * ---------------------------------------------------------------
  * Renders the canonical runtime <TacticalHudOverlay /> over a 16:9
- * HD-2D atmospheric viewport so theme, ornament, typography, and
- * layout anchor edits match the Console and Playtest 1:1.
+ * viewport with independent toggles for each optional HUD widget so
+ * any game can preview only the UI primitives it actually uses.
  */
 
 import { useMemo, useState } from 'react';
@@ -23,151 +23,157 @@ const SAMPLE_PORTRAIT_URI =
           <stop offset="0%" stop-color="#1e293b"/>
           <stop offset="100%" stop-color="#0f172a"/>
         </linearGradient>
-        <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#334155"/>
-          <stop offset="100%" stop-color="#1e293b"/>
-        </linearGradient>
       </defs>
       <rect width="96" height="96" fill="url(#bg)"/>
-      <circle cx="48" cy="36" r="18" fill="#f1c8a4"/>
-      <path d="M27 36c0-15 11-24 23-24 11 0 21 8 21 22-4-6-9-8-15-9-5 5-14 7-23 5-2 2-4 4-6 6z" fill="#4b3621"/>
-      <path d="M22 96c2-20 12-30 26-30s24 10 26 30z" fill="url(#coat)"/>
-      <path d="M36 66l12 14 12-14" fill="none" stroke="#e2e8f0" stroke-width="3"/>
-      <circle cx="42" cy="37" r="2" fill="#1e293b"/>
-      <circle cx="54" cy="37" r="2" fill="#1e293b"/>
-      <path d="M40 31l4 9" stroke="#b91c1c" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="48" cy="36" r="16" fill="#cbd5e1" opacity="0.88"/>
+      <path d="M22 92c3-18 14-26 26-26s23 8 26 26z" fill="#64748b" opacity="0.85"/>
     </svg>`
   );
 
-const SCENARIOS = [
-  { id: 'battle', label: 'Battle' },
-  { id: 'menu', label: 'Field Menu' },
-  { id: 'dialogue', label: 'Dialogue' },
-  { id: 'choice', label: 'Choice' },
-  { id: 'results', label: 'Victory & Timer' },
-  { id: 'explore', label: 'Explore' },
+const WIDGET_TOGGLES = [
+  { id: 'actionMenu', label: 'Action Menu', layoutKey: 'actionMenu' },
+  { id: 'unitCards', label: 'Status Cards', layoutKey: 'unitCards' },
+  { id: 'turnOrder', label: 'Queue Ribbon', layoutKey: 'turnOrder' },
+  { id: 'dialogue', label: 'Dialogue', layoutKey: 'dialogue', modal: true },
+  { id: 'choice', label: 'Choice', layoutKey: 'dialogue', modal: true },
+  { id: 'timer', label: 'Timer', layoutKey: 'timer' },
+  { id: 'prompt', label: 'Prompt', layoutKey: 'prompt' },
+  { id: 'results', label: 'Summary Card', layoutKey: 'resultsCard', modal: true },
+  { id: 'controlsHint', label: 'Controls Hint', layoutKey: 'controlsHint' },
 ];
 
-function buildPreviewState(scenarioId) {
-  switch (scenarioId) {
-    case 'menu':
-      return {
-        actionMenu: {
-          unit: 'SeeD Field Menu',
-          items: [
-            'Party & Junction Status',
-            'Cast Cure (4)',
-            'Use Potion (3)',
-            'Training Battle',
-            'Resume',
-          ],
-        },
-        interactionPrompt: 'Talk to Quistis Trepe [E]',
-        controlsHint: 'WASD: Move · E: Interact · M: Menu · Esc: Close',
-      };
-    case 'dialogue':
-      return {
-        message: {
-          speaker: 'Selphie Tilmitt',
-          portrait: SAMPLE_PORTRAIT_URI,
-          text: 'The Garden Festival committee needs recruits! Come back safe from Fire Cavern with Ifrit on our side, okay?',
-        },
-      };
-    case 'choice':
-      return {
-        choice: {
-          prompt: 'Select Fire Cavern Trial Difficulty (Time Limit applies once inside):',
-          options: ['10 Minutes (Standard SeeD Exam)', '20 Minutes (Cadet Practice)', 'Cancel'],
-        },
-      };
-    case 'results':
-      return {
-        timer: { label: 'FIRE CAVERN', seconds: 45 },
-        battleResults: {
-          victory: true,
-          title: 'GF Ifrit Subdued',
-          summary: 'Fire Cavern practical trial cleared with high tactical conduct.',
-          rewards: [
-            '+120 EXP · Party',
-            '+10 AP · Quezacotl',
-            'GF Ifrit Joined!',
-            'Item: G-Hi-Potion',
-          ],
-        },
-      };
-    case 'explore':
-      return {
-        timer: { label: 'TRIAL TIME', seconds: 312 },
-        interactionPrompt: 'Examine Draw Point: Fire [E]',
-        controlsHint: 'WASD: Move · Click: Walk · E: Interact · M: Menu',
-      };
-    case 'battle':
-    default:
-      return {
-        turnOrder: [
-          { id: 'squall', name: 'Squall', team: 'ally', active: true },
-          { id: 'quistis', name: 'Quistis', team: 'ally' },
-          { id: 'bite_bug', name: 'Bite Bug', team: 'enemy' },
-        ],
-        units: {
-          squall: {
-            id: 'squall',
-            hp: 468,
-            maxHp: 520,
-            sp: 42,
-            maxSp: 60,
-            stamina: 88,
-            maxStamina: 100,
-          },
-          bite_bug: {
-            id: 'bite_bug',
-            isEnemy: true,
-            hp: 195,
-            maxHp: 260,
-            stamina: 52,
-            maxStamina: 100,
-          },
-        },
-        actionMenu: {
-          unit: 'Squall',
-          items: [
-            'Gunblade Trigger (Attack)',
-            'Magic: Blizzard (4)',
-            'GF: Shiva — Diamond Dust',
-            'Draw Magic (+Stock)',
-            'Item: Potion (3)',
-            'Retreat',
-          ],
-        },
-        interactionPrompt: 'Bite Bug (195 HP) — Select Command',
-        controlsHint: 'W/S: Command · Enter/Click: Confirm · Esc: Back',
-      };
+const INITIAL_WIDGET_STATE = {
+  actionMenu: true,
+  unitCards: true,
+  turnOrder: false,
+  dialogue: false,
+  choice: false,
+  timer: false,
+  prompt: true,
+  results: false,
+  controlsHint: true,
+};
+
+function isWidgetEnabledInLayout(layout, layoutKey) {
+  const widget = layout?.[layoutKey];
+  if (!widget) return true;
+  if (widget.enabled === false) return false;
+  if (layoutKey === 'turnOrder' || layoutKey === 'controlsHint') {
+    return widget.visible !== false;
   }
+  return true;
+}
+
+function buildPreviewState(activeWidgets) {
+  return {
+    actionMenu: activeWidgets.actionMenu
+      ? {
+          unit: 'Actions',
+          items: ['Action 1', 'Action 2', 'Action 3', 'Cancel'],
+        }
+      : null,
+    units: activeWidgets.unitCards
+      ? {
+          player_1: {
+            id: 'player_1',
+            hp: 82,
+            maxHp: 100,
+            sp: 45,
+            maxSp: 60,
+            stamina: 70,
+            maxStamina: 100,
+          },
+          unit_2: {
+            id: 'unit_2',
+            isEnemy: true,
+            hp: 60,
+            maxHp: 100,
+            stamina: 40,
+            maxStamina: 100,
+          },
+        }
+      : {},
+    turnOrder: activeWidgets.turnOrder
+      ? [
+          { id: 'p1', name: 'Player 1', team: 'ally', active: true },
+          { id: 'p2', name: 'Ally 2', team: 'ally' },
+          { id: 'u3', name: 'Unit 3', team: 'enemy' },
+        ]
+      : [],
+    message: activeWidgets.dialogue
+      ? {
+          speaker: 'Speaker Name',
+          portrait: SAMPLE_PORTRAIT_URI,
+          text: 'Sample dialogue text rendered inside your active HUD theme and layout.',
+        }
+      : null,
+    choice: activeWidgets.choice
+      ? {
+          prompt: 'Choose an option to preview interactive choice styling:',
+          options: ['Option A', 'Option B', 'Option C'],
+        }
+      : null,
+    timer: activeWidgets.timer ? { label: 'TIMER', seconds: 95 } : null,
+    interactionPrompt: activeWidgets.prompt ? 'Interact [E]' : null,
+    battleResults: activeWidgets.results
+      ? {
+          victory: true,
+          badge: 'COMPLETE',
+          title: 'Stage Complete',
+          summary: 'Summary message shown inside the active overlay theme.',
+          rewards: ['+100 Points', 'Item Unlocked'],
+        }
+      : null,
+    controlsHint: activeWidgets.controlsHint ? 'Move · Interact · Menu' : null,
+  };
 }
 
 export default function HudStagePreview({ theme, hudLayout, activeZoneLabel = null }) {
-  const [scenario, setScenario] = useState('battle');
+  const [activeWidgets, setActiveWidgets] = useState(INITIAL_WIDGET_STATE);
   const [showSafeGrid, setShowSafeGrid] = useState(false);
 
-  const previewState = useMemo(() => buildPreviewState(scenario), [scenario]);
+  const previewState = useMemo(() => buildPreviewState(activeWidgets), [activeWidgets]);
   const resolvedLayout = resolveHudLayout(hudLayout);
+
+  const toggleWidget = widget => {
+    setActiveWidgets(prev => {
+      const nextVal = !prev[widget.id];
+      const next = { ...prev, [widget.id]: nextVal };
+      if (widget.modal && nextVal) {
+        for (const w of WIDGET_TOGGLES) {
+          if (w.modal && w.id !== widget.id) next[w.id] = false;
+        }
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="ps-hud-stage-wrap">
       <div className="ps-hud-stage-toolbar">
-        <div className="ps-hud-stage-tabs" role="tablist" aria-label="HUD preview scenarios">
-          {SCENARIOS.map(s => (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={scenario === s.id}
-              className={`ps-hud-stage-tab${scenario === s.id ? ' is-active' : ''}`}
-              onClick={() => setScenario(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
+        <div className="ps-hud-stage-tabs" role="group" aria-label="Preview HUD widgets">
+          {WIDGET_TOGGLES.map(w => {
+            const layoutEnabled = isWidgetEnabledInLayout(resolvedLayout, w.layoutKey);
+            const active = Boolean(activeWidgets[w.id]);
+            return (
+              <button
+                key={w.id}
+                type="button"
+                aria-pressed={active}
+                title={
+                  layoutEnabled
+                    ? `Toggle ${w.label} preview`
+                    : `${w.label} is disabled in HUD Layout`
+                }
+                className={`ps-hud-stage-tab${active ? ' is-active' : ''}${
+                  layoutEnabled ? '' : ' is-disabled-in-layout'
+                }`}
+                onClick={() => toggleWidget(w)}
+              >
+                {w.label}
+              </button>
+            );
+          })}
         </div>
         <div className="ps-hud-stage-meta">
           {activeZoneLabel && <span className="ps-hud-zone-badge">Zone: {activeZoneLabel}</span>}

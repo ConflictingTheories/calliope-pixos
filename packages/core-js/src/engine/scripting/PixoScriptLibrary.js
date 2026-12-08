@@ -16,6 +16,7 @@ import PxcPlayer from '@Engine/core/cutscene/PxcPlayer.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
+import DeclarativeHudManager from '@Engine/core/ui/DeclarativeHudManager.js';
 
 /**
  * Maps friendly key names used by game scripts to KeyboardEvent.key values.
@@ -2238,6 +2239,38 @@ export default class PixoScriptLibrary {
         return sheet ? sheet.tickTurn() : null;
       }
       return mgr.tickTurnAll();
+    };
+
+    // ---- Declarative Genre-Agnostic HUD API (`pixos.ui`) ----
+    const getUiMgr = () => {
+      if (!engine.uiManager) {
+        engine.uiManager = new DeclarativeHudManager(engine);
+      }
+      return engine.uiManager;
+    };
+    lib.ui = new this.pixoscript.Table({
+      meter: (id, spec) => getUiMgr().setMeter(id, toPlain(spec) || {}),
+      counter: (id, spec) => getUiMgr().setCounter(id, toPlain(spec) || {}),
+      panel: (id, spec) => getUiMgr().setPanel(id, toPlain(spec) || {}),
+      menu: (id, spec) => getUiMgr().showMenu(id, toPlain(spec) || {}),
+      select_menu: (id, indexOrValue) => getUiMgr().selectMenuItem(id, indexOrValue),
+      hide_menu: id => getUiMgr().hideMenu(id),
+      toast: (msg, opts) => getUiMgr().toast(msg, toPlain(opts) || {}),
+      dismiss_toast: id => getUiMgr().dismissToast(id),
+      set_visible: (id, visible) => getUiMgr().setVisible(id, visible),
+      remove: id => getUiMgr().remove(id),
+      clear: () => getUiMgr().clear(),
+      snapshot: () => new this.pixoscript.Table(getUiMgr().getSnapshot()),
+    });
+
+    // ---- 2.5D Scriptable Trigger Volumes ----
+    lib.add_trigger_volume = spec => {
+      if (!engine.physicsManager?.addTriggerVolume) return null;
+      const s = toPlain(spec) || {};
+      return engine.physicsManager.addTriggerVolume(s);
+    };
+    lib.remove_trigger_volume = id => {
+      return engine.physicsManager?.removeTriggerVolume?.(id) ?? false;
     };
 
     return new this.pixoscript.Table(lib);

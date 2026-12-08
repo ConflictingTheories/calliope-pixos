@@ -308,7 +308,7 @@ export const HUD_THEME_PRESETS = {
   'holo-terminal': {
     id: 'holo-terminal',
     name: 'Holo Terminal',
-    subtitle: 'Crisp cyan tactical HUD with corner tech brackets & scanlines',
+    subtitle: 'Crisp cyan glass HUD with corner tech brackets & scanlines',
     ...DEFAULT_HUD_THEME,
     preset: 'holo-terminal',
     fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -370,9 +370,9 @@ export const HUD_THEME_OPTIONS = {
     { value: 'filigree', label: 'Gold Filigree Scrolls' },
     { value: 'diamond', label: 'Crystal Diamonds' },
     { value: 'crest', label: 'Royal Fleur-Crest' },
-    { value: 'leaf', label: 'Botanical Mana Leaf' },
+    { value: 'leaf', label: 'Botanical Leaf' },
     { value: 'rivets', label: 'Forged Stud Rivets' },
-    { value: 'brackets', label: 'Tactical Tech Brackets' },
+    { value: 'brackets', label: 'Tech Brackets' },
   ],
   headerDecorations: [
     { value: 'none', label: 'Plain' },
@@ -534,13 +534,30 @@ export function stripThemePresetMeta(theme) {
 export const DEFAULT_HUD_LAYOUT = {
   scale: 1,
   safeAreaPadding: 14,
-  dialogue: { position: 'bottom', showPortrait: true, showContinueHint: true, maxWidth: 700 },
-  actionMenu: { position: 'top-left' },
-  unitCards: { position: 'top-right', showSp: true, showStamina: true, compact: false },
-  turnOrder: { visible: true, position: 'top-left' },
-  prompt: { position: 'bottom-center' },
-  timer: { position: 'top-center' },
-  controlsHint: { visible: true, position: 'bottom-left' },
+  dialogue: {
+    enabled: true,
+    position: 'bottom',
+    showPortrait: true,
+    showContinueHint: true,
+    maxWidth: 700,
+    continueText: 'Press Enter / Space or click to continue',
+  },
+  actionMenu: { enabled: true, position: 'top-left', defaultTitle: 'MENU' },
+  unitCards: {
+    enabled: true,
+    position: 'top-right',
+    showSp: true,
+    showStamina: true,
+    compact: false,
+    hpLabel: 'HP',
+    spLabel: 'SP',
+    staminaLabel: 'ST',
+  },
+  turnOrder: { enabled: true, visible: true, position: 'top-left', label: 'ORDER' },
+  prompt: { enabled: true, position: 'bottom-center' },
+  timer: { enabled: true, position: 'top-center' },
+  controlsHint: { enabled: true, visible: true, position: 'bottom-left' },
+  resultsCard: { enabled: true },
   zoneThemes: {},
 };
 
@@ -626,6 +643,10 @@ export function resolveHudLayout(hud) {
     controlsHint: {
       ...DEFAULT_HUD_LAYOUT.controlsHint,
       ...(src.controlsHint || {}),
+    },
+    resultsCard: {
+      ...DEFAULT_HUD_LAYOUT.resultsCard,
+      ...(src.resultsCard || {}),
     },
     zoneThemes: src.zoneThemes && typeof src.zoneThemes === 'object' ? { ...src.zoneThemes } : {},
   };

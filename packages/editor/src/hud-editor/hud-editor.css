@@ -364,6 +364,11 @@
   color: #f8fafc;
 }
 
+.ps-hud-stage-tab.is-disabled-in-layout {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
 .ps-hud-stage-meta {
   display: flex;
   align-items: center;

@@ -27,6 +27,7 @@ import NetworkManager from './net/manager.js';
 import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
+import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
 import IdentityContext from './identity/context.js';
 import PermissionEvaluator from './permissions/evaluator.js';
 import WorldMerger from './scene/worldMerger.js';
@@ -150,6 +151,9 @@ export default class GLEngine {
 
     /** @type {AudioSystem} */
     this.audioSystem = new AudioSystem(this);
+
+    /** @type {DeclarativeHudManager} Scriptable data-driven HUD layer (`pixos.ui`) */
+    this.uiManager = new DeclarativeHudManager(this);
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);
@@ -633,6 +637,7 @@ export default class GLEngine {
     this.mouse?.dispose?.();
     this.touch?.dispose?.();
     this.audioSystem?.stopAll?.();
+    this.uiManager?.clear?.();
     this.saveManager?.dispose?.();
     this.networkManager?.disconnect?.();
     this.resourceManager?.resetGlCaches?.();

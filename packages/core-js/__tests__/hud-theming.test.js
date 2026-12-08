@@ -125,22 +125,46 @@ describe('HUD & Menu Theming System', () => {
       scale: 3.5,
       safeAreaPadding: -8,
       dialogue: { position: 'top', showPortrait: false, maxWidth: 2000 },
-      actionMenu: { position: 'bottom-right' },
-      unitCards: { position: 'top-left', compact: true },
-      zoneThemes: { fire_cavern: 'obsidian-forge' },
+      actionMenu: { position: 'bottom-right', defaultTitle: 'COMMANDS' },
+      unitCards: {
+        position: 'top-left',
+        compact: true,
+        hpLabel: 'VIT',
+        spLabel: 'ARC',
+        staminaLabel: 'AP',
+      },
+      turnOrder: { label: 'QUEUE' },
+      resultsCard: { enabled: false },
+      zoneThemes: { zone_02: 'obsidian-forge' },
     });
 
     expect(layout.scale).toBe(1.5);
     expect(layout.safeAreaPadding).toBe(0);
     expect(layout.dialogue).toEqual({
+      enabled: true,
       position: 'top',
       showPortrait: false,
       showContinueHint: true,
       maxWidth: 1100,
+      continueText: 'Press Enter / Space or click to continue',
     });
-    expect(layout.actionMenu.position).toBe('bottom-right');
-    expect(layout.unitCards).toMatchObject({ position: 'top-left', compact: true, showSp: true });
-    expect(layout.zoneThemes).toEqual({ fire_cavern: 'obsidian-forge' });
+    expect(layout.actionMenu).toEqual({
+      enabled: true,
+      position: 'bottom-right',
+      defaultTitle: 'COMMANDS',
+    });
+    expect(layout.unitCards).toMatchObject({
+      enabled: true,
+      position: 'top-left',
+      compact: true,
+      showSp: true,
+      hpLabel: 'VIT',
+      spLabel: 'ARC',
+      staminaLabel: 'AP',
+    });
+    expect(layout.turnOrder.label).toBe('QUEUE');
+    expect(layout.resultsCard.enabled).toBe(false);
+    expect(layout.zoneThemes).toEqual({ zone_02: 'obsidian-forge' });
 
     expect(hudLayoutToCssVars(layout)).toEqual({
       '--pixos-hud-scale': '1.5',

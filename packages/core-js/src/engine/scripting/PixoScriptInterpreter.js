@@ -110,7 +110,7 @@ export default class PixoScriptInterpreter {
     if (!this.env) this.createEnv();
     if (!this.library) this.initLibrary();
     const hasYieldingCall =
-      /\bpixos\.(wait|delay|move_to|play_cutscene|play_pxc_cutscene|play_pxc_script|show_choice|show_message|show_dialogue|transition_zone|run_cutscene|run_transition|focus_camera|pan_camera|sprite_dialogue)\b/.test(
+      /\bpixos\.(wait|delay|move_to|play_cutscene|play_pxc_cutscene|play_pxc_script|show_choice|show_message|show_dialogue|transition_zone|run_cutscene|run_transition|focus_camera|pan_camera|sprite_dialogue|ui\.menu)\b/.test(
         script
       );
     const isModeRegistrar = /\bpixos\.register_mode\b/.test(script);

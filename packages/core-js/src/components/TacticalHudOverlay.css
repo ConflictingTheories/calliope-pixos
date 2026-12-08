@@ -887,3 +887,193 @@
   left: auto;
   right: var(--pixos-safe-pad, 14px);
 }
+
+/* =========================================================================
+   Declarative Scriptable HUD Layer (`pixos.ui`)
+   ========================================================================= */
+
+.pixos-ui-meters {
+  position: absolute;
+  top: calc(var(--pixos-safe-pad, 14px) + 40px);
+  left: var(--pixos-safe-pad, 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.pixos-ui-meter {
+  background: var(--pixos-panel-surface);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: max(3px, calc(var(--pixos-radius) - 2px));
+  padding: 6px 10px;
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+}
+
+.pixos-ui-meter-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.pixos-ui-counters {
+  position: absolute;
+  top: var(--pixos-safe-pad, 14px);
+  right: var(--pixos-safe-pad, 14px);
+  display: flex;
+  gap: 8px;
+}
+
+.pixos-ui-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pixos-panel-surface);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+}
+
+.pixos-ui-counter-label {
+  color: var(--pixos-text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pixos-ui-counter-val {
+  color: var(--pixos-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixos-ui-panels {
+  position: absolute;
+  top: calc(var(--pixos-safe-pad, 14px) + 46px);
+  right: var(--pixos-safe-pad, 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 260px;
+}
+
+.pixos-ui-panel {
+  position: relative;
+  overflow: hidden;
+  background: var(--pixos-panel-surface);
+  border: var(--pixos-border-width) solid var(--pixos-panel-border);
+  border-radius: var(--pixos-radius);
+  padding: var(--pixos-panel-padding);
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+}
+
+.pixos-ui-panel-title {
+  font-family: var(--pixos-title-font);
+  font-size: var(--pixos-title-size);
+  font-weight: 800;
+  letter-spacing: var(--pixos-letter-spacing);
+  text-transform: uppercase;
+  color: var(--pixos-accent);
+  margin-bottom: 5px;
+}
+
+.pixos-ui-panel-body {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pixos-ui-panel-lines {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.pixos-ui-menu {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 220px;
+  background: var(--pixos-panel-surface);
+  border: var(--pixos-border-width) solid var(--pixos-panel-border);
+  border-radius: var(--pixos-radius);
+  padding: var(--pixos-panel-padding);
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.pixos-ui-menu-title {
+  font-family: var(--pixos-title-font);
+  font-size: var(--pixos-title-size);
+  font-weight: 800;
+  letter-spacing: var(--pixos-letter-spacing);
+  text-transform: uppercase;
+  color: var(--pixos-accent);
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.pixos-ui-menu-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pixos-ui-menu--grid .pixos-ui-menu-items {
+  display: grid;
+  gap: 6px;
+}
+
+.pixos-ui-menu--radial .pixos-ui-menu-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pixos-ui-toasts {
+  position: absolute;
+  top: calc(var(--pixos-safe-pad, 14px) + 38px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pixos-ui-toast {
+  background: var(--pixos-panel-surface);
+  border: 1px solid var(--pixos-panel-border);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--pixos-shadow);
+  backdrop-filter: blur(var(--pixos-blur));
+}
+
+.pixos-ui-toast--success {
+  border-color: var(--pixos-success);
+}
+
+.pixos-ui-toast--warn {
+  border-color: var(--pixos-accent);
+}
+
+.pixos-ui-toast--error {
+  border-color: var(--pixos-danger);
+}
+

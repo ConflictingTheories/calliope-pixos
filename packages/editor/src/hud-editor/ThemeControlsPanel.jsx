@@ -55,7 +55,7 @@ export default function ThemeControlsPanel({ value, onChange }) {
   return (
     <div className="ps-hud-controls">
       <div className="ps-hud-section">
-        <div className="ps-hud-section-title">Curated JRPG Theme Presets</div>
+        <div className="ps-hud-section-title">Theme Presets</div>
         <div className="ps-hud-preset-grid">
           {Object.values(HUD_THEME_PRESETS).map(preset => {
             const isActive = (draft.preset || '') === preset.id;

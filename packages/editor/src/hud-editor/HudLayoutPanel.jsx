@@ -94,26 +94,52 @@ export default function HudLayoutPanel({
         <div className="ps-hud-section-title">Widget Anchors &amp; Visibility</div>
         <div className="ps-hud-layout-cards">
           <div className="ps-hud-layout-card">
-            <div className="ps-hud-layout-card-title">Action / Command Menu</div>
-            <label className="ps-hud-field">
-              <span>Screen Anchor</span>
-              <select
-                aria-label="Action Menu Position"
-                className="ps-input"
-                value={resolved.actionMenu.position}
-                onChange={e => patchWidget('actionMenu', { position: e.target.value })}
-              >
-                {HUD_LAYOUT_OPTIONS.actionMenuPositions.map(o => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+            <div className="ps-hud-layout-card-title">Action Menu</div>
+            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+              <input
+                type="checkbox"
+                checked={resolved.actionMenu.enabled !== false}
+                onChange={e => patchWidget('actionMenu', { enabled: e.target.checked })}
+              />
+              <span>Enable Action Menu</span>
             </label>
+            <div className="ps-hud-grid-2">
+              <label className="ps-hud-field">
+                <span>Screen Anchor</span>
+                <select
+                  aria-label="Action Menu Position"
+                  className="ps-input"
+                  value={resolved.actionMenu.position}
+                  onChange={e => patchWidget('actionMenu', { position: e.target.value })}
+                >
+                  {HUD_LAYOUT_OPTIONS.actionMenuPositions.map(o => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="ps-hud-field">
+                <span>Fallback Title</span>
+                <Input
+                  size="sm"
+                  value={resolved.actionMenu.defaultTitle || 'MENU'}
+                  onChange={v => patchWidget('actionMenu', { defaultTitle: v })}
+                />
+              </label>
+            </div>
           </div>
 
           <div className="ps-hud-layout-card">
-            <div className="ps-hud-layout-card-title">Unit Status Cards</div>
+            <div className="ps-hud-layout-card-title">Entity Status Cards</div>
+            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+              <input
+                type="checkbox"
+                checked={resolved.unitCards.enabled !== false}
+                onChange={e => patchWidget('unitCards', { enabled: e.target.checked })}
+              />
+              <span>Enable Status Cards</span>
+            </label>
             <label className="ps-hud-field">
               <span>Screen Anchor</span>
               <select
@@ -129,6 +155,32 @@ export default function HudLayoutPanel({
                 ))}
               </select>
             </label>
+            <div className="ps-hud-grid-3" style={{ marginTop: 6 }}>
+              <label className="ps-hud-field">
+                <span>Bar 1 Label</span>
+                <Input
+                  size="sm"
+                  value={resolved.unitCards.hpLabel || 'HP'}
+                  onChange={v => patchWidget('unitCards', { hpLabel: v })}
+                />
+              </label>
+              <label className="ps-hud-field">
+                <span>Bar 2 Label</span>
+                <Input
+                  size="sm"
+                  value={resolved.unitCards.spLabel || 'SP'}
+                  onChange={v => patchWidget('unitCards', { spLabel: v })}
+                />
+              </label>
+              <label className="ps-hud-field">
+                <span>Bar 3 Label</span>
+                <Input
+                  size="sm"
+                  value={resolved.unitCards.staminaLabel || 'ST'}
+                  onChange={v => patchWidget('unitCards', { staminaLabel: v })}
+                />
+              </label>
+            </div>
             <div className="ps-hud-check-group">
               <label className="ps-hud-check">
                 <input
@@ -136,7 +188,7 @@ export default function HudLayoutPanel({
                   checked={resolved.unitCards.showSp !== false}
                   onChange={e => patchWidget('unitCards', { showSp: e.target.checked })}
                 />
-                <span>Show SP / MP Bar</span>
+                <span>Show Secondary Bar</span>
               </label>
               <label className="ps-hud-check">
                 <input
@@ -144,7 +196,7 @@ export default function HudLayoutPanel({
                   checked={resolved.unitCards.showStamina !== false}
                   onChange={e => patchWidget('unitCards', { showStamina: e.target.checked })}
                 />
-                <span>Show Stamina / ATB</span>
+                <span>Show Tertiary Bar</span>
               </label>
               <label className="ps-hud-check">
                 <input
@@ -159,6 +211,14 @@ export default function HudLayoutPanel({
 
           <div className="ps-hud-layout-card">
             <div className="ps-hud-layout-card-title">Dialogue &amp; Choice Box</div>
+            <label className="ps-hud-check" style={{ marginBottom: 6 }}>
+              <input
+                type="checkbox"
+                checked={resolved.dialogue.enabled !== false}
+                onChange={e => patchWidget('dialogue', { enabled: e.target.checked })}
+              />
+              <span>Enable Dialogue &amp; Choice Panels</span>
+            </label>
             <div className="ps-hud-grid-2">
               <label className="ps-hud-field">
                 <span>Position</span>
@@ -196,7 +256,7 @@ export default function HudLayoutPanel({
                   checked={resolved.dialogue.showPortrait !== false}
                   onChange={e => patchWidget('dialogue', { showPortrait: e.target.checked })}
                 />
-                <span>Show Character Portrait</span>
+                <span>Show Portrait</span>
               </label>
               <label className="ps-hud-check">
                 <input
@@ -210,34 +270,79 @@ export default function HudLayoutPanel({
           </div>
 
           <div className="ps-hud-layout-card">
-            <div className="ps-hud-layout-card-title">Turn Order Ribbon</div>
+            <div className="ps-hud-layout-card-title">Queue / Order Ribbon</div>
             <label className="ps-hud-check" style={{ marginBottom: 6 }}>
               <input
                 type="checkbox"
-                checked={resolved.turnOrder.visible !== false}
-                onChange={e => patchWidget('turnOrder', { visible: e.target.checked })}
+                checked={
+                  resolved.turnOrder.enabled !== false && resolved.turnOrder.visible !== false
+                }
+                onChange={e =>
+                  patchWidget('turnOrder', {
+                    enabled: e.target.checked,
+                    visible: e.target.checked,
+                  })
+                }
               />
-              <span>Show Turn Order Ribbon</span>
+              <span>Enable Queue Ribbon</span>
             </label>
-            <label className="ps-hud-field">
-              <span>Screen Anchor</span>
-              <select
-                aria-label="Turn Order Position"
-                className="ps-input"
-                value={resolved.turnOrder.position}
-                onChange={e => patchWidget('turnOrder', { position: e.target.value })}
-              >
-                {HUD_LAYOUT_OPTIONS.turnOrderPositions.map(o => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="ps-hud-grid-2">
+              <label className="ps-hud-field">
+                <span>Screen Anchor</span>
+                <select
+                  aria-label="Queue Ribbon Position"
+                  className="ps-input"
+                  value={resolved.turnOrder.position}
+                  onChange={e => patchWidget('turnOrder', { position: e.target.value })}
+                >
+                  {HUD_LAYOUT_OPTIONS.turnOrderPositions.map(o => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="ps-hud-field">
+                <span>Ribbon Label</span>
+                <Input
+                  size="sm"
+                  value={resolved.turnOrder.label || 'ORDER'}
+                  onChange={v => patchWidget('turnOrder', { label: v })}
+                />
+              </label>
+            </div>
           </div>
 
           <div className="ps-hud-layout-card">
-            <div className="ps-hud-layout-card-title">Prompts, Timer &amp; Controls Legend</div>
+            <div className="ps-hud-layout-card-title">
+              Prompts, Timer, Summary &amp; Controls Legend
+            </div>
+            <div className="ps-hud-check-group" style={{ marginTop: 0, marginBottom: 8 }}>
+              <label className="ps-hud-check">
+                <input
+                  type="checkbox"
+                  checked={resolved.prompt.enabled !== false}
+                  onChange={e => patchWidget('prompt', { enabled: e.target.checked })}
+                />
+                <span>Enable Prompts</span>
+              </label>
+              <label className="ps-hud-check">
+                <input
+                  type="checkbox"
+                  checked={resolved.timer.enabled !== false}
+                  onChange={e => patchWidget('timer', { enabled: e.target.checked })}
+                />
+                <span>Enable Timer</span>
+              </label>
+              <label className="ps-hud-check">
+                <input
+                  type="checkbox"
+                  checked={resolved.resultsCard.enabled !== false}
+                  onChange={e => patchWidget('resultsCard', { enabled: e.target.checked })}
+                />
+                <span>Enable Summary Card</span>
+              </label>
+            </div>
             <div className="ps-hud-grid-2">
               <label className="ps-hud-field">
                 <span>Interact Prompt</span>
@@ -274,8 +379,16 @@ export default function HudLayoutPanel({
               <label className="ps-hud-check">
                 <input
                   type="checkbox"
-                  checked={resolved.controlsHint.visible !== false}
-                  onChange={e => patchWidget('controlsHint', { visible: e.target.checked })}
+                  checked={
+                    resolved.controlsHint.enabled !== false &&
+                    resolved.controlsHint.visible !== false
+                  }
+                  onChange={e =>
+                    patchWidget('controlsHint', {
+                      enabled: e.target.checked,
+                      visible: e.target.checked,
+                    })
+                  }
                 />
                 <span>Show Controls Legend</span>
               </label>
@@ -341,7 +454,7 @@ export default function HudLayoutPanel({
         <div className="ps-hud-zone-add">
           <Input
             size="sm"
-            placeholder="Custom zone id (e.g. fire_cavern)"
+            placeholder="Custom zone id (e.g. zone_01)"
             value={newZoneId}
             onChange={setNewZoneId}
           />

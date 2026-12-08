@@ -42,10 +42,10 @@ const DEFAULT_HUD_STATE = {
 };
 
 /**
- * Shared HD-2D Tactical / Explore HUD Overlay.
- * Renders Battle Command Menus, Unit HP/SP/Stamina bars, Turn Order ribbon,
- * Context Interaction Prompts, Dialogue/Choice boxes (when renderDialogue=true),
- * Battle Results overlay, and a subtle controls legend.
+ * Shared script-driven Game HUD Overlay.
+ * Renders optional HUD primitives configured by the game and manifest.hud:
+ * Action Menus, Entity Status Cards, Queue Ribbon, Interaction Prompts,
+ * Dialogue/Choice boxes (when renderDialogue=true), Summary Cards, Timer, and Controls Legend.
  */
 export default function TacticalHudOverlay({
   renderDialogue = false,
@@ -63,6 +63,13 @@ export default function TacticalHudOverlay({
   const [portraitSrc, setPortraitSrc] = useState(null);
   const [choice, setChoice] = useState(null);
   const [choiceIndex, setChoiceIndex] = useState(0);
+  const [declarativeUi, setDeclarativeUi] = useState({
+    meters: [],
+    counters: [],
+    menus: [],
+    panels: [],
+    toasts: [],
+  });
   const portraitCacheRef = useRef({});
 
   const activeMessage = isPreview ? previewState.message || null : message;
@@ -212,12 +219,18 @@ export default function TacticalHudOverlay({
     const onReset = () => {
       setHudState(DEFAULT_HUD_STATE);
       setRuntimeTheme(null);
+      setDeclarativeUi({ meters: [], counters: [], menus: [], panels: [], toasts: [] });
+    };
+    const onDeclarativeUi = e => {
+      if (e.detail) setDeclarativeUi(e.detail);
     };
     window.addEventListener('pixos:tactical-hud', onHud);
     window.addEventListener('pixos:hud-reset', onReset);
+    window.addEventListener('pixos:ui-update', onDeclarativeUi);
     return () => {
       window.removeEventListener('pixos:tactical-hud', onHud);
       window.removeEventListener('pixos:hud-reset', onReset);
+      window.removeEventListener('pixos:ui-update', onDeclarativeUi);
     };
   }, [isPreview]);
 
@@ -425,7 +438,7 @@ export default function TacticalHudOverlay({
 
   return (
     <div className="pixos-hud-overlay" aria-live="polite" style={combinedStyle} {...combinedAttrs}>
-      {timerState && (
+      {resolvedLayout.timer.enabled !== false && timerState && (
         <div
           className={`pixos-hud-timer ${timerState.seconds <= 60 ? 'is-urgent' : ''}`}
           role="timer"
@@ -437,28 +450,33 @@ export default function TacticalHudOverlay({
           </span>
         </div>
       )}
-      {resolvedLayout.turnOrder.visible !== false && turnOrder.length > 0 && (
-        <div className="pixos-hud-turn-ribbon" role="status" aria-label="Turn order">
-          <span className="pixos-hud-turn-label">TURN</span>
-          {turnOrder.slice(0, 8).map((entry, idx) => {
-            const label =
-              typeof entry === 'string' ? entry : entry.name || entry.id || `U${idx + 1}`;
-            const team = typeof entry === 'object' ? entry.team || entry.faction || 'ally' : 'ally';
-            const isActive =
-              typeof entry === 'object' ? Boolean(entry.active) || idx === 0 : idx === 0;
-            return (
-              <span
-                key={`${label}-${idx}`}
-                className={`pixos-hud-turn-pill pixos-hud-turn-pill--${team} ${isActive ? 'is-active' : ''}`}
-              >
-                {label}
-              </span>
-            );
-          })}
-        </div>
-      )}
+      {resolvedLayout.turnOrder.enabled !== false &&
+        resolvedLayout.turnOrder.visible !== false &&
+        turnOrder.length > 0 && (
+          <div className="pixos-hud-turn-ribbon" role="status" aria-label="Order queue">
+            <span className="pixos-hud-turn-label">
+              {resolvedLayout.turnOrder.label || 'ORDER'}
+            </span>
+            {turnOrder.slice(0, 8).map((entry, idx) => {
+              const label =
+                typeof entry === 'string' ? entry : entry.name || entry.id || `U${idx + 1}`;
+              const team =
+                typeof entry === 'object' ? entry.team || entry.faction || 'ally' : 'ally';
+              const isActive =
+                typeof entry === 'object' ? Boolean(entry.active) || idx === 0 : idx === 0;
+              return (
+                <span
+                  key={`${label}-${idx}`}
+                  className={`pixos-hud-turn-pill pixos-hud-turn-pill--${team} ${isActive ? 'is-active' : ''}`}
+                >
+                  {label}
+                </span>
+              );
+            })}
+          </div>
+        )}
 
-      {unitList.length > 0 && (
+      {resolvedLayout.unitCards.enabled !== false && unitList.length > 0 && (
         <div className="pixos-hud-units">
           {unitList.map(u => {
             const hpPct = u.maxHp > 0 ? Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100)) : 0;
@@ -479,7 +497,7 @@ export default function TacticalHudOverlay({
                   </span>
                 </div>
                 <div className="pixos-hud-bar-row">
-                  <span>HP</span>
+                  <span>{resolvedLayout.unitCards.hpLabel || 'HP'}</span>
                   <div className="pixos-hud-bar-track">
                     <div
                       className={`pixos-hud-bar-fill hp ${isEnemy ? 'enemy' : ''}`}
@@ -489,7 +507,7 @@ export default function TacticalHudOverlay({
                 </div>
                 {resolvedLayout.unitCards.showSp !== false && u.maxSp > 0 && (
                   <div className="pixos-hud-bar-row">
-                    <span>SP</span>
+                    <span>{resolvedLayout.unitCards.spLabel || 'SP'}</span>
                     <div className="pixos-hud-bar-track">
                       <div className="pixos-hud-bar-fill sp" style={{ width: `${spPct}%` }} />
                     </div>
@@ -497,7 +515,7 @@ export default function TacticalHudOverlay({
                 )}
                 {resolvedLayout.unitCards.showStamina !== false && u.maxStamina > 0 && (
                   <div className="pixos-hud-bar-row">
-                    <span>ST</span>
+                    <span>{resolvedLayout.unitCards.staminaLabel || 'ST'}</span>
                     <div className="pixos-hud-bar-track">
                       <div
                         className="pixos-hud-bar-fill stamina"
@@ -512,17 +530,17 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {menuItems.length > 0 && (
+      {resolvedLayout.actionMenu.enabled !== false && menuItems.length > 0 && (
         <div
           className="pixos-hud-action-menu pixos-themed-panel"
           role="menu"
-          aria-label="Battle Command Menu"
+          aria-label="Action Menu"
         >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-action-title">
             {activeHudState.actionMenu?.unit
-              ? `${String(activeHudState.actionMenu.unit).toUpperCase()} · COMMAND`
-              : 'COMMAND'}
+              ? String(activeHudState.actionMenu.unit).toUpperCase()
+              : resolvedLayout.actionMenu.defaultTitle || 'MENU'}
           </div>
           <div className="pixos-hud-action-list">
             {menuItems.map((item, idx) => (
@@ -544,11 +562,15 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {activeHudState.interactionPrompt && !activeMessage && !activeChoice && !battleResults && (
-        <div className="pixos-hud-prompt">{activeHudState.interactionPrompt}</div>
-      )}
+      {resolvedLayout.prompt.enabled !== false &&
+        activeHudState.interactionPrompt &&
+        !activeMessage &&
+        !activeChoice &&
+        !battleResults && (
+          <div className="pixos-hud-prompt">{activeHudState.interactionPrompt}</div>
+        )}
 
-      {renderDialogue && activeMessage && (
+      {resolvedLayout.dialogue.enabled !== false && renderDialogue && activeMessage && (
         <div
           className="pixos-hud-dialogue pixos-themed-panel"
           role="dialog"
@@ -573,7 +595,8 @@ export default function TacticalHudOverlay({
               <div className="pixos-hud-dialogue-text">{activeMessage.text}</div>
               {resolvedLayout.dialogue.showContinueHint !== false && (
                 <div className="pixos-hud-dialogue-footer">
-                  Press Enter / Space or click to continue
+                  {resolvedLayout.dialogue.continueText ||
+                    'Press Enter / Space or click to continue'}
                 </div>
               )}
             </div>
@@ -581,7 +604,7 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {renderDialogue && activeChoice && (
+      {resolvedLayout.dialogue.enabled !== false && renderDialogue && activeChoice && (
         <div className="pixos-hud-dialogue pixos-themed-panel" role="dialog" aria-modal="true">
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
@@ -603,8 +626,8 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {battleResults && (
-        <div className="pixos-hud-battle-results" role="dialog" aria-label="Battle results">
+      {resolvedLayout.resultsCard.enabled !== false && battleResults && (
+        <div className="pixos-hud-battle-results" role="dialog" aria-label="Summary">
           <div
             className={`pixos-hud-battle-card pixos-themed-panel ${
               battleResults.victory === false ? 'is-defeat' : 'is-victory'
@@ -612,11 +635,10 @@ export default function TacticalHudOverlay({
           >
             <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
             <div className="pixos-hud-battle-badge">
-              {battleResults.victory === false ? 'DEFEAT' : 'VICTORY'}
+              {battleResults.badge || (battleResults.victory === false ? 'FAILED' : 'COMPLETE')}
             </div>
             <h3 className="pixos-hud-battle-title">
-              {battleResults.title ||
-                (battleResults.victory === false ? 'Fallen in Battle' : 'Encounter Cleared')}
+              {battleResults.title || (battleResults.victory === false ? 'Failed' : 'Complete')}
             </h3>
             {battleResults.summary && (
               <p className="pixos-hud-battle-summary">{battleResults.summary}</p>
@@ -635,7 +657,126 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {resolvedLayout.controlsHint.visible !== false &&
+      {declarativeUi.meters?.length > 0 && (
+        <div className="pixos-ui-meters">
+          {declarativeUi.meters.map(m => {
+            const pct = m.max > 0 ? Math.max(0, Math.min(100, (m.value / m.max) * 100)) : 0;
+            return (
+              <div key={m.id} className={`pixos-ui-meter pixos-themed-panel anchor-${m.anchor}`}>
+                <div className="pixos-ui-meter-header">
+                  <span>
+                    {m.icon ? `${m.icon} ` : ''}
+                    {m.label}
+                  </span>
+                  {m.showValue && (
+                    <span>
+                      {m.value}/{m.max}
+                    </span>
+                  )}
+                </div>
+                <div className="pixos-hud-bar-track">
+                  <div
+                    className="pixos-hud-bar-fill"
+                    style={{ width: `${pct}%`, background: m.color }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {declarativeUi.counters?.length > 0 && (
+        <div className="pixos-ui-counters">
+          {declarativeUi.counters.map(c => (
+            <div key={c.id} className={`pixos-ui-counter pixos-themed-panel anchor-${c.anchor}`}>
+              {c.icon && <span className="pixos-ui-counter-icon">{c.icon}</span>}
+              <span className="pixos-ui-counter-label">{c.label}</span>
+              <span className="pixos-ui-counter-val" style={c.color ? { color: c.color } : undefined}>
+                {c.prefix}
+                {c.value}
+                {c.suffix}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {declarativeUi.panels?.length > 0 && (
+        <div className="pixos-ui-panels">
+          {declarativeUi.panels.map(p => (
+            <div
+              key={p.id}
+              className={`pixos-ui-panel pixos-themed-panel anchor-${p.anchor}`}
+              style={p.width ? { width: p.width } : undefined}
+            >
+              <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
+              {p.title && <div className="pixos-ui-panel-title">{p.title}</div>}
+              {p.body && <div className="pixos-ui-panel-body">{p.body}</div>}
+              {p.lines?.length > 0 && (
+                <ul className="pixos-ui-panel-lines">
+                  {p.lines.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {declarativeUi.menus?.map(menu => (
+        <div
+          key={menu.id}
+          className={`pixos-ui-menu pixos-ui-menu--${menu.layout} pixos-themed-panel`}
+          role="menu"
+          aria-label={menu.title || menu.id}
+        >
+          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
+          {menu.title && <div className="pixos-ui-menu-title">{menu.title}</div>}
+          <div
+            className="pixos-ui-menu-items"
+            style={
+              menu.layout === 'grid'
+                ? { gridTemplateColumns: `repeat(${menu.columns || 2}, minmax(0, 1fr))` }
+                : undefined
+            }
+          >
+            {menu.items.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                disabled={item.disabled}
+                className="pixos-hud-action-btn"
+                onClick={() => {
+                  const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
+                  eng?.uiManager?.selectMenuItem(menu.id, idx);
+                }}
+              >
+                {item.icon ? `${item.icon} ` : ''}
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {declarativeUi.toasts?.length > 0 && (
+        <div className="pixos-ui-toasts" role="status">
+          {declarativeUi.toasts.map(t => (
+            <div key={t.id} className={`pixos-ui-toast pixos-ui-toast--${t.kind} pixos-themed-panel`}>
+              {t.title && <div className="pixos-ui-toast-title">{t.title}</div>}
+              <div className="pixos-ui-toast-msg">
+                {t.icon ? `${t.icon} ` : ''}
+                {t.message}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {resolvedLayout.controlsHint.enabled !== false &&
+        resolvedLayout.controlsHint.visible !== false &&
         resolvedControlsHint &&
         !activeMessage &&
         !activeChoice && <div className="pixos-hud-controls-hint">{resolvedControlsHint}</div>}

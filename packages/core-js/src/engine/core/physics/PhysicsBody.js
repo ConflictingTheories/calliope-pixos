@@ -39,6 +39,9 @@ export default class PhysicsBody {
     this.entity = entity;
     this.width = width;
     this.height = height;
+    this.depth = options.depth ?? 1;
+    this.shape = options.shape === 'cylinder' ? 'cylinder' : 'aabb';
+    this.radius = options.radius ?? Math.max(width, height) / 2;
 
     // Physics properties
     this.mass = options.mass ?? 1;
@@ -52,6 +55,9 @@ export default class PhysicsBody {
     this.collisionMask = options.mask ?? 0xffff;
     this.isDynamic = options.isDynamic ?? true;
     this.isTrigger = options.isTrigger ?? false;
+    this.isOneWay = options.isOneWay ?? false;
+    this.oneWayAxis = options.oneWayAxis ?? 'z';
+    this.isPlatform = options.isPlatform ?? false;
 
     // Offset from entity position
     this.offset = options.offset ?? new Vector(0, 0, 0);
@@ -89,11 +95,25 @@ export default class PhysicsBody {
     const x = pos.x + this.offset.x;
     const y = pos.y + this.offset.y;
     const z = pos.z + this.offset.z;
+    const hw = this.shape === 'cylinder' ? this.radius : this.width / 2;
+    const hh = this.shape === 'cylinder' ? this.radius : this.height / 2;
 
     return new AABB(
-      new Vector(x - this.width / 2, y - this.height / 2, z),
-      new Vector(x + this.width / 2, y + this.height / 2, z + 1)
+      new Vector(x - hw, y - hh, z),
+      new Vector(x + hw, y + hh, z + this.depth)
     );
+  }
+
+  /**
+   * Gets elevation-aware cylinder bounds in world space.
+   * @returns {{ x: number, y: number, zMin: number, zMax: number, radius: number }}
+   */
+  getCylinder() {
+    const pos = this.entity.position || this.entity.pos || new Vector(0, 0, 0);
+    const x = pos.x + this.offset.x;
+    const y = pos.y + this.offset.y;
+    const z = pos.z + this.offset.z;
+    return { x, y, zMin: z, zMax: z + this.depth, radius: this.radius };
   }
 
   /**

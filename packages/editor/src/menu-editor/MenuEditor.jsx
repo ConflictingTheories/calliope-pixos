@@ -870,8 +870,8 @@ export default function MenuEditor({
                     className="pixos-hud-unit-header"
                     style={{ color: previewVars['--pixos-accent'] }}
                   >
-                    <span>SQUALL</span>
-                    <span>520/520</span>
+                    <span>PLAYER 1</span>
+                    <span>100/100</span>
                   </div>
                   <div className="pixos-hud-bar-row">
                     <span>HP</span>
@@ -880,7 +880,7 @@ export default function MenuEditor({
                     </div>
                   </div>
                   <div className="pixos-hud-bar-row">
-                    <span>MP</span>
+                    <span>SP</span>
                     <div className="pixos-hud-bar-track">
                       <div className="pixos-hud-bar-fill sp" style={{ width: '64%' }} />
                     </div>
@@ -927,10 +927,10 @@ export default function MenuEditor({
                           color: previewVars['--pixos-accent'],
                         }}
                       >
-                        INSTRUCTOR QUISTIS
+                        SPEAKER NAME
                       </div>
                       <div style={{ fontSize: 11, color: previewVars['--pixos-text'] }}>
-                        SeeD Briefing ready.
+                        Sample dialogue preview.
                       </div>
                     </div>
                   </div>
