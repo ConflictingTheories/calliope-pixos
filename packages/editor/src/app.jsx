@@ -502,6 +502,7 @@ const App = () => {
   // Project tools state.
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
   const [avatarViewerOpen, setAvatarViewerOpen] = useState(false);
+  const [avatarViewerData, setAvatarViewerData] = useState(null);
   const [selectedMode, setSelectedMode] = useState(null);
   const [selectedShader, setSelectedShader] = useState(null);
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
@@ -3066,6 +3067,17 @@ const App = () => {
         renderCutsceneTool(entry);
         return;
       }
+      if (name.endsWith('.pxa')) {
+        const rawBytes = await getData(entry, false);
+        if (rawBytes) {
+          setAvatarViewerData({
+            bytes: rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes),
+            fileName: entry.name,
+          });
+          setAvatarViewerOpen(true);
+        }
+        return;
+      }
       if (name.endsWith('.txt')) {
         renderScriptEditor(entry, 'plaintext', lineNumber);
         return;
@@ -3418,10 +3430,21 @@ const App = () => {
 
   // --- AssetsPanel wiring (replaces legacy ZipManager sidebar) ---
 
-  // Load a .zip/.spritz package file into the editor.
+  // Load a .zip/.pxz/.spritz package file (or inspect a .pxa universal avatar).
   const handleLoadPackageFile = useCallback(
     async file => {
       if (!file) return;
+      if (/\.pxa$/i.test(file.name)) {
+        try {
+          const buf = await file.arrayBuffer();
+          setAvatarViewerData({ bytes: new Uint8Array(buf), fileName: file.name });
+          setAvatarViewerOpen(true);
+          toast(`Opened avatar: ${file.name}`);
+        } catch (err) {
+          toast(`Failed to open avatar: ${err.message}`);
+        }
+        return;
+      }
       try {
         const fs = await loadZipFile(file);
         setTabs([]);
@@ -3507,7 +3530,7 @@ const App = () => {
       const fileList = Array.from(files);
       if (fileList.length === 0) return;
       const [first] = fileList;
-      const isPackage = /\.(zip|pxz|spritz)$/i.test(first.name);
+      const isPackage = /\.(zip|pxz|pxa|spritz)$/i.test(first.name);
       if (isPackage && fileList.length === 1) {
         await handleLoadPackageFile(first);
         return;
@@ -5101,6 +5124,16 @@ const App = () => {
               <Button appearance="ghost" size="lg" onClick={handleCreateBlankProject}>
                 Create a blank project
               </Button>
+              <Button
+                appearance="ghost"
+                size="lg"
+                onClick={() => {
+                  setAvatarViewerData(null);
+                  setAvatarViewerOpen(true);
+                }}
+              >
+                Inspect .pxa Avatar
+              </Button>
             </div>
             <div className="editor-empty-state__loop" aria-label="PixoSpritz workflow">
               <div className="editor-empty-state__loop-step">
@@ -5151,7 +5184,7 @@ const App = () => {
       <input
         ref={zipFileInputRef}
         type="file"
-        accept=".zip,.pxz,.spritz"
+        accept=".zip,.pxz,.pxa,.spritz"
         hidden
         tabIndex={-1}
         aria-label="Open a PixoSpritz package"
@@ -5291,7 +5324,12 @@ const App = () => {
       {avatarViewerOpen && (
         <AvatarArchiveViewer
           projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
-          onClose={() => setAvatarViewerOpen(false)}
+          initialBytes={avatarViewerData?.bytes || null}
+          initialFileName={avatarViewerData?.fileName || ''}
+          onClose={() => {
+            setAvatarViewerOpen(false);
+            setAvatarViewerData(null);
+          }}
         />
       )}
       {portalEditorOpen && (

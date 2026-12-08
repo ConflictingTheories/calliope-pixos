@@ -165,6 +165,7 @@ function categorizePath(path, manifestCategories) {
     return 'vfx';
   }
   if (
+    lower.endsWith('.pxa') ||
     /^characters\/[^/]+\.json$/i.test(lower) ||
     /(?:^|\/)data\/character-schema\.json$/i.test(lower)
   ) {

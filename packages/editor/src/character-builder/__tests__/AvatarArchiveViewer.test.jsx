@@ -1,5 +1,7 @@
 /** @vitest-environment jsdom */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import ProjectSettings from '../../components/ProjectSettings.jsx';
@@ -201,5 +203,27 @@ describe('BYOC Editor Configuration & .pxa Avatar Viewer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Unrestricted Sandbox/i }));
     expect(screen.getByText(/Projected Level: 14\b/)).toBeTruthy();
     expect(screen.getByText(/Mode: full/)).toBeTruthy();
+  });
+
+  it('loads the bundled demo packages/demos/avatars/lyra-dawnstrider.pxa cleanly', async () => {
+    const demoPath = path.resolve(process.cwd(), 'packages/demos/avatars/lyra-dawnstrider.pxa');
+    const demoBytes = new Uint8Array(fs.readFileSync(demoPath));
+
+    render(
+      <AvatarArchiveViewer
+        initialBytes={demoBytes}
+        initialFileName="lyra-dawnstrider.pxa"
+        onClose={vi.fn()}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Lyra Dawnstrider')).toBeTruthy();
+      expect(screen.getByText('Spec Valid')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Wardrobe$/i }));
+    expect(screen.getByText('Ember-Woven Cloak')).toBeTruthy();
+    expect(screen.getByText('Aviator Brass Goggles')).toBeTruthy();
   });
 });

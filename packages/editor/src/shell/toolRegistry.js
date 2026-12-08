@@ -122,6 +122,13 @@ export const TOOLS = [
     chunk: 'tool-character-builder',
   }),
   defineTool({
+    id: 'avatar-viewer',
+    title: 'Universal Avatar (.pxa) Viewer',
+    load: () => import('../character-builder/AvatarArchiveViewer.jsx'),
+    matches: n => n.endsWith('.pxa'),
+    chunk: 'tool-character-builder',
+  }),
+  defineTool({
     id: 'model-preview',
     title: '3D Model Preview',
     load: () => import('../model-preview/index.jsx'),

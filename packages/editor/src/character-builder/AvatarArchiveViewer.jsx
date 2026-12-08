@@ -270,7 +270,7 @@ export default function AvatarArchiveViewer({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pxa,.zip"
+        accept=".pxa,.zip,application/zip"
         hidden
         aria-label="Open a .pxa universal avatar archive"
         onChange={handleFileChange}
@@ -321,7 +321,15 @@ export default function AvatarArchiveViewer({
           />
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 14 }}>
+        <div
+          style={{ display: 'grid', gap: 14 }}
+          onDragOver={e => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
           {/* Avatar Identity Summary Banner */}
           <div
             style={{
