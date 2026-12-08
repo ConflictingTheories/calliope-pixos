@@ -31,7 +31,6 @@ export { SelectPicker } from './inputs/SelectPicker';
 export { Slider } from './inputs/Slider';
 
 // Overlays
-export { Modal } from './overlays/Modal';
 export { Tooltip, Whisper } from './overlays/Tooltip';
 
 // Display

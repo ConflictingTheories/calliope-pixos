@@ -10,7 +10,7 @@
  */
 
 import { useState, useCallback } from 'react';
-import { Modal, Button } from '../../ui';
+import { Button, Modal } from '@pixospritz/ui';
 
 /**
  * Hook that provides a confirm dialog.
@@ -42,14 +42,22 @@ export function useConfirm() {
   const ConfirmDialog = useCallback(() => {
     if (!state) return null;
     return (
-      <Modal open={true} onClose={handleCancel} title="Confirm">
-        <p>{state.message}</p>
-        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
-          <Button onClick={handleCancel}>Cancel</Button>
-          <Button appearance="primary" onClick={handleConfirm}>
-            Confirm
-          </Button>
-        </div>
+      <Modal
+        title="Confirm"
+        onClose={handleCancel}
+        modalStyle={{ width: 'min(100%, 420px)' }}
+        footer={
+          <>
+            <Button variant="ghost" onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleConfirm}>
+              Confirm
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>{state.message}</p>
       </Modal>
     );
   }, [state, handleConfirm, handleCancel]);
