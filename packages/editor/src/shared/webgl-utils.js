@@ -41,8 +41,12 @@ export function createProgram(gl, vertexSource, fragmentSource) {
   gl.attachShader(program, fragmentShader);
   gl.linkProgram(program);
 
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.error('Program link error:', gl.getProgramInfoLog(program));
+    gl.deleteProgram(program);
     return null;
   }
 
@@ -360,12 +364,14 @@ in vec3 vPosition;
 in vec3 vWorldPos;
 
 // Per-light struct mirrors the engine light uniform convention
-// (uLights[i].enabled/.position/.color/.density, see core-js engine/shaders/fs.js)
+// (uLights[i].enabled/.position/.color/.density/.intensity/.lightType)
 struct PreviewLight {
   float enabled;
   vec3 position;
   vec3 color;
   float density;
+  float intensity;
+  float lightType; // 0 = point, 1 = directional
 };
 
 uniform sampler2D uTexture;
@@ -374,6 +380,16 @@ uniform vec3 uColor;
 uniform bool uShowGrid;
 uniform bool uIsHovered;
 uniform bool uUseLights;
+uniform bool uUseAtmosphere;
+uniform bool uHeightHeatmap;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform float uSunIntensity;
+uniform vec3 uSkyColor;
+uniform vec3 uGroundColor;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uFogHeightFalloff;
 uniform vec3 uCameraPos;
 uniform PreviewLight uLights[16];
 
@@ -381,55 +397,81 @@ out vec4 fragColor;
 
 void main() {
   vec4 color;
-  
+
   if (uUseTexture) {
     color = texture(uTexture, vTexCoord);
     if (color.a < 0.1) discard;
   } else {
     color = vec4(uColor, 1.0);
   }
-  
-  // Enhanced lighting
-  vec3 lightDir1 = normalize(vec3(1.0, 1.0, 2.0));
-  vec3 lightDir2 = normalize(vec3(-1.0, -1.0, 1.0));
-  vec3 norm = normalize(vNormal);
-  
-  float diff1 = max(dot(norm, lightDir1), 0.0);
-  float diff2 = max(dot(norm, lightDir2), 0.0);
-  float ambient = 0.6;
-  
-  float lighting = ambient + diff1 * 0.6 + diff2 * 0.3;
-  color.rgb *= min(lighting, 1.2);
 
-  // Map-editor point lights (positions in tile/world space, colors 0..1)
+  vec3 norm = normalize(length(vNormal) > 0.0001 ? vNormal : vec3(0.0, 0.0, 1.0));
+  vec3 sunDir = normalize(length(uSunDir) > 0.0001 ? uSunDir : vec3(0.45, -0.55, 0.7));
+  vec3 sunCol = uUseAtmosphere ? uSunColor : vec3(1.0, 0.96, 0.88);
+  float sunInt = uUseAtmosphere ? max(uSunIntensity, 0.0) : 0.72;
+  vec3 skyCol = uUseAtmosphere ? uSkyColor : vec3(0.56, 0.62, 0.72);
+  vec3 groundCol = uUseAtmosphere ? uGroundColor : vec3(0.38, 0.36, 0.4);
+
+  // Hemisphere ambient + sun directional + gentle rim fill for clear 3D readability
+  float hemi = clamp(norm.z * 0.5 + 0.5, 0.0, 1.0);
+  vec3 ambientLight = mix(groundCol, skyCol, hemi) * 0.68;
+  float sunDiff = max(dot(norm, sunDir), 0.0);
+  float fillDiff = max(dot(norm, normalize(vec3(-0.6, 0.6, 0.5))), 0.0) * 0.22;
+  vec3 lit = color.rgb * (ambientLight + sunCol * sunDiff * sunInt + fillDiff);
+
+  // Map-editor lights (positions in tile/world space, colors 0..1)
   if (uUseLights) {
     vec3 viewDir = normalize(uCameraPos - vWorldPos);
     for (int i = 0; i < 16; i++) {
       if (uLights[i].enabled < 0.5) continue;
-      vec3 toLight = uLights[i].position - vWorldPos;
-      float dist = length(toLight);
-      vec3 ldir = toLight / max(dist, 0.0001);
-      float atten = 1.0 / (1.0 + 0.15 * dist + 0.02 * dist * dist);
-      float diff = max(dot(norm, ldir), 0.0);
-      vec3 halfVec = normalize(ldir + viewDir);
-      float spec = pow(max(dot(norm, halfVec), 0.0), 32.0);
-      color.rgb += uLights[i].color * (diff + 0.5 * spec) * atten * uLights[i].density;
+      float lIntensity = uLights[i].intensity > 0.0 ? uLights[i].intensity : max(uLights[i].density, 0.0);
+      if (uLights[i].lightType > 0.5) {
+        vec3 dDir = normalize(length(uLights[i].position) > 0.0001 ? uLights[i].position : vec3(0.0, 0.0, 1.0));
+        float dDiff = max(dot(norm, dDir), 0.0);
+        lit += color.rgb * uLights[i].color * dDiff * lIntensity;
+      } else {
+        vec3 toLight = uLights[i].position - vWorldPos;
+        float dist = length(toLight);
+        vec3 ldir = toLight / max(dist, 0.0001);
+        float atten = 1.0 / (1.0 + 0.14 * dist + 0.03 * dist * dist);
+        float diff = max(dot(norm, ldir), 0.0);
+        vec3 halfVec = normalize(ldir + viewDir);
+        float spec = pow(max(dot(norm, halfVec), 0.0), 28.0);
+        lit += (color.rgb * diff + 0.25 * spec) * uLights[i].color * atten * lIntensity;
+      }
     }
+  }
+
+  color.rgb = lit;
+
+  // Height heatmap tint (subtle elevation contour visualization)
+  if (uHeightHeatmap && abs(norm.z) > 0.5) {
+    float hNorm = clamp((vPosition.z + 2.0) / 8.0, 0.0, 1.0);
+    vec3 heatCol = mix(vec3(0.18, 0.52, 0.92), vec3(0.96, 0.42, 0.2), hNorm);
+    color.rgb = mix(color.rgb, heatCol, 0.28);
+  }
+
+  // Atmospheric distance + height fog
+  if (uUseAtmosphere && uFogDensity > 0.001) {
+    float camDist = length(uCameraPos - vWorldPos);
+    float heightFactor = exp(-max(vWorldPos.z, 0.0) * max(uFogHeightFalloff, 0.0));
+    float fogAmount = 1.0 - exp(-camDist * uFogDensity * 0.035 * heightFactor);
+    color.rgb = mix(color.rgb, uFogColor, clamp(fogAmount, 0.0, 0.82));
   }
 
   // Hover highlight
   if (uIsHovered) {
     color.rgb = mix(color.rgb, vec3(1.0, 1.0, 0.5), 0.3);
   }
-  
+
   // Grid lines (horizontal surfaces only so vertical walls/cliffs do not stripe dark)
   if (uShowGrid && abs(norm.z) > 0.5) {
     vec2 grid = fract(vPosition.xy);
     if (grid.x < 0.02 || grid.x > 0.98 || grid.y < 0.02 || grid.y > 0.98) {
-      color.rgb = mix(color.rgb, vec3(0.2), 0.4);
+      color.rgb = mix(color.rgb, vec3(0.16, 0.18, 0.24), 0.42);
     }
   }
-  
+
   fragColor = color;
 }
 `;

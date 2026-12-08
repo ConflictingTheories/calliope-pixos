@@ -45,7 +45,7 @@ const SHAPE_PRESETS = {
         [0, 1],
       ],
     ],
-    type: 0,
+    type: 15,
   },
   BLOCK: {
     label: 'Full Cube',
@@ -114,7 +114,7 @@ const SHAPE_PRESETS = {
             [0, 1],
           ]
     ),
-    type: 1,
+    type: 0,
   },
   RAMP_N: {
     label: 'Slope / Ramp',
@@ -190,7 +190,7 @@ const SHAPE_PRESETS = {
         [0, 1],
       ],
     ],
-    type: 1,
+    type: 0,
   },
 };
 

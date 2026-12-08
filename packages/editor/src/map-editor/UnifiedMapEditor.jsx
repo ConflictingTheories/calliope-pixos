@@ -40,6 +40,7 @@ import {
   textureCellUV,
   inBounds,
   resolveAssetPath,
+  extractCellTile,
 } from './model/mapDocument.js';
 import { LAYER_LEGEND, FACINGS } from './model/mapUi.js';
 import '../shell/ResizablePanel.css';
@@ -280,7 +281,7 @@ function UnifiedMapEditor({
           const resolvedPath = resolveAssetPath(
             resolved.src,
             allEntries.map(e => e.path),
-            { fromPath: documentPath || `tilesets/${tsName}/tileset.json` }
+            { fromPath: `tilesets/${tsName}/tileset.json` }
           );
           const texMatch = resolvedPath ? allEntries.find(e => e.path === resolvedPath) : null;
           if (texMatch) {
@@ -364,6 +365,9 @@ function UnifiedMapEditor({
   // UI state
   const [selectedTile, setSelectedTile] = useState('FLOOR');
   const [autotileEnabled, setAutotileEnabled] = useState(false);
+  const [preserveHeight, setPreserveHeight] = useState(true);
+  const [heightBrushOp, setHeightBrushOp] = useState('set');
+  const [heightHeatmap, setHeightHeatmap] = useState(false);
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
   const [error, setError] = useState(null);
@@ -453,6 +457,8 @@ function UnifiedMapEditor({
   const shaderProgramRef = useRef(null);
   const textureRef = useRef(null);
   const [hoveredCell, setHoveredCell] = useState(null);
+  const hoveredCellRef = useRef(null);
+  hoveredCellRef.current = hoveredCell;
 
   useEffect(() => {
     if (mapPathRef.current) return;
@@ -759,25 +765,28 @@ function UnifiedMapEditor({
 
   // Load texture atlas (disposing previous GL texture on swap to prevent GPU leaks)
   useEffect(() => {
-    if (!textureAtlas || !glRef.current) return;
-
+    if (!textureAtlas || !glRef.current) return undefined;
+    let cancelled = false;
     const img = new Image();
     img.onload = () => {
-      if (glRef.current) {
-        if (textureRef.current) {
-          glRef.current.deleteTexture(textureRef.current);
-          textureRef.current = null;
-        }
-        const texture = createTextureFromImage(glRef.current, img);
-        textureRef.current = texture;
-        atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
-        setAtlasImage(img);
+      const gl = glRef.current;
+      if (cancelled || !gl) return;
+      if (textureRef.current) {
+        gl.deleteTexture(textureRef.current);
+        textureRef.current = null;
       }
+      const texture = createTextureFromImage(gl, img);
+      textureRef.current = texture;
+      atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
+      setAtlasImage(img);
     };
     img.onerror = e => {
       console.error('[MapEditor3D] Failed to load texture image:', e);
     };
     img.src = textureAtlas;
+    return () => {
+      cancelled = true;
+    };
   }, [textureAtlas]);
 
   // Keyboard shortcuts wired into the shell keymap + command registry (priority over shell bus when active)
@@ -936,6 +945,18 @@ function UnifiedMapEditor({
       if (mode && modeIds.includes(mode)) {
         setEditorMode(editorModeMachine, mode);
       }
+      const portalId = event?.detail?.portalId;
+      if (portalId) {
+        setEditorMode(editorModeMachine, 'portals');
+        setSprites(current => {
+          const idx = current.findIndex(s => s?.id === portalId);
+          if (idx >= 0) {
+            setSelectedSprite(idx);
+            setRightPanelOpen(true);
+          }
+          return current;
+        });
+      }
     };
     document.addEventListener('px:map-mode', onExternalMode);
 
@@ -971,11 +992,66 @@ function UnifiedMapEditor({
   textureAtlasRef.current = textureAtlas;
   const cellCallbacksRef = useRef({});
 
-  // Initialize WebGL program
+  const staticMeshRef = useRef({
+    key: null,
+    gl: null,
+    buffers: null,
+    vertexCount: 0,
+    missingCells: [],
+    deps: null,
+  });
+
+  // Dispose WebGL resources on unmount
+  useEffect(() => {
+    return () => {
+      const gl = glRef.current;
+      if (gl) {
+        if (shaderProgramRef.current) {
+          gl.deleteProgram(shaderProgramRef.current);
+          shaderProgramRef.current = null;
+        }
+        if (textureRef.current) {
+          gl.deleteTexture(textureRef.current);
+          textureRef.current = null;
+        }
+        if (scratchRef.current?.buffers) {
+          const b = scratchRef.current.buffers;
+          if (b.position) gl.deleteBuffer(b.position);
+          if (b.normal) gl.deleteBuffer(b.normal);
+          if (b.uv) gl.deleteBuffer(b.uv);
+          scratchRef.current.buffers = null;
+        }
+        if (staticMeshRef.current?.buffers) {
+          const sb = staticMeshRef.current.buffers;
+          if (sb.position) gl.deleteBuffer(sb.position);
+          if (sb.normal) gl.deleteBuffer(sb.normal);
+          if (sb.uv) gl.deleteBuffer(sb.uv);
+          staticMeshRef.current.buffers = null;
+        }
+      }
+      glRef.current = null;
+      programInfoRef.current = null;
+    };
+  }, []);
+
+  // Initialize WebGL program (re-initializes cleanly on context restore)
   const handleWebGLInit = useCallback(gl => {
     debug('MapEditor3D', ' WebGL initialized');
+    const prevGl = glRef.current;
+    if (prevGl && prevGl !== gl) {
+      if (scratchRef.current?.buffers) scratchRef.current.buffers = null;
+      if (staticMeshRef.current?.buffers) staticMeshRef.current.buffers = null;
+      textureRef.current = null;
+      shaderProgramRef.current = null;
+      programInfoRef.current = null;
+    }
     glRef.current = gl;
+    staticMeshRef.current.deps = null;
 
+    if (shaderProgramRef.current) {
+      gl.deleteProgram(shaderProgramRef.current);
+      shaderProgramRef.current = null;
+    }
     const program = createProgram(gl, defaultVertexShader, defaultFragmentShader);
     if (program) {
       shaderProgramRef.current = program;
@@ -983,9 +1059,12 @@ function UnifiedMapEditor({
       if (atlas && !textureRef.current) {
         const img = new Image();
         img.onload = () => {
+          if (glRef.current !== gl) return;
+          if (textureRef.current) gl.deleteTexture(textureRef.current);
           const texture = createTextureFromImage(gl, img);
           textureRef.current = texture;
           atlasSizeRef.current = [img.naturalWidth || img.width, img.naturalHeight || img.height];
+          staticMeshRef.current.deps = null;
           setAtlasImage(img);
         };
         img.src = atlas;
@@ -1007,6 +1086,8 @@ function UnifiedMapEditor({
         position: gl.getUniformLocation(program, `uLights[${i}].position`),
         color: gl.getUniformLocation(program, `uLights[${i}].color`),
         density: gl.getUniformLocation(program, `uLights[${i}].density`),
+        intensity: gl.getUniformLocation(program, `uLights[${i}].intensity`),
+        lightType: gl.getUniformLocation(program, `uLights[${i}].lightType`),
       });
     }
     const info = {
@@ -1020,6 +1101,16 @@ function UnifiedMapEditor({
       uTexture: gl.getUniformLocation(program, 'uTexture'),
       uIsHovered: gl.getUniformLocation(program, 'uIsHovered'),
       uUseLights: gl.getUniformLocation(program, 'uUseLights'),
+      uUseAtmosphere: gl.getUniformLocation(program, 'uUseAtmosphere'),
+      uHeightHeatmap: gl.getUniformLocation(program, 'uHeightHeatmap'),
+      uSunDir: gl.getUniformLocation(program, 'uSunDir'),
+      uSunColor: gl.getUniformLocation(program, 'uSunColor'),
+      uSunIntensity: gl.getUniformLocation(program, 'uSunIntensity'),
+      uSkyColor: gl.getUniformLocation(program, 'uSkyColor'),
+      uGroundColor: gl.getUniformLocation(program, 'uGroundColor'),
+      uFogColor: gl.getUniformLocation(program, 'uFogColor'),
+      uFogDensity: gl.getUniformLocation(program, 'uFogDensity'),
+      uFogHeightFalloff: gl.getUniformLocation(program, 'uFogHeightFalloff'),
       uCameraPos: gl.getUniformLocation(program, 'uCameraPos'),
       aPosition: gl.getAttribLocation(program, 'aPosition'),
       aTexCoord: gl.getAttribLocation(program, 'aTexCoord'),
@@ -1035,17 +1126,45 @@ function UnifiedMapEditor({
     normals: new Float32Array(3 * 6 * 6),
     uvs: new Float32Array(2 * 6 * 6),
     buffers: null,
+    gl: null,
   });
 
   function ensureBuffers(gl) {
     const s = scratchRef.current;
-    if (s.buffers) return s.buffers;
+    if (s.buffers && s.gl === gl) return s.buffers;
+    s.gl = gl;
     s.buffers = {
       position: gl.createBuffer(),
       normal: gl.createBuffer(),
       uv: gl.createBuffer(),
     };
     return s.buffers;
+  }
+
+  function ensureStaticBuffers(gl) {
+    const sm = staticMeshRef.current;
+    if (sm.buffers && sm.gl === gl) return sm.buffers;
+    sm.gl = gl;
+    sm.buffers = {
+      position: gl.createBuffer(),
+      normal: gl.createBuffer(),
+      uv: gl.createBuffer(),
+    };
+    return sm.buffers;
+  }
+
+  function bindBufferSet(gl, info, buffers) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
+    gl.enableVertexAttribArray(info.aPosition);
+    gl.vertexAttribPointer(info.aPosition, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.normal);
+    gl.enableVertexAttribArray(info.aNormal);
+    gl.vertexAttribPointer(info.aNormal, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.uv);
+    gl.enableVertexAttribArray(info.aTexCoord);
+    gl.vertexAttribPointer(info.aTexCoord, 2, gl.FLOAT, false, 0, 0);
   }
 
   function bindTriangleBuffers(gl, info, positions, normals, uvs) {
@@ -1081,13 +1200,47 @@ function UnifiedMapEditor({
       gl.uniformMatrix4fv(info.uModelViewMatrix, false, viewMatrix);
       gl.uniformMatrix4fv(info.uModelMatrix, false, IDENTITY_4);
       gl.uniform1i(info.uUseLights, lightsEnabled ? 1 : 0);
+      if (info.uHeightHeatmap) gl.uniform1i(info.uHeightHeatmap, heightHeatmap ? 1 : 0);
       if (cameraPos) gl.uniform3f(info.uCameraPos, cameraPos[0], cameraPos[1], cameraPos[2]);
+
+      // Atmosphere uniforms (sun, hemisphere ambient, depth/height fog)
+      const atmo = map?.atmosphere;
+      const hasAtmo = Boolean(atmo && typeof atmo === 'object');
+      if (info.uUseAtmosphere) gl.uniform1i(info.uUseAtmosphere, hasAtmo ? 1 : 0);
+      if (hasAtmo) {
+        const sd = Array.isArray(atmo.sunDirection) ? atmo.sunDirection : [0.45, -0.55, 0.7];
+        const sc = Array.isArray(atmo.sunColor) ? atmo.sunColor : [1, 0.96, 0.86];
+        const fc = Array.isArray(atmo.fogColor) ? atmo.fogColor : [0.12, 0.16, 0.22];
+        const skyC = Array.isArray(atmo.skyColor) ? atmo.skyColor : [0.56, 0.62, 0.72];
+        const groundC = Array.isArray(atmo.groundColor) ? atmo.groundColor : [0.36, 0.34, 0.4];
+        if (info.uSunDir) gl.uniform3f(info.uSunDir, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.7);
+        if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1, sc[1] ?? 0.96, sc[2] ?? 0.86);
+        if (info.uSunIntensity)
+          gl.uniform1f(info.uSunIntensity, typeof atmo.sunIntensity === 'number' ? atmo.sunIntensity : 1.0);
+        if (info.uSkyColor) gl.uniform3f(info.uSkyColor, skyC[0] ?? 0.56, skyC[1] ?? 0.62, skyC[2] ?? 0.72);
+        if (info.uGroundColor)
+          gl.uniform3f(info.uGroundColor, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.4);
+        if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
+        if (info.uFogDensity)
+          gl.uniform1f(info.uFogDensity, typeof atmo.fogDensity === 'number' ? atmo.fogDensity : 0);
+        if (info.uFogHeightFalloff)
+          gl.uniform1f(
+            info.uFogHeightFalloff,
+            typeof atmo.fogHeightFalloff === 'number' ? atmo.fogHeightFalloff : 0.25
+          );
+      }
 
       for (let i = 0; i < PREVIEW_MAX_LIGHTS; i++) {
         const light = lights[i];
         const loc = info.uLightStructs[i];
         if (light) {
-          const pos = Array.isArray(light.pos) ? light.pos : [0, 0, 0];
+          const pos = Array.isArray(light.pos)
+            ? light.pos
+            : Array.isArray(light.position)
+              ? light.position
+              : Array.isArray(light.direction)
+                ? light.direction
+                : [0, 0, 0];
           const color = Array.isArray(light.color) ? light.color : [255, 255, 255];
           const isNorm =
             color.length >= 3 &&
@@ -1103,6 +1256,18 @@ function UnifiedMapEditor({
             (color[2] ?? 255) * scale
           );
           gl.uniform1f(loc.density, typeof light.density === 'number' ? light.density : 1);
+          if (loc.intensity) {
+            const intensity =
+              typeof light.intensity === 'number'
+                ? light.intensity
+                : typeof light.density === 'number'
+                  ? light.density
+                  : 1;
+            gl.uniform1f(loc.intensity, intensity);
+          }
+          if (loc.lightType) {
+            gl.uniform1f(loc.lightType, light.type === 'directional' ? 1 : 0);
+          }
         } else {
           gl.uniform1f(loc.enabled, 0);
         }
@@ -1117,58 +1282,86 @@ function UnifiedMapEditor({
       gl.uniform1i(info.uUseTexture, hasTexture ? 1 : 0);
       if (!hasTexture) gl.uniform3f(info.uColor, 0.5, 0.5, 0.5);
 
-      // 1) Tile geometry
-      const scratch = scratchRef.current;
-      const maxVerts = cells.length * (cells[0]?.length || 0) * 3 * 4;
-      if (scratch.positions.length < maxVerts * 3) {
-        scratch.positions = new Float32Array(maxVerts * 3);
-        scratch.normals = new Float32Array(maxVerts * 3);
-        scratch.uvs = new Float32Array(maxVerts * 2);
-      }
-      scratchRef.current.vertexCount = 0;
+      // 1) Static terrain & cliff-skirt geometry (rebuilt only when map/tileset inputs change)
+      const sm = staticMeshRef.current;
+      const atlasW = atlasSizeRef.current?.[0] || 0;
+      const atlasH = atlasSizeRef.current?.[1] || 0;
+      const deps = sm.deps;
+      const needsRebuild =
+        !deps ||
+        sm.gl !== gl ||
+        deps.cells !== cells ||
+        deps.heights !== heights ||
+        deps.tiles !== tiles ||
+        deps.geometry !== geometry ||
+        deps.tileset !== tileset ||
+        deps.atlasW !== atlasW ||
+        deps.atlasH !== atlasH;
 
-      const missingCells = [];
-      for (let y = 0; y < cells.length; y++) {
-        for (let x = 0; x < cells[y].length; x++) {
-          const tileType = cells[y][x];
-          if (!tileType || tileType === 'EMPTY') continue;
-          if (!tiles?.[tileType]) {
-            missingCells.push([x, y, heights[y]?.[x] || 0]);
-            continue;
+      if (needsRebuild) {
+        const scratch = scratchRef.current;
+        const maxVerts = Math.max(36, cells.length * (cells[0]?.length || 0) * 3 * 4);
+        if (scratch.positions.length < maxVerts * 3) {
+          scratch.positions = new Float32Array(maxVerts * 3);
+          scratch.normals = new Float32Array(maxVerts * 3);
+          scratch.uvs = new Float32Array(maxVerts * 2);
+        }
+        scratchRef.current.vertexCount = 0;
+
+        const missingCells = [];
+        for (let y = 0; y < cells.length; y++) {
+          for (let x = 0; x < cells[y].length; x++) {
+            const { tileType, inlineHeight } = extractCellTile(cells[y][x]);
+            if (!tileType || tileType === 'EMPTY') continue;
+            const rawH = heights[y]?.[x];
+            const cellH =
+              typeof rawH === 'number' && !Number.isNaN(rawH) ? rawH : (inlineHeight ?? 0);
+            if (!tiles?.[tileType]) {
+              missingCells.push([x, y, cellH]);
+              continue;
+            }
+            emitTile(x, y, tileType, cellH);
           }
-          emitTile(x, y, tileType, heights[y]?.[x] || 0);
+        }
+
+        const vertexCount = scratchRef.current.vertexCount;
+        sm.vertexCount = vertexCount;
+        sm.missingCells = missingCells;
+        sm.deps = { cells, heights, tiles, geometry, tileset, atlasW, atlasH };
+        const sBufs = ensureStaticBuffers(gl);
+        if (vertexCount > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.position);
+          gl.bufferData(gl.ARRAY_BUFFER, scratch.positions.subarray(0, vertexCount * 3), gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.normal);
+          gl.bufferData(gl.ARRAY_BUFFER, scratch.normals.subarray(0, vertexCount * 3), gl.STATIC_DRAW);
+          gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.uv);
+          gl.bufferData(gl.ARRAY_BUFFER, scratch.uvs.subarray(0, vertexCount * 2), gl.STATIC_DRAW);
         }
       }
 
-      const vertexCount = scratchRef.current.vertexCount;
-      if (vertexCount > 0) {
-        bindTriangleBuffers(
-          gl,
-          info,
-          scratch.positions.subarray(0, vertexCount * 3),
-          scratch.normals.subarray(0, vertexCount * 3),
-          scratch.uvs.subarray(0, vertexCount * 2)
-        );
+      if (sm.vertexCount > 0 && sm.buffers) {
+        bindBufferSet(gl, info, sm.buffers);
         gl.uniform1i(info.uIsHovered, 0);
         gl.uniform1i(info.uUseTexture, hasTexture ? 1 : 0);
         if (hasTexture) gl.uniform3f(info.uColor, 1, 1, 1);
         else gl.uniform3f(info.uColor, 0.62, 0.62, 0.66);
-        gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+        gl.drawArrays(gl.TRIANGLES, 0, sm.vertexCount);
       }
 
       // Highlight cells referencing undefined tiles in tiles.json
-      for (const [mx, my, mz] of missingCells) {
+      for (const [mx, my, mz] of sm.missingCells) {
         renderMarker(gl, info, [mx, my, mz + 0.04], [0.95, 0.25, 0.25], {
           size: 0.72,
           height: 0.14,
         });
       }
 
-      // 2) Hovered cell outline
+      // 2) Hovered cell outline (read via ref so hover never restarts rAF)
       gl.uniform1i(info.uIsHovered, 0);
-      if (hoveredCell && inBounds(cells, hoveredCell.x, hoveredCell.y)) {
-        const hz = heights[hoveredCell.y]?.[hoveredCell.x] || 0;
-        renderMarker(gl, info, [hoveredCell.x, hoveredCell.y, hz + 0.02], [0.31, 0.76, 0.97], {
+      const activeHover = hoveredCellRef.current;
+      if (activeHover && inBounds(cells, activeHover.x, activeHover.y)) {
+        const hz = Math.max(0, getEffectiveCellTopZ(activeHover.x, activeHover.y));
+        renderMarker(gl, info, [activeHover.x, activeHover.y, hz + 0.025], [0.31, 0.76, 0.97], {
           size: 0.98,
           height: 0.05,
         });
@@ -1176,8 +1369,8 @@ function UnifiedMapEditor({
 
       // 3) Selected cell / entity halo
       if (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y)) {
-        const sz = heights[selectedCell.y]?.[selectedCell.x] || 0;
-        renderMarker(gl, info, [selectedCell.x, selectedCell.y, sz + 0.03], [1.0, 0.85, 0.25], {
+        const sz = Math.max(0, getEffectiveCellTopZ(selectedCell.x, selectedCell.y));
+        renderMarker(gl, info, [selectedCell.x, selectedCell.y, sz + 0.04], [1.0, 0.85, 0.25], {
           size: 0.94,
           height: 0.08,
         });
@@ -1199,23 +1392,23 @@ function UnifiedMapEditor({
         for (let ax = 0; ax < row.length; ax++) {
           const attr = row[ax];
           if (!attr) continue;
-          const az = heights[ay]?.[ax] || 0;
-          if (attr.walkable === false) {
-            renderMarker(gl, info, [ax, ay, az + 0.025], [0.92, 0.22, 0.22], {
-              size: 0.42,
-              height: 0.04,
+          const az = Math.max(0, getEffectiveCellTopZ(ax, ay));
+          if (attr.geoColor && GEO_COLOR_RGB[attr.geoColor]) {
+            renderMarker(gl, info, [ax, ay, az + 0.015], GEO_COLOR_RGB[attr.geoColor], {
+              size: 0.86,
+              height: 0.02,
             });
           }
-          if (attr.geoColor && GEO_COLOR_RGB[attr.geoColor]) {
-            renderMarker(gl, info, [ax, ay, az + 0.018], GEO_COLOR_RGB[attr.geoColor], {
-              size: 0.86,
-              height: 0.025,
+          if (attr.walkable === false) {
+            renderMarker(gl, info, [ax, ay, az + 0.032], [0.92, 0.22, 0.22], {
+              size: 0.42,
+              height: 0.035,
             });
           }
           if (attr.basePanel) {
-            renderMarker(gl, info, [ax, ay, az + 0.032], [0.22, 0.88, 0.98], {
+            renderMarker(gl, info, [ax, ay, az + 0.05], [0.22, 0.88, 0.98], {
               size: 0.62,
-              height: 0.05,
+              height: 0.045,
             });
           }
         }
@@ -1251,6 +1444,10 @@ function UnifiedMapEditor({
         }
       });
       animatedTiles.forEach(tile => renderMarker(gl, info, tile.pos, [0.91, 0.78, 0.35]));
+      (map?.emitters || []).forEach(em => {
+        const ep = Array.isArray(em.position) ? em.position : Array.isArray(em.pos) ? em.pos : [0, 0, 1];
+        renderMarker(gl, info, ep, [0.28, 0.92, 0.84], { size: 0.34, height: 0.45 });
+      });
       lights.forEach((light, idx) =>
         renderMarker(
           gl,
@@ -1269,7 +1466,6 @@ function UnifiedMapEditor({
       cells,
       heights,
       attributes,
-      hoveredCell,
       selectedCell,
       selectedSprite,
       selectedObject,
@@ -1282,6 +1478,9 @@ function UnifiedMapEditor({
       animatedTiles,
       lights,
       lightsEnabled,
+      heightHeatmap,
+      map?.atmosphere,
+      map?.emitters,
       modelMeshVersion,
       atlasImage,
     ]
@@ -1307,89 +1506,165 @@ function UnifiedMapEditor({
     scratch.uvs = nextUvs;
   }
 
-  function getEffectiveCellTopZ(cx, cy) {
-    if (cy < 0 || cy >= cells.length || cx < 0 || cx >= (cells[cy]?.length || 0)) return -0.5;
-    const tName = cells[cy]?.[cx];
-    if (!tName || tName === 'EMPTY') return -0.5;
-    const h = heights[cy]?.[cx];
-    if (typeof h === 'number' && !Number.isNaN(h) && h !== 0) return h;
-    const tData = tiles?.[tName];
-    if (Array.isArray(tData) && tData.length >= 3 && typeof tData[2] === 'number') {
-      return tData[2];
+  function getGeometryMaxZ(geomName) {
+    const geom = geometry?.[geomName];
+    if (!geom || !Array.isArray(geom.vertices) || geom.vertices.length === 0) return 0;
+    let maxZ = -Infinity;
+    for (let t = 0; t < geom.vertices.length; t++) {
+      const tri = geom.vertices[t];
+      for (let j = 0; j < 3; j++) {
+        const vz = Number(tri[j]?.[2]) || 0;
+        if (vz > maxZ) maxZ = vz;
+      }
     }
-    return 0;
+    return Number.isFinite(maxZ) ? maxZ : 0;
+  }
+
+  function getEffectiveCellTopZ(cx, cy) {
+    if (cy < 0 || cy >= cells.length || cx < 0 || cx >= (cells[cy]?.length || 0)) return -2.0;
+    const { tileType, inlineHeight } = extractCellTile(cells[cy]?.[cx]);
+    if (!tileType || tileType === 'EMPTY') return -2.0;
+    const rawH = heights[cy]?.[cx];
+    const h = typeof rawH === 'number' && !Number.isNaN(rawH) ? rawH : (inlineHeight ?? 0);
+    const tData = tiles?.[tileType];
+    if (!Array.isArray(tData) || tData.length === 0) return h;
+
+    const baseLayerZ = Number(tData[2]) || 0;
+    const deltaZ = h !== 0 ? h - baseLayerZ : 0;
+    let maxTop = -Infinity;
+    for (let i = 0; i < tData.length; i += 3) {
+      const layerZ = (Number(tData[i + 2]) || 0) + deltaZ;
+      const geomMaxZ = getGeometryMaxZ(tData[i]);
+      const layerTop = layerZ + geomMaxZ;
+      if (layerTop > maxTop) maxTop = layerTop;
+    }
+    return Number.isFinite(maxTop) ? maxTop : h;
+  }
+
+  function lookupTilesetTexKey(texMap, key) {
+    if (!texMap || !key) return null;
+    if (Object.prototype.hasOwnProperty.call(texMap, key)) return key;
+    const lower = String(key).toLowerCase();
+    for (const k of Object.keys(texMap)) {
+      if (k.toLowerCase() === lower) return k;
+    }
+    return null;
   }
 
   function resolveSideUV(tileType, fallbackTexName) {
+    const texMap = tileset?.textures || {};
     const sideKey =
       tileset?.tileMetadata?.[tileType]?.sideTexture ||
+      tileset?.tileMetadata?.[fallbackTexName]?.sideTexture ||
       tileset?.sideTextures?.[fallbackTexName] ||
       tileset?.sideTextures?.[tileType];
-    const candidates = [sideKey, 'cliff', 'CLIFF', 'wall', 'WALL', fallbackTexName].filter(Boolean);
-    for (const key of candidates) {
-      const uv = textureCellUV(tileset, key, { imageSize: atlasSizeRef.current, inset: true });
+    const firstTex = Object.keys(texMap)[0] || null;
+    const candidates = [
+      sideKey,
+      'cliff',
+      'wall',
+      'wall_l',
+      fallbackTexName,
+      firstTex,
+    ].filter(Boolean);
+    for (const candidate of candidates) {
+      const matchedKey = lookupTilesetTexKey(texMap, candidate);
+      if (!matchedKey) continue;
+      const uv = textureCellUV(tileset, matchedKey, { imageSize: atlasSizeRef.current, inset: true });
       if (uv) return uv;
     }
     return null;
   }
 
-  function emitSkirtSide(x, y, zTop, zBottom, side, uv) {
-    if (zTop <= zBottom + 0.001) return;
+  function subtractCoveredIntervals(zBottom, zTop, ranges) {
+    if (zTop <= zBottom + 0.001) return [];
+    if (!ranges || ranges.length === 0) return [[zBottom, zTop]];
+    const sorted = ranges
+      .map(([a, b]) => [Math.min(a, b), Math.max(a, b)])
+      .filter(([a, b]) => b > zBottom + 0.001 && a < zTop - 0.001)
+      .sort((r1, r2) => r1[0] - r2[0]);
+    const out = [];
+    let cursor = zBottom;
+    for (const [a, b] of sorted) {
+      if (a > cursor + 0.001) {
+        out.push([cursor, Math.min(a, zTop)]);
+      }
+      if (b > cursor) cursor = b;
+      if (cursor >= zTop - 0.001) break;
+    }
+    if (cursor < zTop - 0.001) {
+      out.push([cursor, zTop]);
+    }
+    return out;
+  }
+
+  function emitSkirtSide(x, y, zTop, zBottom, side, uv, coveredRanges = null) {
+    if (!uv) return;
+    const segments = subtractCoveredIntervals(zBottom, zTop, coveredRanges);
+    if (segments.length === 0) return;
+
     const scratch = scratchRef.current;
-    const span = Math.max(1, Math.ceil(zTop - zBottom));
-    const stepZ = (zTop - zBottom) / span;
-    ensureScratchCapacity(scratch.vertexCount + span * 6);
     const normal =
       side === 'S' ? [0, -1, 0] : side === 'N' ? [0, 1, 0] : side === 'W' ? [-1, 0, 0] : [1, 0, 0];
-    const u0 = uv ? uv.u0 : 0;
-    const v0 = uv ? uv.v0 : 0;
-    const u1 = uv ? uv.u1 : 1;
-    const v1 = uv ? uv.v1 : 1;
+    const u0 = uv.u0;
+    const v0 = uv.v0;
+    const u1 = uv.u1;
+    const v1 = uv.v1;
 
-    for (let s = 0; s < span; s++) {
-      const zb = zBottom + s * stepZ;
-      const zt = zb + stepZ;
-      let p0, p1, p2, p3;
-      if (side === 'S') {
-        p0 = [x, y, zb];
-        p1 = [x + 1, y, zb];
-        p2 = [x + 1, y, zt];
-        p3 = [x, y, zt];
-      } else if (side === 'N') {
-        p0 = [x + 1, y + 1, zb];
-        p1 = [x, y + 1, zb];
-        p2 = [x, y + 1, zt];
-        p3 = [x + 1, y + 1, zt];
-      } else if (side === 'W') {
-        p0 = [x, y + 1, zb];
-        p1 = [x, y, zb];
-        p2 = [x, y, zt];
-        p3 = [x, y + 1, zt];
-      } else {
-        p0 = [x + 1, y, zb];
-        p1 = [x + 1, y + 1, zb];
-        p2 = [x + 1, y + 1, zt];
-        p3 = [x + 1, y, zt];
-      }
-      const quadVerts = [p0, p1, p2, p0, p2, p3];
-      const quadUvs = [
-        [u0, v1],
-        [u1, v1],
-        [u1, v0],
-        [u0, v1],
-        [u1, v0],
-        [u0, v0],
-      ];
-      for (let k = 0; k < 6; k++) {
-        const vi = scratchRef.current.vertexCount++;
-        scratch.positions[vi * 3] = quadVerts[k][0];
-        scratch.positions[vi * 3 + 1] = quadVerts[k][1];
-        scratch.positions[vi * 3 + 2] = quadVerts[k][2];
-        scratch.normals[vi * 3] = normal[0];
-        scratch.normals[vi * 3 + 1] = normal[1];
-        scratch.normals[vi * 3 + 2] = normal[2];
-        scratch.uvs[vi * 2] = quadUvs[k][0];
-        scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+    for (const [segBot, segTop] of segments) {
+      const dz = segTop - segBot;
+      if (dz <= 0.001) continue;
+      const span = Math.max(1, Math.ceil(dz));
+      const stepZ = dz / span;
+      ensureScratchCapacity(scratch.vertexCount + span * 6);
+
+      for (let s = 0; s < span; s++) {
+        const zb = segBot + s * stepZ;
+        const zt = zb + stepZ;
+        // Crop V proportionally for fractional terrace heights instead of squashing full tile
+        const sliceV1 = v0 + (v1 - v0) * Math.min(1, stepZ);
+        let p0, p1, p2, p3;
+        if (side === 'S') {
+          p0 = [x, y, zb];
+          p1 = [x + 1, y, zb];
+          p2 = [x + 1, y, zt];
+          p3 = [x, y, zt];
+        } else if (side === 'N') {
+          p0 = [x + 1, y + 1, zb];
+          p1 = [x, y + 1, zb];
+          p2 = [x, y + 1, zt];
+          p3 = [x + 1, y + 1, zt];
+        } else if (side === 'W') {
+          p0 = [x, y + 1, zb];
+          p1 = [x, y, zb];
+          p2 = [x, y, zt];
+          p3 = [x, y + 1, zt];
+        } else {
+          p0 = [x + 1, y, zb];
+          p1 = [x + 1, y + 1, zb];
+          p2 = [x + 1, y + 1, zt];
+          p3 = [x + 1, y, zt];
+        }
+        const quadVerts = [p0, p1, p2, p0, p2, p3];
+        const quadUvs = [
+          [u0, sliceV1],
+          [u1, sliceV1],
+          [u1, v0],
+          [u0, sliceV1],
+          [u1, v0],
+          [u0, v0],
+        ];
+        for (let k = 0; k < 6; k++) {
+          const vi = scratchRef.current.vertexCount++;
+          scratch.positions[vi * 3] = quadVerts[k][0];
+          scratch.positions[vi * 3 + 1] = quadVerts[k][1];
+          scratch.positions[vi * 3 + 2] = quadVerts[k][2];
+          scratch.normals[vi * 3] = normal[0];
+          scratch.normals[vi * 3 + 1] = normal[1];
+          scratch.normals[vi * 3 + 2] = normal[2];
+          scratch.uvs[vi * 2] = quadUvs[k][0];
+          scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+        }
       }
     }
   }
@@ -1399,23 +1674,31 @@ function UnifiedMapEditor({
     if (!tileData || !Array.isArray(tileData)) return;
     const scratch = scratchRef.current;
     let lastTexName = null;
+    const baseLayerZ = Number(tileData[2]) || 0;
+    const deltaZ = cellHeight !== 0 ? cellHeight - baseLayerZ : 0;
+    const coveredWalls = { S: [], N: [], W: [], E: [] };
+
+    const sheetW = Number(tileset?.sheetSize?.[0]) || Number(atlasSizeRef.current?.[0]) || Number(tileset?.tileSize) || 16;
+    const sheetH = Number(tileset?.sheetSize?.[1]) || Number(atlasSizeRef.current?.[1]) || Number(tileset?.tileSize) || 16;
+    const tilePx = Number(tileset?.tileSize) || 16;
+    const padU = 0.25 / sheetW;
+    const padV = 0.25 / sheetH;
+    const unitU = tilePx / sheetW;
+    const unitV = tilePx / sheetH;
 
     for (let i = 0; i < tileData.length; i += 3) {
       const geometryName = tileData[i];
       const textureName = tileData[i + 1];
       const layerZ = Number(tileData[i + 2]) || 0;
       lastTexName = textureName || lastTexName;
-      // Match ZoneMeshBuilder heightOverride semantics: explicit cell height sets top elevation
-      // without double-offsetting wallBlock layers into floating gaps.
-      const heightOffset = cellHeight !== 0 ? cellHeight : layerZ;
+      const heightOffset = layerZ + deltaZ;
       const geom = geometry?.[geometryName];
       if (!geom || !Array.isArray(geom.vertices)) continue;
 
       ensureScratchCapacity(scratch.vertexCount + geom.vertices.length * 3);
 
-      const uv = textureName
-        ? textureCellUV(tileset, textureName, { imageSize: atlasSizeRef.current, inset: true })
-        : null;
+      const matchedTexKey = lookupTilesetTexKey(tileset?.textures, textureName);
+      const texOffset = matchedTexKey ? tileset.textures[matchedTexKey] : null;
 
       for (let t = 0; t < geom.vertices.length; t++) {
         const tri = geom.vertices[t];
@@ -1435,6 +1718,35 @@ function UnifiedMapEditor({
         ny /= len;
         nz /= len;
 
+        // Many FLAT* tile definitions are wound clockwise from above -> [0,0,-1].
+        // Flip horizontal normals upward so directional/point lights illuminate floors.
+        if (Math.abs(nz) > 0.5 && nz < 0) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        } else if (Math.abs(nz) < 0.25) {
+          // Ensure vertical boundary walls (e.g. WALL_B/WALL_L) point outward from cell
+          const onS = tri.every(v => Math.abs(v[1]) < 0.01);
+          const onN = tri.every(v => Math.abs(v[1] - 1) < 0.01);
+          const onW = tri.every(v => Math.abs(v[0]) < 0.01);
+          const onE = tri.every(v => Math.abs(v[0] - 1) < 0.01);
+          if (onS && ny > 0) ny = -ny;
+          if (onN && ny < 0) ny = -ny;
+          if (onW && nx > 0) nx = -nx;
+          if (onE && nx < 0) nx = -nx;
+          const z0 = (Number(tri[0][2]) || 0) + heightOffset;
+          const z1 = (Number(tri[1][2]) || 0) + heightOffset;
+          const z2 = (Number(tri[2][2]) || 0) + heightOffset;
+          const minZ = Math.min(z0, z1, z2);
+          const maxZ = Math.max(z0, z1, z2);
+          if (maxZ > minZ + 0.01) {
+            if (onS) coveredWalls.S.push([minZ, maxZ]);
+            if (onN) coveredWalls.N.push([minZ, maxZ]);
+            if (onW) coveredWalls.W.push([minZ, maxZ]);
+            if (onE) coveredWalls.E.push([minZ, maxZ]);
+          }
+        }
+
         for (let j = 0; j < 3; j++) {
           const vi = scratchRef.current.vertexCount++;
           scratch.positions[vi * 3] = tri[j][0] + x;
@@ -1444,10 +1756,12 @@ function UnifiedMapEditor({
           scratch.normals[vi * 3 + 1] = ny;
           scratch.normals[vi * 3 + 2] = nz;
 
-          if (uv) {
+          if (Array.isArray(texOffset)) {
             const [su, sv] = texTri[j];
-            scratch.uvs[vi * 2] = uv.u0 + (uv.u1 - uv.u0) * su;
-            scratch.uvs[vi * 2 + 1] = uv.v0 + (uv.v1 - uv.v0) * sv;
+            const rawU = (Number(texOffset[0]) + su) * unitU;
+            const rawV = (Number(texOffset[1]) + sv) * unitV;
+            scratch.uvs[vi * 2] = su <= 0.5 ? rawU + padU : rawU - padU;
+            scratch.uvs[vi * 2 + 1] = sv <= 0.5 ? rawV + padV : rawV - padV;
           } else {
             scratch.uvs[vi * 2] = texTri[j][0];
             scratch.uvs[vi * 2 + 1] = texTri[j][1];
@@ -1456,17 +1770,17 @@ function UnifiedMapEditor({
       }
     }
 
-    // Emit vertical cliff/terrace skirt walls down to lower neighbor cells (matching ZoneMeshBuilder)
+    // Emit vertical cliff/terrace skirt walls down to lower neighbor cells (skipping covered wall spans)
     const zTop = getEffectiveCellTopZ(x, y);
     const sideUV = resolveSideUV(tileType, lastTexName);
     const zS = getEffectiveCellTopZ(x, y - 1);
     const zN = getEffectiveCellTopZ(x, y + 1);
     const zW = getEffectiveCellTopZ(x - 1, y);
     const zE = getEffectiveCellTopZ(x + 1, y);
-    if (zTop > zS) emitSkirtSide(x, y, zTop, zS, 'S', sideUV);
-    if (zTop > zN) emitSkirtSide(x, y, zTop, zN, 'N', sideUV);
-    if (zTop > zW) emitSkirtSide(x, y, zTop, zW, 'W', sideUV);
-    if (zTop > zE) emitSkirtSide(x, y, zTop, zE, 'E', sideUV);
+    if (zTop > zS) emitSkirtSide(x, y, zTop, zS, 'S', sideUV, coveredWalls.S);
+    if (zTop > zN) emitSkirtSide(x, y, zTop, zN, 'N', sideUV, coveredWalls.N);
+    if (zTop > zW) emitSkirtSide(x, y, zTop, zW, 'W', sideUV, coveredWalls.W);
+    if (zTop > zE) emitSkirtSide(x, y, zTop, zE, 'E', sideUV, coveredWalls.E);
   }
 
   function renderMarker(gl, info, pos, color, sizeOpts) {
@@ -1922,7 +2236,8 @@ function UnifiedMapEditor({
     if (viewMode === '2D') {
       const halfH = camera.distance * 0.5;
       const hitX = camera.centerX + normX * halfH * aspect;
-      const hitY = camera.centerY + normY * halfH;
+      // Top-down ortho flips Y (row 0 at top, +Y downward), so screen top (normY=+1) maps to centerY - halfH.
+      const hitY = camera.centerY - normY * halfH;
       const cellX = Math.floor(hitX);
       const cellY = Math.floor(hitY);
       if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
@@ -1963,39 +2278,61 @@ function UnifiedMapEditor({
     const rayDirY = fY + rightY * normX * tanFov * aspect + upY * normY * tanFov;
     const rayDirZ = fZ + rightZ * normX * tanFov * aspect + upZ * normY * tanFov;
 
-    if (Math.abs(rayDirZ) < 0.0001) return null;
+    if (Math.abs(rayDirZ) < 0.0001 && Math.abs(rayDirX) < 0.0001 && Math.abs(rayDirY) < 0.0001) {
+      return null;
+    }
 
-    // Height-aware picking: test unique elevation planes from highest to lowest
-    const uniqueHeights = new Set([0]);
-    for (let hy = 0; hy < heights.length; hy++) {
-      const row = heights[hy];
-      if (!row) continue;
-      for (let hx = 0; hx < row.length; hx++) {
-        if (typeof row[hx] === 'number' && !Number.isNaN(row[hx])) {
-          uniqueHeights.add(row[hx]);
+    // Ray-box picking against each cell's true top elevation [cx, cx+1] x [cy, cy+1] x [-2, zTop],
+    // picking the closest positive ray distance t (matches core-js Camera.screenToTile).
+    const rows = cells.length;
+    const cols = cells[0]?.length || 0;
+    const invDx = Math.abs(rayDirX) > 1e-6 ? 1 / rayDirX : Infinity;
+    const invDy = Math.abs(rayDirY) > 1e-6 ? 1 / rayDirY : Infinity;
+    const invDz = Math.abs(rayDirZ) > 1e-6 ? 1 / rayDirZ : Infinity;
+
+    let bestT = Infinity;
+    let bestCell = null;
+    for (let cy = 0; cy < rows; cy++) {
+      for (let cx = 0; cx < cols; cx++) {
+        const effTop = getEffectiveCellTopZ(cx, cy);
+        const zMax = effTop <= -1.99 ? 0 : effTop;
+        const zMin = Math.min(-2.0, zMax - 0.05);
+
+        const tx1 = (cx - camX) * invDx;
+        const tx2 = (cx + 1 - camX) * invDx;
+        let tmin = Math.min(tx1, tx2);
+        let tmax = Math.max(tx1, tx2);
+
+        const ty1 = (cy - camY) * invDy;
+        const ty2 = (cy + 1 - camY) * invDy;
+        tmin = Math.max(tmin, Math.min(ty1, ty2));
+        tmax = Math.min(tmax, Math.max(ty1, ty2));
+
+        const tz1 = (zMin - camZ) * invDz;
+        const tz2 = (zMax - camZ) * invDz;
+        tmin = Math.max(tmin, Math.min(tz1, tz2));
+        tmax = Math.min(tmax, Math.max(tz1, tz2));
+
+        if (tmax >= Math.max(0, tmin) && tmin < bestT && tmax > 0) {
+          const hitT = tmin > 0 ? tmin : tmax;
+          if (hitT < bestT) {
+            bestT = hitT;
+            bestCell = { x: cx, y: cy };
+          }
         }
       }
     }
-    const sortedPlanes = Array.from(uniqueHeights).sort((a, b) => b - a);
-    for (const planeZ of sortedPlanes) {
-      const t = (planeZ - camZ) / rayDirZ;
-      if (t <= 0) continue;
-      const cellX = Math.floor(camX + t * rayDirX);
-      const cellY = Math.floor(camY + t * rayDirY);
-      if (cellX >= 0 && cellX < cells[0].length && cellY >= 0 && cellY < cells.length) {
-        const cellHeight = heights[cellY]?.[cellX] ?? 0;
-        if (cellHeight >= planeZ - 0.01) {
-          return { x: cellX, y: cellY };
+    if (bestCell) return bestCell;
+
+    if (Math.abs(rayDirZ) > 0.0001) {
+      const tFloor = -camZ / rayDirZ;
+      if (tFloor >= 0) {
+        const fx = Math.floor(camX + tFloor * rayDirX);
+        const fy = Math.floor(camY + tFloor * rayDirY);
+        if (fx >= 0 && fx < cols && fy >= 0 && fy < rows) {
+          return { x: fx, y: fy };
         }
       }
-    }
-
-    const tFloor = -camZ / rayDirZ;
-    if (tFloor < 0) return null;
-    const fx = Math.floor(camX + tFloor * rayDirX);
-    const fy = Math.floor(camY + tFloor * rayDirY);
-    if (fx >= 0 && fx < cells[0].length && fy >= 0 && fy < cells.length) {
-      return { x: fx, y: fy };
     }
 
     return null;
@@ -2053,17 +2390,44 @@ function UnifiedMapEditor({
       const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
       refreshAutotileNeighbors(newCells, x, y, stem);
     }
-    const newHeights = heights.map((row, rowIdx) =>
-      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
-    );
+    const newHeights = preserveHeight
+      ? heights
+      : heights.map((row, rowIdx) =>
+          row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
+        );
     setCells(newCells);
-    setHeights(newHeights);
+    if (!preserveHeight) setHeights(newHeights);
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
+  function applyHeightOpAt(grid, x, y) {
+    if (!inBounds(cells, x, y)) return grid[y]?.[x] ?? 0;
+    const prev = Number(grid[y]?.[x]) || 0;
+    if (heightBrushOp === 'raise') return Math.round((prev + 0.5) * 4) / 4;
+    if (heightBrushOp === 'lower') return Math.round((prev - 0.5) * 4) / 4;
+    if (heightBrushOp === 'smooth') {
+      let sum = prev;
+      let count = 1;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        if (inBounds(cells, x + dx, y + dy)) {
+          sum += Number(grid[y + dy]?.[x + dx]) || 0;
+          count++;
+        }
+      }
+      return Math.round((sum / count) * 4) / 4;
+    }
+    return currentHeight;
+  }
+
   function paintHeightCell(x, y, options = {}) {
+    const nextVal = applyHeightOpAt(heights, x, y);
     const newHeights = heights.map((row, rowIdx) =>
-      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
+      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? nextVal : h))
     );
     setHeights(newHeights);
     pushHistory(cells, newHeights, attributes, {}, options);
@@ -2072,7 +2436,7 @@ function UnifiedMapEditor({
   function paintHeightLine(x0, y0, x1, y1, options = {}) {
     const newHeights = heights.map(row => [...row]);
     lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
-      if (inBounds(cells, cx, cy)) newHeights[cy][cx] = currentHeight;
+      if (inBounds(cells, cx, cy)) newHeights[cy][cx] = applyHeightOpAt(heights, cx, cy);
     });
     setHeights(newHeights);
     pushHistory(cells, newHeights, attributes, {}, options);
@@ -2105,15 +2469,20 @@ function UnifiedMapEditor({
 
   function paintLine(x0, y0, x1, y1, options = {}) {
     const newCells = cells.map(row => [...row]);
-    const newHeights = heights.map(row => [...row]);
-    lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
+    const newHeights = preserveHeight ? heights : heights.map(row => [...row]);
+    const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+    const pts = lineCells(x0, y0, x1, y1);
+    pts.forEach(([cx, cy]) => {
       if (cy >= 0 && cy < newCells.length && cx >= 0 && cx < newCells[0].length) {
-        newCells[cy][cx] = selectedTile;
-        newHeights[cy][cx] = currentHeight;
+        newCells[cy][cx] = resolveAutotileVariant(cx, cy, selectedTile, newCells);
+        if (!preserveHeight) newHeights[cy][cx] = currentHeight;
       }
     });
+    if (autotileEnabled) {
+      pts.forEach(([cx, cy]) => refreshAutotileNeighbors(newCells, cx, cy, stem));
+    }
     setCells(newCells);
-    setHeights(newHeights);
+    if (!preserveHeight) setHeights(newHeights);
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
@@ -2152,10 +2521,11 @@ function UnifiedMapEditor({
     if (!inBounds(cells, startX, startY)) return;
     const targetTile = cells[startY][startX];
     const targetHeight = heights[startY]?.[startX] ?? 0;
-    if (targetTile === selectedTile && targetHeight === currentHeight) return;
+    if (targetTile === selectedTile && (preserveHeight || targetHeight === currentHeight)) return;
     const newCells = cells.map(row => [...row]);
-    const newHeights = heights.map(row => [...row]);
+    const newHeights = preserveHeight ? heights : heights.map(row => [...row]);
     const visited = new Set();
+    const filled = [];
     const queue = [[startX, startY]];
     while (queue.length > 0) {
       const [cx, cy] = queue.shift();
@@ -2164,11 +2534,19 @@ function UnifiedMapEditor({
       if (newCells[cy][cx] !== targetTile) continue;
       visited.add(key);
       newCells[cy][cx] = selectedTile;
-      newHeights[cy][cx] = currentHeight;
+      if (!preserveHeight) newHeights[cy][cx] = currentHeight;
+      filled.push([cx, cy]);
       queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
+    if (autotileEnabled) {
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      for (const [fx, fy] of filled) {
+        newCells[fy][fx] = resolveAutotileVariant(fx, fy, selectedTile, newCells);
+        refreshAutotileNeighbors(newCells, fx, fy, stem);
+      }
+    }
     setCells(newCells);
-    setHeights(newHeights);
+    if (!preserveHeight) setHeights(newHeights);
     pushHistory(newCells, newHeights, attributes);
   }
 
@@ -2182,13 +2560,24 @@ function UnifiedMapEditor({
         ? row.map((c, cx) => (cx >= minX && cx <= maxX ? selectedTile : c))
         : [...row]
     );
-    const newHeights = heights.map((row, ry) =>
-      ry >= minY && ry <= maxY
-        ? row.map((h, cx) => (cx >= minX && cx <= maxX ? currentHeight : h))
-        : [...row]
-    );
+    if (autotileEnabled) {
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      for (let ry = minY; ry <= maxY; ry++) {
+        for (let cx = minX; cx <= maxX; cx++) {
+          newCells[ry][cx] = resolveAutotileVariant(cx, ry, selectedTile, newCells);
+          refreshAutotileNeighbors(newCells, cx, ry, stem);
+        }
+      }
+    }
+    const newHeights = preserveHeight
+      ? heights
+      : heights.map((row, ry) =>
+          ry >= minY && ry <= maxY
+            ? row.map((h, cx) => (cx >= minX && cx <= maxX ? currentHeight : h))
+            : [...row]
+        );
     setCells(newCells);
-    setHeights(newHeights);
+    if (!preserveHeight) setHeights(newHeights);
     pushHistory(newCells, newHeights, attributes);
   }
 
@@ -3554,7 +3943,10 @@ function UnifiedMapEditor({
             const unknown = new Set();
             for (const row of cells) {
               for (const cell of row || []) {
-                if (cell && !Object.prototype.hasOwnProperty.call(tiles, cell)) unknown.add(cell);
+                const { tileType } = extractCellTile(cell);
+                if (tileType && tileType !== 'EMPTY' && !Object.prototype.hasOwnProperty.call(tiles, tileType)) {
+                  unknown.add(tileType);
+                }
               }
             }
             if (unknown.size === 0) return null;
@@ -3624,10 +4016,34 @@ function UnifiedMapEditor({
             {Math.max(0, historyIndex)}/{Math.max(0, historyLengthLabel(history.length))}
           </span>
           {onTestScene && (
-            <Button size="sm" appearance="default" onClick={onTestScene} title="Test this map live">
-              <Play size={12} />
-              Test
-            </Button>
+            <>
+              {selectedCell && inBounds(cells, selectedCell.x, selectedCell.y) && (
+                <Button
+                  size="sm"
+                  appearance="subtle"
+                  onClick={() =>
+                    onTestScene({
+                      x: selectedCell.x,
+                      y: selectedCell.y,
+                      z: heights[selectedCell.y]?.[selectedCell.x] ?? 0,
+                    })
+                  }
+                  title={`Play from selected cell (${selectedCell.x}, ${selectedCell.y})`}
+                >
+                  <Play size={12} />
+                  Play ({selectedCell.x},{selectedCell.y})
+                </Button>
+              )}
+              <Button
+                size="sm"
+                appearance="default"
+                onClick={() => onTestScene(null)}
+                title="Test this map live"
+              >
+                <Play size={12} />
+                Test
+              </Button>
+            </>
           )}
           <Button size="sm" appearance="primary" onClick={handleSave}>
             {dirty ? 'Save map •' : 'Save map'}
@@ -3664,6 +4080,12 @@ function UnifiedMapEditor({
                 onInspectTile={name => setSelectedTile(name)}
                 autotileEnabled={autotileEnabled}
                 onToggleAutotile={setAutotileEnabled}
+                preserveHeight={preserveHeight}
+                onTogglePreserveHeight={setPreserveHeight}
+                heightBrushOp={heightBrushOp}
+                onHeightBrushOpChange={setHeightBrushOp}
+                heightHeatmap={heightHeatmap}
+                onToggleHeightHeatmap={setHeightHeatmap}
               />
 
               <div id="map-mode-panel" role="tabpanel" aria-labelledby={`map-mode-${editorMode}`}>
@@ -4474,14 +4896,18 @@ function UnifiedMapEditor({
                         <label className="map-editor__label">Skybox Shader</label>
                         <div className="map-editor__skybox-grid">
                           {SKYBOX_PRESETS.map(preset => {
-                            const active = (map?.skyboxShader || 'cosmic') === preset.id;
+                            const active = (map?.skyboxShader || map?.skybox || 'cosmic') === preset.id;
                             return (
                               <button
                                 key={preset.id}
                                 type="button"
                                 className={`map-editor__skybox-card${active ? ' is-selected' : ''}`}
                                 onClick={() => {
-                                  setMap(prev => ({ ...(prev || {}), skyboxShader: preset.id }));
+                                  setMap(prev => ({
+                                    ...(prev || {}),
+                                    skyboxShader: preset.id,
+                                    skybox: preset.id,
+                                  }));
                                   setDirty(true);
                                 }}
                               >
@@ -4769,6 +5195,44 @@ function UnifiedMapEditor({
                         </div>
                       </div>
 
+                      {/* Post-Processing Stack Overrides */}
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Post-Processing (Map Override)</span>
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                          {[
+                            { key: 'bloom', label: 'Bloom', defaults: { threshold: 0.78, intensity: 0.55 } },
+                            { key: 'vignette', label: 'Vignette', defaults: { intensity: 0.35, radius: 0.65 } },
+                            { key: 'chromaticAberration', label: 'Chromatic', defaults: { intensity: 0.004 } },
+                            { key: 'crt', label: 'CRT', defaults: { curvature: 3.5, scanlineIntensity: 0.2 } },
+                          ].map(fx => (
+                            <label key={fx.key} className="map-editor__toggle">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(map?.postProcessing?.[fx.key]?.enabled)}
+                                onChange={e => {
+                                  const checked = e.target.checked;
+                                  setMap(prev => ({
+                                    ...(prev || {}),
+                                    postProcessing: {
+                                      ...(prev?.postProcessing || {}),
+                                      [fx.key]: {
+                                        ...fx.defaults,
+                                        ...(prev?.postProcessing?.[fx.key] || {}),
+                                        enabled: checked,
+                                      },
+                                    },
+                                  }));
+                                  setDirty(true);
+                                }}
+                              />
+                              {fx.label}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
                       {/* Looping Ambient Particle Emitters */}
                       <div className="map-editor__divider">
                         <div className="map-editor__section-title">
@@ -4782,6 +5246,7 @@ function UnifiedMapEditor({
                               const nextEmitter = {
                                 id: `emitter_${Date.now()}`,
                                 preset: 'petals',
+                                position: [cx, cy, 3],
                                 pos: [cx, cy, 3],
                                 rate: 4,
                                 radius: 6,
@@ -4992,8 +5457,9 @@ function UnifiedMapEditor({
             onShowGridChange={setShowGrid}
             skyboxBackground={
               skyboxEnabled
-                ? SKYBOX_PRESETS.find(p => p.id === (map?.skyboxShader || 'cosmic'))?.bg ||
-                  SKYBOX_PRESETS[0].bg
+                ? SKYBOX_PRESETS.find(
+                    p => p.id === (map?.skyboxShader || map?.skybox || 'cosmic')
+                  )?.bg || SKYBOX_PRESETS[0].bg
                 : null
             }
           />

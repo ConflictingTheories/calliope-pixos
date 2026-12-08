@@ -101,31 +101,29 @@ export const bloom = {
     
     void main() {
         vec4 color = texture2D(uTexture, vUV);
-        vec3 bloom = vec3(0.0);
-        
-        // Simple box blur for bloom
-        float total = 0.0;
-        int samples = 8;
-        
+        vec3 bloomAccum = vec3(0.0);
+        float weightSum = 0.0;
+        vec2 safeRes = max(vec2(1.0), uResolution);
+
+        // Soft Gaussian-weighted bloom kernel to avoid flat square halos
         for (int x = -4; x <= 4; x++) {
             for (int y = -4; y <= 4; y++) {
-                vec2 offset = vec2(float(x), float(y)) * uRadius / uResolution;
-                vec4 sample = texture2D(uTexture, vUV + offset);
-                
-                // Extract bright parts
-                float brightness = dot(sample.rgb, vec3(0.2126, 0.7152, 0.0722));
+                float d2 = float(x * x + y * y);
+                float weight = exp(-d2 * 0.12);
+                vec2 offset = vec2(float(x), float(y)) * uRadius / safeRes;
+                vec4 tap = texture2D(uTexture, clamp(vUV + offset, 0.0, 1.0));
+
+                float brightness = dot(tap.rgb, vec3(0.2126, 0.7152, 0.0722));
                 if (brightness > uThreshold) {
-                    bloom += sample.rgb * (brightness - uThreshold);
-                    total += 1.0;
+                    bloomAccum += tap.rgb * (brightness - uThreshold) * weight;
                 }
+                weightSum += weight;
             }
         }
-        
-        if (total > 0.0) {
-            bloom /= total;
-        }
-        
-        gl_FragColor = vec4(color.rgb + bloom * uIntensity, color.a);
+
+        bloomAccum /= max(0.0001, weightSum);
+
+        gl_FragColor = vec4(color.rgb + bloomAccum * uIntensity * 2.5, color.a);
     }
   `,
 };
@@ -175,16 +173,18 @@ export const chromaticAberration = {
     uniform vec2 uDirection;   // Direction of separation
     
     void main() {
-        vec2 dir = normalize(vUV - 0.5);
-        float dist = length(vUV - 0.5);
-        
+        vec2 delta = vUV - 0.5;
+        float dist = length(delta);
+        vec2 safeDir = dist > 0.0001 ? delta / dist : vec2(0.0);
+        vec2 dir = length(uDirection) > 0.0001 ? normalize(uDirection) * length(safeDir) : safeDir;
+
         // Stronger effect towards edges
         float offset = uAmount * dist * dist;
-        
-        float r = texture2D(uTexture, vUV + dir * offset).r;
+
+        float r = texture2D(uTexture, clamp(vUV + dir * offset, 0.0, 1.0)).r;
         float g = texture2D(uTexture, vUV).g;
-        float b = texture2D(uTexture, vUV - dir * offset).b;
-        
+        float b = texture2D(uTexture, clamp(vUV - dir * offset, 0.0, 1.0)).b;
+
         gl_FragColor = vec4(r, g, b, 1.0);
     }
   `,
@@ -340,10 +340,12 @@ export const displacement = {
             wave = sin(uv.x * uFrequency + uTime * uSpeed) * uAmplitude;
             uv.y += wave;
         } else {
-            // Radial waves
-            float dist = length(uv - 0.5);
+            // Radial waves (guard screen center zero-length vector)
+            vec2 delta = uv - 0.5;
+            float dist = length(delta);
+            vec2 radialDir = dist > 0.0001 ? delta / dist : vec2(0.0);
             wave = sin(dist * uFrequency - uTime * uSpeed) * uAmplitude;
-            uv += normalize(uv - 0.5) * wave * 0.1;
+            uv += radialDir * wave * 0.1;
         }
         
         gl_FragColor = texture2D(uTexture, uv);
@@ -391,7 +393,9 @@ export const pixelate = {
     uniform float uPixelSize;  // Size of pixels
     
     void main() {
-        vec2 pixelatedUV = floor(vUV * uResolution / uPixelSize) * uPixelSize / uResolution;
+        float pxSize = max(1.0, uPixelSize);
+        vec2 safeRes = max(vec2(1.0), uResolution);
+        vec2 pixelatedUV = floor(vUV * safeRes / pxSize) * pxSize / safeRes;
         gl_FragColor = texture2D(uTexture, pixelatedUV);
     }
   `,

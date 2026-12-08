@@ -53,6 +53,8 @@ import LightEditor from './components/LightEditor.jsx';
 import SceneTest from './components/SceneTest.jsx';
 import MenuEditor from './components/MenuEditor.jsx';
 import NetworkEditor from './components/NetworkEditor.jsx';
+import TriggerReferenceDrawer from './components/TriggerReferenceDrawer.jsx';
+import AssetImportDialog from './components/AssetImportDialog.jsx';
 import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
@@ -498,13 +500,24 @@ const App = () => {
   const [selectedShader, setSelectedShader] = useState(null);
   const [portalEditorOpen, setPortalEditorOpen] = useState(false);
   const [behaviorEditorOpen, setBehaviorEditorOpen] = useState(false);
+  const [selectedBehaviorObjectId, setSelectedBehaviorObjectId] = useState(null);
+  const pendingMapModeRef = useRef(null);
+  useEffect(() => {
+    if (!activeMapPath || !pendingMapModeRef.current) return;
+    const mode = pendingMapModeRef.current;
+    pendingMapModeRef.current = null;
+    document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode } }));
+  }, [activeMapPath]);
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
   const [portalsByMap, setPortalsByMap] = useState({});
   const [sceneTestOpen, setSceneTestOpen] = useState(false);
   const sceneTestOpenRef = useRef(false);
   sceneTestOpenRef.current = sceneTestOpen;
   const [sceneTestScope, setSceneTestScope] = useState('scene');
+  const [sceneTestSpawnOverride, setSceneTestSpawnOverride] = useState(null);
   const [menuEditorOpen, setMenuEditorOpen] = useState(false);
+  const [triggerDrawerOpen, setTriggerDrawerOpen] = useState(false);
+  const [assetImportOpen, setAssetImportOpen] = useState(false);
   useEffect(() => {
     const offPalette = commands.register({
       id: 'shell.command-palette',
@@ -549,6 +562,18 @@ const App = () => {
       title: 'Update History…',
       group: 'project',
       run: () => handleRailToolSelectRef.current?.('update-tracker'),
+    });
+    const offTriggersDrawer = commands.register({
+      id: 'project.triggers-drawer',
+      title: 'Triggers & Script References…',
+      group: 'project',
+      run: () => setTriggerDrawerOpen(true),
+    });
+    const offImportAssets = commands.register({
+      id: 'tools.import-standard-assets',
+      title: 'Import Tiled / LDtk / Aseprite / glTF…',
+      group: 'tools',
+      run: () => setAssetImportOpen(true),
     });
     const offShaderEditor = commands.register({
       id: 'tools.shader-editor',
@@ -690,6 +715,8 @@ const App = () => {
       offModeEditor();
       offNetworkEditor();
       offUpdateTracker();
+      offTriggersDrawer();
+      offImportAssets();
       offShortcuts();
       offSave();
       offSaveAll();
@@ -1027,6 +1054,16 @@ const App = () => {
         if (typeof document !== 'undefined') {
           document.dispatchEvent(
             new CustomEvent('px:package-file-saved', { detail: { path: filePath } })
+          );
+        }
+        if (
+          typeof window !== 'undefined' &&
+          sceneTestOpenRef.current &&
+          typeof content === 'string' &&
+          (/\.(pxs|pxc)$/i.test(filePath) || /^data\/.*\.json$/i.test(filePath))
+        ) {
+          window.dispatchEvent(
+            new CustomEvent('pixos:hot-reload-file', { detail: { path: filePath, content } })
           );
         }
       })();
@@ -1816,8 +1853,8 @@ const App = () => {
                             'rows'
                           );
 
-                          // Append extended cells (note: this is append-style like you mentioned)
-                          mergedCells = [...mergedCells, ...extendCells];
+                          // Prepend extended base rows to match core-js Zone.js extends order
+                          mergedCells = [...extendCells, ...mergedCells];
                         }
                       } else {
                         console.warn('[Cells] Extended map cells not found:', extendCellsPath);
@@ -2011,7 +2048,7 @@ const App = () => {
               const textureName = resolvedTileset.src;
               const packagePaths = allEntries.map(e => e.fullName || e.name);
               const resolved = resolveAssetPath(textureName, packagePaths, {
-                fromPath: entryFullPath,
+                fromPath: `tilesets/${tilesetName}/tileset.json`,
               });
               const textureFile = resolved
                 ? allEntries.find(e => (e.fullName || e.name) === resolved)
@@ -2166,11 +2203,16 @@ const App = () => {
             if (options.open !== false && created && openFileRef.current)
               openFileRef.current(created);
           }}
-          onTestScene={async () => {
+          onTestScene={async (spawnOverride = null) => {
             await flushDirtySavesRef.current?.();
             const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
             setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
             setActiveSceneModeId(null);
+            setSceneTestSpawnOverride(
+              spawnOverride && typeof spawnOverride === 'object' && typeof spawnOverride.x === 'number'
+                ? spawnOverride
+                : null
+            );
             setSceneTestScope('scene');
             setSceneTestOpen(true);
           }}
@@ -2715,6 +2757,8 @@ const App = () => {
           content={cutsceneContent}
           fileExtension={fileExtension}
           assetLoader={assetLoader}
+          liveMapData={activeMapData}
+          liveMapName={activeMapPath}
           onSave={async data => {
             try {
               const fullPath = getEntryFullPath(entry);
@@ -3752,6 +3796,18 @@ const App = () => {
             openFile(entryOrPath);
           }
         }}
+        onInspectPortal={(mapPath, portalId) => {
+          const entry = findEntryByPath(mapPath);
+          if (entry) {
+            openFile(entry);
+            setTimeout(() => {
+              document.dispatchEvent(
+                new CustomEvent('px:map-mode', { detail: { mode: 'portals', portalId } })
+              );
+            }, 80);
+          }
+        }}
+        onOpenTriggerDrawer={() => setTriggerDrawerOpen(true)}
         onOpenSettings={() => setProjectSettingsOpen(true)}
         onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
         onTestScene={mapId => {
@@ -4014,12 +4070,8 @@ const App = () => {
               (initialZone && candidates.find(c => c.path === `maps/${initialZone}/map.json`)) ||
               candidates.find(c => c.path.endsWith('/map.json')) ||
               candidates[0];
+            pendingMapModeRef.current = targetMode;
             openFileRef.current(chosen.entry);
-            setTimeout(() => {
-              document.dispatchEvent(
-                new CustomEvent('px:map-mode', { detail: { mode: targetMode } })
-              );
-            }, 60);
             return;
           }
         }
@@ -5153,6 +5205,7 @@ const App = () => {
         errorCount={errorCount}
         warningCount={warningCount}
         dirtyCount={dirtyPaths.length}
+        onNavigateFile={path => handleAssetSelect(path)}
         onPublishSvrn={() => setSvrnPublishOpen(true)}
         defaultFileName={
           manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'
@@ -5163,6 +5216,34 @@ const App = () => {
         busy={svrnPublishBusy}
         onClose={() => setSvrnPublishOpen(false)}
         onPublish={handlePublishToSvrn}
+      />
+      <TriggerReferenceDrawer
+        open={triggerDrawerOpen}
+        zip={zip}
+        onClose={() => setTriggerDrawerOpen(false)}
+        onOpenFile={path => handleAssetSelect(path)}
+      />
+      <AssetImportDialog
+        open={assetImportOpen}
+        onClose={() => setAssetImportOpen(false)}
+        onWriteFiles={async filesMap => {
+          if (!zip) return;
+          for (const [path, content] of Object.entries(filesMap || {})) {
+            await writeFile(path, content);
+          }
+          refreshPackageView();
+          await buildAssetList(zip);
+        }}
+        onManifestPatch={async patchFn => {
+          if (!zip || !manifestData || typeof patchFn !== 'function') return;
+          const patch = patchFn(manifestData);
+          if (patch && typeof patch === 'object') {
+            const next = { ...manifestData, ...patch };
+            await writeFile('manifest.json', JSON.stringify(next, null, 2));
+            setManifestData(next);
+          }
+        }}
+        onOpenAsset={path => handleAssetSelect(path)}
       />
       {projectSettingsOpen && (
         <ProjectSettings
@@ -5218,7 +5299,7 @@ const App = () => {
                   ...s,
                   ...restUpdates,
                   pos: nextPos,
-                  zones: targetMap ? [targetMap] : s.zones,
+                  zones: targetMap !== undefined ? (targetMap ? [targetMap] : []) : s.zones,
                   targetPortal: targetPortal !== undefined ? targetPortal : s.targetPortal || null,
                 };
               }),
@@ -5243,29 +5324,35 @@ const App = () => {
           onClose={() => setPortalEditorOpen(false)}
         />
       )}
-      {behaviorEditorOpen && (
-        <BehaviorEditor
-          object={mapObjects[0] || null}
-          onSave={data => {
-            if (!zip || !activeMapPath) return;
-            const mapData = stripMapSidecars(activeMapData);
-            const obj = mapObjects[0];
-            if (!obj) return;
-            const next = {
-              ...mapData,
-              objects: (mapData.objects || []).map(o =>
-                o.id === obj.id ? { ...o, behaviors: data.behaviors, scripts: data.scripts } : o
-              ),
-            };
-            return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-              setActiveMapData(next);
-              setBehaviorEditorOpen(false);
-              toast('Behavior saved');
-            });
-          }}
-          onClose={() => setBehaviorEditorOpen(false)}
-        />
-      )}
+      {behaviorEditorOpen && (() => {
+        const activeBehaviorObj =
+          mapObjects.find(o => o?.id === selectedBehaviorObjectId) || mapObjects[0] || null;
+        return (
+          <BehaviorEditor
+            object={activeBehaviorObj}
+            objects={mapObjects}
+            onSelectObject={setSelectedBehaviorObjectId}
+            onSave={data => {
+              if (!zip || !activeMapPath || !activeBehaviorObj) return;
+              const mapData = stripMapSidecars(activeMapData);
+              const next = {
+                ...mapData,
+                objects: (mapData.objects || []).map(o =>
+                  o.id === activeBehaviorObj.id
+                    ? { ...o, behaviors: data.behaviors, scripts: data.scripts }
+                    : o
+                ),
+              };
+              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                setActiveMapData(next);
+                setBehaviorEditorOpen(false);
+                toast('Behavior saved');
+              });
+            }}
+            onClose={() => setBehaviorEditorOpen(false)}
+          />
+        );
+      })()}
       {lightEditorOpen && (
         <LightEditor
           lights={mapLights.map(toLightEditor)}
@@ -5314,7 +5401,11 @@ const App = () => {
           mode={activeSceneModeId}
           zip={zip}
           scope={sceneTestScope}
-          onClose={() => setSceneTestOpen(false)}
+          spawnOverride={sceneTestSpawnOverride}
+          onClose={() => {
+            setSceneTestOpen(false);
+            setSceneTestSpawnOverride(null);
+          }}
           onError={err => toast(`Scene test error: ${err.message}`)}
         />
       )}

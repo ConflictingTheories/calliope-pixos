@@ -75,6 +75,9 @@ export default function ShaderEditor({
     message: 'Preparing preview…',
   });
   const [timing, setTiming] = useState(null);
+  const [previewUniforms, setPreviewUniforms] = useState([]);
+  const [uniformValues, setUniformValues] = useState({});
+  const uniformOverridesRef = useRef({});
   const canvasRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -117,11 +120,22 @@ export default function ShaderEditor({
       setPreviewStatus({ state: 'compiling', message: 'Transpiling and compiling…' });
 
       try {
-        previewRef.current = createPxslPreview(canvasRef.current, source);
+        previewRef.current = createPxslPreview(canvasRef.current, source, uniformOverridesRef);
         setTiming(previewRef.current);
+        const nextUniforms = previewRef.current.uniforms || [];
+        setPreviewUniforms(nextUniforms);
+        setUniformValues(prev => {
+          const next = {};
+          for (const u of nextUniforms) {
+            next[u.name] = u.name in prev ? prev[u.name] : u.defaultValue;
+          }
+          uniformOverridesRef.current = next;
+          return next;
+        });
         setPreviewStatus({ state: 'ready', message: 'Live preview running' });
       } catch (error) {
         setTiming(null);
+        setPreviewUniforms([]);
         setPreviewStatus({ state: 'error', message: error.message });
       }
     }, 350);
@@ -148,7 +162,6 @@ export default function ShaderEditor({
       });
       return;
     }
-    if (previewStatus.state !== 'ready') return;
     const currentPath = editing?.path || selectedPath;
     const folder = currentPath?.includes('/')
       ? currentPath.slice(0, currentPath.lastIndexOf('/'))
@@ -301,6 +314,77 @@ export default function ShaderEditor({
                     </span>
                   )}
                 </div>
+                {previewUniforms.length > 0 && (
+                  <div
+                    className="ps-shader-editor__uniforms"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
+                      gap: 8,
+                      marginTop: 8,
+                    }}
+                  >
+                    {previewUniforms.map(u => {
+                      const val = uniformValues[u.name] ?? u.defaultValue;
+                      if (u.type === 'float') {
+                        return (
+                          <label key={u.name} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
+                            <span>
+                              {u.name}: {Number(val).toFixed(2)}
+                            </span>
+                            <input
+                              type="range"
+                              min={0}
+                              max={4}
+                              step={0.05}
+                              value={Number(val) || 0}
+                              onChange={e => {
+                                const nextVal = parseFloat(e.target.value);
+                                setUniformValues(prev => {
+                                  const next = { ...prev, [u.name]: nextVal };
+                                  uniformOverridesRef.current = next;
+                                  return next;
+                                });
+                              }}
+                            />
+                          </label>
+                        );
+                      }
+                      if (u.type === 'vec3' && Array.isArray(val)) {
+                        const hex = `#${val
+                          .map(c =>
+                            Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
+                              .toString(16)
+                              .padStart(2, '0')
+                          )
+                          .join('')}`;
+                        return (
+                          <label key={u.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                            <input
+                              type="color"
+                              value={hex}
+                              onChange={e => {
+                                const h = e.target.value.replace('#', '');
+                                const rgb = [
+                                  parseInt(h.slice(0, 2), 16) / 255,
+                                  parseInt(h.slice(2, 4), 16) / 255,
+                                  parseInt(h.slice(4, 6), 16) / 255,
+                                ];
+                                setUniformValues(prev => {
+                                  const next = { ...prev, [u.name]: rgb };
+                                  uniformOverridesRef.current = next;
+                                  return next;
+                                });
+                              }}
+                            />
+                            <span>{u.name}</span>
+                          </label>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+                )}
               </section>
             </div>
           </div>
@@ -328,7 +412,12 @@ export default function ShaderEditor({
               <button
                 className="ps-btn ps-btn-primary"
                 onClick={handleSave}
-                disabled={previewStatus.state !== 'ready' || loading}
+                disabled={loading}
+                title={
+                  previewStatus.state !== 'ready'
+                    ? 'Save WIP shader (preview has errors)'
+                    : 'Save shader'
+                }
               >
                 {editing ? 'Save shader' : 'Create shader'}
               </button>

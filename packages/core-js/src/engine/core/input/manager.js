@@ -588,4 +588,14 @@ export default class InputManager {
       delete this.mappings[this.currentMode].actions[action][inputType];
     }
   }
+
+  /**
+   * Clears registered script hooks and transient input state on shutdown.
+   */
+  clearHooks() {
+    this.hooks = {};
+    this.actionStates = {};
+    this.actionPressed = {};
+    this.lastActionTime = {};
+  }
 }

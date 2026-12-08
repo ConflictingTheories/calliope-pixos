@@ -25,12 +25,9 @@ export default function vs() {
   uniform mat4 uViewMatrix;
   uniform mat4 uProjectionMatrix;
   uniform mat3 uNormalMatrix;
-  uniform mat3 uCamPos;
 
-  uniform vec3 uLightDirection;
   uniform vec3 uCameraPosition;
   varying vec3 vFragPos;
-  varying vec3 vLightDir;
   varying vec3 vViewDir;
 
   varying vec4 vWorldVertex;
@@ -46,8 +43,8 @@ export default function vs() {
   void main(void) {
     vec3 scaledPosition = aVertexPosition * u_scale;
 
-    vWorldVertex = uModelMatrix * vec4(aVertexPosition, 1.0);
     vPosition = uModelMatrix * vec4(scaledPosition, 1.0);
+    vWorldVertex = vPosition;
     vTextureCoord = aTextureCoord;
     vTransformedNormal = uNormalMatrix * aVertexNormal;
     vWorldNormal = mat3(uModelMatrix) * aVertexNormal;

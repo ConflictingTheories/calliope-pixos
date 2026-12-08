@@ -33,15 +33,30 @@ export default class SaveManager {
     this.loadMetadata();
   }
 
+  _getGameId() {
+    return this.engine?.spritz?.manifest?.id || 'default';
+  }
+
+  _getMetadataStorageKey() {
+    return `${this.metadataKey}:${this._getGameId()}`;
+  }
+
   /**
-   * Loads save slot metadata from LocalStorage.
+   * Loads save slot metadata from LocalStorage (scoped by active gameId).
    */
   loadMetadata() {
     try {
-      const data = localStorage.getItem(this.metadataKey);
-      if (data) {
-        const parsed = JSON.parse(data);
-        this.slots = parsed.map(s => new SaveSlot(s.id, s));
+      const gameId = this._getGameId();
+      const scoped = localStorage.getItem(this._getMetadataStorageKey());
+      const raw = scoped ?? localStorage.getItem(this.metadataKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const filtered = scoped
+            ? parsed
+            : parsed.filter(s => !s?.gameId || s.gameId === gameId);
+          this.slots = filtered.map(s => new SaveSlot(String(s.id), s));
+        }
       }
     } catch (e) {
       console.error('Failed to load save metadata:', e);
@@ -50,12 +65,18 @@ export default class SaveManager {
   }
 
   /**
-   * Saves slot metadata to LocalStorage.
+   * Saves slot metadata to LocalStorage (strips oversized full-res screenshots to protect quota).
    */
   saveMetadata() {
     try {
-      const serialized = this.slots.map(s => s.serialize());
-      localStorage.setItem(this.metadataKey, JSON.stringify(serialized));
+      const serialized = this.slots.map(s => {
+        const item = s.serialize();
+        if (typeof item.thumbnail === 'string' && item.thumbnail.length > 32768) {
+          item.thumbnail = null;
+        }
+        return item;
+      });
+      localStorage.setItem(this._getMetadataStorageKey(), JSON.stringify(serialized));
     } catch (e) {
       console.error('Failed to save save metadata:', e);
     }
@@ -134,17 +155,17 @@ export default class SaveManager {
       gameId: manifest.id || 'default',
       gameVersion: manifest.version || '1.0.0',
       timestamp: new Date().toISOString(),
-      slotId: slotId.toString(),
+      slotId: String(slotId),
       slotName: name || `Slot ${slotId}`,
       namespace: options.namespace || 'default',
       branch: options.branch || 'main',
-      parentId: options.parentId ?? null,
+      parentId: options.parentId !== undefined && options.parentId !== null ? String(options.parentId) : null,
       label: options.label || null,
       player: {
         zone: world.currentZoneId || 'unknown',
         position: [avatar.pos?.x ?? 0, avatar.pos?.y ?? 0, avatar.pos?.z ?? 0],
         facing: avatar.facing || 0,
-        sprite: avatar.objId || null,
+        sprite: avatar.id ? String(avatar.id) : null,
         state: avatar.state || 'idle',
       },
       flags: this.engine.store?.all ? { ...this.engine.store.all() } : {},
@@ -162,32 +183,49 @@ export default class SaveManager {
       saveData.checksum = checksum;
     }
 
+    const slotKey = String(slotId);
+
     try {
-      // Ensure database is initialized
       const db = this.engine.database || this.engine.db;
-      if (!db || !db.db) {
+      const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!db?.db && !desktopBridge?.writeSave) {
         console.error('Database not initialized');
         return false;
       }
 
-      // 1. Replace previous entries for this slot so IndexedDB does not grow unbounded
-      if (db.db.saves?.where) {
-        await db.db.saves.where('slotId').equals(slotId).delete();
+      if (desktopBridge?.writeSave) {
+        await desktopBridge.writeSave(`${saveData.gameId}__${slotKey}`, saveData);
       }
-      await db.dbAdd('saves', {
-        slotId,
-        gameId: saveData.gameId,
-        timestamp: Date.now(), // Store numeric timestamp for sorting
-        data: saveData,
-      });
+
+      // 1. Replace previous entries for this [gameId, slotId] so IndexedDB does not grow unbounded
+      if (db?.db?.saves) {
+        const existing = await db.db.saves.where('slotId').anyOf(slotId, slotKey).toArray();
+        const matchingIds = existing
+          .filter(row => (row.gameId || 'default') === saveData.gameId)
+          .map(row => row.id)
+          .filter(id => id !== undefined);
+        if (matchingIds.length > 0 && typeof db.db.saves.bulkDelete === 'function') {
+          await db.db.saves.bulkDelete(matchingIds);
+        } else if (matchingIds.length > 0) {
+          for (const rowId of matchingIds) {
+            await db.db.saves.delete(rowId);
+          }
+        }
+        await db.dbAdd('saves', {
+          slotId: slotKey,
+          gameId: saveData.gameId,
+          timestamp: Date.now(), // Store numeric timestamp for sorting
+          data: saveData,
+        });
+      }
 
       // 2. Update metadata
-      let slot = this.slots.find(s => s.id === slotId);
+      let slot = this.slots.find(s => String(s.id) === slotKey && s.gameId === saveData.gameId);
       if (!slot) {
-        slot = new SaveSlot(slotId);
+        slot = new SaveSlot(slotKey);
         this.slots.push(slot);
       }
-      slot.name = name || slot.name || `Slot ${slotId}`;
+      slot.name = name || slot.name || `Slot ${slotKey}`;
       slot.timestamp = Date.now();
       slot.zone = saveData.player.zone;
       slot.gameId = saveData.gameId;
@@ -239,25 +277,41 @@ export default class SaveManager {
    */
   async loadGame(slotId) {
     try {
-      // Ensure database is initialized
+      const gameId = this._getGameId();
+      const slotKey = String(slotId);
       const db = this.engine.database || this.engine.db;
-      if (!db || !db.db) {
+      const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!db?.db && !desktopBridge?.readSave) {
         console.error('Database not initialized');
         return false;
       }
 
-      // 1. Get data from IndexedDB
-      const entries = await db.db.saves.where('slotId').equals(slotId).sortBy('timestamp');
+      // 1. Prefer desktop save file when available, then IndexedDB scoped to [gameId, slotId]
+      let saveData = null;
+      if (desktopBridge?.readSave) {
+        const res = await desktopBridge.readSave(`${gameId}__${slotKey}`);
+        if (res?.ok && res.data) {
+          saveData = res.data;
+        }
+      }
+      if (!saveData && db?.db?.saves) {
+        const allEntries = await db.db.saves
+          .where('slotId')
+          .anyOf(slotId, slotKey)
+          .sortBy('timestamp');
+        const scopedEntries = allEntries.filter(e => (e.gameId || 'default') === gameId);
+        if (scopedEntries.length > 0) {
+          saveData = scopedEntries[scopedEntries.length - 1].data;
+        }
+      }
 
-      if (!entries || entries.length === 0) {
+      if (!saveData) {
         console.warn(`No save found for slot ${slotId}`);
         return false;
       }
 
-      let saveData = entries[entries.length - 1].data;
-
       // 2. Migrate save data if needed
-      if (saveData.version !== SaveMigration.CURRENT_VERSION) {
+      if (saveData.version !== SaveMigration.CURRENT_VERSION || saveData.format !== 'pxsave') {
         saveData = await SaveMigration.migrate(saveData);
       }
 
@@ -294,7 +348,7 @@ export default class SaveManager {
         await world.loadZone(saveData.player.zone);
       }
 
-      // Restore player position and state
+      // Restore player position and state (preserve live WebGL picking objId)
       const avatar = world.avatarManager?.avatar || world.currentZone?.avatar;
       if (avatar) {
         avatar.pos = new Vector(
@@ -303,11 +357,13 @@ export default class SaveManager {
           saveData.player.position[2]
         );
         avatar.facing = saveData.player.facing || saveData.player.direction || 0;
-        if (saveData.player.sprite) avatar.objId = saveData.player.sprite;
         if (saveData.player.state) avatar.state = saveData.player.state;
       }
 
-      // Restore game store flags
+      // Clear stale store flags before restoring saved flags
+      if (typeof this.engine.store?.clear === 'function') {
+        this.engine.store.clear();
+      }
       if (saveData.flags && typeof saveData.flags === 'object' && this.engine.store?.set) {
         for (const [k, v] of Object.entries(saveData.flags)) {
           this.engine.store.set(k, v);
@@ -357,15 +413,26 @@ export default class SaveManager {
    */
   async deleteSave(slotId) {
     try {
-      // Ensure database is initialized
+      const gameId = this._getGameId();
+      const slotKey = String(slotId);
       const db = this.engine.database || this.engine.db;
-      if (!db || !db.db) {
+      const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!db?.db && !desktopBridge?.readSave) {
         console.error('Database not initialized');
         return false;
       }
 
-      await db.db.saves.where('slotId').equals(slotId).delete();
-      this.slots = this.slots.filter(s => s.id !== slotId);
+      if (db?.db?.saves) {
+        const existing = await db.db.saves.where('slotId').anyOf(slotId, slotKey).toArray();
+        const matchingIds = existing
+          .filter(row => (row.gameId || 'default') === gameId)
+          .map(row => row.id)
+          .filter(id => id !== undefined);
+        for (const rowId of matchingIds) {
+          await db.db.saves.delete(rowId);
+        }
+      }
+      this.slots = this.slots.filter(s => String(s.id) !== slotKey);
       this.saveMetadata();
       return true;
     } catch (e) {
@@ -376,19 +443,25 @@ export default class SaveManager {
 
   /**
    * Checks if a save slot exists.
-   * @param {number} slotId - The ID of the slot to check.
+   * @param {number|string} slotId - The ID of the slot to check.
    * @returns {Promise<boolean>}
    */
   async hasSave(slotId) {
     try {
-      // Ensure database is initialized
+      const gameId = this._getGameId();
+      const slotKey = String(slotId);
+      const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (desktopBridge?.readSave) {
+        const res = await desktopBridge.readSave(`${gameId}__${slotKey}`);
+        if (res?.ok && res.data) return true;
+      }
       const db = this.engine.database || this.engine.db;
       if (!db || !db.db) {
         return false;
       }
 
-      const entries = await db.db.saves.where('slotId').equals(slotId).count();
-      return entries > 0;
+      const entries = await db.db.saves.where('slotId').anyOf(slotId, slotKey).toArray();
+      return entries.some(e => (e.gameId || 'default') === gameId);
     } catch (e) {
       console.error('Failed to check save:', e);
       return false;
@@ -413,24 +486,27 @@ export default class SaveManager {
    */
   async forkSave(saveId, branchName, name = null) {
     try {
+      const gameId = this._getGameId();
+      const sourceKey = String(saveId);
       const db = this.engine.database || this.engine.db;
       if (!db || !db.db) {
         console.error('Database not initialized');
         return null;
       }
-      const entries = await db.db.saves.where('slotId').equals(saveId).sortBy('timestamp');
-      if (!entries || entries.length === 0) {
+      const entries = await db.db.saves.where('slotId').anyOf(saveId, sourceKey).sortBy('timestamp');
+      const scoped = entries.filter(e => (e.gameId || 'default') === gameId);
+      if (scoped.length === 0) {
         console.warn(`No save found for id ${saveId}`);
         return null;
       }
-      const parentData = entries[entries.length - 1].data;
-      const newId = this.generateSaveId();
+      const parentData = scoped[scoped.length - 1].data;
+      const newId = String(this.generateSaveId());
       const forkedData = {
         ...JSON.parse(JSON.stringify(parentData)),
-        slotId: newId.toString(),
+        slotId: newId,
         slotName: name || `${parentData.slotName} (${branchName})`,
         timestamp: new Date().toISOString(),
-        parentId: saveId.toString(),
+        parentId: sourceKey,
         branch: branchName,
         // namespace inherited from parent
       };
@@ -448,7 +524,7 @@ export default class SaveManager {
         name: forkedData.slotName,
         namespace: forkedData.namespace,
         branch: branchName,
-        parentId: saveId.toString(),
+        parentId: sourceKey,
         gameId: forkedData.gameId,
         zone: forkedData.player?.zone,
         version: forkedData.version,

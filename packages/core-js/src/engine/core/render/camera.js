@@ -33,11 +33,6 @@ export class Camera {
    * @param {RenderManager} renderingManager - The rendering manager instance.
    */
   constructor(renderingManager) {
-    // Add clamp method to Number prototype for easy use
-    Number.prototype.clamp = function (min, max) {
-      return this < min ? min : this > max ? max : this;
-    };
-
     /** @type {RenderManager} */
     this.renderingManager = renderingManager;
     /** @type {Float32Array} */
@@ -188,10 +183,17 @@ export class Camera {
 
   /**
    * Sets the camera target and updates the view.
-   * @param {Vector} target The new camera target.
+   * @param {Vector|number[]} target The new camera target.
    */
   setTarget = target => {
-    this.cameraTarget = target;
+    if (Array.isArray(target)) {
+      this.cameraTarget = new Vector(target[0] ?? 0, target[1] ?? 0, target[2] ?? 0);
+    } else if (target && typeof target === 'object') {
+      this.cameraTarget =
+        target instanceof Vector
+          ? target
+          : new Vector(target.x ?? 0, target.y ?? 0, target.z ?? 0);
+    }
     this.updateViewFromAngles();
   };
 
@@ -409,14 +411,25 @@ export class Camera {
 
   /**
    * Manually positions the camera and makes it look at a target.
-   * @param {number[]} pos - The camera position [x, y, z].
-   * @param {number[]} target - The target position [x, y, z].
-   * @param {number} up - The up vector or angle.
+   * @param {Vector|number[]} pos - The camera position.
+   * @param {Vector|number[]} target - The target position.
+   * @param {Vector|number[]} [up] - The up vector (defaults to world Z-up `[0, 0, 1]`).
    */
   lookAt = (pos, target, up) => {
+    const posArr = Array.isArray(pos) ? pos : [pos?.x ?? 0, pos?.y ?? 0, pos?.z ?? 0];
+    const targetArr = Array.isArray(target)
+      ? target
+      : [target?.x ?? 0, target?.y ?? 0, target?.z ?? 0];
+    const upVec =
+      up && typeof up.cross === 'function'
+        ? up
+        : Array.isArray(up)
+          ? new Vector(up[0] ?? 0, up[1] ?? 0, up[2] ?? 1)
+          : new Vector(0, 0, 1);
+
     // Compute forward (z) axis from pos -> target. If degenerate (pos==target)
     // fall back to a safe forward vector to avoid NaNs in the view matrix.
-    let forwardArr = normalize(subtractVectors(pos, target));
+    let forwardArr = normalize(subtractVectors(posArr, targetArr));
     if (
       !Number.isFinite(forwardArr[0]) ||
       !Number.isFinite(forwardArr[1]) ||
@@ -427,7 +440,7 @@ export class Camera {
     let zAxis = new Vector(...forwardArr);
     // If forward is near-zero length, pick a default forward
     if (zAxis.length() === 0) zAxis = new Vector(0, 0, 1);
-    let xAxis = up.cross(zAxis).normal();
+    let xAxis = upVec.cross(zAxis).normal();
     // If up is parallel to forward, cross product may be zero; choose another up
     if (xAxis.length() === 0) {
       xAxis = new Vector(1, 0, 0);
@@ -447,9 +460,9 @@ export class Camera {
       yAxis.z,
       zAxis.z,
       0,
-      -(xAxis.x * pos.x + xAxis.y * pos.y + xAxis.z * pos.z),
-      -(yAxis.x * pos.x + yAxis.y * pos.y + yAxis.z * pos.z),
-      -(zAxis.x * pos.x + zAxis.y * pos.y + zAxis.z * pos.z),
+      -(xAxis.x * posArr[0] + xAxis.y * posArr[1] + xAxis.z * posArr[2]),
+      -(yAxis.x * posArr[0] + yAxis.y * posArr[1] + yAxis.z * posArr[2]),
+      -(zAxis.x * posArr[0] + zAxis.y * posArr[1] + zAxis.z * posArr[2]),
       1,
     ];
     this.uViewMat = set(viewMatrix, this.uViewMat);

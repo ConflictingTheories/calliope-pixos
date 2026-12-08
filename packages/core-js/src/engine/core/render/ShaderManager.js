@@ -62,11 +62,16 @@ export default class ShaderManager {
     gl.bindAttribLocation(shaderProgram, 0, 'aVertexPosition');
     gl.bindAttribLocation(shaderProgram, 1, 'aTextureCoord');
     gl.linkProgram(shaderProgram);
+    const linked = gl.getProgramParameter(shaderProgram, gl.LINK_STATUS);
+    const linkInfo = linked ? '' : gl.getProgramInfoLog(shaderProgram);
+    gl.detachShader(shaderProgram, vertexShader);
+    gl.detachShader(shaderProgram, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
 
-    if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
-      throw new Error(
-        `WebGL unable to initialize the shader program: ${gl.getProgramInfoLog(shaderProgram)}`
-      );
+    if (!linked) {
+      gl.deleteProgram(shaderProgram);
+      throw new Error(`WebGL unable to initialize the shader program: ${linkInfo}`);
     }
 
     // Get attribute locations
@@ -129,6 +134,7 @@ export default class ShaderManager {
 
     // Light uniforms
     shaderProgram.maxLights = 32; // Max number of lights supported by the shader
+    shaderProgram.uLightCount = gl.getUniformLocation(shaderProgram, 'uLightCount');
     shaderProgram.uLights = [];
     for (let i = 0; i < shaderProgram.maxLights; i++) {
       shaderProgram.uLights[i] = {
@@ -180,8 +186,10 @@ export default class ShaderManager {
       gl.uniformMatrix4fv(this.mMatrixUniform, false, self.uModelMat);
       gl.uniformMatrix4fv(this.vMatrixUniform, false, self.camera.uViewMat);
 
-      // Normal matrix (for transforming normals correctly with model-view transformations)
-      self.normalMatrix = create3();
+      // Normal matrix (reuse pre-allocated scratch matrix to avoid per-draw allocations)
+      if (!self.normalMatrix) {
+        self.normalMatrix = create3();
+      }
       normalFromMat4(self.normalMatrix, self.uModelMat);
       gl.uniformMatrix3fv(this.nMatrixUniform, false, self.normalMatrix);
 
@@ -332,11 +340,16 @@ export default class ShaderManager {
     gl.bindAttribLocation(particleShaderProgram, 0, 'aVertexPosition');
     gl.bindAttribLocation(particleShaderProgram, 1, 'aTextureCoord');
     gl.linkProgram(particleShaderProgram);
+    const linked = gl.getProgramParameter(particleShaderProgram, gl.LINK_STATUS);
+    const linkInfo = linked ? '' : gl.getProgramInfoLog(particleShaderProgram);
+    gl.detachShader(particleShaderProgram, vertexShader);
+    gl.detachShader(particleShaderProgram, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
 
-    if (!gl.getProgramParameter(particleShaderProgram, gl.LINK_STATUS)) {
-      throw new Error(
-        `WebGL unable to initialize the particle shader program: ${gl.getProgramInfoLog(particleShaderProgram)}`
-      );
+    if (!linked) {
+      gl.deleteProgram(particleShaderProgram);
+      throw new Error(`WebGL unable to initialize the particle shader program: ${linkInfo}`);
     }
 
     // Get attribute locations
@@ -427,11 +440,16 @@ export default class ShaderManager {
     gl.attachShader(program, vertexShader);
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
+    const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+    const linkInfo = linked ? '' : gl.getProgramInfoLog(program);
+    gl.detachShader(program, vertexShader);
+    gl.detachShader(program, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(
-        `WebGL unable to initialize effect shader "${id}": ${gl.getProgramInfoLog(program)}`
-      );
+    if (!linked) {
+      gl.deleteProgram(program);
+      throw new Error(`WebGL unable to initialize effect shader "${id}": ${linkInfo}`);
     }
 
     // Run initialization function if provided
@@ -459,7 +477,13 @@ export default class ShaderManager {
    * @returns {void}
    */
   cleanup() {
-    const gl = this.engine.gl;
+    const gl = this.engine?.gl;
+    if (!gl) {
+      this.mainShaderProgram = null;
+      this.particleShaderProgram = null;
+      this.effectPrograms = {};
+      return;
+    }
 
     if (this.mainShaderProgram) {
       gl.deleteProgram(this.mainShaderProgram);
@@ -472,7 +496,7 @@ export default class ShaderManager {
     }
 
     for (const program of Object.values(this.effectPrograms)) {
-      gl.deleteProgram(program);
+      if (program) gl.deleteProgram(program);
     }
     this.effectPrograms = {};
   }

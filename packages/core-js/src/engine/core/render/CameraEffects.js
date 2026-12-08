@@ -52,7 +52,7 @@ export default class CameraEffects {
     this.camera = camera;
 
     // Screen shake state
-    this.shake = {
+    this._shakeState = {
       active: false,
       intensity: 0,
       decay: 0.9,
@@ -64,7 +64,7 @@ export default class CameraEffects {
     };
 
     // Smooth follow state
-    this.follow = {
+    this._followState = {
       active: false,
       target: null,
       offset: new Vector(0, 0, 0),
@@ -74,7 +74,7 @@ export default class CameraEffects {
     };
 
     // Zoom effect state
-    this.zoom = {
+    this._zoomState = {
       active: false,
       targetZoom: 1,
       currentZoom: 1,
@@ -82,7 +82,7 @@ export default class CameraEffects {
     };
 
     // Flash effect state
-    this.flash = {
+    this._flashState = {
       active: false,
       color: [1, 1, 1, 1],
       duration: 0,
@@ -90,7 +90,7 @@ export default class CameraEffects {
     };
 
     // Fade effect state
-    this.fade = {
+    this._fadeState = {
       active: false,
       color: [0, 0, 0, 1],
       targetAlpha: 0,
@@ -102,7 +102,7 @@ export default class CameraEffects {
     };
 
     // Punch effect (quick offset then return)
-    this.punch = {
+    this._punchState = {
       active: false,
       direction: new Vector(0, 0, 0),
       intensity: 0,
@@ -136,21 +136,21 @@ export default class CameraEffects {
    * @param {number} [options.frequency=1] - Shake frequency multiplier
    */
   startShake(options) {
-    this.shake.active = true;
-    this.shake.intensity = options.intensity || 1;
-    this.shake.duration = options.duration || 0.5;
-    this.shake.elapsed = 0;
-    this.shake.decay = options.decay ?? 0.9;
-    this.shake.type = options.type || 'random';
-    this.shake.frequency = options.frequency || 1;
+    this._shakeState.active = true;
+    this._shakeState.intensity = options.intensity || 1;
+    this._shakeState.duration = options.duration || 0.5;
+    this._shakeState.elapsed = 0;
+    this._shakeState.decay = options.decay ?? 0.9;
+    this._shakeState.type = options.type || 'random';
+    this._shakeState.frequency = options.frequency || 1;
   }
 
   /**
    * Stop the current screen shake
    */
   stopShake() {
-    this.shake.active = false;
-    this.shake.offset = new Vector(0, 0, 0);
+    this._shakeState.active = false;
+    this._shakeState.offset = new Vector(0, 0, 0);
   }
 
   /**
@@ -158,40 +158,40 @@ export default class CameraEffects {
    * @returns {Vector}
    */
   getShakeOffset() {
-    return this.shake.offset;
+    return this._shakeState.offset;
   }
 
   _updateShake(deltaTime) {
-    if (!this.shake.active) return;
+    if (!this._shakeState.active) return;
 
-    this.shake.elapsed += deltaTime;
+    this._shakeState.elapsed += deltaTime;
 
-    if (this.shake.elapsed >= this.shake.duration) {
+    if (this._shakeState.elapsed >= this._shakeState.duration) {
       this.stopShake();
       return;
     }
 
     // Calculate current intensity with decay
-    const progress = this.shake.elapsed / this.shake.duration;
-    const currentIntensity = this.shake.intensity * (1 - progress) * this.shake.decay;
+    const progress = this._shakeState.elapsed / this._shakeState.duration;
+    const currentIntensity = this._shakeState.intensity * (1 - progress) * this._shakeState.decay;
 
     // Generate shake offset based on type
-    const time = this.shake.elapsed * this.shake.frequency * 10;
+    const time = this._shakeState.elapsed * this._shakeState.frequency * 10;
 
-    switch (this.shake.type) {
+    switch (this._shakeState.type) {
       case 'horizontal':
-        this.shake.offset = new Vector((Math.sin(time) * 2 - 1) * currentIntensity, 0, 0);
+        this._shakeState.offset = new Vector((Math.sin(time) * 2 - 1) * currentIntensity, 0, 0);
         break;
       case 'vertical':
-        this.shake.offset = new Vector(0, (Math.sin(time) * 2 - 1) * currentIntensity, 0);
+        this._shakeState.offset = new Vector(0, (Math.sin(time) * 2 - 1) * currentIntensity, 0);
         break;
       case 'rotational':
         // Apply rotation shake (stored as z offset for now)
-        this.shake.offset = new Vector(0, 0, (Math.sin(time) * 2 - 1) * currentIntensity * 0.1);
+        this._shakeState.offset = new Vector(0, 0, (Math.sin(time) * 2 - 1) * currentIntensity * 0.1);
         break;
       case 'random':
       default:
-        this.shake.offset = new Vector(
+        this._shakeState.offset = new Vector(
           (Math.random() * 2 - 1) * currentIntensity,
           (Math.random() * 2 - 1) * currentIntensity,
           0
@@ -212,20 +212,20 @@ export default class CameraEffects {
    * @param {{min: Vector, max: Vector}} [options.bounds] - Camera bounds
    */
   startFollow(target, options = {}) {
-    this.follow.active = true;
-    this.follow.target = target;
-    this.follow.offset = options.offset || new Vector(0, 0, 0);
-    this.follow.smoothness = options.smoothness ?? 0.1;
-    this.follow.deadzone = options.deadzone || new Vector(0, 0, 0);
-    this.follow.bounds = options.bounds || null;
+    this._followState.active = true;
+    this._followState.target = target;
+    this._followState.offset = options.offset || new Vector(0, 0, 0);
+    this._followState.smoothness = options.smoothness ?? 0.1;
+    this._followState.deadzone = options.deadzone || new Vector(0, 0, 0);
+    this._followState.bounds = options.bounds || null;
   }
 
   /**
    * Stop following
    */
   stopFollow() {
-    this.follow.active = false;
-    this.follow.target = null;
+    this._followState.active = false;
+    this._followState.target = null;
   }
 
   /**
@@ -233,20 +233,20 @@ export default class CameraEffects {
    * @returns {Vector|null}
    */
   getFollowTarget() {
-    if (!this.follow.active || !this.follow.target) return null;
+    if (!this._followState.active || !this._followState.target) return null;
 
-    const targetPos = this.follow.target.position || this.follow.target;
+    const targetPos = this._followState.target.position || this._followState.target;
     return targetPos.add
-      ? targetPos.add(this.follow.offset)
+      ? targetPos.add(this._followState.offset)
       : new Vector(
-          targetPos.x + this.follow.offset.x,
-          targetPos.y + this.follow.offset.y,
-          targetPos.z + this.follow.offset.z
+          targetPos.x + this._followState.offset.x,
+          targetPos.y + this._followState.offset.y,
+          targetPos.z + this._followState.offset.z
         );
   }
 
   _updateFollow(deltaTime) {
-    if (!this.follow.active || !this.follow.target) return;
+    if (!this._followState.active || !this._followState.target) return;
 
     const targetPos = this.getFollowTarget();
     if (!targetPos) return;
@@ -259,22 +259,22 @@ export default class CameraEffects {
     let dz = targetPos.z - currentPos.z;
 
     // Apply deadzone
-    if (Math.abs(dx) < this.follow.deadzone.x) dx = 0;
-    if (Math.abs(dy) < this.follow.deadzone.y) dy = 0;
-    if (Math.abs(dz) < this.follow.deadzone.z) dz = 0;
+    if (Math.abs(dx) < this._followState.deadzone.x) dx = 0;
+    if (Math.abs(dy) < this._followState.deadzone.y) dy = 0;
+    if (Math.abs(dz) < this._followState.deadzone.z) dz = 0;
 
     // Smooth interpolation
-    const smoothFactor = 1 - Math.pow(1 - this.follow.smoothness, deltaTime * 60);
+    const smoothFactor = 1 - Math.pow(1 - this._followState.smoothness, deltaTime * 60);
 
     let newX = currentPos.x + dx * smoothFactor;
     let newY = currentPos.y + dy * smoothFactor;
     let newZ = currentPos.z + dz * smoothFactor;
 
     // Apply bounds
-    if (this.follow.bounds) {
-      newX = Math.max(this.follow.bounds.min.x, Math.min(this.follow.bounds.max.x, newX));
-      newY = Math.max(this.follow.bounds.min.y, Math.min(this.follow.bounds.max.y, newY));
-      newZ = Math.max(this.follow.bounds.min.z, Math.min(this.follow.bounds.max.z, newZ));
+    if (this._followState.bounds) {
+      newX = Math.max(this._followState.bounds.min.x, Math.min(this._followState.bounds.max.x, newX));
+      newY = Math.max(this._followState.bounds.min.y, Math.min(this._followState.bounds.max.y, newY));
+      newZ = Math.max(this._followState.bounds.min.z, Math.min(this._followState.bounds.max.z, newZ));
     }
 
     // Update camera target
@@ -293,26 +293,26 @@ export default class CameraEffects {
    * @param {number} [speed=0.1] - Zoom speed
    */
   zoomTo(targetZoom, speed = 0.1) {
-    this.zoom.active = true;
-    this.zoom.targetZoom = targetZoom;
-    this.zoom.speed = speed;
+    this._zoomState.active = true;
+    this._zoomState.targetZoom = targetZoom;
+    this._zoomState.speed = speed;
   }
 
   _updateZoom(deltaTime) {
-    if (!this.zoom.active) return;
+    if (!this._zoomState.active) return;
 
-    const diff = this.zoom.targetZoom - this.zoom.currentZoom;
+    const diff = this._zoomState.targetZoom - this._zoomState.currentZoom;
     if (Math.abs(diff) < 0.001) {
-      this.zoom.currentZoom = this.zoom.targetZoom;
-      this.zoom.active = false;
+      this._zoomState.currentZoom = this._zoomState.targetZoom;
+      this._zoomState.active = false;
       return;
     }
 
-    this.zoom.currentZoom += diff * this.zoom.speed * deltaTime * 60;
+    this._zoomState.currentZoom += diff * this._zoomState.speed * deltaTime * 60;
 
     // Apply zoom to camera
     if (this.camera.zoom) {
-      this.camera.cameraDistance = 15 / this.zoom.currentZoom;
+      this.camera.cameraDistance = 15 / this._zoomState.currentZoom;
       this.camera.updateViewFromAngles?.();
     }
   }
@@ -326,10 +326,10 @@ export default class CameraEffects {
    * @param {number} [options.duration=0.1] - Duration in seconds
    */
   flash(options = {}) {
-    this.flash.active = true;
-    this.flash.color = options.color || [1, 1, 1, 1];
-    this.flash.duration = options.duration || 0.1;
-    this.flash.elapsed = 0;
+    this._flashState.active = true;
+    this._flashState.color = options.color || [1, 1, 1, 1];
+    this._flashState.duration = options.duration || 0.1;
+    this._flashState.elapsed = 0;
   }
 
   /**
@@ -337,19 +337,19 @@ export default class CameraEffects {
    * @returns {number[]|null} RGBA color or null if not flashing
    */
   getFlashColor() {
-    if (!this.flash.active) return null;
+    if (!this._flashState.active) return null;
 
-    const progress = this.flash.elapsed / this.flash.duration;
-    const alpha = this.flash.color[3] * (1 - progress);
-    return [this.flash.color[0], this.flash.color[1], this.flash.color[2], alpha];
+    const progress = this._flashState.elapsed / this._flashState.duration;
+    const alpha = this._flashState.color[3] * (1 - progress);
+    return [this._flashState.color[0], this._flashState.color[1], this._flashState.color[2], alpha];
   }
 
   _updateFlash(deltaTime) {
-    if (!this.flash.active) return;
+    if (!this._flashState.active) return;
 
-    this.flash.elapsed += deltaTime;
-    if (this.flash.elapsed >= this.flash.duration) {
-      this.flash.active = false;
+    this._flashState.elapsed += deltaTime;
+    if (this._flashState.elapsed >= this._flashState.duration) {
+      this._flashState.active = false;
     }
   }
 
@@ -365,14 +365,14 @@ export default class CameraEffects {
    * @param {Function} [options.onComplete] - Callback when complete
    */
   fadeTo(options) {
-    this.fade.active = true;
-    this.fade.targetAlpha = options.targetAlpha;
-    this.fade.duration = options.duration || 1;
-    this.fade.elapsed = 0;
-    this.fade.color = options.color || [0, 0, 0, 1];
-    this.fade.easing = options.easing || 'easeInOutQuad';
-    this.fade.onComplete = options.onComplete || null;
-    this.fade.startAlpha = this.fade.currentAlpha;
+    this._fadeState.active = true;
+    this._fadeState.targetAlpha = options.targetAlpha;
+    this._fadeState.duration = options.duration || 1;
+    this._fadeState.elapsed = 0;
+    this._fadeState.color = options.color || [0, 0, 0, 1];
+    this._fadeState.easing = options.easing || 'easeInOutQuad';
+    this._fadeState.onComplete = options.onComplete || null;
+    this._fadeState.startAlpha = this._fadeState.currentAlpha;
   }
 
   /**
@@ -386,7 +386,7 @@ export default class CameraEffects {
    * Convenience method for fade from black
    */
   fadeFromBlack(duration = 1, onComplete = null) {
-    this.fade.currentAlpha = 1;
+    this._fadeState.currentAlpha = 1;
     this.fadeTo({ targetAlpha: 0, duration, color: [0, 0, 0, 1], onComplete });
   }
 
@@ -395,30 +395,35 @@ export default class CameraEffects {
    * @returns {number[]|null}
    */
   getFadeColor() {
-    if (this.fade.currentAlpha <= 0) return null;
-    return [this.fade.color[0], this.fade.color[1], this.fade.color[2], this.fade.currentAlpha];
+    if (this._fadeState.currentAlpha <= 0) return null;
+    return [
+      this._fadeState.color[0],
+      this._fadeState.color[1],
+      this._fadeState.color[2],
+      this._fadeState.currentAlpha,
+    ];
   }
 
   _updateFade(deltaTime) {
-    if (!this.fade.active) return;
+    if (!this._fadeState.active) return;
 
-    this.fade.elapsed += deltaTime;
+    this._fadeState.elapsed += deltaTime;
 
-    if (this.fade.elapsed >= this.fade.duration) {
-      this.fade.currentAlpha = this.fade.targetAlpha;
-      this.fade.active = false;
-      if (this.fade.onComplete) {
-        this.fade.onComplete();
+    if (this._fadeState.elapsed >= this._fadeState.duration) {
+      this._fadeState.currentAlpha = this._fadeState.targetAlpha;
+      this._fadeState.active = false;
+      if (this._fadeState.onComplete) {
+        this._fadeState.onComplete();
       }
       return;
     }
 
-    const progress = this.fade.elapsed / this.fade.duration;
-    const easingFn = Easing[this.fade.easing] || Easing.linear;
+    const progress = this._fadeState.elapsed / this._fadeState.duration;
+    const easingFn = Easing[this._fadeState.easing] || Easing.linear;
     const easedProgress = easingFn(progress);
 
-    const startAlpha = this.fade.startAlpha ?? 0;
-    this.fade.currentAlpha = startAlpha + (this.fade.targetAlpha - startAlpha) * easedProgress;
+    const startAlpha = this._fadeState.startAlpha ?? 0;
+    this._fadeState.currentAlpha = startAlpha + (this._fadeState.targetAlpha - startAlpha) * easedProgress;
   }
 
   // ===================== PUNCH EFFECT =====================
@@ -430,11 +435,11 @@ export default class CameraEffects {
    * @param {number} duration - Duration in seconds
    */
   punch(direction, intensity = 1, duration = 0.2) {
-    this.punch.active = true;
-    this.punch.direction = direction.normal ? direction.normal() : direction;
-    this.punch.intensity = intensity;
-    this.punch.duration = duration;
-    this.punch.elapsed = 0;
+    this._punchState.active = true;
+    this._punchState.direction = direction.normal ? direction.normal() : direction;
+    this._punchState.intensity = intensity;
+    this._punchState.duration = duration;
+    this._punchState.elapsed = 0;
   }
 
   /**
@@ -442,25 +447,25 @@ export default class CameraEffects {
    * @returns {Vector}
    */
   getPunchOffset() {
-    if (!this.punch.active) return new Vector(0, 0, 0);
+    if (!this._punchState.active) return new Vector(0, 0, 0);
 
-    const progress = this.punch.elapsed / this.punch.duration;
+    const progress = this._punchState.elapsed / this._punchState.duration;
     const easedProgress = Easing.easeOutElastic(progress);
-    const currentIntensity = this.punch.intensity * (1 - easedProgress);
+    const currentIntensity = this._punchState.intensity * (1 - easedProgress);
 
     return new Vector(
-      this.punch.direction.x * currentIntensity,
-      this.punch.direction.y * currentIntensity,
-      this.punch.direction.z * currentIntensity
+      this._punchState.direction.x * currentIntensity,
+      this._punchState.direction.y * currentIntensity,
+      this._punchState.direction.z * currentIntensity
     );
   }
 
   _updatePunch(deltaTime) {
-    if (!this.punch.active) return;
+    if (!this._punchState.active) return;
 
-    this.punch.elapsed += deltaTime;
-    if (this.punch.elapsed >= this.punch.duration) {
-      this.punch.active = false;
+    this._punchState.elapsed += deltaTime;
+    if (this._punchState.elapsed >= this._punchState.duration) {
+      this._punchState.active = false;
     }
   }
 

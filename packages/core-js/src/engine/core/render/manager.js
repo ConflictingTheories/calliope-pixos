@@ -225,11 +225,26 @@ export default class RenderManager {
     } else if (engine) {
       // Singleton reuse: track the live engine so init()/render read the
       // current WebGL context instead of a stale canvas (StrictMode, players).
-      RenderManager._instance.engine = engine;
-      // ShaderManager caches the engine reference from construction, so move
-      // it to the same live context before rebuilding GPU programs.
-      if (RenderManager._instance.shaderManager) {
-        RenderManager._instance.shaderManager.engine = engine;
+      const inst = RenderManager._instance;
+      inst.engine = engine;
+      if (inst.shaderManager) inst.shaderManager.engine = engine;
+      if (inst.cameraManager) inst.cameraManager.engine = engine;
+      if (inst.lightManager) inst.lightManager.engine = engine;
+      if (inst.skyboxManager) {
+        inst.skyboxManager.engine = engine;
+        inst.skyboxManager.gl = engine.gl;
+      }
+      if (inst.particleManager) inst.particleManager.engine = engine;
+      if (inst.lodManager) inst.lodManager.engine = engine;
+      if (inst.instancedRenderer) inst.instancedRenderer.engine = engine;
+      if (inst.textureAtlas) inst.textureAtlas.engine = engine;
+      if (inst.transitionManager) {
+        inst.transitionManager.engine = engine;
+        inst.transitionManager.gl = engine.gl;
+      }
+      if (inst.effectManager) {
+        inst.effectManager.engine = engine;
+        inst.effectManager.gl = engine.gl;
       }
     }
     return RenderManager._instance;
@@ -682,7 +697,9 @@ export default class RenderManager {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
     const fieldOfView = degToRad(this.camera.fov);
-    const aspect = gl.canvas.clientWidth / gl.canvas.clientHeight;
+    const viewW = Math.max(1, gl.canvas.clientWidth || gl.canvas.width || 1);
+    const viewH = Math.max(1, gl.canvas.clientHeight || gl.canvas.height || 1);
+    const aspect = viewW / viewH;
     const zNear = this.camera.zNear ?? 0.1;
     const zFar = this.camera.zFar ?? 100.0;
 
@@ -764,8 +781,8 @@ export default class RenderManager {
   applyPixelFrustum = () => {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
-    const zNear = 0.1;
-    const zFar = 100.0;
+    const zNear = this.camera.zNear ?? 0.1;
+    const zFar = this.camera.zFar ?? 100.0;
 
     const canvasW = Math.max(1, gl.canvas.width || gl.canvas.clientWidth || 1);
     const canvasH = Math.max(1, gl.canvas.height || gl.canvas.clientHeight || 1);
@@ -830,8 +847,10 @@ export default class RenderManager {
   toggleFullscreen = () => {
     if (!this.fullscreen) {
       try {
-        this.engine.gamepadcanvas.parentElement.requestFullscreen();
-        this.fullscreen = true;
+        const target =
+          this.engine.canvas?.parentElement || this.engine.gamepadCanvas?.parentElement;
+        target?.requestFullscreen?.();
+        this.fullscreen = Boolean(target);
       } catch (e) {
         if (process.env.NODE_ENV === 'development') {
           console.warn('Failed to enter fullscreen:', e);
@@ -1010,13 +1029,15 @@ export default class RenderManager {
   handleResize = (width, height) => {
     /** @type {WebGL2RenderingContext} */
     const { gl } = this.engine;
+    const safeW = Math.max(1, Math.floor(width || 1));
+    const safeH = Math.max(1, Math.floor(height || 1));
 
     // Update viewport
-    gl.viewport(0, 0, width, height);
+    gl.viewport(0, 0, safeW, safeH);
 
     // Recalculate projection matrix with new aspect ratio
     const fieldOfView = degToRad(this.camera.fov);
-    const aspect = width / height;
+    const aspect = safeW / safeH;
     const zNear = this.camera.zNear ?? 0.1;
     const zFar = this.camera.zFar ?? 100.0;
 
@@ -1025,7 +1046,7 @@ export default class RenderManager {
     this.uProjMat[5] *= -1;
 
     // Update effect manager
-    this.effectManager.handleResize(width, height);
+    this.effectManager.handleResize(safeW, safeH);
   };
 
   /**
@@ -1100,5 +1121,32 @@ export default class RenderManager {
     if (program) this.stats.trackCacheHit();
     else this.stats.trackCacheMiss();
     return program;
+  };
+
+  /**
+   * Releases all GPU framebuffers, textures, buffers, and programs owned by RenderManager.
+   * @returns {void}
+   */
+  dispose = () => {
+    const gl = this.engine?.gl;
+    this.particleManager?.dispose?.();
+    this.effectManager?.dispose?.();
+    this.skyboxManager?.dispose?.();
+    this.instancedRenderer?.dispose?.();
+    this.shaderManager?.cleanup?.();
+    this.transitionManager?.dispose?.();
+    this.lightManager?.dispose?.();
+    this.textureAtlas?.dispose?.();
+    if (gl) {
+      if (this.pickerFBO) gl.deleteFramebuffer(this.pickerFBO);
+      if (this.pickerTexture) gl.deleteTexture(this.pickerTexture);
+      if (this.pickerDepthBuffer) gl.deleteRenderbuffer(this.pickerDepthBuffer);
+    }
+    this.pickerFBO = null;
+    this.pickerTexture = null;
+    this.pickerDepthBuffer = null;
+    this.shaderProgram = null;
+    this.particleShaderProgram = null;
+    this.effectPrograms = {};
   };
 }

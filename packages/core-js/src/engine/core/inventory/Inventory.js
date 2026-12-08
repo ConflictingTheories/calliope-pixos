@@ -223,7 +223,8 @@ export default class Inventory {
     // Execute onUse script if available (via sandboxed ScriptBoundary)
     if (item.onUse && context.engine) {
       try {
-        const { ScriptBoundary } = await import('../../scripting/ScriptBoundary.js');
+        const ScriptBoundaryModule = await import('../../scripting/ScriptBoundary.js');
+        const ScriptBoundary = ScriptBoundaryModule.default || ScriptBoundaryModule.ScriptBoundary;
         const boundary = new ScriptBoundary({
           createWorker: () =>
             new Worker(new URL('../../scripting/script-worker.js', import.meta.url), {

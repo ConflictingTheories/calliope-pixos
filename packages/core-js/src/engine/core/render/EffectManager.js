@@ -72,7 +72,11 @@ export default class EffectManager {
    */
   _setupFramebuffers() {
     const gl = this.gl;
-    const { width, height } = this;
+    if (!gl) return;
+    const width = Math.max(1, Math.floor(this.width || 1));
+    const height = Math.max(1, Math.floor(this.height || 1));
+    this.width = width;
+    this.height = height;
 
     // Cleanup existing if resizing
     if (this.sceneFBO) gl.deleteFramebuffer(this.sceneFBO);
@@ -183,8 +187,15 @@ export default class EffectManager {
     gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const info = gl.getProgramInfoLog(program);
+    const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+    const info = linked ? '' : gl.getProgramInfoLog(program);
+    gl.detachShader(program, vertexShader);
+    gl.detachShader(program, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+
+    if (!linked) {
+      gl.deleteProgram(program);
       throw new Error(`Could not link effect program "${id}": ${info}`);
     }
 
@@ -193,11 +204,13 @@ export default class EffectManager {
     program.uResolution = gl.getUniformLocation(program, 'uResolution');
     program.uTime = gl.getUniformLocation(program, 'uTime');
 
-    // Cache specific uniforms if they exist in the shader
+    // Cache specific uniforms if they exist in the shader (keep program.uniforms flat for compatibility)
     program.uniforms = {};
-    const uniformNames = this._extractUniforms(config.fs);
-    for (const name of uniformNames) {
+    program.uniformTypes = {};
+    const extracted = this._extractUniforms(config.fs);
+    for (const { name, type } of extracted) {
       program.uniforms[name] = gl.getUniformLocation(program, name);
+      program.uniformTypes[name] = type;
     }
 
     return program;
@@ -221,15 +234,15 @@ export default class EffectManager {
   }
 
   /**
-   * Extracts uniform names from GLSL source (naive regex approach).
+   * Extracts uniform declarations (`{ type, name }`) from GLSL source.
    * @private
    */
   _extractUniforms(source) {
     const uniforms = [];
-    const regex = /uniform\s+\w+\s+(\w+);/g;
+    const regex = /uniform\s+(float|int|vec[234]|mat[234]|sampler2D)\s+(\w+)\s*;/g;
     let match;
     while ((match = regex.exec(source)) !== null) {
-      uniforms.push(match[1]);
+      uniforms.push({ type: match[1], name: match[2] });
     }
     return uniforms;
   }
@@ -360,9 +373,10 @@ export default class EffectManager {
    */
   _setEffectUniforms(effectId, program) {
     const gl = this.gl;
-    const uniforms = program.uniforms;
+    const uniforms = program.uniforms || {};
+    const types = program.uniformTypes || {};
 
-    // Default configuration for effects
+    // Default configuration for all 12 built-in post-processing effects
     switch (effectId) {
       case 'crt':
         if (uniforms.uCurvature) gl.uniform1f(uniforms.uCurvature, 0.1);
@@ -374,21 +388,63 @@ export default class EffectManager {
         if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.28);
         if (uniforms.uRadius) gl.uniform1f(uniforms.uRadius, 1.8);
         break;
+      case 'scanlines':
+        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.25);
+        if (uniforms.uCount) gl.uniform1f(uniforms.uCount, 240.0);
+        if (uniforms.uSpeed) gl.uniform1f(uniforms.uSpeed, 0.05);
+        break;
+      case 'chromaticAberration':
+        if (uniforms.uAmount) gl.uniform1f(uniforms.uAmount, 0.005);
+        if (uniforms.uDirection) gl.uniform2f(uniforms.uDirection, 0.0, 0.0);
+        break;
+      case 'posterize':
+        if (uniforms.uLevels) gl.uniform1f(uniforms.uLevels, 6.0);
+        break;
+      case 'grayscale':
+      case 'sepia':
+      case 'thermal':
+        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.8);
+        break;
+      case 'displacement':
+        if (uniforms.uAmplitude) gl.uniform1f(uniforms.uAmplitude, 0.015);
+        if (uniforms.uFrequency) gl.uniform1f(uniforms.uFrequency, 18.0);
+        if (uniforms.uSpeed) gl.uniform1f(uniforms.uSpeed, 2.0);
+        if (uniforms.uWaveType) gl.uniform1i(uniforms.uWaveType, 0);
+        break;
       case 'vignette':
         if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.24);
         if (uniforms.uSoftness) gl.uniform1f(uniforms.uSoftness, 0.65);
         break;
-      case 'chromaticAberration':
-        if (uniforms.uAmount) gl.uniform1f(uniforms.uAmount, 0.005);
+      case 'pixelate':
+        if (uniforms.uPixelSize) gl.uniform1f(uniforms.uPixelSize, 4.0);
         break;
-      // Add more as needed
+      case 'filmGrain':
+        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.35);
+        break;
     }
 
     const overrides = this.effectParams?.[effectId];
     if (overrides) {
       for (const [key, val] of Object.entries(overrides)) {
-        if (uniforms[key] !== undefined && uniforms[key] !== null && Number.isFinite(Number(val))) {
-          gl.uniform1f(uniforms[key], Number(val));
+        const loc = uniforms[key];
+        if (loc === undefined || loc === null) continue;
+        const type = types[key] || 'float';
+        if (type === 'int') {
+          if (Number.isFinite(Number(val))) gl.uniform1i(loc, Math.trunc(Number(val)));
+        } else if (type === 'vec2' && Array.isArray(val) && val.length >= 2) {
+          gl.uniform2f(loc, Number(val[0]) || 0, Number(val[1]) || 0);
+        } else if (type === 'vec3' && Array.isArray(val) && val.length >= 3) {
+          gl.uniform3f(loc, Number(val[0]) || 0, Number(val[1]) || 0, Number(val[2]) || 0);
+        } else if (type === 'vec4' && Array.isArray(val) && val.length >= 4) {
+          gl.uniform4f(
+            loc,
+            Number(val[0]) || 0,
+            Number(val[1]) || 0,
+            Number(val[2]) || 0,
+            Number(val[3]) || 0
+          );
+        } else if (Number.isFinite(Number(val))) {
+          gl.uniform1f(loc, Number(val));
         }
       }
     }
@@ -398,8 +454,35 @@ export default class EffectManager {
    * Handles resize events by recreating framebuffers.
    */
   handleResize(width, height) {
-    this.width = width;
-    this.height = height;
+    this.width = Math.max(1, Math.floor(width || 1));
+    this.height = Math.max(1, Math.floor(height || 1));
     this._setupFramebuffers();
+  }
+
+  /**
+   * Releases post-processing FBOs, textures, buffers, and shader programs.
+   */
+  dispose() {
+    const gl = this.gl;
+    if (gl) {
+      if (this.sceneFBO) gl.deleteFramebuffer(this.sceneFBO);
+      if (this.sceneTexture) gl.deleteTexture(this.sceneTexture);
+      if (this.sceneDepthBuffer) gl.deleteRenderbuffer(this.sceneDepthBuffer);
+      if (this.pingPongFBO) gl.deleteFramebuffer(this.pingPongFBO);
+      if (this.pingPongTexture) gl.deleteTexture(this.pingPongTexture);
+      if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
+      for (const program of Object.values(this.programs || {})) {
+        if (program) gl.deleteProgram(program);
+      }
+    }
+    this.sceneFBO = null;
+    this.sceneTexture = null;
+    this.sceneDepthBuffer = null;
+    this.pingPongFBO = null;
+    this.pingPongTexture = null;
+    this.quadBuffer = null;
+    this.programs = {};
+    this.activeEffects = [];
+    this.effectParams = {};
   }
 }

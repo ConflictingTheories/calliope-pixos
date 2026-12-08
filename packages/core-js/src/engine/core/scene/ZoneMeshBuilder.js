@@ -281,6 +281,7 @@ export function buildZoneChunks(zone) {
           const wx = zone.bounds[0] + i;
           const wy = zone.bounds[1] + j;
 
+          const baseZ0 = typeof cell[2] === 'number' ? cell[2] : 0;
           let lastTileId = 0;
           let lastTexId = 0;
           for (let l = 0; l < layers; l++) {
@@ -290,8 +291,10 @@ export function buildZoneChunks(zone) {
             lastTexId = tileVariant;
             let z = cell[3 * l + 2];
             if (typeof z !== 'number') z = 0;
+            const layerOverride =
+              heightOverride !== null ? heightOverride + (z - baseZ0) : null;
             const tilePos = [wx, wy, z];
-            const verts = zone.tileset.getTileVertices(tileId, tilePos, heightOverride);
+            const verts = zone.tileset.getTileVertices(tileId, tilePos, layerOverride);
             const tcoords = zone.tileset.getTileTexCoords(tileId, tileVariant);
             const norms = computeTriangleNormals(verts);
             const emissiveVal = resolveEmissive(zone.tileset, tileId, tileVariant);
@@ -474,11 +477,21 @@ export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {
         }
         dirty = true;
       } else if (Array.isArray(spec.scroll)) {
-        const uShift = ((spec.scroll[0] * timeSec) % 1) * uw;
-        const vShift = ((spec.scroll[1] * timeSec) % 1) * vh;
+        const insetU = 0.25 / sw;
+        const insetV = 0.25 / sh;
+        const minU = baseCol * uw + insetU;
+        const maxU = (baseCol + 1) * uw - insetU;
+        const minV = baseRow * vh + insetV;
+        const maxV = (baseRow + 1) * vh - insetV;
+        const spanU = Math.max(1e-6, maxU - minU);
+        const spanV = Math.max(1e-6, maxV - minV);
+        const uPhase = (((spec.scroll[0] * timeSec) % 1) + 1) % 1;
+        const vPhase = (((spec.scroll[1] * timeSec) % 1) + 1) % 1;
         for (let k = 0; k < count; k += 2) {
-          data[texStartIdx + k] = baseCoords[k] + uShift;
-          data[texStartIdx + k + 1] = baseCoords[k + 1] + vShift;
+          const wrappedU = minU + ((((baseCoords[k] - minU + uPhase * spanU) % spanU) + spanU) % spanU);
+          const wrappedV = minV + ((((baseCoords[k + 1] - minV + vPhase * spanV) % spanV) + spanV) % spanV);
+          data[texStartIdx + k] = Math.min(maxU, Math.max(minU, wrappedU));
+          data[texStartIdx + k + 1] = Math.min(maxV, Math.max(minV, wrappedV));
         }
         dirty = true;
       }

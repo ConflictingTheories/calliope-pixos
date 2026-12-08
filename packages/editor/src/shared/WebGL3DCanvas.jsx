@@ -21,7 +21,7 @@ import {
 
 const MIN_DISTANCE = 3;
 const MAX_DISTANCE = 160;
-const MIN_PERSPECTIVE_TILT = -Math.PI / 2 + 0.08;
+const MIN_PERSPECTIVE_TILT = 0.08;
 const MAX_PERSPECTIVE_TILT = Math.PI / 2 - 0.08;
 
 /**
@@ -43,7 +43,9 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
   const projectionMatrix = createMat4();
   if (viewMode === '2D') {
     const size = camera.distance * 0.5;
-    ortho(projectionMatrix, -size * aspect, size * aspect, -size, size, 0.1, 1000.0);
+    // Flip bottom/top so row 0 (smaller Y) is at the top of the viewport and
+    // atlas textures render right-side up.
+    ortho(projectionMatrix, -size * aspect, size * aspect, size, -size, 0.1, 1000.0);
   } else {
     perspective(projectionMatrix, Math.PI / 4, aspect, 0.1, 1000.0);
   }
@@ -52,7 +54,8 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
   if (viewMode === '2D') {
     camX = camera.centerX;
     camY = camera.centerY;
-    camZ = camera.distance;
+    // Keep camZ fixed high above terrain so zooming in does not clip tall tiles.
+    camZ = 200;
   } else {
     // Y-up sphere: +X right, +Y forward on the ground plane, +Z = look height.
     camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
@@ -62,7 +65,6 @@ export function buildCameraMatrices(camera, viewMode, viewportWidth, viewportHei
 
   const viewMatrix = createMat4();
   if (viewMode === '2D') {
-    // Look straight down; +Y runs UP the map, screen +Y is handled by picking.
     lookAt(viewMatrix, [camX, camY, camZ], [camera.centerX, camera.centerY, 0], [0, 1, 0]);
   } else {
     lookAt(
@@ -123,7 +125,7 @@ export default function WebGL3DCanvas({
   const defaultCamera = useMemo(
     () => ({
       distance: initialCamera.distance ?? 25,
-      angleX: initialCamera.angleX ?? -0.6,
+      angleX: initialCamera.angleX ?? 0.65,
       angleY: initialCamera.angleY ?? 0.5,
       centerX: initialCamera.centerX ?? 8.5,
       centerY: initialCamera.centerY ?? 9.5,
@@ -195,6 +197,23 @@ export default function WebGL3DCanvas({
     glRef.current = gl;
     if (onInit) onInit(gl);
 
+    const handleContextLost = event => {
+      event.preventDefault();
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+    };
+    const handleContextRestored = () => {
+      const restored = initWebGL2(canvas);
+      if (restored) {
+        glRef.current = restored;
+        onInit?.(restored);
+      }
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
     // DPR-aware resize driven by the container box, not window resize:
     // tool panels resize when sidebars drag, drawers open, or the tab is
     // shown again — window 'resize' alone leaves a scaled/blurry canvas.
@@ -208,9 +227,12 @@ export default function WebGL3DCanvas({
     window.addEventListener('resize', observe);
 
     return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       observer?.disconnect();
       window.removeEventListener('resize', observe);
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      glRef.current = null;
     };
   }, [onInit]);
 
@@ -259,11 +281,11 @@ export default function WebGL3DCanvas({
       const mode = viewModeRef.current;
       const speed = mode === '2D' ? prev.distance * 0.0022 : prev.distance * 0.006;
       if (mode === '2D') {
-        // 2D is a top-down grab pan (+Y runs UP in lookAt up=[0,1,0]).
+        // 2D is a top-down grab pan (row 0 at top, +Y downward on screen).
         return {
           ...prev,
           centerX: prev.centerX - dxPixels * speed,
-          centerY: prev.centerY + dyPixels * speed,
+          centerY: prev.centerY - dyPixels * speed,
         };
       }
       // Y-up ground plane: right vector from yaw, forward vector toward the

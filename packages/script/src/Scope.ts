@@ -5,7 +5,7 @@ export class Scope {
   private _varargs: LuaType[];
   private readonly _variables: Record<string, LuaType>;
 
-  public constructor(variables = {}) {
+  public constructor(variables = Object.create(null)) {
     this._variables = variables;
   }
 

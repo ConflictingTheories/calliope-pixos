@@ -28,6 +28,7 @@ import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
 import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
+import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import IdentityContext from './identity/context.js';
 import PermissionEvaluator from './permissions/evaluator.js';
@@ -36,6 +37,7 @@ import { createMachine } from './stateMachine.js';
 import {
   attachFlagDebugInfo,
   attachWebglDebugInfo,
+  detachDebugOverlays,
   updateDebugInformation,
 } from './debug/index.js';
 
@@ -122,6 +124,10 @@ export default class GLEngine {
     /** @type {ModeManager} */
     this.modeManager = new ModeManager(this); // Initialize ModeManager
 
+    /** @type {CallbackManager} Unified engine event bus shared with scripting & networking */
+    this._callbackManager = new CallbackManager(this);
+    this.eventSystem = this._callbackManager;
+
     /** @type {number} Monotonic deterministic picking ID counter */
     this._nextObjId = 1;
     /** @type {number} Zone IDs are packed into the 8-bit red channel of the tile picker */
@@ -171,6 +177,8 @@ export default class GLEngine {
     this.debug = false; // General debug mode (enables console logs)
     /** @type {boolean} */
     this.debugHeightOverlay = false; // Height debug overlay (shows z values on screen)
+    /** @type {boolean} */
+    this.debugHitboxes = false; // 2.5D physics hitbox & trigger volume debug overlay
 
     /** @type {WebGL2RenderingContext|null} */
     this.gl = null;
@@ -483,6 +491,9 @@ export default class GLEngine {
     if (this.debugHeightOverlay && this.hud.drawHeightDebugOverlay) {
       this.hud.drawHeightDebugOverlay();
     }
+    if (this.debugHitboxes && this.hud.drawHitboxDebugOverlay) {
+      this.hud.drawHitboxDebugOverlay();
+    }
 
     // Render inventory UI if visible
     if (this.hud.renderInventory) {
@@ -493,6 +504,25 @@ export default class GLEngine {
     // This ensures they remain visible even after HUD canvas is cleared at start of frame
     if (this.hud.renderActiveElements) {
       this.hud.renderActiveElements();
+    }
+
+    // Draw active CameraEffects screen fade / flash overlays onto the 2D HUD canvas
+    const ce = this.renderManager?.cameraEffects;
+    if (ce && this.ctx && this.hudCanvas) {
+      const fadeColor = typeof ce.getFadeColor === 'function' ? ce.getFadeColor() : null;
+      if (fadeColor && fadeColor[3] > 0.001) {
+        this.ctx.save();
+        this.ctx.fillStyle = `rgba(${Math.round((fadeColor[0] ?? 0) * 255)}, ${Math.round((fadeColor[1] ?? 0) * 255)}, ${Math.round((fadeColor[2] ?? 0) * 255)}, ${Math.max(0, Math.min(1, fadeColor[3]))})`;
+        this.ctx.fillRect(0, 0, this.hudCanvas.width, this.hudCanvas.height);
+        this.ctx.restore();
+      }
+      const flashColor = typeof ce.getFlashColor === 'function' ? ce.getFlashColor() : null;
+      if (flashColor && flashColor[3] > 0.001) {
+        this.ctx.save();
+        this.ctx.fillStyle = `rgba(${Math.round((flashColor[0] ?? 1) * 255)}, ${Math.round((flashColor[1] ?? 1) * 255)}, ${Math.round((flashColor[2] ?? 1) * 255)}, ${Math.max(0, Math.min(1, flashColor[3]))})`;
+        this.ctx.fillRect(0, 0, this.hudCanvas.width, this.hudCanvas.height);
+        this.ctx.restore();
+      }
     }
 
     // Update debug overlay if enabled
@@ -528,18 +558,17 @@ export default class GLEngine {
   }
 
   /**
-   * Allocates an 8-bit zone id for the tile-picking pass. The picker packs
-   * [zoneId, row, col] into RGB, so this counter is deliberately separate from
-   * the 24-bit entity allocator.
+   * Allocates a 6-bit zone id (1..63) for the tile-picking pass. The picker packs
+   * [col, row, zoneId] into RGB so bits 22..23 remain 00 ('tile') across 256x256 maps.
    * @returns {number}
    */
   allocateZoneObjId() {
     const id = this._nextZoneObjId;
-    if (id >= 254) {
+    if (id >= 63) {
       this._nextZoneObjId = 1;
       if (!this._zoneObjIdWrapped) {
         this._zoneObjIdWrapped = true;
-        console.warn('[Picker] 254 zones reached; tile-picking zone IDs will wrap');
+        console.warn('[Picker] 63 zones reached; tile-picking zone IDs will wrap');
       }
     } else {
       this._nextZoneObjId = id + 1;
@@ -640,14 +669,15 @@ export default class GLEngine {
     this.keyboard?.dispose?.();
     this.mouse?.dispose?.();
     this.touch?.dispose?.();
-    this.audioSystem?.stopAll?.();
+    this.inputManager?.clearHooks?.();
+    this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
     this.saveManager?.dispose?.();
     this.networkManager?.disconnect?.();
+    this.spritz?.world?.currentZone?.dispose?.();
     this.resourceManager?.resetGlCaches?.();
-    this.renderManager?.particleManager?.clear?.();
-    this.renderManager?.transitionManager?.dispose?.();
-    this.renderManager?.lightManager?.dispose?.();
+    this.renderManager?.dispose?.();
+    detachDebugOverlays(this);
     if (Array.isArray(this._scriptIntervals)) {
       for (const timerId of this._scriptIntervals) {
         clearInterval(timerId);
@@ -760,10 +790,10 @@ export default class GLEngine {
           // Clicking terrain clears active sprite/object highlight flash
           for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
           for (const o of this.spritz.world.objectList || []) o.isSelected = false;
-          // Read in zone, tile, and cell data from pixel
-          let zoneObjId = data[0];
-          let row = data[1];
-          let cell = data[2];
+          // Read col, row, and 6-bit zone id from pixel [R=col, G=row, B=zoneId&0x3f]
+          const cell = data[0];
+          const row = data[1];
+          const zoneObjId = data[2] & 0x3f;
 
           // Search zones and find selected tile
           this.spritz.world.zoneList.forEach(zone => {
@@ -840,8 +870,9 @@ export default class GLEngine {
   handleResize() {
     if (!this.gl || !this.ctx) return;
 
-    const displayWidth = this.canvas.clientWidth;
-    const displayHeight = this.canvas.clientHeight;
+    const displayWidth = this.canvas?.clientWidth || 0;
+    const displayHeight = this.canvas?.clientHeight || 0;
+    if (displayWidth <= 0 || displayHeight <= 0) return;
 
     // Check if the canvas needs resizing
     if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {

@@ -68,6 +68,12 @@ export function MapToolbar({
   onInspectTile,
   autotileEnabled = false,
   onToggleAutotile,
+  preserveHeight = true,
+  onTogglePreserveHeight,
+  heightBrushOp = 'set',
+  onHeightBrushOpChange,
+  heightHeatmap = false,
+  onToggleHeightHeatmap,
 }) {
   const [filter, setFilter] = useState('');
   const isTilesMode = editorMode === 'tiles';
@@ -121,9 +127,31 @@ export function MapToolbar({
 
       {showHeightControl && (
         <div className="map-toolbar__field">
-          <label className="map-toolbar__label" htmlFor="map-height-input">
-            {isTilesMode ? 'Brush height (Z)' : 'Placement elevation (Z)'}
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <label className="map-toolbar__label" htmlFor="map-height-input">
+              {isTilesMode ? 'Brush height (Z)' : 'Placement elevation (Z)'}
+            </label>
+            {isTilesMode && onTogglePreserveHeight && (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                }}
+                title="Keep existing cell height when painting tiles instead of overwriting with brush Z"
+              >
+                <input
+                  type="checkbox"
+                  checked={preserveHeight}
+                  onChange={e => onTogglePreserveHeight(e.target.checked)}
+                />
+                Keep Z
+              </label>
+            )}
+          </div>
           <div className="map-toolbar__row">
             <InputNumber
               id="map-height-input"
@@ -146,6 +174,54 @@ export function MapToolbar({
               ))}
             </div>
           </div>
+          {isTilesMode && currentTool === 'height' && onHeightBrushOpChange && (
+            <div className="map-toolbar__row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 4 }}>
+              {[
+                { id: 'set', label: 'Set Z' },
+                { id: 'raise', label: 'Raise +0.5' },
+                { id: 'lower', label: 'Lower -0.5' },
+                { id: 'smooth', label: 'Smooth' },
+              ].map(op => (
+                <button
+                  key={op.id}
+                  type="button"
+                  className={`map-chip${heightBrushOp === op.id ? ' is-active' : ''}`}
+                  style={
+                    heightBrushOp === op.id
+                      ? {
+                          background: 'var(--color-brand-primary, #38bdf8)',
+                          color: '#0b101b',
+                          fontWeight: 600,
+                        }
+                      : undefined
+                  }
+                  onClick={() => onHeightBrushOpChange(op.id)}
+                >
+                  {op.label}
+                </button>
+              ))}
+              {onToggleHeightHeatmap && (
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 11,
+                    marginLeft: 'auto',
+                    color: 'var(--color-text-secondary)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={heightHeatmap}
+                    onChange={e => onToggleHeightHeatmap(e.target.checked)}
+                  />
+                  Tint
+                </label>
+              )}
+            </div>
+          )}
         </div>
       )}
 

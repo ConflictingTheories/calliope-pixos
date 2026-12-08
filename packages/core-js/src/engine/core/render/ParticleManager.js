@@ -660,6 +660,31 @@ export default class ParticleManager {
   };
 
   /**
+   * Releases GL vertex and instancing buffers.
+   * @returns {void}
+   */
+  dispose = () => {
+    this.clear();
+    const gl = this.engine?.gl;
+    if (gl) {
+      if (this.vertexPosBuf) gl.deleteBuffer(this.vertexPosBuf);
+      if (this.vertexTexBuf) gl.deleteBuffer(this.vertexTexBuf);
+      if (this.instancePositionBuf) gl.deleteBuffer(this.instancePositionBuf);
+      if (this.instanceColorBuf) gl.deleteBuffer(this.instanceColorBuf);
+      if (this.instanceSizeBuf) gl.deleteBuffer(this.instanceSizeBuf);
+    }
+    this.vertexPosBuf = null;
+    this.vertexTexBuf = null;
+    this.instancePositionBuf = null;
+    this.instanceColorBuf = null;
+    this.instanceSizeBuf = null;
+    this.instancePositions = null;
+    this.instanceColors = null;
+    this.instanceSizes = null;
+    this.initialized = false;
+  };
+
+  /**
    * Sets whether to use instanced rendering.
    * @param {boolean} enabled - Whether to use instancing.
    */

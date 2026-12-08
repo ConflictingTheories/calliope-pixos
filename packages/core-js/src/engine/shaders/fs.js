@@ -38,10 +38,8 @@ export default function fs() {
   varying float vVertexAO;
   varying float vVertexEmissive;
 
-  varying vec3 vLighting;
-
+  uniform int uLightCount;
   uniform PointLight uLights[32];
-  uniform sampler2D uDepthMap;
   uniform vec4 u_id;
 
   uniform float runTransition;
@@ -56,7 +54,6 @@ export default function fs() {
   uniform vec3 uSpecular;
   uniform float uSpecularExponent;
 
-  uniform vec3 uLightColor;
   uniform vec3 uAmbientColor;
   uniform vec3 uSunDirection;
   uniform vec3 uSunColor;
@@ -82,12 +79,13 @@ export default function fs() {
   uniform float uTime;
 
   varying vec3 vFragPos;
-  varying vec3 vLightDir;
   varying vec3 vViewDir;
 
   vec3 getSafeNormal() {
-    float len = length(vWorldNormal);
-    if (len > 0.001) return vWorldNormal / len;
+    float len = length(vTransformedNormal);
+    if (len > 0.001) return vTransformedNormal / len;
+    float wlen = length(vWorldNormal);
+    if (wlen > 0.001) return vWorldNormal / wlen;
     return vec3(0.0, 0.0, 1.0);
   }
 
@@ -109,7 +107,7 @@ export default function fs() {
     // Directional key light (sun / moon)
     vec3 sunDir = length(uSunDirection) > 0.001 ? normalize(uSunDirection) : normalize(vec3(0.45, -0.55, 0.72));
     vec3 sunCol = length(uSunColor) > 0.001 ? uSunColor : vec3(1.0, 0.96, 0.88);
-    float sunStrength = uSunIntensity > 0.0 ? uSunIntensity : 0.42;
+    float sunStrength = max(0.0, uSunIntensity);
     float sunCos = uIsBillboard > 0.5
       ? 0.65 + 0.35 * max(0.0, dot(normal, sunDir))
       : clamp(dot(normal, sunDir), 0.0, 1.0);
@@ -122,8 +120,9 @@ export default function fs() {
     float specPow = uSpecularExponent > 1.0 ? uSpecularExponent : 16.0;
     vec3 specTint = length(uSpecular) > 0.001 ? uSpecular : vec3(0.28);
 
-    // Local point lights
+    // Local point lights (early exit at active count)
     for (int i = 0; i < 32; i++) {
+      if (i >= uLightCount) break;
       if (uLights[i].enabled <= 0.5) continue;
 
       vec3 lightVec = uLights[i].position - vFragPos;
@@ -143,13 +142,9 @@ export default function fs() {
       reflectedLightColor += attenuation * (diffuse_color + specular_color);
     }
 
-    // Hemisphere sky/ground ambient modulated by vertex AO
-    vec3 skyCol = length(uSkyAmbient) > 0.001
-      ? uSkyAmbient
-      : (length(uAmbientColor) > 0.001 ? uAmbientColor : vec3(0.68, 0.72, 0.82));
-    vec3 groundCol = length(uGroundAmbient) > 0.001
-      ? uGroundAmbient
-      : skyCol * vec3(0.58, 0.56, 0.64);
+    // Hemisphere sky/ground ambient modulated by vertex AO (preserve intentional dark caves)
+    vec3 skyCol = max(vec3(0.0), uSkyAmbient);
+    vec3 groundCol = max(vec3(0.0), uGroundAmbient);
     float hemiMix = uIsBillboard > 0.5 ? 0.75 : clamp(normal.z * 0.5 + 0.5, 0.0, 1.0);
     vec3 ambient = mix(groundCol, skyCol, hemiMix) * vVertexAO;
 
@@ -189,14 +184,14 @@ export default function fs() {
   // Fog effect based on linearized depth and optional height attenuation
   vec4 fogEffect(vec4 color4) {
     if (uFogEnabled < 0.5) return color4;
-    float fogNear = uFogNear > 0.0 ? uFogNear : 18.0;
-    float fogFar = uFogFar > fogNear ? uFogFar : 85.0;
+    float fogNear = max(0.0, uFogNear);
+    float fogFar = uFogFar > fogNear + 0.01 ? uFogFar : fogNear + 65.0;
     float linearDepth = LinearizeDepth(gl_FragCoord.z);
     float fogFactor = clamp((linearDepth - fogNear) / (fogFar - fogNear), 0.0, 1.0);
     if (uFogHeightFalloff > 0.001) {
       fogFactor *= clamp(1.0 - max(0.0, vFragPos.z) * uFogHeightFalloff, 0.25, 1.0);
     }
-    vec3 fogCol = length(uFogColor) > 0.001 ? uFogColor : vec3(0.08, 0.06, 0.14);
+    vec3 fogCol = max(vec3(0.0), uFogColor);
     float emissiveSuppress = clamp(1.0 - vVertexEmissive * 0.65, 0.25, 1.0);
     return vec4(mix(color4.rgb, fogCol, fogFactor * emissiveSuppress), color4.a);
   }
@@ -206,6 +201,7 @@ export default function fs() {
     vec3 scatteredTotal = vec3(0.0);
 
     for (int i = 0; i < 32; i++) {
+      if (i >= uLightCount) break;
       if (uLights[i].enabled <= 0.5) continue;
       float distance = length(uLights[i].position - vec3(vWorldVertex));
       float scattering = exp(-uLights[i].density * distance);

@@ -54,6 +54,24 @@ export class Texture extends Loadable {
     gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
     gl.uniform1i(this.engine.renderManager.shaderProgram.samplerUniform, 0);
   }
+
+  /**
+   * Releases GPU texture and revokes blob object URLs.
+   */
+  dispose() {
+    if (this.image) {
+      this.image.onload = null;
+    }
+    const gl = this.engine?.gl;
+    if (gl && this.glTexture) {
+      gl.deleteTexture(this.glTexture);
+    }
+    this.glTexture = null;
+    if (typeof this.src === 'string' && this.src.startsWith('blob:') && typeof URL !== 'undefined') {
+      URL.revokeObjectURL(this.src);
+    }
+    this.loaded = false;
+  }
 }
 
 export class ColorTexture extends Loadable {
@@ -110,5 +128,17 @@ export class ColorTexture extends Loadable {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
     gl.uniform1i(this.engine.renderManager.shaderProgram.samplerUniform, 0);
+  }
+
+  /**
+   * Releases GPU texture resources.
+   */
+  dispose() {
+    const gl = this.engine?.gl;
+    if (gl && this.glTexture) {
+      gl.deleteTexture(this.glTexture);
+    }
+    this.glTexture = null;
+    this.loaded = false;
   }
 }

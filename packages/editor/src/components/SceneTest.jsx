@@ -15,10 +15,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import {
+  Bug,
   Maximize2,
   Minimize2,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   Square,
   Terminal,
@@ -28,6 +30,7 @@ import {
 } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import PlaytestDevTools from './PlaytestDevTools.jsx';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -57,7 +60,15 @@ async function readPackageText(zip, path) {
   return null;
 }
 
-export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, onError }) {
+export default function SceneTest({
+  mapId,
+  mode,
+  zip,
+  scope = 'scene',
+  spawnOverride = null,
+  onClose,
+  onError,
+}) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
   const stageRef = useRef(null);
@@ -70,6 +81,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const [muted, setMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
+  const [showDevTools, setShowDevTools] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
   const [aspectPreset, setAspectPreset] = useState('fit'); // 'fit' | '16:10' | '16:9' | '4:3'
@@ -78,6 +90,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
   const [activeMode, setActiveMode] = useState(mode || '');
   const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null, hud: null });
   const engineRef = useRef(null);
+  const runtimeZipRef = useRef(null);
   const disposeRef = useRef(null);
 
   const effectiveModeFromState = activeMode === '__map_default__' ? '' : activeMode || mode || '';
@@ -265,6 +278,7 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
           }
         }
+        runtimeZipRef.current = runtimeZip;
 
         let manifestTheme = null;
         let manifestHud = null;
@@ -324,6 +338,29 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
           return;
         }
 
+        // Play-from-Here: spawn avatar at selected cell if spawnOverride was provided
+        if (spawnOverride && typeof spawnOverride.x === 'number' && typeof spawnOverride.y === 'number') {
+          const world = engine.spritz?.world;
+          const zone = world?.currentZone;
+          const avatar =
+            zone?.avatar ||
+            world?.spriteDict?.['avatar'] ||
+            zone?.getSpriteById?.('avatar') ||
+            zone?.spriteList?.find(s => s?.bindCamera) ||
+            zone?.spriteList?.[0];
+          if (avatar?.pos) {
+            avatar.pos.x = spawnOverride.x;
+            avatar.pos.y = spawnOverride.y;
+            const hz = spawnOverride.z ?? zone?.getHeight?.(spawnOverride.x, spawnOverride.y);
+            if (typeof hz === 'number' && !Number.isNaN(hz)) avatar.pos.z = hz;
+            engine.renderManager?.camera?.setTarget?.({
+              x: avatar.pos.x,
+              y: avatar.pos.y,
+              z: avatar.pos.z,
+            });
+          }
+        }
+
         // Sync WebGL + HUD canvas dimensions and start the main game loop.
         engine.handleResize?.();
         if (typeof ResizeObserver !== 'undefined') {
@@ -373,9 +410,49 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
       }
       disposeRef.current = null;
       engineRef.current = null;
+      runtimeZipRef.current = null;
       window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
     };
-  }, [activeMapId, activeMode, mapId, mode, scope, zip, runKey]);
+  }, [activeMapId, activeMode, mapId, mode, scope, spawnOverride, zip, runKey]);
+
+  // Live hot-reload of .pxs, .pxc, and data/*.json edits without tearing down WebGL
+  const handleHotReload = useCallback(async (filePath = null, content = null) => {
+    const eng = engineRef.current;
+    const rtZip = runtimeZipRef.current;
+    if (!eng || !rtZip) return;
+    try {
+      if (filePath && content !== null && typeof rtZip.file === 'function') {
+        rtZip.file(filePath, content);
+      }
+      const world = eng.spritz?.world;
+      if (filePath?.endsWith('.pxs') || !filePath) {
+        if (filePath && content !== null) {
+          eng.spritz?.interpreter?.registerScript?.(filePath, content);
+        } else {
+          eng.spritz?.interpreter?.clearModuleCache?.();
+        }
+        world?.currentZone?.loadScripts?.(true);
+      }
+      if (filePath?.startsWith('data/') && filePath.endsWith('.json') && world?.characters?.loadFromZip) {
+        await world.characters.loadFromZip(rtZip);
+      }
+      eng.uiManager?.toast?.(
+        filePath ? `Hot-reloaded ${filePath}` : 'Hot-reloaded scripts & data',
+        { kind: 'info', durationMs: 1800 }
+      );
+    } catch (e) {
+      console.warn('Hot-reload failed:', e);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHotReloadEvent = e => {
+      const { path, content } = e.detail || {};
+      handleHotReload(path, content);
+    };
+    window.addEventListener('pixos:hot-reload-file', onHotReloadEvent);
+    return () => window.removeEventListener('pixos:hot-reload-file', onHotReloadEvent);
+  }, [handleHotReload]);
 
   return (
     <div
@@ -472,9 +549,27 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             >
               {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
             </button>
+            <button
+              type="button"
+              className="ps-btn"
+              onClick={() => handleHotReload()}
+              title="Hot-reload scripts & data without resetting WebGL"
+            >
+              <RefreshCw size={13} />
+              Hot-Reload
+            </button>
             <button type="button" className="ps-btn" onClick={handleRestart} title="Restart Scene">
               <RotateCcw size={13} />
               Restart
+            </button>
+            <button
+              type="button"
+              className={`ps-btn${showDevTools ? ' ps-btn-secondary' : ''}`}
+              onClick={() => setShowDevTools(v => !v)}
+              title="Toggle In-Player DevTools Drawer"
+            >
+              <Bug size={13} />
+              DevTools
             </button>
             <button
               type="button"
@@ -542,6 +637,14 @@ export default function SceneTest({ mapId, mode, zip, scope = 'scene', onClose, 
             />
           </div>
 
+          {showDevTools && (
+            <PlaytestDevTools
+              engineRef={engineRef}
+              fps={fps}
+              onClose={() => setShowDevTools(false)}
+            />
+          )}
+
           {showLogs && (
             <div className="ps-scene-test-logs">
               <div className="ps-scene-test-logs-header">
@@ -592,6 +695,11 @@ SceneTest.propTypes = {
   mode: PropTypes.string,
   zip: PropTypes.object,
   scope: PropTypes.string,
+  spawnOverride: PropTypes.shape({
+    x: PropTypes.number,
+    y: PropTypes.number,
+    z: PropTypes.number,
+  }),
   onClose: PropTypes.func,
   onError: PropTypes.func,
 };

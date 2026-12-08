@@ -53,9 +53,9 @@ export const PERSPECTIVES = [
   {
     id: 'code',
     label: 'Code',
-    description: 'Technician — PixoScript, shaders, multiplayer, AI studio & history',
-    tools: [
-      'script-editor',
+    description: 'Technician — PixoScript & advanced runtime tools',
+    tools: ['script-editor'],
+    advancedTools: [
       'shader-editor',
       'network-editor',
       ...(isAiGeneratorEnabled() ? ['ai-generator'] : []),
@@ -64,6 +64,14 @@ export const PERSPECTIVES = [
     defaultTool: 'script-editor',
   },
 ];
+
+/** Tools tucked behind Progressive Disclosure (secondary tabs / Command Palette Ctrl+K). */
+export const ADVANCED_TOOLS = new Set([
+  'shader-editor',
+  'network-editor',
+  'ai-generator',
+  'update-tracker',
+]);
 
 /** Tools that render their own built-in inspector and suppress Shell's auto-inspector. */
 export const TOOLS_WITH_OWN_INSPECTOR = new Set(['map-editor', 'hud-editor']);
@@ -78,7 +86,9 @@ export function normalizeToolId(toolId) {
 /** Resolve the Studio Perspective that owns a given tool ID. */
 export function getPerspectiveForTool(toolId) {
   const canonical = normalizeToolId(toolId);
-  const found = PERSPECTIVES.find(p => p.tools.includes(canonical));
+  const found = PERSPECTIVES.find(
+    p => p.tools.includes(canonical) || (p.advancedTools && p.advancedTools.includes(canonical))
+  );
   return found ? found.id : 'world';
 }
 

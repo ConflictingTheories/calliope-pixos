@@ -26,7 +26,11 @@ export default class SkyboxManager {
     this.gl = this.engine.gl;
     // Use static imports via fetchSkyboxShaderFiles
     const [vs, fs] = fetchSkyboxShaderFiles(shaderName);
-    this.shaderProgram = this.initSkyboxShaderProgram(vs, fs);
+    const nextProgram = this.initSkyboxShaderProgram(vs, fs);
+    if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+      this.gl.deleteProgram(this.shaderProgram);
+    }
+    this.shaderProgram = nextProgram;
     // Optionally re-init buffer/cubemap if needed
   }
 
@@ -63,11 +67,23 @@ export default class SkyboxManager {
         textureSrc,
         this.engine.spritz.zip
       );
-      this.texture.runWhenLoaded(() => this.createTextureSkyboxProgram());
+      if (this.texture) {
+        this.texture.runWhenLoaded(() => {
+          const nextProgram = this.createTextureSkyboxProgram();
+          if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+            this.gl?.deleteProgram(this.shaderProgram);
+          }
+          this.shaderProgram = nextProgram;
+        });
+      }
     } else {
       // default - cosmic (via static imports)
       const [vsCosmic, fsCosmic] = fetchSkyboxShaderFiles(shaderName);
-      this.shaderProgram = this.initSkyboxShaderProgram(vsCosmic, fsCosmic);
+      const nextProgram = this.initSkyboxShaderProgram(vsCosmic, fsCosmic);
+      if (this.shaderProgram && this.shaderProgram !== nextProgram) {
+        this.gl?.deleteProgram(this.shaderProgram);
+      }
+      this.shaderProgram = nextProgram;
     }
 
     // Create cubemap for skybox
@@ -142,10 +158,17 @@ export default class SkyboxManager {
 
     // Link the shader program together.
     gl.linkProgram(shaderProgram);
+    const linked = gl.getProgramParameter(shaderProgram, gl.LINK_STATUS);
+    gl.detachShader(shaderProgram, vertexShader);
+    gl.detachShader(shaderProgram, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
 
     // Check if the shader program was successfully linked.
-    if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
-      throw new Error('WebGL unable to initialize the skybox shader program');
+    if (!linked) {
+      const info = gl.getProgramInfoLog(shaderProgram);
+      gl.deleteProgram(shaderProgram);
+      throw new Error(`WebGL unable to initialize the skybox shader program: ${info}`);
     }
 
     // Set up and cache the attribute location for 'aPosition'.
@@ -212,21 +235,32 @@ export default class SkyboxManager {
     // Specify how the buffer data should be read from the currently bound buffer
     gl.vertexAttribPointer(this.shaderProgram.aPosition, 3, gl.FLOAT, false, 0, 0);
 
-    // Bind the cubemap texture to a texture unit and set it as the active texture
+    // Bind the cubemap or custom 2D skybox texture
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cubeMap);
-    gl.uniform1i(this.shaderProgram.uSkybox, 0); // Set the sampler2D uniform to use texture unit 0
+    if (this.texture?.glTexture && this.shaderProgram.uSkyboxTexture) {
+      gl.bindTexture(gl.TEXTURE_2D, this.texture.glTexture);
+      gl.uniform1i(this.shaderProgram.uSkyboxTexture, 0);
+    } else {
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.cubeMap);
+      if (this.shaderProgram.uSkybox !== null && this.shaderProgram.uSkybox !== undefined) {
+        gl.uniform1i(this.shaderProgram.uSkybox, 0);
+      }
+    }
 
     // Set the viewDirectionProjectionInverse matrix uniform for the shader
-    gl.uniformMatrix4fv(
-      this.shaderProgram.uViewDirectionProjectionInverse,
-      false,
-      viewDirectionProjectionInverse
-    );
+    if (this.shaderProgram.uViewDirectionProjectionInverse) {
+      gl.uniformMatrix4fv(
+        this.shaderProgram.uViewDirectionProjectionInverse,
+        false,
+        viewDirectionProjectionInverse
+      );
+    }
 
-    // Set the uTime uniform with the current time (assuming it's used in the shader)
-    // pass time in seconds
-    const time = Date.now() * 0.001;
+    // Pass bounded elapsed time in seconds so shader trig precision stays accurate
+    const time =
+      typeof performance !== 'undefined'
+        ? (performance.now() * 0.001) % 10000
+        : (Date.now() * 0.001) % 10000;
     if (this.shaderProgram.uTime !== -1 && this.shaderProgram.uTime !== null) {
       gl.uniform1f(this.shaderProgram.uTime, time);
     }
@@ -269,8 +303,15 @@ export default class SkyboxManager {
     gl.attachShader(shaderProgram, vertexShader);
     gl.attachShader(shaderProgram, fragmentShader);
     gl.linkProgram(shaderProgram);
-    if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
-      throw new Error(`WebGL unable to initialize the shader program: ${shaderProgram}`);
+    const linked = gl.getProgramParameter(shaderProgram, gl.LINK_STATUS);
+    gl.detachShader(shaderProgram, vertexShader);
+    gl.detachShader(shaderProgram, fragmentShader);
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
+    if (!linked) {
+      const info = gl.getProgramInfoLog(shaderProgram);
+      gl.deleteProgram(shaderProgram);
+      throw new Error(`WebGL unable to initialize the shader program: ${info}`);
     }
 
     // Set up attribute locations
@@ -329,6 +370,26 @@ export default class SkyboxManager {
         }
         `;
 
-    return this.initSkyboxShaderProgram(vertexShaderSource, fragmentShaderSource);
+    const prog = this.initSkyboxShaderProgram(vertexShaderSource, fragmentShaderSource);
+    prog.uSkyboxTexture = this.engine.gl.getUniformLocation(prog, 'uSkyboxTexture');
+    prog.uSkyboxCenter = this.engine.gl.getUniformLocation(prog, 'uSkyboxCenter');
+    return prog;
+  }
+
+  /**
+   * Releases GPU buffers, textures, and shader programs owned by SkyboxManager.
+   */
+  dispose() {
+    const gl = this.engine?.gl || this.gl;
+    if (gl) {
+      if (this.shaderProgram) gl.deleteProgram(this.shaderProgram);
+      if (this.cubeMap) gl.deleteTexture(this.cubeMap);
+      if (this.buffer) gl.deleteBuffer(this.buffer);
+    }
+    this.shaderProgram = null;
+    this.cubeMap = null;
+    this.buffer = null;
+    this.texture = null;
+    this.initialized = false;
   }
 }

@@ -76,4 +76,60 @@ describe('PixoScript', () => {
     expect(env.parse(script2).exec()).toBe('cost: ${100}');
     expect(env.parse(script3).exec()).toBe(14);
   });
+
+  test('short-circuits and/or, blocks prototype leaks, and iterates false/0 in ipairs', () => {
+    const env = createEnv();
+    const res = env
+      .parse(
+        `
+      local obj = nil
+      local a = (obj and obj.x) or "safe"
+      local protoLeak = constructor
+      local items = { false, 0, "", "ok" }
+      local count = 0
+      for i, v in ipairs(items) do
+        count = count + 1
+      end
+      local sum = 0
+      for step = 1, 4 do
+        sum = sum + step
+      end
+      local whileRan = 0
+      local n = 0
+      while n do
+        whileRan = whileRan + 1
+        break
+      end
+      local t = { 3, 1, 2 }
+      table.sort(t, function(x, y) return x < y end)
+      local ts = os.time({ year = 2025, month = 1, day = 1, hour = 0, min = 0, sec = 0 })
+      return a .. ":" .. tostring(protoLeak) .. ":" .. count .. ":" .. sum .. ":" .. whileRan .. ":" .. t[1] .. ":" .. (ts > 1700000000 and ts < 2000000000 and "ok" or "bad")
+    `
+      )
+      .exec();
+    expect(res).toBe('safe:nil:4:10:1:1:ok');
+  });
+
+  test('single-evaluates : method receiver and handles scalar JS returns in pcall', () => {
+    const env = createEnv();
+    const res = env
+      .parse(
+        `
+      local calls = 0
+      local obj = { v = 42 }
+      function obj:getV()
+        return self.v
+      end
+      local function getObj()
+        calls = calls + 1
+        return obj
+      end
+      local got = getObj():getV()
+      local ok, val = pcall(function() return 7 end)
+      return calls .. ":" .. got .. ":" .. tostring(ok) .. ":" .. val
+    `
+      )
+      .exec();
+    expect(res).toBe('1:42:true:7');
+  });
 });

@@ -51,26 +51,56 @@ export default function LightEditor({
     setSelectedId(id);
   };
 
+  const normalizeColor = c => {
+    const arr = Array.isArray(c) ? c : [1, 1, 1];
+    const isByte = arr.some(v => typeof v === 'number' && v > 1);
+    const scale = isByte ? 1 / 255 : 1;
+    return [
+      Number(arr[0] ?? 1) * scale,
+      Number(arr[1] ?? 1) * scale,
+      Number(arr[2] ?? 1) * scale,
+    ];
+  };
+
+  const getIntensity = l =>
+    typeof l?.intensity === 'number'
+      ? l.intensity
+      : typeof l?.density === 'number'
+        ? l.density
+        : 1;
+
+  const getRadius = l =>
+    typeof l?.radius === 'number'
+      ? l.radius
+      : typeof l?.range === 'number'
+        ? l.range
+        : 10;
+
+  const getPos = l => (Array.isArray(l?.pos) ? l.pos : Array.isArray(l?.position) ? l.position : [0, 0, 0]);
+
   const handleChange = (field, value) => {
     if (!selected) return;
-    onUpdate(selected.id, { [field]: value });
+    const patch = { [field]: value };
+    if (field === 'intensity') patch.density = value;
+    onUpdate(selected.id, patch);
   };
 
   const handleColorChange = (channel, value) => {
     if (!selected) return;
-    const color = [...selected.color];
+    const color = [...normalizeColor(selected.color)];
     color[channel] = parseFloat(value);
     onUpdate(selected.id, { color });
   };
 
   const handlePosChange = (axis, value) => {
     if (!selected) return;
-    const pos = [...selected.pos];
-    pos[axis] = parseFloat(value);
+    const pos = [...getPos(selected)];
+    pos[axis] = parseFloat(value) || 0;
     onUpdate(selected.id, { pos });
   };
 
-  const rgbToHex = ([r, g, b]) => {
+  const rgbToHex = rgb => {
+    const [r, g, b] = normalizeColor(rgb);
     const toHex = v =>
       Math.round(Math.max(0, Math.min(1, v)) * 255)
         .toString(16)
@@ -105,7 +135,7 @@ export default function LightEditor({
               {lights.map(light => (
                 <div
                   key={light.id}
-                  className={`ps-light-item ${selectedId === light.id ? 'selected' : ''} ${!light.enabled ? 'disabled' : ''}`}
+                  className={`ps-light-item ${selectedId === light.id ? 'selected' : ''} ${light.enabled === false ? 'disabled' : ''}`}
                   onClick={() => setSelectedId(light.id)}
                 >
                   <span
@@ -114,7 +144,7 @@ export default function LightEditor({
                   />
                   <span className="ps-light-name">{light.id}</span>
                   <span className="ps-light-pos">
-                    ({light.pos.map(v => v.toFixed(1)).join(', ')})
+                    ({getPos(light).map(v => (Number(v) || 0).toFixed(1)).join(', ')})
                   </span>
                 </div>
               ))}
@@ -132,7 +162,7 @@ export default function LightEditor({
                   <label className="ps-field-label">Enabled</label>
                   <input
                     type="checkbox"
-                    checked={selected.enabled}
+                    checked={selected.enabled !== false}
                     onChange={e => handleChange('enabled', e.target.checked)}
                   />
                 </div>
@@ -148,26 +178,26 @@ export default function LightEditor({
 
                 <div className="ps-field">
                   <label className="ps-field-label">
-                    Intensity: {selected.intensity.toFixed(2)}
+                    Intensity: {getIntensity(selected).toFixed(2)}
                   </label>
                   <input
                     type="range"
                     min="0"
                     max="2"
                     step="0.1"
-                    value={selected.intensity}
+                    value={getIntensity(selected)}
                     onChange={e => handleChange('intensity', parseFloat(e.target.value))}
                   />
                 </div>
 
                 <div className="ps-field">
-                  <label className="ps-field-label">Radius: {selected.radius.toFixed(1)}</label>
+                  <label className="ps-field-label">Radius: {getRadius(selected).toFixed(1)}</label>
                   <input
                     type="range"
                     min="1"
                     max="30"
                     step="0.5"
-                    value={selected.radius}
+                    value={getRadius(selected)}
                     onChange={e => handleChange('radius', parseFloat(e.target.value))}
                   />
                 </div>
@@ -181,7 +211,7 @@ export default function LightEditor({
                         <input
                           type="number"
                           step="0.5"
-                          value={selected.pos[i]}
+                          value={getPos(selected)[i] ?? 0}
                           onChange={e => handlePosChange(i, e.target.value)}
                         />
                       </label>

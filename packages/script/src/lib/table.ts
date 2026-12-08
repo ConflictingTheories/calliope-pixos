@@ -37,7 +37,7 @@ function concat(table: LuaType, sep: LuaType = '', i: LuaType = 1, j?: LuaType):
  */
 function insert(table: LuaType, pos: LuaType, value?: LuaType): void {
   const TABLE = coerceArgToTable(table, 'insert', 1);
-  const POS = value === undefined ? TABLE.numValues.length : coerceArgToNumber(pos, 'insert', 2);
+  const POS = value === undefined ? TABLE.getn() + 1 : coerceArgToNumber(pos, 'insert', 2);
   const VALUE = value === undefined ? pos : value;
 
   TABLE.numValues.splice(POS, 0, undefined);
@@ -147,9 +147,14 @@ function sort(table: Table, comp?: Function): void {
 
   if (comp) {
     const COMP = coerceArgToFunction(comp, 'sort', 2);
-    sortFunc = (a, b) => (coerceToBoolean(COMP(a, b)[0]) ? -1 : 1);
+    sortFunc = (a, b) => {
+      const r1 = COMP(a, b);
+      if (coerceToBoolean(Array.isArray(r1) ? r1[0] : r1)) return -1;
+      const r2 = COMP(b, a);
+      return coerceToBoolean(Array.isArray(r2) ? r2[0] : r2) ? 1 : 0;
+    };
   } else {
-    sortFunc = (a, b) => (a < b ? -1 : 1);
+    sortFunc = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   }
 
   const arr = TABLE.numValues;

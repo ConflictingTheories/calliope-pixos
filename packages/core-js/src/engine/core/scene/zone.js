@@ -205,6 +205,38 @@ export default class Zone extends Loadable {
       near: rm.fogNear,
       far: rm.fogFar,
     };
+
+    // Apply post-processing stack (zone override takes precedence over manifest defaults)
+    const em = rm.effectManager;
+    const pp = this.postProcessing || this.world?.spritz?.manifest?.postProcessing || null;
+    if (em && typeof em.clearEffects === 'function' && typeof em.applyEffect === 'function') {
+      em.clearEffects();
+      if (pp && typeof pp === 'object') {
+        if (pp.bloom?.enabled) {
+          em.applyEffect('bloom', {
+            uThreshold: pp.bloom.threshold ?? 0.78,
+            uIntensity: pp.bloom.intensity ?? 0.55,
+          });
+        }
+        if (pp.vignette?.enabled) {
+          em.applyEffect('vignette', {
+            uIntensity: pp.vignette.intensity ?? 0.35,
+            uRadius: pp.vignette.radius ?? 0.65,
+          });
+        }
+        if (pp.chromaticAberration?.enabled) {
+          em.applyEffect('chromaticAberration', {
+            uIntensity: pp.chromaticAberration.intensity ?? 0.004,
+          });
+        }
+        if (pp.crt?.enabled) {
+          em.applyEffect('crt', {
+            uCurvature: pp.crt.curvature ?? 3.5,
+            uScanlineIntensity: pp.crt.scanlineIntensity ?? 0.2,
+          });
+        }
+      }
+    }
   };
 
   /**
@@ -669,9 +701,10 @@ export default class Zone extends Loadable {
       }
 
       // Skybox shader (if specified on map.json)
-      if (zoneJson.skyboxShader && this.engine?.renderManager?.skyboxManager?.setSkyboxShader) {
+      const skyboxId = zoneJson.skyboxShader || zoneJson.skybox;
+      if (skyboxId && this.engine?.renderManager?.skyboxManager?.setSkyboxShader) {
         try {
-          await this.engine.renderManager.skyboxManager.setSkyboxShader(zoneJson.skyboxShader);
+          await this.engine.renderManager.skyboxManager.setSkyboxShader(skyboxId);
         } catch (e) {
           console.warn('zone skyboxShader load failed', e);
         }
@@ -871,10 +904,10 @@ export default class Zone extends Loadable {
           this.cellVertexPosBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 3);
           this.cellVertexTexBuf[j][i] = rm.createBuffer(new Float32Array([]), gl.STATIC_DRAW, 2);
           this.cellPickingId[j][i] = [
-            (this.objId & 0xff) / 255,
-            (j & 0xff) / 255,
             (i & 0xff) / 255,
-            255,
+            (j & 0xff) / 255,
+            (this.objId & 0x3f) / 255,
+            1.0,
           ];
           this.walkability[k] = 0;
           continue;
@@ -892,8 +925,8 @@ export default class Zone extends Loadable {
             ? this.heights[j][i]
             : null;
 
-        // Debug first few cells - show null/number for diagnostics
-        if (k < 5) {
+        // Log first few cells only in debug mode
+        if (this.engine?.debug && k < 5) {
           console.log(`[Zone.finalize] Cell [${j},${i}] heightOverride:`, heightOverride);
         }
 
@@ -922,12 +955,12 @@ export default class Zone extends Loadable {
         this.cellVertexPosBuf[j][i] = vPos;
         this.cellVertexTexBuf[j][i] = vTex;
 
-        // Picking ID packed as floats [0..1, 0..1, 0..1, 255]
+        // Picking ID packed as [col, row, zoneId&0x3f, 1.0] so bits 22..23 stay 00 ('tile')
         this.cellPickingId[j][i] = [
-          (this.objId & 0xff) / 255,
-          (j & 0xff) / 255,
           (i & 0xff) / 255,
-          255,
+          (j & 0xff) / 255,
+          (this.objId & 0x3f) / 255,
+          1.0,
         ];
       }
     }

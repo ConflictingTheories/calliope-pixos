@@ -39,7 +39,7 @@ const getLibPackage = (
     const SEP = sep === undefined ? '.' : coerceArgToString(sep, 'searchpath', 3);
     const REP = rep === undefined ? '/' : coerceArgToString(rep, 'searchpath', 4);
 
-    NAME = NAME.replace(SEP, REP);
+    NAME = NAME.split(SEP).join(REP);
 
     const paths = PATH.split(';').map(template => template.replace('?', NAME));
 

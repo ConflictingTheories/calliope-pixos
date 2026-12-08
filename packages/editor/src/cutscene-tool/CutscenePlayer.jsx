@@ -276,6 +276,16 @@ function parseScript(text) {
           payload: { zoneId: rest.split(/\s+/)[0] || '', options: bracket || {} },
           blocking: true,
         });
+      } else if (cmd === 'bubble') {
+        const bMatch = rest.match(/^(\S+)\s+"([^"]+)"/);
+        if (bMatch) {
+          scene.events.push({
+            type: 'bubble',
+            actor: bMatch[1],
+            payload: { text: bMatch[2], duration: bracket?.duration || 2200 },
+            blocking: false,
+          });
+        }
       } else if (cmd === 'end') {
         scene.events.push({ type: 'end', payload: {}, blocking: false });
       }
@@ -329,6 +339,8 @@ const CutscenePlayer = forwardRef(
       onPlayStop,
       assetLoader,
       onExportProgress,
+      liveMapData = null,
+      liveMapName = null,
     },
     ref
   ) => {
@@ -344,6 +356,8 @@ const CutscenePlayer = forwardRef(
     const [currentExpression, setCurrentExpression] = useState(null);
     const [sceneMode, setSceneMode] = useState('backdrop');
     const [liveActors, setLiveActors] = useState({});
+    const [liveBubbles, setLiveBubbles] = useState({});
+    const [scrubIndex, setScrubIndex] = useState(-1);
     const [pendingChoice, setPendingChoice] = useState(null);
     const [zoneBanner, setZoneBanner] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
@@ -433,8 +447,53 @@ const CutscenePlayer = forwardRef(
       setCurrentExpression(null);
       setSceneMode(scene?.meta?.mode || 'backdrop');
       setLiveActors({});
+      setLiveBubbles({});
+      setScrubIndex(-1);
       setPendingChoice(null);
       setZoneBanner(null);
+    }
+
+    /** Scrub deterministically to any event index so designers can inspect @mode live positions & dialogue */
+    function scrubToEvent(targetIdx) {
+      if (!scene || !scene.events.length) return;
+      internalStop();
+      const clamped = Math.max(0, Math.min(scene.events.length - 1, targetIdx));
+      setScrubIndex(clamped);
+      let mode = scene.meta?.mode || 'backdrop';
+      const actors = {};
+      const bubbles = {};
+      let nextSpeaker = '—';
+      let nextText = '';
+      for (let i = 0; i <= clamped; i++) {
+        const ev = scene.events[i];
+        if (ev.type === 'mode') mode = ev.payload?.mode || 'backdrop';
+        else if (ev.type === 'sprite') {
+          mode = 'live';
+          const id = ev.actor || 'actor';
+          const cur = actors[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+          const { subcmd, params = [] } = ev.payload || {};
+          const next = { ...cur };
+          if ((subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') && params.length >= 2) {
+            next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
+            next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
+            next.anim = subcmd === 'walk' ? 'walk' : 'idle';
+          } else if (subcmd === 'face' && params[0]) next.facing = params[0];
+          else if (subcmd === 'animate' && params[0]) next.anim = params[0];
+          actors[id] = next;
+        } else if (ev.type === 'bubble') {
+          mode = 'live';
+          bubbles[ev.actor] = ev.payload?.text || '';
+        } else if (ev.type === 'dialogue' || ev.type === 'cutin') {
+          nextSpeaker = ev.actor || '—';
+          nextText = ev.payload?.text || '';
+        }
+      }
+      setSceneMode(mode);
+      if (mode === 'live') setBackdropSrc(null);
+      setLiveActors(actors);
+      setLiveBubbles(bubbles);
+      setSpeaker(nextSpeaker);
+      setDialogueText(nextText);
     }
 
     // Load asset with fallback to placeholder
@@ -999,6 +1058,20 @@ const CutscenePlayer = forwardRef(
           return { ...prev, [id]: next };
         });
         return waitMs(Number(args.duration) || 350);
+      }
+      if (ev.type === 'bubble') {
+        setSceneMode('live');
+        setLiveBubbles(prev => ({ ...prev, [ev.actor]: ev.payload?.text || '' }));
+        const dur = Number(ev.payload?.duration) || 2200;
+        const tid = setTimeout(() => {
+          setLiveBubbles(prev => {
+            const next = { ...prev };
+            delete next[ev.actor];
+            return next;
+          });
+        }, dur);
+        pendingTimersRef.current.add(tid);
+        return Promise.resolve();
       }
       if (ev.type === 'zone') {
         setZoneBanner(
@@ -1673,6 +1746,74 @@ const CutscenePlayer = forwardRef(
             </span>
           )}
         </div>
+        {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
+          <div
+            aria-label="In-context 3D map backdrop"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'radial-gradient(circle at 50% 40%, #1d2b44 0%, #0b1120 85%)',
+              pointerEvents: 'none',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                transform: 'perspective(680px) rotateX(52deg) rotateZ(-36deg) scale(1.05)',
+                display: 'grid',
+                gridTemplateColumns: `repeat(${liveMapData.cells[0]?.length || 1}, 22px)`,
+                gap: 1,
+                padding: 8,
+                background: 'rgba(15, 23, 42, 0.65)',
+                border: '1px solid rgba(56, 189, 248, 0.35)',
+                borderRadius: 6,
+                boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
+              }}
+            >
+              {liveMapData.cells.flatMap((row, rIdx) =>
+                (row || []).map((cell, cIdx) => (
+                  <div
+                    key={`${rIdx}-${cIdx}`}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      background:
+                        !cell || cell === 'EMPTY'
+                          ? 'rgba(15,23,42,0.25)'
+                          : String(cell).toLowerCase().includes('water')
+                            ? '#1d4ed8'
+                            : String(cell).toLowerCase().includes('wall')
+                              ? '#475569'
+                              : '#2f4f4f',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                    }}
+                  />
+                ))
+              )}
+            </div>
+            {liveMapName && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 12,
+                  right: 14,
+                  fontSize: 11,
+                  padding: '3px 8px',
+                  borderRadius: 6,
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  border: '1px solid rgba(148, 163, 184, 0.35)',
+                  color: '#cbd5e1',
+                }}
+              >
+                Map: {liveMapName}
+              </div>
+            )}
+          </div>
+        )}
         {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
           <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 8 }}>
             {Object.values(liveActors).map(actor => (
@@ -1694,6 +1835,26 @@ const CutscenePlayer = forwardRef(
                   textAlign: 'center',
                 }}
               >
+                {liveBubbles[actor.id] && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: '115%',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      whiteSpace: 'nowrap',
+                      padding: '4px 8px',
+                      borderRadius: 8,
+                      background: '#f8fafc',
+                      color: '#0f172a',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                    }}
+                  >
+                    {liveBubbles[actor.id]}
+                  </div>
+                )}
                 <div>☃ {actor.id}</div>
                 <div style={{ fontSize: 10, opacity: 0.75 }}>
                   {actor.facing} · {actor.anim}
@@ -1776,21 +1937,56 @@ const CutscenePlayer = forwardRef(
           className="stageControls"
           style={{
             position: 'absolute',
+            left: 18,
             right: 18,
-            bottom: 14,
+            bottom: 12,
             display: 'flex',
-            gap: 8,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            zIndex: 20,
           }}
         >
-          <Button appearance="ghost" size="sm" onClick={() => internalPlay()} disabled={playing}>
-            Play
-          </Button>
-          <Button appearance="ghost" size="sm" onClick={() => internalStop()} disabled={!playing}>
-            Stop
-          </Button>
-          <Button appearance="ghost" size="sm" onClick={() => internalSkip()}>
-            Skip
-          </Button>
+          {scene?.events?.length > 0 ? (
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontSize: 11,
+                color: 'var(--color-text-secondary, #94a3b8)',
+                flex: 1,
+                maxWidth: 320,
+              }}
+            >
+              <span>Scrub</span>
+              <input
+                type="range"
+                aria-label="Scrub cutscene timeline"
+                min={0}
+                max={Math.max(0, scene.events.length - 1)}
+                value={Math.max(0, scrubIndex)}
+                onChange={e => scrubToEvent(Number(e.target.value))}
+                style={{ flex: 1 }}
+              />
+              <span>
+                {scrubIndex >= 0 ? scrubIndex + 1 : 0}/{scene.events.length}
+              </span>
+            </label>
+          ) : (
+            <span />
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button appearance="ghost" size="sm" onClick={() => internalPlay()} disabled={playing}>
+              Play
+            </Button>
+            <Button appearance="ghost" size="sm" onClick={() => internalStop()} disabled={!playing}>
+              Stop
+            </Button>
+            <Button appearance="ghost" size="sm" onClick={() => internalSkip()}>
+              Skip
+            </Button>
+          </div>
         </div>
       </div>
     );

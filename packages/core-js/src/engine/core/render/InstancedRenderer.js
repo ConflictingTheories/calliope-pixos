@@ -291,4 +291,29 @@ export default class InstancedRenderer {
     const gl = this.engine.gl;
     return gl && typeof gl.drawArraysInstanced === 'function';
   }
+
+  /**
+   * Releases GPU buffers and typed arrays owned by InstancedRenderer.
+   */
+  dispose() {
+    const gl = this.engine?.gl;
+    if (gl) {
+      if (this.instancePositionBuf) gl.deleteBuffer(this.instancePositionBuf);
+      if (this.instanceRotationBuf) gl.deleteBuffer(this.instanceRotationBuf);
+      if (this.instanceScaleBuf) gl.deleteBuffer(this.instanceScaleBuf);
+      if (this.instanceColorBuf) gl.deleteBuffer(this.instanceColorBuf);
+      if (this.instanceTexCoordBuf) gl.deleteBuffer(this.instanceTexCoordBuf);
+    }
+    this.instancePositionBuf = null;
+    this.instanceRotationBuf = null;
+    this.instanceScaleBuf = null;
+    this.instanceColorBuf = null;
+    this.instanceTexCoordBuf = null;
+    this.instancePositions = null;
+    this.instanceRotations = null;
+    this.instanceScales = null;
+    this.instanceColors = null;
+    this.instanceTexCoords = null;
+    this.initialized = false;
+  }
 }

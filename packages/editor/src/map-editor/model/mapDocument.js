@@ -272,7 +272,11 @@ export function buildMapSaveDocument(meta, state = {}) {
  */
 export function normalizeLight(light, idx = 0) {
   const source = light && typeof light === 'object' ? light : {};
-  const pos = Array.isArray(source.pos) ? source.pos : [];
+  const pos = Array.isArray(source.pos)
+    ? source.pos
+    : Array.isArray(source.position)
+      ? source.position
+      : [];
   const rawColor = Array.isArray(source.color) ? source.color : [];
   // Engine maps may store RGB as normalized 0..1 floats or 0..255 ints.
   const isNormalized =
@@ -282,13 +286,21 @@ export function normalizeLight(light, idx = 0) {
   const color = isNormalized
     ? [Math.round(rawColor[0] * 255), Math.round(rawColor[1] * 255), Math.round(rawColor[2] * 255)]
     : [rawColor[0] ?? 255, rawColor[1] ?? 255, rawColor[2] ?? 255];
+  const density =
+    typeof source.density === 'number'
+      ? source.density
+      : typeof source.intensity === 'number'
+        ? source.intensity
+        : 1;
+  const intensity = typeof source.intensity === 'number' ? source.intensity : density;
   return {
     enabled: true,
     ...source,
     id: source.id || `light-${idx + 1}`,
     pos: [pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0],
     color,
-    density: typeof source.density === 'number' ? source.density : 1,
+    density,
+    intensity,
   };
 }
 
@@ -436,4 +448,25 @@ export function inBounds(cells, x, y) {
     x >= 0 &&
     x < cells[y].length
   );
+}
+
+/**
+ * Extract the tile key and optional inline elevation from either a string cell
+ * ("FLOOR") or a tuple cell ([height, tileKey, geoFlags]).
+ */
+export function extractCellTile(cell) {
+  if (typeof cell === 'string') {
+    return { tileType: cell, inlineHeight: null };
+  }
+  if (Array.isArray(cell)) {
+    if (typeof cell[1] === 'string') {
+      const h = typeof cell[0] === 'number' && !Number.isNaN(cell[0]) ? cell[0] : null;
+      return { tileType: cell[1], inlineHeight: h };
+    }
+    if (typeof cell[0] === 'string') {
+      const h = typeof cell[2] === 'number' && !Number.isNaN(cell[2]) ? cell[2] : null;
+      return { tileType: cell[0], inlineHeight: h };
+    }
+  }
+  return { tileType: null, inlineHeight: null };
 }

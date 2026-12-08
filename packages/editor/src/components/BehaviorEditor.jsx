@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 /**
  * BehaviorEditor: attach behaviors and scripts to scene objects visually.
@@ -70,10 +70,22 @@ const BUILT_IN_BEHAVIORS = [
 
 const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
 
-export default function BehaviorEditor({ object, onSave, onClose, embedded = false }) {
+export default function BehaviorEditor({
+  object,
+  objects = [],
+  onSelectObject,
+  onSave,
+  onClose,
+  embedded = false,
+}) {
   const [behaviors, setBehaviors] = useState(object?.behaviors || {});
   const [scripts, setScripts] = useState(object?.scripts || {});
   const [showAdd, setShowAdd] = useState(false);
+
+  useEffect(() => {
+    setBehaviors(object?.behaviors || {});
+    setScripts(object?.scripts || {});
+  }, [object]);
 
   const addBehavior = behaviorDef => {
     const config = {};
@@ -166,6 +178,25 @@ export default function BehaviorEditor({ object, onSave, onClose, embedded = fal
         </div>
 
         <div className="ps-modal-body">
+          {Array.isArray(objects) && objects.length > 1 && onSelectObject && (
+            <div className="ps-field" style={{ marginBottom: 12 }}>
+              <label className="ps-field-label" htmlFor="behavior-object-select">
+                Target Object
+              </label>
+              <select
+                id="behavior-object-select"
+                className="ps-input"
+                value={object?.id || ''}
+                onChange={e => onSelectObject(e.target.value)}
+              >
+                {objects.map((o, idx) => (
+                  <option key={o.id || idx} value={o.id}>
+                    {o.id} ({o.type || 'object'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <h3>Declarative Behaviors</h3>
           {Object.keys(behaviors).length === 0 && (
             <div className="ps-empty">No behaviors. Add one below.</div>

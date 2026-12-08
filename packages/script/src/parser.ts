@@ -125,7 +125,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
     case 'WhileStatement': {
       const condition = expression(node.condition);
       const body = parseBody(node);
-      return `while(${condition}) {\n${body}\n}`;
+      return `while (__lua.bool(${condition})) {\n${body}\n}`;
     }
 
     case 'DoStatement': {
@@ -136,7 +136,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
     case 'RepeatStatement': {
       const condition = expression(node.condition);
       const body = parseBody(node);
-      return `do {\n${body}\n} while (!(${condition}))`;
+      return `do {\n${body}\n} while (!__lua.bool(${condition}))`;
     }
 
     case 'LocalStatement': {
@@ -153,7 +153,7 @@ const generate = (node: luaparse.Node): string | MemExpr => {
 
     case 'FunctionDeclaration': {
       const getFuncDef = (params: string[]): string => {
-        const paramStr = params.join(';\n');
+        const paramStr = ['let vars', 'let vals', 'let label', ...params].join(';\n');
         const body = parseBody(node, paramStr);
         const argsStr = params.length === 0 ? '' : '...args';
         const returnStr =
@@ -190,10 +190,10 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       const start = expression(node.start);
       const end = expression(node.end);
       const step = node.step === null ? 1 : expression(node.step);
-      const init = `let ${varName} = ${start}, end = ${end}, step = ${step}`;
-      const cond = `step > 0 ? ${varName} <= end : ${varName} >= end`;
-      const after = `${varName} += step`;
-      const varInit = `$${nodeToScope.get(node.variable)}.setLocal('${varName}', ${varName});`;
+      const init = `let __for_v = ${start}, __for_end = ${end}, __for_step = ${step}`;
+      const cond = `__for_step > 0 ? __for_v <= __for_end : __for_v >= __for_end`;
+      const after = `__for_v += __for_step`;
+      const varInit = `$${nodeToScope.get(node.variable)}.setLocal('${varName}', __for_v);`;
       const body = parseBody(node, varInit);
 
       return `for (${init}; ${cond}; ${after}) {\n${body}\n}`;
@@ -350,10 +350,14 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       const operator = node.operator;
 
       if (operator === 'and') {
-        return `__lua.and(${left},${right})`;
+        return asyncMode
+          ? `(await (async (__l) => __lua.bool(__l) ? (${right}) : __l)(${left}))`
+          : `((__l) => __lua.bool(__l) ? (${right}) : __l)(${left})`;
       }
       if (operator === 'or') {
-        return `__lua.or(${left},${right})`;
+        return asyncMode
+          ? `(await (async (__l) => __lua.bool(__l) ? __l : (${right}))(${left}))`
+          : `((__l) => __lua.bool(__l) ? __l : (${right}))(${left})`;
       }
       throw new Error(`Unhandled logical operator: ${node.operator}`);
     }
@@ -383,7 +387,12 @@ const generate = (node: luaparse.Node): string | MemExpr => {
         node.base.type === 'MemberExpression' &&
         node.base.indexer === ':'
       ) {
-        return `${callPrefix}(${functionName}, ${functionName.base}, ${args})`;
+        const baseExpr = expression(node.base.base);
+        const methodName = node.base.identifier.name;
+        const extraArgs = args ? `, ${args}` : '';
+        return asyncMode
+          ? `(await (async (__self) => ${callPrefix}(__lua.get(__self, '${methodName}'), __self${extraArgs}))(${baseExpr}))`
+          : `((__self) => ${callPrefix}(__lua.get(__self, '${methodName}'), __self${extraArgs}))(${baseExpr})`;
       }
 
       return `${callPrefix}(${functionName}, ${args})`;

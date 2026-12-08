@@ -72,9 +72,29 @@ export default class ResourceManager {
   }
 
   /**
-   * Clears cached textures/colors bound to a previous WebGL context.
+   * Clears cached textures/colors bound to a previous WebGL context and disposes GPU resources.
    */
   resetGlCaches() {
+    const gl = this.engine?.gl;
+    for (const tex of Object.values(this.textures || {})) {
+      if (typeof tex?.dispose === 'function') {
+        tex.dispose();
+      } else if (gl && tex?.glTexture) {
+        gl.deleteTexture(tex.glTexture);
+        tex.glTexture = null;
+      }
+    }
+    for (const col of Object.values(this.colors || {})) {
+      if (typeof col?.dispose === 'function') {
+        col.dispose();
+      } else if (gl && col?.glTexture) {
+        gl.deleteTexture(col.glTexture);
+        col.glTexture = null;
+      }
+    }
+    for (const sp of Object.values(this.speeches || {})) {
+      sp?.dispose?.();
+    }
     this.textures = {};
     this.colors = {};
     this.speeches = {};

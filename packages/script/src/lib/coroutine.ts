@@ -113,9 +113,9 @@ export class Coroutine {
       return [false, 'cannot resume running coroutine'];
     }
 
+    const previousCoroutine = Coroutine.currentCoroutine;
     try {
       // Track parent/child relationship for normal status
-      const previousCoroutine = Coroutine.currentCoroutine;
       if (previousCoroutine) {
         previousCoroutine.status = 'normal';
         co.parent = previousCoroutine;
@@ -136,24 +136,20 @@ export class Coroutine {
 
       if (result.done) {
         co.status = 'dead';
-        Coroutine.currentCoroutine = previousCoroutine;
-        if (previousCoroutine) {
-          previousCoroutine.status = 'running';
-        }
         return [true, ...(result.value || [])];
       }
 
       co.status = 'suspended';
-      Coroutine.currentCoroutine = previousCoroutine;
-      if (previousCoroutine) {
-        previousCoroutine.status = 'running';
-      }
-
       return [true, ...(result.value || [])];
     } catch (e) {
       co.status = 'dead';
       const errorMsg = e instanceof Error ? e.message : String(e);
       return [false, errorMsg];
+    } finally {
+      Coroutine.currentCoroutine = previousCoroutine;
+      if (previousCoroutine) {
+        previousCoroutine.status = 'running';
+      }
     }
   }
 

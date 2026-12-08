@@ -95,6 +95,20 @@ export default class PixoScriptLibrary {
       return null;
     };
 
+    const toPlainVal = val => (val && typeof val.toObject === 'function' ? val.toObject() : val);
+    const toLuaVal = val => {
+      if (val == null || typeof val !== 'object') return val;
+      if (val instanceof this.pixoscript.Table) return val;
+      if (Array.isArray(val)) {
+        return new this.pixoscript.Table(val.map(item => toLuaVal(item)));
+      }
+      const tbl = new this.pixoscript.Table();
+      for (const [k, v] of Object.entries(val)) {
+        tbl.rawset(k, toLuaVal(v));
+      }
+      return tbl;
+    };
+
     const lib = {
       // passed in scope
       ...envScope,
@@ -390,9 +404,14 @@ export default class PixoScriptLibrary {
               const name = '__lua_cutscene_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
               engine.cutsceneManager.register(name, jsSteps);
               engine.cutsceneManager.start(name);
-              // Poll until cutscene finishes
+              // Poll until cutscene finishes, then clean up temporary registration
               const poll = () => {
                 if (!engine.cutsceneManager.isRunning()) {
+                  if (typeof engine.cutsceneManager.unregister === 'function') {
+                    engine.cutsceneManager.unregister(name);
+                  } else if (engine.cutsceneManager.cutscenes) {
+                    delete engine.cutsceneManager.cutscenes[name];
+                  }
                   resolve();
                 } else {
                   setTimeout(poll, 30);
@@ -989,7 +1008,9 @@ export default class PixoScriptLibrary {
 
       // math functions
       vector: tbl => {
-        let [x, y, z] = this.pixoscript.utils.ensureArray(tbl.toObject());
+        const plain = toPlainVal(tbl);
+        const arr = this.pixoscript.utils.ensureArray(plain || []);
+        const [x = 0, y = 0, z = 0] = Array.isArray(arr) ? arr : [plain?.x ?? 0, plain?.y ?? 0, plain?.z ?? 0];
         return new engine.utils.Vector(x, y, z);
       },
       vec_sub: (a, b) => {
@@ -1006,28 +1027,23 @@ export default class PixoScriptLibrary {
         }
       },
       as_obj: tbl => {
-        return tbl.toObject();
+        return toPlainVal(tbl);
       },
       as_array: tbl => {
-        return this.pixoscript.utils.ensureArray(tbl.toObject());
+        if (tbl == null) return [];
+        return this.pixoscript.utils.ensureArray(toPlainVal(tbl));
       },
       as_table: obj => {
-        if (obj instanceof this.pixoscript.Table) return obj;
-        if (!obj || typeof obj !== 'object') return new this.pixoscript.Table();
-        if (Array.isArray(obj)) {
-          return new this.pixoscript.Table(obj);
-        }
-        const table = new this.pixoscript.Table();
-        for (const [key, value] of Object.entries(obj)) {
-          table.set(key, value);
-        }
-        return table;
+        return toLuaVal(obj) || new this.pixoscript.Table();
       },
       log: msg => {
         debug('PixoScript', msg);
       },
       to: (obj, tbl) => {
-        for (const [key, value] of Object.entries(tbl.toObject())) {
+        if (!obj || typeof obj !== 'object' || tbl == null) return;
+        const plain = toPlainVal(tbl);
+        if (!plain || typeof plain !== 'object') return;
+        for (const [key, value] of Object.entries(plain)) {
           obj[key] = value;
         }
       },
@@ -1191,17 +1207,19 @@ export default class PixoScriptLibrary {
       get_save_slots: () => {
         try {
           const slots = engine.saveManager.getSlots();
-          return slots.map(slot => ({
-            id: slot.id,
-            name: slot.name,
-            timestamp: slot.timestamp,
-            zone: slot.zone,
-            gameId: slot.gameId,
-            version: slot.version,
-          }));
+          return toLuaVal(
+            slots.map(slot => ({
+              id: slot.id,
+              name: slot.name,
+              timestamp: slot.timestamp,
+              zone: slot.zone,
+              gameId: slot.gameId,
+              version: slot.version,
+            }))
+          );
         } catch (e) {
           console.warn('pixos.get_save_slots failed', e);
-          return [];
+          return new this.pixoscript.Table();
         }
       },
       quick_save: async (action = false) => {
@@ -1961,18 +1979,18 @@ export default class PixoScriptLibrary {
       // Transform camera-screen (dx = right, dy = down) into world XY step
       const wx = cos * dx - sin * dy;
       const wy = sin * dx + cos * dy;
-      return { x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy };
+      return toLuaVal({ x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy });
     };
     lib.get_hovered_tile = () => {
-      return engine.mouse?.hoveredTile || null;
+      return toLuaVal(engine.mouse?.hoveredTile || null);
     };
     lib.get_clicked_tile = () => {
-      return engine.mouse?.clickedTile || null;
+      return toLuaVal(engine.mouse?.clickedTile || null);
     };
     lib.consume_clicked_tile = () => {
       const t = engine.mouse?.clickedTile || null;
       if (engine.mouse) engine.mouse.clickedTile = null;
-      return t;
+      return toLuaVal(t);
     };
     lib.set_atmosphere = cfgTbl => {
       const cfg =
@@ -2007,6 +2025,62 @@ export default class PixoScriptLibrary {
     lib.remove_emitter = id => {
       engine.renderManager?.particleManager?.removeEmitter?.(String(id));
     };
+    lib.add_light = (id, cfgTbl) => {
+      const lm = engine.renderManager?.lightManager;
+      if (!lm) return false;
+      const cfg = toPlainVal(cfgTbl) || {};
+      const pos = Array.isArray(cfg.pos) ? cfg.pos : cfg.position || [0, 0, 2];
+      const color = Array.isArray(cfg.color) ? cfg.color : [1, 1, 1];
+      lm.addLight(
+        String(id),
+        pos,
+        color,
+        cfg.attenuation || [1, 0.14, 0.03],
+        cfg.direction || [0, 0, -1],
+        cfg.density ?? cfg.intensity ?? 1,
+        cfg.scatteringCoefficients || [0.1, 0.1, 0.1],
+        cfg.enabled !== false,
+        cfg.flicker || null
+      );
+      return true;
+    };
+    lib.update_light = (id, patchTbl) => {
+      const lm = engine.renderManager?.lightManager;
+      if (!lm) return false;
+      const patch = toPlainVal(patchTbl) || {};
+      if (typeof lm.updateLight === 'function') {
+        return lm.updateLight(String(id), patch);
+      }
+      const light = lm.lights?.[String(id)];
+      if (!light) return false;
+      Object.assign(light, patch);
+      return true;
+    };
+    lib.remove_light = id => {
+      const lm = engine.renderManager?.lightManager;
+      if (!lm) return false;
+      if (typeof lm.removeLight === 'function') {
+        lm.removeLight(String(id));
+        return true;
+      }
+      if (lm.lights && String(id) in lm.lights) {
+        delete lm.lights[String(id)];
+        return true;
+      }
+      return false;
+    };
+    lib.set_post_effect = (name, paramsTbl) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em || typeof em.applyEffect !== 'function') return false;
+      em.applyEffect(String(name), toPlainVal(paramsTbl) || {});
+      return true;
+    };
+    lib.clear_post_effects = () => {
+      const em = engine.renderManager?.effectManager;
+      if (!em || typeof em.clearEffects !== 'function') return false;
+      em.clearEffects();
+      return true;
+    };
     lib.resolve_geo_chain = (symbolId, x, y, label = 'CHAIN') => {
       const zone = engine.spritz?.world?.currentZone;
       if (!zone?.geoSystem) return null;
@@ -2014,11 +2088,11 @@ export default class PixoScriptLibrary {
       if (res.comboCount > 0) {
         engine.hud?.damagePopups?.showCombo(res.comboCount, label || 'CHAIN');
       }
-      return res;
+      return toLuaVal(res);
     };
     lib.get_geo_effects_at = (x, y) => {
       const zone = engine.spritz?.world?.currentZone;
-      return zone?.geoSystem ? zone.geoSystem.getActiveEffectsAt(x, y) : [];
+      return toLuaVal(zone?.geoSystem ? zone.geoSystem.getActiveEffectsAt(x, y) : []);
     };
     lib.build_procedural_zone = (zoneId, specTable) => {
       const spec =
@@ -2026,6 +2100,21 @@ export default class PixoScriptLibrary {
       const world = engine.spritz?.world;
       const baseZone = world?.currentZone;
       if (!world || !spec || !baseZone) return false;
+      if (typeof baseZone.disposeChunks === 'function') {
+        baseZone.disposeChunks();
+      } else if (Array.isArray(baseZone.chunks)) {
+        const gl = engine.gl;
+        if (gl) {
+          for (const ch of baseZone.chunks) {
+            if (ch?.vPos?.buffer) gl.deleteBuffer(ch.vPos.buffer);
+            if (ch?.vTex?.buffer) gl.deleteBuffer(ch.vTex.buffer);
+            if (ch?.vNorm?.buffer) gl.deleteBuffer(ch.vNorm.buffer);
+            if (ch?.vAO?.buffer) gl.deleteBuffer(ch.vAO.buffer);
+            if (ch?.vEmissive?.buffer) gl.deleteBuffer(ch.vEmissive.buffer);
+          }
+        }
+        baseZone.chunks = [];
+      }
       baseZone.id = zoneId || baseZone.id;
       if (Array.isArray(spec.cells)) baseZone.cells = spec.cells;
       if (Array.isArray(spec.heights)) baseZone.heights = spec.heights;
@@ -2183,7 +2272,7 @@ export default class PixoScriptLibrary {
 
     lib.get_character_stats = charId => {
       const sheet = lib.get_character(charId);
-      return sheet ? sheet.getDerivedStats() : null;
+      return sheet ? toLuaVal(sheet.getDerivedStats()) : null;
     };
 
     lib.give_item = (charId, itemOrId, qty = 1) => {
@@ -2203,12 +2292,12 @@ export default class PixoScriptLibrary {
 
     lib.equip_item = (charId, slotId, itemOrId) => {
       const sheet = lib.get_character(charId);
-      return sheet ? sheet.equip(slotId, toPlain(itemOrId)) : { ok: false };
+      return toLuaVal(sheet ? sheet.equip(slotId, toPlain(itemOrId)) : { ok: false });
     };
 
     lib.unequip_item = (charId, slotId) => {
       const sheet = lib.get_character(charId);
-      return sheet ? sheet.unequip(slotId) : { ok: false };
+      return toLuaVal(sheet ? sheet.unequip(slotId) : { ok: false });
     };
 
     lib.use_item = (charId, itemId) => {

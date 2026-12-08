@@ -175,9 +175,14 @@ export default class World {
    * @param {Avatar} avatar - The avatar to remove.
    */
   removeAvatar = avatar => {
-    const zone = avatar.zone;
-    if (zone) {
-      zone.removeSprite(avatar);
+    if (!avatar) return;
+    const id = typeof avatar === 'string' ? avatar : avatar.id;
+    const zone = avatar.zone || this.currentZone;
+    if (zone && id) {
+      zone.removeSprite(id);
+    } else if (id) {
+      this.spriteList = this.spriteList.filter(s => s.id !== id);
+      delete this.spriteDict[id];
     }
   };
 

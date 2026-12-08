@@ -49,6 +49,22 @@
       "description": "User-friendly slot name",
       "examples": ["Before Boss", "Village Start"]
     },
+    "namespace": {
+      "type": "string",
+      "description": "Branching namespace scope (e.g., default, universe:main)"
+    },
+    "branch": {
+      "type": "string",
+      "description": "Timeline branch name (e.g., main, what-if)"
+    },
+    "parentId": {
+      "type": ["string", "null"],
+      "description": "Parent save slot ID when forked from another save"
+    },
+    "label": {
+      "type": ["string", "null"],
+      "description": "Optional human-readable tag (e.g., before boss)"
+    },
     "checksum": {
       "type": "string",
       "pattern": "^sha256:[a-f0-9]{64}$",

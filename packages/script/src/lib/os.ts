@@ -60,7 +60,7 @@ const DATE_FORMAT_HANDLERS: Record<Format, (date: Date, utc: boolean) => string>
 
     result += DAYS_IN_MONTH.slice(0, month).reduce((sum, n) => sum + n, 0);
 
-    if (month > 1 && year % 4 === 0) {
+    if (month > 1 && ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)) {
       result += 1;
     }
 
@@ -146,24 +146,23 @@ function setlocale(locale = 'C'): string {
 }
 
 function time(table?: Table): number {
-  let now = Math.round(Date.now() / 1000);
-  if (!table) return now;
+  if (!table) return Math.floor(Date.now() / 1000);
 
   const year = table.rawget('year') as number;
-  const month = table.rawget('month') as number;
-  const day = table.rawget('day') as number;
-  const hour = (table.rawget('hour') as number) || 12;
-  const min = table.rawget('min') as number;
-  const sec = table.rawget('sec') as number;
-  // const isdst = table.rawget('isdst') as boolean
+  const month = (table.rawget('month') as number) || 1;
+  const day = (table.rawget('day') as number) || 1;
+  const hour = table.rawget('hour') !== undefined ? (table.rawget('hour') as number) : 12;
+  const min = (table.rawget('min') as number) || 0;
+  const sec = (table.rawget('sec') as number) || 0;
 
-  if (year) now += year * 31557600;
-  if (month) now += month * 2629800;
-  if (day) now += day * 86400;
-  if (hour) now += hour * 3600;
-  if (min) now += min * 60;
-  if (sec) now += sec;
-  return now;
+  if (year === undefined) {
+    throw new LuaError("field 'year' missing in date table");
+  }
+  return Math.floor(new Date(year, month - 1, day, hour, min, sec).getTime() / 1000);
+}
+
+function clock(): number {
+  return typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000;
 }
 
 function difftime(t2: LuaType, t1: LuaType): number {
@@ -184,6 +183,7 @@ const getLibOS = (cfg: Config): Table => {
   }
 
   return new Table({
+    clock,
     date,
     exit,
     setlocale,

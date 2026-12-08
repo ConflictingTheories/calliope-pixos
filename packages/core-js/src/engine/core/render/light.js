@@ -56,9 +56,10 @@ export default class LightManager {
     enabled = true,
     flicker = null
   ) => {
-    const { shaderProgram } = this.renderManager;
+    const shaderProgram = this.renderManager?.shaderProgram;
+    const maxLights = shaderProgram?.maxLights ?? 32;
     let index = Object.keys(this.lights).length;
-    if (!this.lights[id] && index >= shaderProgram.maxLights) return;
+    if (!this.lights[id] && index >= maxLights) return;
     let light = new PointLight(
       this.renderManager.engine,
       id,
@@ -164,8 +165,12 @@ export default class LightManager {
     if (!lightUniforms) return;
 
     const activeLights = Object.values(this.lights).filter(l => l && l.enabled);
-    for (let i = 0; i < shaderProgram.maxLights; i++) {
-      if (i < activeLights.length) {
+    const activeCount = Math.min(activeLights.length, shaderProgram.maxLights ?? 32);
+    if (shaderProgram.uLightCount) {
+      gl.uniform1i(shaderProgram.uLightCount, activeCount);
+    }
+    for (let i = 0; i < (shaderProgram.maxLights ?? 32); i++) {
+      if (i < activeCount) {
         activeLights[i].draw(lightUniforms[i]);
       } else if (lightUniforms[i]?.enabled) {
         gl.uniform1f(lightUniforms[i].enabled, 0.0);

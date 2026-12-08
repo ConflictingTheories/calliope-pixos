@@ -33,6 +33,8 @@ import './ProjectOverview.css';
 export default function ProjectOverview({
   zip,
   onOpenMap,
+  onInspectPortal,
+  onOpenTriggerDrawer,
   onOpenSettings,
   onOpenHudStudio,
   onTestScene,
@@ -114,6 +116,7 @@ export default function ProjectOverview({
               y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
               targetMap: s.zones[0],
               targetPortal: s.targetPortal || null,
+              transitionEffect: s.transition?.effect || 'fade',
               type: s.type || 'portal',
             }));
           const combinedPortals = [...explicitPortals, ...spritePortals];
@@ -263,6 +266,17 @@ export default function ProjectOverview({
             >
               <Package size={13} aria-hidden="true" />
               Export
+            </Button>
+          )}
+          {onOpenTriggerDrawer && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={onOpenTriggerDrawer}
+              title="Inspect all wired scripts & cutscenes across maps"
+            >
+              <FileCode2 size={13} aria-hidden="true" />
+              Triggers
             </Button>
           )}
           {onAddAsset && (
@@ -452,32 +466,55 @@ export default function ProjectOverview({
               positions.set(m.id, { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2 });
             });
 
+            const directedLinks = new Set();
+            mapsData.forEach(m => {
+              (m.portals || []).forEach(p => {
+                if (p.targetMap) directedLinks.add(`${m.id}->${p.targetMap}`);
+              });
+            });
+
             const pairCounts = new Map();
             const edges = [];
+            let oneWayCount = 0;
+            let brokenEdgeCount = 0;
             mapsData.forEach(m => {
               (m.portals || []).forEach((p, idx) => {
                 const from = positions.get(m.id);
                 const to = p.targetMap ? positions.get(p.targetMap) : null;
+                const transition = p.transitionEffect || p.transition?.effect || 'fade';
                 if (from && to && m.id !== p.targetMap) {
                   const pairKey = [m.id, p.targetMap].sort().join('::');
                   const seen = pairCounts.get(pairKey) || 0;
                   pairCounts.set(pairKey, seen + 1);
+                  const oneWay = !directedLinks.has(`${p.targetMap}->${m.id}`);
+                  if (oneWay) oneWayCount += 1;
                   edges.push({
                     key: `${m.id}-${p.id}-${idx}`,
+                    sourceMapId: m.id,
+                    sourceMapPath: m.path,
+                    portalId: p.id,
                     from,
                     to,
                     dangling: false,
-                    label: p.id || `→ ${p.targetMap}`,
+                    oneWay,
+                    transition,
+                    label: `${p.id || p.targetMap} (${transition}${oneWay ? ' · 1-way' : ''})`,
                     curveSign: seen % 2 === 0 ? 1 : -1,
                     curveOffset: 22 + Math.floor(seen / 2) * 14,
                   });
                 } else if (from && p.targetMap && !to) {
+                  brokenEdgeCount += 1;
                   edges.push({
                     key: `${m.id}-${p.id}-${idx}`,
+                    sourceMapId: m.id,
+                    sourceMapPath: m.path,
+                    portalId: p.id,
                     from,
                     to: { cx: from.cx + 52, cy: from.cy + 38 },
                     dangling: true,
-                    label: `${p.targetMap}?`,
+                    oneWay: false,
+                    transition,
+                    label: `${p.id}: ${p.targetMap}? (broken)`,
                     curveSign: 1,
                     curveOffset: 10,
                   });
@@ -493,7 +530,7 @@ export default function ProjectOverview({
                       ? graphLinkFrom
                         ? `Link mode: click destination map to link from “${graphLinkFrom}”`
                         : 'Link mode: click source map node, then destination map node'
-                      : 'World Topology Graph (click any map node to open)'}
+                      : 'World Portal Graph (click a map to open, or click any edge to inspect its portal)'}
                   </span>
                   <div className="project-overview__topology-legend">
                     {onCreatePortalLink && mapsData.length > 1 && (
@@ -509,7 +546,13 @@ export default function ProjectOverview({
                       </Button>
                     )}
                     <span>★ Entry</span>
-                    <span>→ Portal link</span>
+                    <span>→ 2-way</span>
+                    {oneWayCount > 0 && (
+                      <span style={{ color: '#e3b341' }}>⇢ {oneWayCount} 1-way</span>
+                    )}
+                    {brokenEdgeCount > 0 && (
+                      <span style={{ color: 'var(--color-error)' }}>✕ {brokenEdgeCount} broken</span>
+                    )}
                     {orphanIds.size > 0 && (
                       <span style={{ color: 'var(--color-warning-text)' }}>
                         ⚠ {orphanIds.size} unreachable zone{orphanIds.size === 1 ? '' : 's'}
@@ -537,6 +580,16 @@ export default function ProjectOverview({
                       <path d="M0,1 L7,4 L0,7 Z" fill="var(--color-brand-secondary)" />
                     </marker>
                     <marker
+                      id="px-topo-arrow-oneway"
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="7"
+                      refY="4"
+                      orient="auto"
+                    >
+                      <path d="M0,1 L7,4 L0,7 Z" fill="#e3b341" />
+                    </marker>
+                    <marker
                       id="px-topo-arrow-warn"
                       markerWidth="8"
                       markerHeight="8"
@@ -556,22 +609,57 @@ export default function ProjectOverview({
                     const mx = (e.from.cx + e.to.cx) / 2 + nx;
                     const my = (e.from.cy + e.to.cy) / 2 + ny;
                     const d = `M ${e.from.cx} ${e.from.cy} Q ${mx} ${my} ${e.to.cx} ${e.to.cy}`;
+                    const strokeColor = e.dangling
+                      ? 'var(--color-error)'
+                      : e.oneWay
+                        ? '#e3b341'
+                        : 'var(--color-brand-secondary)';
+                    const markerId = e.dangling
+                      ? 'url(#px-topo-arrow-warn)'
+                      : e.oneWay
+                        ? 'url(#px-topo-arrow-oneway)'
+                        : 'url(#px-topo-arrow)';
+                    const lx = (e.from.cx + 2 * mx + e.to.cx) / 4;
+                    const ly = (e.from.cy + 2 * my + e.to.cy) / 4;
                     return (
-                      <g key={e.key}>
+                      <g
+                        key={e.key}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          if (onInspectPortal) {
+                            onInspectPortal(e.sourceMapPath, e.portalId);
+                          } else {
+                            onOpenMap?.(e.sourceMapPath);
+                          }
+                        }}
+                      >
+                        <title>{`Inspect portal (${e.transition})`}</title>
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke="transparent"
+                          strokeWidth={12}
+                        />
                         <path
                           d={d}
                           aria-label={e.label}
                           fill="none"
-                          stroke={
-                            e.dangling ? 'var(--color-error)' : 'var(--color-brand-secondary)'
-                          }
-                          strokeWidth={1.6}
-                          strokeDasharray={e.dangling ? '4 3' : undefined}
-                          strokeOpacity={0.78}
-                          markerEnd={
-                            e.dangling ? 'url(#px-topo-arrow-warn)' : 'url(#px-topo-arrow)'
-                          }
+                          stroke={strokeColor}
+                          strokeWidth={1.8}
+                          strokeDasharray={e.dangling ? '4 3' : e.oneWay ? '6 3' : undefined}
+                          strokeOpacity={0.85}
+                          markerEnd={markerId}
                         />
+                        <text
+                          x={lx}
+                          y={ly - 4}
+                          textAnchor="middle"
+                          fill={strokeColor}
+                          fontSize={9}
+                          style={{ pointerEvents: 'none', userSelect: 'none' }}
+                        >
+                          {e.transition}{e.oneWay ? ' (1-way)' : ''}{e.dangling ? ' (!)' : ''}
+                        </text>
                       </g>
                     );
                   })}

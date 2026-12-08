@@ -13,6 +13,7 @@ import {
   coerceArgToNumber,
   coerceArgToString,
   coerceArgToTable,
+  ensureArray,
   hasOwnProperty,
 } from '../utils.js';
 import { metatable as stringMetatable } from './string.js';
@@ -27,7 +28,7 @@ function ipairsIterator(table: Table, index: number): LuaType[] {
   const nextIndex = index + 1;
   const numValues = table.numValues;
 
-  if (!numValues[nextIndex] || numValues[nextIndex] === undefined) return undefined;
+  if (numValues[nextIndex] === undefined) return undefined;
   return [nextIndex, numValues[nextIndex]];
 }
 
@@ -74,7 +75,7 @@ function getmetatable(table: LuaType): Table {
  */
 function ipairs(t: LuaType): [Function, Table, number] {
   const table = coerceArgToTable(t, 'ipairs', 1);
-  const mm = table.getMetaMethod('__pairs') || table.getMetaMethod('__ipairs');
+  const mm = table.getMetaMethod('__ipairs') || table.getMetaMethod('__pairs');
   return mm ? mm(table).slice(0, 3) : [ipairsIterator, table, 0];
 }
 
@@ -175,7 +176,7 @@ function pcall(f: LuaType, ...args: LuaType[]): [false, string] | [true, ...LuaT
   }
 
   try {
-    return [true, ...f(...args)];
+    return [true, ...ensureArray(f(...args))];
   } catch (e) {
     return [false, e && e.toString()];
   }
@@ -312,9 +313,10 @@ function xpcall(
   }
 
   try {
-    return [true, ...f(...args)];
+    return [true, ...ensureArray(f(...args))];
   } catch (e) {
-    return [false, msgh(e)[0]];
+    const errRes = ensureArray(msgh(e));
+    return [false, errRes[0]];
   }
 }
 

@@ -106,15 +106,25 @@ export const attachFlagDebugInfo = self => {
   div.style.zIndex = '10000';
   div.style.pointerEvents = 'none';
   div.style.display = 'none';
-  self.flagDebugDiv = div;
-  document.body.appendChild(div);
-  window.addEventListener('keydown', e => {
+  const onKeyDown = e => {
     if (e.key === 'F4') {
       self.showFlagDebug = !self.showFlagDebug;
       self.store.set('Debug::Flag::showDebug', self.showFlagDebug);
-      self.flagDebugDiv.style.display = self.showFlagDebug ? 'block' : 'none';
+      if (self.flagDebugDiv) {
+        self.flagDebugDiv.style.display = self.showFlagDebug ? 'block' : 'none';
+      }
     }
-  });
+  };
+  if (self._flagDebugKeyHandler) {
+    window.removeEventListener('keydown', self._flagDebugKeyHandler);
+  }
+  if (self.flagDebugDiv && self.flagDebugDiv.parentNode) {
+    self.flagDebugDiv.parentNode.removeChild(self.flagDebugDiv);
+  }
+  self.flagDebugDiv = div;
+  self._flagDebugKeyHandler = onKeyDown;
+  document.body.appendChild(div);
+  window.addEventListener('keydown', onKeyDown);
 };
 
 /**
@@ -134,18 +144,31 @@ export const attachWebglDebugInfo = self => {
   div.style.zIndex = '10000';
   div.style.pointerEvents = 'none';
   div.style.display = 'none';
-  self.webglDebugDiv = div;
-  document.body.appendChild(div);
-  window.addEventListener('keydown', e => {
+  const onWebglKeyDown = e => {
     if (e.key === 'F3') {
       self.showWebglDebug = !self.showWebglDebug;
       self.store.set('Debug::Webgl::showDebug', self.showWebglDebug);
-      self.webglDebugDiv.style.display = self.showWebglDebug ? 'block' : 'none';
+      if (self.webglDebugDiv) {
+        self.webglDebugDiv.style.display = self.showWebglDebug ? 'block' : 'none';
+      }
     }
-  });
+  };
+  if (self._webglDebugKeyHandler) {
+    window.removeEventListener('keydown', self._webglDebugKeyHandler);
+  }
+  if (self.webglDebugDiv && self.webglDebugDiv.parentNode) {
+    self.webglDebugDiv.parentNode.removeChild(self.webglDebugDiv);
+  }
+  self.webglDebugDiv = div;
+  self._webglDebugKeyHandler = onWebglKeyDown;
+  document.body.appendChild(div);
+  window.addEventListener('keydown', onWebglKeyDown);
   // Free Camera toggle (F5) - register with engine keyboard so behavior matches other controls
   try {
     const kb = self.keyboard;
+    if (self._debugFreeCamHook && kb?.removeHook) {
+      kb.removeHook(self._debugFreeCamHook);
+    }
     const kbHook = (ev, type) => {
       // only handle keydown events here for toggles
       if (type !== 'down') return;
@@ -166,8 +189,12 @@ export const attachWebglDebugInfo = self => {
     self._debugFreeCamHook = kbHook;
   } catch (err) {}
 
+  if (self._freecamToggleHandler) {
+    window.removeEventListener('pixos:freecam:toggle', self._freecamToggleHandler);
+  }
+
   // central handler for activation/deactivation triggered by keyboard hook
-  window.addEventListener('pixos:freecam:toggle', () => {
+  const onFreeCamToggle = () => {
     const rm = self.renderManager;
     if (!rm || !rm.camera) return;
     const canvas = self.canvas || document.body;
@@ -213,6 +240,7 @@ export const attachWebglDebugInfo = self => {
     let moveCounter = 0;
     let firstTick = true;
     const tick = () => {
+      if (!self._freecamActive) return;
       // Use activeCodes which stores the unambiguous key strings (eg 'w', 'ArrowUp')
       const codes = (self.keyboard && self.keyboard.activeCodes) || [];
       const lower = codes.map(c => (c || '').toString().toLowerCase());
@@ -262,6 +290,9 @@ export const attachWebglDebugInfo = self => {
       } catch (err) {}
 
       rafId = requestAnimationFrame(tick);
+      if (self._freecamHandlers) {
+        self._freecamHandlers.rafId = rafId;
+      }
       // update status element so user can see what keys are active (helps debug focus)
       if (!statusEl) {
         statusEl = document.createElement('div');
@@ -324,10 +355,6 @@ export const attachWebglDebugInfo = self => {
       // enter freecam
       // keep raw camera matrix; avoid decomposing it here (fragile)
       self._freeCamSaved = create();
-      // log the incoming view matrix for diagnosis
-      try {
-        console.log('[FreeCam] ENTER - current viewMat:', Array.from(rm.camera.uViewMat));
-      } catch (err) {}
       set(rm.camera.uViewMat, self._freeCamSaved);
       try {
         self._freeCamSavedState = {
@@ -349,12 +376,6 @@ export const attachWebglDebugInfo = self => {
           viewMat: create(),
         };
         set(rm.camera.uViewMat, self._freeCamSavedState.viewMat);
-        try {
-          console.log(
-            '[FreeCam] ENTER - savedState.viewMat:',
-            Array.from(self._freeCamSavedState.viewMat)
-          );
-        } catch (err) {}
       } catch (err) {}
       if (self.spritz?.world) self.spritz.world.isPaused = true;
       self._freecamActive = true;
@@ -432,17 +453,14 @@ export const attachWebglDebugInfo = self => {
       // also listen for mousemove for browsers that don't support pointermove while locked
       document.addEventListener('mousemove', onPointerMove, { capture: true });
       rafId = requestAnimationFrame(tick);
+      if (self._freecamHandlers) {
+        self._freecamHandlers.rafId = rafId;
+      }
       self._freecamHandlers = { onWheel, onPointerMove, rafId, captureClick, onPointerLockChange };
     } else {
       // exit freecam
       if (self._freeCamSavedState) {
         try {
-          try {
-            console.log(
-              '[FreeCam] EXIT - restoring savedState.viewMat:',
-              Array.from(self._freeCamSavedState.viewMat)
-            );
-          } catch (err) {}
           // restore raw view matrix snapshot
           set(self._freeCamSavedState.viewMat, rm.camera.uViewMat);
           // restore camera params to ensure consistent tileset-style behavior
@@ -463,12 +481,6 @@ export const attachWebglDebugInfo = self => {
         self._freeCamSavedState = null;
       } else if (self._freeCamSaved) {
         try {
-          try {
-            console.log(
-              '[FreeCam] EXIT - restoring _freeCamSaved:',
-              Array.from(self._freeCamSaved)
-            );
-          } catch (err) {}
           set(self._freeCamSaved, rm.camera.uViewMat);
           try {
             rm.camera.setFromViewMatrix(rm.camera.uViewMat);
@@ -515,5 +527,85 @@ export const attachWebglDebugInfo = self => {
         if (s) document.body.removeChild(s);
       } catch (err) {}
     }
-  });
+  };
+  self._freecamToggleHandler = onFreeCamToggle;
+  window.addEventListener('pixos:freecam:toggle', onFreeCamToggle);
+};
+
+/**
+ * Detaches all debug overlay DOM elements and window/document event listeners.
+ * @param {import('../index.js').default} self - The engine core instance.
+ */
+export const detachDebugOverlays = self => {
+  if (!self || typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  if (self._flagDebugKeyHandler) {
+    window.removeEventListener('keydown', self._flagDebugKeyHandler);
+    self._flagDebugKeyHandler = null;
+  }
+  if (self.flagDebugDiv?.parentNode) {
+    self.flagDebugDiv.parentNode.removeChild(self.flagDebugDiv);
+  }
+  self.flagDebugDiv = null;
+
+  if (self._webglDebugKeyHandler) {
+    window.removeEventListener('keydown', self._webglDebugKeyHandler);
+    self._webglDebugKeyHandler = null;
+  }
+  if (self.webglDebugDiv?.parentNode) {
+    self.webglDebugDiv.parentNode.removeChild(self.webglDebugDiv);
+  }
+  self.webglDebugDiv = null;
+
+  if (self._debugFreeCamHook) {
+    self.keyboard?.removeHook?.(self._debugFreeCamHook);
+    self._debugFreeCamHook = null;
+  }
+
+  if (self._freecamToggleHandler) {
+    window.removeEventListener('pixos:freecam:toggle', self._freecamToggleHandler);
+    self._freecamToggleHandler = null;
+  }
+
+  if (self._freecamActive || self._freecamHandlers) {
+    self._freecamActive = false;
+    self.showFreeCam = false;
+    if (self._freecamHandlers) {
+      window.removeEventListener('wheel', self._freecamHandlers.onWheel, { capture: true });
+      document.removeEventListener('pointermove', self._freecamHandlers.onPointerMove, {
+        capture: true,
+      });
+      document.removeEventListener('mousemove', self._freecamHandlers.onPointerMove, {
+        capture: true,
+      });
+      if (self._freecamHandlers.onPointerLockChange) {
+        document.removeEventListener(
+          'pointerlockchange',
+          self._freecamHandlers.onPointerLockChange
+        );
+        document.removeEventListener(
+          'mozpointerlockchange',
+          self._freecamHandlers.onPointerLockChange
+        );
+      }
+      if (self._freecamHandlers.rafId) {
+        cancelAnimationFrame(self._freecamHandlers.rafId);
+      }
+      self._freecamHandlers = null;
+    }
+    try {
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
+    } catch (err) {}
+    const info = document.getElementById('pixos-freecam-info');
+    if (info?.parentNode) info.parentNode.removeChild(info);
+    const status = document.getElementById('pixos-freecam-status');
+    if (status?.parentNode) status.parentNode.removeChild(status);
+    try {
+      if (self._bodyOverflowSaved !== undefined) {
+        document.body.style.overflow = self._bodyOverflowSaved;
+      }
+    } catch (err) {}
+  }
 };

@@ -88,10 +88,18 @@ const WebGLView = ({
       const canvasX = (clientX - rect.left) * scaleX;
       const canvasY = (clientY - rect.top) * scaleY;
 
-      // Create adjusted event with canvas-relative coordinates
+      // Create adjusted event with canvas-relative coordinates and native Event methods/flags
       const adjustedEvent = {
         ...e,
         type: e.type,
+        button: e.button,
+        buttons: e.buttons,
+        ctrlKey: e.ctrlKey,
+        shiftKey: e.shiftKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        preventDefault: () => e.preventDefault?.(),
+        stopPropagation: () => e.stopPropagation?.(),
         clientX: clientX,
         clientY: clientY,
         // Pre-computed canvas coordinates for the engine
@@ -145,10 +153,18 @@ const WebGLView = ({
       const canvasX = (clientX - rect.left) * scaleX;
       const canvasY = (clientY - rect.top) * scaleY;
 
-      // Create adjusted event with canvas-relative coordinates
+      // Create adjusted event with canvas-relative coordinates and native Event methods/flags
       const adjustedEvent = {
         ...e,
         type: e.type,
+        button: e.button,
+        buttons: e.buttons,
+        ctrlKey: e.ctrlKey,
+        shiftKey: e.shiftKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        preventDefault: () => e.preventDefault?.(),
+        stopPropagation: () => e.stopPropagation?.(),
         clientX: clientX,
         clientY: clientY,
         // Pre-computed canvas coordinates for the engine
@@ -260,24 +276,26 @@ const WebGLView = ({
 
         // Add native event listeners with { passive: false } to allow preventDefault
         // These must be native listeners, not React synthetic events
-        if (hud) {
-          hud.addEventListener('touchstart', onTouchEvent, { passive: false });
-          hud.addEventListener('touchmove', onTouchEvent, { passive: false });
-          hud.addEventListener('touchend', onTouchEvent, { passive: false });
-          hud.addEventListener('touchcancel', onTouchEvent, { passive: false });
-          hud.addEventListener('mousedown', onTouchEvent, { passive: false });
-          hud.addEventListener('mouseup', onTouchEvent, { passive: false });
-          hud.addEventListener('mousemove', onTouchEvent, { passive: false });
+        const hudEl = hud;
+        const gamepadEl = gamepad;
+        if (hudEl) {
+          hudEl.addEventListener('touchstart', onTouchEvent, { passive: false });
+          hudEl.addEventListener('touchmove', onTouchEvent, { passive: false });
+          hudEl.addEventListener('touchend', onTouchEvent, { passive: false });
+          hudEl.addEventListener('touchcancel', onTouchEvent, { passive: false });
+          hudEl.addEventListener('mousedown', onTouchEvent, { passive: false });
+          hudEl.addEventListener('mouseup', onTouchEvent, { passive: false });
+          hudEl.addEventListener('mousemove', onTouchEvent, { passive: false });
         }
 
-        if (gamepad) {
-          gamepad.addEventListener('touchstart', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('touchmove', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('touchend', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('touchcancel', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('mousedown', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('mouseup', onGamepadTouchEvent, { passive: false });
-          gamepad.addEventListener('mousemove', onGamepadTouchEvent, { passive: false });
+        if (gamepadEl) {
+          gamepadEl.addEventListener('touchstart', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('touchmove', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('touchend', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('touchcancel', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('mousedown', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('mouseup', onGamepadTouchEvent, { passive: false });
+          gamepadEl.addEventListener('mousemove', onGamepadTouchEvent, { passive: false });
         }
 
         // render loop
@@ -294,6 +312,9 @@ const WebGLView = ({
       }
     };
 
+    const hudEl = hudRef.current;
+    const gamepadEl = gamepadRef.current;
+
     boot();
 
     // cleanup
@@ -304,25 +325,25 @@ const WebGLView = ({
         resizeObserver.disconnect();
       }
 
-      // Remove native event listeners
-      if (hudRef.current) {
-        hudRef.current.removeEventListener('touchstart', onTouchEvent);
-        hudRef.current.removeEventListener('touchmove', onTouchEvent);
-        hudRef.current.removeEventListener('touchend', onTouchEvent);
-        hudRef.current.removeEventListener('touchcancel', onTouchEvent);
-        hudRef.current.removeEventListener('mousedown', onTouchEvent);
-        hudRef.current.removeEventListener('mouseup', onTouchEvent);
-        hudRef.current.removeEventListener('mousemove', onTouchEvent);
+      // Remove native event listeners using captured elements
+      if (hudEl) {
+        hudEl.removeEventListener('touchstart', onTouchEvent);
+        hudEl.removeEventListener('touchmove', onTouchEvent);
+        hudEl.removeEventListener('touchend', onTouchEvent);
+        hudEl.removeEventListener('touchcancel', onTouchEvent);
+        hudEl.removeEventListener('mousedown', onTouchEvent);
+        hudEl.removeEventListener('mouseup', onTouchEvent);
+        hudEl.removeEventListener('mousemove', onTouchEvent);
       }
 
-      if (gamepadRef.current) {
-        gamepadRef.current.removeEventListener('touchstart', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('touchmove', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('touchend', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('touchcancel', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('mousedown', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('mouseup', onGamepadTouchEvent);
-        gamepadRef.current.removeEventListener('mousemove', onGamepadTouchEvent);
+      if (gamepadEl) {
+        gamepadEl.removeEventListener('touchstart', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('touchmove', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('touchend', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('touchcancel', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('mousedown', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('mouseup', onGamepadTouchEvent);
+        gamepadEl.removeEventListener('mousemove', onGamepadTouchEvent);
       }
 
       if (engine) engine.close();

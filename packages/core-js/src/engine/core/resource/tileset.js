@@ -76,7 +76,11 @@ export default class Tileset extends Loadable {
     this.onDefinitionLoadActions.run();
     // load texture
     this.texture = await this.engine.resourceManager.loadTextureFromZip(this.src, zip);
-    this.texture.runWhenLoaded(this._onTextureLoaded);
+    if (this.texture) {
+      this.texture.runWhenLoaded(this._onTextureLoaded);
+    } else {
+      this._onTextureLoaded();
+    }
     // set background colour
     if (this.bgColor)
       this.engine.gl.clearColor(
@@ -119,31 +123,31 @@ export default class Tileset extends Loadable {
     const yOffset = offset[1];
     const zOffset = heightOverride !== null ? heightOverride : offset[2];
 
-    if (!this.geometry[id] || !this.geometry[id].vertices) {
+    if (!this.geometry?.[id] || !this.geometry[id].vertices) {
       // If geometry is missing for a tile, log a warning and fallback to either
-      // geometry[0] or a simple flat quad to avoid blank spaces in the map.
+      // geometry[0] or a flat XY floor quad to avoid blank spaces in the map.
       console.warn(
         `[Tileset.getTileVertices] Missing geometry for tile id ${id}. Attempting fallback.`
       );
-      if (this.geometry[0] && this.geometry[0].vertices) {
+      if (this.geometry?.[0]?.vertices) {
         id = 0; // fallback to first geometry definition
       } else {
-        // Simple fallback quad: [0,0,0], [1,0,0], [1,0,1], [0,0,1]
+        // Flat XY floor quad at z = 0
         const quad = [
           [
             [0, 0, 0],
             [1, 0, 0],
-            [1, 0, 1],
+            [1, 1, 0],
           ],
           [
             [0, 0, 0],
-            [1, 0, 1],
-            [0, 0, 1],
+            [1, 1, 0],
+            [0, 1, 0],
           ],
         ];
         return quad
           .map(poly =>
-            poly.map(vertex => [vertex[0] + offset[0], vertex[1] + yOffset, vertex[2] + zOffset])
+            poly.map(vertex => [vertex[0] + xOffset, vertex[1] + yOffset, vertex[2] + zOffset])
           )
           .flat(3);
       }
@@ -163,11 +167,17 @@ export default class Tileset extends Loadable {
    * @returns
    */
   getTileTexCoords = (id, texId) => {
-    let tileOffset = this.textures[texId];
-    let size = [this.tileSize / this.sheetSize[0], this.tileSize / this.sheetSize[1]];
-    const insetU = 0.25 / this.sheetSize[0];
-    const insetV = 0.25 / this.sheetSize[1];
-    return this.geometry[id].surfaces
+    const geom = this.geometry?.[id] || this.geometry?.[0];
+    if (!geom?.surfaces) {
+      return [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    }
+    const tileOffset = this.textures?.[texId] || [0, 0];
+    const sw = this.sheetSize?.[0] || 256;
+    const sh = this.sheetSize?.[1] || 256;
+    const size = [this.tileSize / sw, this.tileSize / sh];
+    const insetU = 0.25 / sw;
+    const insetV = 0.25 / sh;
+    return geom.surfaces
       .map(poly =>
         poly.map(vertex => {
           const u = (vertex[0] + tileOffset[0]) * size[0];
@@ -187,7 +197,7 @@ export default class Tileset extends Loadable {
    * @returns
    */
   getWalkability = tileId => {
-    return this.geometry[tileId].type;
+    return this.geometry?.[tileId]?.type ?? 0;
   };
 
   /**
@@ -196,7 +206,7 @@ export default class Tileset extends Loadable {
    * @returns
    */
   getTileWalkPoly = tileId => {
-    return this.geometry[tileId].walkPoly;
+    return this.geometry?.[tileId]?.walkPoly ?? null;
   };
 
   /**

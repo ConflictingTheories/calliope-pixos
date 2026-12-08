@@ -400,6 +400,84 @@ export default class Hud {
   };
 
   /**
+   * Draws 2.5D physics body bounding boxes and trigger volumes when engine.debugHitboxes is true.
+   */
+  drawHitboxDebugOverlay = () => {
+    if (!this.engine?.debugHitboxes) return;
+    try {
+      const world = this.engine?.spritz?.world;
+      const pm = this.engine?.physicsManager;
+      const rm = this.engine?.renderManager;
+      const camera = rm?.camera;
+      const gl = this.engine?.gl;
+      if (!world || !camera || !gl) return;
+      const { ctx } = this;
+      const modelMat = rm.uModelMat;
+      const viewMat = camera.uViewMat;
+      const projMat = rm.uProjMat;
+
+      const project = (wx, wy, wz) => {
+        const x = modelMat[0] * wx + modelMat[4] * wy + modelMat[8] * wz + modelMat[12];
+        const y = modelMat[1] * wx + modelMat[5] * wy + modelMat[9] * wz + modelMat[13];
+        const z = modelMat[2] * wx + modelMat[6] * wy + modelMat[10] * wz + modelMat[14];
+        const w = modelMat[3] * wx + modelMat[7] * wy + modelMat[11] * wz + modelMat[15];
+        const vx = viewMat[0] * x + viewMat[4] * y + viewMat[8] * z + viewMat[12] * w;
+        const vy = viewMat[1] * x + viewMat[5] * y + viewMat[9] * z + viewMat[13] * w;
+        const vz = viewMat[2] * x + viewMat[6] * y + viewMat[10] * z + viewMat[14] * w;
+        const vw = viewMat[3] * x + viewMat[7] * y + viewMat[11] * z + viewMat[15] * w;
+        const px = projMat[0] * vx + projMat[4] * vy + projMat[8] * vz + projMat[12] * vw;
+        const py = projMat[1] * vx + projMat[5] * vy + projMat[9] * vz + projMat[13] * vw;
+        const pw = projMat[3] * vx + projMat[7] * vy + projMat[11] * vz + projMat[15] * vw;
+        if (Math.abs(pw) < 0.0001 || pw < 0) return null;
+        return {
+          x: ((px / pw) * 0.5 + 0.5) * gl.canvas.width,
+          y: (1.0 - ((py / pw) * 0.5 + 0.5)) * gl.canvas.height,
+        };
+      };
+
+      const drawFootprint = (x, y, z, hw, hd, color, label) => {
+        const corners = [
+          project(x - hw, y - hd, z),
+          project(x + hw, y - hd, z),
+          project(x + hw, y + hd, z),
+          project(x - hw, y + hd, z),
+        ];
+        if (corners.some(c => !c)) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(corners[0].x, corners[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
+        ctx.closePath();
+        ctx.stroke();
+        if (label) {
+          ctx.font = '11px monospace';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.fillText(label, (corners[0].x + corners[2].x) * 0.5, corners[0].y - 4);
+        }
+        ctx.restore();
+      };
+
+      (pm?.bodies || []).forEach(b => {
+        if (!b?.pos) return;
+        drawFootprint(b.pos.x, b.pos.y, b.pos.z || 0, b.halfWidth ?? 0.4, b.halfDepth ?? 0.4, '#22d3ee', b.id);
+      });
+      (pm?.triggerVolumes ? Array.from(pm.triggerVolumes.values()) : []).forEach(tv => {
+        if (!tv?.pos) return;
+        drawFootprint(tv.pos.x, tv.pos.y, tv.pos.z || 0, tv.halfWidth ?? 0.5, tv.halfDepth ?? 0.5, '#facc15', tv.id);
+      });
+      (world.spriteList || []).forEach(s => {
+        if (!s?.pos) return;
+        drawFootprint(s.pos.x + 0.5, s.pos.y + 0.5, s.pos.z || 0, 0.35, 0.35, '#4ade80', s.id);
+      });
+    } catch (e) {
+      console.warn('drawHitboxDebugOverlay error:', e);
+    }
+  };
+
+  /**
    * Draws the backdrop and cutouts for cutscenes.
    */
   drawCutsceneElements = () => {

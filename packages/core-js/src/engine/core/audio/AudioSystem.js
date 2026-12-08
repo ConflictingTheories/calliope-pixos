@@ -58,6 +58,18 @@ export default class AudioSystem {
     /** @type {Map<string, AudioBufferSourceNode>} */
     this.activeSources = new Map();
 
+    /** @type {Map<string, string>} */
+    this.sourceChannels = new Map();
+
+    /** @type {Set<ReturnType<typeof setTimeout>>} */
+    this._fadeTimeouts = new Set();
+
+    /** @type {Function|null} */
+    this._unlockFn = null;
+
+    /** @type {boolean} */
+    this._unlockBound = false;
+
     /** @type {DynamicsCompressorNode|null} */
     this.compressor = null;
 
@@ -265,7 +277,10 @@ export default class AudioSystem {
       }
       window.removeEventListener('pointerdown', unlock, true);
       window.removeEventListener('keydown', unlock, true);
+      this._unlockFn = null;
+      this._unlockBound = false;
     };
+    this._unlockFn = unlock;
     window.addEventListener('pointerdown', unlock, true);
     window.addEventListener('keydown', unlock, true);
   }
@@ -374,9 +389,11 @@ export default class AudioSystem {
     // Generate unique ID
     const id = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     this.activeSources.set(id, source);
+    this.sourceChannels.set(id, channel);
 
     source.onended = () => {
       this.activeSources.delete(id);
+      this.sourceChannels.delete(id);
     };
 
     source.start();
@@ -392,6 +409,7 @@ export default class AudioSystem {
     if (source) {
       source.stop();
       this.activeSources.delete(id);
+      this.sourceChannels.delete(id);
     }
   }
 
@@ -400,16 +418,32 @@ export default class AudioSystem {
    * @param {string} channelName - Channel name
    */
   stopChannel(channelName) {
-    // Note: This stops ALL sounds since we'd need to track by channel
-    // A more complete implementation would track sources per channel
-    this.activeSources.forEach((source, id) => {
-      try {
-        source.stop();
-      } catch (e) {
-        // Already stopped
+    const stopAllChannels = !channelName || channelName === 'all';
+    for (const [id, source] of Array.from(this.activeSources.entries())) {
+      const ch = this.sourceChannels.get(id) ?? source._channel;
+      if (stopAllChannels || !ch || ch === channelName) {
+        try {
+          source.stop();
+        } catch {
+          // Already stopped
+        }
+        this.activeSources.delete(id);
+        this.sourceChannels.delete(id);
       }
-    });
-    this.activeSources.clear();
+    }
+    if (stopAllChannels || channelName === 'music') {
+      for (const [id, track] of this.musicTracks) {
+        try {
+          track.source?.stop();
+        } catch {
+          // Already stopped
+        }
+        this.musicTracks.delete(id);
+      }
+      for (const groupId of Array.from(this.stemGroups.keys())) {
+        this.stopStems(groupId, 0);
+      }
+    }
   }
 
   /**
@@ -447,7 +481,8 @@ export default class AudioSystem {
       if (this.musicTracks.size > 0) {
         for (const [id, track] of this.musicTracks) {
           track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
-          setTimeout(() => {
+          const timer = setTimeout(() => {
+            this._fadeTimeouts.delete(timer);
             try {
               track.source.stop();
             } catch {
@@ -455,6 +490,7 @@ export default class AudioSystem {
             }
             this.musicTracks.delete(id);
           }, fadeOut * 1000);
+          this._fadeTimeouts.add(timer);
         }
       }
 
@@ -600,13 +636,15 @@ export default class AudioSystem {
     for (const stem of group.values()) {
       if (fadeOut > 0 && this.context) {
         stem.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          this._fadeTimeouts.delete(timer);
           try {
             stem.source.stop();
           } catch {
             // already stopped
           }
         }, fadeOut * 1000);
+        this._fadeTimeouts.add(timer);
       } else {
         try {
           stem.source.stop();
@@ -622,6 +660,11 @@ export default class AudioSystem {
    * Immediately stops all active sound effects, music tracks, and interactive stems.
    */
   stopAll() {
+    for (const timer of this._fadeTimeouts) {
+      clearTimeout(timer);
+    }
+    this._fadeTimeouts.clear();
+
     this.activeSources.forEach(source => {
       try {
         source.stop();
@@ -630,6 +673,7 @@ export default class AudioSystem {
       }
     });
     this.activeSources.clear();
+    this.sourceChannels.clear();
 
     for (const [id, track] of this.musicTracks) {
       try {
@@ -663,7 +707,8 @@ export default class AudioSystem {
         continue;
       }
       track.gain.gain.linearRampToValueAtTime(0, this.context.currentTime + fadeOut);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        this._fadeTimeouts.delete(timer);
         try {
           track.source.stop();
         } catch {
@@ -671,6 +716,7 @@ export default class AudioSystem {
         }
         this.musicTracks.delete(id);
       }, fadeOut * 1000);
+      this._fadeTimeouts.add(timer);
     }
   }
 
@@ -777,6 +823,18 @@ export default class AudioSystem {
   enableReverb(impulse = null) {
     if (!this.context) return;
 
+    if (this.reverb) {
+      try {
+        this.masterGain?.disconnect(this.reverbGain);
+      } catch {}
+      try {
+        this.reverbGain?.disconnect(this.reverb);
+      } catch {}
+      try {
+        this.reverb.disconnect();
+      } catch {}
+    }
+
     this.reverb = this.context.createConvolver();
     this.reverb.buffer = impulse || this.createImpulseResponse();
 
@@ -833,13 +891,28 @@ export default class AudioSystem {
    * Cleans up all audio resources.
    */
   dispose() {
-    this.stopChannel('all');
-    this.stopMusic(0);
+    if (typeof window !== 'undefined' && this._unlockFn) {
+      window.removeEventListener('pointerdown', this._unlockFn, true);
+      window.removeEventListener('keydown', this._unlockFn, true);
+      this._unlockFn = null;
+      this._unlockBound = false;
+    }
+
+    this.stopAll();
     this.bufferCache.clear();
     this.channels.clear();
+    this.trackMetadata.clear();
+
+    try {
+      this.masterGain?.disconnect();
+      this.reverbGain?.disconnect();
+      this.reverb?.disconnect();
+      this.compressor?.disconnect();
+    } catch {}
+    this.reverb = null;
 
     if (this.context) {
-      this.context.close();
+      this.context.close().catch(() => {});
       this.context = null;
     }
 

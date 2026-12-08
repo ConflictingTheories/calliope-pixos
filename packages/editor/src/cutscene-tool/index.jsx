@@ -1058,6 +1058,8 @@ function CutsceneTool({
   assets = [],
   fileExtension = '.pxc',
   assetLoader,
+  liveMapData = null,
+  liveMapName = null,
 }) {
   // Maintain events state; parse input content in an effect
   const [events, setEvents] = useState([
@@ -1528,6 +1530,8 @@ function CutsceneTool({
                 autoAdvance={autoAdvance}
                 assetLoader={assetLoader}
                 onExportProgress={setExportProgress}
+                liveMapData={liveMapData}
+                liveMapName={liveMapName}
               />
             </div>
 

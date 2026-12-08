@@ -32,7 +32,7 @@ type MetaMethods =
 
 class Table {
   public numValues: LuaType[] = [undefined];
-  public strValues: Record<string, LuaType> = {};
+  public strValues: Record<string, LuaType> = Object.create(null);
   public keys: string[] = [];
   public values: LuaType[] = [];
   public metatable: Table | null = null;
@@ -123,7 +123,11 @@ class Table {
   public rawset(key: LuaType, value: LuaType): void {
     switch (typeof key) {
       case 'string':
-        this.strValues[key] = value;
+        if (value === undefined) {
+          delete this.strValues[key];
+        } else {
+          this.strValues[key] = value;
+        }
         return;
 
       case 'number':
@@ -135,6 +139,13 @@ class Table {
 
     const K = tostring(key);
     const index = this.keys.indexOf(K);
+    if (value === undefined) {
+      if (index > -1) {
+        this.keys.splice(index, 1);
+        this.values.splice(index, 1);
+      }
+      return;
+    }
     if (index > -1) {
       this.values[index] = value;
       return;
@@ -148,13 +159,16 @@ class Table {
     this.numValues.push(...values);
   }
 
-  public toObject(): unknown[] | Record<string, unknown> {
+  public toObject(seen = new WeakSet<Table>()): unknown[] | Record<string, unknown> {
+    if (seen.has(this)) return {};
+    seen.add(this);
+
     const outputAsArray = Object.keys(this.strValues).length === 0 && this.getn() > 0;
     const result: unknown[] | Record<string, unknown> = outputAsArray ? [] : {};
 
     for (let i = 1; i < this.numValues.length; i++) {
       const propValue = this.numValues[i];
-      const value = propValue instanceof Table ? propValue.toObject() : propValue;
+      const value = propValue instanceof Table ? propValue.toObject(seen) : propValue;
 
       if (outputAsArray) {
         const res = result as unknown[];
@@ -168,7 +182,7 @@ class Table {
     for (const key in this.strValues) {
       if (hasOwnProperty(this.strValues, key)) {
         const propValue = this.strValues[key];
-        const value = propValue instanceof Table ? propValue.toObject() : propValue;
+        const value = propValue instanceof Table ? propValue.toObject(seen) : propValue;
 
         const res = result as Record<string, unknown>;
         res[key] = value;

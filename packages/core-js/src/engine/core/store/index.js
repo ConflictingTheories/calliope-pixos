@@ -117,6 +117,14 @@ export default class Store {
    * @returns {null} Null.
    */
   delete = key => {
-    return (this.store[key] = null);
+    delete this.store[key];
+    return null;
+  };
+
+  /**
+   * Clears all keys from the store (e.g., before loading a save state).
+   */
+  clear = () => {
+    this.store = {};
   };
 }

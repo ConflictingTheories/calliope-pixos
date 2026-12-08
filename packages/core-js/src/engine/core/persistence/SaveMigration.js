@@ -27,29 +27,23 @@ export default class SaveMigration {
    * @returns {Promise<Object>} - Migrated save data.
    */
   static async migrate(saveData) {
-    if (!saveData || !saveData.version) {
-      // Legacy save without version - treat as 1.0.0
-      saveData.version = '1.0.0';
+    if (!saveData || typeof saveData !== 'object') {
+      return null;
     }
 
-    const version = saveData.version;
+    const version = saveData.version ? String(saveData.version) : '0.0.0';
 
-    // Already at current version
-    if (version === this.CURRENT_VERSION) {
+    // Already at current version and valid format
+    if (version === this.CURRENT_VERSION && saveData.format === 'pxsave') {
       return saveData;
     }
 
     // Migrate through versions sequentially
     let migrated = { ...saveData };
 
-    if (this.compareVersions(version, '1.0.0') < 0) {
+    if (this.compareVersions(version, '1.0.0') < 0 || migrated.format !== 'pxsave') {
       migrated = await this.migrateTo1_0_0(migrated);
     }
-
-    // Future migrations would go here:
-    // if (this.compareVersions(version, "1.1.0") < 0) {
-    //   migrated = await this.migrateTo1_1_0(migrated);
-    // }
 
     migrated.version = this.CURRENT_VERSION;
     return migrated;

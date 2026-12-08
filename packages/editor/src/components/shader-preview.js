@@ -63,7 +63,8 @@ function makePxslPreviewFriendly(source) {
   };
 
   const renamed = source
-    .replace(/\btexture\b/g, 'previewTexture')
+    // Avoid renaming GLSL ES 300 `texture(...)` function calls; only rename bare variable identifier.
+    .replace(/\btexture\b(?!\s*\()/g, 'previewTexture')
     // `normal` is tokenized as a PXSL type, although the demo uses it as an
     // input variable. Renaming that identifier keeps the package source
     // intact while allowing older shaders to preview through the transpiler.
@@ -255,7 +256,7 @@ function setConstantAttribute(gl, program, name, values) {
 }
 
 /** Create a live, animated PXSL preview using Mushu Flow's WebGL2 loop. */
-export function createPxslPreview(canvas, source) {
+export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
   const compiled = transpilePxsl(source);
   const runtime = flow(canvas);
   if (!runtime) throw new Error('WebGL2 is not available for shader preview.');
@@ -264,6 +265,7 @@ export function createPxslPreview(canvas, source) {
   let vertexBuffer = null;
   let texture = null;
   let compileMs = 0;
+  const discoveredUniforms = [];
 
   const plugin = {
     init(ctx) {
@@ -303,7 +305,11 @@ export function createPxslPreview(canvas, source) {
       for (const [, type, name] of declarations) uniforms.set(name, type);
       for (const [name, type] of uniforms) {
         if (name === 'uTime' || name === 'uResolution') continue;
-        setUniform(gl, program, name, type, uniformDefault(name, type));
+        const defVal = uniformDefault(name, type);
+        setUniform(gl, program, name, type, defVal);
+        if (['float', 'int', 'bool', 'vec3'].includes(type)) {
+          discoveredUniforms.push({ name, type, defaultValue: defVal });
+        }
       }
       if (uniforms.has('uTexture')) setUniform(gl, program, 'uTexture', 'sampler2D', 0);
       if (uniforms.has('uDiffuseMap')) setUniform(gl, program, 'uDiffuseMap', 'sampler2D', 0);
@@ -319,6 +325,13 @@ export function createPxslPreview(canvas, source) {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       setUniform(gl, program, 'uTime', 'float', ctx.time);
       setUniform(gl, program, 'uResolution', 'vec2', [ctx.width, ctx.height]);
+      if (uniformOverridesRef?.current) {
+        for (const { name, type } of discoveredUniforms) {
+          if (name in uniformOverridesRef.current) {
+            setUniform(gl, program, name, type, uniformOverridesRef.current[name]);
+          }
+        }
+      }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
@@ -342,6 +355,7 @@ export function createPxslPreview(canvas, source) {
   return {
     transpileMs: compiled.transpileMs,
     compileMs,
+    uniforms: discoveredUniforms,
     destroy: () => runtime.destroy(),
   };
 }
