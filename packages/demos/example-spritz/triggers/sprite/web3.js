@@ -60,7 +60,7 @@ async _this => {
       from,
     },
     function (err, result) {
-      if (err) return console.dir(err);
+      if (err) return console.error(err);
       if (result.error) {
         alert(result.error.message);
       }

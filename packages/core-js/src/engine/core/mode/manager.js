@@ -11,6 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+import { debug } from '../../utils/debug-logger.js';
+
 /**
  * @typedef {object} ModeHandlers
  * @property {function(object): Promise<object|void>} [setup] - Function called when the mode is activated. Can return an object of additional handlers.
@@ -50,16 +52,15 @@ export default class ModeManager {
    * @param {ModeHandlers} handlers - An object containing setup, teardown, update, and input handlers for the mode.
    */
   register(name, handlers) {
-    if ((typeof process !== 'undefined' && process.env && process.env.NODE_ENV) === 'development') {
-      console.log(
-        'ModeManager.register ->',
-        name,
-        'hasSetup?',
-        !!(handlers && handlers.setup),
-        'currentMode=',
-        this.currentMode?.name
-      );
-    }
+    debug(
+      'ModeManager',
+      'register ->',
+      name,
+      'hasSetup?',
+      !!(handlers && handlers.setup),
+      'currentMode=',
+      this.currentMode?.name
+    );
     this.registered[name] = handlers;
     // If this mode is currently active but handlers were not present at set-time,
     // run its setup now so late-registered modes still initialize correctly.
@@ -108,9 +109,7 @@ export default class ModeManager {
 
     const handlers = this.registered[name] || {};
     this.currentMode = { name, handlers, params };
-    if ((typeof process !== 'undefined' && process.env && process.env.NODE_ENV) === 'development') {
-      console.log('ModeManager: set mode ->', name, params, handlers);
-    }
+    debug('ModeManager', 'set mode ->', name, params, handlers);
 
     if (handlers.setup) {
       try {
@@ -190,9 +189,7 @@ export default class ModeManager {
   handleInput(time) {
     if (!this.currentMode) return false;
     const handlers = this.currentMode.handlers;
-    if ((typeof process !== 'undefined' && process.env && process.env.NODE_ENV) === 'development') {
-      console.log('ModeManager.handleInput: current handlers ->', handlers);
-    }
+    debug('ModeManager', 'handleInput: current handlers ->', handlers);
     try {
       if (handlers && handlers.checkInput) {
         const res = handlers.checkInput(time, this.currentMode.params);
@@ -215,9 +212,7 @@ export default class ModeManager {
   handleSelect(zone, row, cell, type) {
     if (!this.currentMode) return false;
     const handlers = this.currentMode.handlers;
-    if ((typeof process !== 'undefined' && process.env && process.env.NODE_ENV) === 'development') {
-      console.log('ModeManager.handleSelect: current handlers ->', handlers);
-    }
+    debug('ModeManager', 'handleSelect: current handlers ->', handlers);
     try {
       if (handlers && handlers.onSelect) {
         const res = handlers.onSelect(zone, row, cell, type, this.currentMode.params);

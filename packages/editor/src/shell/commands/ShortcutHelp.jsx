@@ -13,7 +13,7 @@
 
 import React, { useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Modal, Input } from '../../ui';
+import { Input, Modal } from '@pixospritz/ui';
 import { commands } from './commands.js';
 import './ShortcutHelp.css';
 
@@ -52,47 +52,43 @@ export function ShortcutHelp({ open, onClose }) {
     return [...byGroup.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [query, open]);
 
+  if (!open) return null;
+
   return (
-    <Modal open={open} onClose={onClose} size="md">
-      <Modal.Header onClose={onClose}>
-        <Modal.Title>Keyboard shortcuts</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div className="shortcut-help">
-          <Input
-            size="sm"
-            placeholder="Filter commands…"
-            value={query}
-            onChange={setQuery}
-            aria-label="Filter commands"
-          />
-          {groups.length === 0 ? (
-            <p className="shortcut-help__empty">No commands match “{query}”.</p>
-          ) : (
-            groups.map(([group, cmds]) => (
-              <section key={group} className="shortcut-help__group">
-                <h4 className="shortcut-help__group-title">{group}</h4>
-                <ul className="shortcut-help__list">
-                  {cmds.map(c => (
-                    <li key={c.id} className="shortcut-help__row">
-                      <span className="shortcut-help__name">{c.title}</span>
-                      {c.shortcut ? (
-                        <kbd className="shortcut-help__keys">{prettyChord(c.shortcut)}</kbd>
-                      ) : (
-                        <span className="shortcut-help__no-keys">—</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-          <p className="shortcut-help__hint">
-            Tip: press <kbd className="shortcut-help__keys">Ctrl + K</kbd> anywhere to open the
-            command palette.
-          </p>
-        </div>
-      </Modal.Body>
+    <Modal title="Keyboard shortcuts" onClose={onClose} modalStyle={{ width: 'min(100%, 560px)' }}>
+      <div className="shortcut-help">
+        <Input
+          placeholder="Filter commands…"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          aria-label="Filter commands"
+        />
+        {groups.length === 0 ? (
+          <p className="shortcut-help__empty">No commands match “{query}”.</p>
+        ) : (
+          groups.map(([group, cmds]) => (
+            <section key={group} className="shortcut-help__group">
+              <h4 className="shortcut-help__group-title">{group}</h4>
+              <ul className="shortcut-help__list">
+                {cmds.map(c => (
+                  <li key={c.id} className="shortcut-help__row">
+                    <span className="shortcut-help__name">{c.title}</span>
+                    {c.shortcut ? (
+                      <kbd className="shortcut-help__keys">{prettyChord(c.shortcut)}</kbd>
+                    ) : (
+                      <span className="shortcut-help__no-keys">—</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+        <p className="shortcut-help__hint">
+          Tip: press <kbd className="shortcut-help__keys">Ctrl + K</kbd> anywhere to open the
+          command palette.
+        </p>
+      </div>
     </Modal>
   );
 }

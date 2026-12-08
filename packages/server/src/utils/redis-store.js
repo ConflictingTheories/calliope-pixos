@@ -54,7 +54,7 @@ export class RedisStore {
    */
   async connect() {
     if (!this.url) {
-      console.log('[RedisStore] No REDIS_URL configured, using in-memory fallback');
+      console.info('[RedisStore] No REDIS_URL configured, using in-memory fallback');
       return false;
     }
 
@@ -70,12 +70,12 @@ export class RedisStore {
       });
 
       this.client.on('connect', () => {
-        console.log('[RedisStore] Connected to Redis');
+        console.info('[RedisStore] Connected to Redis');
         this.connected = true;
       });
 
       this.client.on('disconnect', () => {
-        console.log('[RedisStore] Disconnected from Redis');
+        console.info('[RedisStore] Disconnected from Redis');
         this.connected = false;
       });
 
@@ -84,7 +84,7 @@ export class RedisStore {
       return true;
     } catch (error) {
       console.warn('[RedisStore] Failed to connect to Redis:', error.message);
-      console.log('[RedisStore] Using in-memory fallback');
+      console.info('[RedisStore] Using in-memory fallback');
       this.connected = false;
       return false;
     }

@@ -58,7 +58,7 @@ export default class ZoneHandler {
     zone.add(clientId);
 
     client.sendMessage('zone-loaded', { zoneId });
-    console.log(`Client ${clientId} loaded zone ${zoneId}`);
+    console.info(`Client ${clientId} loaded zone ${zoneId}`);
   }
 
   /**
@@ -118,7 +118,7 @@ export default class ZoneHandler {
 
     this.broadcastToZone(zoneId, { type: 'players-update', payload: { players: updatedPlayers } });
 
-    console.log(`Client ${clientId} joined zone ${zoneId}`);
+    console.info(`Client ${clientId} joined zone ${zoneId}`);
 
     // After joining, request zone state to sync all sprites
     setTimeout(() => {
@@ -163,7 +163,7 @@ export default class ZoneHandler {
 
     // Use ClientManager's disconnect handling (preserves session for reconnection)
     this.clientManager.handleDisconnect(clientId);
-    console.log(`[ZoneHandler] Client ${clientId} disconnected`);
+    console.info(`[ZoneHandler] Client ${clientId} disconnected`);
   }
 
   /**
@@ -187,7 +187,7 @@ export default class ZoneHandler {
           clientId
         );
 
-        console.log(`[ZoneHandler] Client ${clientId} reconnected to zone ${zoneId}`);
+        console.info(`[ZoneHandler] Client ${clientId} reconnected to zone ${zoneId}`);
       }
     }
   }
@@ -207,7 +207,7 @@ export default class ZoneHandler {
           if (client && client.isReady()) {
             try {
               client.sendMessage(message.type, message.payload);
-              console.log(
+              console.info(
                 `Broadcast to ${clientId} in zone ${zoneId}: ${message.type || 'message'}`
               );
             } catch (e) {

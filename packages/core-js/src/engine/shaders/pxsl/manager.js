@@ -17,6 +17,7 @@
  */
 
 import { PXSLTranspiler } from './transpiler.js';
+import { debug } from '../../utils/debug-logger.js';
 
 /**
  * Shader cache entry
@@ -95,7 +96,7 @@ export class ShaderManager {
       const result = PXSLTranspiler.transpile(source);
 
       if (this.debug) {
-        console.log(`[ShaderManager] Transpiled PXSL shader "${result.name || name}"`);
+        debug('ShaderManager', `Transpiled PXSL shader "${result.name || name}"`);
       }
 
       return {

@@ -1,8 +1,5 @@
 {
-  "warnings": 86,
+  "warnings": 0,
   "errors": 0,
-  "byRule": {
-    "no-console": 85,
-    "no-unused-vars": 1
-  }
+  "byRule": {}
 }

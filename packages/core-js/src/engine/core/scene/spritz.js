@@ -19,6 +19,7 @@ import fs from '@Engine/shaders/fs.js';
 import vs from '@Engine/shaders/vs.js';
 // effect shaders -- needs work - not working
 import World from '@Engine/core/scene/world.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 // Spritz Object
 export default class Spritz {
@@ -53,7 +54,7 @@ export default class Spritz {
     const world = new World(Spritz._instance, 'spritz');
     Spritz._instance.world = world;
     // Load Zones - TODO - Add injection / Props to make more Dynamic
-    world.zoneList.forEach(z => z.runWhenLoaded(() => console.log('loading...done')));
+    world.zoneList.forEach(z => z.runWhenLoaded(() => debug('Spritz', 'loading...done')));
     // show start menu
     world.startMenu({
       start: {

@@ -26,7 +26,8 @@ import {
   Upload,
   Wand2,
 } from 'lucide-react';
-import { Modal, Button, Input, SelectPicker } from '../ui';
+import { Button, Field, Input, Modal } from '@pixospritz/ui';
+import { SelectPicker } from '../ui';
 import './NewFileDialog.css';
 
 const TEMPLATES = [
@@ -499,116 +500,117 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
     }
   };
 
-  return (
-    <Modal open={open} onClose={onClose} size="md">
-      <Modal.Header onClose={onClose}>
-        <Modal.Title>Add or Create Asset</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div className="new-file-dialog">
-          <div className="new-file-dialog__field">
-            <span className="new-file-dialog__label">Asset Type</span>
-            <div className="new-file-dialog__groups" role="radiogroup" aria-label="Asset Type">
-              {TEMPLATE_GROUPS.map(group => {
-                const groupItems = group.values
-                  .map(val => TEMPLATES.find(t => t.value === val))
-                  .filter(Boolean);
-                return (
-                  <div key={group.id} className="new-file-dialog__group">
-                    <span className="new-file-dialog__group-heading">{group.label}</span>
-                    <div className="new-file-dialog__grid">
-                      {groupItems.map(t => {
-                        const Icon = t.Icon;
-                        const active = t.value === template;
-                        return (
-                          <button
-                            key={t.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            className={`new-file-dialog__type-card${active ? ' is-selected' : ''}`}
-                            onClick={() => {
-                              setTemplate(t.value);
-                              setError(null);
-                            }}
-                          >
-                            <Icon
-                              size={16}
-                              className="new-file-dialog__type-icon"
-                              aria-hidden="true"
-                            />
-                            <span className="new-file-dialog__type-text">
-                              <strong>{t.shortLabel}</strong>
-                              <small>{t.desc}</small>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <div className="new-file-dialog__field">
-            <label className="new-file-dialog__label" htmlFor="new-file-name">
-              Name or Path
-            </label>
-            <Input
-              id="new-file-name"
-              value={name}
-              onChange={setName}
-              placeholder={selected.placeholder}
-              onPressEnter={handleCreate}
-            />
-          </div>
-          {error && (
-            <p className="new-file-dialog__error" role="alert">
-              {error}
-            </p>
-          )}
-          <p className="new-file-dialog__hint">
-            Maps, modes, and tilesets automatically scaffold their required sidecar files and
-            register in <code>manifest.json</code>.
-          </p>
+  if (!open) return null;
 
-          {onImportFiles && (
-            <div className="new-file-dialog__import-box">
-              <span className="new-file-dialog__label">Or Import Binary Asset</span>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <SelectPicker
-                  value={importFolder}
-                  onChange={setImportFolder}
-                  data={BINARY_FOLDERS}
-                  style={{ flex: 1 }}
-                />
-                <Button appearance="ghost" onClick={() => fileInputRef.current?.click()}>
-                  <Upload size={13} aria-hidden="true" />
-                  Choose file…
-                </Button>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept=".png,.gif,.jpg,.jpeg,.bmp,.webp,.wav,.mp3,.ogg,.obj,.mtl,.gltf,.glb"
-                hidden
-                onChange={handleBinaryImport}
-              />
-            </div>
-          )}
-        </div>
-      </Modal.Body>
-      <Modal.Footer>
+  return (
+    <Modal
+      title="Add or Create Asset"
+      onClose={onClose}
+      modalStyle={{ width: 'min(100%, 580px)' }}
+      footer={
         <div className="new-file-dialog__footer">
-          <Button appearance="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button appearance="primary" onClick={handleCreate}>
+          <Button variant="primary" onClick={handleCreate}>
             Create asset
           </Button>
         </div>
-      </Modal.Footer>
+      }
+    >
+      <div className="new-file-dialog">
+        <div className="new-file-dialog__field">
+          <span className="new-file-dialog__label">Asset Type</span>
+          <div className="new-file-dialog__groups" role="radiogroup" aria-label="Asset Type">
+            {TEMPLATE_GROUPS.map(group => {
+              const groupItems = group.values
+                .map(val => TEMPLATES.find(t => t.value === val))
+                .filter(Boolean);
+              return (
+                <div key={group.id} className="new-file-dialog__group">
+                  <span className="new-file-dialog__group-heading">{group.label}</span>
+                  <div className="new-file-dialog__grid">
+                    {groupItems.map(t => {
+                      const Icon = t.Icon;
+                      const active = t.value === template;
+                      return (
+                        <button
+                          key={t.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`new-file-dialog__type-card${active ? ' is-selected' : ''}`}
+                          onClick={() => {
+                            setTemplate(t.value);
+                            setError(null);
+                          }}
+                        >
+                          <Icon
+                            size={16}
+                            className="new-file-dialog__type-icon"
+                            aria-hidden="true"
+                          />
+                          <span className="new-file-dialog__type-text">
+                            <strong>{t.shortLabel}</strong>
+                            <small>{t.desc}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <Field label="Name or Path" htmlFor="new-file-name" style={{ marginBottom: 0 }}>
+          <Input
+            id="new-file-name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') handleCreate();
+            }}
+            error={Boolean(error)}
+            placeholder={selected.placeholder}
+          />
+        </Field>
+        {error && (
+          <p className="new-file-dialog__error" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="new-file-dialog__hint">
+          Maps, modes, and tilesets automatically scaffold their required sidecar files and register
+          in <code>manifest.json</code>.
+        </p>
+
+        {onImportFiles && (
+          <div className="new-file-dialog__import-box">
+            <span className="new-file-dialog__label">Or Import Binary Asset</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <SelectPicker
+                value={importFolder}
+                onChange={setImportFolder}
+                data={BINARY_FOLDERS}
+                style={{ flex: 1 }}
+              />
+              <Button variant="ghost" onClick={() => fileInputRef.current?.click()}>
+                <Upload size={13} aria-hidden="true" />
+                Choose file…
+              </Button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept=".png,.gif,.jpg,.jpeg,.bmp,.webp,.wav,.mp3,.ogg,.obj,.mtl,.gltf,.glb"
+              hidden
+              onChange={handleBinaryImport}
+            />
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }

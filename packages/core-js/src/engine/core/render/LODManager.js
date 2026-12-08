@@ -12,6 +12,7 @@
 \*                                                 */
 
 import { Vector } from '../../utils/math/vector.js';
+import { debug } from '../../utils/debug-logger.js';
 
 /**
  * @typedef {object} LODLevel
@@ -166,8 +167,9 @@ export default class LODManager {
     this.currentLOD.set(entityId, newLevel);
 
     if (this.debug && newLevel !== currentLevel) {
-      console.log(
-        `[LOD] ${entityId}: Level ${currentLevel} -> ${newLevel} (distance: ${distance.toFixed(1)})`
+      debug(
+        'LOD',
+        `${entityId}: Level ${currentLevel} -> ${newLevel} (distance: ${distance.toFixed(1)})`
       );
     }
 

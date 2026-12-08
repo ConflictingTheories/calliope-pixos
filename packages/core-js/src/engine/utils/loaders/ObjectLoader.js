@@ -14,6 +14,7 @@
 import ModelObject from '@Engine/core/resource/object.js';
 import { loadGLTFFromZip } from './gltf.js';
 import RemotePackage from '../RemotePackage.js';
+import { debug } from '../debug-logger.js';
 
 //helps load models
 export class ObjectLoader {
@@ -45,7 +46,7 @@ export class ObjectLoader {
         return null;
       }
     }
-    console.log(`ObjectLoader: Loading model ${model.id} from zip`);
+    debug('ObjectLoader', `Loading model ${model.id} from zip`);
     if (!this.instances[model.id]) {
       this.instances[model.id] = [];
     }
@@ -66,7 +67,7 @@ export class ObjectLoader {
     }
 
     if (gltfData) {
-      console.log(`ObjectLoader: Loading GLTF model ${model.id}`);
+      debug('ObjectLoader', `Loading GLTF model ${model.id}`);
       instance.gltfMeshes = gltfData.meshes;
       instance.gltfMaterials = gltfData.materials;
       instance.gltfNodes = gltfData.nodes;
@@ -193,7 +194,7 @@ export class ObjectLoader {
       }
       // Ensure map_Kd is present for renderer check
       if (mat.map_Kd && mat.glTexture) {
-        console.log(`ObjectLoader: Texture bound for material ${matKeys[0]}`);
+        debug('ObjectLoader', `Texture bound for material ${matKeys[0]}`);
       }
     } else {
       compositeMesh.materialsByIndex[0] = {

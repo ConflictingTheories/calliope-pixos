@@ -17,6 +17,7 @@
  */
 import { create, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
+import { debug as debugLog } from '../../utils/debug-logger.js';
 
 export const updateDebugInformation = self => {
   updateWebglDebugInformation(self);
@@ -81,7 +82,7 @@ export const updateFlagDebugInformation = self => {
   if (self.showFlagDebug && self.flagDebugDiv) {
     self.store.set('Debug::Flag::UpdateTime', Date.now());
     const flags = self.store.all();
-    console.log({ self, keys: JSON.stringify(flags), store: self.store.keys() });
+    debugLog('FlagDebug', { self, keys: JSON.stringify(flags), store: self.store.keys() });
     const data = Object.keys(flags).map(key => {
       return '' + key + ': ' + JSON.stringify(flags[key]) + '<br>';
     });
@@ -323,7 +324,7 @@ export const attachWebglDebugInfo = self => {
         const cam = rm.camera || {};
         if (firstTick) {
           try {
-            console.log('[FreeCam] FIRST TICK viewMat:', Array.from(rm.camera.uViewMat));
+            debugLog('FreeCam', 'FIRST TICK viewMat:', Array.from(rm.camera.uViewMat));
           } catch (err) {
             /* ignore */
           }
@@ -423,8 +424,9 @@ export const attachWebglDebugInfo = self => {
               ' | pointerLock: ' +
               (locked ? 'yes' : 'no');
           try {
-            console.log(
-              '[FreeCam] pointerLock change - locked:',
+            debugLog(
+              'FreeCam',
+              'pointerLock change - locked:',
               locked,
               'viewMat:',
               Array.from(rm.camera.uViewMat)

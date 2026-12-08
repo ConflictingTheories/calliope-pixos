@@ -36,7 +36,7 @@ export default class ClientManager {
 
     if (existingSession) {
       // Reconnection - restore session state
-      console.log(`[ClientManager] Client ${clientId} reconnected, restoring session`);
+      console.info(`[ClientManager] Client ${clientId} reconnected, restoring session`);
       const client = new Client(clientId, {
         ...clientData,
         zoneId: existingSession.zoneId,
@@ -58,7 +58,7 @@ export default class ClientManager {
     const client = new Client(clientId, clientData);
     this.clients.set(clientId, client);
 
-    console.log(`[ClientManager] Client ${clientId} connected`);
+    console.info(`[ClientManager] Client ${clientId} connected`);
     client.sendMessage('connected', clientId);
   }
 
@@ -83,7 +83,7 @@ export default class ClientManager {
     this.disconnectedSessions.set(clientId, session);
     this.clients.delete(clientId);
 
-    console.log(
+    console.info(
       `[ClientManager] Client ${clientId} disconnected, session preserved for ${this.sessionTimeout / 1000}s`
     );
 
@@ -105,7 +105,7 @@ export default class ClientManager {
     }
 
     if (cleaned > 0) {
-      console.log(`[ClientManager] Cleaned up ${cleaned} expired sessions`);
+      console.info(`[ClientManager] Cleaned up ${cleaned} expired sessions`);
     }
   }
 

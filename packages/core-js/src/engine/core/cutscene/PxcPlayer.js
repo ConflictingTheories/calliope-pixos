@@ -667,7 +667,7 @@ export default class PxcPlayer {
     }
     const events = this.parseScript(scriptText);
 
-    console.log('[PxcPlayer] Playing cutscene with', events.length, 'events');
+    debug('PxcPlayer', 'Playing cutscene with', events.length, 'events');
 
     // Notify start callback
     if (this.callbacks.onCutsceneStart) {
@@ -1389,7 +1389,7 @@ export default class PxcPlayer {
     }
     this.currentBackdrop = url;
     this.sceneMode = 'backdrop';
-    console.log('[PxcPlayer] Backdrop:', url, options);
+    debug('PxcPlayer', 'Backdrop:', url, options);
 
     try {
       const imageUrl = await this.loadAsset(url, true);
@@ -1461,7 +1461,7 @@ export default class PxcPlayer {
   async defineCharacter(name, sprite, portrait, options = {}) {
     const resolvedPortrait = await this.resolveCharacterImagePath(portrait, sprite);
     this.characters[name] = { sprite, portrait: resolvedPortrait || portrait, options };
-    console.log('[PxcPlayer] Defined character:', name, sprite, portrait);
+    debug('PxcPlayer', 'Defined character:', name, sprite, portrait);
 
     // Pre-load character portrait if available
     const portraitPath = resolvedPortrait || portrait;
@@ -1491,7 +1491,7 @@ export default class PxcPlayer {
     this.displayedText = '';
     this.isTyping = true;
 
-    console.log('[PxcPlayer] Dialogue:', event.actor, event.text);
+    debug('PxcPlayer', 'Dialogue:', event.actor, event.text);
 
     // Load portrait if specified
     let portraitImg = char?.portraitImage || null;
@@ -1673,7 +1673,7 @@ export default class PxcPlayer {
    * Do action (animation, movement, etc.)
    */
   async doAction(actor, verb, args = {}) {
-    console.log('[PxcPlayer] Action:', actor, verb, args);
+    debug('PxcPlayer', 'Action:', actor, verb, args);
 
     switch (verb) {
       case 'moveTo':
@@ -1698,7 +1698,7 @@ export default class PxcPlayer {
    * Execute hook action
    */
   async doHook(action, args) {
-    console.log('[PxcPlayer] Hook:', action, args);
+    debug('PxcPlayer', 'Hook:', action, args);
 
     switch (action) {
       case 'playBgm':
@@ -1766,7 +1766,7 @@ export default class PxcPlayer {
   async playBgm(audioPath) {
     this.stopBgm(); // Stop previous BGM
 
-    console.log('[PxcPlayer] Playing BGM:', audioPath);
+    debug('PxcPlayer', 'Playing BGM:', audioPath);
 
     const audio = this.engine?.audioSystem;
     if (audio) {
@@ -1796,7 +1796,7 @@ export default class PxcPlayer {
    * Play sound effect (one-shot) — routes through AudioSystem for spatial mixing.
    */
   async playSfx(audioPath, options = {}) {
-    console.log('[PxcPlayer] Playing SFX:', audioPath);
+    debug('PxcPlayer', 'Playing SFX:', audioPath);
 
     const audio = this.engine?.audioSystem;
     if (audio) {
@@ -1826,7 +1826,7 @@ export default class PxcPlayer {
    * Play voice-over (blocking - waits for completion) — routes through AudioSystem.
    */
   async playVoiceBlocking(audioPath) {
-    console.log('[PxcPlayer] Playing Voice:', audioPath);
+    debug('PxcPlayer', 'Playing Voice:', audioPath);
 
     const audio = this.engine?.audioSystem;
     if (audio) {
@@ -1918,7 +1918,7 @@ export default class PxcPlayer {
    * Transition effect
    */
   async doTransition(effect, options = {}) {
-    console.log('[PxcPlayer] Transition:', effect, options);
+    debug('PxcPlayer', 'Transition:', effect, options);
 
     if (this.engine?.renderManager) {
       const duration = options.duration || 500;

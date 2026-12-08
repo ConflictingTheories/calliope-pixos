@@ -12,7 +12,8 @@ import { useState, useCallback, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { Modal, Button, Input, Radio, RadioGroup, Progress } from '../ui';
+import { Button, Field, Input, Modal, ProgressBar } from '@pixospritz/ui';
+import { Radio, RadioGroup } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import { runPreflightValidation } from '../core/validation/preflightValidator.js';
@@ -264,122 +265,18 @@ export function ExportDialog({
     }
   }, [fileName, defaultFileName, format, repository, zip, toast, onClose]);
 
-  return (
-    <Modal open={open} onClose={busy ? undefined : onClose} size="sm">
-      <Modal.Header onClose={busy ? undefined : onClose}>
-        <Modal.Title>Export package</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div className="export-dialog">
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              padding: '8px 10px',
-              borderRadius: 'var(--radius-md)',
-              border: `1px solid ${
-                effectiveErrors > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.3)'
-              }`,
-              background:
-                effectiveErrors > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
-              fontSize: '12px',
-              color: effectiveErrors > 0 ? '#fca5a5' : '#86efac',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {effectiveErrors > 0 ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
-              <span>
-                {effectiveErrors > 0
-                  ? `${effectiveErrors} validation error(s) and ${effectiveWarnings} warning(s) found.`
-                  : effectiveWarnings > 0
-                    ? `Ready to export (${effectiveWarnings} warning${effectiveWarnings === 1 ? '' : 's'}).`
-                    : 'Pre-flight validation passed — ready to export.'}
-                {dirtyCount > 0 ? ` (${dirtyCount} unsaved tab edits)` : ''}
-              </span>
-            </div>
-            {preflight?.issues?.length > 0 && (
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: 16,
-                  maxHeight: 110,
-                  overflowY: 'auto',
-                  fontSize: 11,
-                  color: 'var(--text-primary, #e2e8f0)',
-                }}
-              >
-                {preflight.issues.slice(0, 8).map((iss, idx) => (
-                  <li key={idx} style={{ marginBottom: 2 }}>
-                    <strong>[{iss.severity}]</strong> {iss.message}{' '}
-                    {onNavigateFile && iss.filePath && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onNavigateFile(iss.filePath);
-                          onClose();
-                        }}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: '#38bdf8',
-                          cursor: 'pointer',
-                          textDecoration: 'underline',
-                          padding: 0,
-                          fontSize: 11,
-                        }}
-                      >
-                        Jump to fix
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+  if (!open) return null;
 
-          <div className="export-dialog__field">
-            <label className="export-dialog__label" htmlFor="export-filename">
-              File name
-            </label>
-            <Input
-              id="export-filename"
-              value={fileName}
-              onChange={setFileName}
-              disabled={busy}
-              placeholder={defaultFileName}
-            />
-          </div>
-          <div className="export-dialog__field">
-            <span className="export-dialog__label">Format</span>
-            <RadioGroup value={format} onChange={setFormat}>
-              {FORMATS.map(f => (
-                <Radio key={f.value} value={f.value} disabled={busy}>
-                  <span className="export-dialog__format-label">{f.label}</span>
-                  <span className="export-dialog__format-desc">{f.description}</span>
-                </Radio>
-              ))}
-            </RadioGroup>
-          </div>
-          {progress && (
-            <div className="export-dialog__progress">
-              <Progress percent={progress.percent} />
-              <span className="export-dialog__progress-label">{progress.label}</span>
-            </div>
-          )}
-          {!repository && (
-            <p className="export-dialog__note">
-              Note: exporting from the raw archive. Deterministic export is available when the
-              project repository is connected.
-            </p>
-          )}
-        </div>
-      </Modal.Body>
-      <Modal.Footer>
+  return (
+    <Modal
+      title="Export package"
+      onClose={busy ? undefined : onClose}
+      modalStyle={{ width: 'min(100%, 460px)' }}
+      footer={
         <div className="export-dialog__footer">
           {onPublishSvrn && (
             <Button
-              appearance="subtle"
+              variant="secondary"
               onClick={() => {
                 onClose();
                 onPublishSvrn();
@@ -390,14 +287,116 @@ export function ExportDialog({
               Export SVRN Bundle…
             </Button>
           )}
-          <Button appearance="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button appearance="primary" onClick={doExport} disabled={busy} loading={busy}>
+          <Button variant="primary" onClick={doExport} disabled={busy}>
             {busy ? 'Exporting…' : 'Export'}
           </Button>
         </div>
-      </Modal.Footer>
+      }
+    >
+      <div className="export-dialog">
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+            padding: '8px 10px',
+            borderRadius: 'var(--radius-md)',
+            border: `1px solid ${
+              effectiveErrors > 0 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.3)'
+            }`,
+            background:
+              effectiveErrors > 0 ? 'var(--color-error-quiet)' : 'var(--color-success-quiet)',
+            fontSize: '12px',
+            color: effectiveErrors > 0 ? '#fca5a5' : '#86efac',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {effectiveErrors > 0 ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
+            <span>
+              {effectiveErrors > 0
+                ? `${effectiveErrors} validation error(s) and ${effectiveWarnings} warning(s) found.`
+                : effectiveWarnings > 0
+                  ? `Ready to export (${effectiveWarnings} warning${effectiveWarnings === 1 ? '' : 's'}).`
+                  : 'Pre-flight validation passed — ready to export.'}
+              {dirtyCount > 0 ? ` (${dirtyCount} unsaved tab edits)` : ''}
+            </span>
+          </div>
+          {preflight?.issues?.length > 0 && (
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: 16,
+                maxHeight: 110,
+                overflowY: 'auto',
+                fontSize: 11,
+                color: 'var(--text-primary, #e2e8f0)',
+              }}
+            >
+              {preflight.issues.slice(0, 8).map((iss, idx) => (
+                <li key={idx} style={{ marginBottom: 2 }}>
+                  <strong>[{iss.severity}]</strong> {iss.message}{' '}
+                  {onNavigateFile && iss.filePath && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigateFile(iss.filePath);
+                        onClose();
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#38bdf8',
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                        padding: 0,
+                        fontSize: 11,
+                      }}
+                    >
+                      Jump to fix
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <Field label="File name" htmlFor="export-filename" style={{ marginBottom: 0 }}>
+          <Input
+            id="export-filename"
+            value={fileName}
+            onChange={e => setFileName(e.target.value)}
+            disabled={busy}
+            placeholder={defaultFileName}
+          />
+        </Field>
+        <div className="export-dialog__field">
+          <span className="export-dialog__label">Format</span>
+          <RadioGroup value={format} onChange={setFormat}>
+            {FORMATS.map(f => (
+              <Radio key={f.value} value={f.value} disabled={busy}>
+                <span className="export-dialog__format-label">{f.label}</span>
+                <span className="export-dialog__format-desc">{f.description}</span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </div>
+        {progress && (
+          <div className="export-dialog__progress">
+            <ProgressBar progress={progress.percent / 100} />
+            <span className="export-dialog__progress-label">{progress.label}</span>
+          </div>
+        )}
+        {!repository && (
+          <p className="export-dialog__note">
+            Note: exporting from the raw archive. Deterministic export is available when the project
+            repository is connected.
+          </p>
+        )}
+      </div>
     </Modal>
   );
 }

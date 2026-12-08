@@ -20,6 +20,7 @@ import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import { evaluateGLTFAnimation } from '@Engine/utils/loaders/gltf.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 export default class ModelObject extends Loadable {
   /**
@@ -169,7 +170,7 @@ export default class ModelObject extends Loadable {
    * @returns
    */
   onLoadFromZip = async (instanceData, zip) => {
-    console.log(`Loading object ${instanceData.id} from zip`);
+    debug('ModelObject', `Loading object ${instanceData.id} from zip`);
     if (this.loaded) return;
 
     // Zone Information
@@ -353,7 +354,7 @@ export default class ModelObject extends Loadable {
     )
       return;
 
-    console.log(`Object ${this.id} loaded successfully, adding to physics manager`);
+    debug('ModelObject', `Object ${this.id} loaded successfully, adding to physics manager`);
     this.init(); // Hook for sprite implementations
     if (this.enableSpeech && this.speech) {
       if (this.speech.clearHud) {
@@ -930,7 +931,7 @@ export default class ModelObject extends Loadable {
    * Hook for sprite implementations
    */
   init = () => {
-    console.log('- object hook', this.id, this.pos, this.objId);
+    debug('ModelObject', '- object hook', this.id, this.pos, this.objId);
   };
 
   /**

@@ -13,6 +13,7 @@
 
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 export const minecraftia =
   typeof FontFace !== 'undefined'
@@ -637,9 +638,7 @@ export default class Hud {
    * @param {string} text - The greeting text to set.
    */
   setGreeting(text) {
-    if (process.env.NODE_ENV === 'development') {
-      console.log('Setting GREETING:', text);
-    }
+    debug('Hud', 'Setting GREETING:', text);
     // Store greeting in globalStore if available
     if (this.engine.globalStore) {
       this.engine.globalStore.greeting = text;

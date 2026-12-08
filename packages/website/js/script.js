@@ -354,9 +354,8 @@ window.addEventListener(
 // ============================================
 // Analytics & Tracking (Placeholder)
 // ============================================
-function trackEvent(category, action, label) {
+function trackEvent(_category, _action, _label) {
   // Integrate with your analytics service
-  console.log('Event tracked:', { category, action, label });
 }
 
 // Track button clicks

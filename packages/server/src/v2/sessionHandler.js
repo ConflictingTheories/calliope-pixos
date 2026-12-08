@@ -82,7 +82,7 @@ export default class SessionHandler {
       title: session.title,
       role: SessionRoles.HOST,
     });
-    console.log(`[Session] ${clientId} created live session ${sessionId} in zone ${zoneId}`);
+    console.info(`[Session] ${clientId} created live session ${sessionId} in zone ${zoneId}`);
   }
 
   /**
@@ -127,7 +127,7 @@ export default class SessionHandler {
       },
       clientId
     );
-    console.log(`[Session] ${clientId} joined ${sessionId} as ${assignedRole}`);
+    console.info(`[Session] ${clientId} joined ${sessionId} as ${assignedRole}`);
   }
 
   /**
@@ -158,7 +158,7 @@ export default class SessionHandler {
         payload: { sessionId, clientId },
       });
     }
-    console.log(`[Session] ${clientId} left ${sessionId}`);
+    console.info(`[Session] ${clientId} left ${sessionId}`);
   }
 
   /**
@@ -182,7 +182,7 @@ export default class SessionHandler {
       this.clientSessions.delete(pid);
     }
     this.sessions.delete(sessionId);
-    console.log(`[Session] ${sessionId} ended (${reason})`);
+    console.info(`[Session] ${sessionId} ended (${reason})`);
   }
 
   /**

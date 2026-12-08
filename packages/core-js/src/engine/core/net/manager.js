@@ -12,6 +12,7 @@
 \*                                                 */
 
 import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * NetworkManager - Handles WebSocket connections for multiplayer functionality.
@@ -84,7 +85,7 @@ export default class NetworkManager {
    */
   async connect(url, options = {}) {
     if (!url || typeof url !== 'string') {
-      console.log('[NetworkManager] No valid WebSocket URL provided, skipping connection.');
+      debug('NetworkManager', 'No valid WebSocket URL provided, skipping connection.');
       return;
     }
 
@@ -116,7 +117,7 @@ export default class NetworkManager {
         }
       };
       this.ws.onopen = () => {
-        console.log('[NetworkManager] WebSocket connection established');
+        debug('NetworkManager', 'WebSocket connection established');
         finish();
       };
 
@@ -125,7 +126,7 @@ export default class NetworkManager {
       };
 
       this.ws.onclose = () => {
-        console.log('[NetworkManager] WebSocket connection closed');
+        debug('NetworkManager', 'WebSocket connection closed');
         this.ws = null;
         finish();
       };
@@ -206,13 +207,13 @@ export default class NetworkManager {
   handleMessage(message) {
     try {
       const data = JSON.parse(message);
-      console.log('Received message from server:', data);
+      debug('NetworkManager', 'Received message from server:', data);
 
       switch (data.type) {
         case 'connected':
           this.clientId = data.clientId;
           this.engine.store.set('clientId', this.clientId);
-          console.log(`Connected to server with client ID: ${this.clientId}`);
+          debug('NetworkManager', `Connected to server with client ID: ${this.clientId}`);
           break;
         case 'zone-loaded':
           this.handleZoneLoaded(data.payload);
@@ -292,7 +293,7 @@ export default class NetworkManager {
           this.handleCustomEvent(data.payload || data);
           break;
         default:
-          console.log(`Unknown message type: ${data.type}`);
+          debug('NetworkManager', `Unknown message type: ${data.type}`);
       }
     } catch (error) {
       // Avoid serializing circular structures in the incoming message; log a safe preview instead.
@@ -527,7 +528,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId.
    */
   handleZoneLoaded(payload) {
-    console.log(`Loaded zone ${payload.zoneId}`);
+    debug('NetworkManager', `Loaded zone ${payload.zoneId}`);
     // Automatically join the zone after loading
     this.joinZone(payload.zoneId);
   }
@@ -537,7 +538,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId and players.
    */
   handleZoneJoined(payload) {
-    console.log(`Joined zone ${payload.zoneId} with players:`, payload.players);
+    debug('NetworkManager', `Joined zone ${payload.zoneId} with players:`, payload.players);
     // Create avatars for existing players in the zone
     payload.players.forEach(playerData => this.handlePlayerJoined({ client: playerData }));
     // Request zone state from server to sync all sprites
@@ -564,7 +565,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId.
    */
   handleZoneChange(payload) {
-    console.log(`Change zone ${payload.zoneId}`);
+    debug('NetworkManager', `Change zone ${payload.zoneId}`);
     // Handle zone changes to state - this could be from triggers in other zones
   }
 
@@ -574,7 +575,7 @@ export default class NetworkManager {
    */
   handlePlayerJoined(payload) {
     if (payload.client.clientId === this.clientId) return;
-    console.log(`Player ${payload.client.clientId} joined the zone`);
+    debug('NetworkManager', `Player ${payload.client.clientId} joined the zone`);
     // HUD / quick notification if available
     try {
       if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
@@ -604,7 +605,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing clientId.
    */
   handlePlayerLeft(payload) {
-    console.log(`Player ${payload.clientId} left the zone`);
+    debug('NetworkManager', `Player ${payload.clientId} left the zone`);
     try {
       if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
         this.engine.hud.scrollText(`Player ${payload.clientId} left`, true, {
@@ -634,7 +635,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing updated players list.
    */
   handlePlayersUpdate(payload) {
-    console.log('Players update:', payload.players);
+    debug('NetworkManager', 'Players update:', payload.players);
     try {
       if (this.engine && this.engine.hud && typeof this.engine.hud.scrollText === 'function') {
         this.engine.hud.scrollText(
@@ -684,7 +685,7 @@ export default class NetworkManager {
    */
   handleAction(payload) {
     if (payload.clientId === this.clientId) return; // Skip own actions to prevent double application
-    console.log(`Received action from ${payload.clientId}:`, payload);
+    debug('NetworkManager', `Received action from ${payload.clientId}:`, payload);
     const player = this.engine.spritz.world.remoteAvatars.get(payload.clientId); // Only handle remote avatars
     if (!player) return;
     try {
@@ -729,7 +730,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId and sprites.
    */
   handleZoneState(payload) {
-    console.log(`Received zone state for ${payload.zoneId}:`, payload.sprites);
+    debug('NetworkManager', `Received zone state for ${payload.zoneId}:`, payload.sprites);
     const world = this.engine.spritz.world;
     if (!world) return;
 
@@ -813,7 +814,7 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing clientId and avatar data.
    */
   handleAvatarUpdate(payload) {
-    console.log(`Received avatar update for ${payload.clientId}:`, payload.avatar);
+    debug('NetworkManager', `Received avatar update for ${payload.clientId}:`, payload.avatar);
     // Update remote avatar via world helper
     const world = this.engine.spritz.world;
     if (world) {

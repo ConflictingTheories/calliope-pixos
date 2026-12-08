@@ -120,7 +120,8 @@ import { useConsole } from './script-editor/ConsolePanel.jsx';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
 // (UX Phase 1) Multi-document tabs + toast feedback.
 import { useToast } from './shared/components/Toast.jsx';
-import { Button, Modal } from './ui';
+import { Button as UIButton, Modal } from '@pixospritz/ui';
+import { Button } from './ui';
 import { buildAssetCatalog, SIDECARS } from './shell/useAssetCatalog.js';
 import { readZipEntryData } from './shell/zipEntryData.js';
 import { useZipLoader } from './shell/useZipLoader.js';
@@ -5178,11 +5179,29 @@ const App = () => {
         }}
       />
       <ShortcutHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <Modal open={!!pendingCloseTab} onClose={() => setPendingCloseTab(null)} size="sm">
-        <Modal.Header onClose={() => setPendingCloseTab(null)}>
-          <Modal.Title>Unsaved changes</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
+      {Boolean(pendingCloseTab) && (
+        <Modal
+          title="Unsaved changes"
+          onClose={() => setPendingCloseTab(null)}
+          modalStyle={{ width: 'min(100%, 420px)' }}
+          footer={
+            <>
+              <UIButton variant="ghost" onClick={() => setPendingCloseTab(null)}>
+                Keep editing
+              </UIButton>
+              <UIButton
+                variant="danger"
+                onClick={() => {
+                  const target = pendingCloseTab;
+                  setPendingCloseTab(null);
+                  doCloseTab(target);
+                }}
+              >
+                Close without saving
+              </UIButton>
+            </>
+          }
+        >
           <p
             style={{
               margin: 0,
@@ -5194,26 +5213,8 @@ const App = () => {
             “{tabs.find(t => t.id === pendingCloseTab)?.label || pendingCloseTab}” has unsaved
             changes. Closing now will lose them.
           </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <Button appearance="ghost" onClick={() => setPendingCloseTab(null)}>
-              Keep editing
-            </Button>
-            <Button
-              appearance="primary"
-              color="red"
-              onClick={() => {
-                const target = pendingCloseTab;
-                setPendingCloseTab(null);
-                doCloseTab(target);
-              }}
-            >
-              Close without saving
-            </Button>
-          </div>
-        </Modal.Footer>
-      </Modal>
+        </Modal>
+      )}
       <NewFileDialog
         open={newFileDialogOpen}
         onClose={() => setNewFileDialogOpen(false)}

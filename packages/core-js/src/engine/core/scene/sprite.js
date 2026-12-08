@@ -19,6 +19,7 @@ import { ActionLoader } from '@Engine/utils/loaders/ActionLoader.js';
 import { rotate, translate } from '@Engine/utils/math/matrix4.js';
 import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 import SpriteLayerStack, { multiplyColors, parseTintColor } from './SpriteLayerStack.js';
 
 export default class Sprite extends Loadable {
@@ -158,7 +159,7 @@ export default class Sprite extends Loadable {
       this.portrait.runWhenLoaded(this.onTilesetOrTextureLoaded);
     }
     if (this.isLit) {
-      console.log({ msg: 'Adding Light Loaded', id: this.id, pos: this.pos.toArray() });
+      debug('Sprite', { msg: 'Adding Light Loaded', id: this.id, pos: this.pos.toArray() });
       this.lightIndex = this.engine.renderManager.lightManager.addLight(
         this.id,
         this.pos.toArray(),
@@ -190,7 +191,7 @@ export default class Sprite extends Loadable {
       return;
     }
 
-    console.log({ msg: 'sprite load from zip', instanceData });
+    debug('Sprite', { msg: 'sprite load from zip', instanceData });
 
     // Zone Information
     this.update(instanceData);

@@ -9,7 +9,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Search, FileCode2, FileText, Clapperboard, Map as MapIcon } from 'lucide-react';
-import { Modal } from '../ui';
+import { Modal } from '@pixospritz/ui';
 
 const SEARCHABLE_EXTS = ['.pxs', '.pxc', '.pxsl', '.json', '.lua', '.txt', '.js', '.tile'];
 
@@ -141,126 +141,125 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
     }
   };
 
+  if (!open) return null;
+
   return (
-    <Modal open={open} onClose={onClose} size="md">
-      <Modal.Header onClose={onClose}>
-        <Modal.Title>Search Project Content (Ctrl+P)</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div
+    <Modal
+      title="Search Project Content (Ctrl+P)"
+      onClose={onClose}
+      modalStyle={{ width: 'min(100%, 560px)' }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '6px 10px',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--color-border-default)',
+          background: 'var(--color-bg-base)',
+          marginBottom: 10,
+        }}
+      >
+        <Search size={15} style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search dialogue, functions, flags, tile names, or file paths…"
+          aria-label="Search project content"
           style={{
+            flex: 1,
+            border: 'none',
+            background: 'transparent',
+            color: 'var(--color-text-primary)',
+            outline: 'none',
+            fontSize: 13,
+          }}
+        />
+      </div>
+
+      {!zip ? (
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
+          Open a package first to search across its files.
+        </p>
+      ) : indexing ? (
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
+          Indexing package files…
+        </p>
+      ) : results.length === 0 ? (
+        <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
+          No matches found for “{query}”.
+        </p>
+      ) : (
+        <ul
+          role="listbox"
+          aria-label="Search results"
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+            maxHeight: 320,
+            overflowY: 'auto',
             display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 10px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-border-default)',
-            background: 'var(--color-bg-base)',
-            marginBottom: 10,
+            flexDirection: 'column',
+            gap: 4,
           }}
         >
-          <Search size={15} style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Search dialogue, functions, flags, tile names, or file paths…"
-            aria-label="Search project content"
-            style={{
-              flex: 1,
-              border: 'none',
-              background: 'transparent',
-              color: 'var(--color-text-primary)',
-              outline: 'none',
-              fontSize: 13,
-            }}
-          />
-        </div>
-
-        {!zip ? (
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-            Open a package first to search across its files.
-          </p>
-        ) : indexing ? (
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-            Indexing package files…
-          </p>
-        ) : results.length === 0 ? (
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: 13, margin: 0 }}>
-            No matches found for “{query}”.
-          </p>
-        ) : (
-          <ul
-            role="listbox"
-            aria-label="Search results"
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              maxHeight: 320,
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 4,
-            }}
-          >
-            {results.map((item, idx) => {
-              const isSelected = idx === activeIndex;
-              return (
-                <li key={`${item.path}:${item.lineNumber ?? 'f'}:${idx}`}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      onSelectPath?.(item.path, item.lineNumber);
-                      onClose?.();
-                    }}
+          {results.map((item, idx) => {
+            const isSelected = idx === activeIndex;
+            return (
+              <li key={`${item.path}:${item.lineNumber ?? 'f'}:${idx}`}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onSelectPath?.(item.path, item.lineNumber);
+                    onClose?.();
+                  }}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    padding: '7px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : 'transparent'}`,
+                    background: isSelected ? 'var(--color-bg-active)' : 'var(--color-bg-elevated)',
+                    color: 'var(--color-text-primary)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    {getFileIcon(item.path)}
+                    <strong style={{ fontWeight: 600 }}>{item.path}</strong>
+                    {item.lineNumber != null && (
+                      <span style={{ color: 'var(--color-brand-secondary)', fontSize: 11 }}>
+                        :{item.lineNumber}
+                      </span>
+                    )}
+                  </div>
+                  <code
                     style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 2,
-                      padding: '7px 10px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : 'transparent'}`,
-                      background: isSelected
-                        ? 'var(--color-bg-active)'
-                        : 'var(--color-bg-elevated)',
-                      color: 'var(--color-text-primary)',
-                      cursor: 'pointer',
+                      fontSize: 11,
+                      color: 'var(--color-text-secondary)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                      {getFileIcon(item.path)}
-                      <strong style={{ fontWeight: 600 }}>{item.path}</strong>
-                      {item.lineNumber != null && (
-                        <span style={{ color: 'var(--color-brand-secondary)', fontSize: 11 }}>
-                          :{item.lineNumber}
-                        </span>
-                      )}
-                    </div>
-                    <code
-                      style={{
-                        fontSize: 11,
-                        color: 'var(--color-text-secondary)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {item.snippet}
-                    </code>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Modal.Body>
+                    {item.snippet}
+                  </code>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Modal>
   );
 }

@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { Button, Modal } from '../ui';
+import { Button, Modal } from '@pixospritz/ui';
 import { importTiledMap } from '../core/importers/tiledImporter.js';
 import { importLdtkProject } from '../core/importers/ldtkImporter.js';
 import { importAsepriteSprite } from '../core/importers/asepriteImporter.js';
@@ -143,154 +143,155 @@ export default function AssetImportDialog({
     gltf: '.glb,.gltf,.bin,.png,.jpg,.jpeg,.webp',
   };
 
+  if (!open) return null;
+
   return (
-    <Modal open={open} onClose={onClose} size="md">
-      <Modal.Header onClose={onClose}>
-        <Modal.Title>Import Standard Game Assets</Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-          {[
-            ['pack', 'Asset Pack (.pxpack)'],
-            ['tiled', 'Tiled (.tmj / .tsx)'],
-            ['ldtk', 'LDtk (.ldtk)'],
-            ['aseprite', 'Aseprite (JSON + PNG)'],
-            ['gltf', 'glTF 2.0 (.glb / .gltf)'],
-          ].map(([id, label]) => (
-            <Button
-              key={id}
-              size="sm"
-              appearance={format === id ? 'primary' : 'subtle'}
-              onClick={() => {
-                setFormat(id);
-                setError(null);
-                setStatus(null);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-
-        {format === 'pack' && (
-          <PackImportPanel
-            existingPaths={existingPaths}
-            onWriteFiles={onWriteFiles}
-            onManifestPatch={onManifestPatch}
-          />
-        )}
-
-        <p
-          style={{
-            fontSize: 12,
-            color: 'var(--color-text-secondary)',
-            marginBottom: 12,
-            display: format === 'pack' ? 'none' : undefined,
-          }}
-        >
-          {format === 'tiled' &&
-            'Select a Tiled .tmj/.json map (and optional .tsx tileset + PNG atlas) to convert tile layers, elevation, portals, and entities into a native PixoSpritz map.'}
-          {format === 'ldtk' &&
-            'Select an LDtk .ldtk project (plus tileset PNGs) to import every level, IntGrid elevation, entities, and tilesets.'}
-          {format === 'aseprite' &&
-            'Select an Aseprite JSON export (Hash or Array format) alongside its PNG sprite sheet to preserve frameTags as named PixoSpritz animations.'}
-          {format === 'gltf' &&
-            'Select a glTF 2.0 .glb or .gltf model (plus optional .bin and PBR textures) to validate materials/skins/animations and add it to models/.'}
-        </p>
-
-        <label
-          hidden={format === 'pack'}
-          style={{
-            display: format === 'pack' ? 'none' : 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            padding: '24px 16px',
-            borderRadius: 8,
-            border: '2px dashed var(--color-border-strong, #334155)',
-            background: 'var(--color-bg-base, #0e1118)',
-            cursor: busy ? 'wait' : 'pointer',
-          }}
-        >
-          <Upload size={20} />
-          <span style={{ fontSize: 13, fontWeight: 600 }}>
-            {busy ? 'Importing…' : `Choose ${format.toUpperCase()} file(s)`}
-          </span>
-          <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
-            Accepts: {acceptMap[format]}
-          </span>
-          <input
-            type="file"
-            multiple
-            accept={acceptMap[format]}
-            hidden
-            disabled={busy}
-            onChange={handleFilesSelected}
-          />
-        </label>
-
-        {error && (
-          <div
-            style={{
-              marginTop: 12,
-              padding: '8px 10px',
-              borderRadius: 6,
-              background: 'rgba(248, 81, 73, 0.12)',
-              border: '1px solid rgba(248, 81, 73, 0.45)',
-              color: '#ff7b72',
-              fontSize: 12,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <AlertTriangle size={14} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {status && (
-          <div
-            style={{
-              marginTop: 12,
-              padding: '10px 12px',
-              borderRadius: 6,
-              background: 'rgba(63, 185, 80, 0.12)',
-              border: '1px solid rgba(63, 185, 80, 0.45)',
-              color: '#3fb950',
-              fontSize: 12,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <CheckCircle2 size={14} />
-              <span>{status.text}</span>
-            </div>
-            {status.openTarget && onOpenAsset && (
-              <div>
-                <Button
-                  size="xs"
-                  appearance="primary"
-                  onClick={() => {
-                    onOpenAsset(status.openTarget);
-                    onClose?.();
-                  }}
-                >
-                  Open {status.openTarget}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal.Body>
-      <Modal.Footer>
-        <Button appearance="ghost" onClick={onClose}>
+    <Modal
+      title="Import Standard Game Assets"
+      onClose={onClose}
+      modalStyle={{ width: 'min(100%, 560px)' }}
+      footer={
+        <Button variant="ghost" onClick={onClose}>
           Close
         </Button>
-      </Modal.Footer>
+      }
+    >
+      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+        {[
+          ['pack', 'Asset Pack (.pxpack)'],
+          ['tiled', 'Tiled (.tmj / .tsx)'],
+          ['ldtk', 'LDtk (.ldtk)'],
+          ['aseprite', 'Aseprite (JSON + PNG)'],
+          ['gltf', 'glTF 2.0 (.glb / .gltf)'],
+        ].map(([id, label]) => (
+          <Button
+            key={id}
+            size="small"
+            variant={format === id ? 'primary' : 'secondary'}
+            onClick={() => {
+              setFormat(id);
+              setError(null);
+              setStatus(null);
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {format === 'pack' && (
+        <PackImportPanel
+          existingPaths={existingPaths}
+          onWriteFiles={onWriteFiles}
+          onManifestPatch={onManifestPatch}
+        />
+      )}
+
+      <p
+        style={{
+          fontSize: 12,
+          color: 'var(--color-text-secondary)',
+          marginBottom: 12,
+          display: format === 'pack' ? 'none' : undefined,
+        }}
+      >
+        {format === 'tiled' &&
+          'Select a Tiled .tmj/.json map (and optional .tsx tileset + PNG atlas) to convert tile layers, elevation, portals, and entities into a native PixoSpritz map.'}
+        {format === 'ldtk' &&
+          'Select an LDtk .ldtk project (plus tileset PNGs) to import every level, IntGrid elevation, entities, and tilesets.'}
+        {format === 'aseprite' &&
+          'Select an Aseprite JSON export (Hash or Array format) alongside its PNG sprite sheet to preserve frameTags as named PixoSpritz animations.'}
+        {format === 'gltf' &&
+          'Select a glTF 2.0 .glb or .gltf model (plus optional .bin and PBR textures) to validate materials/skins/animations and add it to models/.'}
+      </p>
+
+      <label
+        hidden={format === 'pack'}
+        style={{
+          display: format === 'pack' ? 'none' : 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          padding: '24px 16px',
+          borderRadius: 8,
+          border: '2px dashed var(--color-border-strong, #334155)',
+          background: 'var(--color-bg-base, #0e1118)',
+          cursor: busy ? 'wait' : 'pointer',
+        }}
+      >
+        <Upload size={20} />
+        <span style={{ fontSize: 13, fontWeight: 600 }}>
+          {busy ? 'Importing…' : `Choose ${format.toUpperCase()} file(s)`}
+        </span>
+        <span style={{ fontSize: 11, color: 'var(--color-text-tertiary)' }}>
+          Accepts: {acceptMap[format]}
+        </span>
+        <input
+          type="file"
+          multiple
+          accept={acceptMap[format]}
+          hidden
+          disabled={busy}
+          onChange={handleFilesSelected}
+        />
+      </label>
+
+      {error && (
+        <div
+          style={{
+            marginTop: 12,
+            padding: '8px 10px',
+            borderRadius: 6,
+            background: 'rgba(248, 81, 73, 0.12)',
+            border: '1px solid rgba(248, 81, 73, 0.45)',
+            color: '#ff7b72',
+            fontSize: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <AlertTriangle size={14} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {status && (
+        <div
+          style={{
+            marginTop: 12,
+            padding: '10px 12px',
+            borderRadius: 6,
+            background: 'rgba(63, 185, 80, 0.12)',
+            border: '1px solid rgba(63, 185, 80, 0.45)',
+            color: '#3fb950',
+            fontSize: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CheckCircle2 size={14} />
+            <span>{status.text}</span>
+          </div>
+          {status.openTarget && onOpenAsset && (
+            <div>
+              <Button
+                size="small"
+                variant="primary"
+                onClick={() => {
+                  onOpenAsset(status.openTarget);
+                  onClose?.();
+                }}
+              >
+                Open {status.openTarget}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }

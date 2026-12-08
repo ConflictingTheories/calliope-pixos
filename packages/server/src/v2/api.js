@@ -57,7 +57,7 @@ export default class API {
       tokenExpiry: parseInt(process.env.JWT_EXPIRY) || 3600,
     });
 
-    console.log(`[API] WebSocket server initialized on port ${port}`);
+    console.info(`[API] WebSocket server initialized on port ${port}`);
   }
 
   /**
@@ -113,7 +113,7 @@ export default class API {
       if (ws.readyState === 1) {
         ws.send(JSON.stringify({ type: 'connected', clientId }));
       }
-      console.log(
+      console.info(
         `[API] Client ${clientId} connected from ${ip} (${authResult.isGuest ? 'guest' : 'authenticated'})`
       );
 
@@ -130,7 +130,7 @@ export default class API {
         this.stateStore.deleteSession(clientId).catch(() => {});
         this.zoneHandler.handleDisconnect(clientId);
         this.sessionHandler.handleDisconnect(clientId);
-        console.log(`[API] Client ${clientId} disconnected`);
+        console.info(`[API] Client ${clientId} disconnected`);
       });
 
       ws.on('error', error => {
@@ -344,7 +344,7 @@ export default class API {
    * Graceful shutdown
    */
   shutdown() {
-    console.log('[API] Shutting down...');
+    console.info('[API] Shutting down...');
     clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();

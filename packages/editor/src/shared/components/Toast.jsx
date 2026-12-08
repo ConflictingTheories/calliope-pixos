@@ -137,7 +137,7 @@ export function useToast() {
 // Standalone toast for use without provider
 function createStandaloneToast() {
   const toast = (message, options = {}) => {
-    console.log(`[Toast ${options.type || 'info'}]: ${message}`);
+    console.info(`[Toast ${options.type || 'info'}]: ${message}`);
   };
   toast.info = (message, options) => toast(message, { ...options, type: 'info' });
   toast.success = (message, options) => toast(message, { ...options, type: 'success' });

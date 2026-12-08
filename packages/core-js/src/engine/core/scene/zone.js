@@ -927,7 +927,7 @@ export default class Zone extends Loadable {
 
         // Log first few cells only in debug mode
         if (this.engine?.debug && k < 5) {
-          console.log(`[Zone.finalize] Cell [${j},${i}] heightOverride:`, heightOverride);
+          debug('Zone.finalize', `Cell [${j},${i}] heightOverride:`, heightOverride);
         }
 
         for (let l = 0; l < layers; l++) {
@@ -1150,14 +1150,14 @@ export default class Zone extends Loadable {
    * @param {object} zip - The zip archive.
    */
   loadObjectFromZip = async (data, zip) => {
-    console.log(`Zone: Loading object ${data.id} from zip`);
+    debug('Zone', `Loading object ${data.id} from zip`);
     data.zone = this;
     if (!this.objectDict[data.id]) {
       const obj = await this.objectLoader.loadFromZip(zip, data, async o =>
         o.onLoadFromZip(o, zip)
       );
       if (!obj) return;
-      console.log(`Zone: Object ${data.id} loaded successfully, loaded=${obj.loaded}`);
+      debug('Zone', `Object ${data.id} loaded successfully, loaded=${obj.loaded}`);
       this.objectDict[data.id] = obj;
       this.world.objectDict[data.id] = obj;
       this.objectList.push(obj);
@@ -1325,8 +1325,9 @@ export default class Zone extends Loadable {
           if (this.engine?.debug) {
             this.__getHeightLogCount = (this.__getHeightLogCount || 0) + 1;
             if (this.__getHeightLogCount < 4)
-              console.log(
-                `[Zone.getHeight] sample (x=${x},y=${y}) -> i=${i}, j=${j}, effectiveBaseZ=${effectiveBaseZ}, uv=[${uv[0].toFixed(2)},${uv[1].toFixed(2)}], w=${w.toFixed(2)}, computed=${computed.toFixed(2)}`
+              debug(
+                'Zone.getHeight',
+                `sample (x=${x},y=${y}) -> i=${i}, j=${j}, effectiveBaseZ=${effectiveBaseZ}, uv=[${uv[0].toFixed(2)},${uv[1].toFixed(2)}], w=${w.toFixed(2)}, computed=${computed.toFixed(2)}`
               );
           }
           return computed;
@@ -1343,8 +1344,9 @@ export default class Zone extends Loadable {
         const t = poly[0];
         const avgZ = effectiveBaseZ + (t[0][2] + t[1][2] + t[2][2]) / 3;
         if (this.engine?.debug)
-          console.log(
-            `[Zone.getHeight] walkPoly fallback for (${x},${y}), using avg of first tri = ${avgZ.toFixed(2)}`
+          debug(
+            'Zone.getHeight',
+            `walkPoly fallback for (${x},${y}), using avg of first tri = ${avgZ.toFixed(2)}`
           );
         return avgZ;
       }

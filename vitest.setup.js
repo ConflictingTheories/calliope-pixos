@@ -3,7 +3,7 @@
  * Configures the test environment before tests run.
  */
 
-import { expect, vi, afterEach } from 'vitest';
+import { vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
 // This setup file is shared by both jsdom (component/UI) and node

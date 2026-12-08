@@ -554,7 +554,7 @@ export default class World {
             window.__pixosWorld = world;
           }
         }
-        console.log('[Behavior]', msg);
+        debug('Behavior', msg);
       },
       showDialog: async opts => {
         const world = this;
@@ -572,7 +572,7 @@ export default class World {
             window.__pixosWorld = world;
           }
         }
-        console.log('[Behavior Dialog]', opts);
+        debug('Behavior Dialog', opts);
         return 0;
       },
       giveItem: item => {

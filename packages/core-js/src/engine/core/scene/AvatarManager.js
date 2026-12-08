@@ -22,6 +22,8 @@
  * - State (position, facing, inventory, stats) persists across maps
  */
 
+import { debug } from '@Engine/utils/debug-logger.js';
+
 export default class AvatarManager {
   constructor(world) {
     this.world = world;
@@ -97,7 +99,7 @@ export default class AvatarManager {
       x = spawn.x;
       y = spawn.y;
       facing = spawn.facing || 'Down';
-      console.log(`AvatarManager: using default spawn for ${mapId}`);
+      debug('AvatarManager', `using default spawn for ${mapId}`);
     }
 
     avatar.pos = [x, y, 0];

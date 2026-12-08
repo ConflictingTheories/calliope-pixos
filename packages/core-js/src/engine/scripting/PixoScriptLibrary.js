@@ -1510,7 +1510,7 @@ export default class PixoScriptLibrary {
               window.__pixosWorld = world;
             }
             if (!world) {
-              console.log(`[Message] ${msg}`);
+              debug('Message', msg);
               resolve();
               return;
             }
@@ -1605,7 +1605,7 @@ export default class PixoScriptLibrary {
               window.__pixosWorld = world;
             }
             if (!world) {
-              console.log(`[Choice] ${prompt}`, options);
+              debug('Choice', prompt, options);
               resolve(0);
               return;
             }
@@ -1627,7 +1627,7 @@ export default class PixoScriptLibrary {
                 resolve(index);
               },
             };
-            console.log(`[Choice] ${prompt}`, plainOptions);
+            debug('Choice', prompt, plainOptions);
             // If no UI layer, resolve with first option
             if (!world._dialogUIActive) {
               world._pendingChoice = null;

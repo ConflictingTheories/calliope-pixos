@@ -27,7 +27,7 @@ export class Authenticator {
     this.tokenStore = new TokenStore();
 
     if (!this.required) {
-      console.log('[Authenticator] Running in development mode - authentication optional');
+      console.info('[Authenticator] Running in development mode - authentication optional');
     }
   }
 

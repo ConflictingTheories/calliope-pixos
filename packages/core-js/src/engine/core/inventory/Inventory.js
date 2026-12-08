@@ -12,6 +12,7 @@
 \*                                                 */
 
 import Item from './Item.js';
+import { debug } from '../../utils/debug-logger.js';
 
 /**
  * Inventory - Manages a collection of items with stacking and categories.
@@ -242,7 +243,7 @@ export default class Inventory {
           console.error(`Item script failed: ${item.onUse}`, result.message);
           return false;
         }
-        console.log(`Using item ${item.id}, executed script successfully`);
+        debug('Inventory', `Using item ${item.id}, executed script successfully`);
       } catch (e) {
         console.error(`Failed to execute item script: ${item.onUse}`, e);
         return false;
