@@ -1,6 +1,6 @@
 #!/bin/bash
-# PortMaster Launcher Script for PixoSpritz Native C Console
-# Target: Anbernic RG353V (RK3566 / Cortex-A55 / Mali-G52 / ArkOS / Rocknix / JELOS)
+# PortMaster launcher for PixoSpritz (Anbernic RG353V / ArkOS / Rocknix / JELOS)
+# Place `.pxz` cartridges in: /roms/ports/pixospritz/games/
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -18,13 +18,21 @@ fi
 [ -f "${controlfolder}/mod_${CFW_NAME}.txt" ] && source "${controlfolder}/mod_${CFW_NAME}.txt"
 
 GAMEDIR="/$directory/ports/pixospritz"
-mkdir -p "$GAMEDIR/games" "$GAMEDIR/saves"
-
-export PIXOS_GAMES_DIR="$GAMEDIR/games"
-export PIXOS_SAVES_DIR="$GAMEDIR/saves"
+GAMES_DIR="$GAMEDIR/games"
+export PIXOS_SAVES_DIR="$XDG_DATA_HOME/pixospritz/saves"
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
+mkdir -p "$GAMES_DIR" "$PIXOS_SAVES_DIR"
 cd "$GAMEDIR" || exit 1
-$ESUDO chmod 666 /dev/uinput 2>/dev/null || true
 
-./pixos_engine --games-dir "$PIXOS_GAMES_DIR" --saves-dir "$PIXOS_SAVES_DIR" 2>&1 | tee "$GAMEDIR/log.txt"
+# Boot first available .pxz cartridge or fall back to bundled default
+CARTRIDGE="${1:-}"
+if [ -z "$CARTRIDGE" ]; then
+  CARTRIDGE="$(ls "$GAMES_DIR"/*.pxz 2>/dev/null | head -n 1)"
+fi
+
+if [ -n "$CARTRIDGE" ]; then
+  ./pixos_engine --cartridge "$CARTRIDGE" 2>&1 | tee "$GAMEDIR/log.txt"
+else
+  ./pixos_engine 2>&1 | tee "$GAMEDIR/log.txt"
+fi

@@ -59,3 +59,13 @@ add_executable(test_flags_save_parity
 )
 target_include_directories(test_flags_save_parity PRIVATE ../src)
 add_test(NAME flags_save_parity COMMAND test_flags_save_parity)
+
+# --- SpritzCut (.pxc) player parity ---
+add_executable(test_pxc_player
+    test_pxc_player.c
+    ../src/cutscene/pxc_player.c
+    ../src/game_flags.c
+    ../src/vendor/cJSON.c
+)
+target_include_directories(test_pxc_player PRIVATE ../src)
+add_test(NAME pxc_player COMMAND test_pxc_player)

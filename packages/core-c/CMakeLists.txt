@@ -21,11 +21,16 @@ if(PLATFORM_ARM_LINUX)
     set(BUILD_ARM TRUE)
     add_definitions(-DPLATFORM_ARM_LINUX)
     add_definitions(-DUSE_GLES)
-    add_definitions(-DUSE_EGL_GBM)
+    if(USE_SDL2)
+        add_definitions(-DUSE_SDL2)
+        message(STATUS "Building for ARM Linux with OpenGL ES + SDL2 (PortMaster)")
+    else()
+        add_definitions(-DUSE_EGL_GBM)
+        message(STATUS "Building for ARM Linux with OpenGL ES + EGL/GBM")
+    endif()
     if(USE_GLES3)
         add_definitions(-DUSE_GLES3)
     endif()
-    message(STATUS "Building for ARM Linux with OpenGL ES")
 elseif(APPLE)
     set(BUILD_DESKTOP TRUE)
     if(NOT CMAKE_OSX_ARCHITECTURES)
@@ -71,29 +76,44 @@ if(BUILD_ARM)
     find_package(PkgConfig REQUIRED)
     
     # Try to find libraries via pkg-config
-    pkg_check_modules(EGL REQUIRED egl)
     pkg_check_modules(GLES2 REQUIRED glesv2)
-    pkg_check_modules(GBM REQUIRED gbm)
-    pkg_check_modules(DRM REQUIRED libdrm)
-    
-    set(GRAPHICS_INCLUDE_DIRS
-        ${EGL_INCLUDE_DIRS}
-        ${GLES2_INCLUDE_DIRS}
-        ${GBM_INCLUDE_DIRS}
-        ${DRM_INCLUDE_DIRS}
-    )
-    set(GRAPHICS_LIBRARIES
-        ${EGL_LIBRARIES}
-        ${GLES2_LIBRARIES}
-        ${GBM_LIBRARIES}
-        ${DRM_LIBRARIES}
-    )
-    set(GRAPHICS_LIBRARY_DIRS
-        ${EGL_LIBRARY_DIRS}
-        ${GLES2_LIBRARY_DIRS}
-        ${GBM_LIBRARY_DIRS}
-        ${DRM_LIBRARY_DIRS}
-    )
+    if(USE_SDL2)
+        pkg_check_modules(SDL2 REQUIRED sdl2)
+        set(GRAPHICS_INCLUDE_DIRS
+            ${SDL2_INCLUDE_DIRS}
+            ${GLES2_INCLUDE_DIRS}
+        )
+        set(GRAPHICS_LIBRARIES
+            ${SDL2_LIBRARIES}
+            ${GLES2_LIBRARIES}
+        )
+        set(GRAPHICS_LIBRARY_DIRS
+            ${SDL2_LIBRARY_DIRS}
+            ${GLES2_LIBRARY_DIRS}
+        )
+    else()
+        pkg_check_modules(EGL REQUIRED egl)
+        pkg_check_modules(GBM REQUIRED gbm)
+        pkg_check_modules(DRM REQUIRED libdrm)
+        set(GRAPHICS_INCLUDE_DIRS
+            ${EGL_INCLUDE_DIRS}
+            ${GLES2_INCLUDE_DIRS}
+            ${GBM_INCLUDE_DIRS}
+            ${DRM_INCLUDE_DIRS}
+        )
+        set(GRAPHICS_LIBRARIES
+            ${EGL_LIBRARIES}
+            ${GLES2_LIBRARIES}
+            ${GBM_LIBRARIES}
+            ${DRM_LIBRARIES}
+        )
+        set(GRAPHICS_LIBRARY_DIRS
+            ${EGL_LIBRARY_DIRS}
+            ${GLES2_LIBRARY_DIRS}
+            ${GBM_LIBRARY_DIRS}
+            ${DRM_LIBRARY_DIRS}
+        )
+    endif()
 else()
     # Desktop: Use GLFW + GLEW + OpenGL
     find_package(OpenGL REQUIRED)
@@ -157,6 +177,7 @@ set(CORE_SOURCES
     src/camera.c
     src/game_loader.c
     src/cutscene/cutscene_manager.c
+    src/cutscene/pxc_player.c
     src/hud/hud_manager.c
     src/input/input_actions.c
     src/math/vector.c
@@ -307,6 +328,7 @@ message(STATUS "=== Pixos Engine C Build Configuration ===")
 message(STATUS "Platform: ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}")
 message(STATUS "Build Type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "ARM Build: ${BUILD_ARM}")
+message(STATUS "SDL2 Backend (PortMaster): ${USE_SDL2}")
 message(STATUS "OpenGL ES 3.0: ${USE_GLES3}")
 message(STATUS "Audio Support: ${ENABLE_AUDIO}")
 message(STATUS "Lua Scripting: ${ENABLE_LUA}")

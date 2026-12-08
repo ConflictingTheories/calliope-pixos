@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  verify-js:
+    name: Verify JS Monorepo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run build:catalog
+
+  verify-core-c:
+    name: Verify Native C Runtime (CTest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake build-essential pkg-config libgl1-mesa-dev libglew-dev libglfw3-dev
+      - name: Configure core-c with conformance tests
+        run: cmake -S packages/core-c -B packages/core-c/build -DBUILD_CONFORMANCE_TESTS=ON -DENABLE_AUDIO=OFF
+      - name: Build native tests
+        run: cmake --build packages/core-c/build --parallel
+      - name: Run CTest conformance suite
+        run: ctest --test-dir packages/core-c/build --output-on-failure
