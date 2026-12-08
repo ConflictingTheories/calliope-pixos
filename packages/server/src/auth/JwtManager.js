@@ -119,18 +119,30 @@ export class JwtManager {
 
     const [headerEncoded, payloadEncoded, signature] = parts;
 
-    // Verify signature
+    // Enforce expected algorithm (rejects alg:none / downgrade attacks)
+    try {
+      const header = JSON.parse(this._base64UrlDecode(headerEncoded));
+      if (!header || header.alg !== this.algorithm) {
+        return { valid: false, error: 'Unsupported algorithm' };
+      }
+    } catch {
+      return { valid: false, error: 'Invalid token header' };
+    }
+
+    // Verify signature using constant-time comparison
     const expectedSignature = this._sign(`${headerEncoded}.${payloadEncoded}`);
-    if (signature !== expectedSignature) {
+    const sigBuf = Buffer.from(signature);
+    const expectedBuf = Buffer.from(expectedSignature);
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
       return { valid: false, error: 'Invalid signature' };
     }
 
     try {
       const payload = JSON.parse(this._base64UrlDecode(payloadEncoded));
 
-      // Check expiration
+      // Require a numeric expiration and reject expired tokens
       const now = Math.floor(Date.now() / 1000);
-      if (payload.exp && payload.exp < now) {
+      if (typeof payload.exp !== 'number' || payload.exp < now) {
         return { valid: false, error: 'Token expired' };
       }
 

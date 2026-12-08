@@ -18,6 +18,7 @@ import { importTiledMap } from '../core/importers/tiledImporter.js';
 import { importLdtkProject } from '../core/importers/ldtkImporter.js';
 import { importAsepriteSprite } from '../core/importers/asepriteImporter.js';
 import { inspectGltfModel } from '../core/importers/gltfImporter.js';
+import PackImportPanel from './PackImportPanel.jsx';
 
 /**
  * First-Class External Asset Importer Dialog (M2-08).
@@ -30,8 +31,9 @@ export default function AssetImportDialog({
   onWriteFiles,
   onManifestPatch,
   onOpenAsset,
+  existingPaths = [],
 }) {
-  const [format, setFormat] = useState('tiled'); // tiled | ldtk | aseprite | gltf
+  const [format, setFormat] = useState('pack'); // pack | tiled | ldtk | aseprite | gltf
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
@@ -148,6 +150,7 @@ export default function AssetImportDialog({
       <Modal.Body>
         <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
           {[
+            ['pack', 'Asset Pack (.pxpack)'],
             ['tiled', 'Tiled (.tmj / .tsx)'],
             ['ldtk', 'LDtk (.ldtk)'],
             ['aseprite', 'Aseprite (JSON + PNG)'],
@@ -168,7 +171,22 @@ export default function AssetImportDialog({
           ))}
         </div>
 
-        <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 12 }}>
+        {format === 'pack' && (
+          <PackImportPanel
+            existingPaths={existingPaths}
+            onWriteFiles={onWriteFiles}
+            onManifestPatch={onManifestPatch}
+          />
+        )}
+
+        <p
+          style={{
+            fontSize: 12,
+            color: 'var(--color-text-secondary)',
+            marginBottom: 12,
+            display: format === 'pack' ? 'none' : undefined,
+          }}
+        >
           {format === 'tiled' &&
             'Select a Tiled .tmj/.json map (and optional .tsx tileset + PNG atlas) to convert tile layers, elevation, portals, and entities into a native PixoSpritz map.'}
           {format === 'ldtk' &&
@@ -180,8 +198,9 @@ export default function AssetImportDialog({
         </p>
 
         <label
+          hidden={format === 'pack'}
           style={{
-            display: 'flex',
+            display: format === 'pack' ? 'none' : 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',

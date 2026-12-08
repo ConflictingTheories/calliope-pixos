@@ -5247,6 +5247,7 @@ const App = () => {
       />
       <AssetImportDialog
         open={assetImportOpen}
+        existingPaths={assetImportOpen ? Object.keys(zip?.files || {}) : []}
         onClose={() => setAssetImportOpen(false)}
         onWriteFiles={async filesMap => {
           if (!zip) return;

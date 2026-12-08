@@ -1,0 +1,19 @@
+{
+  "format": "pixopack",
+  "id": "world-clock",
+  "name": "World Clock & Farming",
+  "version": "1.0.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Day/night clock, calendar events, and crop growth driven by emitted world events.",
+  "tags": ["gameplay", "simulation", "farming"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/world_clock.pxs",
+        "name": "World Clock module",
+        "files": ["scripts/world_clock.pxs", "data/crops.json"]
+      }
+    ]
+  }
+}

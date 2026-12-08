@@ -1,0 +1,19 @@
+{
+  "format": "pixopack",
+  "id": "quest-journal",
+  "name": "Quest Journal",
+  "version": "1.0.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Drop-in quest tracking: register, start, and complete quests with a HUD journal panel and toasts.",
+  "tags": ["gameplay", "quests", "ui"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/quest_journal.pxs",
+        "name": "Quest Journal module",
+        "files": ["scripts/quest_journal.pxs", "data/quests.json"]
+      }
+    ]
+  }
+}

@@ -15,7 +15,19 @@ import { Authenticator } from '../auth/index.js';
 export default class API {
   constructor() {
     const port = process.env.PORT || 8080;
-    this.wss = new WebSocketServer({ port });
+    // maxPayload caps frame size so a single client cannot exhaust memory
+    this.wss = new WebSocketServer({ port, maxPayload: 256 * 1024 });
+    // Heartbeat: drop clients that stop answering pings (half-open sockets)
+    this.heartbeat = setInterval(() => {
+      for (const ws of this.wss.clients) {
+        if (ws.isAlive === false) {
+          ws.terminate();
+          continue;
+        }
+        ws.isAlive = false;
+        ws.ping();
+      }
+    }, 30000);
     this.clientManager = new ClientManager();
     this.zoneHandler = new ZoneHandler(this.clientManager);
     this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
@@ -57,6 +69,17 @@ export default class API {
       // Use authenticated userId or generate a new one
       const clientId = authResult.userId || randomUUID();
 
+      // Close a stale duplicate socket for the same authenticated user
+      const existing = this.clientManager.getClient(clientId);
+      if (existing?.ws && existing.ws !== ws) {
+        existing.ws.close(4000, 'Replaced by a new connection');
+      }
+
+      ws.isAlive = true;
+      ws.on('pong', () => {
+        ws.isAlive = true;
+      });
+
       // Security: Check connection limit per IP
       if (!this.connectionTracker.addConnection(clientId, ip)) {
         console.warn(`[API] Connection rejected from ${ip}: too many connections`);
@@ -82,6 +105,8 @@ export default class API {
 
       ws.on('close', () => {
         const client = this.clientManager.getClient(clientId);
+        // Ignore close events from a replaced socket
+        if (client && client.ws !== ws) return;
         if (client) {
           this.connectionTracker.removeConnection(clientId, client.ip || ip);
         }
@@ -151,8 +176,8 @@ export default class API {
       }
 
       // Security: Validate and sanitize payload
-      if (data.payload) {
-        const validation = this.messageValidator.validate(data.type, data.payload);
+      {
+        const validation = this.messageValidator.validate(data.type, data.payload ?? {});
         if (!validation.valid) {
           const client = this.clientManager.getClient(clientId);
           if (client?.ws?.readyState === 1) {
@@ -171,7 +196,7 @@ export default class API {
         }
 
         // Sanitize payload
-        data.payload = this.messageValidator.sanitize(data.payload);
+        data.payload = this.messageValidator.sanitize(data.payload ?? {});
       }
 
       switch (data.type) {
@@ -278,6 +303,7 @@ export default class API {
    */
   shutdown() {
     console.log('[API] Shutting down...');
+    clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();
     this.wss.close();

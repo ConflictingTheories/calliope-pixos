@@ -143,13 +143,22 @@ export class MessageValidator {
         },
       },
       action: {
-        required: ['actionType'],
+        required: [],
         properties: {
+          // Accepts both the legacy `actionType` and the client's `action` field
           actionType: { type: 'string', maxLength: 64 },
+          action: { type: 'string', maxLength: 64 },
+          spriteId: { type: 'string', maxLength: 256 },
           target: { type: 'string', maxLength: 256 },
           data: { type: 'object' },
+          params: { type: 'object' },
         },
       },
+      'turn-command-batch': { required: [], properties: {} },
+      'turn-commit': { required: [], properties: {} },
+      'session-vote': { required: [], properties: {} },
+      'shared-data-upload': { required: [], properties: {} },
+      'custom-event': { required: [], properties: {} },
       'create-session': {
         required: ['zoneId'],
         properties: {
@@ -203,6 +212,11 @@ export class MessageValidator {
     // Unknown message type
     if (!schema) {
       return { valid: false, errors: [`Unknown message type: ${type}`] };
+    }
+
+    // Payload must be a plain object (arrays/primitives would break `in` checks)
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      return { valid: false, errors: ['Payload must be an object'] };
     }
 
     // Check required fields

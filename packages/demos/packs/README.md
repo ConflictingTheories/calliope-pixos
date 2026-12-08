@@ -12,6 +12,10 @@ Drop-in, genre-agnostic `.pxs` + `data/*.json` toolkits that keep genre mechanic
 
 ## How to Use a Pack in Your `.pxz` Project
 
+**In the editor (recommended):** open *Import Standard Game Assets* → *Asset Pack*, choose a `.pxpack`/`.zip` or the pack folder, tick the entries you want, pick how to handle existing files, and import. Files are copied and `manifest.json` is patched for you. Each pack here ships a `pack.json` (schema: `packages/specs/formats/pack.schema.json`).
+
+**By hand:**
+
 1. Copy the pack's `scripts/*.pxs` and `data/*.json` files into your project folder.
 2. Require the module from any zone or trigger script:
 
