@@ -298,7 +298,8 @@ export default class SpritzPlayer extends DynamicSpritz {
       this.engine.networkManager.connect(manifest.network.url);
     }
 
-    const world = (SpritzBase._instance.world = new World(SpritzBase._instance, 'dynamic'));
+    const world = new World(SpritzBase._instance, 'dynamic');
+    SpritzBase._instance.world = world;
     for (const zone of manifest.initialZones) {
       await world.loadZone(zone, true, false, { effect: 'cross', duration: 500 });
     }

@@ -11,7 +11,9 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import PropTypes from 'prop-types';
+import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 
 /**
  * Update Tracker: changelog for project changes.
@@ -66,126 +68,117 @@ export default function UpdateTracker({ entries = [], onAdd, onClose, embedded =
 
   const getTypeInfo = id => CHANGE_TYPES.find(t => t.id === id) || CHANGE_TYPES[6];
 
-  return (
-    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-      <div className="ps-modal ps-modal-wide">
-        <div className="ps-modal-header">
-          <h2>Update History</h2>
-          {!embedded && (
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          )}
-        </div>
-
-        <div className="ps-toolbar">
-          <div className="ps-filter-group">
-            <button
-              className={`ps-btn ps-btn-small ${filter === 'all' ? 'ps-btn-primary' : 'ps-btn-secondary'}`}
-              onClick={() => setFilter('all')}
-            >
-              All
-            </button>
-            {CHANGE_TYPES.map(t => (
-              <button
-                key={t.id}
-                className={`ps-btn ps-btn-small ${filter === t.id ? 'ps-btn-primary' : 'ps-btn-secondary'}`}
-                onClick={() => setFilter(t.id)}
-              >
-                {t.icon} {t.label}
-              </button>
-            ))}
-          </div>
-          <button
-            className="ps-btn ps-btn-primary ps-btn-small"
-            onClick={() => setShowAdd(!showAdd)}
+  const toolbarAndForm = (
+    <>
+      <div className="ps-toolbar">
+        <div className="ps-filter-group">
+          <Button
+            size="small"
+            variant={filter === 'all' ? 'primary' : 'secondary'}
+            onClick={() => setFilter('all')}
           >
-            + Log Change
-          </button>
+            All
+          </Button>
+          {CHANGE_TYPES.map(t => (
+            <Button
+              key={t.id}
+              size="small"
+              variant={filter === t.id ? 'primary' : 'secondary'}
+              onClick={() => setFilter(t.id)}
+            >
+              {t.icon} {t.label}
+            </Button>
+          ))}
         </div>
-
-        {showAdd && (
-          <div className="ps-add-form">
-            <div className="ps-field">
-              <label className="ps-field-label">Type</label>
-              <select
-                className="ps-input"
-                value={newType}
-                onChange={e => setNewType(e.target.value)}
-              >
-                {CHANGE_TYPES.map(t => (
-                  <option key={t.id} value={t.id}>
-                    {t.icon} {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ps-field">
-              <label className="ps-field-label">Summary *</label>
-              <input
-                type="text"
-                className="ps-input"
-                value={newSummary}
-                placeholder="What changed?"
-                onChange={e => setNewSummary(e.target.value)}
-              />
-            </div>
-            <div className="ps-field">
-              <label className="ps-field-label">Details</label>
-              <textarea
-                className="ps-input"
-                value={newDetails}
-                rows={3}
-                placeholder="Optional details..."
-                onChange={e => setNewDetails(e.target.value)}
-              />
-            </div>
-            <div className="ps-form-actions">
-              <button className="ps-btn ps-btn-secondary" onClick={() => setShowAdd(false)}>
-                Cancel
-              </button>
-              <button
-                className="ps-btn ps-btn-primary"
-                onClick={handleAdd}
-                disabled={!newSummary.trim()}
-              >
-                Add Entry
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="ps-modal-body ps-timeline">
-          {sorted.length === 0 ? (
-            <div className="ps-empty">No changes logged yet.</div>
-          ) : (
-            sorted.map((entry, i) => {
-              const typeInfo = getTypeInfo(entry.type);
-              return (
-                <div key={i} className="ps-timeline-entry">
-                  <div className="ps-timeline-icon">{typeInfo.icon}</div>
-                  <div className="ps-timeline-content">
-                    <div className="ps-timeline-header">
-                      <span className="ps-timeline-type">{typeInfo.label}</span>
-                      <span className="ps-timeline-date">{formatDate(entry.timestamp)}</span>
-                    </div>
-                    <div className="ps-timeline-summary">{entry.summary}</div>
-                    {entry.details && <div className="ps-timeline-details">{entry.details}</div>}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {!embedded && (
-          <div className="ps-modal-footer">
-            <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
-        )}
+        <Button size="small" variant="primary" onClick={() => setShowAdd(!showAdd)}>
+          + Log Change
+        </Button>
       </div>
-    </div>
+
+      {showAdd && (
+        <div className="ps-add-form">
+          <Field label="Type">
+            <select className="ps-input" value={newType} onChange={e => setNewType(e.target.value)}>
+              {CHANGE_TYPES.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.icon} {t.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Summary" required>
+            <Input
+              type="text"
+              value={newSummary}
+              placeholder="What changed?"
+              onChange={e => setNewSummary(e.target.value)}
+            />
+          </Field>
+          <Field label="Details">
+            <textarea
+              className="ps-input"
+              value={newDetails}
+              rows={3}
+              placeholder="Optional details..."
+              onChange={e => setNewDetails(e.target.value)}
+            />
+          </Field>
+          <div className="ps-form-actions">
+            <Button variant="secondary" onClick={() => setShowAdd(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleAdd} disabled={!newSummary.trim()}>
+              Add Entry
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <Modal
+      title="Update History"
+      onClose={onClose}
+      embedded={embedded}
+      wide
+      beforeBody={toolbarAndForm}
+      bodyClassName="ps-timeline"
+      footer={
+        !embedded ? (
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        ) : null
+      }
+    >
+      {sorted.length === 0 ? (
+        <EmptyState message="No changes logged yet." />
+      ) : (
+        sorted.map((entry, i) => {
+          const typeInfo = getTypeInfo(entry.type);
+          return (
+            <div key={i} className="ps-timeline-entry">
+              <div className="ps-timeline-icon">{typeInfo.icon}</div>
+              <div className="ps-timeline-content">
+                <div className="ps-timeline-header">
+                  <span className="ps-timeline-type">{typeInfo.label}</span>
+                  <span className="ps-timeline-date">{formatDate(entry.timestamp)}</span>
+                </div>
+                <div className="ps-timeline-summary">{entry.summary}</div>
+                {entry.details && <div className="ps-timeline-details">{entry.details}</div>}
+              </div>
+            </div>
+          );
+        })
+      )}
+    </Modal>
   );
 }
+
+UpdateTracker.propTypes = {
+  entries: PropTypes.array,
+  onAdd: PropTypes.func,
+  onClose: PropTypes.func,
+  embedded: PropTypes.bool,
+};

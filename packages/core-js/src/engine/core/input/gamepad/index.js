@@ -347,8 +347,8 @@ export class GamePad {
       });
 
       const touchCount = Math.min(eventTouches.length, 5);
-      for (var n = 0; n < touchCount; n++) {
-        var id = eventTouches[n].identifier;
+      for (let n = 0; n < touchCount; n++) {
+        const id = eventTouches[n].identifier;
 
         // Use pre-computed canvas coordinates if available, otherwise calculate
         let x, y;
@@ -376,7 +376,7 @@ export class GamePad {
         }
       }
 
-      for (var id in touches) {
+      for (const id in touches) {
         // handle controller
         switch (type) {
           case 'touchstart':
@@ -384,14 +384,14 @@ export class GamePad {
             this.disableScroll();
             controller.stick.state(id);
             if (new Date().getTime() > this.lastKey + 150) {
-              for (var n = 0; n < buttonsLayout.length; n++) {
+              for (let n = 0; n < buttonsLayout.length; n++) {
                 controller.buttons.state(id, n);
               }
               this.lastKey = new Date().getTime();
             }
             break;
           case 'touchend':
-            for (var n = 0; n < buttonsLayout.length; n++) {
+            for (let n = 0; n < buttonsLayout.length; n++) {
               controller.buttons.reset(n);
             }
             break;
@@ -412,17 +412,17 @@ export class GamePad {
               touches[id].rightClick = e.touches[0].which === 3;
             } else if ('button' in e) {
               // IE, Opera
-              touches[id].leftClick = e.button == 1;
-              touches[id].rightClick = e.button == 2;
+              touches[id].leftClick = e.button === 1;
+              touches[id].rightClick = e.button === 2;
             }
             controller.stick.state(id, type);
-            for (var n = 0; n < buttonsLayout.length; n++) {
+            for (let n = 0; n < buttonsLayout.length; n++) {
               controller.buttons.state(id, n, type);
             }
             break;
           case 'mouseup':
             controller.stick.state(id, type);
-            for (var n = 0; n < buttonsLayout.length; n++) {
+            for (let n = 0; n < buttonsLayout.length; n++) {
               controller.buttons.state(id, n, type);
             }
             touches[id].leftClick = 0;
@@ -431,14 +431,14 @@ export class GamePad {
         }
       }
 
-      if (e.type == 'touchend') {
+      if (e.type === 'touchend') {
         if (e.changedTouches && e.changedTouches.length > 0) {
-          var id = e.changedTouches[0].identifier;
-          if (touches[id] && touches[id].id == 'stick') {
+          const id = e.changedTouches[0].identifier;
+          if (touches[id] && touches[id].id === 'stick') {
             controller.stick.reset();
           }
-          for (var n = 0; n < buttonsLayout.length; n++) {
-            if (touches[id] && touches[id].id == buttonsLayout[n].name) {
+          for (let n = 0; n < buttonsLayout.length; n++) {
+            if (touches[id] && touches[id].id === buttonsLayout[n].name) {
               controller.buttons.reset(n);
             }
           }
@@ -450,16 +450,16 @@ export class GamePad {
         if (e.changedTouches && e.touches && e.changedTouches.length > e.touches.length) {
           let length = 0;
           let delta = e.changedTouches.length - e.touches.length;
-          for (var id in touches) {
+          for (const id in touches) {
             if (length >= delta) {
               delete touches[id];
             }
             length++;
           }
         }
-        if (e.touches && e.touches.length == 0) {
+        if (e.touches && e.touches.length === 0) {
           touches = {};
-          for (var n = 0; n < buttonsLayout.length; n++) {
+          for (let n = 0; n < buttonsLayout.length; n++) {
             controller.buttons.reset(n);
           }
           controller.stick.reset();
@@ -495,9 +495,9 @@ export class GamePad {
             break;
           default:
             if (keys[prop]) {
-              for (var n = 0; n < buttonsLayout.length; n++) {
+              for (let n = 0; n < buttonsLayout.length; n++) {
                 if (buttonsLayout[n].key) {
-                  if (buttonsLayout[n].key == prop) {
+                  if (buttonsLayout[n].key === prop) {
                     touches[buttonsLayout[n].name] = {
                       id: buttonsLayout[n].name,
                       x: buttonsLayout[n]['hit'].x[0] + buttonsLayout[n].w / 2,
@@ -509,9 +509,9 @@ export class GamePad {
               }
             } else {
               if (!keys[prop]) {
-                for (var n = 0; n < buttonsLayout.length; n++) {
+                for (let n = 0; n < buttonsLayout.length; n++) {
                   if (buttonsLayout[n].key) {
-                    if (buttonsLayout[n].key == prop) {
+                    if (buttonsLayout[n].key === prop) {
                       controller.buttons.reset(n);
                       delete touches[buttonsLayout[n].name];
                     }
@@ -558,7 +558,7 @@ export class GamePad {
             controller.stick.dy = controller.stick.y;
             break;
         }
-        if (dir != 0) {
+        if (dir !== 0) {
           touches['stick'] = { id: 'stick' };
           controller.stick.state('stick', 'mousemove');
         } else {
@@ -588,7 +588,7 @@ export class GamePad {
 
   // debug information
   debug() {
-    let { gp, map, touches } = this;
+    let { touches } = this;
     this.dy = 30;
     this.engine.gp.fillStyle = 'rgba(70,70,70,0.5)';
     this.engine.gp.textAlign = 'left';

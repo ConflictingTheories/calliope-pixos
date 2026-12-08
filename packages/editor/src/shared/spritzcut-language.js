@@ -112,7 +112,7 @@ export function registerSpritzCutLanguage(monaco) {
         [/"([^"\\]|\\.)*"/, 'string'],
 
         // Paths and file references
-        [/\b(data|textures|sprites|audio|maps):[\w\/.]+/, 'string.path'],
+        [/\b(data|textures|sprites|audio|maps):[\w/.]+/, 'string.path'],
 
         // Identifiers
         [
@@ -146,7 +146,7 @@ export function registerSpritzCutLanguage(monaco) {
         [/=/, 'operator'],
         [/\d+(\.\d+)?/, 'number'],
         [/"([^"\\]|\\.)*"/, 'string'],
-        [/[a-zA-Z_][\w\/.]*/, 'string.value'],
+        [/[a-zA-Z_][\w/.]*/, 'string.value'],
         [/,/, 'delimiter'],
         [/\s+/, 'white'],
       ],

@@ -327,7 +327,7 @@ export default class PxcPlayer {
           options: args,
         };
 
-      case 'char':
+      case 'char': {
         const charParts = remaining.split(/\s+/);
         const charName = charParts[0];
         // Parse inline attributes like sprite=path
@@ -345,10 +345,11 @@ export default class PxcPlayer {
           portrait: charArgs.portrait,
           options: charArgs,
         };
+      }
 
-      case 'action':
+      case 'action': {
         // @action CharName verb [args]
-        const actionParts = remaining.match(/(?:[^\s\[]+|\[[^\]]*\])/g) || [];
+        const actionParts = remaining.match(/(?:[^\s[]+|\[[^\]]*\])/g) || [];
         const actorName = actionParts[0];
         const verb = actionParts[1];
         return {
@@ -357,14 +358,16 @@ export default class PxcPlayer {
           verb: verb,
           args: args,
         };
+      }
 
-      case 'do':
+      case 'do': {
         const hookAction = remaining.split(/\s+/)[0];
         return {
           type: 'hook',
           action: hookAction,
           args: args,
         };
+      }
 
       case 'transition':
         return {

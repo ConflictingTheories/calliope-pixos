@@ -171,7 +171,7 @@ export default class PhysicsBody {
    */
   setFrozen(axis, frozen) {
     const key = `freeze${axis.toUpperCase()}`;
-    if (this.constraints.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(this.constraints, key)) {
       this.constraints[key] = frozen;
     }
   }

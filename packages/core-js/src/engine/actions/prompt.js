@@ -204,13 +204,14 @@ export default {
           this.completed = true;
           skipChar = true;
           break;
-        case 'Backspace':
+        case 'Backspace': {
           let arr = this.text.split('');
           arr.pop();
           this.text = arr.join('');
           this.lastKey = time;
           skipChar = true;
           break;
+        }
         case 'Enter':
           this.sprite.setGreeting(this.text);
           if (this.sprite.speech.clearHud) this.sprite.speech.clearHud();

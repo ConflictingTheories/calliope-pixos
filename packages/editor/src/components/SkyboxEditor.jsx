@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, SelectPicker } from '../ui';
+import PropTypes from 'prop-types';
+import { Button, Field, Modal } from '@pixospritz/ui';
+import { SelectPicker } from '../ui';
 import './SkyboxEditor.css';
 
 const PRESETS = [
@@ -65,86 +67,76 @@ export default function SkyboxEditor({
   };
 
   return (
-    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-      <section
-        className="ps-modal ps-modal-wide ps-skybox-editor"
-        role={embedded ? undefined : 'dialog'}
-        aria-modal={embedded ? undefined : 'true'}
-        aria-labelledby="skybox-title"
-      >
-        <header className="ps-modal-header">
-          <div>
-            <span className="ps-skybox-editor__eyebrow">WORLD PRESENTATION</span>
-            <h2 id="skybox-title">Skybox presets</h2>
-          </div>
+    <Modal
+      title="Skybox presets"
+      onClose={onClose}
+      embedded={embedded}
+      wide
+      bodyClassName="ps-skybox-editor__body"
+      footer={
+        <>
           {!embedded && (
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close skybox editor">
-              ×
-            </button>
-          )}
-        </header>
-        <div className="ps-modal-body ps-skybox-editor__body">
-          {maps.length === 0 && (
-            <p className="ps-skybox-editor__empty" role="status">
-              Open or create a package with at least one map to apply a skybox.
-            </p>
-          )}
-          <div
-            className="ps-skybox-editor__preview"
-            style={{ background: PREVIEW[shader] }}
-            role="img"
-            aria-label={`${shader} skybox preview`}
-          >
-            <span>{shader}</span>
-          </div>
-          <div className="ps-skybox-editor__fields">
-            <p className="ps-skybox-editor__current" aria-live="polite">
-              Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
-            </p>
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="skybox-preset">
-                Built-in skybox
-              </label>
-              <SelectPicker
-                id="skybox-preset"
-                data={PRESETS}
-                value={shader}
-                cleanable={false}
-                block
-                onChange={setShader}
-              />
-            </div>
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="skybox-map">
-                Apply to map
-              </label>
-              <SelectPicker
-                id="skybox-map"
-                data={maps.map(id => ({ value: id, label: id }))}
-                value={mapId}
-                cleanable={false}
-                block
-                onChange={setMapId}
-              />
-            </div>
-          </div>
-          {error && (
-            <p className="ps-skybox-editor__error" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-        <footer className="ps-modal-footer">
-          {!embedded && (
-            <Button appearance="default" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
           )}
-          <Button appearance="primary" disabled={!mapId || saving} onClick={apply}>
+          <Button variant="primary" disabled={!mapId || saving} onClick={apply}>
             {saving ? 'Applying…' : 'Apply to map'}
           </Button>
-        </footer>
-      </section>
-    </div>
+        </>
+      }
+    >
+      {maps.length === 0 && (
+        <p className="ps-skybox-editor__empty" role="status">
+          Open or create a package with at least one map to apply a skybox.
+        </p>
+      )}
+      <div
+        className="ps-skybox-editor__preview"
+        style={{ background: PREVIEW[shader] }}
+        role="img"
+        aria-label={`${shader} skybox preview`}
+      >
+        <span>{shader}</span>
+      </div>
+      <div className="ps-skybox-editor__fields">
+        <p className="ps-skybox-editor__current" aria-live="polite">
+          Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
+        </p>
+        <Field label="Built-in skybox" htmlFor="skybox-preset">
+          <SelectPicker
+            id="skybox-preset"
+            data={PRESETS}
+            value={shader}
+            cleanable={false}
+            block
+            onChange={setShader}
+          />
+        </Field>
+        <Field label="Apply to map" htmlFor="skybox-map">
+          <SelectPicker
+            id="skybox-map"
+            data={maps.map(id => ({ value: id, label: id }))}
+            value={mapId}
+            cleanable={false}
+            block
+            onChange={setMapId}
+          />
+        </Field>
+      </div>
+      {error && (
+        <p className="ps-skybox-editor__error" role="alert">
+          {error}
+        </p>
+      )}
+    </Modal>
   );
 }
+
+SkyboxEditor.propTypes = {
+  maps: PropTypes.arrayOf(PropTypes.string),
+  onApply: PropTypes.func,
+  onClose: PropTypes.func,
+  readMapSkybox: PropTypes.func,
+  embedded: PropTypes.bool,
+};

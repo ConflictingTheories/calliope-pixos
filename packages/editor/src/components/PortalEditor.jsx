@@ -12,6 +12,8 @@
 \*                                                 */
 
 import { useState } from 'react';
+import PropTypes from 'prop-types';
+import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 
 /**
@@ -48,9 +50,9 @@ export default function PortalEditor({
     if (!newId.trim()) return;
     onAdd({
       id: newId.trim(),
-      x: parseInt(newX),
-      y: parseInt(newY),
-      z: parseInt(newZ),
+      x: parseInt(newX, 10),
+      y: parseInt(newY, 10),
+      z: parseInt(newZ, 10),
       targetMap: newTargetMap || null,
       targetPortal: newTargetPortal || null,
     });
@@ -77,169 +79,159 @@ export default function PortalEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-        <div className="ps-modal ps-modal-wide">
-          <div className="ps-modal-header">
-            <h2>Portals</h2>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
-              ×
-            </button>
+      <Modal
+        title="Portals"
+        onClose={onClose}
+        embedded={embedded}
+        wide
+        footer={
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        }
+      >
+        <div className="ps-portal-list">
+          {portals.length === 0 && <EmptyState message="No portals. Add one to link maps." />}
+          {portals.map(portal => {
+            const v = validateLink(portal);
+            return (
+              <div
+                key={portal.id}
+                className={`ps-portal-item ${selectedId === portal.id ? 'selected' : ''}`}
+                onClick={() => setSelectedId(portal.id)}
+              >
+                <span className="ps-portal-name">{portal.id}</span>
+                <span className="ps-portal-pos">
+                  ({portal.x}, {portal.y}, {portal.z || 0})
+                </span>
+                <span className={`ps-portal-link ${v.ok ? 'ok' : 'broken'}`}>{v.msg}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="ps-portal-add">
+          <h3>Add Portal</h3>
+          <Field label="ID" required>
+            <Input
+              type="text"
+              value={newId}
+              placeholder="north-door"
+              onChange={e => setNewId(e.target.value)}
+            />
+          </Field>
+          <div className="ps-pos-inputs">
+            <label>
+              X <input type="number" value={newX} onChange={e => setNewX(e.target.value)} />
+            </label>
+            <label>
+              Y <input type="number" value={newY} onChange={e => setNewY(e.target.value)} />
+            </label>
+            <label>
+              Z <input type="number" value={newZ} onChange={e => setNewZ(e.target.value)} />
+            </label>
           </div>
+          <Field label="Target Map">
+            <select
+              className="ps-input"
+              value={newTargetMap}
+              onChange={e => {
+                setNewTargetMap(e.target.value);
+                setNewTargetPortal('');
+              }}
+            >
+              <option value="">— Select —</option>
+              {availableMaps.map(m => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {newTargetMap && (
+            <Field label="Target Portal">
+              <select
+                className="ps-input"
+                value={newTargetPortal}
+                onChange={e => setNewTargetPortal(e.target.value)}
+              >
+                <option value="">— Default spawn —</option>
+                {targetPortals.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.id} ({p.x}, {p.y})
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Button variant="primary" onClick={handleAdd} disabled={!newId.trim()}>
+            Add Portal
+          </Button>
+        </div>
 
-          <div className="ps-modal-body">
-            <div className="ps-portal-list">
-              {portals.length === 0 && (
-                <div className="ps-empty">No portals. Add one to link maps.</div>
-              )}
-              {portals.map(portal => {
-                const v = validateLink(portal);
-                return (
-                  <div
-                    key={portal.id}
-                    className={`ps-portal-item ${selectedId === portal.id ? 'selected' : ''}`}
-                    onClick={() => setSelectedId(portal.id)}
-                  >
-                    <span className="ps-portal-name">{portal.id}</span>
-                    <span className="ps-portal-pos">
-                      ({portal.x}, {portal.y}, {portal.z || 0})
-                    </span>
-                    <span className={`ps-portal-link ${v.ok ? 'ok' : 'broken'}`}>{v.msg}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="ps-portal-add">
-              <h3>Add Portal</h3>
-              <div className="ps-field">
-                <label className="ps-field-label">ID *</label>
-                <input
-                  type="text"
-                  className="ps-input"
-                  value={newId}
-                  placeholder="north-door"
-                  onChange={e => setNewId(e.target.value)}
-                />
-              </div>
-              <div className="ps-pos-inputs">
-                <label>
-                  X <input type="number" value={newX} onChange={e => setNewX(e.target.value)} />
-                </label>
-                <label>
-                  Y <input type="number" value={newY} onChange={e => setNewY(e.target.value)} />
-                </label>
-                <label>
-                  Z <input type="number" value={newZ} onChange={e => setNewZ(e.target.value)} />
-                </label>
-              </div>
-              <div className="ps-field">
-                <label className="ps-field-label">Target Map</label>
+        {selected && (
+          <div className="ps-portal-edit">
+            <h3>Edit: {selected.id}</h3>
+            <Field label="Target Map">
+              <select
+                className="ps-input"
+                value={selected.targetMap || ''}
+                onChange={e =>
+                  onUpdate(selected.id, {
+                    targetMap: e.target.value || null,
+                    targetPortal: null,
+                  })
+                }
+              >
+                <option value="">— Select —</option>
+                {availableMaps.map(m => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {selected.targetMap && (
+              <Field label="Target Portal">
                 <select
                   className="ps-input"
-                  value={newTargetMap}
-                  onChange={e => {
-                    setNewTargetMap(e.target.value);
-                    setNewTargetPortal('');
-                  }}
+                  value={selected.targetPortal || ''}
+                  onChange={e => onUpdate(selected.id, { targetPortal: e.target.value || null })}
                 >
-                  <option value="">— Select —</option>
-                  {availableMaps.map(m => (
-                    <option key={m} value={m}>
-                      {m}
+                  <option value="">— Default spawn —</option>
+                  {editTargetPortals.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} ({p.x}, {p.y})
                     </option>
                   ))}
                 </select>
-              </div>
-              {newTargetMap && (
-                <div className="ps-field">
-                  <label className="ps-field-label">Target Portal</label>
-                  <select
-                    className="ps-input"
-                    value={newTargetPortal}
-                    onChange={e => setNewTargetPortal(e.target.value)}
-                  >
-                    <option value="">— Default spawn —</option>
-                    {targetPortals.map(p => (
-                      <option key={p.id} value={p.id}>
-                        {p.id} ({p.x}, {p.y})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <button
-                className="ps-btn ps-btn-primary"
-                onClick={handleAdd}
-                disabled={!newId.trim()}
-              >
-                Add Portal
-              </button>
-            </div>
-
-            {selected && (
-              <div className="ps-portal-edit">
-                <h3>Edit: {selected.id}</h3>
-                <div className="ps-field">
-                  <label className="ps-field-label">Target Map</label>
-                  <select
-                    className="ps-input"
-                    value={selected.targetMap || ''}
-                    onChange={e =>
-                      onUpdate(selected.id, {
-                        targetMap: e.target.value || null,
-                        targetPortal: null,
-                      })
-                    }
-                  >
-                    <option value="">— Select —</option>
-                    {availableMaps.map(m => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {selected.targetMap && (
-                  <div className="ps-field">
-                    <label className="ps-field-label">Target Portal</label>
-                    <select
-                      className="ps-input"
-                      value={selected.targetPortal || ''}
-                      onChange={e =>
-                        onUpdate(selected.id, { targetPortal: e.target.value || null })
-                      }
-                    >
-                      <option value="">— Default spawn —</option>
-                      {editTargetPortals.map(p => (
-                        <option key={p.id} value={p.id}>
-                          {p.id} ({p.x}, {p.y})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <button
-                  className="ps-btn ps-btn-danger"
-                  onClick={async () => {
-                    if (await confirm(`Delete portal "${selected.id}"? This cannot be undone.`)) {
-                      onDelete(selected.id);
-                      setSelectedId(null);
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
+              </Field>
             )}
+            <Button
+              variant="danger"
+              onClick={async () => {
+                if (await confirm(`Delete portal "${selected.id}"? This cannot be undone.`)) {
+                  onDelete(selected.id);
+                  setSelectedId(null);
+                }
+              }}
+            >
+              Delete
+            </Button>
           </div>
-
-          <div className="ps-modal-footer">
-            <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
-        </div>
-      </div>
+        )}
+      </Modal>
     </>
   );
 }
+
+PortalEditor.propTypes = {
+  portals: PropTypes.array,
+  availableMaps: PropTypes.array,
+  portalsByMap: PropTypes.object,
+  onAdd: PropTypes.func,
+  onUpdate: PropTypes.func,
+  onDelete: PropTypes.func,
+  onClose: PropTypes.func,
+  embedded: PropTypes.bool,
+};

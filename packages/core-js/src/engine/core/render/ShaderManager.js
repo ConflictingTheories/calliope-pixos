@@ -294,7 +294,10 @@ export default class ShaderManager {
     shaderProgram.applyAttributePointers = function (mesh) {
       const layout = mesh.vertexBuffer.layout;
       for (const attrName in attrs) {
-        if (!attrs.hasOwnProperty(attrName) || shaderProgram[attrName] === -1) {
+        if (
+          !Object.prototype.hasOwnProperty.call(attrs, attrName) ||
+          shaderProgram[attrName] === -1
+        ) {
           continue;
         }
         const layoutKey = attrs[attrName];

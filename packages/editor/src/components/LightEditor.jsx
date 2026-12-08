@@ -12,6 +12,8 @@
 \*                                                 */
 
 import { useState } from 'react';
+import PropTypes from 'prop-types';
+import { Button, EmptyState, Field, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 
 /**
@@ -74,13 +76,6 @@ export default function LightEditor({
     onUpdate(selected.id, patch);
   };
 
-  const handleColorChange = (channel, value) => {
-    if (!selected) return;
-    const color = [...normalizeColor(selected.color)];
-    color[channel] = parseFloat(value);
-    onUpdate(selected.id, { color });
-  };
-
   const handlePosChange = (axis, value) => {
     if (!selected) return;
     const pos = [...getPos(selected)];
@@ -98,142 +93,136 @@ export default function LightEditor({
   };
 
   const hexToRgb = hex => {
-    const r = parseInt(hex.substr(1, 2), 16) / 255;
-    const g = parseInt(hex.substr(3, 2), 16) / 255;
-    const b = parseInt(hex.substr(5, 2), 16) / 255;
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
     return [r, g, b];
   };
 
   return (
     <>
       <ConfirmDialog />
-      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-        <div className="ps-modal">
-          <div className="ps-modal-header">
-            <h2>Lights</h2>
-            <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          </div>
-
-          <div className="ps-modal-body">
-            <div className="ps-light-list">
-              {lights.length === 0 && (
-                <div className="ps-empty">No lights. Add one to illuminate the scene.</div>
-              )}
-              {lights.map(light => (
-                <div
-                  key={light.id}
-                  className={`ps-light-item ${selectedId === light.id ? 'selected' : ''} ${light.enabled === false ? 'disabled' : ''}`}
-                  onClick={() => setSelectedId(light.id)}
-                >
-                  <span
-                    className="ps-light-swatch"
-                    style={{ backgroundColor: rgbToHex(light.color) }}
-                  />
-                  <span className="ps-light-name">{light.id}</span>
-                  <span className="ps-light-pos">
-                    (
-                    {getPos(light)
-                      .map(v => (Number(v) || 0).toFixed(1))
-                      .join(', ')}
-                    )
-                  </span>
-                </div>
-              ))}
+      <Modal
+        title="Lights"
+        onClose={onClose}
+        embedded={embedded}
+        footer={
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        }
+      >
+        <div className="ps-light-list">
+          {lights.length === 0 && (
+            <EmptyState message="No lights. Add one to illuminate the scene." />
+          )}
+          {lights.map(light => (
+            <div
+              key={light.id}
+              className={`ps-light-item ${selectedId === light.id ? 'selected' : ''} ${light.enabled === false ? 'disabled' : ''}`}
+              onClick={() => setSelectedId(light.id)}
+            >
+              <span
+                className="ps-light-swatch"
+                style={{ backgroundColor: rgbToHex(light.color) }}
+              />
+              <span className="ps-light-name">{light.id}</span>
+              <span className="ps-light-pos">
+                (
+                {getPos(light)
+                  .map(v => (Number(v) || 0).toFixed(1))
+                  .join(', ')}
+                )
+              </span>
             </div>
-
-            <button className="ps-btn ps-btn-secondary" onClick={handleAdd}>
-              + Add Light
-            </button>
-
-            {selected && (
-              <div className="ps-light-editor">
-                <h3>Edit Light</h3>
-
-                <div className="ps-field">
-                  <label className="ps-field-label">Enabled</label>
-                  <input
-                    type="checkbox"
-                    checked={selected.enabled !== false}
-                    onChange={e => handleChange('enabled', e.target.checked)}
-                  />
-                </div>
-
-                <div className="ps-field">
-                  <label className="ps-field-label">Color</label>
-                  <input
-                    type="color"
-                    value={rgbToHex(selected.color)}
-                    onChange={e => onUpdate(selected.id, { color: hexToRgb(e.target.value) })}
-                  />
-                </div>
-
-                <div className="ps-field">
-                  <label className="ps-field-label">
-                    Intensity: {getIntensity(selected).toFixed(2)}
-                  </label>
-                  <input
-                    type="range"
-                    min="0"
-                    max="2"
-                    step="0.1"
-                    value={getIntensity(selected)}
-                    onChange={e => handleChange('intensity', parseFloat(e.target.value))}
-                  />
-                </div>
-
-                <div className="ps-field">
-                  <label className="ps-field-label">Radius: {getRadius(selected).toFixed(1)}</label>
-                  <input
-                    type="range"
-                    min="1"
-                    max="30"
-                    step="0.5"
-                    value={getRadius(selected)}
-                    onChange={e => handleChange('radius', parseFloat(e.target.value))}
-                  />
-                </div>
-
-                <div className="ps-field">
-                  <label className="ps-field-label">Position</label>
-                  <div className="ps-pos-inputs">
-                    {['X', 'Y', 'Z'].map((label, i) => (
-                      <label key={label}>
-                        {label}
-                        <input
-                          type="number"
-                          step="0.5"
-                          value={getPos(selected)[i] ?? 0}
-                          onChange={e => handlePosChange(i, e.target.value)}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  className="ps-btn ps-btn-danger"
-                  onClick={async () => {
-                    if (await confirm(`Delete light "${selected.id}"? This cannot be undone.`)) {
-                      onDelete(selected.id);
-                      setSelectedId(null);
-                    }
-                  }}
-                >
-                  Delete Light
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="ps-modal-footer">
-            <button className="ps-btn ps-btn-secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
+          ))}
         </div>
-      </div>
+
+        <Button variant="secondary" onClick={handleAdd}>
+          + Add Light
+        </Button>
+
+        {selected && (
+          <div className="ps-light-editor">
+            <h3>Edit Light</h3>
+
+            <Field label="Enabled">
+              <input
+                type="checkbox"
+                checked={selected.enabled !== false}
+                onChange={e => handleChange('enabled', e.target.checked)}
+              />
+            </Field>
+
+            <Field label="Color">
+              <input
+                type="color"
+                value={rgbToHex(selected.color)}
+                onChange={e => onUpdate(selected.id, { color: hexToRgb(e.target.value) })}
+              />
+            </Field>
+
+            <Field label={`Intensity: ${getIntensity(selected).toFixed(2)}`}>
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                value={getIntensity(selected)}
+                onChange={e => handleChange('intensity', parseFloat(e.target.value))}
+              />
+            </Field>
+
+            <Field label={`Radius: ${getRadius(selected).toFixed(1)}`}>
+              <input
+                type="range"
+                min="1"
+                max="30"
+                step="0.5"
+                value={getRadius(selected)}
+                onChange={e => handleChange('radius', parseFloat(e.target.value))}
+              />
+            </Field>
+
+            <Field label="Position">
+              <div className="ps-pos-inputs">
+                {['X', 'Y', 'Z'].map((label, i) => (
+                  <label key={label}>
+                    {label}
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={getPos(selected)[i] ?? 0}
+                      onChange={e => handlePosChange(i, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Field>
+
+            <Button
+              variant="danger"
+              onClick={async () => {
+                if (await confirm(`Delete light "${selected.id}"? This cannot be undone.`)) {
+                  onDelete(selected.id);
+                  setSelectedId(null);
+                }
+              }}
+            >
+              Delete Light
+            </Button>
+          </div>
+        )}
+      </Modal>
     </>
   );
 }
+
+LightEditor.propTypes = {
+  lights: PropTypes.array,
+  onAdd: PropTypes.func,
+  onUpdate: PropTypes.func,
+  onDelete: PropTypes.func,
+  onClose: PropTypes.func,
+  embedded: PropTypes.bool,
+};

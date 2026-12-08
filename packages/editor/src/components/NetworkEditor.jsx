@@ -13,6 +13,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
+import { Button, Field, Input, Modal } from '@pixospritz/ui';
 
 const DEFAULT_NETWORK = {
   enabled: false,
@@ -113,171 +114,135 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
   }, [embedded]);
 
   return (
-    <div
-      className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}
-      role={embedded ? undefined : 'dialog'}
-      aria-modal={embedded ? undefined : 'true'}
-      aria-label={embedded ? undefined : 'Network & Multiplayer Settings'}
-    >
-      <div className="ps-modal ps-modal-wide">
-        <div className="ps-modal-header">
-          <h2>Network &amp; Multiplayer</h2>
+    <Modal
+      title="Network & Multiplayer"
+      onClose={onClose}
+      embedded={embedded}
+      wide
+      footer={
+        <>
           {!embedded && (
-            <button type="button" className="ps-btn-icon" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          )}
-        </div>
-        <div className="ps-modal-body">
-          <label className="ps-checkbox">
-            <input
-              type="checkbox"
-              checked={Boolean(config.enabled)}
-              onChange={e => update('enabled', e.target.checked)}
-            />
-            Enable multiplayer WebSocket synchronization
-          </label>
-
-          <div className="ps-field">
-            <label className="ps-field-label" htmlFor="ps-net-url">
-              Server WebSocket URL
-            </label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                id="ps-net-url"
-                type="text"
-                className="ps-input"
-                value={config.url}
-                placeholder="ws://localhost:8080"
-                onChange={e => update('url', e.target.value)}
-              />
-              <button
-                type="button"
-                className="ps-btn ps-btn-secondary"
-                onClick={handleTestConnection}
-              >
-                Test
-              </button>
-            </div>
-            {testStatus && (
-              <div
-                className="ps-field-hint"
-                style={{
-                  color:
-                    testStatus.ok === true
-                      ? 'var(--color-success, #22c55e)'
-                      : testStatus.ok === false
-                        ? 'var(--color-error, #ef4444)'
-                        : 'var(--color-text-secondary)',
-                }}
-              >
-                {testStatus.message}
-              </div>
-            )}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="ps-net-authority">
-                Authority Mode
-              </label>
-              <select
-                id="ps-net-authority"
-                className="ps-input"
-                value={config.authority}
-                onChange={e => update('authority', e.target.value)}
-              >
-                <option value="client">Client (Server-authoritative)</option>
-                <option value="host">Host (Live session host)</option>
-                <option value="server">Server</option>
-              </select>
-            </div>
-
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="ps-net-sync">
-                Sync Mode
-              </label>
-              <select
-                id="ps-net-sync"
-                className="ps-input"
-                value={config.syncMode}
-                onChange={e => update('syncMode', e.target.value)}
-              >
-                <option value="realtime">Realtime State Sync</option>
-                <option value="turn-batch">Tactical Turn-Batch Sync</option>
-                <option value="hybrid">Hybrid (Realtime + Turn Lock)</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="ps-net-room">
-                Default Room
-              </label>
-              <input
-                id="ps-net-room"
-                type="text"
-                className="ps-input"
-                value={config.room}
-                onChange={e => update('room', e.target.value)}
-              />
-            </div>
-
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="ps-net-tick">
-                Tick Rate (Hz)
-              </label>
-              <input
-                id="ps-net-tick"
-                type="number"
-                min={1}
-                max={120}
-                className="ps-input"
-                value={config.tickRate}
-                onChange={e => update('tickRate', Number(e.target.value))}
-              />
-            </div>
-
-            <div className="ps-field">
-              <label className="ps-field-label" htmlFor="ps-net-players">
-                Max Players
-              </label>
-              <input
-                id="ps-net-players"
-                type="number"
-                min={1}
-                max={64}
-                className="ps-input"
-                value={config.maxPlayers}
-                onChange={e => update('maxPlayers', Number(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <label className="ps-checkbox">
-            <input
-              type="checkbox"
-              checked={Boolean(config.reconnect)}
-              onChange={e => update('reconnect', e.target.checked)}
-            />
-            Auto-reconnect on disconnect (every {config.reconnectIntervalMs}ms)
-          </label>
-
-          {error && <div className="ps-field-error">{error}</div>}
-        </div>
-        <div className="ps-modal-footer">
-          {!embedded && (
-            <button type="button" className="ps-btn ps-btn-secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose}>
               Cancel
-            </button>
+            </Button>
           )}
-          <button type="button" className="ps-btn ps-btn-primary" onClick={handleSave}>
+          <Button variant="primary" onClick={handleSave}>
             Save Network Config
-          </button>
+          </Button>
+        </>
+      }
+    >
+      <label className="ps-checkbox">
+        <input
+          type="checkbox"
+          checked={Boolean(config.enabled)}
+          onChange={e => update('enabled', e.target.checked)}
+        />
+        Enable multiplayer WebSocket synchronization
+      </label>
+
+      <Field label="Server WebSocket URL" htmlFor="ps-net-url">
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Input
+            id="ps-net-url"
+            type="text"
+            value={config.url}
+            placeholder="ws://localhost:8080"
+            onChange={e => update('url', e.target.value)}
+          />
+          <Button variant="secondary" onClick={handleTestConnection}>
+            Test
+          </Button>
         </div>
+        {testStatus && (
+          <div
+            className="ps-field-hint"
+            style={{
+              color:
+                testStatus.ok === true
+                  ? 'var(--color-success, #22c55e)'
+                  : testStatus.ok === false
+                    ? 'var(--color-error, #ef4444)'
+                    : 'var(--color-text-secondary)',
+            }}
+          >
+            {testStatus.message}
+          </div>
+        )}
+      </Field>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Authority Mode" htmlFor="ps-net-authority">
+          <select
+            id="ps-net-authority"
+            className="ps-input"
+            value={config.authority}
+            onChange={e => update('authority', e.target.value)}
+          >
+            <option value="client">Client (Server-authoritative)</option>
+            <option value="host">Host (Live session host)</option>
+            <option value="server">Server</option>
+          </select>
+        </Field>
+
+        <Field label="Sync Mode" htmlFor="ps-net-sync">
+          <select
+            id="ps-net-sync"
+            className="ps-input"
+            value={config.syncMode}
+            onChange={e => update('syncMode', e.target.value)}
+          >
+            <option value="realtime">Realtime State Sync</option>
+            <option value="turn-batch">Tactical Turn-Batch Sync</option>
+            <option value="hybrid">Hybrid (Realtime + Turn Lock)</option>
+          </select>
+        </Field>
       </div>
-    </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+        <Field label="Default Room" htmlFor="ps-net-room">
+          <Input
+            id="ps-net-room"
+            type="text"
+            value={config.room}
+            onChange={e => update('room', e.target.value)}
+          />
+        </Field>
+
+        <Field label="Tick Rate (Hz)" htmlFor="ps-net-tick">
+          <Input
+            id="ps-net-tick"
+            type="number"
+            min={1}
+            max={120}
+            value={config.tickRate}
+            onChange={e => update('tickRate', Number(e.target.value))}
+          />
+        </Field>
+
+        <Field label="Max Players" htmlFor="ps-net-players">
+          <Input
+            id="ps-net-players"
+            type="number"
+            min={1}
+            max={64}
+            value={config.maxPlayers}
+            onChange={e => update('maxPlayers', Number(e.target.value))}
+          />
+        </Field>
+      </div>
+
+      <label className="ps-checkbox">
+        <input
+          type="checkbox"
+          checked={Boolean(config.reconnect)}
+          onChange={e => update('reconnect', e.target.checked)}
+        />
+        Auto-reconnect on disconnect (every {config.reconnectIntervalMs}ms)
+      </label>
+
+      {error && <div className="ps-field-error">{error}</div>}
+    </Modal>
   );
 }
 
@@ -285,4 +250,5 @@ NetworkEditor.propTypes = {
   network: PropTypes.object,
   onSave: PropTypes.func,
   onClose: PropTypes.func,
+  embedded: PropTypes.bool,
 };

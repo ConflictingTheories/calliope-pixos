@@ -1137,7 +1137,8 @@ export default class Zone extends Loadable {
     if (!this.objectDict[data.id]) {
       const obj = await this.objectLoader.load(data, o => o.onLoad(o));
       if (!obj) return;
-      this.world.objectDict[data.id] = this.objectDict[data.id] = obj;
+      this.objectDict[data.id] = obj;
+      this.world.objectDict[data.id] = obj;
       this.objectList.push(obj);
       this.world.objectList.push(obj);
     }
@@ -1157,7 +1158,8 @@ export default class Zone extends Loadable {
       );
       if (!obj) return;
       console.log(`Zone: Object ${data.id} loaded successfully, loaded=${obj.loaded}`);
-      this.world.objectDict[data.id] = this.objectDict[data.id] = obj;
+      this.objectDict[data.id] = obj;
+      this.world.objectDict[data.id] = obj;
       this.objectList.push(obj);
       this.world.objectList.push(obj);
     }
@@ -1171,7 +1173,8 @@ export default class Zone extends Loadable {
     data.zone = this;
     if (!this.spriteDict[data.id]) {
       const spr = await this.spriteLoader.load(data.type, this.spritzName, s => s.onLoad(data));
-      this.world.spriteDict[data.id] = this.spriteDict[data.id] = spr;
+      this.spriteDict[data.id] = spr;
+      this.world.spriteDict[data.id] = spr;
       this.spriteList.push(spr);
       this.world.spriteList.push(spr);
     }
@@ -1188,7 +1191,8 @@ export default class Zone extends Loadable {
       const spr = await this.spriteLoader.loadFromZip(zip, data.type, this.spritzName, async s =>
         s.onLoadFromZip(data, zip)
       );
-      this.world.spriteDict[data.id] = this.spriteDict[data.id] = spr;
+      this.spriteDict[data.id] = spr;
+      this.world.spriteDict[data.id] = spr;
       this.spriteList.push(spr);
       this.world.spriteList.push(spr);
     }
@@ -1200,7 +1204,8 @@ export default class Zone extends Loadable {
    */
   addSprite = sprite => {
     sprite.zone = this;
-    this.world.spriteDict[sprite.id] = this.spriteDict[sprite.id] = sprite;
+    this.spriteDict[sprite.id] = sprite;
+    this.world.spriteDict[sprite.id] = sprite;
     this.spriteList.push(sprite);
     this.world.spriteList.push(sprite);
   };

@@ -51,6 +51,26 @@ describe('@pixospritz/ui primitives', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(container.querySelector('.ps-modal-overlay'));
     expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('supports embedded Modal mode without overlay dialog role', () => {
+    const { container } = render(
+      <Modal
+        title="History"
+        eyebrow="SYSTEM"
+        eyebrowClassName="ps-custom-eyebrow"
+        modalClassName="ps-custom-modal"
+        embedded
+      >
+        <p>Log</p>
+      </Modal>
+    );
+    expect(container.querySelector('.ps-tab-embed')).toBeTruthy();
+    expect(container.querySelector('.ps-custom-modal')).toBeTruthy();
+    expect(container.querySelector('.ps-custom-eyebrow')?.textContent).toBe('SYSTEM');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('renders EmptyState, Badge, Spinner, and ProgressBar', () => {

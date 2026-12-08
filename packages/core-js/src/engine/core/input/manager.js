@@ -462,34 +462,38 @@ export default class InputManager {
             );
           case 'clear_speech':
             return avatar.speech?.clearHud?.() || null;
-          case 'move_up':
+          case 'move_up': {
             // Get the direction the camera is facing and move forward relative to it
             const upDir = Direction.getCameraRelativeDirection(
               'forward',
               this.engine.renderManager.camera.cameraDir
             );
             return avatar.handleWalk('w', {}, upDir);
-          case 'move_down':
+          }
+          case 'move_down': {
             // Move backward relative to camera
             const downDir = Direction.getCameraRelativeDirection(
               'backward',
               this.engine.renderManager.camera.cameraDir
             );
             return avatar.handleWalk('s', {}, downDir);
-          case 'move_left':
+          }
+          case 'move_left': {
             // Move left relative to camera
             const leftDir = Direction.getCameraRelativeDirection(
               'left',
               this.engine.renderManager.camera.cameraDir
             );
             return avatar.handleWalk('a', {}, leftDir);
-          case 'move_right':
+          }
+          case 'move_right': {
             // Move right relative to camera
             const rightDir = Direction.getCameraRelativeDirection(
               'right',
               this.engine.renderManager.camera.cameraDir
             );
             return avatar.handleWalk('d', {}, rightDir);
+          }
           case 'face_up':
             return avatar.faceDir('N'); // Assuming Direction.Up = 0
           case 'face_down':

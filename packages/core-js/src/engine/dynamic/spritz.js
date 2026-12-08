@@ -32,7 +32,8 @@ export default class ExampleDynamicSpritz extends Spritz {
     // game Engine & Timing
     Spritz._instance.engine = engine;
     // Init Game Engine Components
-    let world = (Spritz._instance.world = new World(Spritz._instance, 'dynamic'));
+    const world = new World(Spritz._instance, 'dynamic');
+    Spritz._instance.world = world;
 
     // If a manifest URL is provided, load from it directly
     if (engine.manifestUrl && !engine.manifestUrl.endsWith('/null')) {

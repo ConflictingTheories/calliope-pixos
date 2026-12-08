@@ -30,7 +30,10 @@ export class SpriteLoader {
     debug('Loader', 'loading sprite from package: ' + type);
     const response = await RemotePackage.file(`sprites/${type}.json`).async('string');
     const json = JSON.parse(response);
-    const instances = (this.instances[type] ||= []);
+    if (!this.instances[type]) {
+      this.instances[type] = [];
+    }
+    const instances = this.instances[type];
 
     let instance;
     switch (json.type) {

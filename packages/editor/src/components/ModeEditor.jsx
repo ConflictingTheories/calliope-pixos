@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { SelectPicker } from '../ui';
 import './ModeEditor.css';
@@ -163,221 +165,22 @@ export default function ModeEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-        <section
-          className="ps-modal ps-modal-wide ps-mode-editor"
-          role={embedded ? undefined : 'dialog'}
-          aria-modal={embedded ? undefined : 'true'}
-          aria-labelledby="mode-editor-title"
-        >
-          <header className="ps-modal-header">
-            <div>
-              <span className="ps-mode-editor__eyebrow">GAMEPLAY SYSTEM</span>
-              <h2 id="mode-editor-title">
-                {editing ? `Edit ${editing.name} mode` : 'Create a game mode'}
-              </h2>
-            </div>
-            {!embedded && (
-              <button className="ps-btn-icon" onClick={onClose} aria-label="Close mode editor">
-                ×
-              </button>
-            )}
-          </header>
-
-          <div className="ps-modal-body ps-mode-editor__body">
-            {normalizedModes.length > 0 && (
-              <div className="ps-field ps-mode-editor__select">
-                <label className="ps-field-label" htmlFor="mode-select">
-                  Package modes ({normalizedModes.length})
-                </label>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <SelectPicker
-                    value={editing?.name || ''}
-                    onChange={value => {
-                      const selected = normalizedModes.find(item => item.name === value);
-                      loadMode(selected || null);
-                    }}
-                    data={normalizedModes.map(item => ({
-                      value: item.name,
-                      label: `${item.name} · ${item.setupPath}`,
-                    }))}
-                    placeholder="Choose a mode to edit…"
-                    aria-label="Choose an existing mode"
-                    style={{ flex: 1 }}
-                  />
-                  {editing && (
-                    <button
-                      type="button"
-                      className="ps-btn ps-btn-secondary"
-                      onClick={() => loadMode(null)}
-                    >
-                      + New Mode
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="ps-mode-editor__intro">
-              <div className="ps-field">
-                <label className="ps-field-label" htmlFor="mode-name">
-                  Mode name
-                </label>
-                <input
-                  id="mode-name"
-                  className={`ps-input ${errors.name ? 'ps-input-error' : ''}`}
-                  value={name}
-                  onChange={event => {
-                    setName(event.target.value);
-                    setErrors({});
-                  }}
-                  onBlur={() => setErrors(validate())}
-                  placeholder="explore"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                {errors.name ? (
-                  <span className="ps-field-error">{errors.name}</span>
-                ) : (
-                  <span className="ps-field-hint">
-                    Referenced by maps through their <code>mode</code> field.
-                  </span>
-                )}
-              </div>
-              <div className="ps-mode-editor__path-card">
-                <span>Package files</span>
-                <code>modes/{name || 'mode'}/setup.pxs</code>
-                <code>modes/{name || 'mode'}/update.pxs</code>
-              </div>
-            </div>
-
-            <div className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
-              <section className="ps-mode-editor__script">
-                <div className="ps-mode-editor__script-heading">
-                  <div>
-                    <h3>Setup</h3>
-                    <p>Runs when the mode starts. Register handlers and initialize state.</p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <code>setup.pxs</code>
-                    {onOpenInScriptEditor && editing?.setupPath && (
-                      <button
-                        type="button"
-                        className="ps-btn ps-btn-secondary"
-                        style={{ padding: '2px 8px', fontSize: 11 }}
-                        onClick={() => onOpenInScriptEditor(editing.setupPath)}
-                      >
-                        Open in Script Editor
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <textarea
-                  className="ps-input ps-code"
-                  aria-label="Mode setup script"
-                  value={setupScript}
-                  onChange={event => setSetupScript(event.target.value)}
-                  placeholder="-- Setup runs once when this mode becomes active."
-                  spellCheck={false}
-                  disabled={loadingScripts}
-                />
-              </section>
-              <section className="ps-mode-editor__script">
-                <div className="ps-mode-editor__script-heading">
-                  <div>
-                    <h3>Update</h3>
-                    <p>Runs during play. Handle input and mode-specific state changes.</p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <code>update.pxs</code>
-                    {onOpenInScriptEditor && editing?.updatePath && (
-                      <button
-                        type="button"
-                        className="ps-btn ps-btn-secondary"
-                        style={{ padding: '2px 8px', fontSize: 11 }}
-                        onClick={() => onOpenInScriptEditor(editing.updatePath)}
-                      >
-                        Open in Script Editor
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <textarea
-                  className="ps-input ps-code"
-                  aria-label="Mode update script"
-                  value={updateScript}
-                  onChange={event => setUpdateScript(event.target.value)}
-                  placeholder="-- Update runs repeatedly while this mode is active."
-                  spellCheck={false}
-                  disabled={loadingScripts}
-                />
-              </section>
-            </div>
-            {loadingScripts && (
-              <p className="ps-mode-editor__feedback" role="status">
-                Loading the selected mode scripts…
-              </p>
-            )}
-            {loadError && (
-              <p className="ps-mode-editor__feedback is-error" role="alert">
-                {loadError}
-              </p>
-            )}
-            {onOpenAsset &&
-              (manifestMaps.length > 0 ||
-                packageFiles.some(p => /^triggers\/.*\.pxs$/i.test(p))) && (
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 8,
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    paddingTop: 8,
-                    borderTop: '1px solid var(--color-border-subtle)',
-                    fontSize: 12,
-                  }}
-                >
-                  <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
-                    Connected Maps &amp; Triggers:
-                  </span>
-                  {manifestMaps.map(rawMap => {
-                    const mId = typeof rawMap === 'string' ? rawMap : rawMap?.id || rawMap?.name;
-                    if (!mId) return null;
-                    return (
-                      <button
-                        key={mId}
-                        type="button"
-                        className="ps-btn ps-btn-secondary"
-                        style={{ padding: '2px 8px', fontSize: 11 }}
-                        onClick={() => onOpenAsset(`maps/${mId}/map.json`)}
-                      >
-                        🗺️ {mId}
-                      </button>
-                    );
-                  })}
-                  {packageFiles
-                    .filter(p => /^triggers\/.*\.pxs$/i.test(p))
-                    .slice(0, 6)
-                    .map(tp => (
-                      <button
-                        key={tp}
-                        type="button"
-                        className="ps-btn ps-btn-secondary"
-                        style={{ padding: '2px 8px', fontSize: 11 }}
-                        onClick={() => onOpenAsset(tp)}
-                      >
-                        ⚡ {tp.replace(/^triggers\//, '')}
-                      </button>
-                    ))}
-                </div>
-              )}
-          </div>
-
-          <footer className="ps-modal-footer">
+      <Modal
+        title={editing ? `Edit ${editing.name} mode` : 'Create a game mode'}
+        eyebrow="GAMEPLAY SYSTEM"
+        eyebrowClassName="ps-mode-editor__eyebrow"
+        closeLabel="Close mode editor"
+        onClose={onClose}
+        wide
+        embedded={embedded}
+        modalClassName="ps-mode-editor"
+        bodyClassName="ps-mode-editor__body"
+        footer={
+          <>
             <div>
               {editing && onDelete && (
-                <button
-                  className="ps-btn ps-btn-danger"
+                <Button
+                  variant="danger"
                   onClick={async () => {
                     if (
                       await confirm(
@@ -388,35 +191,230 @@ export default function ModeEditor({
                   }}
                 >
                   Delete mode
-                </button>
+                </Button>
               )}
             </div>
             <div className="ps-mode-editor__footer-actions">
               {!embedded && (
-                <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+                <Button variant="secondary" onClick={onClose}>
                   Cancel
-                </button>
+                </Button>
               )}
               {editing && onPreview && (
-                <button
-                  className="ps-btn ps-btn-secondary"
+                <Button
+                  variant="secondary"
                   onClick={handlePreview}
                   disabled={saving || loadingScripts || !!Object.keys(validate()).length}
                 >
                   Save &amp; Preview
-                </button>
+                </Button>
               )}
-              <button
-                className="ps-btn ps-btn-primary"
+              <Button
+                variant="primary"
                 onClick={handleSave}
                 disabled={saving || loadingScripts || !!Object.keys(validate()).length}
               >
                 {saving ? 'Saving…' : editing ? 'Save mode' : 'Create mode'}
-              </button>
+              </Button>
             </div>
-          </footer>
-        </section>
-      </div>
+          </>
+        }
+      >
+        {normalizedModes.length > 0 && (
+          <Field
+            label={`Package modes (${normalizedModes.length})`}
+            htmlFor="mode-select"
+            className="ps-mode-editor__select"
+          >
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <SelectPicker
+                value={editing?.name || ''}
+                onChange={value => {
+                  const selected = normalizedModes.find(item => item.name === value);
+                  loadMode(selected || null);
+                }}
+                data={normalizedModes.map(item => ({
+                  value: item.name,
+                  label: `${item.name} · ${item.setupPath}`,
+                }))}
+                placeholder="Choose a mode to edit…"
+                aria-label="Choose an existing mode"
+                style={{ flex: 1 }}
+              />
+              {editing && (
+                <Button variant="secondary" onClick={() => loadMode(null)}>
+                  + New Mode
+                </Button>
+              )}
+            </div>
+          </Field>
+        )}
+
+        <div className="ps-mode-editor__intro">
+          <Field
+            label="Mode name"
+            htmlFor="mode-name"
+            error={errors.name}
+            hint={
+              errors.name ? undefined : (
+                <>
+                  Referenced by maps through their <code>mode</code> field.
+                </>
+              )
+            }
+          >
+            <Input
+              id="mode-name"
+              error={Boolean(errors.name)}
+              value={name}
+              onChange={event => {
+                setName(event.target.value);
+                setErrors({});
+              }}
+              onBlur={() => setErrors(validate())}
+              placeholder="explore"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+          <div className="ps-mode-editor__path-card">
+            <span>Package files</span>
+            <code>modes/{name || 'mode'}/setup.pxs</code>
+            <code>modes/{name || 'mode'}/update.pxs</code>
+          </div>
+        </div>
+
+        <div className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
+          <section className="ps-mode-editor__script">
+            <div className="ps-mode-editor__script-heading">
+              <div>
+                <h3>Setup</h3>
+                <p>Runs when the mode starts. Register handlers and initialize state.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <code>setup.pxs</code>
+                {onOpenInScriptEditor && editing?.setupPath && (
+                  <Button
+                    variant="secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => onOpenInScriptEditor(editing.setupPath)}
+                  >
+                    Open in Script Editor
+                  </Button>
+                )}
+              </div>
+            </div>
+            <textarea
+              className="ps-input ps-code"
+              aria-label="Mode setup script"
+              value={setupScript}
+              onChange={event => setSetupScript(event.target.value)}
+              placeholder="-- Setup runs once when this mode becomes active."
+              spellCheck={false}
+              disabled={loadingScripts}
+            />
+          </section>
+          <section className="ps-mode-editor__script">
+            <div className="ps-mode-editor__script-heading">
+              <div>
+                <h3>Update</h3>
+                <p>Runs during play. Handle input and mode-specific state changes.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <code>update.pxs</code>
+                {onOpenInScriptEditor && editing?.updatePath && (
+                  <Button
+                    variant="secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => onOpenInScriptEditor(editing.updatePath)}
+                  >
+                    Open in Script Editor
+                  </Button>
+                )}
+              </div>
+            </div>
+            <textarea
+              className="ps-input ps-code"
+              aria-label="Mode update script"
+              value={updateScript}
+              onChange={event => setUpdateScript(event.target.value)}
+              placeholder="-- Update runs repeatedly while this mode is active."
+              spellCheck={false}
+              disabled={loadingScripts}
+            />
+          </section>
+        </div>
+        {loadingScripts && (
+          <p className="ps-mode-editor__feedback" role="status">
+            Loading the selected mode scripts…
+          </p>
+        )}
+        {loadError && (
+          <p className="ps-mode-editor__feedback is-error" role="alert">
+            {loadError}
+          </p>
+        )}
+        {onOpenAsset &&
+          (manifestMaps.length > 0 || packageFiles.some(p => /^triggers\/.*\.pxs$/i.test(p))) && (
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                paddingTop: 8,
+                borderTop: '1px solid var(--color-border-subtle)',
+                fontSize: 12,
+              }}
+            >
+              <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                Connected Maps &amp; Triggers:
+              </span>
+              {manifestMaps.map(rawMap => {
+                const mId = typeof rawMap === 'string' ? rawMap : rawMap?.id || rawMap?.name;
+                if (!mId) return null;
+                return (
+                  <Button
+                    key={mId}
+                    variant="secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => onOpenAsset(`maps/${mId}/map.json`)}
+                  >
+                    🗺️ {mId}
+                  </Button>
+                );
+              })}
+              {packageFiles
+                .filter(p => /^triggers\/.*\.pxs$/i.test(p))
+                .slice(0, 6)
+                .map(tp => (
+                  <Button
+                    key={tp}
+                    variant="secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => onOpenAsset(tp)}
+                  >
+                    ⚡ {tp.replace(/^triggers\//, '')}
+                  </Button>
+                ))}
+            </div>
+          )}
+      </Modal>
     </>
   );
 }
+
+ModeEditor.propTypes = {
+  mode: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  modes: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  packageFiles: PropTypes.arrayOf(PropTypes.string),
+  manifestMaps: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  readScript: PropTypes.func,
+  onSave: PropTypes.func,
+  onPreview: PropTypes.func,
+  onClose: PropTypes.func,
+  onDelete: PropTypes.func,
+  onOpenAsset: PropTypes.func,
+  onOpenInScriptEditor: PropTypes.func,
+  embedded: PropTypes.bool,
+};

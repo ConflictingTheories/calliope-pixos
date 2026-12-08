@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { SelectPicker } from '../ui';
 import { createPxslPreview } from './shader-preview.js';
@@ -192,228 +194,39 @@ export default function ShaderEditor({
   return (
     <>
       <ConfirmDialog />
-      <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-        <section
-          className="ps-modal ps-modal-wide ps-shader-editor"
-          role={embedded ? undefined : 'dialog'}
-          aria-modal={embedded ? undefined : 'true'}
-          aria-labelledby="shader-editor-title"
-        >
-          <header className="ps-modal-header">
-            <div>
-              <span className="ps-shader-editor__eyebrow">MUSHU FLOW · WEBGL2</span>
-              <h2 id="shader-editor-title">{editing ? 'Edit shader asset' : 'New shader asset'}</h2>
-            </div>
-            {!embedded && (
-              <button className="ps-btn-icon" onClick={onClose} aria-label="Close shader editor">
-                ×
-              </button>
-            )}
-          </header>
-
-          <div className="ps-modal-body ps-shader-editor__body">
-            <div className="ps-shader-editor__controls">
-              {!editing && shaderOptions.length > 0 && (
-                <div className="ps-field">
-                  <label className="ps-field-label" htmlFor="shader-asset-select">
-                    Open package shader
-                  </label>
-                  <SelectPicker
-                    value={selectedPath}
-                    onChange={value => {
-                      const selected = shaders.find(item => {
-                        const normalized = normalizeShader(item);
-                        return (normalized.path || normalized.name) === value;
-                      });
-                      loadShader(selected);
-                    }}
-                    data={shaderOptions}
-                    placeholder="Choose a .pxsl asset…"
-                    aria-label="Choose a shader asset"
-                  />
-                </div>
-              )}
-
-              <div className="ps-field">
-                <label className="ps-field-label" htmlFor="shader-name">
-                  Shader name
-                </label>
-                <input
-                  id="shader-name"
-                  className="ps-input"
-                  value={name}
-                  onChange={event => setName(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <span className="ps-field-hint">
-                  Saved as <code>shaders/{name || 'name'}.pxsl</code>
-                </span>
-              </div>
-            </div>
-
-            <div className="ps-shader-editor__workspace">
-              <section className="ps-shader-editor__source">
-                <div className="ps-shader-editor__section-heading">
-                  <div>
-                    <h3>PXSL source</h3>
-                    <p>
-                      One vertex stage and one fragment stage. The preview uses Mushu Flow’s WebGL2
-                      render loop.
-                    </p>
-                  </div>
-                  {loading && <span className="ps-badge">Loading asset…</span>}
-                </div>
-                <textarea
-                  aria-label="PXSL shader source"
-                  className="ps-input ps-code ps-shader-editor__textarea"
-                  value={source}
-                  onChange={event => setSource(event.target.value)}
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  disabled={loading}
-                />
-              </section>
-
-              <section className="ps-shader-editor__preview" aria-label="Shader preview">
-                <div className="ps-shader-editor__section-heading">
-                  <div>
-                    <h3>Live preview</h3>
-                    <p>Animated preview texture, standard mesh attributes, and engine uniforms.</p>
-                  </div>
-                  <span
-                    className={`ps-shader-editor__status is-${previewStatus.state}`}
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <i aria-hidden="true" />
-                    {previewStatus.state === 'ready'
-                      ? 'Running'
-                      : previewStatus.state === 'error'
-                        ? 'Needs repair'
-                        : 'Compiling'}
-                  </span>
-                </div>
-                <div className="ps-shader-editor__canvas-wrap">
-                  <canvas
-                    ref={canvasRef}
-                    className="ps-shader-editor__canvas"
-                    aria-label="Animated shader output"
-                  />
-                  {previewStatus.state === 'error' && (
-                    <pre className="ps-shader-editor__error">{previewStatus.message}</pre>
-                  )}
-                </div>
-                <div className="ps-shader-editor__metrics">
-                  <span>{previewStatus.message}</span>
-                  {timing && previewStatus.state === 'ready' && (
-                    <span>
-                      PXSL {timing.transpileMs.toFixed(2)} ms · GLSL compile{' '}
-                      {timing.compileMs.toFixed(2)} ms
-                    </span>
-                  )}
-                </div>
-                {previewUniforms.length > 0 && (
-                  <div
-                    className="ps-shader-editor__uniforms"
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
-                      gap: 8,
-                      marginTop: 8,
-                    }}
-                  >
-                    {previewUniforms.map(u => {
-                      const val = uniformValues[u.name] ?? u.defaultValue;
-                      if (u.type === 'float') {
-                        return (
-                          <label key={u.name} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
-                            <span>
-                              {u.name}: {Number(val).toFixed(2)}
-                            </span>
-                            <input
-                              type="range"
-                              min={0}
-                              max={4}
-                              step={0.05}
-                              value={Number(val) || 0}
-                              onChange={e => {
-                                const nextVal = parseFloat(e.target.value);
-                                setUniformValues(prev => {
-                                  const next = { ...prev, [u.name]: nextVal };
-                                  uniformOverridesRef.current = next;
-                                  return next;
-                                });
-                              }}
-                            />
-                          </label>
-                        );
-                      }
-                      if (u.type === 'vec3' && Array.isArray(val)) {
-                        const hex = `#${val
-                          .map(c =>
-                            Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
-                              .toString(16)
-                              .padStart(2, '0')
-                          )
-                          .join('')}`;
-                        return (
-                          <label
-                            key={u.name}
-                            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
-                          >
-                            <input
-                              type="color"
-                              value={hex}
-                              onChange={e => {
-                                const h = e.target.value.replace('#', '');
-                                const rgb = [
-                                  parseInt(h.slice(0, 2), 16) / 255,
-                                  parseInt(h.slice(2, 4), 16) / 255,
-                                  parseInt(h.slice(4, 6), 16) / 255,
-                                ];
-                                setUniformValues(prev => {
-                                  const next = { ...prev, [u.name]: rgb };
-                                  uniformOverridesRef.current = next;
-                                  return next;
-                                });
-                              }}
-                            />
-                            <span>{u.name}</span>
-                          </label>
-                        );
-                      }
-                      return null;
-                    })}
-                  </div>
-                )}
-              </section>
-            </div>
-          </div>
-
-          <footer className="ps-modal-footer">
+      <Modal
+        title={editing ? 'Edit shader asset' : 'New shader asset'}
+        eyebrow="MUSHU FLOW · WEBGL2"
+        eyebrowClassName="ps-shader-editor__eyebrow"
+        closeLabel="Close shader editor"
+        onClose={onClose}
+        wide
+        embedded={embedded}
+        modalClassName="ps-shader-editor"
+        bodyClassName="ps-shader-editor__body"
+        footer={
+          <>
             <div>
               {editing && onDelete && (
-                <button
-                  className="ps-btn ps-btn-danger"
+                <Button
+                  variant="danger"
                   onClick={async () => {
                     if (await confirm(`Delete shader "${name}"? This cannot be undone.`))
                       onDelete(editing);
                   }}
                 >
                   Delete shader
-                </button>
+                </Button>
               )}
             </div>
             <div>
               {!embedded && (
-                <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+                <Button variant="secondary" onClick={onClose}>
                   Cancel
-                </button>
+                </Button>
               )}
-              <button
-                className="ps-btn ps-btn-primary"
+              <Button
+                variant="primary"
                 onClick={handleSave}
                 disabled={loading}
                 title={
@@ -423,11 +236,198 @@ export default function ShaderEditor({
                 }
               >
                 {editing ? 'Save shader' : 'Create shader'}
-              </button>
+              </Button>
             </div>
-          </footer>
-        </section>
-      </div>
+          </>
+        }
+      >
+        <div className="ps-shader-editor__controls">
+          {!editing && shaderOptions.length > 0 && (
+            <Field label="Open package shader" htmlFor="shader-asset-select">
+              <SelectPicker
+                value={selectedPath}
+                onChange={value => {
+                  const selected = shaders.find(item => {
+                    const normalized = normalizeShader(item);
+                    return (normalized.path || normalized.name) === value;
+                  });
+                  loadShader(selected);
+                }}
+                data={shaderOptions}
+                placeholder="Choose a .pxsl asset…"
+                aria-label="Choose a shader asset"
+              />
+            </Field>
+          )}
+
+          <Field
+            label="Shader name"
+            htmlFor="shader-name"
+            hint={
+              <>
+                Saved as <code>shaders/{name || 'name'}.pxsl</code>
+              </>
+            }
+          >
+            <Input
+              id="shader-name"
+              value={name}
+              onChange={event => setName(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+        </div>
+
+        <div className="ps-shader-editor__workspace">
+          <section className="ps-shader-editor__source">
+            <div className="ps-shader-editor__section-heading">
+              <div>
+                <h3>PXSL source</h3>
+                <p>
+                  One vertex stage and one fragment stage. The preview uses Mushu Flow’s WebGL2
+                  render loop.
+                </p>
+              </div>
+              {loading && <Badge>Loading asset…</Badge>}
+            </div>
+            <textarea
+              aria-label="PXSL shader source"
+              className="ps-input ps-code ps-shader-editor__textarea"
+              value={source}
+              onChange={event => setSource(event.target.value)}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              disabled={loading}
+            />
+          </section>
+
+          <section className="ps-shader-editor__preview" aria-label="Shader preview">
+            <div className="ps-shader-editor__section-heading">
+              <div>
+                <h3>Live preview</h3>
+                <p>Animated preview texture, standard mesh attributes, and engine uniforms.</p>
+              </div>
+              <span
+                className={`ps-shader-editor__status is-${previewStatus.state}`}
+                role="status"
+                aria-live="polite"
+              >
+                <i aria-hidden="true" />
+                {previewStatus.state === 'ready'
+                  ? 'Running'
+                  : previewStatus.state === 'error'
+                    ? 'Needs repair'
+                    : 'Compiling'}
+              </span>
+            </div>
+            <div className="ps-shader-editor__canvas-wrap">
+              <canvas
+                ref={canvasRef}
+                className="ps-shader-editor__canvas"
+                aria-label="Animated shader output"
+              />
+              {previewStatus.state === 'error' && (
+                <pre className="ps-shader-editor__error">{previewStatus.message}</pre>
+              )}
+            </div>
+            <div className="ps-shader-editor__metrics">
+              <span>{previewStatus.message}</span>
+              {timing && previewStatus.state === 'ready' && (
+                <span>
+                  PXSL {timing.transpileMs.toFixed(2)} ms · GLSL compile{' '}
+                  {timing.compileMs.toFixed(2)} ms
+                </span>
+              )}
+            </div>
+            {previewUniforms.length > 0 && (
+              <div
+                className="ps-shader-editor__uniforms"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
+                  gap: 8,
+                  marginTop: 8,
+                }}
+              >
+                {previewUniforms.map(u => {
+                  const val = uniformValues[u.name] ?? u.defaultValue;
+                  if (u.type === 'float') {
+                    return (
+                      <label key={u.name} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
+                        <span>
+                          {u.name}: {Number(val).toFixed(2)}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={4}
+                          step={0.05}
+                          value={Number(val) || 0}
+                          onChange={e => {
+                            const nextVal = parseFloat(e.target.value);
+                            setUniformValues(prev => {
+                              const next = { ...prev, [u.name]: nextVal };
+                              uniformOverridesRef.current = next;
+                              return next;
+                            });
+                          }}
+                        />
+                      </label>
+                    );
+                  }
+                  if (u.type === 'vec3' && Array.isArray(val)) {
+                    const hex = `#${val
+                      .map(c =>
+                        Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
+                          .toString(16)
+                          .padStart(2, '0')
+                      )
+                      .join('')}`;
+                    return (
+                      <label
+                        key={u.name}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
+                      >
+                        <input
+                          type="color"
+                          value={hex}
+                          onChange={e => {
+                            const h = e.target.value.replace('#', '');
+                            const rgb = [
+                              parseInt(h.slice(0, 2), 16) / 255,
+                              parseInt(h.slice(2, 4), 16) / 255,
+                              parseInt(h.slice(4, 6), 16) / 255,
+                            ];
+                            setUniformValues(prev => {
+                              const next = { ...prev, [u.name]: rgb };
+                              uniformOverridesRef.current = next;
+                              return next;
+                            });
+                          }}
+                        />
+                        <span>{u.name}</span>
+                      </label>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      </Modal>
     </>
   );
 }
+
+ShaderEditor.propTypes = {
+  shader: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  shaders: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  readShader: PropTypes.func,
+  onSave: PropTypes.func,
+  onClose: PropTypes.func,
+  onDelete: PropTypes.func,
+  embedded: PropTypes.bool,
+};

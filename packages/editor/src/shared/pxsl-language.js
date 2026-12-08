@@ -237,7 +237,7 @@ export function registerPXSLLanguage(monaco) {
       '^=',
       '%=',
     ],
-    symbols: /[=><!~?:&|+\-*\/\^%]+/,
+    symbols: /[=><!~?:&|+\-*/^%]+/,
     escapes: /\\(?:[abfnrtv\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
     digits: /\d+(_+\d+)*/,
 
@@ -262,7 +262,7 @@ export function registerPXSLLanguage(monaco) {
         { include: '@whitespace' },
 
         // Delimiters
-        [/[{}()\[\]]/, '@brackets'],
+        [/[{}()[\]]/, '@brackets'],
         [/[<>](?!@symbols)/, '@brackets'],
         [
           /@symbols/,
@@ -275,8 +275,8 @@ export function registerPXSLLanguage(monaco) {
         ],
 
         // Numbers
-        [/(@digits)[eE]([\-+]?(@digits))?[fFdD]?/, 'number.float'],
-        [/(@digits)\.(@digits)([eE][\-+]?(@digits))?[fFdD]?/, 'number.float'],
+        [/(@digits)[eE]([-+]?(@digits))?[fFdD]?/, 'number.float'],
+        [/(@digits)\.(@digits)([eE][-+]?(@digits))?[fFdD]?/, 'number.float'],
         [/(@digits)[fFdD]/, 'number.float'],
         [/(@digits)/, 'number'],
 
@@ -295,9 +295,9 @@ export function registerPXSLLanguage(monaco) {
       ],
 
       comment: [
-        [/[^\/*]+/, 'comment'],
+        [/[^/*]+/, 'comment'],
         [/\*\//, 'comment', '@pop'],
-        [/[\/*]/, 'comment'],
+        [/[/*]/, 'comment'],
       ],
 
       string: [

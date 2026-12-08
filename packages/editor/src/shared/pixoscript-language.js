@@ -543,7 +543,7 @@ export function registerPixoScriptLanguage(monaco) {
       ':',
     ],
 
-    symbols: /[=><!~?:&|+\-*\/\^%#]+/,
+    symbols: /[=><!~?:&|+\-*/^%#]+/,
 
     tokenizer: {
       root: [
@@ -595,7 +595,7 @@ export function registerPixoScriptLanguage(monaco) {
         ],
 
         // Delimiters
-        [/[{}()\[\]]/, '@brackets'],
+        [/[{}()[\]]/, '@brackets'],
         [/[,;]/, 'delimiter'],
 
         // Whitespace

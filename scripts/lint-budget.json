@@ -1,18 +1,12 @@
 {
-  "warnings": 1324,
+  "warnings": 1157,
   "errors": 0,
   "byRule": {
-    "react/prop-types": 931,
-    "no-unused-vars": 152,
-    "eqeqeq": 28,
-    "no-case-declarations": 15,
+    "react/prop-types": 842,
+    "no-unused-vars": 147,
+    "eqeqeq": 19,
     "no-empty": 41,
-    "no-useless-escape": 14,
     "no-console": 85,
-    "no-var": 13,
-    "no-redeclare": 11,
-    "no-prototype-builtins": 2,
-    "no-multi-assign": 9,
     "unknown": 22,
     "react/display-name": 1
   }

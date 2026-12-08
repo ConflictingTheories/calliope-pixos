@@ -4,6 +4,7 @@
  * `map.menu` dictionaries (`{ start: { text, prompt, x, y, w, h, children, trigger }, ... }`).
  */
 import PropTypes from 'prop-types';
+import { Modal } from '@pixospritz/ui';
 import CanonicalMenuEditor from '../menu-editor/MenuEditor.jsx';
 
 export default function MenuEditor({
@@ -48,27 +49,21 @@ export default function MenuEditor({
   };
 
   return (
-    <div className="ps-modal-overlay" role="dialog" aria-modal="true">
-      <div className="ps-modal ps-modal-wide" style={{ width: '90vw', height: '82vh' }}>
-        <div className="ps-modal-header">
-          <h2>Menu Editor</h2>
-          {onClose && (
-            <button type="button" className="ps-btn-icon" onClick={onClose} aria-label="Close">
-              ×
-            </button>
-          )}
-        </div>
-        <div className="ps-modal-body" style={{ flex: 1, minHeight: 0, padding: 0 }}>
-          <CanonicalMenuEditor
-            content={serialized}
-            onSave={handleSave}
-            theme={theme}
-            onSaveTheme={onSaveTheme}
-            onOpenHudStudio={onOpenHudStudio}
-          />
-        </div>
-      </div>
-    </div>
+    <Modal
+      title="Menu Editor"
+      onClose={onClose}
+      wide
+      modalStyle={{ width: '90vw', height: '82vh' }}
+      bodyStyle={{ flex: 1, minHeight: 0, padding: 0 }}
+    >
+      <CanonicalMenuEditor
+        content={serialized}
+        onSave={handleSave}
+        theme={theme}
+        onSaveTheme={onSaveTheme}
+        onOpenHudStudio={onOpenHudStudio}
+      />
+    </Modal>
   );
 }
 

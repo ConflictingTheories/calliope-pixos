@@ -12,6 +12,8 @@
 \*                                                 */
 
 import { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
 
 /**
  * BehaviorEditor: attach behaviors and scripts to scene objects visually.
@@ -146,11 +148,9 @@ export default function BehaviorEditor({
       );
     }
     return (
-      <div key={param.key} className="ps-field">
-        <label className="ps-field-label">{param.label}</label>
-        <input
+      <Field key={param.key} label={param.label}>
+        <Input
           type={param.type}
-          className="ps-input"
           value={value}
           min={param.min}
           max={param.max}
@@ -163,117 +163,112 @@ export default function BehaviorEditor({
             )
           }
         />
-      </div>
+      </Field>
     );
   };
 
   return (
-    <div className={embedded ? 'ps-tab-embed' : 'ps-modal-overlay'}>
-      <div className="ps-modal ps-modal-wide">
-        <div className="ps-modal-header">
-          <h2>Behaviors: {object?.id || 'Object'}</h2>
-          <button className="ps-btn-icon" onClick={onClose} aria-label="Close">
-            ×
-          </button>
-        </div>
-
-        <div className="ps-modal-body">
-          {Array.isArray(objects) && objects.length > 1 && onSelectObject && (
-            <div className="ps-field" style={{ marginBottom: 12 }}>
-              <label className="ps-field-label" htmlFor="behavior-object-select">
-                Target Object
-              </label>
-              <select
-                id="behavior-object-select"
-                className="ps-input"
-                value={object?.id || ''}
-                onChange={e => onSelectObject(e.target.value)}
+    <Modal
+      title={`Behaviors: ${object?.id || 'Object'}`}
+      onClose={onClose}
+      embedded={embedded}
+      wide
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSave}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      {Array.isArray(objects) && objects.length > 1 && onSelectObject && (
+        <Field label="Target Object" htmlFor="behavior-object-select" style={{ marginBottom: 12 }}>
+          <select
+            id="behavior-object-select"
+            className="ps-input"
+            value={object?.id || ''}
+            onChange={e => onSelectObject(e.target.value)}
+          >
+            {objects.map((o, idx) => (
+              <option key={o.id || idx} value={o.id}>
+                {o.id} ({o.type || 'object'})
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <h3>Declarative Behaviors</h3>
+      {Object.keys(behaviors).length === 0 && <EmptyState message="No behaviors. Add one below." />}
+      {Object.keys(behaviors).map(id => {
+        const def = BUILT_IN_BEHAVIORS.find(b => b.id === id);
+        if (!def) return null;
+        return (
+          <div key={id} className="ps-behavior-card">
+            <div className="ps-behavior-header">
+              <span>
+                {def.icon} {def.label}
+              </span>
+              <button
+                type="button"
+                className="ps-btn-icon"
+                onClick={() => removeBehavior(id)}
+                aria-label={`Remove ${def.label}`}
               >
-                {objects.map((o, idx) => (
-                  <option key={o.id || idx} value={o.id}>
-                    {o.id} ({o.type || 'object'})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <h3>Declarative Behaviors</h3>
-          {Object.keys(behaviors).length === 0 && (
-            <div className="ps-empty">No behaviors. Add one below.</div>
-          )}
-          {Object.entries(behaviors).map(([id, config]) => {
-            const def = BUILT_IN_BEHAVIORS.find(b => b.id === id);
-            if (!def) return null;
-            return (
-              <div key={id} className="ps-behavior-card">
-                <div className="ps-behavior-header">
-                  <span>
-                    {def.icon} {def.label}
-                  </span>
-                  <button
-                    className="ps-btn-icon"
-                    onClick={() => removeBehavior(id)}
-                    aria-label={`Remove ${def.label}`}
-                  >
-                    ×
-                  </button>
-                </div>
-                <div className="ps-behavior-desc">{def.description}</div>
-                {def.params.map(p => renderParam(id, p))}
-              </div>
-            );
-          })}
-
-          {showAdd ? (
-            <div className="ps-behavior-picker">
-              {BUILT_IN_BEHAVIORS.filter(b => !behaviors[b.id]).map(b => (
-                <button
-                  key={b.id}
-                  className="ps-btn ps-btn-secondary"
-                  onClick={() => addBehavior(b)}
-                >
-                  {b.icon} {b.label}
-                </button>
-              ))}
-              <button className="ps-btn ps-btn-secondary" onClick={() => setShowAdd(false)}>
-                Cancel
+                ×
               </button>
             </div>
-          ) : (
-            <button className="ps-btn ps-btn-secondary" onClick={() => setShowAdd(true)}>
-              + Add Behavior
-            </button>
-          )}
-
-          <h3>Script Hooks</h3>
-          <div className="ps-field-hint">
-            Attach PixoScript files to object events. Scripts run after declarative behaviors.
+            <div className="ps-behavior-desc">{def.description}</div>
+            {def.params.map(p => renderParam(id, p))}
           </div>
-          {SCRIPT_HOOKS.map(hook => (
-            <div key={hook} className="ps-field">
-              <label className="ps-field-label">{hook}</label>
-              <input
-                type="text"
-                className="ps-input ps-code"
-                value={scripts[hook] || ''}
-                placeholder={`${hook}.pxs`}
-                onChange={e => updateScript(hook, e.target.value)}
-              />
-            </div>
-          ))}
-        </div>
+        );
+      })}
 
-        <div className="ps-modal-footer">
-          <button className="ps-btn ps-btn-secondary" onClick={onClose}>
+      {showAdd ? (
+        <div className="ps-behavior-picker">
+          {BUILT_IN_BEHAVIORS.filter(b => !behaviors[b.id]).map(b => (
+            <Button key={b.id} variant="secondary" onClick={() => addBehavior(b)}>
+              {b.icon} {b.label}
+            </Button>
+          ))}
+          <Button variant="secondary" onClick={() => setShowAdd(false)}>
             Cancel
-          </button>
-          <button className="ps-btn ps-btn-primary" onClick={handleSave}>
-            Save
-          </button>
+          </Button>
         </div>
+      ) : (
+        <Button variant="secondary" onClick={() => setShowAdd(true)}>
+          + Add Behavior
+        </Button>
+      )}
+
+      <h3>Script Hooks</h3>
+      <div className="ps-field-hint">
+        Attach PixoScript files to object events. Scripts run after declarative behaviors.
       </div>
-    </div>
+      {SCRIPT_HOOKS.map(hook => (
+        <Field key={hook} label={hook}>
+          <Input
+            type="text"
+            className="ps-code"
+            value={scripts[hook] || ''}
+            placeholder={`${hook}.pxs`}
+            onChange={e => updateScript(hook, e.target.value)}
+          />
+        </Field>
+      ))}
+    </Modal>
   );
 }
+
+BehaviorEditor.propTypes = {
+  object: PropTypes.object,
+  objects: PropTypes.array,
+  onSelectObject: PropTypes.func,
+  onSave: PropTypes.func,
+  onClose: PropTypes.func,
+  embedded: PropTypes.bool,
+};
 
 export { BUILT_IN_BEHAVIORS };

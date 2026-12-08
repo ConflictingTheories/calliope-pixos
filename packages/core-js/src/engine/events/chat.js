@@ -67,13 +67,14 @@ export default {
           this.completed = true;
           skipChar = true;
           break;
-        case 'Backspace':
+        case 'Backspace': {
           let arr = this.text.split('');
           arr.pop();
           this.text = arr.join('');
           this.lastKey = time;
           skipChar = true;
           break;
+        }
         case 'Enter':
           this.engine.hud.scrollText(this.text);
           // send to chat room - todo

@@ -214,7 +214,7 @@ function parseScript(text) {
         scene.chars[name] = attrs;
         if (attrs.sprite) scene.resources.push(attrs.sprite);
       } else if (cmd === 'action') {
-        const parts = rest.match(/(?:[^\s\[]+|\[[^\]]*\])/g) || [];
+        const parts = rest.match(/(?:[^\s[]+|\[[^\]]*\])/g) || [];
         const name = parts[0];
         const verb = parts[1];
         const args = parseBracket(parts.slice(2).join('') || '');

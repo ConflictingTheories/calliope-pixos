@@ -144,7 +144,7 @@ export default class ObjHelper {
           normals.push(parseFloat(parts[1]), parseFloat(parts[2]), parseFloat(parts[3]));
           break;
 
-        case 'f':
+        case 'f': {
           // Face - triangulate if more than 3 vertices
           const faceVerts = parts.slice(1).map(v => {
             const idx = v.split('/');
@@ -200,6 +200,7 @@ export default class ObjHelper {
             }
           }
           break;
+        }
 
         case 'usemtl':
           // Start new mesh for new material
