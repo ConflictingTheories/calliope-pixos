@@ -967,24 +967,6 @@ export default class RenderManager {
   };
 
   /**
-   * @deprecated Use transitionManager.initProgram() instead.
-   * @param {string} effect - Name of the transition effect.
-   * @returns {void}
-   */
-  initTransitionProgram = effect => {
-    this.transitionManager.initProgram(effect);
-  };
-
-  /**
-   * @deprecated Use transitionManager.render() instead.
-   * @param {number} progress - Progress value between 0 and 1.
-   * @returns {void}
-   */
-  renderTransition = progress => {
-    this.transitionManager.render(progress);
-  };
-
-  /**
    * Renders the skybox using an inverse view-rotation projection matrix mapped
    * from world Z-up to skybox Y-up coordinates so the sky orbits with camera yaw/pitch.
    * @returns {void}

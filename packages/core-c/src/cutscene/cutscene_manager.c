@@ -14,7 +14,6 @@
 #include "../platform/platform.h"
 #include "../engine.h"
 #include "../hud/hud_manager.h"
-#include "../platform/platform.h"
 #include "../vendor/cJSON.h"
 #include "cutscene_manager.h"
 
@@ -432,13 +431,6 @@ void cutscene_render(struct CutsceneManager* cm) {
                                    x, y, cutout_size, cutout_size, flip);
         }
     }
-    
-    // Render transition overlay (Obsolete: Handled by HUD)
-    /*
-    if (cm->transitioning) {
-        ...
-    }
-    */
 }
 
 // ============================================

@@ -815,18 +815,6 @@ export default class GLEngine {
   }
 
   /**
-   * Sets a greeting text.
-   * @deprecated Use hud.setGreeting() instead.
-   * @param {string} text - The greeting text to set.
-   */
-  setGreeting(text) {
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('engine.setGreeting() is deprecated. Use engine.hud.setGreeting() instead.');
-    }
-    this.hud.setGreeting(text);
-  }
-
-  /**
    * Converts text to speech using the Web Speech API.
    * @param {string} text - The text to speak.
    * @param {SpeechSynthesisVoice|null} [voice=null] - The voice to use. Defaults to the first available voice.

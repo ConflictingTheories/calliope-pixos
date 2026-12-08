@@ -54,7 +54,6 @@ typedef struct RenderManager {
     int matrix_stack_index;
     
     // Shaders
-    Shader shader;
     Shader main_shader;
     Shader sprite_shader;
     Shader tile_shader;
@@ -68,7 +67,6 @@ typedef struct RenderManager {
     LodManager lod_manager;
     
     // Legacy - for backward compatibility
-    Shader shader;
     GLuint vao;
     GLuint vbo;
     
