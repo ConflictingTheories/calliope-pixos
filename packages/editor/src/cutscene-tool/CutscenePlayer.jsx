@@ -287,6 +287,18 @@ function parseScript(text) {
             blocking: false,
           });
         }
+      } else if (cmd === 'wait') {
+        scene.events.push({
+          type: 'wait',
+          payload: { ms: parseInt(rest.split(/\s+/)[0], 10) || 300 },
+          blocking: true,
+        });
+      } else if (cmd === 'vfx' || cmd === 'camera' || cmd === 'hitstop' || cmd === 'damage' || cmd === 'audio' || cmd === 'effect') {
+        scene.events.push({
+          type: cmd,
+          payload: { raw: rest, args: bracket || {} },
+          blocking: false,
+        });
       } else if (cmd === 'end') {
         scene.events.push({ type: 'end', payload: {}, blocking: false });
       }
@@ -415,9 +427,19 @@ const CutscenePlayer = forwardRef(
     }, []);
 
     useEffect(() => {
-      if (scriptText) {
-        setScene(parseScript(scriptText));
-        resetDisplay();
+      if (scriptText !== undefined && scriptText !== null) {
+        const parsed = parseScript(scriptText);
+        setScene(parsed);
+        if (scrubIndex >= 0 && parsed.events.length > 0) {
+          const clamped = Math.min(scrubIndex, parsed.events.length - 1);
+          const ev = parsed.events[clamped];
+          if (ev && (ev.type === 'dialogue' || ev.type === 'cutin')) {
+            setSpeaker(ev.actor || '—');
+            setDialogueText(ev.payload?.text || '');
+          }
+        } else {
+          resetDisplay();
+        }
       }
     }, [scriptText]);
 
@@ -430,6 +452,9 @@ const CutscenePlayer = forwardRef(
       },
       skip() {
         internalSkip();
+      },
+      scrubToEvent(idx) {
+        scrubToEvent(idx);
       },
       async exportVideo() {
         return internalExport();
@@ -1087,6 +1112,12 @@ const CutscenePlayer = forwardRef(
           `Transition → ${ev.payload?.zoneId || 'zone'} (${ev.payload?.options?.effect || 'fade'})`
         );
         await waitMs(Number(ev.payload?.options?.duration) || 450);
+        setZoneBanner(null);
+        return;
+      }
+      if (ev.type === 'vfx' || ev.type === 'camera' || ev.type === 'hitstop' || ev.type === 'damage' || ev.type === 'effect') {
+        setZoneBanner(`✨ @${ev.type} ${ev.payload?.raw || ''}`.trim());
+        await waitMs(ev.type === 'hitstop' ? Number(ev.payload?.raw) || 140 : 280);
         setZoneBanner(null);
         return;
       }

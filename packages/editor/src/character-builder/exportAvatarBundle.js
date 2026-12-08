@@ -2,7 +2,7 @@
  * Deterministic `.pxa` Universal Avatar Exporter for PixoSpritz Studio.
  *
  * Converts an editor CharacterSheet + local overlay asset blobs into a
- * spec-compliant, deterministic `.pxa` (Pixozine Avatar) archive.
+ * spec-compliant, deterministic `.pxa` (PixoSpritz Avatar) archive.
  */
 import JSZip from 'jszip';
 import { validateAvatarBundle, isSafeAvatarAssetPath } from 'pixospritz-specs/byoc';

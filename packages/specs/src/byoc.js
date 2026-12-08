@@ -1,9 +1,9 @@
 /**
  * Universal Avatar & Bring Your Own Character (BYOC) Contract (`packages/specs`)
  *
- * Formalizes portable `.pxa` (Pixozine Avatar) local character files — the
+ * Formalizes portable `.pxa` (PixoSpritz Avatar) local character files — the
  * PixoSpritz analogue of a persistent D&D character sheet + wardrobe + arsenal
- * + spellbook + per-world save log — and enforces each game's `manifest.byoc`
+ * + spellbook + per-world save log — and enforces each spritz's `manifest.byoc`
  * policy (`base-only`, `universe`, `unrestricted`, or `custom`).
  */
 

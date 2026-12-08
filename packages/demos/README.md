@@ -1,6 +1,6 @@
 # PixoSpritz Showcase Demos (`packages/demos`)
 
-Sample worlds and `.pxz` (Pixozine) packages demonstrating PixoSpritz engine capabilities.
+Sample worlds and `.pxz` (spritz) packages demonstrating PixoSpritz engine capabilities. A spritz can be a game, movie, puzzle, diorama, visual novel, or interactive experience.
 
 ## Showcase Packages
 

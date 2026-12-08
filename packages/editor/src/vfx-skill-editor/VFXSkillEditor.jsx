@@ -345,7 +345,23 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   }
 }
 
-function TypedArgsEditor({ step, onChangeArgs, spriteIds = EMPTY_FILES, onOpenAsset = null }) {
+const TIMELINE_LANES = [
+  { cmd: '@camera', label: 'Camera', color: '#38bdf8' },
+  { cmd: '@sprite', label: 'Sprite', color: '#818cf8' },
+  { cmd: '@vfx', label: 'VFX', color: '#f97316' },
+  { cmd: '@hitstop', label: 'Hitstop', color: '#f43f5e' },
+  { cmd: '@damage', label: 'Damage', color: '#eab308' },
+  { cmd: '@audio', label: 'Audio', color: '#22c55e' },
+  { cmd: '@effect', label: 'Effect', color: '#c084fc' },
+];
+
+function TypedArgsEditor({
+  step,
+  onChangeArgs,
+  spriteIds = EMPTY_FILES,
+  audioFiles = EMPTY_FILES,
+  onOpenAsset = null,
+}) {
   const parsed = parseBracketArgs(step.args);
   const inputStyle = {
     background: 'var(--color-bg-elevated)',
@@ -358,8 +374,29 @@ function TypedArgsEditor({ step, onChangeArgs, spriteIds = EMPTY_FILES, onOpenAs
   };
 
   if (step.command === '@camera') {
+    const camMode = parsed.positional[0] || 'zoom';
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <select
+          aria-label="Camera mode"
+          value={camMode}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([e.target.value], {
+                distance: parsed.distance ?? 12,
+                pitch: parsed.pitch ?? 24,
+                duration: parsed.duration ?? 350,
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 72 }}
+        >
+          {['zoom', 'shake', 'pan', 'pop'].map(m => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
         <label style={{ fontSize: 10 }}>
           Dist{' '}
           <input
@@ -368,7 +405,7 @@ function TypedArgsEditor({ step, onChangeArgs, spriteIds = EMPTY_FILES, onOpenAs
             value={Number(parsed.distance ?? 12)}
             onChange={e =>
               onChangeArgs(
-                formatBracketArgs([parsed.positional[0] || 'zoom'], {
+                formatBracketArgs([camMode], {
                   distance: e.target.value,
                   pitch: parsed.pitch ?? 24,
                   duration: parsed.duration ?? 350,
@@ -611,6 +648,66 @@ function TypedArgsEditor({ step, onChangeArgs, spriteIds = EMPTY_FILES, onOpenAs
     );
   }
 
+  if (step.command === '@audio') {
+    const sub = parsed.positional[0] || 'sfx';
+    const target = parsed.positional[1] || '';
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <select
+          aria-label="Audio mode"
+          value={sub}
+          onChange={e => onChangeArgs(formatBracketArgs([e.target.value, target]))}
+          style={{ ...inputStyle, width: 68 }}
+        >
+          <option value="sfx">sfx</option>
+          <option value="play">bgm</option>
+          <option value="stop">stop</option>
+        </select>
+        <input
+          type="text"
+          list="vfx-audio-files"
+          aria-label="Audio file"
+          placeholder="audio/sfx/impact.ogg"
+          value={target}
+          onChange={e => onChangeArgs(formatBracketArgs([sub, e.target.value]))}
+          style={{ ...inputStyle, flex: 1, minWidth: 120 }}
+        />
+      </div>
+    );
+  }
+
+  if (step.command === '@effect') {
+    const eff = parsed.positional[0] || 'flash';
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <select
+          aria-label="Screen effect"
+          value={eff}
+          onChange={e =>
+            onChangeArgs(formatBracketArgs([e.target.value, parsed.positional[1] || '180']))
+          }
+          style={{ ...inputStyle, width: 88 }}
+        >
+          {['flash', 'bloom', 'vignette', 'chromatic', 'clear'].map(k => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
+        </select>
+        <label style={{ fontSize: 10 }}>
+          Dur(ms){' '}
+          <input
+            type="number"
+            aria-label="Effect duration"
+            value={Number(parsed.positional[1] ?? 180)}
+            onChange={e => onChangeArgs(formatBracketArgs([eff, e.target.value]))}
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
   return (
     <input
       type="text"
@@ -632,6 +729,7 @@ TypedArgsEditor.propTypes = {
   step: PropTypes.object.isRequired,
   onChangeArgs: PropTypes.func.isRequired,
   spriteIds: PropTypes.arrayOf(PropTypes.string),
+  audioFiles: PropTypes.arrayOf(PropTypes.string),
   onOpenAsset: PropTypes.func,
 };
 
@@ -640,6 +738,7 @@ export default function VFXSkillEditor({
   initialSkillName = 'Crimson Flame',
   initialTracks = null,
   initialPxcContent = '',
+  initialMetadata = null,
   packageFiles = EMPTY_FILES,
   onSave,
   onExportPxc,
@@ -651,17 +750,20 @@ export default function VFXSkillEditor({
     [initialPxcContent]
   );
   const initialTracksResolved = useMemo(() => {
-    if (Array.isArray(initialTracks)) return initialTracks;
+    if (Array.isArray(initialTracks) && initialTracks.length > 0) return initialTracks;
     if (parsedPxc?.tracks?.length > 0) return parsedPxc.tracks;
     return DEFAULT_TRACKS;
   }, [initialTracks, parsedPxc]);
 
-  const [skillName, setSkillName] = useState(() => parsedPxc?.skillName || initialSkillName);
+  const [skillName, setSkillName] = useState(
+    () => initialMetadata?.name || parsedPxc?.skillName || initialSkillName
+  );
   const [tracks, setTracks] = useState(initialTracksResolved);
+  const [selectedTrackId, setSelectedTrackId] = useState(null);
   const [historyState, setHistoryState] = useState(() => ({
     entries: [
       {
-        skillName: parsedPxc?.skillName || initialSkillName,
+        skillName: initialMetadata?.name || parsedPxc?.skillName || initialSkillName,
         tracks: JSON.parse(JSON.stringify(initialTracksResolved)),
       },
     ],
@@ -677,6 +779,44 @@ export default function VFXSkillEditor({
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
+
+  // Re-sync editor state when switching VFX files or receiving updated props
+  useEffect(() => {
+    const nextName = initialMetadata?.name || parsedPxc?.skillName || initialSkillName;
+    setSkillName(nextName);
+    setTracks(initialTracksResolved);
+    setHistoryState({
+      entries: [
+        { skillName: nextName, tracks: JSON.parse(JSON.stringify(initialTracksResolved)) },
+      ],
+      index: 0,
+    });
+    setSelectedTrackId(null);
+    setDirty(false);
+  }, [
+    documentPath,
+    initialSkillName,
+    initialTracksResolved,
+    initialMetadata?.name,
+    parsedPxc?.skillName,
+  ]);
+
+  const buildSavePayload = useCallback(() => {
+    const baseMeta = initialMetadata && typeof initialMetadata === 'object' ? initialMetadata : {};
+    const slug =
+      String(baseMeta.id || skillName || 'vfx')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'vfx';
+    const maxMs = Math.max(600, ...tracks.map(t => (Number(t.timeMs) || 0) + 450));
+    return {
+      ...baseMeta,
+      id: baseMeta.id || slug,
+      name: skillName,
+      durationMs: maxMs,
+      tracks,
+    };
+  }, [initialMetadata, skillName, tracks]);
 
   const commitState = useCallback((nextName, nextTracks) => {
     const snap = {
@@ -740,13 +880,13 @@ export default function VFXSkillEditor({
       const tabId = e?.detail?.tabId;
       if (tabId && documentPath && tabId !== documentPath) return;
       if (dirty && onSave) {
-        await onSave({ id: skillName, tracks });
+        await onSave(buildSavePayload());
         setDirty(false);
       }
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, documentPath, onSave, skillName, tracks]);
+  }, [dirty, documentPath, onSave, buildSavePayload]);
 
   const vfxFiles = useMemo(
     () => (packageFiles || []).filter(p => p.endsWith('.vfx.json')).sort(),
@@ -758,6 +898,10 @@ export default function VFXSkillEditor({
         .filter(p => /^sprites\/[^/]+\.json$/i.test(p))
         .map(p => p.replace(/^sprites\//, '').replace(/\.json$/i, ''))
         .sort(),
+    [packageFiles]
+  );
+  const audioFiles = useMemo(
+    () => (packageFiles || []).filter(p => /\.(ogg|wav|mp3)$/i.test(p)).sort(),
     [packageFiles]
   );
   const companionPxc = useMemo(() => {
@@ -828,7 +972,11 @@ export default function VFXSkillEditor({
                   ? 'zoom [distance=12] [pitch=24] [duration=350]'
                   : command === '@damage'
                     ? '999 [x=5] [y=5]'
-                    : 'hero anim [name=skill]',
+                    : command === '@audio'
+                      ? `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`
+                      : command === '@effect'
+                        ? 'flash 180'
+                        : 'hero anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
@@ -912,7 +1060,7 @@ export default function VFXSkillEditor({
               size="sm"
               appearance="primary"
               onClick={async () => {
-                await onSave({ id: skillName, tracks });
+                await onSave(buildSavePayload());
                 setDirty(false);
               }}
             >
@@ -932,7 +1080,7 @@ export default function VFXSkillEditor({
       <div className="vfx-skill-editor__subbar">
         <div className="vfx-skill-editor__keyframes-add">
           <span className="vfx-skill-editor__subbar-label">Add keyframe</span>
-          {['@camera', '@sprite', '@vfx', '@hitstop', '@damage'].map(cmd => (
+          {['@camera', '@sprite', '@vfx', '@hitstop', '@damage', '@audio', '@effect'].map(cmd => (
             <Button key={cmd} size="xs" appearance="default" onClick={() => addKeyframe(cmd)}>
               + {cmd}
             </Button>
@@ -1025,16 +1173,69 @@ export default function VFXSkillEditor({
               style={{ flex: 1 }}
             />
           </div>
+          {/* Visual multi-lane keyframe timeline */}
+          <div className="vfx-skill-editor__timeline" aria-label="Visual keyframe timeline">
+            {TIMELINE_LANES.filter(
+              lane =>
+                tracks.some(t => t.command === lane.cmd) ||
+                ['@camera', '@vfx', '@damage'].includes(lane.cmd)
+            ).map(lane => {
+              const laneSteps = tracks.filter(t => t.command === lane.cmd);
+              const playheadPct = Math.min(100, Math.max(0, (playheadMs / maxTimeMs) * 100));
+              return (
+                <div key={lane.cmd} className="vfx-skill-editor__timeline-lane">
+                  <span className="vfx-skill-editor__lane-label">{lane.label}</span>
+                  <div
+                    className="vfx-skill-editor__lane-bar"
+                    onClick={e => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                      setIsPlaying(false);
+                      setPlayheadMs(Math.round((pct * maxTimeMs) / 25) * 25);
+                    }}
+                  >
+                    <div
+                      className="vfx-skill-editor__lane-playhead"
+                      style={{ left: `${playheadPct}%` }}
+                    />
+                    {laneSteps.map(step => {
+                      const pct = Math.min(98, Math.max(2, ((step.timeMs || 0) / maxTimeMs) * 100));
+                      const isSel = selectedTrackId === step.id;
+                      return (
+                        <button
+                          key={step.id}
+                          type="button"
+                          className={`vfx-skill-editor__kf-pill${isSel ? ' is-selected' : ''}`}
+                          style={{ left: `${pct}%`, background: lane.color }}
+                          title={`${step.command} @ ${step.timeMs}ms: ${step.args}`}
+                          onClick={e => {
+                            e.stopPropagation();
+                            setIsPlaying(false);
+                            setSelectedTrackId(step.id);
+                            setPlayheadMs(Number(step.timeMs) || 0);
+                          }}
+                        >
+                          {step.timeMs}ms
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div className={`vfx-skill-editor__split${showDsl ? '' : ' is-single'}`}>
           <div className="vfx-skill-editor__tracks">
             {tracks.map((step, idx) => {
               const active =
-                playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350;
+                selectedTrackId === step.id ||
+                (playheadMs >= (step.timeMs || 0) && playheadMs <= (step.timeMs || 0) + 350);
               return (
                 <div
                   key={step.id}
+                  onClick={() => setSelectedTrackId(step.id)}
                   className={`vfx-skill-editor__track-row${active ? ' is-active' : ''}`}
                 >
                   <input
@@ -1070,6 +1271,7 @@ export default function VFXSkillEditor({
                     <TypedArgsEditor
                       step={step}
                       spriteIds={spriteIds}
+                      audioFiles={audioFiles}
                       onOpenAsset={onOpenAsset}
                       onChangeArgs={nextArgs =>
                         commitState(
@@ -1122,6 +1324,13 @@ export default function VFXSkillEditor({
               ))}
             </datalist>
           )}
+          {audioFiles.length > 0 && (
+            <datalist id="vfx-audio-files">
+              {audioFiles.map(af => (
+                <option key={af} value={af} />
+              ))}
+            </datalist>
+          )}
 
           {showDsl && <pre className="vfx-skill-editor__pxc">{pxcSource}</pre>}
         </div>
@@ -1135,6 +1344,7 @@ VFXSkillEditor.propTypes = {
   initialSkillName: PropTypes.string,
   initialTracks: PropTypes.array,
   initialPxcContent: PropTypes.string,
+  initialMetadata: PropTypes.object,
   packageFiles: PropTypes.arrayOf(PropTypes.string),
   onSave: PropTypes.func,
   onExportPxc: PropTypes.func,

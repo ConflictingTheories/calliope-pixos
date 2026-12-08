@@ -333,16 +333,47 @@ export default class PixoScriptLibrary {
        * @param {string} cutscene - Cutscene name or file path
        * @returns {function} Async function that resolves when cutscene completes
        */
+      play_vfx: async vfxPathOrDef => {
+        try {
+          const raw = toPlainVal(vfxPathOrDef);
+          const player = new PxcPlayer(engine);
+          if (typeof raw === 'string') {
+            const text = await loadPackageText(raw);
+            if (text) {
+              if (raw.toLowerCase().endsWith('.vfx.json')) {
+                await player.playVfxTimeline(JSON.parse(text));
+              } else {
+                await player.playCutscene(text);
+              }
+              return true;
+            }
+            console.warn('[play_vfx] Failed to load VFX file:', raw);
+            return false;
+          }
+          if (raw && typeof raw === 'object') {
+            await player.playVfxTimeline(raw);
+            return true;
+          }
+          return false;
+        } catch (e) {
+          console.error('[play_vfx] Error playing VFX:', e);
+          return false;
+        }
+      },
+
       play_cutscene: async cutscene => {
         try {
-          if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
+          if (typeof cutscene === 'string' && (cutscene.endsWith('.pxc') || cutscene.endsWith('.vfx.json'))) {
             const scriptText = await loadPackageText(cutscene);
             if (scriptText) {
               await new Promise(resolve => {
                 const player = new PxcPlayer(engine, {
                   onEnd: () => resolve(),
                 });
-                player.playCutscene(scriptText).catch(() => resolve());
+                const run = cutscene.endsWith('.vfx.json')
+                  ? player.playVfxTimeline(JSON.parse(scriptText))
+                  : player.playCutscene(scriptText);
+                run.catch(() => resolve());
               });
             } else {
               console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);

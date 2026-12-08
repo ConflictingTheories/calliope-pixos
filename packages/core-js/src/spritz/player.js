@@ -40,15 +40,14 @@ export class PackageValidationError extends Error {
 }
 
 /**
- * PixozinePlayer — the real pixozine package player (P1-09).
+ * SpritzPlayer — the PixoSpritz `.pxz` spritz package player (P1-09).
  *
- * Replaces the former 18-line stub. Every load path validates the manifest
- * with the shared specs validator and migrates it to the canonical format
- * BEFORE any scene is created. `inspectArchive` / `inspectManifest` provide
- * an inspection mode that never executes scripts.
+ * Every load path validates the manifest with the shared specs validator
+ * and migrates it to the canonical format BEFORE any scene is created.
+ * `inspectArchive` provides an inspection mode that never executes scripts.
  *
- * User-facing naming uses "pixozine"; internal identifiers (manifest.json,
- * .pxz, initialZones) are unchanged (PIXOZINE_FORMAT.md).
+ * A spritz (`.pxz`) can be a game, movie, puzzle, diorama, visual novel,
+ * or any interactive experience.
  */
 /**
  * Find a zip.js FS entry by archive-relative path.
@@ -133,7 +132,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     const errors = structural.issues.filter(i => i.severity === 'error');
     if (errors.length > 0) {
       throw new PackageValidationError(
-        `Invalid pixozine manifest: ${errors.length} error(s)`,
+        `Invalid spritz manifest: ${errors.length} error(s)`,
         structural.issues
       );
     }
@@ -142,7 +141,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     const semErrors = semantic.issues.filter(i => i.severity === 'error');
     if (semErrors.length > 0) {
       throw new PackageValidationError(
-        `Pixozine manifest failed semantic checks: ${semErrors.length} error(s)`,
+        `Spritz manifest failed semantic checks: ${semErrors.length} error(s)`,
         [...structural.issues, ...semantic.issues]
       );
     }
@@ -465,8 +464,8 @@ export default class SpritzPlayer extends DynamicSpritz {
     world.startMenu({
       start: {
         pausable: false,
-        text: 'Load Pixozine File',
-        prompt: 'Please select a pixozine (.pxz) file...',
+        text: 'Load Spritz File',
+        prompt: 'Please select a spritz (.pxz) file...',
         x: engine.screenSize().width / 2 - 75,
         y: engine.screenSize().height / 2 - 50,
         w: 150,

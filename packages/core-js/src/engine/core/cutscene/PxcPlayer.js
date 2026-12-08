@@ -314,10 +314,12 @@ export default class PxcPlayer {
     const cmd = parts[0];
     const rest = parts.slice(1).join(' ');
 
-    // Parse bracket args
-    const bracketMatch = rest.match(/\[([^\]]+)\]/);
-    const args = bracketMatch ? this.parseBracket(bracketMatch[1]) : {};
-    const remaining = bracketMatch ? rest.replace(bracketMatch[0], '').trim() : rest;
+    // Parse ALL bracket arg groups on the line (e.g. `[x=5] [y=5] [count=48]` or `[x=5,y=5]`)
+    const args = {};
+    for (const match of rest.matchAll(/\[([^\]]+)\]/g)) {
+      Object.assign(args, this.parseBracket(match[1]));
+    }
+    const remaining = rest.replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim();
 
     switch (cmd) {
       case 'backdrop':
@@ -483,6 +485,15 @@ export default class PxcPlayer {
         };
       }
 
+      case 'wait': {
+        const ms = Number(remaining.split(/\s+/)[0] ?? args.duration ?? args.ms ?? 0);
+        return {
+          type: 'wait',
+          duration: Number.isFinite(ms) ? ms : 0,
+          args,
+        };
+      }
+
       case 'vfx': {
         const parts = remaining.split(/\s+/).filter(Boolean);
         return {
@@ -497,12 +508,16 @@ export default class PxcPlayer {
 
       case 'damage': {
         const parts = remaining.split(/\s+/).filter(Boolean);
+        // Support both `@damage 9999 [x=5] [y=5] [kind=crit]` and legacy `@damage x y amount kind`
+        const isSingleAmountForm = parts.length === 1 || (parts.length <= 2 && (args.x !== undefined || args.y !== undefined || args.kind !== undefined));
         return {
           type: 'damage',
-          x: Number(parts[0] ?? args.x ?? 0),
-          y: Number(parts[1] ?? args.y ?? 0),
-          amount: parts[2] !== undefined ? parts[2] : (args.amount ?? 0),
-          kind: parts[3] || args.type || 'damage',
+          x: isSingleAmountForm ? Number(args.x ?? 0) : Number(parts[0] ?? args.x ?? 0),
+          y: isSingleAmountForm ? Number(args.y ?? 0) : Number(parts[1] ?? args.y ?? 0),
+          amount: isSingleAmountForm
+            ? (parts[0] ?? args.amount ?? 0)
+            : (parts[2] !== undefined ? parts[2] : (args.amount ?? 0)),
+          kind: args.kind || args.type || (isSingleAmountForm ? parts[1] : parts[3]) || 'damage',
           args,
         };
       }
@@ -752,15 +767,71 @@ export default class PxcPlayer {
   }
 
   /**
-   * Play cutscene from file path (loads from zip/resources)
+   * Compile a `.vfx.json` timeline definition into SpritzCut DSL text.
+   * Supports both explicit `tracks[]` and metadata-only VFX definitions.
+   * @param {object} vfxDef
+   * @returns {string}
+   */
+  static compileVfxToPxc(vfxDef) {
+    if (!vfxDef || typeof vfxDef !== 'object') return '@end';
+    const name = vfxDef.name || vfxDef.id || 'VFX';
+    const tracks = Array.isArray(vfxDef.tracks) ? vfxDef.tracks : [];
+    if (tracks.length > 0) {
+      const sorted = [...tracks].sort((a, b) => (Number(a.timeMs) || 0) - (Number(b.timeMs) || 0));
+      const lines = [`# Skill Cutaway: ${name}`, '@live3d on'];
+      let lastTime = 0;
+      for (const step of sorted) {
+        const t = Number(step.timeMs) || 0;
+        const delta = Math.max(0, t - lastTime);
+        if (delta > 0) lines.push(`@wait ${delta}`);
+        lines.push(`${step.command} ${step.args || ''}`.trim());
+        lastTime = t;
+      }
+      lines.push('@live3d off', '@end');
+      return lines.join('\n');
+    }
+    const preset = vfxDef.preset || vfxDef.element || vfxDef.id || 'fire';
+    const count = Number(vfxDef.particles) || 48;
+    const dur = Math.max(200, Number(vfxDef.durationMs) || 900);
+    return [
+      `# Skill Cutaway: ${name}`,
+      '@live3d on',
+      `@camera zoom [distance=11] [pitch=24] [duration=${Math.round(dur * 0.3)}]`,
+      `@wait ${Math.round(dur * 0.25)}`,
+      `@vfx ${preset} [x=5] [y=5] [z=1] [count=${count}]`,
+      '@hitstop 120',
+      `@wait ${Math.round(dur * 0.45)}`,
+      '@live3d off',
+      '@end',
+    ].join('\n');
+  }
+
+  /**
+   * Play a `.vfx.json` timeline object directly.
+   * @param {object} vfxDef
+   */
+  async playVfxTimeline(vfxDef) {
+    if (!vfxDef || typeof vfxDef !== 'object') return;
+    if (!Array.isArray(vfxDef.tracks) || vfxDef.tracks.length === 0) {
+      if (vfxDef.cutawayScript) {
+        await this.playCutsceneFile(vfxDef.cutawayScript);
+        return;
+      }
+    }
+    const pxc = PxcPlayer.compileVfxToPxc(vfxDef);
+    await this.playCutscene(pxc);
+  }
+
+  /**
+   * Play cutscene or `.vfx.json` timeline from file path (loads from zip/resources)
    */
   async playCutsceneFile(filePath) {
     try {
       let scriptText = null;
 
       // Try loading from zip (supports both JSZip .file() and legacy .getEntry())
-      if (this.engine?.spritz?.world?.zip) {
-        const zip = this.engine.spritz.world.zip;
+      const zip = this.engine?.spritz?.zip || this.engine?.spritz?.world?.zip;
+      if (zip) {
         const zipEntry =
           typeof zip.file === 'function'
             ? zip.file(filePath)
@@ -773,12 +844,17 @@ export default class PxcPlayer {
       }
 
       // Try loading via fetch
-      if (!scriptText) {
+      if (!scriptText && typeof fetch === 'function') {
         const response = await fetch(filePath);
-        scriptText = await response.text();
+        if (response.ok) scriptText = await response.text();
       }
 
       if (scriptText) {
+        if (String(filePath).toLowerCase().endsWith('.vfx.json')) {
+          const parsed = JSON.parse(scriptText);
+          await this.playVfxTimeline(parsed);
+          return;
+        }
         await this.playCutscene(scriptText);
       } else {
         console.error('[PxcPlayer] Could not load cutscene file:', filePath);
@@ -1210,8 +1286,8 @@ export default class PxcPlayer {
       zone?.getSpriteById?.(targetId) || this.engine?.spritz?.world?.spriteDict?.[targetId];
     if (!spr) return;
     const cmd = String(subcmd || '').toLowerCase();
-    if (cmd === 'animate' && params[0]) {
-      spr.playAnimation?.(params[0]);
+    if ((cmd === 'animate' || cmd === 'anim') && (params[0] || args.name)) {
+      spr.playAnimation?.(args.name || params[0]);
     } else if (cmd === 'face' && params[0]) {
       spr.setFacing?.(params[0]);
     } else if (cmd === 'hide') {

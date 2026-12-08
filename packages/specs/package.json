@@ -22,6 +22,7 @@
   },
   "bin": {
     "generate-c-headers": "./generate-c-headers.cjs",
+    "spritz": "./bin/pixozine.cjs",
     "pixozine": "./bin/pixozine.cjs"
   },
   "dependencies": {

@@ -270,11 +270,22 @@ function StoryboardEditor({
   serializeEvents,
   pushHistorySnapshot,
   portraitOptions,
+  onSelectEvent,
 }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
+
+  const selectIndex = useCallback(
+    idx => {
+      setSelectedIndex(idx);
+      if (idx !== null && typeof onSelectEvent === 'function') {
+        onSelectEvent(idx);
+      }
+    },
+    [onSelectEvent]
+  );
 
   // Track known speakers for autocomplete
   const knownSpeakers = useMemo(() => {
@@ -392,7 +403,7 @@ function StoryboardEditor({
         onDragOver={e => handleDragOver(e, idx)}
         onDrop={() => handleDrop(idx)}
         onDragEnd={handleDragEnd}
-        onClick={() => setSelectedIndex(isSelected ? null : idx)}
+        onClick={() => selectIndex(isSelected ? null : idx)}
         style={{
           display: 'flex',
           alignItems: 'stretch',
@@ -846,6 +857,10 @@ function StoryboardEditor({
                 { label: '🔊', cmd: '@do playSfx [name=]', title: 'Play sound' },
                 { label: '🌀', cmd: '@transition ', title: 'Transition' },
                 { label: '🔇', cmd: '@do stopBgm', title: 'Stop music' },
+                { label: '✨', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]', title: 'Spawn VFX particles' },
+                { label: '🎥', cmd: '@camera zoom [distance=10] [duration=350]', title: 'Camera zoom' },
+                { label: '💥', cmd: '@hitstop 140', title: 'Impact hitstop' },
+                { label: '🚩', cmd: '@do setFlag [name=quest_started,value=true]', title: 'Set state flag' },
                 {
                   label: '🔀',
                   cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch',
@@ -1244,51 +1259,49 @@ function CutsceneTool({
     return () => offs.forEach(off => off());
   }, []);
 
-  // Reparse when content changes (only on initial load)
+  // Reparse whenever documentPath or content changes so switching files or external updates stay in sync
   useEffect(() => {
-    if (content && !initialLoadDone.current) {
+    const nextContent = typeof content === 'string' ? content : '';
+    try {
+      setTextContent(nextContent);
+      let parsed;
       try {
-        setTextContent(content);
-        // Try parsing as JSON first (for backward compatibility)
-        let parsed;
-        try {
-          const obj = JSON.parse(content);
-          if (Array.isArray(obj)) {
-            parsed = obj;
-          } else if (obj.events && Array.isArray(obj.events)) {
-            parsed = obj.events;
-          }
-        } catch {
-          // Not JSON, try parsing as DSL script
-          parsed = parseDSLToEvents(content);
+        const obj = JSON.parse(nextContent);
+        if (Array.isArray(obj)) {
+          parsed = obj;
+        } else if (obj.events && Array.isArray(obj.events)) {
+          parsed = obj.events;
         }
-
-        if (!parsed || parsed.length === 0) {
-          parsed = [{ type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} }];
-        }
-
-        setEvents(parsed);
-        // Initialize history with parsed events
-        historyIndexRef.current = 0;
-        setHistory([JSON.parse(JSON.stringify(parsed))]);
-        setHistoryIndex(0);
-        setError(null);
-        initialLoadDone.current = true;
-      } catch (err) {
-        console.warn('Failed to parse cutscene content', err);
-        setError('Failed to parse cutscene: ' + err.message);
-        // Reset events to a default single dialogue event
-        const defaultEvents = [
-          { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
-        ];
-        setEvents(defaultEvents);
-        historyIndexRef.current = 0;
-        setHistory([JSON.parse(JSON.stringify(defaultEvents))]);
-        setHistoryIndex(0);
-        initialLoadDone.current = true;
+      } catch {
+        parsed = parseDSLToEvents(nextContent);
       }
+
+      if (!parsed || parsed.length === 0) {
+        parsed = [{ type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} }];
+      }
+
+      setEvents(parsed);
+      historyIndexRef.current = 0;
+      setHistory([JSON.parse(JSON.stringify(parsed))]);
+      setHistoryIndex(0);
+      setDirty(false);
+      setError(null);
+      initialLoadDone.current = true;
+    } catch (err) {
+      console.warn('Failed to parse cutscene content', err);
+      setError('Failed to parse cutscene: ' + err.message);
+      const defaultEvents = [
+        { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
+      ];
+      setEvents(defaultEvents);
+      historyIndexRef.current = 0;
+      setHistory([JSON.parse(JSON.stringify(defaultEvents))]);
+      setHistoryIndex(0);
+      setDirty(false);
+      setError(null);
+      initialLoadDone.current = true;
     }
-  }, [content]);
+  }, [documentPath, content]);
 
   // Build portrait options from available assets
   const portraitOptions = assets.map(a => ({ label: a.name, value: a.name }));
@@ -1874,6 +1887,7 @@ function CutsceneTool({
                   serializeEvents={serializeEvents}
                   pushHistorySnapshot={pushHistorySnapshot}
                   portraitOptions={portraitOptions}
+                  onSelectEvent={idx => cutscenePlayerRef.current?.scrubToEvent?.(idx)}
                 />
               </div>
             )}

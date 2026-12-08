@@ -8,14 +8,20 @@
   "properties": {
     "format": {
       "type": "string",
-      "const": "pixozine",
-      "description": "Package kind identifier. Currently only 'pixozine' is defined.",
-      "default": "pixozine"
+      "enum": ["spritz", "pixozine"],
+      "description": "Package kind identifier. Canonical value is 'spritz' ('pixozine' is accepted as a legacy alias).",
+      "default": "spritz"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["game", "movie", "puzzle", "diorama", "visual-novel", "interactive", "other"],
+      "description": "Optional spritz experience kind (game, movie, puzzle, diorama, visual-novel, interactive, etc.).",
+      "default": "game"
     },
     "formatVersion": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "Pixozine package format version (semver). Absent in pre-1.0 packages; filled by the migration runner.",
+      "description": "Spritz package format version (semver). Absent in pre-1.0 packages; filled by the migration runner.",
       "default": "1.0.0"
     },
     "title": {

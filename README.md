@@ -10,7 +10,7 @@ A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packag
 | [`packages/core-c`](./packages/core-c)                   | Native C / OpenGL / Lua 5.4 runtime (`CMake`, macOS/Linux/ARM targets)    |
 | [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)        |
 | [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                     |
-| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Pixozine schemas, validators, migrations & conformance |
+| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance |
 | [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (World, Story, Craft & Code perspectives)           |
 | [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                      |
 | [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                        |
@@ -79,7 +79,7 @@ Organized around four focused **Studio Perspectives**:
 
 ### Documentation
 
-Browse [docs/README.md](./docs/README.md) for guides, the [Pixozine Format Spec v1.1.0](./packages/specs/PIXOZINE_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
+Browse [docs/README.md](./docs/README.md) for guides, the [Spritz Package Format Spec v1.1.0](./packages/specs/PIXOZINE_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
 
 ## License
 
