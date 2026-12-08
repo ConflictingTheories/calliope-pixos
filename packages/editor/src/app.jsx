@@ -140,6 +140,7 @@ import {
   uploadBundle,
   localDownloadTarget,
 } from './svrn-publish/index.js';
+import emberfallHavenPackageUrl from '../../demos/emberfall-haven/emberfall-haven.pxz?url';
 import skywardCitadelPackageUrl from '../../demos/skyward-citadel/skyward-citadel.pxz?url';
 import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
 import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
@@ -3426,6 +3427,19 @@ const App = () => {
     [loadZipFile, toast]
   );
 
+  const handleLoadEmberfallHavenDemo = useCallback(async () => {
+    try {
+      const response = await fetch(emberfallHavenPackageUrl);
+      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
+      const blob = await response.blob();
+      await handleLoadPackageFile(
+        new File([blob], 'emberfall-haven.pxz', { type: 'application/zip' })
+      );
+    } catch (err) {
+      toast(`Failed to load Emberfall Haven: ${err.message}`);
+    }
+  }, [handleLoadPackageFile, toast]);
+
   const handleLoadSkywardCitadelDemo = useCallback(async () => {
     try {
       const response = await fetch(skywardCitadelPackageUrl);
@@ -5040,6 +5054,14 @@ const App = () => {
                 onClick={() => zipFileInputRef.current?.click()}
               >
                 Open package
+              </Button>
+              <Button
+                appearance="default"
+                size="lg"
+                className="editor-empty-state__btn--demo"
+                onClick={handleLoadEmberfallHavenDemo}
+              >
+                Try Emberfall Haven (Flagship)
               </Button>
               <Button
                 appearance="default"

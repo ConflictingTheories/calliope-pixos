@@ -1,0 +1,17 @@
+if pixos.get_flag('spire_rekindled') then
+  pixos.show_message(
+    'Warden Vespera: The Spire flame burns true once more. The Federated Portal to Verdant Sanctum stands open to you.',
+    { speaker = 'Warden Vespera', portrait = 'textures/portraits/vespera.png' }
+  )
+  return
+end
+pixos.play_sfx('audio/sfx/impact.ogg')
+pixos.screen_shake(0.25, 180)
+pixos.emit_particles({ 8, 5, 1.8 }, { count = 28, life = 550, speed = 0.1, size = 0.16, color = { 0.65, 0.55, 1.0 } })
+pixos.set_flag('spire_rekindled', true)
+pixos.play_sfx('audio/sfx/bell.ogg')
+pixos.show_banner('LANTERN SPIRE REKINDLED!', '#f5c451', 2600)
+pixos.show_message(
+  'Warden Vespera: Your hearth-flame resonates with the old covenant. Pass freely through the Federated Archway!',
+  { speaker = 'Warden Vespera', portrait = 'textures/portraits/vespera.png' }
+)

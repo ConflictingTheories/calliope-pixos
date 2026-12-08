@@ -1,0 +1,28 @@
+-- Auto-generated PixoScript sprite declaration for "vespera"
+-- Linked from 3D Sprite Baker (10 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["vespera"] = {
+  id = "vespera",
+  config = "sprites/vespera.json",
+  texture = "textures/sprites/vespera.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup",
+  hit = "hit"
+  }
+}
+
+function play_vespera_action(actionName)
+  local decl = SPRITE_DECLARATIONS["vespera"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("vespera", anim)
+  end
+  return anim
+end

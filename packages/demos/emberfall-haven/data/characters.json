@@ -1,0 +1,48 @@
+{
+  "soraia": {
+    "id": "soraia",
+    "name": "Soraia",
+    "title": "Lantern Keeper",
+    "stats": {
+      "hp": 120,
+      "aether": 80,
+      "atk": 26,
+      "def": 15,
+      "spd": 16
+    },
+    "equipment": {
+      "lantern": {
+        "id": "brass_hearth_lantern",
+        "name": "Brass Hearth Lantern",
+        "modifiers": {
+          "atk": 6,
+          "aether": 20
+        }
+      }
+    }
+  },
+  "orin": {
+    "id": "orin",
+    "name": "Master Orin",
+    "title": "Clockwork Artificer",
+    "stats": {
+      "hp": 90,
+      "aether": 110,
+      "atk": 14,
+      "def": 18,
+      "spd": 10
+    }
+  },
+  "vespera": {
+    "id": "vespera",
+    "name": "Warden Vespera",
+    "title": "Spire Automaton",
+    "stats": {
+      "hp": 160,
+      "aether": 140,
+      "atk": 30,
+      "def": 22,
+      "spd": 13
+    }
+  }
+}

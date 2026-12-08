@@ -1,0 +1,187 @@
+{
+  "name": "Skyward Viaduct — Clockwork Span",
+  "mode": "adventure",
+  "tileset": "emberfall",
+  "bounds": [
+    0,
+    0,
+    20,
+    12
+  ],
+  "skyboxShader": "sunset",
+  "audioSrc": "audio/music/haven_base.ogg",
+  "objects": [
+    {
+      "id": "bridge_arch_1",
+      "type": "castle-bridge-straight",
+      "pos": [
+        7,
+        5.5,
+        0.8
+      ],
+      "useScale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "bridge_arch_2",
+      "type": "castle-bridge-straight",
+      "pos": [
+        11,
+        5.5,
+        0.8
+      ],
+      "useScale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "spire_tower_n",
+      "type": "castle-tower-hexagon-roof",
+      "pos": [
+        16,
+        2,
+        2
+      ],
+      "useScale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "spire_gate",
+      "type": "castle-gate",
+      "pos": [
+        17,
+        5.5,
+        2
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "banner_v1",
+      "type": "castle-flag-banner-long",
+      "pos": [
+        5,
+        7,
+        1
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "banner_v2",
+      "type": "castle-flag-banner-long",
+      "pos": [
+        15,
+        8,
+        2
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "shard_viaduct",
+      "type": "dungeon-coin",
+      "pos": [
+        10,
+        3.5,
+        2.25
+      ],
+      "useScale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "id": "from_haven",
+      "pos": [
+        2,
+        5,
+        1
+      ],
+      "targetMap": "lantern_square",
+      "targetPortal": "to_viaduct",
+      "transition": "fade"
+    },
+    {
+      "id": "to_sanctum",
+      "pos": [
+        17,
+        5,
+        2
+      ],
+      "targetMap": "obsidian_sanctum",
+      "targetPortal": "from_viaduct",
+      "transition": "cross"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "soraia",
+      "pos": [
+        3,
+        5,
+        1
+      ],
+      "facing": "E"
+    },
+    {
+      "id": "return_haven_portal",
+      "type": "portal_arch",
+      "pos": [
+        2,
+        5,
+        1
+      ],
+      "facing": "E",
+      "zones": [
+        "lantern_square"
+      ],
+      "scripts": {
+        "onInteract": "sprite/haven_return"
+      }
+    },
+    {
+      "id": "sanctum_portal",
+      "type": "portal_arch",
+      "pos": [
+        17,
+        5,
+        2
+      ],
+      "facing": "W",
+      "zones": [
+        "obsidian_sanctum"
+      ],
+      "scripts": {
+        "onInteract": "sprite/sanctum_portal"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "viaduct_init",
+      "trigger": "zone/clockwork_bridge_load"
+    }
+  ]
+}

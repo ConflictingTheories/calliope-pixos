@@ -1,0 +1,9 @@
+if pixos.get_flag('haven_chest_opened') then
+  pixos.show_message('The Lantern Chest is empty.', { speaker = 'Soraia', portrait = 'textures/portraits/soraia.png' })
+  return
+end
+pixos.set_flag('haven_chest_opened', true)
+pixos.play_sprite_anim('haven_chest', 'opened')
+pixos.play_sfx('audio/sfx/door.ogg')
+pixos.set_flag('aether_shards', (pixos.get_flag('aether_shards') or 0) + 1)
+pixos.ui.toast('Found a Hearthstone Aether Shard inside the chest!', { kind = 'success', durationMs = 2200 })

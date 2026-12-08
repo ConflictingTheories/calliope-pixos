@@ -1,0 +1,28 @@
+-- Auto-generated PixoScript sprite declaration for "scout"
+-- Linked from 3D Sprite Baker (10 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["scout"] = {
+  id = "scout",
+  config = "sprites/scout.json",
+  texture = "textures/sprites/scout.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup",
+  hit = "hit"
+  }
+}
+
+function play_scout_action(actionName)
+  local decl = SPRITE_DECLARATIONS["scout"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("scout", anim)
+  end
+  return anim
+end

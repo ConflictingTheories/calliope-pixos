@@ -1,0 +1,7 @@
+pixos.stop_stems('haven_bgm', 0.8)
+pixos.play_music('audio/music/sanctum_boss.ogg', { fadeIn = 0.8, loop = true })
+pixos.ui.toast(pixos.t('zone.obsidian_sanctum'), { kind = 'warning', durationMs = 2600 })
+if not pixos.get_flag('vespera_intro_seen') then
+  pixos.set_flag('vespera_intro_seen', true)
+  pixos.play_pxc_cutscene('cutscenes/vespera_awakening.pxc')
+end

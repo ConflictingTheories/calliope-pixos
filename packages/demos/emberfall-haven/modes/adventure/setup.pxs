@@ -1,0 +1,61 @@
+-- Emberfall Haven Adventure Mode Setup (Milestone 1 & 2 Showcase)
+Haven = Haven or {
+  walkSpeed = 0.088,
+  runSpeed = 0.148,
+  z = 0,
+  vz = 0,
+  gravity = 0.018,
+  jumpForce = 0.27,
+  grounded = true,
+  hp = 120,
+  maxHp = 120,
+  aether = 80,
+  maxAether = 80,
+  shards = 0,
+  attackTimer = 0,
+  interactCool = 0,
+  radialCool = 0,
+  anim = 'idle',
+  lastPrompt = nil,
+  shrinePickups = {
+    lantern_square = { { id = 'shard_square', x = 8, y = 3, taken = false } },
+    clockwork_bridge = { { id = 'shard_viaduct', x = 10, y = 3.5, taken = false } },
+    obsidian_sanctum = { { id = 'shard_sanctum', x = 8, y = 4, taken = false } },
+  }
+}
+
+function haven_set_anim(name)
+  if Haven.anim ~= name then
+    Haven.anim = name
+    pixos.play_sprite_anim('avatar', name)
+  end
+end
+
+function haven_refresh_hud()
+  pixos.ui.meter('hp', { label = 'Vitality', value = Haven.hp, max = Haven.maxHp, color = '#22c55e' })
+  pixos.ui.meter('aether', { label = 'Lantern Aether', value = Haven.aether, max = Haven.maxAether, color = '#f59e0b' })
+  pixos.ui.counter('shards', { label = 'Aether Shards', value = Haven.shards, icon = '✦' })
+  local step = pixos.get_flag('spire_rekindled')
+    and 'Spire Rekindled! Step through the Federated Portal'
+    or (pixos.get_flag('met_orin') and 'Cross the Skyward Viaduct to the Obsidian Sanctum' or 'Speak with Master Orin by the fountain')
+  pixos.ui.panel('quest', {
+    title = pixos.t('quest.title'),
+    lines = { step }
+  })
+end
+
+pixos.register_mode('adventure', {
+  picker = true,
+  setup = function(params)
+    local savedShards = pixos.get_flag('aether_shards')
+    if savedShards then Haven.shards = savedShards end
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    haven_refresh_hud()
+    pixos.show_interaction_prompt(pixos.t('hud.controls'))
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

@@ -1,0 +1,173 @@
+{
+  "title": "Emberfall Haven: The Lantern Spire",
+  "version": "1.0.0",
+  "format": "pixozine",
+  "formatVersion": "1.1.0",
+  "description": "Flagship PixoSpritz HD-2D vertical slice built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, declarative pixos.ui HUD, 2.5D trigger volumes, SpritzCut @mode live cutscenes, localization, and federated pxz:// portals.",
+  "author": "PixoSpritz",
+  "initialZones": [
+    "lantern_square"
+  ],
+  "maps": [
+    "lantern_square",
+    "clockwork_bridge",
+    "obsidian_sanctum"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
+  "sprites": [
+    "soraia",
+    "orin",
+    "vespera",
+    "scout",
+    "chest",
+    "sundial",
+    "portal_arch",
+    "lantern_post"
+  ],
+  "models": [
+    "models/windmill.obj",
+    "models/watermill.obj",
+    "models/fountain-round-detail.obj",
+    "models/lantern.obj",
+    "models/banner-green.obj",
+    "models/banner-red.obj",
+    "models/stall-red.obj",
+    "models/stall-green.obj",
+    "models/cart.obj",
+    "models/tree-high.obj",
+    "models/tree-crooked.obj",
+    "models/hedge-gate.obj",
+    "models/rock-large.obj",
+    "models/pillar-stone.obj",
+    "models/wall-arch-top-detail.obj",
+    "models/castle-tower-hexagon-roof.obj",
+    "models/castle-bridge-straight.obj",
+    "models/castle-gate.obj",
+    "models/castle-flag-banner-long.obj",
+    "models/dungeon-chest.obj",
+    "models/dungeon-barrel.obj",
+    "models/dungeon-column.obj",
+    "models/dungeon-trap.obj",
+    "models/dungeon-coin.obj",
+    "models/character-female-a.glb",
+    "models/character-male-b.glb",
+    "models/character-female-d.glb",
+    "models/character-male-d.glb"
+  ],
+  "textures": [
+    "textures/emberfall_tiles.png",
+    "textures/ui/panel_border.png",
+    "textures/sprites/soraia.png",
+    "textures/sprites/orin.png",
+    "textures/sprites/vespera.png",
+    "textures/sprites/scout.png",
+    "textures/sprites/chest.png",
+    "textures/sprites/sundial.png",
+    "textures/sprites/portal_arch.png",
+    "textures/sprites/lantern_post.png",
+    "textures/portraits/soraia.png",
+    "textures/portraits/orin.png",
+    "textures/portraits/vespera.png",
+    "textures/portraits/scout.png"
+  ],
+  "audio": [
+    "audio/music/haven_base.ogg",
+    "audio/music/haven_tension.ogg",
+    "audio/music/sanctum_boss.ogg",
+    "audio/sfx/footstep.ogg",
+    "audio/sfx/jump.ogg",
+    "audio/sfx/slash.ogg",
+    "audio/sfx/impact.ogg",
+    "audio/sfx/pickup.ogg",
+    "audio/sfx/door.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/select.ogg",
+    "audio/sfx/bell.ogg"
+  ],
+  "cutscenes": [
+    "cutscenes/haven_opening.pxc",
+    "cutscenes/vespera_awakening.pxc"
+  ],
+  "scripts": [
+    "scripts/sprites/soraia.pxs",
+    "scripts/sprites/orin.pxs",
+    "scripts/sprites/vespera.pxs",
+    "scripts/sprites/scout.pxs",
+    "scripts/zone/lantern_square_load.pxs",
+    "scripts/zone/clockwork_bridge_load.pxs",
+    "scripts/zone/obsidian_sanctum_load.pxs",
+    "scripts/sprite/orin_talk.pxs",
+    "scripts/sprite/scout_talk.pxs",
+    "scripts/sprite/haven_chest.pxs",
+    "scripts/sprite/viaduct_portal.pxs",
+    "scripts/sprite/haven_return.pxs",
+    "scripts/sprite/sanctum_portal.pxs",
+    "scripts/sprite/viaduct_return.pxs",
+    "scripts/sprite/vespera_duel.pxs",
+    "scripts/sprite/federated_portal.pxs"
+  ],
+  "triggers": [
+    "triggers/zone/lantern_square_load.pxs",
+    "triggers/zone/clockwork_bridge_load.pxs",
+    "triggers/zone/obsidian_sanctum_load.pxs",
+    "triggers/sprite/orin_talk.pxs",
+    "triggers/sprite/scout_talk.pxs",
+    "triggers/sprite/haven_chest.pxs",
+    "triggers/sprite/viaduct_portal.pxs",
+    "triggers/sprite/haven_return.pxs",
+    "triggers/sprite/sanctum_portal.pxs",
+    "triggers/sprite/viaduct_return.pxs",
+    "triggers/sprite/vespera_duel.pxs",
+    "triggers/sprite/federated_portal.pxs"
+  ],
+  "spriteAnimations": {
+    "soraia": {
+      "config": "sprites/soraia.json",
+      "texture": "textures/sprites/soraia.png",
+      "declaration": "scripts/sprites/soraia.pxs",
+      "defaultAnimation": "idle",
+      "actions": {
+        "idle": "idle",
+        "walk": "walk",
+        "run": "sprint",
+        "jump": "jump",
+        "attack": "attack-melee-right",
+        "interact": "interact",
+        "pickup": "pickup"
+      }
+    }
+  },
+  "theme": {
+    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
+    "panelBg": "rgba(18, 16, 28, 0.92)",
+    "panelBorder": "#f59e0b",
+    "accentColor": "#fbbf24",
+    "textColor": "#fef9ef",
+    "mutedTextColor": "#cbbba0",
+    "dangerColor": "#ef4444",
+    "successColor": "#22c55e",
+    "borderRadius": 10,
+    "backdropBlur": 10
+  },
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.78,
+    "sfxVolume": 0.9,
+    "language": "en"
+  },
+  "saveConfig": {
+    "slots": 3,
+    "autosave": true,
+    "autosaveInterval": 300,
+    "quicksave": true
+  }
+}

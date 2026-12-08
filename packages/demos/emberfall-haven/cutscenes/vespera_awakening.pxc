@@ -1,0 +1,10 @@
+@mode live
+@camera target=8,5,1.2 duration=1000
+@bubble warden_vespera "Who bears ember-light into the Sanctum?" duration=2400
+Warden Vespera: Only a true Lantern Keeper may attune the Spire Core.
+@if flag:lantern_charm == true
+Soraia: Master Orin entrusted me with the Brass Lantern Charm—let our flames harmonize!
+@else
+Soraia: My lantern burns bright enough to steady the Sanctum!
+@endif
+@end

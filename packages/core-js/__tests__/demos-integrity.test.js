@@ -56,6 +56,12 @@ describe('All Demo Packages Integrity & Script Parse Check', () => {
     );
   });
 
+  it('validates emberfall-haven.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(
+      path.join(repoRoot, 'packages/demos/emberfall-haven/emberfall-haven.pxz')
+    );
+  });
+
   it('validates skyward-citadel.pxz scripts, manifest, and portals', async () => {
     await verifyPxzArchive(
       path.join(repoRoot, 'packages/demos/skyward-citadel/skyward-citadel.pxz')

@@ -1,5 +1,10 @@
 [
   {
+    "id": "emberfall-haven",
+    "label": "Emberfall Haven: The Lantern Spire (Flagship HD-2D)",
+    "manifest": "demos/emberfall-haven/manifest.json"
+  },
+  {
     "id": "balamb-garden",
     "label": "Balamb Garden — SeeD Exam (FF8 Demake)",
     "manifest": "demos/balamb-garden/manifest.json"
