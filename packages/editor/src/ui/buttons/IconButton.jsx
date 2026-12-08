@@ -1,7 +1,7 @@
 /**
  * IconButton Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import { Button } from './Button';
 import './IconButton.css';
 
@@ -17,3 +17,10 @@ export function IconButton({ icon, circle = false, className = '', children, ...
     </Button>
   );
 }
+
+IconButton.propTypes = {
+  icon: PropTypes.node,
+  circle: PropTypes.bool,
+  className: PropTypes.string,
+  children: PropTypes.node,
+};

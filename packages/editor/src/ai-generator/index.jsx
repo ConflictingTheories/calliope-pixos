@@ -8,9 +8,10 @@
  * Supports multiple modalities: Image, Audio, and Text generation.
  */
 
+import { useState, useCallback, useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
-import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { Button, Input, SelectPicker, Message, Progress, ButtonGroup, Toggle, Nav } from '../ui';
+import { Button, Input, SelectPicker, Message, Progress, ButtonGroup, Nav } from '../ui';
 
 import {
   aiService,
@@ -811,5 +812,26 @@ function AIGenerator({
     </div>
   );
 }
+
+AssetCard.propTypes = {
+  asset: PropTypes.shape({
+    content: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+    base64: PropTypes.string,
+    type: PropTypes.string,
+    name: PropTypes.string,
+    subtype: PropTypes.string,
+    path: PropTypes.string,
+  }).isRequired,
+  onSave: PropTypes.func,
+  saving: PropTypes.bool,
+};
+
+AIGenerator.propTypes = {
+  writeFile: PropTypes.func,
+  onFileGenerated: PropTypes.func,
+  refreshFolder: PropTypes.func,
+  projectRepository: PropTypes.object,
+  currentDocument: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+};
 
 export default AIGenerator;

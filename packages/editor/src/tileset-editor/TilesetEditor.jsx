@@ -25,6 +25,7 @@
  *  - Changes are tracked, so Save communicates when there is work.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Button, Input, InputNumber, Tabs } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
@@ -1992,3 +1993,39 @@ function Tile3DPreview({ image, tileset, geometry, tileDef, layer, size = 168 })
     </div>
   );
 }
+
+TilesetEditor.propTypes = {
+  content: PropTypes.string,
+  documentPath: PropTypes.string,
+  images: PropTypes.arrayOf(PropTypes.object),
+  onSave: PropTypes.func,
+  tiles: PropTypes.object,
+  geometry: PropTypes.object,
+  textureUsage: PropTypes.object,
+  siblingLinks: PropTypes.object,
+  onOpenSibling: PropTypes.func,
+};
+
+CellSwatch.propTypes = {
+  image: PropTypes.shape({
+    naturalWidth: PropTypes.number,
+    naturalHeight: PropTypes.number,
+  }),
+  tileSize: PropTypes.number,
+  pos: PropTypes.arrayOf(PropTypes.number),
+  cols: PropTypes.number,
+  rows: PropTypes.number,
+  large: PropTypes.bool,
+};
+
+Tile3DPreview.propTypes = {
+  image: PropTypes.shape({
+    naturalWidth: PropTypes.number,
+    naturalHeight: PropTypes.number,
+  }),
+  tileset: PropTypes.object,
+  geometry: PropTypes.object,
+  tileDef: PropTypes.array,
+  layer: PropTypes.number,
+  size: PropTypes.number,
+};

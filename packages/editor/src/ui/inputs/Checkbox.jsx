@@ -2,6 +2,7 @@
  * Checkbox Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Checkbox.css';
 
 export function Checkbox({
@@ -52,3 +53,16 @@ export function Checkbox({
     </label>
   );
 }
+
+Checkbox.propTypes = {
+  children: PropTypes.node,
+  checked: PropTypes.bool,
+  defaultChecked: PropTypes.bool,
+  indeterminate: PropTypes.bool,
+  disabled: PropTypes.bool,
+  value: PropTypes.any,
+  name: PropTypes.string,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  style: PropTypes.object,
+};

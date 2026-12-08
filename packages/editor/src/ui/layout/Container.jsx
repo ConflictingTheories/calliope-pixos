@@ -2,7 +2,7 @@
  * Container Component
  * Flexbox container for layout
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Container.css';
 
 export function Container({ children, className = '', style, ...props }) {
@@ -12,3 +12,9 @@ export function Container({ children, className = '', style, ...props }) {
     </div>
   );
 }
+
+Container.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};

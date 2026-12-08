@@ -1,7 +1,8 @@
 /**
  * Nav Component
  */
-import React, { createContext, useContext } from 'react';
+import { createContext, useContext } from 'react';
+import PropTypes from 'prop-types';
 import './Nav.css';
 
 const NavContext = createContext(null);
@@ -79,4 +80,27 @@ Nav.Item = function NavItem({
       {children}
     </Component>
   );
+};
+
+Nav.propTypes = {
+  children: PropTypes.node,
+  activeKey: PropTypes.any,
+  appearance: PropTypes.string,
+  vertical: PropTypes.bool,
+  justified: PropTypes.bool,
+  className: PropTypes.string,
+  onSelect: PropTypes.func,
+  style: PropTypes.object,
+};
+
+Nav.Item.propTypes = {
+  children: PropTypes.node,
+  eventKey: PropTypes.any,
+  active: PropTypes.bool,
+  disabled: PropTypes.bool,
+  icon: PropTypes.node,
+  href: PropTypes.string,
+  className: PropTypes.string,
+  onClick: PropTypes.func,
+  style: PropTypes.object,
 };

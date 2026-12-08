@@ -1,7 +1,7 @@
 /**
  * Placeholder Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Placeholder.css';
 
 export function Placeholder({
@@ -77,4 +77,32 @@ Placeholder.Grid = function PlaceholderGrid({
       ))}
     </div>
   );
+};
+
+Placeholder.propTypes = {
+  rows: PropTypes.number,
+  rowHeight: PropTypes.number,
+  rowSpacing: PropTypes.number,
+  graph: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
+  active: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
+
+Placeholder.Paragraph.propTypes = {
+  rows: PropTypes.number,
+  rowHeight: PropTypes.number,
+  rowSpacing: PropTypes.number,
+  graph: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
+  active: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
+
+Placeholder.Grid.propTypes = {
+  rows: PropTypes.number,
+  columns: PropTypes.number,
+  active: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
 };

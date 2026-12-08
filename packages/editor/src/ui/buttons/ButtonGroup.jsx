@@ -2,6 +2,7 @@
  * ButtonGroup Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './ButtonGroup.css';
 
 export function ButtonGroup({
@@ -35,3 +36,12 @@ export function ButtonGroup({
     </div>
   );
 }
+
+ButtonGroup.propTypes = {
+  children: PropTypes.node,
+  size: PropTypes.string,
+  vertical: PropTypes.bool,
+  justified: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};

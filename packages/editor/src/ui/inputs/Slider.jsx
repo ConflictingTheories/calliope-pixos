@@ -1,7 +1,8 @@
 /**
  * Slider Component
  */
-import React, { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import './Slider.css';
 
 export function Slider({
@@ -143,3 +144,20 @@ export function Slider({
     </div>
   );
 }
+
+Slider.propTypes = {
+  value: PropTypes.number,
+  defaultValue: PropTypes.number,
+  min: PropTypes.number,
+  max: PropTypes.number,
+  step: PropTypes.number,
+  disabled: PropTypes.bool,
+  graduated: PropTypes.bool,
+  tooltip: PropTypes.bool,
+  progress: PropTypes.bool,
+  vertical: PropTypes.bool,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  onChangeCommitted: PropTypes.func,
+  style: PropTypes.object,
+};

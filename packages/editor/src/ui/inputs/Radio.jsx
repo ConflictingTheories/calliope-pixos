@@ -2,6 +2,7 @@
  * Radio and RadioGroup Components
  */
 import React, { createContext, useContext } from 'react';
+import PropTypes from 'prop-types';
 import './Radio.css';
 
 const RadioContext = createContext(null);
@@ -70,3 +71,24 @@ export function Radio({ children, value, disabled = false, className = '', style
     </label>
   );
 }
+
+RadioGroup.propTypes = {
+  children: PropTypes.node,
+  value: PropTypes.any,
+  defaultValue: PropTypes.any,
+  name: PropTypes.string,
+  inline: PropTypes.bool,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  style: PropTypes.object,
+};
+
+Radio.propTypes = {
+  children: PropTypes.node,
+  value: PropTypes.any,
+  disabled: PropTypes.bool,
+  checked: PropTypes.bool,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  style: PropTypes.object,
+};

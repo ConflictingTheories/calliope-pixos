@@ -2,6 +2,7 @@
  * Input Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Input.css';
 
 export const Input = React.forwardRef(function Input(
@@ -56,3 +57,18 @@ export const Input = React.forwardRef(function Input(
     />
   );
 });
+
+Input.propTypes = {
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  defaultValue: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  placeholder: PropTypes.string,
+  size: PropTypes.string,
+  disabled: PropTypes.bool,
+  readOnly: PropTypes.bool,
+  as: PropTypes.elementType,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  onPressEnter: PropTypes.func,
+  onKeyDown: PropTypes.func,
+  style: PropTypes.object,
+};

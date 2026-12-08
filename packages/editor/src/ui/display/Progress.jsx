@@ -1,7 +1,7 @@
 /**
  * Progress Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Progress.css';
 
 export function Progress({
@@ -111,4 +111,27 @@ Progress.Circle = function ProgressCircle({
       )}
     </div>
   );
+};
+
+Progress.propTypes = {
+  percent: PropTypes.number,
+  status: PropTypes.string,
+  showInfo: PropTypes.bool,
+  strokeColor: PropTypes.string,
+  strokeWidth: PropTypes.number,
+  vertical: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
+
+Progress.Circle.propTypes = {
+  percent: PropTypes.number,
+  status: PropTypes.string,
+  showInfo: PropTypes.bool,
+  strokeColor: PropTypes.string,
+  strokeWidth: PropTypes.number,
+  gapDegree: PropTypes.number,
+  gapPosition: PropTypes.string,
+  className: PropTypes.string,
+  style: PropTypes.object,
 };

@@ -8,7 +8,8 @@
  * summary, deterministic exportPath, and progress feedback.
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Modal, Button, Input, Radio, RadioGroup, Progress } from '../ui';
@@ -400,5 +401,27 @@ export function ExportDialog({
     </Modal>
   );
 }
+
+ExportDialog.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  zip: PropTypes.shape({
+    generateAsync: PropTypes.func,
+    exportUint8Array: PropTypes.func,
+    exportBlob: PropTypes.func,
+  }),
+  repository: PropTypes.shape({
+    getInfo: PropTypes.func,
+    exportProject: PropTypes.func,
+    list: PropTypes.func,
+    read: PropTypes.func,
+  }),
+  defaultFileName: PropTypes.string,
+  errorCount: PropTypes.number,
+  warningCount: PropTypes.number,
+  dirtyCount: PropTypes.number,
+  onPublishSvrn: PropTypes.func,
+  onNavigateFile: PropTypes.func,
+};
 
 export default ExportDialog;

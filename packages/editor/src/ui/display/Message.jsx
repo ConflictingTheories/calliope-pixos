@@ -2,6 +2,7 @@
  * Message Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Message.css';
 
 export function Message({
@@ -55,3 +56,14 @@ export function Message({
     </div>
   );
 }
+
+Message.propTypes = {
+  type: PropTypes.string,
+  showIcon: PropTypes.bool,
+  closable: PropTypes.bool,
+  header: PropTypes.node,
+  children: PropTypes.node,
+  className: PropTypes.string,
+  onClose: PropTypes.func,
+  style: PropTypes.object,
+};

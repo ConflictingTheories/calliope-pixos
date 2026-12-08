@@ -2,6 +2,7 @@
  * Tooltip and Whisper Components
  */
 import React, { useState, useRef, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
 import './Tooltip.css';
 
@@ -168,3 +169,17 @@ export function Whisper({
     </>
   );
 }
+
+Tooltip.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+};
+
+Whisper.propTypes = {
+  children: PropTypes.node,
+  speaker: PropTypes.node,
+  trigger: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+  placement: PropTypes.string,
+  delay: PropTypes.number,
+  delayHide: PropTypes.number,
+};

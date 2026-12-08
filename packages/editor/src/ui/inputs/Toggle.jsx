@@ -2,6 +2,7 @@
  * Toggle Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Toggle.css';
 
 export function Toggle({
@@ -60,3 +61,16 @@ export function Toggle({
     </label>
   );
 }
+
+Toggle.propTypes = {
+  checked: PropTypes.bool,
+  defaultChecked: PropTypes.bool,
+  disabled: PropTypes.bool,
+  size: PropTypes.string,
+  checkedChildren: PropTypes.node,
+  unCheckedChildren: PropTypes.node,
+  children: PropTypes.node,
+  className: PropTypes.string,
+  onChange: PropTypes.func,
+  style: PropTypes.object,
+};

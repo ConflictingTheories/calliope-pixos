@@ -3,6 +3,7 @@
  * A container with optional header, collapsible, bordered styling
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Panel.css';
 
 export function Panel({
@@ -45,3 +46,15 @@ export function Panel({
     </div>
   );
 }
+
+Panel.propTypes = {
+  header: PropTypes.node,
+  children: PropTypes.node,
+  bordered: PropTypes.bool,
+  shaded: PropTypes.bool,
+  collapsible: PropTypes.bool,
+  defaultExpanded: PropTypes.bool,
+  className: PropTypes.string,
+  bodyFill: PropTypes.bool,
+  style: PropTypes.object,
+};

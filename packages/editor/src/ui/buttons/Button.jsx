@@ -1,7 +1,7 @@
 /**
  * Button Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Button.css';
 
 export function Button({
@@ -47,3 +47,18 @@ export function Button({
     </button>
   );
 }
+
+Button.propTypes = {
+  children: PropTypes.node,
+  appearance: PropTypes.string,
+  color: PropTypes.string,
+  size: PropTypes.string,
+  block: PropTypes.bool,
+  disabled: PropTypes.bool,
+  loading: PropTypes.bool,
+  active: PropTypes.bool,
+  className: PropTypes.string,
+  onClick: PropTypes.func,
+  type: PropTypes.string,
+  style: PropTypes.object,
+};

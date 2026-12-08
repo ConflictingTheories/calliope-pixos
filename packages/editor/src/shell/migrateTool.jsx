@@ -18,7 +18,8 @@
  * (content/onSave/…) — only the source of those props changes.
  */
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
 
 /**
@@ -115,6 +116,30 @@ export function createMigratedTool({ kind, View, commands: commandDefs = [], map
   }
 
   MigratedTool.displayName = `MigratedTool(${View.displayName || View.name || kind})`;
+  MigratedTool.propTypes = {
+    documentPath: PropTypes.string,
+    core: PropTypes.shape({
+      registry: PropTypes.shape({ loadDocument: PropTypes.func }),
+      commands: PropTypes.shape({ register: PropTypes.func }),
+      bus: PropTypes.shape({ execute: PropTypes.func }),
+      store: PropTypes.shape({
+        getDocument: PropTypes.func,
+        openDocument: PropTypes.func,
+        touchDocument: PropTypes.func,
+        markSaved: PropTypes.func,
+      }),
+      repository: PropTypes.shape({
+        list: PropTypes.func,
+        read: PropTypes.func,
+        exists: PropTypes.func,
+        write: PropTypes.func,
+      }),
+    }),
+    bytes: PropTypes.any,
+    text: PropTypes.string,
+    mime: PropTypes.string,
+    initialProps: PropTypes.object,
+  };
   return MigratedTool;
 }
 

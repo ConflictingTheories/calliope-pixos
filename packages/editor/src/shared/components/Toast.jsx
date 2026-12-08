@@ -20,7 +20,8 @@
  *   }
  */
 
-import React, { useState, useCallback, useEffect, createContext, useContext } from 'react';
+import { useState, useCallback, createContext, useContext } from 'react';
+import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
 import '../styles/toast.css';
 
@@ -230,6 +231,32 @@ function CloseIcon() {
     </svg>
   );
 }
+
+const toastShape = PropTypes.shape({
+  id: PropTypes.string.isRequired,
+  type: PropTypes.string,
+  title: PropTypes.string,
+  message: PropTypes.node,
+  onClose: PropTypes.func,
+});
+
+ToastProvider.propTypes = {
+  children: PropTypes.node,
+};
+
+ToastContainer.propTypes = {
+  toasts: PropTypes.arrayOf(toastShape),
+  onClose: PropTypes.func,
+};
+
+ToastItem.propTypes = {
+  toast: toastShape.isRequired,
+  onClose: PropTypes.func,
+};
+
+ToastIcon.propTypes = {
+  type: PropTypes.string,
+};
 
 export default ToastContainer;
 export { ToastContainer };

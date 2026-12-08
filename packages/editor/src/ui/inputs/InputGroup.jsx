@@ -1,7 +1,7 @@
 /**
  * InputGroup Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './InputGroup.css';
 
 export function InputGroup({ children, inside = false, size, className = '', style, ...props }) {
@@ -37,4 +37,22 @@ InputGroup.Button = function InputGroupButton({ children, className = '', ...pro
       {children}
     </span>
   );
+};
+
+InputGroup.propTypes = {
+  children: PropTypes.node,
+  inside: PropTypes.bool,
+  size: PropTypes.string,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
+
+InputGroup.Addon.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+};
+
+InputGroup.Button.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
 };

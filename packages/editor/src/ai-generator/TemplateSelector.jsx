@@ -7,8 +7,9 @@
  * UI component for browsing and selecting pre-built game templates.
  */
 
-import React, { useState, useMemo } from 'react';
-import { Panel, Button, ButtonGroup, Tag, Input, InputGroup, Row } from '../ui';
+import { useState, useMemo } from 'react';
+import PropTypes from 'prop-types';
+import { Panel, Button, ButtonGroup, Tag, Input, InputGroup } from '../ui';
 
 import {
   GAME_TEMPLATES,
@@ -254,5 +255,30 @@ function TemplateSelector({ onSelectTemplate, selectedTemplate }) {
     </div>
   );
 }
+
+const templateShape = PropTypes.shape({
+  id: PropTypes.string,
+  name: PropTypes.string,
+  featured: PropTypes.bool,
+  description: PropTypes.string,
+  complexity: PropTypes.string,
+  category: PropTypes.string,
+  estimatedTime: PropTypes.string,
+  estimatedAssets: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  tags: PropTypes.arrayOf(PropTypes.string),
+  prompt: PropTypes.string,
+  expectedAssets: PropTypes.arrayOf(PropTypes.string),
+});
+
+TemplateCard.propTypes = {
+  template: templateShape.isRequired,
+  onSelect: PropTypes.func.isRequired,
+  isSelected: PropTypes.bool,
+};
+
+TemplateSelector.propTypes = {
+  onSelectTemplate: PropTypes.func.isRequired,
+  selectedTemplate: templateShape,
+};
 
 export default TemplateSelector;

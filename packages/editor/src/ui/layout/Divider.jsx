@@ -1,7 +1,7 @@
 /**
  * Divider Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Divider.css';
 
 export function Divider({ vertical = false, className = '', style, children, ...props }) {
@@ -24,3 +24,10 @@ export function Divider({ vertical = false, className = '', style, children, ...
 
   return <div className={classes} style={style} {...props} />;
 }
+
+Divider.propTypes = {
+  vertical: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+  children: PropTypes.node,
+};

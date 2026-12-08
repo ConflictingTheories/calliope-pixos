@@ -2,6 +2,7 @@
  * Steps Component
  */
 import React from 'react';
+import PropTypes from 'prop-types';
 import './Steps.css';
 
 export function Steps({
@@ -68,4 +69,22 @@ Steps.Item = function StepsItem({
       </div>
     </div>
   );
+};
+
+Steps.propTypes = {
+  children: PropTypes.node,
+  current: PropTypes.number,
+  vertical: PropTypes.bool,
+  small: PropTypes.bool,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
+
+Steps.Item.propTypes = {
+  title: PropTypes.node,
+  description: PropTypes.node,
+  icon: PropTypes.node,
+  status: PropTypes.string,
+  stepNumber: PropTypes.number,
+  className: PropTypes.string,
 };

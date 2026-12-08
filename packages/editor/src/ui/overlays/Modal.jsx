@@ -1,7 +1,8 @@
 /**
  * Modal Component
  */
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { createPortal } from 'react-dom';
 import './Modal.css';
 
@@ -162,4 +163,38 @@ Modal.Footer = function ModalFooter({ children, className = '', ...props }) {
       {children}
     </div>
   );
+};
+
+Modal.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  backdrop: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
+  keyboard: PropTypes.bool,
+  size: PropTypes.string,
+  overflow: PropTypes.bool,
+  full: PropTypes.bool,
+  className: PropTypes.string,
+  children: PropTypes.node,
+};
+
+Modal.Header.propTypes = {
+  children: PropTypes.node,
+  closeButton: PropTypes.bool,
+  onClose: PropTypes.func,
+  className: PropTypes.string,
+};
+
+Modal.Title.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+};
+
+Modal.Body.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+};
+
+Modal.Footer.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
 };

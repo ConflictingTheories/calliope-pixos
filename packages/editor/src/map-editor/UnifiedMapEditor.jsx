@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { Play, ExternalLink } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '../ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
@@ -695,7 +696,10 @@ function UnifiedMapEditor({
       if (parsedMap) {
         rawHeights = parsedMap.heights;
         rawAttributes = parsedMap.attributes;
-        const { cells: _c, heights: _h, attributes: _a, ...metaOnly } = parsedMap;
+        const metaOnly = { ...parsedMap };
+        delete metaOnly.cells;
+        delete metaOnly.heights;
+        delete metaOnly.attributes;
         parsedMap = metaOnly;
       }
 
@@ -5552,5 +5556,26 @@ function UnifiedMapEditor({
 function historyLengthLabel(len) {
   return Math.max(0, len - 1);
 }
+
+UnifiedMapEditor.propTypes = {
+  content: PropTypes.oneOfType([PropTypes.string, PropTypes.object, PropTypes.array]),
+  onSave: PropTypes.func,
+  tileset: PropTypes.shape({
+    name: PropTypes.string,
+  }),
+  geometry: PropTypes.object,
+  tiles: PropTypes.object,
+  textureAtlas: PropTypes.string,
+  zip: PropTypes.shape({
+    root: PropTypes.object,
+    entries: PropTypes.func,
+  }),
+  entryName: PropTypes.string,
+  documentPath: PropTypes.string,
+  manifest: PropTypes.object,
+  onOpenAsset: PropTypes.func,
+  onCreateAsset: PropTypes.func,
+  onTestScene: PropTypes.func,
+};
 
 export default UnifiedMapEditor;

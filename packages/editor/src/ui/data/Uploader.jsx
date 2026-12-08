@@ -1,7 +1,8 @@
 /**
  * Uploader Component
  */
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import './Uploader.css';
 
 export function Uploader({
@@ -175,3 +176,22 @@ export function Uploader({
     </div>
   );
 }
+
+Uploader.propTypes = {
+  action: PropTypes.string,
+  accept: PropTypes.string,
+  multiple: PropTypes.bool,
+  disabled: PropTypes.bool,
+  draggable: PropTypes.bool,
+  autoUpload: PropTypes.bool,
+  listType: PropTypes.string,
+  fileList: PropTypes.array,
+  className: PropTypes.string,
+  children: PropTypes.node,
+  onChange: PropTypes.func,
+  onUpload: PropTypes.func,
+  onRemove: PropTypes.func,
+  onError: PropTypes.func,
+  onSuccess: PropTypes.func,
+  style: PropTypes.object,
+};

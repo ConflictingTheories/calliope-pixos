@@ -1,7 +1,7 @@
 /**
  * Loader Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Loader.css';
 
 export function Loader({
@@ -41,3 +41,15 @@ export function Loader({
 
   return loader;
 }
+
+Loader.propTypes = {
+  size: PropTypes.string,
+  speed: PropTypes.string,
+  center: PropTypes.bool,
+  backdrop: PropTypes.bool,
+  vertical: PropTypes.bool,
+  inverse: PropTypes.bool,
+  content: PropTypes.node,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};

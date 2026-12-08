@@ -2,7 +2,7 @@
  * Grid Components - Row and Col
  * Flexbox-based grid system
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Grid.css';
 
 export function Row({ children, className = '', gutter = 0, style, ...props }) {
@@ -45,3 +45,23 @@ export function Col({
     </div>
   );
 }
+
+Row.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  gutter: PropTypes.number,
+  style: PropTypes.object,
+};
+
+Col.propTypes = {
+  children: PropTypes.node,
+  xs: PropTypes.number,
+  sm: PropTypes.number,
+  md: PropTypes.number,
+  lg: PropTypes.number,
+  xl: PropTypes.number,
+  xxl: PropTypes.number,
+  colspan: PropTypes.number,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};

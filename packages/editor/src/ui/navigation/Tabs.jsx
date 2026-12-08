@@ -17,7 +17,8 @@
  *
  * Styling lives in `Tabs.css` and resolves only from design tokens.
  */
-import React, { useRef } from 'react';
+import { useRef } from 'react';
+import PropTypes from 'prop-types';
 import './Tabs.css';
 
 function normaliseTab(tab, index) {
@@ -93,5 +94,15 @@ export function Tabs({
     </div>
   );
 }
+
+Tabs.propTypes = {
+  tabs: PropTypes.arrayOf(PropTypes.object),
+  activeKey: PropTypes.any,
+  onChange: PropTypes.func,
+  appearance: PropTypes.string,
+  ariaLabel: PropTypes.string,
+  className: PropTypes.string,
+  children: PropTypes.node,
+};
 
 export default Tabs;

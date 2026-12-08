@@ -1,7 +1,7 @@
 /**
  * Badge Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './Badge.css';
 
 export function Badge({
@@ -39,3 +39,12 @@ export function Badge({
     </span>
   );
 }
+
+Badge.propTypes = {
+  children: PropTypes.node,
+  content: PropTypes.node,
+  color: PropTypes.string,
+  maxCount: PropTypes.number,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};

@@ -1,7 +1,7 @@
 /**
  * ButtonToolbar Component
  */
-import React from 'react';
+import PropTypes from 'prop-types';
 import './ButtonToolbar.css';
 
 export function ButtonToolbar({ children, className = '', style, ...props }) {
@@ -11,3 +11,9 @@ export function ButtonToolbar({ children, className = '', style, ...props }) {
     </div>
   );
 }
+
+ButtonToolbar.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  style: PropTypes.object,
+};
