@@ -230,7 +230,7 @@ export function buildAssetCatalog(zip, manifest, getData) {
       }
     }
   };
-  walk(zip);
+  walk(zip?.root || zip);
 
   // Manifest category membership sets (expand bare IDs like "battle" -> "maps/battle/map.json").
   const manifestCategories = {};

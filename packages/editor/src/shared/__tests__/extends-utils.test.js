@@ -1,7 +1,7 @@
 import { Blob as NodeBlob } from 'node:buffer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readZipEntryData } from '../../shell/zipEntryData.js';
-import { zipService } from '../../zip-manager/services/zip-service.js';
+import { zipService } from '../../core/project/zipFsAdapter.js';
 import { loadTilesetWithExtends } from '../extends-utils.js';
 
 afterEach(() => vi.unstubAllGlobals());

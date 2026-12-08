@@ -33,12 +33,7 @@ import ShortcutHelp from './shell/commands/ShortcutHelp.jsx';
 import { useSaveStatus, reportSaveOk, reportSaveError } from './shell/saveStatus.js';
 // (P3-14) Blob URLs for binary previews — no base64 data URIs.
 import { createPreviewUrl, revokePreviewUrl } from './shared/blobUrls.js';
-import ImagePreviewTool from './image-preview/ImagePreviewTool.jsx';
 import { createDefaultRegistry } from './core/documents/registry.js';
-import SpriteEditorTool from './sprite-editor/SpriteEditorTool.jsx';
-import TileEditorTool from './tile-editor/TileEditorTool.jsx';
-import TilesetEditor from './tileset-editor/TilesetEditor.jsx';
-import ScriptEditorTool from './script-editor/ScriptEditorTool.jsx';
 import { CommandBus } from './core/commands/commandBus.js';
 import { ProjectStore } from './core/project/projectStore.js';
 import { BridgedProjectRepository } from './core/project/repository.js';
@@ -70,6 +65,12 @@ const HudEditorTool = getTool('hud-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
+const ProjectOverview = getTool('project-overview').component;
+const TilesetEditor = getTool('tileset-editor').component;
+const ImagePreviewTool = React.lazy(() => import('./image-preview/ImagePreviewTool.jsx'));
+const SpriteEditorTool = React.lazy(() => import('./sprite-editor/SpriteEditorTool.jsx'));
+const TileEditorTool = React.lazy(() => import('./tile-editor/TileEditorTool.jsx'));
+const ScriptEditorTool = React.lazy(() => import('./script-editor/ScriptEditorTool.jsx'));
 
 const DEFAULT_PROJECT_MANIFEST = {
   title: 'Untitled Game',
@@ -126,9 +127,8 @@ import { useConfirm } from './shared/hooks/useConfirm.jsx';
 import EditorShell from './shell/EditorShell.jsx';
 import { NewFileDialog } from './zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from './zip-manager/ExportDialog.jsx';
-import ProjectOverview from './components/ProjectOverview.jsx';
 import templatesData from './data/templates.json';
-import { zipService } from './zip-manager/services/zip-service.js';
+import { zipService } from './core/project/zipFsAdapter.js';
 import './shell/EditorShell.css';
 // (UX Phase 2) Per-tool crash containment — a tool crash shows a
 // crash card instead of white-screening the app (finding A1.2).

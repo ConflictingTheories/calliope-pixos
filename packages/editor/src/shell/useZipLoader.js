@@ -10,7 +10,7 @@
  */
 
 import { useState, useCallback } from 'react';
-import { zipService } from '../zip-manager/services/zip-service.js';
+import { zipService } from '../core/project/zipFsAdapter.js';
 
 /**
  * @returns {{ loadZipFile: (file: File) => Promise<object>, loading: boolean, error: string|null }}

@@ -23,7 +23,6 @@
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",
     "@pixospritz/ui": "*",
-    "@zip.js/zip.js": "^2.7.57",
     "html2canvas": "^1.4.1",
     "jszip": "^3.10.1",
     "lucide-react": "^1.86.0",
