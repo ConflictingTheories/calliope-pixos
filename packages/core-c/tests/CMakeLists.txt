@@ -69,3 +69,13 @@ add_executable(test_pxc_player
 )
 target_include_directories(test_pxc_player PRIVATE ../src)
 add_test(NAME pxc_player COMMAND test_pxc_player)
+
+# --- Native server/v2 network manager & generated headers parity ---
+add_executable(test_net_manager
+    test_net_manager.c
+    ../src/net/net_manager.c
+    ../src/vendor/cJSON.c
+)
+target_include_directories(test_net_manager PRIVATE ../src)
+target_link_libraries(test_net_manager PRIVATE m)
+add_test(NAME net_manager COMMAND test_net_manager)

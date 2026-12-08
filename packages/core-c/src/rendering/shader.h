@@ -2,6 +2,7 @@
 #define SHADER_H
 
 #include "gles_compat.h"
+#include "../generated/shader_types.h"
 
 typedef struct {
     GLuint program_id;

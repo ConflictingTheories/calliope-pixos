@@ -154,6 +154,7 @@ include_directories(
     src/hud
     src/input
     src/math
+    src/net
     src/platform
     src/rendering
     src/resource
@@ -179,6 +180,7 @@ set(CORE_SOURCES
     src/cutscene/cutscene_manager.c
     src/cutscene/pxc_player.c
     src/hud/hud_manager.c
+    src/net/net_manager.c
     src/input/input_actions.c
     src/math/vector.c
     src/math/matrix4.c
