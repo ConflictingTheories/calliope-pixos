@@ -190,9 +190,7 @@ export class Camera {
       this.cameraTarget = new Vector(target[0] ?? 0, target[1] ?? 0, target[2] ?? 0);
     } else if (target && typeof target === 'object') {
       this.cameraTarget =
-        target instanceof Vector
-          ? target
-          : new Vector(target.x ?? 0, target.y ?? 0, target.z ?? 0);
+        target instanceof Vector ? target : new Vector(target.x ?? 0, target.y ?? 0, target.z ?? 0);
     }
     this.updateViewFromAngles();
   };

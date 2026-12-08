@@ -82,8 +82,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       const rm = eng.renderManager;
       const statsSnap = rm?.getStats?.() || rm?.stats?.snapshot?.() || rm?.stats || {};
       const dbg = rm?.debug || {};
-      const totalDraws =
-        (dbg.tilesDrawn || 0) + (dbg.spritesDrawn || 0) + (dbg.objectsDrawn || 0);
+      const totalDraws = (dbg.tilesDrawn || 0) + (dbg.spritesDrawn || 0) + (dbg.objectsDrawn || 0);
       setProfiler({
         simTick: eng.simTick ?? 0,
         drawCalls: statsSnap.drawCalls ?? rm?.drawCalls ?? totalDraws,
@@ -144,9 +143,8 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
       }
       try {
         if (replInterpRef.current.engine !== eng || !replInterpRef.current.interp) {
-          const { default: PixoScriptInterpreter } = await import(
-            'pixospritz-core/engine/scripting/PixoScriptInterpreter.js'
-          );
+          const { default: PixoScriptInterpreter } =
+            await import('pixospritz-core/engine/scripting/PixoScriptInterpreter.js');
           const interp = new PixoScriptInterpreter(eng);
           interp.initLibrary();
           replInterpRef.current = { engine: eng, interp };
@@ -308,9 +306,7 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
                   <input
                     className="ps-input"
                     aria-label={`Flag ${k}`}
-                    value={
-                      flagDrafts[k] ?? (typeof v === 'object' ? JSON.stringify(v) : String(v))
-                    }
+                    value={flagDrafts[k] ?? (typeof v === 'object' ? JSON.stringify(v) : String(v))}
                     onFocus={() => setFocusedFlagKey(k)}
                     onChange={e => setFlagDrafts(prev => ({ ...prev, [k]: e.target.value }))}
                     onBlur={e => {
@@ -377,23 +373,17 @@ export default function PlaytestDevTools({ engineRef, fps, onClose }) {
         {activeTab === 'overlays' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={heightOverlay}
-                onChange={toggleHeightOverlay}
-              />
+              <input type="checkbox" checked={heightOverlay} onChange={toggleHeightOverlay} />
               <span>Walkability &amp; Elevation Height Overlay</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={hitboxOverlay}
-                onChange={toggleHitboxOverlay}
-              />
+              <input type="checkbox" checked={hitboxOverlay} onChange={toggleHitboxOverlay} />
               <span>2.5D Physics Hitbox &amp; Trigger Overlay</span>
             </label>
             <div>
-              <div style={{ marginBottom: 4, opacity: 0.75 }}>Simulation Time Scale: {timeScale}x</div>
+              <div style={{ marginBottom: 4, opacity: 0.75 }}>
+                Simulation Time Scale: {timeScale}x
+              </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 {[0.25, 0.5, 1, 2].map(s => (
                   <button

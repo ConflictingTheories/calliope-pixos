@@ -456,9 +456,7 @@ function App() {
                         )}
                       </div>
                       <h2 className="hub-cartridge-title">{demo.title || demo.label}</h2>
-                      {demo.description && (
-                        <p className="hub-cartridge-desc">{demo.description}</p>
-                      )}
+                      {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
                       {Array.isArray(demo.tags) && demo.tags.length > 0 && (
                         <div className="hub-tags">
                           {demo.tags.slice(0, 4).map(tag => (

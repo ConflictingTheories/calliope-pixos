@@ -94,7 +94,9 @@ export function importTiledMap(tmjInput, options = {}) {
   const sheetW = Number(tsMeta.imagewidth) || tsTileSize * (Number(tsMeta.columns) || 8);
   const sheetH = Number(tsMeta.imageheight) || tsTileSize * 8;
   const cols = Math.max(1, Number(tsMeta.columns) || Math.floor(sheetW / tsTileSize));
-  const imageName = String(tsMeta.image || `${tilesetId}.png`).split('/').pop();
+  const imageName = String(tsMeta.image || `${tilesetId}.png`)
+    .split('/')
+    .pop();
 
   // Build cells.json, heights.json, and collect used tile indices
   const cells = Array.from({ length: height }, () => Array(width).fill('EMPTY'));
@@ -179,12 +181,28 @@ export function importTiledMap(tmjInput, options = {}) {
   const geometry = {
     FLAT: {
       vertices: [
-        [[0, 0, 0], [1, 0, 0], [1, 1, 0]],
-        [[0, 0, 0], [1, 1, 0], [0, 1, 0]],
+        [
+          [0, 0, 0],
+          [1, 0, 0],
+          [1, 1, 0],
+        ],
+        [
+          [0, 0, 0],
+          [1, 1, 0],
+          [0, 1, 0],
+        ],
       ],
       surfaces: [
-        [[0, 0], [1, 0], [1, 1]],
-        [[0, 0], [1, 1], [0, 1]],
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        [
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ],
       ],
     },
   };

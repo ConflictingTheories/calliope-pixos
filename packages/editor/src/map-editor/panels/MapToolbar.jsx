@@ -127,7 +127,14 @@ export function MapToolbar({
 
       {showHeightControl && (
         <div className="map-toolbar__field">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+            }}
+          >
             <label className="map-toolbar__label" htmlFor="map-height-input">
               {isTilesMode ? 'Brush height (Z)' : 'Placement elevation (Z)'}
             </label>

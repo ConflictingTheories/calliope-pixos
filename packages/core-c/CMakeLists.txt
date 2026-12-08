@@ -10,6 +10,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 option(PLATFORM_ARM_LINUX "Build for ARM Linux (RG353V, etc.)" OFF)
 option(USE_GLES3 "Use OpenGL ES 3.0 instead of 2.0" OFF)
+option(USE_SDL2 "Use SDL2 window/input backend for PortMaster handheld compatibility" OFF)
 option(ENABLE_AUDIO "Enable audio support via miniaudio" ON)
 option(ENABLE_LUA "Enable Lua scripting support" ON)
 
@@ -149,6 +150,8 @@ link_directories(${GRAPHICS_LIBRARY_DIRS})
 
 set(CORE_SOURCES
     src/engine.c
+    src/game_flags.c
+    src/save_manager.c
     src/render_manager.c
     src/input_manager.c
     src/camera.c

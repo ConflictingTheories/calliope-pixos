@@ -428,7 +428,14 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
                   HD-2D Bloom
                 </label>
                 {pp.bloom?.enabled && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 8,
+                      marginTop: 6,
+                    }}
+                  >
                     <label style={{ fontSize: 12 }}>
                       Threshold ({(pp.bloom?.threshold ?? 0.78).toFixed(2)})
                       <input
@@ -469,7 +476,14 @@ export default function ProjectSettings({ manifest, onSave, onClose, onOpenHudSt
                   Cinematic Vignette
                 </label>
                 {pp.vignette?.enabled && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 8,
+                      marginTop: 6,
+                    }}
+                  >
                     <label style={{ fontSize: 12 }}>
                       Intensity ({(pp.vignette?.intensity ?? 0.35).toFixed(2)})
                       <input

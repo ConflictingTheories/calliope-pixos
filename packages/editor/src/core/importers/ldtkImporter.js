@@ -69,8 +69,11 @@ export function importLdtkProject(ldtkInput) {
     mapIds.push(mapId);
 
     const layers = Array.isArray(level.layerInstances) ? [...level.layerInstances].reverse() : [];
-    const primaryGrid =
-      layers.find(l => l.__cWid > 0 && l.__cHei > 0) || { __cWid: 10, __cHei: 10, __gridSize: 16 };
+    const primaryGrid = layers.find(l => l.__cWid > 0 && l.__cHei > 0) || {
+      __cWid: 10,
+      __cHei: 10,
+      __gridSize: 16,
+    };
     const width = primaryGrid.__cWid || 10;
     const height = primaryGrid.__cHei || 10;
     const gridSize = primaryGrid.__gridSize || 16;
@@ -174,12 +177,28 @@ export function importLdtkProject(ldtkInput) {
   const geometry = {
     FLAT: {
       vertices: [
-        [[0, 0, 0], [1, 0, 0], [1, 1, 0]],
-        [[0, 0, 0], [1, 1, 0], [0, 1, 0]],
+        [
+          [0, 0, 0],
+          [1, 0, 0],
+          [1, 1, 0],
+        ],
+        [
+          [0, 0, 0],
+          [1, 1, 0],
+          [0, 1, 0],
+        ],
       ],
       surfaces: [
-        [[0, 0], [1, 0], [1, 1]],
-        [[0, 0], [1, 1], [0, 1]],
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+        [
+          [0, 0],
+          [1, 1],
+          [0, 1],
+        ],
       ],
     },
   };
@@ -194,7 +213,9 @@ export function importLdtkProject(ldtkInput) {
       textures[key] = coords;
       tiles[key] = ['FLAT', key, 0];
     }
-    const imgName = String(ts.relPath || `${ts.id}.png`).split('/').pop();
+    const imgName = String(ts.relPath || `${ts.id}.png`)
+      .split('/')
+      .pop();
     files[`tilesets/${ts.id}/tileset.json`] = JSON.stringify(
       {
         name: ts.id,

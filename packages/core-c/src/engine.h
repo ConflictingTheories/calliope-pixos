@@ -32,6 +32,18 @@ struct GameLoader;
 typedef struct GLEngine Engine;
 
 /**
+ * Explicit Engine Lifecycle State Machine (parity with core-js GLEngine.lifecycle).
+ */
+typedef enum {
+    ENGINE_CONSTRUCTED = 0,
+    ENGINE_INITIALIZING,
+    ENGINE_RUNNING,
+    ENGINE_PAUSED,
+    ENGINE_STOPPED,
+    ENGINE_DESTROYED
+} EngineLifecycleState;
+
+/**
  * Main Pixos Graphics & Game Engine struct.
  * Orchestrates the main game loop, rendering, input handling, and resource management.
  */
@@ -58,8 +70,9 @@ struct GLEngine {
     struct LuaManager* lua;
     
     // Game state flags storage
-    void* game_flags;               // Hash table for game flags
+    void* game_flags;               // GameFlags* hash table for game flags
     
+    EngineLifecycleState lifecycle;
     int running;
     double time;
     double delta_time;

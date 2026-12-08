@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import ClientManager from './clientManager.js';
 import ZoneHandler from './zoneHandler.js';
 import SessionHandler from './sessionHandler.js';
+import SharedDataStore from './sharedStore.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
 import { Authenticator } from '../auth/index.js';
 
@@ -31,6 +32,9 @@ export default class API {
     this.clientManager = new ClientManager();
     this.zoneHandler = new ZoneHandler(this.clientManager);
     this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
+    this.sharedStore = new SharedDataStore({
+      filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
+    });
     this.actionQueue = [];
 
     // Security: Rate limiting (60 messages per second per client)
@@ -247,10 +251,35 @@ export default class API {
         case 'action':
           this.actionQueue.push({ clientId, action: data.payload });
           break;
+        case 'shared-data-upload': {
+          const record = this.sharedStore.put(data.payload?.collection || 'default', {
+            clientId,
+            ...(data.payload || {}),
+          });
+          const client = this.clientManager.getClient(clientId);
+          if (client && client.getZoneId()) {
+            this.zoneHandler.broadcastToZone(
+              client.getZoneId(),
+              { type: 'shared-data-upload', payload: record },
+              clientId
+            );
+          }
+          break;
+        }
+        case 'shared-data-list': {
+          const collection = data.payload?.collection || 'default';
+          const items = this.sharedStore.list(collection, data.payload?.limit);
+          const client = this.clientManager.getClient(clientId);
+          if (client?.ws?.readyState === 1) {
+            client.ws.send(
+              JSON.stringify({ type: 'shared-data-list', payload: { collection, items } })
+            );
+          }
+          break;
+        }
         case 'turn-command-batch':
         case 'turn-commit':
         case 'session-vote':
-        case 'shared-data-upload':
         case 'custom-event': {
           const client = this.clientManager.getClient(clientId);
           if (client && client.getZoneId()) {

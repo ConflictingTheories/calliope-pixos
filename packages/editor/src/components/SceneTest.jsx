@@ -339,7 +339,11 @@ export default function SceneTest({
         }
 
         // Play-from-Here: spawn avatar at selected cell if spawnOverride was provided
-        if (spawnOverride && typeof spawnOverride.x === 'number' && typeof spawnOverride.y === 'number') {
+        if (
+          spawnOverride &&
+          typeof spawnOverride.x === 'number' &&
+          typeof spawnOverride.y === 'number'
+        ) {
           const world = engine.spritz?.world;
           const zone = world?.currentZone;
           const avatar =
@@ -433,7 +437,11 @@ export default function SceneTest({
         }
         world?.currentZone?.loadScripts?.(true);
       }
-      if (filePath?.startsWith('data/') && filePath.endsWith('.json') && world?.characters?.loadFromZip) {
+      if (
+        filePath?.startsWith('data/') &&
+        filePath.endsWith('.json') &&
+        world?.characters?.loadFromZip
+      ) {
         await world.characters.loadFromZip(rtZip);
       }
       eng.uiManager?.toast?.(

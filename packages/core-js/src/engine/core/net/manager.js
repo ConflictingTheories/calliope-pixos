@@ -42,13 +42,54 @@ export default class NetworkManager {
   static _ActionLoader = null;
 
   /**
+   * Validates a WebSocket URL against an optional host allowlist.
+   * Supports exact hostnames (e.g. "relay.pixospritz.org") and wildcard suffixes ("*.pixospritz.org").
+   * @param {string} url
+   * @param {string[]|null} [allowedHosts]
+   * @returns {boolean}
+   */
+  isUrlAllowed(url, allowedHosts = null) {
+    const list =
+      allowedHosts ||
+      this.allowedHosts ||
+      this.engine?.spritz?.manifest?.network?.allowedHosts ||
+      null;
+    if (!Array.isArray(list) || list.length === 0) return true;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return list.some(pattern => {
+        const p = String(pattern || '')
+          .trim()
+          .toLowerCase();
+        if (!p) return false;
+        if (p.startsWith('*.')) {
+          const suffix = p.slice(1);
+          return host.endsWith(suffix) && host.length > suffix.length;
+        }
+        return host === p;
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Establishes a WebSocket connection to the server.
    * @param {string} url - The WebSocket URL to connect to.
+   * @param {object} [options]
+   * @param {string[]} [options.allowedHosts] - Optional host allowlist.
    * @returns {Promise<void>} A promise that resolves when the connection is established.
    */
-  async connect(url) {
+  async connect(url, options = {}) {
     if (!url || typeof url !== 'string') {
       console.log('[NetworkManager] No valid WebSocket URL provided, skipping connection.');
+      return;
+    }
+
+    if (!this.isUrlAllowed(url, options?.allowedHosts || null)) {
+      console.warn('[NetworkManager] Blocked WebSocket connection to disallowed host:', url);
       return;
     }
 
@@ -243,6 +284,9 @@ export default class NetworkManager {
           break;
         case 'shared-data-upload':
           this.handleSharedDataUpload(data.payload || data);
+          break;
+        case 'shared-data-list':
+          this.handleSharedDataList(data.payload || data);
           break;
         case 'custom-event':
           this.handleCustomEvent(data.payload || data);
@@ -917,6 +961,41 @@ export default class NetworkManager {
       window.dispatchEvent(new CustomEvent('pixos:shared-data-upload', { detail: payload }));
     }
     return payload;
+  }
+
+  /**
+   * Requests persisted shared data records for a collection from the server.
+   * @param {string} [collection='default']
+   * @param {number} [limit=20]
+   */
+  requestSharedData(collection = 'default', limit = 20) {
+    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (this.send) {
+      this.send('shared-data-list', { collection: safeCollection, limit });
+    }
+  }
+
+  /**
+   * Handles incoming persisted shared-data lists from the server and caches them locally.
+   * @param {object} payload
+   */
+  handleSharedDataList(payload) {
+    const safeCollection = String(payload?.collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const items = Array.isArray(payload?.items) ? payload.items : [];
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(`pixos_shared_${safeCollection}`, JSON.stringify(items.slice(-20)));
+      }
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+    this.engine?.eventSystem?.emit?.('net:shared-data-list', { collection: safeCollection, items });
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('pixos:shared-data-list', { detail: { collection: safeCollection, items } })
+      );
+    }
+    return items;
   }
 
   /**

@@ -12,7 +12,16 @@
 \*                                                 */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Film, FileCode2, RefreshCw, Search, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  Film,
+  FileCode2,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
 import { Button } from '../ui';
 import { scanProjectTriggers } from '../core/validation/triggerIndex.js';
 
@@ -161,8 +170,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
                 fontSize: 11,
                 cursor: 'pointer',
                 border: '1px solid var(--color-border-default, #2d3548)',
-                background:
-                  filter === id ? 'var(--color-brand-primary, #38bdf8)' : 'transparent',
+                background: filter === id ? 'var(--color-brand-primary, #38bdf8)' : 'transparent',
                 color: filter === id ? '#09101a' : 'var(--color-text-secondary)',
                 fontWeight: filter === id ? 600 : 400,
               }}
@@ -173,7 +181,16 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
         </div>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: 12,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+        }}
+      >
         {loading && (
           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
             Scanning maps and wired triggers…
@@ -192,9 +209,7 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
             style={{
               padding: '8px 10px',
               borderRadius: 6,
-              background: item.broken
-                ? 'rgba(248, 81, 73, 0.08)'
-                : 'var(--color-bg-base, #0e1118)',
+              background: item.broken ? 'rgba(248, 81, 73, 0.08)' : 'var(--color-bg-base, #0e1118)',
               border: `1px solid ${
                 item.broken ? 'rgba(248, 81, 73, 0.45)' : 'var(--color-border-default, #252c3d)'
               }`,
@@ -203,8 +218,23 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
               gap: 4,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+              }}
+            >
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+              >
                 {item.broken ? (
                   <AlertTriangle size={13} color="#f85149" />
                 ) : item.kind === 'cutscene' ? (

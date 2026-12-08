@@ -5,8 +5,5 @@
   "outfitId": "garden_uniform",
   "sprite": "sprites/zell.json",
   "portraitSrc": "textures/portraits/zell.png",
-  "skills": [
-    "fire",
-    "cure"
-  ]
+  "skills": ["fire", "cure"]
 }

@@ -1,81 +1,26 @@
 {
   "name": "volcanic_cavern",
   "src": "fire_cavern_tiles.png",
-  "sheetSize": [
-    512,
-    512
-  ],
+  "sheetSize": [512, 512],
   "tileSize": 64,
-  "bgColor": [
-    24,
-    12,
-    12
-  ],
+  "bgColor": [24, 12, 12],
   "textures": {
-    "FC_FLOOR": [
-      0,
-      0
-    ],
-    "FC_CRACKED_MAGMA": [
-      1,
-      0
-    ],
-    "FC_WALL": [
-      2,
-      0
-    ],
-    "FC_CLIFF_SIDE": [
-      3,
-      0
-    ],
-    "FC_BRIDGE": [
-      4,
-      0
-    ],
-    "FC_DAIS": [
-      5,
-      0
-    ],
-    "FC_VENT_1": [
-      6,
-      0
-    ],
-    "FC_VENT_2": [
-      7,
-      0
-    ],
-    "FC_LAVA_1": [
-      0,
-      1
-    ],
-    "FC_LAVA_2": [
-      1,
-      1
-    ],
-    "FC_LAVA_3": [
-      2,
-      1
-    ],
-    "FC_LAVA_4": [
-      3,
-      1
-    ],
-    "FC_STAIR_N": [
-      4,
-      1
-    ],
-    "FC_STAIR_S": [
-      5,
-      1
-    ],
-    "FC_STAIR_E": [
-      6,
-      1
-    ],
-    "FC_STAIR_W": [
-      7,
-      1
-    ]
+    "FC_FLOOR": [0, 0],
+    "FC_CRACKED_MAGMA": [1, 0],
+    "FC_WALL": [2, 0],
+    "FC_CLIFF_SIDE": [3, 0],
+    "FC_BRIDGE": [4, 0],
+    "FC_DAIS": [5, 0],
+    "FC_VENT_1": [6, 0],
+    "FC_VENT_2": [7, 0],
+    "FC_LAVA_1": [0, 1],
+    "FC_LAVA_2": [1, 1],
+    "FC_LAVA_3": [2, 1],
+    "FC_LAVA_4": [3, 1],
+    "FC_STAIR_N": [4, 1],
+    "FC_STAIR_S": [5, 1],
+    "FC_STAIR_E": [6, 1],
+    "FC_STAIR_W": [7, 1]
   },
   "sideTextures": {
     "FC_FLOOR": "FC_CLIFF_SIDE",
@@ -89,19 +34,11 @@
   },
   "animations": {
     "FC_LAVA_1": {
-      "frames": [
-        "FC_LAVA_1",
-        "FC_LAVA_2",
-        "FC_LAVA_3",
-        "FC_LAVA_4"
-      ],
+      "frames": ["FC_LAVA_1", "FC_LAVA_2", "FC_LAVA_3", "FC_LAVA_4"],
       "fps": 5
     },
     "FC_VENT_1": {
-      "frames": [
-        "FC_VENT_1",
-        "FC_VENT_2"
-      ],
+      "frames": ["FC_VENT_1", "FC_VENT_2"],
       "fps": 4
     }
   },
@@ -112,11 +49,7 @@
   },
   "tileLights": {
     "FC_LAVA_1": {
-      "color": [
-        0.65,
-        0.26,
-        0.08
-      ],
+      "color": [0.65, 0.26, 0.08],
       "radius": 3.6,
       "intensity": 0.45,
       "flicker": {
@@ -125,11 +58,7 @@
       }
     },
     "FC_VENT_1": {
-      "color": [
-        0.65,
-        0.36,
-        0.12
-      ],
+      "color": [0.65, 0.36, 0.12],
       "radius": 3.2,
       "intensity": 0.4,
       "flicker": {

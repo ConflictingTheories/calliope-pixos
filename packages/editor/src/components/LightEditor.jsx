@@ -55,28 +55,17 @@ export default function LightEditor({
     const arr = Array.isArray(c) ? c : [1, 1, 1];
     const isByte = arr.some(v => typeof v === 'number' && v > 1);
     const scale = isByte ? 1 / 255 : 1;
-    return [
-      Number(arr[0] ?? 1) * scale,
-      Number(arr[1] ?? 1) * scale,
-      Number(arr[2] ?? 1) * scale,
-    ];
+    return [Number(arr[0] ?? 1) * scale, Number(arr[1] ?? 1) * scale, Number(arr[2] ?? 1) * scale];
   };
 
   const getIntensity = l =>
-    typeof l?.intensity === 'number'
-      ? l.intensity
-      : typeof l?.density === 'number'
-        ? l.density
-        : 1;
+    typeof l?.intensity === 'number' ? l.intensity : typeof l?.density === 'number' ? l.density : 1;
 
   const getRadius = l =>
-    typeof l?.radius === 'number'
-      ? l.radius
-      : typeof l?.range === 'number'
-        ? l.range
-        : 10;
+    typeof l?.radius === 'number' ? l.radius : typeof l?.range === 'number' ? l.range : 10;
 
-  const getPos = l => (Array.isArray(l?.pos) ? l.pos : Array.isArray(l?.position) ? l.position : [0, 0, 0]);
+  const getPos = l =>
+    Array.isArray(l?.pos) ? l.pos : Array.isArray(l?.position) ? l.position : [0, 0, 0];
 
   const handleChange = (field, value) => {
     if (!selected) return;
@@ -144,7 +133,11 @@ export default function LightEditor({
                   />
                   <span className="ps-light-name">{light.id}</span>
                   <span className="ps-light-pos">
-                    ({getPos(light).map(v => (Number(v) || 0).toFixed(1)).join(', ')})
+                    (
+                    {getPos(light)
+                      .map(v => (Number(v) || 0).toFixed(1))
+                      .join(', ')}
+                    )
                   </span>
                 </div>
               ))}

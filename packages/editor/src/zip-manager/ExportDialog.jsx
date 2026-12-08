@@ -36,7 +36,8 @@ const FORMATS = [
   {
     value: 'steam-desktop',
     label: 'Steam / Desktop Release Pack (.zip)',
-    description: 'Includes game.pxz, steam_appid.txt, Electron/butler packaging config & build guide.',
+    description:
+      'Includes game.pxz, steam_appid.txt, Electron/butler packaging config & build guide.',
   },
 ];
 
@@ -148,14 +149,23 @@ export function ExportDialog({
         const manifestEntry = await JSZip.loadAsync(pxzBytes).then(z =>
           z.file('manifest.json')?.async('string')
         );
-        let meta = { title: name, version: '1.0.0', settings: { resolution: [960, 640], fullscreen: false } };
+        let meta = {
+          title: name,
+          version: '1.0.0',
+          settings: { resolution: [960, 640], fullscreen: false },
+        };
         try {
           if (manifestEntry) meta = { ...meta, ...JSON.parse(manifestEntry) };
         } catch {
           /* ignore */
         }
-        const safeTitle = String(meta.title || name).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
-        const res = Array.isArray(meta.settings?.resolution) ? meta.settings.resolution : [960, 640];
+        const safeTitle = String(meta.title || name).replace(
+          /[<>&"]/g,
+          c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]
+        );
+        const res = Array.isArray(meta.settings?.resolution)
+          ? meta.settings.resolution
+          : [960, 640];
 
         if (format === 'itch-web') {
           bundle.file('game.pxz', pxzBytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
@@ -191,7 +201,10 @@ export function ExportDialog({
             { date: DETERMINISTIC_DATE }
           );
         } else {
-          bundle.file('assets/game.pxz', pxzBytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
+          bundle.file('assets/game.pxz', pxzBytes, {
+            date: DETERMINISTIC_DATE,
+            compression: 'DEFLATE',
+          });
           bundle.file('steam_appid.txt', '480\n', { date: DETERMINISTIC_DATE });
           bundle.file(
             'release-config.json',
@@ -206,7 +219,11 @@ export function ExportDialog({
                   fullscreen: Boolean(meta.settings?.fullscreen),
                 },
                 bundledGame: 'assets/game.pxz',
-                targets: { win: ['zip', 'nsis'], mac: ['zip', 'dmg'], linux: ['tar.gz', 'AppImage'] },
+                targets: {
+                  win: ['zip', 'nsis'],
+                  mac: ['zip', 'dmg'],
+                  linux: ['tar.gz', 'AppImage'],
+                },
               },
               null,
               2
@@ -234,7 +251,9 @@ export function ExportDialog({
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      toast.success(`Exported ${name}${downloadSuffix}.${downloadExt}`, { title: 'Export complete' });
+      toast.success(`Exported ${name}${downloadSuffix}.${downloadExt}`, {
+        title: 'Export complete',
+      });
       onClose();
     } catch (err) {
       toast.error(`Export failed: ${err.message || err}`, { title: 'Export failed' });

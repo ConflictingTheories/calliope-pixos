@@ -1216,11 +1216,21 @@ function UnifiedMapEditor({
         if (info.uSunDir) gl.uniform3f(info.uSunDir, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.7);
         if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1, sc[1] ?? 0.96, sc[2] ?? 0.86);
         if (info.uSunIntensity)
-          gl.uniform1f(info.uSunIntensity, typeof atmo.sunIntensity === 'number' ? atmo.sunIntensity : 1.0);
-        if (info.uSkyColor) gl.uniform3f(info.uSkyColor, skyC[0] ?? 0.56, skyC[1] ?? 0.62, skyC[2] ?? 0.72);
+          gl.uniform1f(
+            info.uSunIntensity,
+            typeof atmo.sunIntensity === 'number' ? atmo.sunIntensity : 1.0
+          );
+        if (info.uSkyColor)
+          gl.uniform3f(info.uSkyColor, skyC[0] ?? 0.56, skyC[1] ?? 0.62, skyC[2] ?? 0.72);
         if (info.uGroundColor)
-          gl.uniform3f(info.uGroundColor, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.4);
-        if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
+          gl.uniform3f(
+            info.uGroundColor,
+            groundC[0] ?? 0.36,
+            groundC[1] ?? 0.34,
+            groundC[2] ?? 0.4
+          );
+        if (info.uFogColor)
+          gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
         if (info.uFogDensity)
           gl.uniform1f(info.uFogDensity, typeof atmo.fogDensity === 'number' ? atmo.fogDensity : 0);
         if (info.uFogHeightFalloff)
@@ -1331,9 +1341,17 @@ function UnifiedMapEditor({
         const sBufs = ensureStaticBuffers(gl);
         if (vertexCount > 0) {
           gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.position);
-          gl.bufferData(gl.ARRAY_BUFFER, scratch.positions.subarray(0, vertexCount * 3), gl.STATIC_DRAW);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            scratch.positions.subarray(0, vertexCount * 3),
+            gl.STATIC_DRAW
+          );
           gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.normal);
-          gl.bufferData(gl.ARRAY_BUFFER, scratch.normals.subarray(0, vertexCount * 3), gl.STATIC_DRAW);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            scratch.normals.subarray(0, vertexCount * 3),
+            gl.STATIC_DRAW
+          );
           gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.uv);
           gl.bufferData(gl.ARRAY_BUFFER, scratch.uvs.subarray(0, vertexCount * 2), gl.STATIC_DRAW);
         }
@@ -1445,7 +1463,11 @@ function UnifiedMapEditor({
       });
       animatedTiles.forEach(tile => renderMarker(gl, info, tile.pos, [0.91, 0.78, 0.35]));
       (map?.emitters || []).forEach(em => {
-        const ep = Array.isArray(em.position) ? em.position : Array.isArray(em.pos) ? em.pos : [0, 0, 1];
+        const ep = Array.isArray(em.position)
+          ? em.position
+          : Array.isArray(em.pos)
+            ? em.pos
+            : [0, 0, 1];
         renderMarker(gl, info, ep, [0.28, 0.92, 0.84], { size: 0.34, height: 0.45 });
       });
       lights.forEach((light, idx) =>
@@ -1559,18 +1581,16 @@ function UnifiedMapEditor({
       tileset?.sideTextures?.[fallbackTexName] ||
       tileset?.sideTextures?.[tileType];
     const firstTex = Object.keys(texMap)[0] || null;
-    const candidates = [
-      sideKey,
-      'cliff',
-      'wall',
-      'wall_l',
-      fallbackTexName,
-      firstTex,
-    ].filter(Boolean);
+    const candidates = [sideKey, 'cliff', 'wall', 'wall_l', fallbackTexName, firstTex].filter(
+      Boolean
+    );
     for (const candidate of candidates) {
       const matchedKey = lookupTilesetTexKey(texMap, candidate);
       if (!matchedKey) continue;
-      const uv = textureCellUV(tileset, matchedKey, { imageSize: atlasSizeRef.current, inset: true });
+      const uv = textureCellUV(tileset, matchedKey, {
+        imageSize: atlasSizeRef.current,
+        inset: true,
+      });
       if (uv) return uv;
     }
     return null;
@@ -1678,8 +1698,16 @@ function UnifiedMapEditor({
     const deltaZ = cellHeight !== 0 ? cellHeight - baseLayerZ : 0;
     const coveredWalls = { S: [], N: [], W: [], E: [] };
 
-    const sheetW = Number(tileset?.sheetSize?.[0]) || Number(atlasSizeRef.current?.[0]) || Number(tileset?.tileSize) || 16;
-    const sheetH = Number(tileset?.sheetSize?.[1]) || Number(atlasSizeRef.current?.[1]) || Number(tileset?.tileSize) || 16;
+    const sheetW =
+      Number(tileset?.sheetSize?.[0]) ||
+      Number(atlasSizeRef.current?.[0]) ||
+      Number(tileset?.tileSize) ||
+      16;
+    const sheetH =
+      Number(tileset?.sheetSize?.[1]) ||
+      Number(atlasSizeRef.current?.[1]) ||
+      Number(tileset?.tileSize) ||
+      16;
     const tilePx = Number(tileset?.tileSize) || 16;
     const padU = 0.25 / sheetW;
     const padV = 0.25 / sheetH;
@@ -3944,7 +3972,11 @@ function UnifiedMapEditor({
             for (const row of cells) {
               for (const cell of row || []) {
                 const { tileType } = extractCellTile(cell);
-                if (tileType && tileType !== 'EMPTY' && !Object.prototype.hasOwnProperty.call(tiles, tileType)) {
+                if (
+                  tileType &&
+                  tileType !== 'EMPTY' &&
+                  !Object.prototype.hasOwnProperty.call(tiles, tileType)
+                ) {
                   unknown.add(tileType);
                 }
               }
@@ -4896,7 +4928,8 @@ function UnifiedMapEditor({
                         <label className="map-editor__label">Skybox Shader</label>
                         <div className="map-editor__skybox-grid">
                           {SKYBOX_PRESETS.map(preset => {
-                            const active = (map?.skyboxShader || map?.skybox || 'cosmic') === preset.id;
+                            const active =
+                              (map?.skyboxShader || map?.skybox || 'cosmic') === preset.id;
                             return (
                               <button
                                 key={preset.id}
@@ -5202,10 +5235,26 @@ function UnifiedMapEditor({
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                           {[
-                            { key: 'bloom', label: 'Bloom', defaults: { threshold: 0.78, intensity: 0.55 } },
-                            { key: 'vignette', label: 'Vignette', defaults: { intensity: 0.35, radius: 0.65 } },
-                            { key: 'chromaticAberration', label: 'Chromatic', defaults: { intensity: 0.004 } },
-                            { key: 'crt', label: 'CRT', defaults: { curvature: 3.5, scanlineIntensity: 0.2 } },
+                            {
+                              key: 'bloom',
+                              label: 'Bloom',
+                              defaults: { threshold: 0.78, intensity: 0.55 },
+                            },
+                            {
+                              key: 'vignette',
+                              label: 'Vignette',
+                              defaults: { intensity: 0.35, radius: 0.65 },
+                            },
+                            {
+                              key: 'chromaticAberration',
+                              label: 'Chromatic',
+                              defaults: { intensity: 0.004 },
+                            },
+                            {
+                              key: 'crt',
+                              label: 'CRT',
+                              defaults: { curvature: 3.5, scanlineIntensity: 0.2 },
+                            },
                           ].map(fx => (
                             <label key={fx.key} className="map-editor__toggle">
                               <input
@@ -5457,9 +5506,8 @@ function UnifiedMapEditor({
             onShowGridChange={setShowGrid}
             skyboxBackground={
               skyboxEnabled
-                ? SKYBOX_PRESETS.find(
-                    p => p.id === (map?.skyboxShader || map?.skybox || 'cosmic')
-                  )?.bg || SKYBOX_PRESETS[0].bg
+                ? SKYBOX_PRESETS.find(p => p.id === (map?.skyboxShader || map?.skybox || 'cosmic'))
+                    ?.bg || SKYBOX_PRESETS[0].bg
                 : null
             }
           />

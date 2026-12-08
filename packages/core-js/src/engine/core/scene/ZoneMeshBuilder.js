@@ -291,8 +291,7 @@ export function buildZoneChunks(zone) {
             lastTexId = tileVariant;
             let z = cell[3 * l + 2];
             if (typeof z !== 'number') z = 0;
-            const layerOverride =
-              heightOverride !== null ? heightOverride + (z - baseZ0) : null;
+            const layerOverride = heightOverride !== null ? heightOverride + (z - baseZ0) : null;
             const tilePos = [wx, wy, z];
             const verts = zone.tileset.getTileVertices(tileId, tilePos, layerOverride);
             const tcoords = zone.tileset.getTileTexCoords(tileId, tileVariant);
@@ -488,8 +487,10 @@ export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {
         const uPhase = (((spec.scroll[0] * timeSec) % 1) + 1) % 1;
         const vPhase = (((spec.scroll[1] * timeSec) % 1) + 1) % 1;
         for (let k = 0; k < count; k += 2) {
-          const wrappedU = minU + ((((baseCoords[k] - minU + uPhase * spanU) % spanU) + spanU) % spanU);
-          const wrappedV = minV + ((((baseCoords[k + 1] - minV + vPhase * spanV) % spanV) + spanV) % spanV);
+          const wrappedU =
+            minU + ((((baseCoords[k] - minU + uPhase * spanU) % spanU) + spanU) % spanU);
+          const wrappedV =
+            minV + ((((baseCoords[k + 1] - minV + vPhase * spanV) % spanV) + spanV) % spanV);
           data[texStartIdx + k] = Math.min(maxU, Math.max(minU, wrappedU));
           data[texStartIdx + k + 1] = Math.min(maxV, Math.max(minV, wrappedV));
         }

@@ -462,11 +462,27 @@ export default class Hud {
 
       (pm?.bodies || []).forEach(b => {
         if (!b?.pos) return;
-        drawFootprint(b.pos.x, b.pos.y, b.pos.z || 0, b.halfWidth ?? 0.4, b.halfDepth ?? 0.4, '#22d3ee', b.id);
+        drawFootprint(
+          b.pos.x,
+          b.pos.y,
+          b.pos.z || 0,
+          b.halfWidth ?? 0.4,
+          b.halfDepth ?? 0.4,
+          '#22d3ee',
+          b.id
+        );
       });
       (pm?.triggerVolumes ? Array.from(pm.triggerVolumes.values()) : []).forEach(tv => {
         if (!tv?.pos) return;
-        drawFootprint(tv.pos.x, tv.pos.y, tv.pos.z || 0, tv.halfWidth ?? 0.5, tv.halfDepth ?? 0.5, '#facc15', tv.id);
+        drawFootprint(
+          tv.pos.x,
+          tv.pos.y,
+          tv.pos.z || 0,
+          tv.halfWidth ?? 0.5,
+          tv.halfDepth ?? 0.5,
+          '#facc15',
+          tv.id
+        );
       });
       (world.spriteList || []).forEach(s => {
         if (!s?.pos) return;

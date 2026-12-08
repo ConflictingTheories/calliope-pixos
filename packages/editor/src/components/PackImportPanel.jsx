@@ -249,7 +249,9 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
             <div style={{ fontSize: 11, opacity: 0.75 }}>
               {plan.writes.length} file(s) will be written
               {plan.conflicts.length ? `, ${plan.conflicts.length} conflict(s)` : ''}
-              {plan.missing.length ? `, ${plan.missing.length} listed file(s) missing from pack` : ''}
+              {plan.missing.length
+                ? `, ${plan.missing.length} listed file(s) missing from pack`
+                : ''}
               .
             </div>
           )}

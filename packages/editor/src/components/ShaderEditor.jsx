@@ -359,7 +359,10 @@ export default function ShaderEditor({
                           )
                           .join('')}`;
                         return (
-                          <label key={u.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                          <label
+                            key={u.name}
+                            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
+                          >
                             <input
                               type="color"
                               value={hex}

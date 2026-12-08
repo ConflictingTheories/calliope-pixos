@@ -156,18 +156,62 @@ export default class SpritzPlayer extends DynamicSpritz {
   }
 
   /**
+   * Computes the SHA-256 digest of raw .pxz archive bytes as `sha256:<hex>`.
+   * @param {ArrayBuffer|Uint8Array} data
+   * @returns {Promise<string|null>}
+   */
+  static async computeArchiveDigest(data) {
+    if (!data || typeof crypto === 'undefined' || !crypto.subtle) return null;
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+    const hex = Array.from(new Uint8Array(hashBuf))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+    return `sha256:${hex}`;
+  }
+
+  /**
    * Inspect a pixozine archive WITHOUT executing anything — P1-09.
+   * Optionally verifies the archive against an expected SHA-256 checksum.
    * @param {ArrayBuffer|Uint8Array} data - raw .pxz bytes
+   * @param {object} [options]
+   * @param {string} [options.expectedSha256] - Optional expected digest (`sha256:<hex>` or raw hex)
    * @returns {Promise<object>} inspection report (never throws for invalid
    *   packages; reports valid:false with issues instead)
    */
-  static async inspectArchive(data) {
+  static async inspectArchive(data, options = {}) {
+    const sha256 = await SpritzPlayer.computeArchiveDigest(data);
+    if (options?.expectedSha256) {
+      const normExpected = String(options.expectedSha256)
+        .trim()
+        .toLowerCase()
+        .replace(/^sha256:/, '');
+      const normActual = String(sha256 || '')
+        .toLowerCase()
+        .replace(/^sha256:/, '');
+      if (!normActual || normActual !== normExpected) {
+        return {
+          valid: false,
+          scriptsNotExecuted: true,
+          sha256,
+          issues: [
+            {
+              code: 'checksum-mismatch',
+              path: '',
+              severity: 'error',
+              message: `Archive SHA-256 mismatch (expected sha256:${normExpected}, got ${sha256 || 'unavailable'})`,
+            },
+          ],
+        };
+      }
+    }
     const zip = await JSZip.loadAsync(data);
     const entry = zip.file('manifest.json');
     if (!entry) {
       return {
         valid: false,
         scriptsNotExecuted: true,
+        sha256,
         issues: [
           {
             code: 'missing-manifest',
@@ -185,6 +229,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       return {
         valid: false,
         scriptsNotExecuted: true,
+        sha256,
         issues: [
           { code: 'bad-json', path: 'manifest.json', severity: 'error', message: e.message },
         ],
@@ -200,6 +245,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       return {
         valid: sem.valid,
         scriptsNotExecuted: true,
+        sha256,
         title: prepared.manifest.title,
         formatVersion: prepared.manifest.formatVersion,
         manifest: prepared.manifest,
@@ -210,7 +256,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       };
     } catch (e) {
       if (e instanceof PackageValidationError) {
-        return { valid: false, scriptsNotExecuted: true, issues: e.issues };
+        return { valid: false, scriptsNotExecuted: true, sha256, issues: e.issues };
       }
       throw e;
     }

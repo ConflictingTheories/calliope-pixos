@@ -551,7 +551,9 @@ export default function ProjectOverview({
                       <span style={{ color: '#e3b341' }}>⇢ {oneWayCount} 1-way</span>
                     )}
                     {brokenEdgeCount > 0 && (
-                      <span style={{ color: 'var(--color-error)' }}>✕ {brokenEdgeCount} broken</span>
+                      <span style={{ color: 'var(--color-error)' }}>
+                        ✕ {brokenEdgeCount} broken
+                      </span>
                     )}
                     {orphanIds.size > 0 && (
                       <span style={{ color: 'var(--color-warning-text)' }}>
@@ -634,12 +636,7 @@ export default function ProjectOverview({
                         }}
                       >
                         <title>{`Inspect portal (${e.transition})`}</title>
-                        <path
-                          d={d}
-                          fill="none"
-                          stroke="transparent"
-                          strokeWidth={12}
-                        />
+                        <path d={d} fill="none" stroke="transparent" strokeWidth={12} />
                         <path
                           d={d}
                           aria-label={e.label}
@@ -658,7 +655,9 @@ export default function ProjectOverview({
                           fontSize={9}
                           style={{ pointerEvents: 'none', userSelect: 'none' }}
                         >
-                          {e.transition}{e.oneWay ? ' (1-way)' : ''}{e.dangling ? ' (!)' : ''}
+                          {e.transition}
+                          {e.oneWay ? ' (1-way)' : ''}
+                          {e.dangling ? ' (!)' : ''}
                         </text>
                       </g>
                     );

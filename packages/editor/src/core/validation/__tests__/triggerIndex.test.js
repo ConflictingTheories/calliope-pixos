@@ -13,7 +13,10 @@ describe('M2-05: Project-Wide Trigger & Reference Scanner', () => {
             {
               id: 'blacksmith',
               type: 'npc',
-              scripts: { onInteract: 'scripts/blacksmith.pxs', onStep: 'triggers/missing_step.pxs' },
+              scripts: {
+                onInteract: 'scripts/blacksmith.pxs',
+                onStep: 'triggers/missing_step.pxs',
+              },
               cutscene: 'cutscenes/intro.pxc',
             },
           ],

@@ -67,7 +67,11 @@ export class Texture extends Loadable {
       gl.deleteTexture(this.glTexture);
     }
     this.glTexture = null;
-    if (typeof this.src === 'string' && this.src.startsWith('blob:') && typeof URL !== 'undefined') {
+    if (
+      typeof this.src === 'string' &&
+      this.src.startsWith('blob:') &&
+      typeof URL !== 'undefined'
+    ) {
       URL.revokeObjectURL(this.src);
     }
     this.loaded = false;

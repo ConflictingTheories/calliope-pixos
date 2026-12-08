@@ -25,12 +25,7 @@ export const ARM_MAX_PACKAGE_BYTES = 64 * 1024 * 1024; // 64 MB
 export function readPngDimensions(bytes) {
   if (!bytes || bytes.length < 24) return null;
   // PNG signature: 89 50 4E 47 0D 0A 1A 0A
-  if (
-    bytes[0] !== 0x89 ||
-    bytes[1] !== 0x50 ||
-    bytes[2] !== 0x4e ||
-    bytes[3] !== 0x47
-  ) {
+  if (bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47) {
     return null;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -202,9 +197,7 @@ export async function runPreflightValidation(zipOrFiles) {
 
   // 2. Map & Portal Graph Integrity
   const mapIds = new Set(
-    (manifest?.maps || [])
-      .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
-      .filter(Boolean)
+    (manifest?.maps || []).map(m => (typeof m === 'string' ? m : m?.id || m?.name)).filter(Boolean)
   );
   const portalsByMap = new Map();
   const mapDocs = new Map();
@@ -233,7 +226,8 @@ export async function runPreflightValidation(zipOrFiles) {
       const mapDoc = JSON.parse(await reader.readText(mapPath));
       mapDocs.set(mapId, mapDoc);
       const spritePortals = (mapDoc.sprites || []).filter(
-        sp => sp && ((Array.isArray(sp.zones) && sp.zones.length > 0) || sp.type === 'furniture/portal')
+        sp =>
+          sp && ((Array.isArray(sp.zones) && sp.zones.length > 0) || sp.type === 'furniture/portal')
       );
       const explicitPortals = Array.isArray(mapDoc.portals) ? mapDoc.portals : [];
       portalsByMap.set(mapId, [...explicitPortals, ...spritePortals]);
@@ -265,7 +259,13 @@ export async function runPreflightValidation(zipOrFiles) {
       const checkScriptRef = (scriptPath, label) => {
         if (!scriptPath || typeof scriptPath !== 'string') return;
         const clean = scriptPath.replace(/^\/+/, '');
-        const candidates = [clean, `triggers/${clean}`, `triggers/${clean}.pxs`, `scripts/${clean}`, `scripts/${clean}.pxs`];
+        const candidates = [
+          clean,
+          `triggers/${clean}`,
+          `triggers/${clean}.pxs`,
+          `scripts/${clean}`,
+          `scripts/${clean}.pxs`,
+        ];
         if (!candidates.some(c => fileSet.has(c))) {
           issues.push({
             code: 'missing-script-ref',

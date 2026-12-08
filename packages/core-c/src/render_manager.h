@@ -16,7 +16,6 @@
 
 #include "rendering/gles_compat.h"
 #include "rendering/shaders.h"
-#include "rendering/lighting.h"
 #include "math/vector.h"
 #include "math/matrix4.h"
 #include "math/frustum.h"

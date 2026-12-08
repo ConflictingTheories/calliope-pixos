@@ -32,9 +32,5 @@
       "max": 99
     }
   },
-  "equipmentSlots": [
-    "lantern",
-    "cloak",
-    "charm"
-  ]
+  "equipmentSlots": ["lantern", "cloak", "charm"]
 }

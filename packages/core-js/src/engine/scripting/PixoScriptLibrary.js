@@ -1010,7 +1010,9 @@ export default class PixoScriptLibrary {
       vector: tbl => {
         const plain = toPlainVal(tbl);
         const arr = this.pixoscript.utils.ensureArray(plain || []);
-        const [x = 0, y = 0, z = 0] = Array.isArray(arr) ? arr : [plain?.x ?? 0, plain?.y ?? 0, plain?.z ?? 0];
+        const [x = 0, y = 0, z = 0] = Array.isArray(arr)
+          ? arr
+          : [plain?.x ?? 0, plain?.y ?? 0, plain?.z ?? 0];
         return new engine.utils.Vector(x, y, z);
       },
       vec_sub: (a, b) => {

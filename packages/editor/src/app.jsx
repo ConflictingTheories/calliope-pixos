@@ -2210,7 +2210,9 @@ const App = () => {
             setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
             setActiveSceneModeId(null);
             setSceneTestSpawnOverride(
-              spawnOverride && typeof spawnOverride === 'object' && typeof spawnOverride.x === 'number'
+              spawnOverride &&
+                typeof spawnOverride === 'object' &&
+                typeof spawnOverride.x === 'number'
                 ? spawnOverride
                 : null
             );
@@ -5347,35 +5349,36 @@ const App = () => {
           onClose={() => setPortalEditorOpen(false)}
         />
       )}
-      {behaviorEditorOpen && (() => {
-        const activeBehaviorObj =
-          mapObjects.find(o => o?.id === selectedBehaviorObjectId) || mapObjects[0] || null;
-        return (
-          <BehaviorEditor
-            object={activeBehaviorObj}
-            objects={mapObjects}
-            onSelectObject={setSelectedBehaviorObjectId}
-            onSave={data => {
-              if (!zip || !activeMapPath || !activeBehaviorObj) return;
-              const mapData = stripMapSidecars(activeMapData);
-              const next = {
-                ...mapData,
-                objects: (mapData.objects || []).map(o =>
-                  o.id === activeBehaviorObj.id
-                    ? { ...o, behaviors: data.behaviors, scripts: data.scripts }
-                    : o
-                ),
-              };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
-                setBehaviorEditorOpen(false);
-                toast('Behavior saved');
-              });
-            }}
-            onClose={() => setBehaviorEditorOpen(false)}
-          />
-        );
-      })()}
+      {behaviorEditorOpen &&
+        (() => {
+          const activeBehaviorObj =
+            mapObjects.find(o => o?.id === selectedBehaviorObjectId) || mapObjects[0] || null;
+          return (
+            <BehaviorEditor
+              object={activeBehaviorObj}
+              objects={mapObjects}
+              onSelectObject={setSelectedBehaviorObjectId}
+              onSave={data => {
+                if (!zip || !activeMapPath || !activeBehaviorObj) return;
+                const mapData = stripMapSidecars(activeMapData);
+                const next = {
+                  ...mapData,
+                  objects: (mapData.objects || []).map(o =>
+                    o.id === activeBehaviorObj.id
+                      ? { ...o, behaviors: data.behaviors, scripts: data.scripts }
+                      : o
+                  ),
+                };
+                return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
+                  setActiveMapData(next);
+                  setBehaviorEditorOpen(false);
+                  toast('Behavior saved');
+                });
+              }}
+              onClose={() => setBehaviorEditorOpen(false)}
+            />
+          );
+        })()}
       {lightEditorOpen && (
         <LightEditor
           lights={mapLights.map(toLightEditor)}

@@ -1,24 +1,8 @@
 {
-  "GARDEN_MARBLE": [
-    "FLAT",
-    "GARDEN_MARBLE",
-    0
-  ],
-  "GARDEN_MARBLE_ALT": [
-    "FLAT",
-    "GARDEN_MARBLE_ALT",
-    0
-  ],
-  "GARDEN_TEAL_RING": [
-    "FLAT",
-    "GARDEN_TEAL_RING",
-    0
-  ],
-  "GARDEN_LIGHT_STRIP": [
-    "FLAT",
-    "GARDEN_LIGHT_STRIP",
-    0
-  ],
+  "GARDEN_MARBLE": ["FLAT", "GARDEN_MARBLE", 0],
+  "GARDEN_MARBLE_ALT": ["FLAT", "GARDEN_MARBLE_ALT", 0],
+  "GARDEN_TEAL_RING": ["FLAT", "GARDEN_TEAL_RING", 0],
+  "GARDEN_LIGHT_STRIP": ["FLAT", "GARDEN_LIGHT_STRIP", 0],
   "GARDEN_STEEL_WALL": [
     "WALL_T",
     "GARDEN_STEEL_WALL",
@@ -53,74 +37,18 @@
     "GARDEN_ARCH_WALL",
     1
   ],
-  "GARDEN_DIR_PLINTH": [
-    "FLAT",
-    "GARDEN_DIR_PLINTH",
-    0
-  ],
-  "GARDEN_QUAD_GRASS": [
-    "FLAT",
-    "GARDEN_QUAD_GRASS",
-    0
-  ],
-  "GARDEN_PLANTER": [
-    "PLANTER_PARAPET_3D",
-    "GARDEN_PLANTER",
-    0
-  ],
-  "GARDEN_PARAPET": [
-    "PLANTER_PARAPET_3D",
-    "GARDEN_CREVICE_BORDER",
-    0
-  ],
-  "GARDEN_PILLAR": [
-    "PILLAR_3D",
-    "GARDEN_STEEL_WALL",
-    0
-  ],
-  "GARDEN_BRIDGE": [
-    "BRIDGE_DECK_3D",
-    "GARDEN_MARBLE",
-    0
-  ],
-  "GARDEN_CREST_TILE": [
-    "FLAT_BLOCKED",
-    "GARDEN_CREST_TILE",
-    0
-  ],
-  "GARDEN_GLOW_PAD": [
-    "FLAT",
-    "GARDEN_GLOW_PAD",
-    0
-  ],
-  "GARDEN_WATER_1": [
-    "FLAT_BLOCKED",
-    "GARDEN_WATER_1",
-    0
-  ],
-  "GARDEN_WOOD_DECK": [
-    "FLAT",
-    "GARDEN_WOOD_DECK",
-    0
-  ],
-  "STAIR_N": [
-    "STAIR_N_3D",
-    "STAIR_N",
-    0
-  ],
-  "STAIR_S": [
-    "STAIR_S_3D",
-    "STAIR_S",
-    0
-  ],
-  "STAIR_E": [
-    "STAIR_E_3D",
-    "STAIR_E",
-    0
-  ],
-  "STAIR_W": [
-    "STAIR_W_3D",
-    "STAIR_W",
-    0
-  ]
+  "GARDEN_DIR_PLINTH": ["FLAT", "GARDEN_DIR_PLINTH", 0],
+  "GARDEN_QUAD_GRASS": ["FLAT", "GARDEN_QUAD_GRASS", 0],
+  "GARDEN_PLANTER": ["PLANTER_PARAPET_3D", "GARDEN_PLANTER", 0],
+  "GARDEN_PARAPET": ["PLANTER_PARAPET_3D", "GARDEN_CREVICE_BORDER", 0],
+  "GARDEN_PILLAR": ["PILLAR_3D", "GARDEN_STEEL_WALL", 0],
+  "GARDEN_BRIDGE": ["BRIDGE_DECK_3D", "GARDEN_MARBLE", 0],
+  "GARDEN_CREST_TILE": ["FLAT_BLOCKED", "GARDEN_CREST_TILE", 0],
+  "GARDEN_GLOW_PAD": ["FLAT", "GARDEN_GLOW_PAD", 0],
+  "GARDEN_WATER_1": ["FLAT_BLOCKED", "GARDEN_WATER_1", 0],
+  "GARDEN_WOOD_DECK": ["FLAT", "GARDEN_WOOD_DECK", 0],
+  "STAIR_N": ["STAIR_N_3D", "STAIR_N", 0],
+  "STAIR_S": ["STAIR_S_3D", "STAIR_S", 0],
+  "STAIR_E": ["STAIR_E_3D", "STAIR_E", 0],
+  "STAIR_W": ["STAIR_W_3D", "STAIR_W", 0]
 }

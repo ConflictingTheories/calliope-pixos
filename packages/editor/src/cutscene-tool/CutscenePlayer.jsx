@@ -473,7 +473,10 @@ const CutscenePlayer = forwardRef(
           const cur = actors[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
           const { subcmd, params = [] } = ev.payload || {};
           const next = { ...cur };
-          if ((subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') && params.length >= 2) {
+          if (
+            (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
+            params.length >= 2
+          ) {
             next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
             next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
             next.anim = subcmd === 'walk' ? 'walk' : 'idle';

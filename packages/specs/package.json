@@ -13,6 +13,7 @@
     "./compat": "./src/compat.js",
     "./asset-layouts": "./src/asset-layouts.js",
     "./overlay-rig": "./src/overlay-rig.js",
+    "./universe": "./src/universe.js",
     "./math/*": "./math/*.json",
     "./formats/*": "./formats/*.json",
     "./constants/*": "./constants/*.json",

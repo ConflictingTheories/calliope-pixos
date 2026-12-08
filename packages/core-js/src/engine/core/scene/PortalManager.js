@@ -151,7 +151,11 @@ export default class PortalManager {
       : { effect: 'fade', duration: 450 };
 
     // Federated cross-package portal URI
-    const uriStr = portal.targetUri || (typeof portal.targetMap === 'string' && portal.targetMap.startsWith('pxz://') ? portal.targetMap : null);
+    const uriStr =
+      portal.targetUri ||
+      (typeof portal.targetMap === 'string' && portal.targetMap.startsWith('pxz://')
+        ? portal.targetMap
+        : null);
     if (uriStr) {
       const parsed = parsePortalUri(uriStr);
       if (!parsed) return null;
@@ -238,7 +242,11 @@ export default class PortalManager {
       for (const portal of portals) {
         if (portal.targetUri) {
           if (!parsePortalUri(portal.targetUri)) {
-            broken.push({ map: mapId, portal: portal.id, issue: `invalid targetUri "${portal.targetUri}"` });
+            broken.push({
+              map: mapId,
+              portal: portal.id,
+              issue: `invalid targetUri "${portal.targetUri}"`,
+            });
           }
           continue;
         }

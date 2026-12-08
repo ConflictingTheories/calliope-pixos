@@ -187,7 +187,11 @@ export default class CameraEffects {
         break;
       case 'rotational':
         // Apply rotation shake (stored as z offset for now)
-        this._shakeState.offset = new Vector(0, 0, (Math.sin(time) * 2 - 1) * currentIntensity * 0.1);
+        this._shakeState.offset = new Vector(
+          0,
+          0,
+          (Math.sin(time) * 2 - 1) * currentIntensity * 0.1
+        );
         break;
       case 'random':
       default:
@@ -272,9 +276,18 @@ export default class CameraEffects {
 
     // Apply bounds
     if (this._followState.bounds) {
-      newX = Math.max(this._followState.bounds.min.x, Math.min(this._followState.bounds.max.x, newX));
-      newY = Math.max(this._followState.bounds.min.y, Math.min(this._followState.bounds.max.y, newY));
-      newZ = Math.max(this._followState.bounds.min.z, Math.min(this._followState.bounds.max.z, newZ));
+      newX = Math.max(
+        this._followState.bounds.min.x,
+        Math.min(this._followState.bounds.max.x, newX)
+      );
+      newY = Math.max(
+        this._followState.bounds.min.y,
+        Math.min(this._followState.bounds.max.y, newY)
+      );
+      newZ = Math.max(
+        this._followState.bounds.min.z,
+        Math.min(this._followState.bounds.max.z, newZ)
+      );
     }
 
     // Update camera target
@@ -423,7 +436,8 @@ export default class CameraEffects {
     const easedProgress = easingFn(progress);
 
     const startAlpha = this._fadeState.startAlpha ?? 0;
-    this._fadeState.currentAlpha = startAlpha + (this._fadeState.targetAlpha - startAlpha) * easedProgress;
+    this._fadeState.currentAlpha =
+      startAlpha + (this._fadeState.targetAlpha - startAlpha) * easedProgress;
   }
 
   // ===================== PUNCH EFFECT =====================

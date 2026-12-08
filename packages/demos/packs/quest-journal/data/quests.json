@@ -22,10 +22,7 @@
       "title": "Clockwork Blueprints",
       "giver": "Engineer Orin",
       "summary": "Recover the misplaced aqueduct schematics from the lower viaduct.",
-      "stages": [
-        "Search the viaduct supply crates",
-        "Return the schematics to Engineer Orin"
-      ],
+      "stages": ["Search the viaduct supply crates", "Return the schematics to Engineer Orin"],
       "reward": {
         "gold": 75,
         "item": "brass_gear"

@@ -43,7 +43,8 @@ export function parseGltfHeader(input) {
       const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
       if (view.getUint32(0, true) === GLB_MAGIC) {
         const version = view.getUint32(4, true);
-        if (version !== 2) throw new Error(`Unsupported GLB version ${version} (expected glTF 2.0).`);
+        if (version !== 2)
+          throw new Error(`Unsupported GLB version ${version} (expected glTF 2.0).`);
         const chunkLen = view.getUint32(12, true);
         const chunkType = view.getUint32(16, true);
         if (chunkType !== GLB_JSON_CHUNK) {

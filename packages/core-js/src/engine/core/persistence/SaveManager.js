@@ -52,9 +52,7 @@ export default class SaveManager {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          const filtered = scoped
-            ? parsed
-            : parsed.filter(s => !s?.gameId || s.gameId === gameId);
+          const filtered = scoped ? parsed : parsed.filter(s => !s?.gameId || s.gameId === gameId);
           this.slots = filtered.map(s => new SaveSlot(String(s.id), s));
         }
       }
@@ -159,7 +157,10 @@ export default class SaveManager {
       slotName: name || `Slot ${slotId}`,
       namespace: options.namespace || 'default',
       branch: options.branch || 'main',
-      parentId: options.parentId !== undefined && options.parentId !== null ? String(options.parentId) : null,
+      parentId:
+        options.parentId !== undefined && options.parentId !== null
+          ? String(options.parentId)
+          : null,
       label: options.label || null,
       player: {
         zone: world.currentZoneId || 'unknown',
@@ -493,7 +494,10 @@ export default class SaveManager {
         console.error('Database not initialized');
         return null;
       }
-      const entries = await db.db.saves.where('slotId').anyOf(saveId, sourceKey).sortBy('timestamp');
+      const entries = await db.db.saves
+        .where('slotId')
+        .anyOf(saveId, sourceKey)
+        .sortBy('timestamp');
       const scoped = entries.filter(e => (e.gameId || 'default') === gameId);
       if (scoped.length === 0) {
         console.warn(`No save found for id ${saveId}`);

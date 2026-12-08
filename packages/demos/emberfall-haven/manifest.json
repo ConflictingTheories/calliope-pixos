@@ -5,20 +5,10 @@
   "formatVersion": "1.1.0",
   "description": "Flagship PixoSpritz HD-2D vertical slice built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, declarative pixos.ui HUD, 2.5D trigger volumes, SpritzCut @mode live cutscenes, localization, and federated pxz:// portals.",
   "author": "PixoSpritz",
-  "initialZones": [
-    "lantern_square"
-  ],
-  "maps": [
-    "lantern_square",
-    "clockwork_bridge",
-    "obsidian_sanctum"
-  ],
-  "modes": [
-    "adventure"
-  ],
-  "tilesets": [
-    "emberfall"
-  ],
+  "initialZones": ["lantern_square"],
+  "maps": ["lantern_square", "clockwork_bridge", "obsidian_sanctum"],
+  "modes": ["adventure"],
+  "tilesets": ["emberfall"],
   "sprites": [
     "soraia",
     "orin",
@@ -89,10 +79,7 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "cutscenes": [
-    "cutscenes/haven_opening.pxc",
-    "cutscenes/vespera_awakening.pxc"
-  ],
+  "cutscenes": ["cutscenes/haven_opening.pxc", "cutscenes/vespera_awakening.pxc"],
   "scripts": [
     "scripts/sprites/soraia.pxs",
     "scripts/sprites/orin.pxs",
@@ -155,10 +142,7 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,

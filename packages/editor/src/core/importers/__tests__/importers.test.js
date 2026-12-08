@@ -64,7 +64,14 @@ describe('M2-08: First-Class Standard Asset Importers', () => {
     const ldtk = {
       defs: {
         tilesets: [
-          { uid: 1, identifier: 'Forest', tileGridSize: 16, pxWid: 64, pxHei: 64, relPath: 'forest.png' },
+          {
+            uid: 1,
+            identifier: 'Forest',
+            tileGridSize: 16,
+            pxWid: 64,
+            pxHei: 64,
+            relPath: 'forest.png',
+          },
         ],
       },
       levels: [
@@ -150,7 +157,9 @@ describe('M2-08: First-Class Standard Asset Importers', () => {
       asset: { version: '2.0' },
       meshes: [{ name: 'KnightMesh' }],
       nodes: [{ name: 'Root' }, { name: 'Spine' }],
-      materials: [{ name: 'Steel', pbrMetallicRoughness: { metallicFactor: 0.9, roughnessFactor: 0.2 } }],
+      materials: [
+        { name: 'Steel', pbrMetallicRoughness: { metallicFactor: 0.9, roughnessFactor: 0.2 } },
+      ],
       skins: [{ name: 'Armature', joints: [0, 1] }],
       animations: [{ name: 'Slash', channels: [{}] }],
       buffers: [{ uri: 'knight.bin' }],

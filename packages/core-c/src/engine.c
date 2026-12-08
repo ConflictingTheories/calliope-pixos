@@ -12,6 +12,7 @@
 \*                                                 */
 
 #include "engine.h"
+#include "game_flags.h"
 #include "platform/platform.h"
 #include "resource/resource_manager.h"
 #include "scene/world.h"
@@ -44,8 +45,10 @@ static void framebuffer_size_callback(GLFWwindow* window, int width, int height)
 
 int init_engine(GLEngine* engine, int width, int height) {
     memset(engine, 0, sizeof(GLEngine));
+    engine->lifecycle = ENGINE_INITIALIZING;
     engine->width = width;
     engine->height = height;
+    engine->game_flags = game_flags_create(32);
     engine->running = 1;
     engine->debug = false;
     engine->debug_height_overlay = false;
@@ -200,6 +203,7 @@ int init_engine(GLEngine* engine, int width, int height) {
         fprintf(stderr, "OpenGL Error after init: %u\n", error);
     }
 
+    engine->lifecycle = ENGINE_RUNNING;
     printf("Pixos Engine initialized successfully\n");
     printf("OpenGL Version: %s\n", glGetString(GL_VERSION));
     printf("GLSL Version: %s\n", glGetString(GL_SHADING_LANGUAGE_VERSION));
@@ -211,8 +215,10 @@ int init_engine(GLEngine* engine, int width, int height) {
 /* Headless mode initialization - no graphics, for testing game logic */
 int init_engine_headless(GLEngine* engine, int width, int height) {
     memset(engine, 0, sizeof(GLEngine));
+    engine->lifecycle = ENGINE_INITIALIZING;
     engine->width = width;
     engine->height = height;
+    engine->game_flags = game_flags_create(32);
     engine->running = 1;
     engine->debug = false;
     engine->debug_height_overlay = false;
@@ -274,6 +280,7 @@ int init_engine_headless(GLEngine* engine, int width, int height) {
     engine->last_frame_time = 0.0;
     engine->delta_time = 0.0;
     
+    engine->lifecycle = ENGINE_RUNNING;
     printf("Pixos Engine initialized in HEADLESS mode\n");
     printf("Virtual display: %dx%d\n", width, height);
     printf("No graphics rendering - logic testing only\n");
@@ -454,6 +461,13 @@ void engine_get_screen_size(GLEngine* engine, int* width, int* height) {
 
 void close_engine(GLEngine* engine) {
     printf("Closing Pixos Engine...\n");
+    engine->running = 0;
+    engine->lifecycle = ENGINE_STOPPED;
+
+    if (engine->game_flags) {
+        game_flags_destroy((GameFlags*)engine->game_flags);
+        engine->game_flags = NULL;
+    }
 
     // Destroy game loader first (unloads any loaded game)
     if (engine->game_loader) {
@@ -521,5 +535,6 @@ void close_engine(GLEngine* engine) {
         engine->platform = NULL;
     }
     
+    engine->lifecycle = ENGINE_DESTROYED;
     printf("Pixos Engine closed\n");
 }

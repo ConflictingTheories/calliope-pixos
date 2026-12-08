@@ -18,8 +18,12 @@
 
 #include "lua_manager.h"
 #include "../engine.h"
+#include "../game_flags.h"
+#include "../save_manager.h"
 #include "../input_manager.h"
+#include "../camera.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef ENABLE_AUDIO
@@ -59,13 +63,24 @@ static int l_log(lua_State* L) {
 static int l_get_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
-    
-    if (engine && engine->game_flags) {
-        // TODO: Implement flag storage in engine
-        // For now, return nil
+    GameFlags* flags = engine ? (GameFlags*)engine->game_flags : NULL;
+    if (!flags || !game_flags_has(flags, key)) {
         lua_pushnil(L);
-    } else {
-        lua_pushnil(L);
+        return 1;
+    }
+    switch (game_flags_get_type(flags, key)) {
+        case FLAG_TYPE_BOOL:
+            lua_pushboolean(L, game_flags_get_bool(flags, key, false) ? 1 : 0);
+            break;
+        case FLAG_TYPE_NUMBER:
+            lua_pushnumber(L, game_flags_get_number(flags, key, 0.0));
+            break;
+        case FLAG_TYPE_STRING:
+            lua_pushstring(L, game_flags_get_string(flags, key));
+            break;
+        default:
+            lua_pushnil(L);
+            break;
     }
     return 1;
 }
@@ -73,12 +88,19 @@ static int l_get_flag(lua_State* L) {
 // pixos.set_flag(key, value)
 static int l_set_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
-    // Value is at index 2 - can be any type
     Engine* engine = get_engine(L);
-    
-    if (engine && engine->game_flags) {
-        // TODO: Implement flag storage in engine
-        printf("[Lua] set_flag: %s\n", key);
+    GameFlags* flags = engine ? (GameFlags*)engine->game_flags : NULL;
+    if (!flags) return 0;
+
+    int t = lua_type(L, 2);
+    if (t == LUA_TNIL || t == LUA_TNONE) {
+        game_flags_delete(flags, key);
+    } else if (t == LUA_TBOOLEAN) {
+        game_flags_set_bool(flags, key, lua_toboolean(L, 2) != 0);
+    } else if (t == LUA_TNUMBER) {
+        game_flags_set_number(flags, key, lua_tonumber(L, 2));
+    } else if (t == LUA_TSTRING) {
+        game_flags_set_string(flags, key, lua_tostring(L, 2));
     }
     return 0;
 }
@@ -87,13 +109,53 @@ static int l_set_flag(lua_State* L) {
 static int l_has_flag(lua_State* L) {
     const char* key = luaL_checkstring(L, 1);
     Engine* engine = get_engine(L);
-    
-    if (engine && engine->game_flags) {
-        // TODO: Check if flag exists
+    GameFlags* flags = engine ? (GameFlags*)engine->game_flags : NULL;
+    lua_pushboolean(L, (flags && game_flags_has(flags, key)) ? 1 : 0);
+    return 1;
+}
+
+// pixos.save(slot_id, name?) -> boolean
+static int l_save(lua_State* L) {
+    int slot_id = (int)luaL_optinteger(L, 1, 1);
+    const char* name = luaL_optstring(L, 2, "Save Slot");
+    Engine* engine = get_engine(L);
+    if (!engine) {
         lua_pushboolean(L, 0);
-    } else {
-        lua_pushboolean(L, 0);
+        return 1;
     }
+    SaveSlotPayload payload;
+    memset(&payload, 0, sizeof(payload));
+    snprintf(payload.game_id, sizeof(payload.game_id), "%s", "default");
+    payload.slot_id = slot_id;
+    snprintf(payload.slot_name, sizeof(payload.slot_name), "%s", name);
+    snprintf(payload.zone_id, sizeof(payload.zone_id), "%s", "main");
+    const char* saves_dir = getenv("PIXOS_SAVES_DIR");
+    bool ok = save_manager_write_slot(saves_dir, &payload, (GameFlags*)engine->game_flags);
+    lua_pushboolean(L, ok ? 1 : 0);
+    return 1;
+}
+
+// pixos.load(slot_id) -> boolean
+static int l_load(lua_State* L) {
+    int slot_id = (int)luaL_optinteger(L, 1, 1);
+    Engine* engine = get_engine(L);
+    if (!engine) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    SaveSlotPayload payload;
+    const char* saves_dir = getenv("PIXOS_SAVES_DIR");
+    bool ok = save_manager_read_slot(saves_dir, "default", slot_id, &payload, (GameFlags*)engine->game_flags);
+    lua_pushboolean(L, ok ? 1 : 0);
+    return 1;
+}
+
+// pixos.has_save(slot_id) -> boolean
+static int l_has_save(lua_State* L) {
+    int slot_id = (int)luaL_optinteger(L, 1, 1);
+    const char* saves_dir = getenv("PIXOS_SAVES_DIR");
+    bool ok = save_manager_has_slot(saves_dir, "default", slot_id);
+    lua_pushboolean(L, ok ? 1 : 0);
     return 1;
 }
 
@@ -152,9 +214,9 @@ static int l_set_camera_position(lua_State* L) {
     float z = (float)luaL_checknumber(L, 3);
     
     Engine* engine = get_engine(L);
-    if (engine) {
-        // TODO: Implement camera position setting
-        printf("[Lua] set_camera_position: %.2f, %.2f, %.2f\n", x, y, z);
+    if (engine && engine->render_manager) {
+        engine->render_manager->camera.position = (vec3){ x, y, z };
+        camera_look_at(&engine->render_manager->camera);
     }
     return 0;
 }
@@ -172,10 +234,11 @@ static int l_look_at(lua_State* L) {
     float uz = (float)luaL_optnumber(L, 9, 0.0);
     
     Engine* engine = get_engine(L);
-    if (engine) {
-        // TODO: Set camera look at
-        printf("[Lua] look_at: pos(%.2f, %.2f, %.2f) target(%.2f, %.2f, %.2f)\n", 
-               px, py, pz, tx, ty, tz);
+    if (engine && engine->render_manager) {
+        engine->render_manager->camera.position = (vec3){ px, py, pz };
+        engine->render_manager->camera.target = (vec3){ tx, ty, tz };
+        engine->render_manager->camera.up = (vec3){ ux, uy, uz };
+        camera_look_at(&engine->render_manager->camera);
     }
     return 0;
 }
@@ -347,11 +410,14 @@ static int l_wait(lua_State* L) {
 // ============================================
 
 static const luaL_Reg pixos_lib[] = {
-    // Game State
+    // Game State & Persistence
     {"log", l_log},
     {"get_flag", l_get_flag},
     {"set_flag", l_set_flag},
     {"has_flag", l_has_flag},
+    {"save", l_save},
+    {"load", l_load},
+    {"has_save", l_has_save},
     
     // Zone/World
     {"get_caller", l_get_caller},

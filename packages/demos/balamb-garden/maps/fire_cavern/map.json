@@ -2,68 +2,27 @@
   "name": "Fire Cavern — GF Ifrit Sanctum",
   "mode": "explore",
   "tileset": "volcanic_cavern",
-  "bounds": [
-    0,
-    0,
-    20,
-    16
-  ],
+  "bounds": [0, 0, 20, 16],
   "skyboxShader": "night",
   "audioSrc": "audio/music/bgm_fire_cavern.wav",
   "atmosphere": {
-    "sunDirection": [
-      0.35,
-      -0.5,
-      0.72
-    ],
-    "sunColor": [
-      0.96,
-      0.56,
-      0.34
-    ],
+    "sunDirection": [0.35, -0.5, 0.72],
+    "sunColor": [0.96, 0.56, 0.34],
     "sunIntensity": 0.76,
-    "skyAmbient": [
-      0.32,
-      0.16,
-      0.14
-    ],
-    "groundAmbient": [
-      0.24,
-      0.09,
-      0.07
-    ],
-    "fogColor": [
-      0.24,
-      0.09,
-      0.07
-    ],
+    "skyAmbient": [0.32, 0.16, 0.14],
+    "groundAmbient": [0.24, 0.09, 0.07],
+    "fogColor": [0.24, 0.09, 0.07],
     "fogDensity": 0.18,
     "fogHeightFalloff": 0.25
   },
   "lights": [
     {
       "id": "fc_brazier_nw",
-      "pos": [
-        3.5,
-        5.5,
-        1.4
-      ],
-      "color": [
-        0.65,
-        0.34,
-        0.1
-      ],
-      "attenuation": [
-        0.85,
-        0.55,
-        0.35
-      ],
+      "pos": [3.5, 5.5, 1.4],
+      "color": [0.65, 0.34, 0.1],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.9,
-      "scatteringCoefficients": [
-        0.04,
-        0.02,
-        0.01
-      ],
+      "scatteringCoefficients": [0.04, 0.02, 0.01],
       "flicker": {
         "speed": 0.16,
         "amount": 0.14
@@ -71,27 +30,11 @@
     },
     {
       "id": "fc_brazier_sw",
-      "pos": [
-        3.5,
-        10.5,
-        1.4
-      ],
-      "color": [
-        0.65,
-        0.34,
-        0.1
-      ],
-      "attenuation": [
-        0.85,
-        0.55,
-        0.35
-      ],
+      "pos": [3.5, 10.5, 1.4],
+      "color": [0.65, 0.34, 0.1],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.9,
-      "scatteringCoefficients": [
-        0.04,
-        0.02,
-        0.01
-      ],
+      "scatteringCoefficients": [0.04, 0.02, 0.01],
       "flicker": {
         "speed": 0.16,
         "amount": 0.14
@@ -99,27 +42,11 @@
     },
     {
       "id": "fc_magma_center",
-      "pos": [
-        9,
-        7.5,
-        1.2
-      ],
-      "color": [
-        0.65,
-        0.26,
-        0.08
-      ],
-      "attenuation": [
-        0.85,
-        0.55,
-        0.35
-      ],
+      "pos": [9, 7.5, 1.2],
+      "color": [0.65, 0.26, 0.08],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.9,
-      "scatteringCoefficients": [
-        0.04,
-        0.02,
-        0.01
-      ],
+      "scatteringCoefficients": [0.04, 0.02, 0.01],
       "flicker": {
         "speed": 0.12,
         "amount": 0.12
@@ -127,27 +54,11 @@
     },
     {
       "id": "fc_dais_nw",
-      "pos": [
-        14.5,
-        4.5,
-        2.2
-      ],
-      "color": [
-        0.65,
-        0.36,
-        0.12
-      ],
-      "attenuation": [
-        0.85,
-        0.55,
-        0.35
-      ],
+      "pos": [14.5, 4.5, 2.2],
+      "color": [0.65, 0.36, 0.12],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.9,
-      "scatteringCoefficients": [
-        0.04,
-        0.02,
-        0.01
-      ],
+      "scatteringCoefficients": [0.04, 0.02, 0.01],
       "flicker": {
         "speed": 0.15,
         "amount": 0.13
@@ -155,27 +66,11 @@
     },
     {
       "id": "fc_ifrit_aura",
-      "pos": [
-        16.5,
-        7.5,
-        2.4
-      ],
-      "color": [
-        0.65,
-        0.28,
-        0.08
-      ],
-      "attenuation": [
-        0.85,
-        0.55,
-        0.35
-      ],
+      "pos": [16.5, 7.5, 2.4],
+      "color": [0.65, 0.28, 0.08],
+      "attenuation": [0.85, 0.55, 0.35],
       "density": 0.9,
-      "scatteringCoefficients": [
-        0.04,
-        0.02,
-        0.01
-      ],
+      "scatteringCoefficients": [0.04, 0.02, 0.01],
       "flicker": {
         "speed": 0.18,
         "amount": 0.16
@@ -186,22 +81,14 @@
     {
       "id": "cavern_embers_1",
       "preset": "embers",
-      "pos": [
-        9,
-        7,
-        1.4
-      ],
+      "pos": [9, 7, 1.4],
       "rate": 8,
       "radius": 6
     },
     {
       "id": "cavern_embers_2",
       "preset": "embers",
-      "pos": [
-        16,
-        7.5,
-        2.2
-      ],
+      "pos": [16, 7.5, 2.2],
       "rate": 9,
       "radius": 4
     }
@@ -210,37 +97,21 @@
     {
       "id": "cavern_inner_arch",
       "type": "fire_cavern_arch",
-      "pos": [
-        1.5,
-        7,
-        0
-      ],
-      "useScale": [
-        1.15,
-        1.15,
-        1.15
-      ]
+      "pos": [1.5, 7, 0],
+      "useScale": [1.15, 1.15, 1.15]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "squall",
-      "pos": [
-        2,
-        7,
-        0
-      ],
+      "pos": [2, 7, 0],
       "facing": "E"
     },
     {
       "id": "draw_blizzard",
       "type": "draw_point",
-      "pos": [
-        4,
-        3,
-        0
-      ],
+      "pos": [4, 3, 0],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/draw_blizzard"
@@ -249,11 +120,7 @@
     {
       "id": "save_cavern",
       "type": "save_point",
-      "pos": [
-        4,
-        11,
-        0
-      ],
+      "pos": [4, 11, 0],
       "facing": "N",
       "scripts": {
         "onInteract": "sprite/save_heal"
@@ -262,11 +129,7 @@
     {
       "id": "bomb_guard",
       "type": "bomb",
-      "pos": [
-        9,
-        7,
-        0
-      ],
+      "pos": [9, 7, 0],
       "facing": "W",
       "faction": "enemy",
       "scripts": {
@@ -276,11 +139,7 @@
     {
       "id": "ifrit",
       "type": "ifrit",
-      "pos": [
-        16,
-        7,
-        1
-      ],
+      "pos": [16, 7, 1],
       "facing": "W",
       "faction": "enemy",
       "cutscene": "cutscenes/ifrit_challenge.pxc",
@@ -291,15 +150,9 @@
     {
       "id": "portal_cavern_exit",
       "type": "zone_portal",
-      "pos": [
-        1,
-        7,
-        0
-      ],
+      "pos": [1, 7, 0],
       "facing": "E",
-      "zones": [
-        "balamb_overworld"
-      ],
+      "zones": ["balamb_overworld"],
       "targetPortal": "portal_cavern",
       "targetFacing": "W",
       "transition": {
@@ -313,71 +166,43 @@
     {
       "id": "brazier_nw",
       "type": "prop_cavern_brazier",
-      "pos": [
-        3,
-        5,
-        0
-      ],
+      "pos": [3, 5, 0],
       "facing": "S"
     },
     {
       "id": "brazier_sw",
       "type": "prop_cavern_brazier",
-      "pos": [
-        3,
-        10,
-        0
-      ],
+      "pos": [3, 10, 0],
       "facing": "N"
     },
     {
       "id": "brazier_dais_n",
       "type": "prop_cavern_brazier",
-      "pos": [
-        14,
-        4,
-        1
-      ],
+      "pos": [14, 4, 1],
       "facing": "W"
     },
     {
       "id": "brazier_dais_s",
       "type": "prop_cavern_brazier",
-      "pos": [
-        14,
-        11,
-        1
-      ],
+      "pos": [14, 11, 1],
       "facing": "W"
     },
     {
       "id": "crystal_w",
       "type": "prop_magma_crystal",
-      "pos": [
-        5,
-        3,
-        0
-      ],
+      "pos": [5, 3, 0],
       "facing": "S"
     },
     {
       "id": "crystal_ne",
       "type": "prop_magma_crystal",
-      "pos": [
-        17,
-        4,
-        1
-      ],
+      "pos": [17, 4, 1],
       "facing": "W"
     },
     {
       "id": "crystal_se",
       "type": "prop_magma_crystal",
-      "pos": [
-        17,
-        11,
-        1
-      ],
+      "pos": [17, 11, 1],
       "facing": "W"
     }
   ],

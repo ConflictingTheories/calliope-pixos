@@ -49,3 +49,13 @@ add_executable(test_script_conformance
 target_include_directories(test_script_conformance PRIVATE ../src ../src/vendor/lua-5.4)
 target_link_libraries(test_script_conformance PRIVATE m)
 add_test(NAME script_conformance COMMAND test_script_conformance)
+
+# --- game_flags & save_manager parity ---
+add_executable(test_flags_save_parity
+    test_flags_save_parity.c
+    ../src/game_flags.c
+    ../src/save_manager.c
+    ../src/vendor/cJSON.c
+)
+target_include_directories(test_flags_save_parity PRIVATE ../src)
+add_test(NAME flags_save_parity COMMAND test_flags_save_parity)

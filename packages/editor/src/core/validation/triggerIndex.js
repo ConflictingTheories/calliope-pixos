@@ -18,7 +18,9 @@
  * @returns {{ resolvedPath: string|null, broken: boolean, kind: 'script'|'cutscene' }}
  */
 export function resolveReferencePath(rawRef, fileSet) {
-  const clean = String(rawRef || '').trim().replace(/^\/+/, '');
+  const clean = String(rawRef || '')
+    .trim()
+    .replace(/^\/+/, '');
   const isCutscene = clean.endsWith('.pxc') || clean.startsWith('cutscenes/');
   const kind = isCutscene ? 'cutscene' : 'script';
   if (!clean) return { resolvedPath: null, broken: true, kind };
@@ -146,7 +148,8 @@ export async function scanProjectTriggers(zipOrMap) {
       }
       for (const sp of mapDoc.sprites || []) {
         const spId = sp?.id || sp?.type || 'sprite';
-        if (sp.selectTrigger) pushRef(mapId, entry.path, 'sprite', spId, 'selectTrigger', sp.selectTrigger);
+        if (sp.selectTrigger)
+          pushRef(mapId, entry.path, 'sprite', spId, 'selectTrigger', sp.selectTrigger);
         if (sp.onStep) pushRef(mapId, entry.path, 'sprite', spId, 'onStep', sp.onStep);
         if (sp.cutscene) pushRef(mapId, entry.path, 'sprite', spId, 'cutscene', sp.cutscene);
         if (sp.scripts && typeof sp.scripts === 'object') {
@@ -157,7 +160,8 @@ export async function scanProjectTriggers(zipOrMap) {
       }
       for (const obj of mapDoc.objects || []) {
         const objId = obj?.id || obj?.type || 'object';
-        if (obj.selectTrigger) pushRef(mapId, entry.path, 'object', objId, 'selectTrigger', obj.selectTrigger);
+        if (obj.selectTrigger)
+          pushRef(mapId, entry.path, 'object', objId, 'selectTrigger', obj.selectTrigger);
         if (obj.onStep) pushRef(mapId, entry.path, 'object', objId, 'onStep', obj.onStep);
         if (obj.cutscene) pushRef(mapId, entry.path, 'object', objId, 'cutscene', obj.cutscene);
         if (obj.scripts && typeof obj.scripts === 'object') {

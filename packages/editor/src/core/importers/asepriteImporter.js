@@ -40,7 +40,9 @@ export function importAsepriteSprite(aseJsonInput, options = {}) {
   }
 
   const meta = doc.meta || {};
-  const imageName = String(meta.image || 'sprite.png').split('/').pop();
+  const imageName = String(meta.image || 'sprite.png')
+    .split('/')
+    .pop();
   const spriteId = slugify(options.spriteId || imageName, 'aseprite_sprite');
   const texturePath = options.texturePath || `textures/sprites/${imageName}`;
 
@@ -84,9 +86,7 @@ export function importAsepriteSprite(aseJsonInput, options = {}) {
       const coords = buildTagFrames(from, to, tag.direction || 'forward');
       const avgDur =
         Math.round(
-          rawFrames
-            .slice(from, to + 1)
-            .reduce((acc, f) => acc + (Number(f.duration) || 120), 0) /
+          rawFrames.slice(from, to + 1).reduce((acc, f) => acc + (Number(f.duration) || 120), 0) /
             Math.max(1, to - from + 1)
         ) || 120;
 

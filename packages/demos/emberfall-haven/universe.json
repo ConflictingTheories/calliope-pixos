@@ -7,11 +7,7 @@
   "portals": {
     "allowOutbound": true,
     "allowInbound": true,
-    "transferableKeys": [
-      "aether_shards",
-      "spire_rekindled",
-      "lantern_charm"
-    ]
+    "transferableKeys": ["aether_shards", "spire_rekindled", "lantern_charm"]
   },
   "linkedWorlds": [
     {
