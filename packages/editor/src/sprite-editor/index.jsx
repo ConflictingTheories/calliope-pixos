@@ -1528,7 +1528,7 @@ export default function SpriteEditor({
                   </span>
                   {[
                     [48, 64, '48×64 Compact'],
-                    [64, 96, '64×96 Disgaea'],
+                    [64, 96, '64×96 Compact HD-2D'],
                     [96, 128, '96×128 HD-2D'],
                     [128, 160, '128×160 Boss HD'],
                   ].map(([pw, ph, label]) => (

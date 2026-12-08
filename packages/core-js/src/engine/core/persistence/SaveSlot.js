@@ -15,8 +15,8 @@
  * SaveSlot represents a single save in the branching save tree.
  *
  * Saves are organized by:
- * - namespace: scope the save belongs to (e.g. "universe:midgard",
- *   "universe:midgard/world:valoria", or "default" for legacy flat saves)
+ * - namespace: scope the save belongs to (e.g. "universe:main",
+ *   "universe:main/world:overworld", or "default" for legacy flat saves)
  * - branch: named timeline within a namespace (default "main")
  * - parentId: the save this one branched from (null for roots)
  *
@@ -65,7 +65,7 @@ export default class SaveSlot {
 
   /**
    * Returns the namespace path segments.
-   * e.g. "universe:midgard/world:valoria" -> ["universe:midgard", "world:valoria"]
+   * e.g. "universe:main/world:overworld" -> ["universe:main", "world:overworld"]
    * @returns {string[]}
    */
   namespacePath() {

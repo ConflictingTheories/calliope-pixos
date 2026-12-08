@@ -57,25 +57,31 @@ export default class Item {
     /** @type {number} */
     this.quantity = Math.min(quantity, this.maxStack);
 
-    // Disgaea RPG Equipment & Item World extensions
+    // Equipment progression & socketed enhancement extensions
     /** @type {'common'|'rare'|'legendary'} */
     this.rarity = definition.rarity || 'common';
-    /** @type {number} Item World floor progress (0..100+) */
+    /** @type {number} Upgrade / enhancement level (0..100+) */
     this.level = definition.level ?? 0;
-    /** @type {number} Item Rank (1..40) */
+    /** @type {number} Equipment tier / rank */
     this.rank = definition.rank ?? 1;
-    /** @type {string|null} Weapon subtype (sword, fist, spear, bow, gun, axe, staff, monster) */
+    /** @type {string|null} Optional weapon or tool subtype */
     this.weaponType = definition.weaponType || null;
     /** @type {number} */
     this.price = definition.price ?? 100;
     /** @type {Object<string, number>} Base stat bonuses */
     this.stats = definition.stats ? { ...definition.stats } : {};
-    /** @type {number} Max specialist (Innocent) population slots */
-    this.pop = definition.pop ?? (this.rarity === 'legendary' ? 6 : this.rarity === 'rare' ? 4 : 2);
-    /** @type {Array<{name:string, stat:string, value:number, subdued:boolean}>} */
-    this.specialists = Array.isArray(definition.specialists)
-      ? definition.specialists.map(s => ({ ...s }))
-      : [];
+    /** @type {number} Max enhancement socket slots */
+    this.socketCapacity =
+      definition.socketCapacity ??
+      definition.pop ??
+      (this.rarity === 'legendary' ? 6 : this.rarity === 'rare' ? 4 : 2);
+    /** @type {Array<{name:string, stat:string, value:number}>} Socketed enhancements */
+    const rawSockets = Array.isArray(definition.sockets)
+      ? definition.sockets
+      : Array.isArray(definition.specialists)
+        ? definition.specialists
+        : [];
+    this.sockets = rawSockets.map(s => ({ ...s }));
 
     // Modular Character / Equipment / Overlay extensions
     /** @type {string|null} Target equipment slot ID (e.g. 'weapon', 'head', 'body', 'accessory') */
@@ -98,7 +104,7 @@ export default class Item {
   }
 
   /**
-   * Computes effective stats including Item World level scaling, rarity multiplier, and Specialists.
+   * Computes effective stats including upgrade level scaling, rarity multiplier, and socketed bonuses.
    * @returns {Object<string, number>}
    */
   getEffectiveStats() {
@@ -112,9 +118,9 @@ export default class Item {
         out[k] = Math.round(v * rarityMult * levelMult);
       }
     }
-    for (const spec of this.specialists) {
-      if (spec.stat) {
-        out[spec.stat] = (out[spec.stat] || 0) + (spec.value || 0);
+    for (const mod of this.sockets) {
+      if (mod.stat) {
+        out[mod.stat] = (out[mod.stat] || 0) + (mod.value || 0);
       }
     }
     return out;
@@ -144,8 +150,8 @@ export default class Item {
         weaponType: serialized.weaponType,
         price: serialized.price,
         stats: serialized.stats,
-        pop: serialized.pop,
-        specialists: serialized.specialists,
+        socketCapacity: serialized.socketCapacity ?? serialized.pop,
+        sockets: serialized.sockets ?? serialized.specialists,
         equipSlot: serialized.equipSlot,
         overlayLayer: serialized.overlayLayer,
         statModifiers: serialized.statModifiers,
@@ -180,8 +186,8 @@ export default class Item {
       weaponType: this.weaponType,
       price: this.price,
       stats: this.stats,
-      pop: this.pop,
-      specialists: this.specialists,
+      socketCapacity: this.socketCapacity,
+      sockets: this.sockets,
       ...(this.equipSlot ? { equipSlot: this.equipSlot } : {}),
       ...(this.overlayLayer ? { overlayLayer: this.overlayLayer } : {}),
       ...(this.statModifiers.length > 0 ? { statModifiers: this.statModifiers } : {}),

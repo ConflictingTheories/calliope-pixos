@@ -234,12 +234,18 @@ export default class NetworkManager {
         case 'session-role-changed':
           this.handleSessionRoleChanged(data.payload);
           break;
-        case 'tactical-command-batch':
-        case 'tactical-turn-commit':
-          this.handleTacticalTurnCommit(data.payload || data);
+        case 'turn-command-batch':
+        case 'turn-commit':
+          this.handleTurnCommit(data.payload || data);
           break;
-        case 'assembly-vote':
-          this.handleAssemblyVote(data.payload || data);
+        case 'session-vote':
+          this.handleVote(data.payload || data);
+          break;
+        case 'shared-data-upload':
+          this.handleSharedDataUpload(data.payload || data);
+          break;
+        case 'custom-event':
+          this.handleCustomEvent(data.payload || data);
           break;
         default:
           console.log(`Unknown message type: ${data.type}`);
@@ -790,12 +796,12 @@ export default class NetworkManager {
   }
 
   /**
-   * Sends a deterministic tactical command batch for PvP / Co-op lockstep replay.
+   * Sends a deterministic turn command batch for lockstep multiplayer replay.
    * @param {object} batch - { turn, playerId, seed, commands: Array<object> }
    */
-  sendTacticalCommandBatch(batch) {
+  sendTurnCommandBatch(batch) {
     const payload = {
-      type: 'tactical-command-batch',
+      type: 'turn-command-batch',
       turn: batch?.turn ?? 1,
       playerId: batch?.playerId || this.clientId || 'local',
       seed: batch?.seed ?? Date.now(),
@@ -803,18 +809,18 @@ export default class NetworkManager {
       timestamp: Date.now(),
     };
     if (this.send) {
-      this.send('tactical-command-batch', payload);
+      this.send('turn-command-batch', payload);
     }
     return payload;
   }
 
   /**
-   * Commits a tactical turn batch for deterministic lockstep PvP / Co-op sync.
+   * Commits a turn batch for deterministic lockstep multiplayer sync.
    * @param {object} batch
    */
-  sendTacticalTurnCommit(batch) {
+  sendTurnCommit(batch) {
     const payload = {
-      type: 'tactical-turn-commit',
+      type: 'turn-commit',
       turn: batch?.turn ?? 1,
       playerId: batch?.playerId || this.clientId || 'local',
       seed: batch?.seed ?? Date.now(),
@@ -822,92 +828,142 @@ export default class NetworkManager {
       timestamp: Date.now(),
     };
     if (this.send) {
-      this.send('tactical-turn-commit', payload);
+      this.send('turn-commit', payload);
     }
     return payload;
   }
 
   /**
-   * Handles incoming tactical turn commits from peers and dispatches them to engine/UI listeners.
+   * Handles incoming turn commits from peers and dispatches them to engine/UI listeners.
    * @param {object} payload
    */
-  handleTacticalTurnCommit(payload) {
-    this.lastTacticalBatch = payload;
-    this.engine?.eventSystem?.emit?.('net:tactical-turn-commit', payload);
+  handleTurnCommit(payload) {
+    this.lastTurnBatch = payload;
+    this.engine?.eventSystem?.emit?.('net:turn-commit', payload);
     if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:tactical-turn-commit', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('pixos:turn-commit', { detail: payload }));
     }
     return payload;
   }
 
   /**
-   * Sends a Live Host Dark Assembly Senator vote ('aye' | 'nay').
-   * @param {string} billId
-   * @param {'aye'|'nay'} vote
+   * Sends a session or zone vote for any game-defined ballot or poll.
+   * @param {string} topicId - Game-defined ballot/poll identifier.
+   * @param {string} choice - Voter choice (e.g., 'yes', 'no', or option ID).
+   * @param {object} [meta] - Optional game-specific metadata.
    */
-  sendAssemblyVote(billId, vote) {
+  sendVote(topicId, choice, meta = {}) {
     const payload = {
-      type: 'assembly-vote',
-      billId: String(billId || ''),
+      type: 'session-vote',
+      topicId: String(topicId || ''),
       voterId: this.clientId || 'local',
-      vote: vote === 'aye' ? 'aye' : 'nay',
+      choice: String(choice ?? ''),
+      meta: meta && typeof meta === 'object' ? meta : {},
       timestamp: Date.now(),
     };
     if (this.send) {
-      this.send('assembly-vote', payload);
+      this.send('session-vote', payload);
     }
     return payload;
   }
 
   /**
-   * Handles incoming Dark Assembly Senator votes during Live Host sessions.
+   * Handles incoming votes during multiplayer sessions.
    * @param {object} payload
    */
-  handleAssemblyVote(payload) {
-    this.engine?.eventSystem?.emit?.('net:assembly-vote', payload);
+  handleVote(payload) {
+    this.engine?.eventSystem?.emit?.('net:vote', payload);
     if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('pixos:assembly-vote', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('pixos:vote', { detail: payload }));
     }
     return payload;
   }
 
   /**
-   * Exports/uploads a player's custom party squad as a Netherworld Pirate Crew JSON payload
-   * that can invade other players' Item Worlds.
-   * @param {object} crewSpec - { crewName, shipName, leader, members }
+   * Uploads a game-defined asynchronous payload (e.g., ghost data, custom squad, map seed)
+   * to a named collection and caches it locally.
+   * @param {string} collection - Game-defined collection key.
+   * @param {object} record - Serializable payload object.
    */
-  uploadPirateCrew(crewSpec) {
-    const crew = {
-      id: crewSpec?.id || `pirate_${Date.now()}`,
-      crewName: crewSpec?.crewName || 'Netherworld Raiders',
-      shipName: crewSpec?.shipName || 'SS Prinny',
-      minFloor: crewSpec?.minFloor ?? 1,
-      members: Array.isArray(crewSpec?.members) ? crewSpec.members : [],
+  uploadSharedData(collection, record) {
+    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const entry = {
+      id: record?.id || `${safeCollection}_${Date.now()}`,
+      collection: safeCollection,
+      data: record && typeof record === 'object' ? { ...record } : {},
       uploadedAt: Date.now(),
     };
     if (this.send) {
-      this.send('pirate-crew-upload', crew);
+      this.send('shared-data-upload', entry);
     }
     try {
       if (typeof localStorage !== 'undefined') {
-        const existing = JSON.parse(localStorage.getItem('pixos_pirate_crews') || '[]');
-        existing.push(crew);
-        localStorage.setItem('pixos_pirate_crews', JSON.stringify(existing.slice(-20)));
+        const key = `pixos_shared_${safeCollection}`;
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        existing.push(entry);
+        localStorage.setItem(key, JSON.stringify(existing.slice(-20)));
       }
     } catch (_) {}
-    return crew;
+    return entry;
   }
 
   /**
-   * Returns locally cached or networked Pirate Crews eligible to invade Item World.
+   * Handles incoming shared-data broadcasts from peers.
+   * @param {object} payload
+   */
+  handleSharedDataUpload(payload) {
+    this.engine?.eventSystem?.emit?.('net:shared-data-upload', payload);
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pixos:shared-data-upload', { detail: payload }));
+    }
+    return payload;
+  }
+
+  /**
+   * Returns locally cached shared data records for a given game-defined collection.
+   * @param {string} [collection='default']
    * @returns {Array<object>}
    */
-  getPirateCrews() {
+  getSharedData(collection = 'default') {
+    const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
     try {
       if (typeof localStorage !== 'undefined') {
-        return JSON.parse(localStorage.getItem('pixos_pirate_crews') || '[]');
+        return JSON.parse(localStorage.getItem(`pixos_shared_${safeCollection}`) || '[]');
       }
     } catch (_) {}
     return [];
+  }
+
+  /**
+   * Sends a game-defined custom event to peers in the current zone.
+   * @param {string} eventType - Game-defined event name.
+   * @param {object} [data={}] - Serializable payload.
+   */
+  sendCustomEvent(eventType, data = {}) {
+    const payload = {
+      eventType: String(eventType || ''),
+      senderId: this.clientId || 'local',
+      data: data && typeof data === 'object' ? data : {},
+      timestamp: Date.now(),
+    };
+    if (this.send) {
+      this.send('custom-event', payload);
+    }
+    return payload;
+  }
+
+  /**
+   * Handles incoming game-defined custom events from peers.
+   * @param {object} payload
+   */
+  handleCustomEvent(payload) {
+    this.engine?.eventSystem?.emit?.('net:custom-event', payload);
+    if (payload?.eventType) {
+      this.engine?.eventSystem?.emit?.(`net:custom:${payload.eventType}`, payload);
+    }
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pixos:custom-event', { detail: payload }));
+    }
+    return payload;
   }
 }

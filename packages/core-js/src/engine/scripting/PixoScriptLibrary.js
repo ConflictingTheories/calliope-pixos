@@ -1965,12 +1965,12 @@ export default class PixoScriptLibrary {
     lib.remove_emitter = id => {
       engine.renderManager?.particleManager?.removeEmitter?.(String(id));
     };
-    lib.resolve_geo_chain = (symbolId, x, y) => {
+    lib.resolve_geo_chain = (symbolId, x, y, label = 'CHAIN') => {
       const zone = engine.spritz?.world?.currentZone;
       if (!zone?.geoSystem) return null;
       const res = zone.geoSystem.resolveGeoChain(symbolId, x, y);
       if (res.comboCount > 0) {
-        engine.hud?.damagePopups?.showCombo(res.comboCount, 'GEO CHAIN');
+        engine.hud?.damagePopups?.showCombo(res.comboCount, label || 'CHAIN');
       }
       return res;
     };

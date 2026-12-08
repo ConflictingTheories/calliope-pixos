@@ -1,0 +1,27 @@
+[
+  {
+    "id": "balamb-garden",
+    "label": "Balamb Garden — SeeD Exam (FF8 Demake)",
+    "manifest": "demos/balamb-garden/manifest.json"
+  },
+  {
+    "id": "skyward-citadel",
+    "label": "Skyward Citadel (Action Platformer)",
+    "manifest": "demos/skyward-citadel/manifest.json"
+  },
+  {
+    "id": "verdant-sanctum",
+    "label": "Verdant Sanctum (Tactical RPG)",
+    "manifest": "demos/verdant-sanctum/manifest.json"
+  },
+  {
+    "id": "aether-chronicles",
+    "label": "Aether Chronicles (HD-2D)",
+    "manifest": "demos/aether-chronicles/manifest.json"
+  },
+  {
+    "id": "example-spritz",
+    "label": "The Elemental Trials",
+    "manifest": "demos/example-spritz/manifest.json"
+  }
+]

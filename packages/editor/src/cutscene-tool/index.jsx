@@ -1761,12 +1761,12 @@ function CutsceneTool({
                   label: '🖼️ Backdrop',
                   template: '@mode backdrop\n@backdrop textures/room.png [fadeIn=500]',
                 },
-                { label: '🚶 Walk Sprite', template: '@sprite quistis walk 10 13 [duration=550]' },
-                { label: '🧭 Face Sprite', template: '@sprite squall face N' },
-                { label: '👤 Character', template: '@char HERO sprite=characters/male' },
+                { label: '🚶 Walk Sprite', template: '@sprite npc walk 10 13 [duration=550]' },
+                { label: '🧭 Face Sprite', template: '@sprite hero face N' },
+                { label: '👤 Character', template: '@char HERO sprite=characters/hero' },
                 {
                   label: '💬 Speaker',
-                  template: '@speaker Quistis [portrait=textures/portraits/quistis.png]\nHello!',
+                  template: '@speaker Guide [portrait=textures/portraits/guide.png]\nHello!',
                 },
                 {
                   label: '🔀 Branch Choice',
@@ -1777,11 +1777,11 @@ function CutsceneTool({
                 { label: '↪️ Goto', template: '@goto end_scene' },
                 {
                   label: '🗺️ Zone Transition',
-                  template: '@zone balamb_overworld [effect=fade,duration=500]',
+                  template: '@zone next_zone [effect=fade,duration=500]',
                 },
                 {
                   label: '🎵 BGM',
-                  template: '@do playBgm [name=audio/music/bgm_balamb_garden.wav]',
+                  template: '@do playBgm [name=audio/music/bgm_theme.wav]',
                 },
                 { label: '🚩 Set Flag', template: '@do setFlag [name=briefing_done,value=true]' },
                 { label: '⏱️ Wait', template: 'wait 1000' },

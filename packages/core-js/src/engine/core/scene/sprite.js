@@ -46,7 +46,7 @@ export default class Sprite extends Loadable {
     this.speech = {};
     this.portrait = null;
     this.onLoadActions = new ActionQueue();
-    // Sprite v2 multi-pose & Disgaea Lift/Throw tower state
+    // Sprite v2 multi-pose & carry/stack/arc-throw state
     this.currentAnimation = 'idle';
     this.defaultAnimation = 'idle';
     this.animations = null;

@@ -944,7 +944,7 @@ export default class Zone extends Loadable {
   };
 
   /**
-   * Computes Disgaea-style AoE tiles around (targetX, targetY) from (originX, originY).
+   * Computes grid AoE tiles around (targetX, targetY) from (originX, originY).
    * @param {number} originX
    * @param {number} originY
    * @param {number} targetX

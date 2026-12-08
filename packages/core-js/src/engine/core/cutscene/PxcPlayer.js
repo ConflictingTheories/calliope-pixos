@@ -865,7 +865,7 @@ export default class PxcPlayer {
         break;
 
       case 'hitstop':
-        // Freeze gameplay for dramatic effect (Disgaea-style hit-stop)
+        // Freeze gameplay for dramatic impact (hit-stop)
         this.handleHitstop(event.duration || 150);
         break;
 
@@ -1084,7 +1084,7 @@ export default class PxcPlayer {
   }
 
   /**
-   * Execute multiple events in parallel (Disgaea-style simultaneous cutscene actions).
+   * Execute multiple events in parallel (simultaneous cutscene actions).
    * @param {Array} events - Array of event objects to execute concurrently.
    */
   async handleParallel(events) {
@@ -1095,7 +1095,7 @@ export default class PxcPlayer {
   }
 
   /**
-   * Hit-stop: freeze gameplay for dramatic impact (Disgaea-style).
+   * Hit-stop: freeze gameplay for dramatic impact.
    * @param {number} duration - Duration in milliseconds.
    */
   handleHitstop(duration) {

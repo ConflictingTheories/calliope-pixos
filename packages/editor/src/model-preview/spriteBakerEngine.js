@@ -36,7 +36,7 @@ export const BAKER_SIZE_PRESETS = [
   { label: '32×32 Retro', w: 32, h: 32 },
   { label: '48×64 Compact', w: 48, h: 64 },
   { label: '64×64 Square', w: 64, h: 64 },
-  { label: '64×96 Disgaea', w: 64, h: 96 },
+  { label: '64×96 Compact HD-2D', w: 64, h: 96 },
   { label: '96×128 HD-2D', w: 96, h: 128 },
   { label: '128×128 Hi-Res', w: 128, h: 128 },
   { label: '128×160 Boss HD', w: 128, h: 160 },

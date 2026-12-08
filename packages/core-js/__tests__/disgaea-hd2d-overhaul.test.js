@@ -15,7 +15,7 @@ import Touch from '../src/engine/core/input/touch.js';
 import Tileset from '../src/engine/core/resource/tileset.js';
 import SpritzPlayer from '../src/spritz/player.js';
 
-describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
+describe('HD-2D Tactical Engine & Core Systems', () => {
   it('GeoGridSystem resolves cascading Geo Chains across connected panels', () => {
     const mockZone = { size: [4, 4], bounds: [0, 0, 4, 4], syncGeoOverlay: () => {} };
     const geo = new GeoGridSystem(mockZone);
@@ -70,39 +70,39 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     expect(coords).not.toContain('0,1'); // blocked by enemy
   });
 
-  it('UnitDatabase & Item v2 compute Disgaea stats, aptitudes, specialists, and reincarnation', () => {
+  it('UnitDatabase & Item compute derived stats, stat multipliers, sockets, and prestige resets', () => {
     const db = new UnitDatabase();
     db.registerClasses([
       {
-        id: 'adell',
-        name: 'Adell',
+        id: 'vanguard',
+        name: 'Vanguard',
         mv: 5,
         jm: 24,
         baseStats: { HP: 30, SP: 10, ATK: 20, DEF: 15, INT: 10, RES: 10, HIT: 15, SPD: 18 },
-        aptitudes: { ATK: 130 },
+        statMultipliers: { ATK: 130 },
       },
     ]);
     const weapon = new Item({
-      id: 'gods_hand',
-      name: "God's Hand",
+      id: 'iron_gauntlet',
+      name: 'Iron Gauntlet',
       category: 'weapon',
       rarity: 'legendary',
       level: 10,
       stats: { ATK: 40, MV: 1 },
-      specialists: [{ name: 'Gladiator', stat: 'ATK', value: 20, subdued: true }],
+      sockets: [{ name: 'Power Gem', stat: 'ATK', value: 20 }],
     });
-    const unit = db.addUnit({ uid: 'u1', classId: 'adell', level: 5, equipped: [weapon] });
+    const unit = db.addUnit({ uid: 'u1', classId: 'vanguard', level: 5, equipped: [weapon] });
     const stats = db.computeStats(unit);
     expect(stats.MV).toBe(6);
     expect(stats.ATK).toBeGreaterThan(100);
 
     const lvlRes = db.grantExp('u1', 5000, 100);
     expect(lvlRes.levelsGained).toBeGreaterThan(0);
-    expect(unit.mana).toBe(150);
+    expect(unit.resourcePoints).toBe(150);
 
-    expect(db.reincarnate('u1', 'adell', 12)).toBe(true);
+    expect(db.prestigeReset('u1', 'vanguard', 12)).toBe(true);
     expect(unit.level).toBe(1);
-    expect(unit.reincarnations).toBe(1);
+    expect(unit.prestigeCount).toBe(1);
     expect(unit.storedLevels).toBeGreaterThan(5);
   });
 
@@ -159,8 +159,8 @@ describe('Disgaea 2 HD-2D Engine & Game Overhaul', () => {
     const player = new PxcPlayer({});
     expect(player.parseCommand('@camera shake 0.4 300').type).toBe('camera');
     expect(player.parseCommand('@effect flash 200').type).toBe('effect');
-    expect(player.parseCommand('@audio play audio/music/holt_village.wav').type).toBe('audio');
-    expect(player.parseCommand('@sprite adell animate skill').type).toBe('sprite');
+    expect(player.parseCommand('@audio play audio/music/village_theme.wav').type).toBe('audio');
+    expect(player.parseCommand('@sprite hero animate skill').type).toBe('sprite');
     expect(player.parseCommand('@set combo 3').type).toBe('set');
     expect(player.parseCommand('@if combo > 1').type).toBe('control');
   });

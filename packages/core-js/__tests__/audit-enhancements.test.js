@@ -3,6 +3,7 @@ import LightManager from '../src/engine/core/render/light.js';
 import TransitionManager from '../src/engine/core/render/TransitionManager.js';
 import PortalManager from '../src/engine/core/scene/PortalManager.js';
 import PxcPlayer from '../src/engine/core/cutscene/PxcPlayer.js';
+import NetworkManager from '../src/engine/core/net/manager.js';
 import { validateManifest } from '../../specs/src/validator.js';
 
 describe('Codebase Audit Enhancements & Regressions', () => {
@@ -72,28 +73,28 @@ describe('Codebase Audit Enhancements & Regressions', () => {
 
   it('resolves PortalManager transitions, zones[] fallback, and spawn offsets', () => {
     const pm = new PortalManager({});
-    pm.registerPortals('balamb_garden', [
+    pm.registerPortals('town_square', [
       {
         id: 'exit_to_overworld',
         pos: [10, 18, 0],
-        zones: ['balamb_overworld'],
-        targetPortal: 'portal_garden',
+        zones: ['overworld_map'],
+        targetPortal: 'portal_town',
         targetFacing: 'E',
         transition: { effect: 'fade', duration: 500 },
       },
     ]);
-    pm.registerPortals('balamb_overworld', [
+    pm.registerPortals('overworld_map', [
       {
-        id: 'portal_garden',
+        id: 'portal_town',
         pos: [5, 5, 0],
-        zones: ['balamb_garden'],
+        zones: ['town_square'],
         targetPortal: 'exit_to_overworld',
       },
     ]);
     expect(pm.validate()).toEqual([]);
-    const dest = pm.resolveDestination(pm.findPortal('balamb_garden', 'exit_to_overworld'));
+    const dest = pm.resolveDestination(pm.findPortal('town_square', 'exit_to_overworld'));
     expect(dest).toMatchObject({
-      targetMap: 'balamb_overworld',
+      targetMap: 'overworld_map',
       x: 5,
       y: 6,
       facing: 'E',
@@ -102,8 +103,8 @@ describe('Codebase Audit Enhancements & Regressions', () => {
   });
 
   it('runs PxcPlayer live in-scene cutscenes with @mode live, @sprite walk/face, and @goto branching', async () => {
-    const quistis = {
-      id: 'quistis',
+    const guide = {
+      id: 'guide',
       pos: { x: 11, y: 9, z: 0 },
       facing: 'S',
       anim: 'idle',
@@ -129,7 +130,7 @@ describe('Codebase Audit Enhancements & Regressions', () => {
       spritz: {
         world: {
           currentZone: {
-            getSpriteById: id => (id === 'quistis' ? quistis : null),
+            getSpriteById: id => (id === 'guide' ? guide : null),
             getHeight: () => 0,
           },
         },
@@ -146,26 +147,57 @@ describe('Codebase Audit Enhancements & Regressions', () => {
     const script = `
 @mode live
 @backdrop none
-@sprite quistis walk 10 13 [duration=10]
-@sprite quistis face S
+@sprite guide walk 10 13 [duration=10]
+@sprite guide face S
 ? Go now -> go_now
 ? Review -> review_branch
 @label go_now
-Squall: Moving out.
+Hero: Moving out.
 @goto finish
 @label review_branch
-Quistis: Stock Blizzard for Ifrit.
+Guide: Check your gear before entering.
 @do setFlag [name=reviewed,value=true]
 @label finish
 @end
 `;
 
     await player.playCutscene(script);
-    expect(quistis.pos.x).toBe(10);
-    expect(quistis.pos.y).toBe(13);
-    expect(quistis.facing).toBe('S');
-    expect(quistis.anim).toBe('idle');
+    expect(guide.pos.x).toBe(10);
+    expect(guide.pos.y).toBe(13);
+    expect(guide.facing).toBe('S');
+    expect(guide.anim).toBe('idle');
     expect(storeMap.get('reviewed')).toBe(true);
-    expect(spoken).toEqual(['Quistis: Stock Blizzard for Ifrit.']);
+    expect(spoken).toEqual(['Guide: Check your gear before entering.']);
+  });
+
+  it('provides general-purpose multiplayer primitives on NetworkManager', () => {
+    const emitted = [];
+    const sent = [];
+    const engine = {
+      eventSystem: { emit: (evt, payload) => emitted.push([evt, payload]) },
+      store: { set: vi.fn() },
+    };
+    const nm = new NetworkManager(engine);
+    nm.send = (type, payload) => sent.push([type, payload]);
+
+    const batch = nm.sendTurnCommit({ turn: 2, commands: [{ action: 'move' }] });
+    expect(batch.type).toBe('turn-commit');
+    expect(sent[0][0]).toBe('turn-commit');
+
+    const vote = nm.sendVote('poll_1', 'yes', { weight: 2 });
+    expect(vote).toMatchObject({ type: 'session-vote', topicId: 'poll_1', choice: 'yes' });
+
+    const shared = nm.uploadSharedData('ghost_squads', { name: 'Alpha Team', members: ['u1'] });
+    expect(shared.collection).toBe('ghost_squads');
+    expect(shared.data.name).toBe('Alpha Team');
+
+    nm.sendCustomEvent('raid_invite', { roomId: 'r42' });
+    nm.handleMessage(
+      JSON.stringify({
+        type: 'custom-event',
+        payload: { eventType: 'raid_invite', data: { roomId: 'r42' } },
+      })
+    );
+    expect(emitted.some(([evt]) => evt === 'net:custom:raid_invite')).toBe(true);
   });
 });

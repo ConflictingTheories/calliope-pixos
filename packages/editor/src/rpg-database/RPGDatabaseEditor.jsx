@@ -47,7 +47,7 @@ const TABLE_SCHEMAS = {
       overlayLayer: { slot: 'weapon', src: '', tint: '#ffffff' },
       statModifiers: [],
       statusOnUse: [],
-      specialists: [{ name: 'Gladiator', stat: 'atk', value: 10, subdued: false }],
+      sockets: [],
     }),
   },
   statuses: {
@@ -77,13 +77,13 @@ const TABLE_SCHEMAS = {
     }),
   },
   bills: {
-    label: 'Dark Assembly Bills',
+    label: 'Policies / Proposals',
     defaultRow: () => ({
-      id: `bill_${Date.now()}`,
-      title: 'New Bill',
-      manaCost: 50,
+      id: `policy_${Date.now()}`,
+      title: 'New Policy',
+      cost: 50,
       baseApproval: 50,
-      tags: ['combat'],
+      tags: ['gameplay'],
     }),
   },
   stages: {
@@ -91,16 +91,16 @@ const TABLE_SCHEMAS = {
     defaultRow: () => ({
       id: `stage_${Date.now()}`,
       title: 'New Stage',
-      mapId: 'zenon_vanguard',
-      episode: 1,
-      bonusGauge: ['Item x1', 'Potion', 'Starter Sword'],
+      mapId: 'stage_01',
+      chapter: 1,
+      rewards: ['Item x1', 'Potion'],
     }),
   },
   senators: {
-    label: 'Senators / Council',
+    label: 'Factions / Council',
     defaultRow: () => ({
-      id: `senator_${Date.now()}`,
-      name: 'New Councilor',
+      id: `member_${Date.now()}`,
+      name: 'New Member',
       faction: 'neutral',
       level: 10,
       disposition: 50,

@@ -32,7 +32,7 @@ export const GEO_COLORS = {
 };
 
 /**
- * GeoGridSystem - Manages Disgaea-style Geo Panels & Geo Symbols on a Zone.
+ * GeoGridSystem - Manages color-grouped tile effect regions and chain reactions on a Zone.
  */
 export default class GeoGridSystem {
   /**
@@ -207,8 +207,8 @@ export default class GeoGridSystem {
   }
 
   /**
-   * Resolves a Disgaea Geo Chain triggered when `symbolId` is destroyed on `(tileX, tileY)`.
-   * Performs BFS flood-fill across connected matching-color panels, mutating them to `sym.colorId`
+   * Resolves a cascading tile-region chain triggered when `symbolId` is triggered on `(tileX, tileY)`.
+   * Performs BFS flood-fill across connected matching-color tiles, mutating them to `sym.colorId`
    * (or 0 if Null symbol), and chaining onto any other Geo Symbols standing on those panels!
    * @param {string} symbolId
    * @param {number} [tileX]

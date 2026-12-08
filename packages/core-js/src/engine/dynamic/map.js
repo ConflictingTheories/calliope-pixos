@@ -185,7 +185,7 @@ export function dynamicCells(cells, Tileset) {
   let result = [];
   let missingTiles = new Set();
 
-  // Unwrap { cells: [...] } wrapper format (used by e.g. disgaea-2-hd2d)
+  // Unwrap { cells: [...] } wrapper format
   let rawCells = cells;
   if (rawCells && !Array.isArray(rawCells) && Array.isArray(rawCells.cells)) {
     rawCells = rawCells.cells;

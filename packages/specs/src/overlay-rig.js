@@ -138,7 +138,7 @@ export const RIG_PROFILES = {
   },
   hd2d_64x96_8dir: {
     id: 'hd2d_64x96_8dir',
-    label: 'HD-2D Compact / Disgaea (64x96 · 8-Dir)',
+    label: 'HD-2D Compact (64x96 · 8-Dir)',
     cellSize: [64, 96],
     directions: ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'],
     actions: ['idle', 'walk', 'attack', 'skill', 'hit', 'die'],
@@ -326,7 +326,7 @@ export const CHARACTER_SCHEMA_PRESETS = {
   },
   'tactical-rpg': {
     preset: 'tactical-rpg',
-    label: 'Tactical Grid RPG (Disgaea-style)',
+    label: 'Tactical Grid RPG',
     layerSlots: CANONICAL_LAYER_SLOTS.map(s => ({ ...s })),
     equipmentSlots: [
       { id: 'weapon', label: 'Weapon', categories: ['weapon'], visualSlot: 'weapon' },

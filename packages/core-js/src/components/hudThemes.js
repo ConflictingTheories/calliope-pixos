@@ -58,12 +58,12 @@ export const DEFAULT_HUD_THEME = {
 };
 
 export const HUD_THEME_PRESETS = {
-  'balamb-ivalice': {
-    id: 'balamb-ivalice',
-    name: 'Ivalice × Balamb',
+  'cobalt-filigree': {
+    id: 'cobalt-filigree',
+    name: 'Cobalt Filigree',
     subtitle: 'Gunmetal-cobalt lacquer, antique gold filigree & woven trim',
     ...DEFAULT_HUD_THEME,
-    preset: 'balamb-ivalice',
+    preset: 'cobalt-filigree',
     fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
     titleFontFamily: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif",
     fontSize: 13,
@@ -99,12 +99,12 @@ export const HUD_THEME_PRESETS = {
     portraitStyle: 'smooth',
     portraitShape: 'rounded',
   },
-  'ivalice-parchment': {
-    id: 'ivalice-parchment',
-    name: 'Ivalice Parchment',
-    subtitle: 'FFT / FFXII illuminated vellum, bronze ink & wax crimson',
+  'illuminated-parchment': {
+    id: 'illuminated-parchment',
+    name: 'Illuminated Parchment',
+    subtitle: 'Illuminated vellum, bronze ink & wax crimson accents',
     ...DEFAULT_HUD_THEME,
-    preset: 'ivalice-parchment',
+    preset: 'illuminated-parchment',
     fontFamily: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif",
     titleFontFamily: "Georgia, 'Palatino Linotype', 'Book Antiqua', serif",
     fontSize: 14,
@@ -145,7 +145,7 @@ export const HUD_THEME_PRESETS = {
   'classic-crystal': {
     id: 'classic-crystal',
     name: 'Classic Crystal',
-    subtitle: 'FF7 / FF8 / Pixel Remaster cobalt gradient & crystal bevel',
+    subtitle: 'Classic cobalt gradient & crisp beveled crystal border',
     ...DEFAULT_HUD_THEME,
     preset: 'classic-crystal',
     fontFamily: "'Inter', system-ui, sans-serif",
@@ -183,12 +183,12 @@ export const HUD_THEME_PRESETS = {
     portraitStyle: 'pixelated',
     portraitShape: 'square',
   },
-  'legend-of-mana': {
-    id: 'legend-of-mana',
-    name: 'Storybook Mana',
+  'storybook-walnut': {
+    id: 'storybook-walnut',
+    name: 'Storybook Walnut',
     subtitle: 'Carved walnut leather, gilded botanical filigree & emerald',
     ...DEFAULT_HUD_THEME,
-    preset: 'legend-of-mana',
+    preset: 'storybook-walnut',
     fontFamily: "Georgia, 'Trebuchet MS', serif",
     titleFontFamily: "Georgia, 'Palatino Linotype', serif",
     fontSize: 13,
@@ -224,12 +224,12 @@ export const HUD_THEME_PRESETS = {
     portraitStyle: 'smooth',
     portraitShape: 'arched',
   },
-  'dragoon-obsidian': {
-    id: 'dragoon-obsidian',
-    name: 'Dragoon Citadel',
-    subtitle: 'Legend of Dragoon smoked obsidian, forged rivets & crimson',
+  'obsidian-forge': {
+    id: 'obsidian-forge',
+    name: 'Obsidian Forge',
+    subtitle: 'Smoked obsidian, forged steel rivets & crimson accents',
     ...DEFAULT_HUD_THEME,
-    preset: 'dragoon-obsidian',
+    preset: 'obsidian-forge',
     fontFamily: "'Inter', system-ui, sans-serif",
     titleFontFamily: "Georgia, 'Times New Roman', serif",
     fontSize: 13,
@@ -265,12 +265,12 @@ export const HUD_THEME_PRESETS = {
     portraitStyle: 'smooth',
     portraitShape: 'octagonal',
   },
-  'alexandria-royal': {
-    id: 'alexandria-royal',
-    name: 'Alexandria Velvet',
-    subtitle: 'FF9 twilight plum velvet, royal crest filigree & starlight',
+  'royal-velvet': {
+    id: 'royal-velvet',
+    name: 'Royal Velvet',
+    subtitle: 'Twilight plum velvet, royal crest filigree & starlight',
     ...DEFAULT_HUD_THEME,
-    preset: 'alexandria-royal',
+    preset: 'royal-velvet',
     fontFamily: "Georgia, 'Palatino Linotype', serif",
     titleFontFamily: "Georgia, 'Palatino Linotype', serif",
     fontSize: 13,
@@ -305,12 +305,12 @@ export const HUD_THEME_PRESETS = {
     portraitStyle: 'smooth',
     portraitShape: 'arched',
   },
-  'seed-terminal': {
-    id: 'seed-terminal',
-    name: 'SeeD Holo Terminal',
+  'holo-terminal': {
+    id: 'holo-terminal',
+    name: 'Holo Terminal',
     subtitle: 'Crisp cyan tactical HUD with corner tech brackets & scanlines',
     ...DEFAULT_HUD_THEME,
-    preset: 'seed-terminal',
+    preset: 'holo-terminal',
     fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     titleFontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     fontSize: 12,

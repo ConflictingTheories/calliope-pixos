@@ -13,8 +13,8 @@
 
 /**
  * DamagePopupManager - Projects 3D world coordinates to 2D HUD canvas space
- * and renders bouncing Disgaea-style damage numbers, heal/SP popups, combo banners,
- * and turn-transition slash banners.
+ * and renders bouncing damage numbers, heal/resource popups, combo banners,
+ * and phase-transition banners.
  */
 export default class DamagePopupManager {
   constructor(engine) {
@@ -56,7 +56,7 @@ export default class DamagePopupManager {
   }
 
   /**
-   * Shows a Disgaea-style COMBO xN! or GEO CHAIN xN! banner.
+   * Shows an animated COMBO xN! or CHAIN xN! banner.
    * @param {number} count
    * @param {string} [title='COMBO']
    */

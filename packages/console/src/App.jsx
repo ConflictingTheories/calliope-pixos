@@ -14,33 +14,7 @@ const PHASE = {
   ERROR: 'error',
 };
 
-const BUILTIN_DEMOS = [
-  {
-    id: 'balamb-garden',
-    label: 'Balamb Garden — SeeD Exam (FF8 Demake)',
-    manifest: 'demos/balamb-garden/manifest.json',
-  },
-  {
-    id: 'skyward-citadel',
-    label: 'Skyward Citadel (Action Platformer)',
-    manifest: 'demos/skyward-citadel/manifest.json',
-  },
-  {
-    id: 'verdant-sanctum',
-    label: 'Verdant Sanctum (Tactical RPG)',
-    manifest: 'demos/verdant-sanctum/manifest.json',
-  },
-  {
-    id: 'aether-chronicles',
-    label: 'Aether Chronicles (HD-2D)',
-    manifest: 'demos/aether-chronicles/manifest.json',
-  },
-  {
-    id: 'example-spritz',
-    label: 'The Elemental Trials',
-    manifest: 'demos/example-spritz/manifest.json',
-  },
-];
+const DEMO_CATALOG_URL = 'demos/catalog.json';
 
 async function fetchWithProgress(url, onProgress) {
   const res = await fetch(url);
@@ -102,6 +76,7 @@ function App() {
   const [showControls, setShowControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [demoCatalog, setDemoCatalog] = useState([]);
   const requestId = useRef(0);
   const frameRef = useRef(null);
 
@@ -227,6 +202,13 @@ function App() {
       if (url) await loadManifest(url);
       else setPhase(PHASE.READY);
     }
+
+    fetch(resolvePackageAssetUrl(DEMO_CATALOG_URL))
+      .then(res => (res.ok ? res.json() : []))
+      .then(list => {
+        if (active && Array.isArray(list)) setDemoCatalog(list);
+      })
+      .catch(() => {});
 
     boot();
     return () => {
@@ -400,21 +382,25 @@ function App() {
                 Package-relative paths such as games/demo/manifest.json are also supported.
               </small>
             </form>
-            <div className="launcher-divider">
-              <span>OR LAUNCH A DEMO</span>
-            </div>
-            <div className="manifest-input-row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-              {BUILTIN_DEMOS.map(demo => (
-                <button
-                  key={demo.id}
-                  type="button"
-                  className="launcher-button secondary"
-                  onClick={() => loadManifest(demo.manifest)}
-                >
-                  {demo.label}
-                </button>
-              ))}
-            </div>
+            {demoCatalog.length > 0 && (
+              <>
+                <div className="launcher-divider">
+                  <span>OR LAUNCH A DEMO</span>
+                </div>
+                <div className="manifest-input-row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                  {demoCatalog.map(demo => (
+                    <button
+                      key={demo.id}
+                      type="button"
+                      className="launcher-button secondary"
+                      onClick={() => loadManifest(demo.manifest)}
+                    >
+                      {demo.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
           <p className="launcher-footnote">
             Packages are validated before opening. Scripts run only after the game starts.

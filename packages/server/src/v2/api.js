@@ -222,10 +222,11 @@ export default class API {
         case 'action':
           this.actionQueue.push({ clientId, action: data.payload });
           break;
-        case 'tactical-command-batch':
-        case 'tactical-turn-commit':
-        case 'assembly-vote':
-        case 'pirate-crew-upload': {
+        case 'turn-command-batch':
+        case 'turn-commit':
+        case 'session-vote':
+        case 'shared-data-upload':
+        case 'custom-event': {
           const client = this.clientManager.getClient(clientId);
           if (client && client.getZoneId()) {
             this.zoneHandler.broadcastToZone(

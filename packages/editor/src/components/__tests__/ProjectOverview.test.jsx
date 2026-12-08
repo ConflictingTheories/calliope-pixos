@@ -7,7 +7,7 @@ import ProjectOverview from '../ProjectOverview.jsx';
 
 describe('ProjectOverview component', () => {
   const mockManifest = {
-    title: 'Disgaea Tactics Game',
+    title: 'Tactical RPG Project',
     version: '1.2.0',
     description: 'Grid-based tactical arena with character classes and portals.',
     initialZones: ['battle'],
@@ -69,7 +69,7 @@ describe('ProjectOverview component', () => {
     render(<ProjectOverview zip={zip} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Disgaea Tactics Game')).toBeTruthy();
+      expect(screen.getByText('Tactical RPG Project')).toBeTruthy();
       expect(screen.getByText('v1.2.0')).toBeTruthy();
     });
 
@@ -110,7 +110,7 @@ describe('ProjectOverview component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Disgaea Tactics Game')).toBeTruthy();
+      expect(screen.getByText('Tactical RPG Project')).toBeTruthy();
     });
 
     const playBtn = screen.getByRole('button', { name: /Play Scene/i });

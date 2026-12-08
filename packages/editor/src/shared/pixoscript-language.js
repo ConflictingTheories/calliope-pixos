@@ -49,7 +49,7 @@ export const PIXOS_API = {
   },
   'pixos.build_procedural_zone': {
     signature: 'build_procedural_zone(zoneId: string, specTable: table)',
-    description: 'Sandboxed procedural terrain builder for Item World / dungeon floors.',
+    description: 'Sandboxed procedural terrain builder for generated dungeon or zone floors.',
     params: ['zoneId: Target zone ID', 'specTable: { cells, heights, bounds, attributes }'],
     returns: 'boolean',
     category: 'Zone',
@@ -125,14 +125,13 @@ export const PIXOS_API = {
     category: 'Tactics',
   },
   'pixos.resolve_geo_chain': {
-    signature: 'resolve_geo_chain(symbolId: string, x: number, y: number)',
-    description:
-      'Triggers a Geo Symbol destruction flood-fill chain and returns the chain timeline.',
+    signature: 'resolve_geo_chain(symbolId: string, x: number, y: number, label?: string)',
+    description: 'Triggers a tile-zone flood-fill chain reaction and returns the chain timeline.',
     category: 'Tactics',
   },
   'pixos.get_geo_effects_at': {
     signature: 'get_geo_effects_at(x: number, y: number)',
-    description: 'Returns active Geo Panel effects on tile (x, y).',
+    description: 'Returns active tile-zone effects on tile (x, y).',
     category: 'Tactics',
   },
 
@@ -144,7 +143,7 @@ export const PIXOS_API = {
   },
   'pixos.show_combo': {
     signature: 'show_combo(count: number, label?: string)',
-    description: 'Displays a cascading combo badge (e.g., COMBO x12, GEO CHAIN).',
+    description: 'Displays a cascading combo badge (e.g., COMBO x12, CHAIN).',
     category: 'HUD',
   },
   'pixos.show_banner': {

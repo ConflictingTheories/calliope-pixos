@@ -1165,7 +1165,7 @@ export function synthesizeProceduralWav(description = '', type = 'sfx') {
   view.setUint32(40, numSamples * 2, true);
 
   const desc = String(description).toLowerCase();
-  // Minor pentatonic JRPG / Netherworld motif
+  // Minor pentatonic RPG motif
   const scale = [220, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;

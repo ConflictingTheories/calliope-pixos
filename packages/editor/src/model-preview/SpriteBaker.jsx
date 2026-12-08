@@ -1269,7 +1269,7 @@ export default function SpriteBaker({
               >
                 <option value={0}>Off (Full 24-bit color)</option>
                 <option value={8}>8 levels (Retro PS1)</option>
-                <option value={12}>12 levels (Disgaea HD-2D)</option>
+                <option value={12}>12 levels (Stylized HD-2D)</option>
                 <option value={16}>16 levels (Painterly HD-2D)</option>
                 <option value={24}>24 levels (Subtle Cel)</option>
               </select>

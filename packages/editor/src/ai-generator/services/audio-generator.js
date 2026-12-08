@@ -203,7 +203,7 @@ export function synthesizeScoreToWav(spec = {}) {
   const scale =
     mood.includes('town') || mood.includes('hub') || mood.includes('village')
       ? [60, 62, 64, 67, 69, 72, 74, 76] // C major pentatonic
-      : [57, 60, 62, 63, 64, 67, 69, 72]; // A minor blues/netherworld
+      : [57, 60, 62, 63, 64, 67, 69, 72]; // A minor blues
   const melody = spec.melody || [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 6, 5, 4, 3, 2, 0];
   const bass = spec.bass || [0, 0, 3, 3, 4, 4, 2, 0];
 

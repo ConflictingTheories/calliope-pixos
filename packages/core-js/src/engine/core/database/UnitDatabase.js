@@ -16,8 +16,8 @@ import Item from '../inventory/Item.js';
 const STAT_KEYS = ['HP', 'SP', 'ATK', 'DEF', 'INT', 'RES', 'HIT', 'SPD'];
 
 /**
- * UnitDatabase - Manages Tactical RPG Party Roster, Classes, Equipment,
- * Aptitudes, Reincarnation, Mana, Prestige/Felonies, and derived combat stats.
+ * UnitDatabase - General-purpose party roster, class definitions, equipment,
+ * stat multipliers, progression resets, currency, and derived stats.
  */
 export default class UnitDatabase {
   constructor() {
@@ -25,19 +25,10 @@ export default class UnitDatabase {
     this.classes = new Map();
     /** @type {Array<object>} */
     this.party = [];
-    /** @type {number} */
-    this.hl = 10000; // Hell (currency)
-    /** @type {number} */
-    this.hospitalHealedTotal = 0;
-    /** @type {number} */
-    this.customerRank = 1;
-    /** @type {object} */
-    this.assemblyBills = {
-      strongerEnemies: 0,
-      shopRank: 1,
-      tripleExpNext: false,
-      bonusGaugeStart: 0,
-    };
+    /** @type {number} General-purpose game currency balance */
+    this.currency = 10000;
+    /** @type {object} Game-defined global modifiers and progression flags */
+    this.modifiers = {};
   }
 
   /**
@@ -66,10 +57,10 @@ export default class UnitDatabase {
       sprite: spec.sprite || cls.sprite || 'hero',
       level,
       exp: spec.exp ?? 0,
-      mana: spec.mana ?? 50,
-      reincarnations: spec.reincarnations ?? 0,
+      resourcePoints: spec.resourcePoints ?? spec.mana ?? 50,
+      prestigeCount: spec.prestigeCount ?? 0,
       storedLevels: spec.storedLevels ?? 0,
-      felonies: spec.felonies ?? 0,
+      expBonusPercent: spec.expBonusPercent ?? 0,
       mv: spec.mv ?? cls.mv ?? 4,
       jm: spec.jm ?? cls.jm ?? 24, // 24 dm = 2.0 Z-units
       counter: spec.counter ?? cls.counter ?? 1,
@@ -86,7 +77,7 @@ export default class UnitDatabase {
         ...(cls.baseStats || {}),
         ...(spec.baseStats || {}),
       },
-      aptitudes: {
+      statMultipliers: {
         HP: 100,
         SP: 100,
         ATK: 100,
@@ -95,8 +86,8 @@ export default class UnitDatabase {
         RES: 100,
         HIT: 100,
         SPD: 100,
-        ...(cls.aptitudes || {}),
-        ...(spec.aptitudes || {}),
+        ...(cls.statMultipliers || cls.aptitudes || {}),
+        ...(spec.statMultipliers || spec.aptitudes || {}),
       },
       weaponMastery: {
         sword: 'C',
@@ -136,7 +127,7 @@ export default class UnitDatabase {
   }
 
   /**
-   * Computes full Disgaea derived stats (Base * LevelGrowth * Aptitude + Equipment * Aptitude).
+   * Computes derived stats from base stats, level scaling, stat multipliers, and equipment.
    * @param {object} unit
    * @returns {object}
    */
@@ -167,8 +158,8 @@ export default class UnitDatabase {
     const stats = {};
     for (const key of STAT_KEYS) {
       const base = unit.baseStats?.[key] ?? 10;
-      const apt = (unit.aptitudes?.[key] ?? 100) / 100;
-      const raw = Math.round(base * lvFactor * apt + (equipTotals[key] || 0) * apt);
+      const mult = (unit.statMultipliers?.[key] ?? 100) / 100;
+      const raw = Math.round(base * lvFactor * mult + (equipTotals[key] || 0) * mult);
       stats[key] = Math.max(1, raw);
     }
     stats.MV = (unit.mv ?? 4) + (equipTotals.MV || 0);
@@ -177,18 +168,18 @@ export default class UnitDatabase {
   }
 
   /**
-   * Grants EXP & Mana to a unit, handling multi-level-ups up to 9999.
+   * Grants EXP and optional resource points to a unit, handling multi-level-ups.
    * @param {string} uid
    * @param {number} expGain
-   * @param {number} [manaGain=0]
+   * @param {number} [resourceGain=0]
    * @returns {{ levelsGained: number, newLevel: number }}
    */
-  grantExp(uid, expGain, manaGain = 0) {
+  grantExp(uid, expGain, resourceGain = 0) {
     const unit = this.getUnit(uid);
     if (!unit) return { levelsGained: 0, newLevel: 1 };
-    const felonyMult = 1 + Math.min(300, unit.felonies || 0) * 0.01;
-    unit.exp += Math.round(expGain * felonyMult);
-    unit.mana += manaGain;
+    const bonusMult = 1 + Math.min(300, Math.max(0, unit.expBonusPercent || 0)) * 0.01;
+    unit.exp += Math.round(expGain * bonusMult);
+    unit.resourcePoints += resourceGain;
 
     let levelsGained = 0;
     while (unit.level < 9999) {
@@ -214,20 +205,23 @@ export default class UnitDatabase {
   }
 
   /**
-   * Reincarnates a unit back to Lv.1, banking storedLevels and boosting baseStats!
+   * Resets a unit to Lv.1 (prestige/class-change), banking storedLevels and boosting baseStats.
    */
-  reincarnate(uid, newClassId = null, bonusPoints = 10) {
+  prestigeReset(uid, newClassId = null, bonusPoints = 10) {
     const unit = this.getUnit(uid);
     if (!unit) return false;
     unit.storedLevels += unit.level;
-    unit.reincarnations += 1;
+    unit.prestigeCount += 1;
     unit.level = 1;
     unit.exp = 0;
     if (newClassId && this.classes.has(newClassId)) {
       const cls = this.classes.get(newClassId);
       unit.classId = newClassId;
       unit.sprite = cls.sprite || unit.sprite;
-      unit.aptitudes = { ...unit.aptitudes, ...(cls.aptitudes || {}) };
+      unit.statMultipliers = {
+        ...unit.statMultipliers,
+        ...(cls.statMultipliers || cls.aptitudes || {}),
+      };
     }
     const perStat = Math.max(1, Math.floor(bonusPoints / 4));
     unit.baseStats.ATK += perStat;
@@ -242,10 +236,8 @@ export default class UnitDatabase {
 
   serialize() {
     return {
-      hl: this.hl,
-      hospitalHealedTotal: this.hospitalHealedTotal,
-      customerRank: this.customerRank,
-      assemblyBills: { ...this.assemblyBills },
+      currency: this.currency,
+      modifiers: { ...this.modifiers },
       party: this.party.map(u => ({
         ...u,
         equipped: u.equipped.map(eq =>
@@ -257,11 +249,10 @@ export default class UnitDatabase {
 
   deserialize(data) {
     if (!data) return;
-    if (typeof data.hl === 'number') this.hl = data.hl;
-    if (typeof data.hospitalHealedTotal === 'number')
-      this.hospitalHealedTotal = data.hospitalHealedTotal;
-    if (typeof data.customerRank === 'number') this.customerRank = data.customerRank;
-    if (data.assemblyBills) this.assemblyBills = { ...this.assemblyBills, ...data.assemblyBills };
+    if (typeof data.currency === 'number') this.currency = data.currency;
+    if (data.modifiers && typeof data.modifiers === 'object') {
+      this.modifiers = { ...this.modifiers, ...data.modifiers };
+    }
     if (Array.isArray(data.party)) {
       this.party = [];
       for (const u of data.party) this.addUnit(u);

@@ -115,7 +115,7 @@ export default class SaveManager {
    * @returns {Promise<boolean>}
    */
   async saveGame(slotId, name = null, options = {}) {
-    // Branching options: namespace scopes the save (e.g. "universe:midgard"),
+    // Branching options: namespace scopes the save (e.g. "universe:main"),
     // parentId links to the save this branched from, branch names the timeline.
     const spritz = this.engine.spritz;
     const world = spritz ? spritz.world : null;

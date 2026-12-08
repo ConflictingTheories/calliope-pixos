@@ -3440,7 +3440,7 @@ function UnifiedMapEditor({
             )}
             <div className="map-editor__field">
               <label className="map-editor__label" htmlFor="cell-geo-color">
-                Geo Panel Color
+                Tile Zone Color
               </label>
               <select
                 id="cell-geo-color"
@@ -3465,39 +3465,42 @@ function UnifiedMapEditor({
                 <option value="green">Green</option>
                 <option value="yellow">Yellow</option>
                 <option value="purple">Purple</option>
-                <option value="null">Null (Clear)</option>
+                <option value="aqua">Aqua</option>
+                <option value="null">Clear</option>
               </select>
             </div>
             <div className="map-editor__field">
               <label className="map-editor__label" htmlFor="cell-geo-symbol">
-                Geo Symbol Effect
+                Tile Effect Tag
               </label>
-              <select
+              <input
                 id="cell-geo-symbol"
+                type="text"
+                list="cell-tile-effect-presets"
                 className="ps-input"
-                value={cellAttr.geoSymbol || 'none'}
+                placeholder="e.g. atk_up_50, regen, hazard, no_entry, null"
+                value={cellAttr.geoSymbol || ''}
                 onChange={e => {
-                  const val = e.target.value;
+                  const val = e.target.value.trim();
                   const next = attributes.map((row, j) =>
                     row.map((attr, i) =>
                       j === selectedCell.y && i === selectedCell.x
-                        ? { ...attr, geoSymbol: val === 'none' ? null : val }
+                        ? { ...attr, geoSymbol: val && val !== 'none' ? val : null }
                         : attr
                     )
                   );
                   setAttributes(next);
                   pushHistory(cells, heights, next);
                 }}
-              >
-                <option value="none">None</option>
-                <option value="atk_up_50">ATK +50%</option>
-                <option value="def_up_50">DEF +50%</option>
-                <option value="exp_up_50">EXP +50%</option>
-                <option value="invincible">Invincible</option>
-                <option value="no_entry">No Entry</option>
-                <option value="damage_20">Enemy Boost / Damage 20%</option>
-                <option value="null">Null Symbol</option>
-              </select>
+              />
+              <datalist id="cell-tile-effect-presets">
+                <option value="atk_up_50" />
+                <option value="def_up_50" />
+                <option value="regen" />
+                <option value="hazard" />
+                <option value="no_entry" />
+                <option value="null" />
+              </datalist>
             </div>
             <label className="map-editor__toggle">
               <input
@@ -3515,7 +3518,7 @@ function UnifiedMapEditor({
                   pushHistory(cells, heights, next);
                 }}
               />
-              Base Panel (Deploy Slot)
+              Spawn / Deploy Point
             </label>
           </div>
         </div>

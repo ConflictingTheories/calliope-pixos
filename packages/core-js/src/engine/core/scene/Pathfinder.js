@@ -270,12 +270,12 @@ export default class Pathfinder {
   }
 
   /**
-   * Computes all tiles reachable within movePoints & jumpUnits (Disgaea 4-way grid movement).
+   * Computes all tiles reachable within movePoints & jumpUnits (4-way grid movement).
    * Supports ally pass-through (cannot stop on occupied tile) and enemy blocking unless flying/ninjaPass.
    * @param {number} originX - World or grid X
    * @param {number} originY - World or grid Y
    * @param {number} movePoints - MV stat
-   * @param {number} [jumpUnits=2.0] - JM in Z-units (e.g. Disgaea JM 24 = 2.0 Z-units)
+   * @param {number} [jumpUnits=2.0] - Jump height in Z-units (e.g., 24 dm = 2.0 Z-units)
    * @param {object} [opts]
    * @param {string} [opts.unitTeam='player']
    * @param {Map<string, object>} [opts.unitMap] - Map of "gx,gy" -> { team }
