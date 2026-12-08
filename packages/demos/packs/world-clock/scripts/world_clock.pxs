@@ -1,0 +1,80 @@
+-- PixoSpritz Gameplay Pack: Day-Night & Farming Clock (Pure .pxs module)
+-- Drop into any .pxz package alongside data/crops.json
+
+local M = {}
+
+function M.create_clock(day, hour, minute)
+  return {
+    day = day or 1,
+    hour = hour or 6,
+    minute = minute or 0,
+    plots = {}
+  }
+end
+
+function M.get_phase(clock)
+  if clock.hour >= 5 and clock.hour < 8 then return "dawn" end
+  if clock.hour >= 8 and clock.hour < 18 then return "day" end
+  if clock.hour >= 18 and clock.hour < 21 then return "dusk" end
+  return "night"
+end
+
+function M.advance_minutes(clock, delta)
+  local prev_phase = M.get_phase(clock)
+  local total = clock.hour * 60 + clock.minute + (delta or 15)
+  while total >= 1440 do
+    total = total - 1440
+    M.advance_day(clock)
+  end
+  clock.hour = math.floor(total / 60)
+  clock.minute = total % 60
+  local next_phase = M.get_phase(clock)
+  if next_phase ~= prev_phase and pixos and pixos.emit then
+    pixos.emit("clock:phase_changed", next_phase)
+  end
+  M.render_hud(clock)
+  return next_phase
+end
+
+function M.advance_day(clock)
+  clock.day = clock.day + 1
+  for _, plot in pairs(clock.plots) do
+    if plot.watered and plot.stage < plot.growthDays then
+      plot.stage = plot.stage + 1
+    end
+    plot.watered = false
+  end
+  return clock.day
+end
+
+function M.plant(clock, plot_id, crop_id, growth_days)
+  clock.plots[plot_id] = {
+    crop = crop_id,
+    stage = 0,
+    growthDays = growth_days or 3,
+    watered = false
+  }
+  return clock.plots[plot_id]
+end
+
+function M.water(clock, plot_id)
+  local plot = clock.plots[plot_id]
+  if not plot then return false end
+  plot.watered = true
+  return true
+end
+
+function M.can_harvest(clock, plot_id)
+  local plot = clock.plots[plot_id]
+  return plot ~= nil and plot.stage >= plot.growthDays
+end
+
+function M.render_hud(clock)
+  if not (pixos and pixos.ui and pixos.ui.counter) then return end
+  pixos.ui.counter("world_clock_day", {
+    label = "Day " .. clock.day .. " · " .. M.get_phase(clock),
+    value = clock.hour
+  })
+end
+
+return M

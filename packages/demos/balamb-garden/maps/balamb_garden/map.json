@@ -2,88 +2,221 @@
   "name": "Balamb Garden — Main Hall",
   "mode": "explore",
   "tileset": "garden_hall",
-  "bounds": [0, 0, 22, 20],
+  "bounds": [
+    0,
+    0,
+    22,
+    20
+  ],
   "skyboxShader": "morning",
   "audioSrc": "audio/music/bgm_balamb_garden.wav",
   "atmosphere": {
-    "sunDirection": [0.38, -0.46, 0.8],
-    "sunColor": [0.98, 0.94, 0.86],
+    "sunDirection": [
+      0.38,
+      -0.46,
+      0.8
+    ],
+    "sunColor": [
+      0.98,
+      0.94,
+      0.86
+    ],
     "sunIntensity": 0.72,
-    "skyAmbient": [0.42, 0.48, 0.58],
-    "groundAmbient": [0.22, 0.24, 0.28],
-    "fogColor": [0.74, 0.8, 0.88],
+    "skyAmbient": [
+      0.42,
+      0.48,
+      0.58
+    ],
+    "groundAmbient": [
+      0.22,
+      0.24,
+      0.28
+    ],
+    "fogColor": [
+      0.74,
+      0.8,
+      0.88
+    ],
     "fogDensity": 0.08,
     "fogHeightFalloff": 0.28
   },
   "lights": [
     {
       "id": "hall_dir_cyan",
-      "pos": [10.5, 11.5, 1.9],
-      "color": [0.24, 0.54, 0.62],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        10.5,
+        11.5,
+        1.9
+      ],
+      "color": [
+        0.24,
+        0.54,
+        0.62
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.85,
-      "scatteringCoefficients": [0.03, 0.03, 0.04]
+      "scatteringCoefficients": [
+        0.03,
+        0.03,
+        0.04
+      ]
     },
     {
       "id": "hall_lamp_nw",
-      "pos": [8.5, 8.5, 1.5],
-      "color": [0.55, 0.42, 0.22],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        8.5,
+        8.5,
+        1.5
+      ],
+      "color": [
+        0.55,
+        0.42,
+        0.22
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.9,
-      "scatteringCoefficients": [0.03, 0.02, 0.02]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.02
+      ]
     },
     {
       "id": "hall_lamp_ne",
-      "pos": [13.5, 8.5, 1.5],
-      "color": [0.55, 0.42, 0.22],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        13.5,
+        8.5,
+        1.5
+      ],
+      "color": [
+        0.55,
+        0.42,
+        0.22
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.9,
-      "scatteringCoefficients": [0.03, 0.02, 0.02]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.02
+      ]
     },
     {
       "id": "hall_lamp_sw",
-      "pos": [8.5, 16.5, 1.5],
-      "color": [0.55, 0.42, 0.22],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        8.5,
+        16.5,
+        1.5
+      ],
+      "color": [
+        0.55,
+        0.42,
+        0.22
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.9,
-      "scatteringCoefficients": [0.03, 0.02, 0.02]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.02
+      ]
     },
     {
       "id": "hall_lamp_se",
-      "pos": [13.5, 16.5, 1.5],
-      "color": [0.55, 0.42, 0.22],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        13.5,
+        16.5,
+        1.5
+      ],
+      "color": [
+        0.55,
+        0.42,
+        0.22
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.9,
-      "scatteringCoefficients": [0.03, 0.02, 0.02]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.02
+      ]
     },
     {
       "id": "quad_fountain_glow",
-      "pos": [10.5, 2.5, 2.2],
-      "color": [0.24, 0.54, 0.62],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        10.5,
+        2.5,
+        2.2
+      ],
+      "color": [
+        0.24,
+        0.54,
+        0.62
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.85,
-      "scatteringCoefficients": [0.03, 0.03, 0.04]
+      "scatteringCoefficients": [
+        0.03,
+        0.03,
+        0.04
+      ]
     }
   ],
   "emitters": [
     {
       "id": "garden_halo_pollen",
       "preset": "pollen",
-      "pos": [10.5, 11.5, 2.2],
+      "pos": [
+        10.5,
+        11.5,
+        2.2
+      ],
       "rate": 5,
       "radius": 6
     },
     {
       "id": "quad_fountain_spray",
       "preset": "fountain",
-      "pos": [10.5, 2.5, 2],
+      "pos": [
+        10.5,
+        2.5,
+        2
+      ],
       "rate": 8,
       "radius": 1.5
     },
     {
       "id": "quad_petals",
       "preset": "petals",
-      "pos": [6, 2.5, 2.4],
+      "pos": [
+        6,
+        2.5,
+        2.4
+      ],
       "rate": 5,
       "radius": 5
     }
@@ -92,33 +225,65 @@
     {
       "id": "garden_ring_3d",
       "type": "garden_directory_ring",
-      "pos": [10.5, 11.5, 0.05],
-      "useScale": [1.35, 1.35, 1.35]
+      "pos": [
+        10.5,
+        11.5,
+        0.05
+      ],
+      "useScale": [
+        1.35,
+        1.35,
+        1.35
+      ]
     },
     {
       "id": "quad_pine_w",
       "type": "world_pine",
-      "pos": [3.2, 2.2, 1],
-      "useScale": [0.85, 0.85, 0.85]
+      "pos": [
+        3.2,
+        2.2,
+        1
+      ],
+      "useScale": [
+        0.85,
+        0.85,
+        0.85
+      ]
     },
     {
       "id": "quad_pine_e",
       "type": "world_pine",
-      "pos": [18.2, 2.2, 1],
-      "useScale": [0.85, 0.85, 0.85]
+      "pos": [
+        18.2,
+        2.2,
+        1
+      ],
+      "useScale": [
+        0.85,
+        0.85,
+        0.85
+      ]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "squall",
-      "pos": [10, 15, 0],
+      "pos": [
+        10,
+        15,
+        0
+      ],
       "facing": "N"
     },
     {
       "id": "quistis",
       "type": "quistis",
-      "pos": [11, 9, 0],
+      "pos": [
+        11,
+        9,
+        0
+      ],
       "facing": "S",
       "cutscene": "cutscenes/garden_morning.pxc",
       "scripts": {
@@ -128,7 +293,11 @@
     {
       "id": "zell",
       "type": "zell",
-      "pos": [5, 12, 0],
+      "pos": [
+        5,
+        12,
+        0
+      ],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/zell_banter"
@@ -137,7 +306,11 @@
     {
       "id": "selphie",
       "type": "selphie",
-      "pos": [16, 12, 0],
+      "pos": [
+        16,
+        12,
+        0
+      ],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/selphie_tour"
@@ -146,7 +319,11 @@
     {
       "id": "cadet_m",
       "type": "cadet_m",
-      "pos": [4, 9, 0],
+      "pos": [
+        4,
+        9,
+        0
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/triple_triad"
@@ -155,7 +332,11 @@
     {
       "id": "cadet_f",
       "type": "cadet_f",
-      "pos": [12, 4, 1],
+      "pos": [
+        12,
+        4,
+        1
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/cadet_junction"
@@ -164,7 +345,11 @@
     {
       "id": "tuxedo_cat",
       "type": "tuxedo_cat",
-      "pos": [8, 13, 0],
+      "pos": [
+        8,
+        13,
+        0
+      ],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/tuxedo_cat_interact"
@@ -173,7 +358,11 @@
     {
       "id": "orange_tabby_cat",
       "type": "orange_tabby_cat",
-      "pos": [13, 13, 0],
+      "pos": [
+        13,
+        13,
+        0
+      ],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/orange_tabby_cat_interact"
@@ -182,7 +371,11 @@
     {
       "id": "draw_cure",
       "type": "draw_point",
-      "pos": [7, 3, 1],
+      "pos": [
+        7,
+        3,
+        1
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/draw_cure"
@@ -191,7 +384,11 @@
     {
       "id": "save_garden",
       "type": "save_point",
-      "pos": [14, 3, 1],
+      "pos": [
+        14,
+        3,
+        1
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/save_heal"
@@ -200,7 +397,11 @@
     {
       "id": "dir_kiosk",
       "type": "directory_kiosk",
-      "pos": [10, 12, 0],
+      "pos": [
+        10,
+        12,
+        0
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/directory_kiosk"
@@ -209,9 +410,15 @@
     {
       "id": "exit_to_overworld",
       "type": "zone_portal",
-      "pos": [10, 18, 0],
+      "pos": [
+        10,
+        18,
+        0
+      ],
       "facing": "S",
-      "zones": ["balamb_overworld"],
+      "zones": [
+        "balamb_overworld"
+      ],
       "targetPortal": "portal_garden",
       "targetFacing": "E",
       "transition": {
@@ -225,55 +432,91 @@
     {
       "id": "garden_fountain",
       "type": "prop_fountain_statue",
-      "pos": [10, 2, 1],
+      "pos": [
+        10,
+        2,
+        1
+      ],
       "facing": "S"
     },
     {
       "id": "palm_w",
       "type": "prop_potted_palm",
-      "pos": [4, 2, 1],
+      "pos": [
+        4,
+        2,
+        1
+      ],
       "facing": "S"
     },
     {
       "id": "palm_e",
       "type": "prop_potted_palm",
-      "pos": [17, 2, 1],
+      "pos": [
+        17,
+        2,
+        1
+      ],
       "facing": "S"
     },
     {
       "id": "lamp_nw",
       "type": "prop_bollard_lamp",
-      "pos": [8, 8, 0],
+      "pos": [
+        8,
+        8,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "lamp_ne",
       "type": "prop_bollard_lamp",
-      "pos": [13, 8, 0],
+      "pos": [
+        13,
+        8,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "lamp_sw",
       "type": "prop_bollard_lamp",
-      "pos": [8, 16, 0],
+      "pos": [
+        8,
+        16,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "lamp_se",
       "type": "prop_bollard_lamp",
-      "pos": [13, 16, 0],
+      "pos": [
+        13,
+        16,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "console_sw",
       "type": "prop_holo_console",
-      "pos": [4, 16, 0],
+      "pos": [
+        4,
+        16,
+        0
+      ],
       "facing": "E"
     },
     {
       "id": "console_se",
       "type": "prop_holo_console",
-      "pos": [17, 16, 0],
+      "pos": [
+        17,
+        16,
+        0
+      ],
       "facing": "W"
     }
   ],

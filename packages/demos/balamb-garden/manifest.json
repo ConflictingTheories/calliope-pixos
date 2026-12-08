@@ -5,10 +5,24 @@
   "formatVersion": "1.1.0",
   "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
   "author": "PixoSpritz",
-  "initialZones": ["balamb_garden"],
-  "maps": ["balamb_garden", "balamb_overworld", "balamb_town", "fire_cavern"],
-  "modes": ["explore", "battle"],
-  "tilesets": ["garden_hall", "peninsula_world", "volcanic_cavern"],
+  "initialZones": [
+    "balamb_garden"
+  ],
+  "maps": [
+    "balamb_garden",
+    "balamb_overworld",
+    "balamb_town",
+    "fire_cavern"
+  ],
+  "modes": [
+    "explore",
+    "battle"
+  ],
+  "tilesets": [
+    "garden_hall",
+    "peninsula_world",
+    "volcanic_cavern"
+  ],
   "sprites": [
     "squall",
     "quistis",
@@ -158,7 +172,11 @@
     "outfits": "data/outfits.json",
     "stages": "data/stages.json"
   },
-  "vfx": ["vfx/renzokuken.vfx.json", "vfx/diamond_dust.vfx.json", "vfx/hellfire.vfx.json"],
+  "vfx": [
+    "vfx/renzokuken.vfx.json",
+    "vfx/diamond_dust.vfx.json",
+    "vfx/hellfire.vfx.json"
+  ],
   "theme": {
     "preset": "cobalt-filigree",
     "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
@@ -199,7 +217,10 @@
     "portraitShape": "rounded"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.72,
     "sfxVolume": 0.9,

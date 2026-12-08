@@ -5,5 +5,9 @@
   "outfitId": "instructor_attire",
   "sprite": "sprites/quistis.json",
   "portraitSrc": "textures/portraits/quistis.png",
-  "skills": ["thunder", "cure", "gf_shiva"]
+  "skills": [
+    "thunder",
+    "cure",
+    "gf_shiva"
+  ]
 }

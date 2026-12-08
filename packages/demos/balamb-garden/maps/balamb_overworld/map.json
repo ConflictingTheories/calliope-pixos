@@ -2,94 +2,223 @@
   "name": "Balamb Peninsula — Overworld",
   "mode": "explore",
   "tileset": "peninsula_world",
-  "bounds": [0, 0, 24, 18],
+  "bounds": [
+    0,
+    0,
+    24,
+    18
+  ],
   "skyboxShader": "morning",
   "audioSrc": "audio/music/bgm_overworld.wav",
   "atmosphere": {
-    "sunDirection": [0.5, -0.45, 0.74],
-    "sunColor": [0.98, 0.94, 0.84],
+    "sunDirection": [
+      0.5,
+      -0.45,
+      0.74
+    ],
+    "sunColor": [
+      0.98,
+      0.94,
+      0.84
+    ],
     "sunIntensity": 0.78,
-    "skyAmbient": [0.42, 0.54, 0.72],
-    "groundAmbient": [0.22, 0.28, 0.2],
-    "fogColor": [0.72, 0.82, 0.92],
+    "skyAmbient": [
+      0.42,
+      0.54,
+      0.72
+    ],
+    "groundAmbient": [
+      0.22,
+      0.28,
+      0.2
+    ],
+    "fogColor": [
+      0.72,
+      0.82,
+      0.92
+    ],
     "fogDensity": 0.09,
     "fogHeightFalloff": 0.24
   },
   "lights": [
     {
       "id": "ow_garden_halo",
-      "pos": [4.2, 3.2, 1.8],
-      "color": [0.26, 0.56, 0.65],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        4.2,
+        3.2,
+        1.8
+      ],
+      "color": [
+        0.26,
+        0.56,
+        0.65
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.85,
-      "scatteringCoefficients": [0.03, 0.03, 0.04]
+      "scatteringCoefficients": [
+        0.03,
+        0.03,
+        0.04
+      ]
     },
     {
       "id": "ow_town_glow",
-      "pos": [3.4, 9.5, 1.5],
-      "color": [0.58, 0.46, 0.24],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        3.4,
+        9.5,
+        1.5
+      ],
+      "color": [
+        0.58,
+        0.46,
+        0.24
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.85,
-      "scatteringCoefficients": [0.03, 0.02, 0.02]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.02
+      ]
     },
     {
       "id": "ow_cavern_glow",
-      "pos": [21, 5.4, 1.8],
-      "color": [0.62, 0.28, 0.1],
-      "attenuation": [0.85, 0.55, 0.35],
+      "pos": [
+        21,
+        5.4,
+        1.8
+      ],
+      "color": [
+        0.62,
+        0.28,
+        0.1
+      ],
+      "attenuation": [
+        0.85,
+        0.55,
+        0.35
+      ],
       "density": 0.9,
-      "scatteringCoefficients": [0.03, 0.02, 0.01]
+      "scatteringCoefficients": [
+        0.03,
+        0.02,
+        0.01
+      ]
     }
   ],
   "objects": [
     {
       "id": "garden_ext_landmark",
       "type": "balamb_garden_ext",
-      "pos": [4.2, 3.2, 0.05],
-      "useScale": [1.4, 1.4, 1.4]
+      "pos": [
+        4.2,
+        3.2,
+        0.05
+      ],
+      "useScale": [
+        1.4,
+        1.4,
+        1.4
+      ]
     },
     {
       "id": "balamb_town_landmark",
       "type": "balamb_town_ext",
-      "pos": [3.2, 9, 0.05],
-      "useScale": [1.25, 1.25, 1.25]
+      "pos": [
+        3.2,
+        9,
+        0.05
+      ],
+      "useScale": [
+        1.25,
+        1.25,
+        1.25
+      ]
     },
     {
       "id": "fire_cavern_landmark",
       "type": "fire_cavern_arch",
-      "pos": [21, 5.2, 1],
-      "useScale": [1.35, 1.35, 1.35]
+      "pos": [
+        21,
+        5.2,
+        1
+      ],
+      "useScale": [
+        1.35,
+        1.35,
+        1.35
+      ]
     },
     {
       "id": "ow_pine_1",
       "type": "world_pine",
-      "pos": [10, 3.2, 0],
-      "useScale": [1, 1, 1]
+      "pos": [
+        10,
+        3.2,
+        0
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "ow_pine_2",
       "type": "world_pine",
-      "pos": [12.5, 4.4, 0],
-      "useScale": [1.1, 1.1, 1.1]
+      "pos": [
+        12.5,
+        4.4,
+        0
+      ],
+      "useScale": [
+        1.1,
+        1.1,
+        1.1
+      ]
     },
     {
       "id": "ow_pine_3",
       "type": "world_pine",
-      "pos": [14.2, 2.8, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "pos": [
+        14.2,
+        2.8,
+        0
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     }
   ],
   "sprites": [
     {
       "id": "avatar",
       "type": "squall",
-      "pos": [6, 5, 0],
+      "pos": [
+        6,
+        5,
+        0
+      ],
       "facing": "E"
     },
     {
       "id": "quistis",
       "type": "quistis",
-      "pos": [7, 6, 0],
+      "pos": [
+        7,
+        6,
+        0
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/quistis_brief"
@@ -98,7 +227,11 @@
     {
       "id": "draw_thunder",
       "type": "draw_point",
-      "pos": [12, 5, 0],
+      "pos": [
+        12,
+        5,
+        0
+      ],
       "facing": "S",
       "scripts": {
         "onInteract": "sprite/draw_thunder"
@@ -107,7 +240,11 @@
     {
       "id": "bite_bug_patrol",
       "type": "bite_bug",
-      "pos": [13, 9, 0],
+      "pos": [
+        13,
+        9,
+        0
+      ],
       "facing": "W",
       "faction": "enemy",
       "scripts": {
@@ -117,9 +254,15 @@
     {
       "id": "portal_garden",
       "type": "zone_portal",
-      "pos": [5, 5, 0],
+      "pos": [
+        5,
+        5,
+        0
+      ],
       "facing": "S",
-      "zones": ["balamb_garden"],
+      "zones": [
+        "balamb_garden"
+      ],
       "targetPortal": "exit_to_overworld",
       "targetFacing": "N",
       "transition": {
@@ -133,9 +276,15 @@
     {
       "id": "portal_town",
       "type": "zone_portal",
-      "pos": [4, 10, 0],
+      "pos": [
+        4,
+        10,
+        0
+      ],
       "facing": "N",
-      "zones": ["balamb_town"],
+      "zones": [
+        "balamb_town"
+      ],
       "targetPortal": "portal_town_exit",
       "targetFacing": "S",
       "transition": {
@@ -149,9 +298,15 @@
     {
       "id": "portal_cavern",
       "type": "zone_portal",
-      "pos": [20, 6, 1],
+      "pos": [
+        20,
+        6,
+        1
+      ],
       "facing": "W",
-      "zones": ["fire_cavern"],
+      "zones": [
+        "fire_cavern"
+      ],
       "targetPortal": "portal_cavern_exit",
       "targetFacing": "E",
       "transition": {
@@ -165,25 +320,41 @@
     {
       "id": "ow_pine_bb_1",
       "type": "prop_pine_tree",
-      "pos": [9, 3, 0],
+      "pos": [
+        9,
+        3,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "ow_cypress_bb_1",
       "type": "prop_cypress_tree",
-      "pos": [7, 4, 0],
+      "pos": [
+        7,
+        4,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "ow_cypress_bb_2",
       "type": "prop_cypress_tree",
-      "pos": [15, 5, 0],
+      "pos": [
+        15,
+        5,
+        0
+      ],
       "facing": "S"
     },
     {
       "id": "ow_harbor_skiff",
       "type": "prop_harbor_boat",
-      "pos": [3, 14, 0],
+      "pos": [
+        3,
+        14,
+        0
+      ],
       "facing": "S"
     }
   ],

@@ -1,15 +1,59 @@
 {
-  "OW_GRASS": ["FLAT", "OW_GRASS", 0],
-  "OW_GRASS_FLOWER": ["FLAT", "OW_GRASS_FLOWER", 0],
-  "OW_FOREST": ["FLAT", "OW_FOREST", 0],
-  "OW_BEACH": ["FLAT", "OW_BEACH", 0],
-  "OW_ROAD": ["FLAT", "OW_ROAD", 0],
-  "OW_RAIL": ["FLAT", "OW_RAIL", 0],
-  "OW_VOLCANIC_GROUND": ["FLAT", "OW_VOLCANIC_GROUND", 0],
-  "OW_TOWN_PAVING": ["FLAT", "OW_TOWN_PAVING", 0],
-  "OW_TOWN_SUN_TILE": ["FLAT", "OW_TOWN_SUN_TILE", 0],
-  "OW_WOOD_PIER": ["FLAT", "OW_WOOD_PIER", 0],
-  "OW_BRIDGE": ["BRIDGE_DECK_3D", "OW_TOWN_PAVING", 0],
+  "OW_GRASS": [
+    "FLAT",
+    "OW_GRASS",
+    0
+  ],
+  "OW_GRASS_FLOWER": [
+    "FLAT",
+    "OW_GRASS_FLOWER",
+    0
+  ],
+  "OW_FOREST": [
+    "FLAT",
+    "OW_FOREST",
+    0
+  ],
+  "OW_BEACH": [
+    "FLAT",
+    "OW_BEACH",
+    0
+  ],
+  "OW_ROAD": [
+    "FLAT",
+    "OW_ROAD",
+    0
+  ],
+  "OW_RAIL": [
+    "FLAT",
+    "OW_RAIL",
+    0
+  ],
+  "OW_VOLCANIC_GROUND": [
+    "FLAT",
+    "OW_VOLCANIC_GROUND",
+    0
+  ],
+  "OW_TOWN_PAVING": [
+    "FLAT",
+    "OW_TOWN_PAVING",
+    0
+  ],
+  "OW_TOWN_SUN_TILE": [
+    "FLAT",
+    "OW_TOWN_SUN_TILE",
+    0
+  ],
+  "OW_WOOD_PIER": [
+    "FLAT",
+    "OW_WOOD_PIER",
+    0
+  ],
+  "OW_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "OW_TOWN_PAVING",
+    0
+  ],
   "OW_STUCCO_WALL": [
     "WALL_T",
     "OW_STUCCO_WALL",
@@ -61,6 +105,14 @@
     "OW_CLIFF_SIDE",
     1
   ],
-  "OW_CAVERN_MOUTH": ["FLAT", "OW_CAVERN_MOUTH", 0],
-  "OW_OCEAN_1": ["FLAT_BLOCKED", "OW_OCEAN_1", 0]
+  "OW_CAVERN_MOUTH": [
+    "FLAT",
+    "OW_CAVERN_MOUTH",
+    0
+  ],
+  "OW_OCEAN_1": [
+    "FLAT_BLOCKED",
+    "OW_OCEAN_1",
+    0
+  ]
 }

@@ -1,32 +1,96 @@
 [
   {
     "id": "emberfall-haven",
+    "title": "Emberfall Haven: The Lantern Spire",
     "label": "Emberfall Haven: The Lantern Spire (Flagship HD-2D)",
-    "manifest": "demos/emberfall-haven/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "HD-2D Adventure",
+    "featured": true,
+    "description": "Three-zone multi-elevation HD-2D vertical slice with layered OGG stems, radial Lantern Wheel HUD, live cutscenes, and a federated portal to Verdant Sanctum.",
+    "manifest": "demos/emberfall-haven/manifest.json",
+    "pxzUrl": "demos/emberfall-haven/emberfall-haven.pxz",
+    "zones": 3,
+    "uncompressedMB": 2.8,
+    "armReady": true,
+    "tags": ["Flagship", "Kenney CC0", "Federated", "Live Cutscenes", "EN/FR"]
   },
   {
     "id": "balamb-garden",
+    "title": "Balamb Garden — SeeD Exam",
     "label": "Balamb Garden — SeeD Exam (FF8 Demake)",
-    "manifest": "demos/balamb-garden/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "RPG Demake",
+    "featured": false,
+    "description": "Multi-wing academy exploration inspired by classic PS1-era JRPGs with scripted NPC routines, elevators, and courtyard transitions.",
+    "manifest": "demos/balamb-garden/manifest.json",
+    "pxzUrl": "demos/balamb-garden/balamb-garden.pxz",
+    "zones": 6,
+    "uncompressedMB": 3.06,
+    "armReady": true,
+    "tags": ["JRPG", "Multi-Zone", "Dialogues"]
   },
   {
     "id": "skyward-citadel",
+    "title": "Skyward Citadel",
     "label": "Skyward Citadel (Action Platformer)",
-    "manifest": "demos/skyward-citadel/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "Action Platformer",
+    "featured": false,
+    "description": "High-altitude 2.5D platforming across stone battlements and sky bridges with Kenney Castle Kit landmarks and studio OGG soundscapes.",
+    "manifest": "demos/skyward-citadel/manifest.json",
+    "pxzUrl": "demos/skyward-citadel/skyward-citadel.pxz",
+    "zones": 2,
+    "uncompressedMB": 1.62,
+    "armReady": true,
+    "tags": ["2.5D Physics", "Kenney CC0", "Castle Kit"]
   },
   {
     "id": "verdant-sanctum",
+    "title": "Verdant Sanctum",
     "label": "Verdant Sanctum (Tactical RPG)",
-    "manifest": "demos/verdant-sanctum/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "Tactical RPG",
+    "featured": false,
+    "description": "Botanical courtyard tactics showcase with Fantasy Town Kit props and a bidirectional federated portal back to Emberfall Haven.",
+    "manifest": "demos/verdant-sanctum/manifest.json",
+    "pxzUrl": "demos/verdant-sanctum/verdant-sanctum.pxz",
+    "zones": 2,
+    "uncompressedMB": 1.36,
+    "armReady": true,
+    "tags": ["Tactical", "Federated", "Kenney CC0"]
   },
   {
     "id": "aether-chronicles",
+    "title": "Aether Chronicles",
     "label": "Aether Chronicles (HD-2D)",
-    "manifest": "demos/aether-chronicles/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "HD-2D Adventure",
+    "featured": false,
+    "description": "Compact HD-2D dungeon and ruin showcase featuring Kenney Mini Dungeon 3D props, dynamic lighting, and studio OGG audio.",
+    "manifest": "demos/aether-chronicles/manifest.json",
+    "pxzUrl": "demos/aether-chronicles/aether-chronicles.pxz",
+    "zones": 2,
+    "uncompressedMB": 0.58,
+    "armReady": true,
+    "tags": ["HD-2D", "Mini Dungeon", "Kenney CC0"]
   },
   {
     "id": "example-spritz",
+    "title": "The Elemental Trials",
     "label": "The Elemental Trials",
-    "manifest": "demos/example-spritz/manifest.json"
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "Starter Sample",
+    "featured": false,
+    "description": "Minimal reference project demonstrating core PixoSpritz map loading, triggers, and scripting basics.",
+    "manifest": "demos/example-spritz/manifest.json",
+    "zones": 1,
+    "armReady": true,
+    "tags": ["Starter", "Reference"]
   }
 ]

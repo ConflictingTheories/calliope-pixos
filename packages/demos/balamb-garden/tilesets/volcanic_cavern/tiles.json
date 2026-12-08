@@ -1,6 +1,14 @@
 {
-  "FC_FLOOR": ["FLAT", "FC_FLOOR", 0],
-  "FC_CRACKED_MAGMA": ["FLAT", "FC_CRACKED_MAGMA", 0],
+  "FC_FLOOR": [
+    "FLAT",
+    "FC_FLOOR",
+    0
+  ],
+  "FC_CRACKED_MAGMA": [
+    "FLAT",
+    "FC_CRACKED_MAGMA",
+    0
+  ],
   "FC_WALL": [
     "WALL_T",
     "FC_WALL",
@@ -18,13 +26,49 @@
     "FC_WALL",
     1
   ],
-  "FC_PILLAR": ["PILLAR_3D", "FC_WALL", 0],
-  "FC_BRIDGE": ["BRIDGE_DECK_3D", "FC_BRIDGE", 0],
-  "FC_DAIS": ["FLAT", "FC_DAIS", 0],
-  "FC_VENT_1": ["FLAT_BLOCKED", "FC_VENT_1", 0],
-  "FC_LAVA_1": ["FLAT_BLOCKED", "FC_LAVA_1", 0],
-  "FC_STAIR_N": ["STAIR_N_3D", "FC_STAIR_N", 0],
-  "FC_STAIR_S": ["STAIR_S_3D", "FC_STAIR_S", 0],
-  "FC_STAIR_E": ["STAIR_E_3D", "FC_STAIR_E", 0],
-  "FC_STAIR_W": ["STAIR_W_3D", "FC_STAIR_W", 0]
+  "FC_PILLAR": [
+    "PILLAR_3D",
+    "FC_WALL",
+    0
+  ],
+  "FC_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "FC_BRIDGE",
+    0
+  ],
+  "FC_DAIS": [
+    "FLAT",
+    "FC_DAIS",
+    0
+  ],
+  "FC_VENT_1": [
+    "FLAT_BLOCKED",
+    "FC_VENT_1",
+    0
+  ],
+  "FC_LAVA_1": [
+    "FLAT_BLOCKED",
+    "FC_LAVA_1",
+    0
+  ],
+  "FC_STAIR_N": [
+    "STAIR_N_3D",
+    "FC_STAIR_N",
+    0
+  ],
+  "FC_STAIR_S": [
+    "STAIR_S_3D",
+    "FC_STAIR_S",
+    0
+  ],
+  "FC_STAIR_E": [
+    "STAIR_E_3D",
+    "FC_STAIR_E",
+    0
+  ],
+  "FC_STAIR_W": [
+    "STAIR_W_3D",
+    "FC_STAIR_W",
+    0
+  ]
 }

@@ -39,9 +39,14 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const requestPath = new URL(req.url, 'http://localhost').pathname;
+          const packageRoot = path.resolve(__dirname, '..');
+          let relativePath = null;
           if (requestPath.startsWith('/spritz/')) {
-            const relativePath = decodeURIComponent(requestPath.substring(8));
-            const packageRoot = path.resolve(__dirname, '..');
+            relativePath = decodeURIComponent(requestPath.substring(8));
+          } else if (requestPath.startsWith('/demos/')) {
+            relativePath = decodeURIComponent(requestPath.substring(1));
+          }
+          if (relativePath) {
             const filePath = path.resolve(packageRoot, relativePath);
             if (!filePath.startsWith(`${packageRoot}${path.sep}`)) {
               next();
@@ -85,6 +90,11 @@ function getContentType(filePath) {
     '.pxs': 'text/plain',
     '.pxc': 'text/plain',
     '.pxsl': 'text/plain',
+    '.pxz': 'application/x-pixozine+zip',
+    '.glb': 'model/gltf-binary',
+    '.gltf': 'model/gltf+json',
+    '.obj': 'text/plain',
+    '.mtl': 'text/plain',
   };
   return map[ext] || 'application/octet-stream';
 }

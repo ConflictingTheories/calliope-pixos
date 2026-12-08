@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "pack": "turn-battle",
+  "skills": [
+    { "id": "strike", "name": "Lantern Strike", "power": 18, "mpCost": 0, "element": "physical" },
+    { "id": "ember_arc", "name": "Ember Arc", "power": 32, "mpCost": 8, "element": "fire" },
+    { "id": "mend", "name": "Warmth", "power": -28, "mpCost": 6, "element": "heal" }
+  ],
+  "enemies": [
+    { "id": "cinder_wisp", "name": "Cinder Wisp", "maxHp": 65, "atk": 14, "def": 6 },
+    { "id": "clockwork_sentry", "name": "Clockwork Sentry", "maxHp": 110, "atk": 20, "def": 12 }
+  ]
+}
