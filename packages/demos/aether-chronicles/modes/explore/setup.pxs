@@ -13,7 +13,7 @@ pixos.register_mode('explore', {
     pixos.bind_camera('kael')
     pixos.hide_action_menu()
     pixos.show_banner('PRECURSOR ECO SANCTUARY', '#38bdf8', 1500)
-    pixos.play_music('audio/music/sanctuary_theme.wav', { fadeIn = 0.8, loop = true })
+    pixos.play_music('audio/music/sanctuary_theme.ogg', { fadeIn = 0.8, loop = true })
     pixos.update_health_bar('Kael', 180, 180)
     pixos.update_mp_bar('Kael', 60, 60)
     pixos.update_health_bar('Lyra', 130, 130)

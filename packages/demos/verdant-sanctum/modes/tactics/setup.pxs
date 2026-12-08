@@ -169,7 +169,7 @@ end
 function tactics_execute_strike(attacker, target, skillMult, particleColor)
   pixos.clear_highlight()
   pixos.play_sprite_anim(attacker.id, skillMult > 1.2 and 'skill' or 'attack')
-  pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.wav' or 'audio/sfx/hit.wav')
+  pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.ogg' or 'audio/sfx/hit.ogg')
   pixos.emit_particles({ target.x + 0.5, target.y + 0.5, 1.0 }, {
     count = 36, life = 900, speed = 0.08, spread = 1.2, size = 0.16,
     color = particleColor, gravity = { 0, 0, -0.0015 }
@@ -257,7 +257,7 @@ function tactics_enemy_phase()
           local dmg = enemy.atk
           if bestAlly.x == 12 and bestAlly.y == 6 then dmg = math.floor(dmg * 0.75) end
           bestAlly.hp = math.max(0, bestAlly.hp - dmg)
-          pixos.play_sfx('audio/sfx/hit.wav')
+          pixos.play_sfx('audio/sfx/hit.ogg')
           pixos.show_damage_number(bestAlly.x, bestAlly.y, dmg, { type = 'damage' })
         end
       end

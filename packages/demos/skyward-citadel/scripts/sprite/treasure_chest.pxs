@@ -4,7 +4,7 @@ if pixos.get_flag('chest_opened') then
 end
 pixos.set_flag('chest_opened', true)
 pixos.play_sprite_anim('treasure_chest', 'opened')
-pixos.play_sfx('audio/sfx/pickup.wav')
+pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.show_message("Found the Windwalker Boots! Sprint + Jump across the citadel platforms!", {
   speaker = 'Skyward Chest', portrait = 'textures/portraits/hero.png'
 })

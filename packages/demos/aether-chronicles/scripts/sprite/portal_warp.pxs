@@ -1,4 +1,4 @@
 -- Warp to Aether Spire
-pixos.play_sfx("audio/sfx/chime.wav")
+pixos.play_sfx("audio/sfx/chime.ogg")
 pixos.set_zone("aether_spire")
 pixos.set_mode("tactics")

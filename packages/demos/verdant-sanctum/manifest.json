@@ -5,10 +5,21 @@
   "formatVersion": "1.1.0",
   "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
   "author": "PixoSpritz",
-  "initialZones": ["sunlit_terrace"],
-  "maps": ["sunlit_terrace", "whispering_grotto", "rosewood_bastion"],
-  "modes": ["explore", "tactics"],
-  "tilesets": ["garden"],
+  "initialZones": [
+    "sunlit_terrace"
+  ],
+  "maps": [
+    "sunlit_terrace",
+    "whispering_grotto",
+    "rosewood_bastion"
+  ],
+  "modes": [
+    "explore",
+    "tactics"
+  ],
+  "tilesets": [
+    "garden"
+  ],
   "sprites": [
     "aurelia",
     "bramble",
@@ -22,8 +33,18 @@
     "portal_arch",
     "lantern_post"
   ],
+  "models": [
+    "models/fountain-round-detail.obj",
+    "models/hedge-gate.obj",
+    "models/lantern.obj",
+    "models/tree-high.obj",
+    "models/tree-crooked.obj",
+    "models/pillar-stone.obj",
+    "models/banner-green.obj"
+  ],
   "textures": [
     "textures/garden_tiles.png",
+    "textures/ui/panel_border.png",
     "textures/sprites/aurelia.png",
     "textures/sprites/bramble.png",
     "textures/sprites/elder_rowan.png",
@@ -44,14 +65,17 @@
     "textures/portraits/blight_moth.png"
   ],
   "audio": [
-    "audio/music/garden_serenade.wav",
-    "audio/music/grotto_whispers.wav",
-    "audio/music/bastion_tactics.wav",
-    "audio/sfx/chime.wav",
-    "audio/sfx/hit.wav",
-    "audio/sfx/spell.wav"
+    "audio/music/garden_serenade.ogg",
+    "audio/music/grotto_whispers.ogg",
+    "audio/music/bastion_tactics.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/hit.ogg",
+    "audio/sfx/spell.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctum_intro.pxc", "cutscenes/bastion_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctum_intro.pxc",
+    "cutscenes/bastion_victory.pxc"
+  ],
   "scripts": [
     "scripts/zone/terrace_load.pxs",
     "scripts/zone/grotto_load.pxs",
@@ -91,7 +115,10 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,

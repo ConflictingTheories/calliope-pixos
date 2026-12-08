@@ -2,24 +2,111 @@
   "name": "Rosewood Bastion",
   "mode": "tactics",
   "tileset": "garden",
-  "bounds": [0, 0, 16, 14],
+  "bounds": [
+    0,
+    0,
+    16,
+    14
+  ],
   "skyboxShader": "sunset",
-  "audioSrc": "audio/music/bastion_tactics.wav",
+  "audioSrc": "audio/music/bastion_tactics.ogg",
   "atmosphere": {
-    "sunDirection": [0.6, -0.45, 0.65],
-    "sunColor": [1, 0.84, 0.62],
+    "sunDirection": [
+      0.6,
+      -0.45,
+      0.65
+    ],
+    "sunColor": [
+      1,
+      0.84,
+      0.62
+    ],
     "sunIntensity": 1.15,
-    "skyAmbient": [0.46, 0.42, 0.62],
-    "groundAmbient": [0.24, 0.2, 0.22],
-    "fogColor": [0.42, 0.34, 0.44],
+    "skyAmbient": [
+      0.46,
+      0.42,
+      0.62
+    ],
+    "groundAmbient": [
+      0.24,
+      0.2,
+      0.22
+    ],
+    "fogColor": [
+      0.42,
+      0.34,
+      0.44
+    ],
     "fogDensity": 0.24,
     "fogHeightFalloff": 0.28
   },
+  "objects": [
+    {
+      "id": "bastion_pillar_w",
+      "type": "pillar-stone",
+      "pos": [
+        4,
+        2,
+        2
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "bastion_pillar_e",
+      "type": "pillar-stone",
+      "pos": [
+        11,
+        2,
+        2
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "bastion_banner_w",
+      "type": "banner-green",
+      "pos": [
+        2,
+        5,
+        1
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    {
+      "id": "bastion_banner_e",
+      "type": "banner-green",
+      "pos": [
+        13,
+        5,
+        1
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    }
+  ],
   "emitters": [
     {
       "id": "bastion_petals",
       "preset": "petals",
-      "pos": [8, 7, 3],
+      "pos": [
+        8,
+        7,
+        3
+      ],
       "rate": 3,
       "radius": 6
     }
@@ -28,35 +115,55 @@
     {
       "id": "aurelia",
       "type": "aurelia",
-      "pos": [7, 11, 0],
+      "pos": [
+        7,
+        11,
+        0
+      ],
       "facing": "N",
       "faction": "player"
     },
     {
       "id": "bramble",
       "type": "bramble",
-      "pos": [8, 11, 0],
+      "pos": [
+        8,
+        11,
+        0
+      ],
       "facing": "N",
       "faction": "player"
     },
     {
       "id": "thornstalker",
       "type": "thornstalker",
-      "pos": [5, 4, 1],
+      "pos": [
+        5,
+        4,
+        1
+      ],
       "facing": "S",
       "faction": "enemy"
     },
     {
       "id": "blight_moth",
       "type": "blight_moth",
-      "pos": [11, 4, 1],
+      "pos": [
+        11,
+        4,
+        1
+      ],
       "facing": "S",
       "faction": "enemy"
     },
     {
       "id": "gilded_golem",
       "type": "gilded_golem",
-      "pos": [8, 2, 2],
+      "pos": [
+        8,
+        2,
+        2
+      ],
       "facing": "S",
       "faction": "enemy"
     }

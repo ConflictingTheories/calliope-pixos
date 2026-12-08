@@ -4,6 +4,6 @@ if not pixos.get_flag('sentinel_defeated') then
   })
   return
 end
-pixos.play_sfx('audio/sfx/pickup.wav')
+pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.set_zone('sky_spire')
 pixos.set_mode('platformer')

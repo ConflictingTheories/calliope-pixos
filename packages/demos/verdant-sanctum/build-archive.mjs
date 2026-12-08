@@ -12,6 +12,10 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'verdant-sanctum.pxz');
+const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const FANTASY_TOWN_OBJ = path.join(ASSETS_ROOT, '3D assets/Fantasy Town Kit/Models/OBJ format');
+const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
+const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
 
 // ---------------------------------------------------------------------------
 // Procedural WAV Audio Encoding (Zero native deps)
@@ -49,8 +53,32 @@ function putFile(rel, content) {
   const full = path.join(ROOT, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
-  writtenFiles.push(rel);
+  if (!writtenFiles.includes(rel)) writtenFiles.push(rel);
 }
+function copyAsset(srcAbs, relDest, transformText = null) {
+  const existing = path.join(ROOT, relDest);
+  try {
+    if (fs.existsSync(srcAbs)) {
+      if (transformText) putFile(relDest, transformText(fs.readFileSync(srcAbs, 'utf8')));
+      else putFile(relDest, fs.readFileSync(srcAbs));
+      return true;
+    }
+  } catch {}
+  if (fs.existsSync(existing)) {
+    if (!writtenFiles.includes(relDest)) writtenFiles.push(relDest);
+    return true;
+  }
+  return false;
+}
+const importedModels = [];
+copyAsset(path.join(FANTASY_TOWN_OBJ, 'Textures/colormap.png'), 'models/Textures/fantasy_town_colormap.png');
+for (const name of ['fountain-round-detail', 'hedge-gate', 'lantern', 'tree-high', 'tree-crooked', 'pillar-stone', 'banner-green']) {
+  if (copyAsset(path.join(FANTASY_TOWN_OBJ, name + '.obj'), 'models/' + name + '.obj')) {
+    importedModels.push('models/' + name + '.obj');
+  }
+  copyAsset(path.join(FANTASY_TOWN_OBJ, name + '.mtl'), 'models/' + name + '.mtl', txt => txt.replace(/Textures\/colormap\.png/g, 'Textures/fantasy_town_colormap.png'));
+}
+copyAsset(path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'), 'textures/ui/panel_border.png');
 function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
@@ -925,64 +953,28 @@ for (const prop of ['chest', 'sundial', 'portal_arch', 'lantern_post']) {
   });
 }
 
-// Music & SFX WAVs
-putFile(
-  'audio/music/garden_serenade.wav',
-  encodeWav({
-    durationSec: 2.0,
-    renderSample: t => {
-      const notes = [261.63, 329.63, 392.0, 493.88];
-      const f = notes[Math.floor(t * 2) % notes.length];
-      return Math.sin(2 * Math.PI * f * t) * 0.18 * Math.exp(-(t % 0.5) * 1.4);
-    },
-  })
-);
-putFile(
-  'audio/music/grotto_whispers.wav',
-  encodeWav({
-    durationSec: 2.0,
-    renderSample: t => {
-      const notes = [220.0, 293.66, 329.63, 440.0];
-      const f = notes[Math.floor(t * 2) % notes.length];
-      return Math.sin(2 * Math.PI * f * t) * 0.16 * (0.6 + 0.4 * Math.sin(t * 6));
-    },
-  })
-);
-putFile(
-  'audio/music/bastion_tactics.wav',
-  encodeWav({
-    durationSec: 1.6,
-    renderSample: t => {
-      const notes = [196.0, 246.94, 293.66, 392.0];
-      const f = notes[Math.floor(t * 4) % notes.length];
-      return (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(4 * Math.PI * f * t)) * 0.14;
-    },
-  })
-);
-putFile(
-  'audio/sfx/chime.wav',
-  encodeWav({
-    durationSec: 0.35,
-    renderSample: t => Math.sin(2 * Math.PI * 880 * t) * 0.35 * Math.exp(-t * 9),
-  })
-);
-putFile(
-  'audio/sfx/hit.wav',
-  encodeWav({
-    durationSec: 0.2,
-    renderSample: t => Math.sin(2 * Math.PI * (210 - t * 480) * t) * 0.45 * Math.exp(-t * 14),
-  })
-);
-putFile(
-  'audio/sfx/spell.wav',
-  encodeWav({
-    durationSec: 0.4,
-    renderSample: t =>
-      (Math.sin(2 * Math.PI * (440 + t * 520) * t) + 0.4 * Math.sin(2 * Math.PI * 660 * t)) *
-      0.28 *
-      Math.exp(-t * 5),
-  })
-);
+// Official Kenney CC0 Studio OGG Music & SFX
+const AUDIO_MAP = [
+  ['Music Loops/Loops/Farm Frolics.ogg', 'audio/music/garden_serenade.ogg'],
+  ['Music Loops/Loops/Night at the Beach.ogg', 'audio/music/grotto_whispers.ogg'],
+  ['Music Loops/Loops/Mission Plausible.ogg', 'audio/music/bastion_tactics.ogg'],
+  ['Interface Sounds/Audio/confirmation_002.ogg', 'audio/sfx/chime.ogg'],
+  ['Impact Sounds/Audio/impactMetal_heavy_000.ogg', 'audio/sfx/hit.ogg'],
+  ['Interface Sounds/Audio/glass_004.ogg', 'audio/sfx/spell.ogg'],
+];
+const importedAudio = [];
+for (const [srcRel, destRel] of AUDIO_MAP) {
+  if (copyAsset(path.join(ASSETS_AUDIO, srcRel), destRel)) importedAudio.push(destRel);
+}
+putJson('universe.json', {
+  universeId: 'pixospritz-festival',
+  name: 'PixoSpritz Federated Realms',
+  version: '1.0.0',
+  worldId: 'verdant-sanctum',
+  saveNamespace: 'universe:pixospritz-festival/world:verdant-sanctum',
+  portals: { allowOutbound: true, allowInbound: true, transferableKeys: ['sunblade_blessing', 'aether_shards', 'spire_rekindled'] },
+  linkedWorlds: [{ worldId: 'emberfall-haven', uri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum', label: 'Emberfall Haven — Obsidian Sanctum' }],
+});
 
 // ---------------------------------------------------------------------------
 // Maps: Zone 1 — sunlit_terrace (18x16), Zone 2 — whispering_grotto (14x12), Zone 3 — rosewood_bastion (16x14)
@@ -1079,7 +1071,7 @@ function buildSunlitTerrace() {
     tileset: 'garden',
     bounds: [0, 0, W, H],
     skyboxShader: 'morning',
-    audioSrc: 'audio/music/garden_serenade.wav',
+    audioSrc: 'audio/music/garden_serenade.ogg',
     atmosphere: {
       sunDirection: [0.45, -0.55, 0.72],
       sunColor: [1.0, 0.94, 0.8],
@@ -1090,6 +1082,16 @@ function buildSunlitTerrace() {
       fogDensity: 0.22,
       fogHeightFalloff: 0.3,
     },
+    objects: [
+      { id: 'garden_tree_nw', type: 'tree-high', pos: [3, 3, 0], useScale: [1.0, 1.0, 1.0] },
+      { id: 'garden_tree_ne', type: 'tree-crooked', pos: [14, 3, 0], useScale: [1.0, 1.0, 1.0] },
+      { id: 'garden_gate_w', type: 'hedge-gate', pos: [2, 8, 0], useScale: [0.95, 0.95, 0.95] },
+      { id: 'garden_banner_e', type: 'banner-green', pos: [15, 6, 0], useScale: [0.9, 0.9, 0.9] },
+      { id: 'garden_lantern_sw', type: 'lantern', pos: [6, 13, 0], useScale: [0.9, 0.9, 0.9] },
+    ],
+    portals: [
+      { id: 'federated_emberfall', pos: [12, 2, 2], targetUri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum', transition: 'swirl' },
+    ],
     emitters: [
       { id: 'garden_petals_1', preset: 'petals', pos: [6, 8, 3.2], rate: 5, radius: 7 },
       { id: 'garden_pollen_1', preset: 'pollen', pos: [12, 8, 2.4], rate: 4, radius: 6 },
@@ -1193,7 +1195,7 @@ function buildWhisperingGrotto() {
     tileset: 'garden',
     bounds: [0, 0, W, H],
     skyboxShader: 'cosmic',
-    audioSrc: 'audio/music/grotto_whispers.wav',
+    audioSrc: 'audio/music/grotto_whispers.ogg',
     atmosphere: {
       sunDirection: [-0.35, -0.45, 0.82],
       sunColor: [0.62, 0.82, 1.0],
@@ -1314,7 +1316,7 @@ function buildRosewoodBastion() {
     tileset: 'garden',
     bounds: [0, 0, W, H],
     skyboxShader: 'sunset',
-    audioSrc: 'audio/music/bastion_tactics.wav',
+    audioSrc: 'audio/music/bastion_tactics.ogg',
     atmosphere: {
       sunDirection: [0.6, -0.45, 0.65],
       sunColor: [1.0, 0.84, 0.62],
@@ -1325,6 +1327,12 @@ function buildRosewoodBastion() {
       fogDensity: 0.24,
       fogHeightFalloff: 0.28,
     },
+    objects: [
+      { id: 'bastion_pillar_w', type: 'pillar-stone', pos: [4, 2, 2], useScale: [1.0, 1.0, 1.0] },
+      { id: 'bastion_pillar_e', type: 'pillar-stone', pos: [11, 2, 2], useScale: [1.0, 1.0, 1.0] },
+      { id: 'bastion_banner_w', type: 'banner-green', pos: [2, 5, 1], useScale: [0.95, 0.95, 0.95] },
+      { id: 'bastion_banner_e', type: 'banner-green', pos: [13, 5, 1], useScale: [0.95, 0.95, 0.95] },
+    ],
     emitters: [{ id: 'bastion_petals', preset: 'petals', pos: [8, 7, 3.0], rate: 3, radius: 6 }],
     sprites: [
       { id: 'aurelia', type: 'aurelia', pos: [7, 11, 0], facing: 'N', faction: 'player' },
@@ -1682,7 +1690,7 @@ end
 function tactics_execute_strike(attacker, target, skillMult, particleColor)
   pixos.clear_highlight()
   pixos.play_sprite_anim(attacker.id, skillMult > 1.2 and 'skill' or 'attack')
-  pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.wav' or 'audio/sfx/hit.wav')
+  pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.ogg' or 'audio/sfx/hit.ogg')
   pixos.emit_particles({ target.x + 0.5, target.y + 0.5, 1.0 }, {
     count = 36, life = 900, speed = 0.08, spread = 1.2, size = 0.16,
     color = particleColor, gravity = { 0, 0, -0.0015 }
@@ -1770,7 +1778,7 @@ function tactics_enemy_phase()
           local dmg = enemy.atk
           if bestAlly.x == 12 and bestAlly.y == 6 then dmg = math.floor(dmg * 0.75) end
           bestAlly.hp = math.max(0, bestAlly.hp - dmg)
-          pixos.play_sfx('audio/sfx/hit.wav')
+          pixos.play_sfx('audio/sfx/hit.ogg')
           pixos.show_damage_number(bestAlly.x, bestAlly.y, dmg, { type = 'damage' })
         end
       end
@@ -1976,7 +1984,7 @@ function putTrigger(rel, body) {
 
 putTrigger(
   'zone/terrace_load',
-  `pixos.play_music('audio/music/garden_serenade.wav', { fadeIn = 0.8, loop = true })
+  `pixos.play_music('audio/music/garden_serenade.ogg', { fadeIn = 0.8, loop = true })
 if not pixos.get_flag('sanctum_intro_seen') then
   pixos.set_flag('sanctum_intro_seen', true)
   pixos.sync({
@@ -1988,14 +1996,14 @@ end
 
 putTrigger(
   'zone/grotto_load',
-  `pixos.play_music('audio/music/grotto_whispers.wav', { fadeIn = 0.8, loop = true })
+  `pixos.play_music('audio/music/grotto_whispers.ogg', { fadeIn = 0.8, loop = true })
 pixos.show_banner('WHISPERING GROTTO — SECRET SANCTUM', '#38bdf8', 1800)
 `
 );
 
 putTrigger(
   'zone/bastion_load',
-  `pixos.play_music('audio/music/bastion_tactics.wav', { fadeIn = 0.6, loop = true })
+  `pixos.play_music('audio/music/bastion_tactics.ogg', { fadeIn = 0.6, loop = true })
 pixos.show_banner('ROSEWOOD BASTION — TACTICAL ENGAGEMENT', '#f5c451', 1800)
 `
 );
@@ -2029,11 +2037,11 @@ if pixos.get_flag('grotto_unlocked') then
 end
 turns = turns + 1
 pixos.set_flag('sundial_turns', turns)
-pixos.play_sfx('audio/sfx/chime.wav')
+pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.emit_particles({ 8.5, 2.5, 2.8 }, { count = 24, life = 900, speed = 0.05, size = 0.14, color = { 0.4, 0.95, 0.65 } })
 if turns >= 3 then
   pixos.set_flag('grotto_unlocked', true)
-  pixos.play_sfx('audio/sfx/spell.wav')
+  pixos.play_sfx('audio/sfx/spell.ogg')
   pixos.show_banner('SECRET GROTTO UNLOCKED!', '#4ade80', 2000)
   pixos.show_message("A hidden resonance echoes from the western hollow — the portal to Whispering Grotto is now open!", {
     speaker = 'Grand Sun-Dial', portrait = 'textures/portraits/aurelia.png'
@@ -2054,7 +2062,7 @@ putTrigger(
   })
   return
 end
-pixos.play_sfx('audio/sfx/spell.wav')
+pixos.play_sfx('audio/sfx/spell.ogg')
 pixos.hide_interaction_prompt()
 pixos.set_zone('whispering_grotto')
 pixos.set_mode('explore')
@@ -2063,7 +2071,7 @@ pixos.set_mode('explore')
 
 putTrigger(
   'sprite/bastion_portal',
-  `pixos.play_sfx('audio/sfx/chime.wav')
+  `pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.hide_interaction_prompt()
 pixos.set_zone('rosewood_bastion')
 pixos.set_mode('tactics')
@@ -2087,7 +2095,7 @@ putTrigger(
 end
 pixos.set_flag('sunblade_blessing', true)
 pixos.play_sprite_anim('relic_chest', 'opened')
-pixos.play_sfx('audio/sfx/spell.wav')
+pixos.play_sfx('audio/sfx/spell.ogg')
 pixos.emit_particles({ 6.5, 2.5, 1.5 }, { count = 42, life = 1100, speed = 0.08, size = 0.16, color = { 1.0, 0.85, 0.35 } })
 pixos.show_message("Obtained Suncrest Charm! Aurelia gains +15 ATK in Rosewood Bastion tactical battles!", {
   speaker = 'Suncrest Relic', portrait = 'textures/portraits/aurelia.png'
@@ -2097,7 +2105,7 @@ pixos.show_message("Obtained Suncrest Charm! Aurelia gains +15 ATK in Rosewood B
 
 putTrigger(
   'sprite/terrace_return',
-  `pixos.play_sfx('audio/sfx/chime.wav')
+  `pixos.play_sfx('audio/sfx/chime.ogg')
 pixos.hide_interaction_prompt()
 pixos.set_zone('sunlit_terrace')
 pixos.set_mode('explore')
@@ -2152,8 +2160,10 @@ putJson('manifest.json', {
     'portal_arch',
     'lantern_post',
   ],
+  models: importedModels,
   textures: [
     'textures/garden_tiles.png',
+    'textures/ui/panel_border.png',
     'textures/sprites/aurelia.png',
     'textures/sprites/bramble.png',
     'textures/sprites/elder_rowan.png',
@@ -2174,12 +2184,12 @@ putJson('manifest.json', {
     'textures/portraits/blight_moth.png',
   ],
   audio: [
-    'audio/music/garden_serenade.wav',
-    'audio/music/grotto_whispers.wav',
-    'audio/music/bastion_tactics.wav',
-    'audio/sfx/chime.wav',
-    'audio/sfx/hit.wav',
-    'audio/sfx/spell.wav',
+    'audio/music/garden_serenade.ogg',
+    'audio/music/grotto_whispers.ogg',
+    'audio/music/bastion_tactics.ogg',
+    'audio/sfx/chime.ogg',
+    'audio/sfx/hit.ogg',
+    'audio/sfx/spell.ogg',
   ],
   cutscenes: ['cutscenes/sanctum_intro.pxc', 'cutscenes/bastion_victory.pxc'],
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),

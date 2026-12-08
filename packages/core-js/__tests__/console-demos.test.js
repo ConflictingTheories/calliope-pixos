@@ -322,7 +322,7 @@ describe('Console Demos Integration', () => {
 
     // Every sprite & 3D OBJ model must load cleanly without throwing!
     expect(zone.spriteList.length).toBe(5);
-    expect(zone.objectList.length).toBe(9);
+    expect(zone.objectList.length).toBe(12);
     for (const spr of zone.spriteList) {
       expect(spr.loaded).toBe(true);
     }

@@ -4,7 +4,7 @@ if not pixos.get_flag('grotto_unlocked') then
   })
   return
 end
-pixos.play_sfx('audio/sfx/spell.wav')
+pixos.play_sfx('audio/sfx/spell.ogg')
 pixos.hide_interaction_prompt()
 pixos.set_zone('whispering_grotto')
 pixos.set_mode('explore')

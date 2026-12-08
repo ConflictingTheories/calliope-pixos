@@ -19,9 +19,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 const PXZ_OUT = path.join(ROOT, 'skyward-citadel.pxz');
 
-const GAME_ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets/3D assets';
+const ASSETS_ROOT = '/Users/kderbyma/Documents/GameAssets';
+const GAME_ASSETS_ROOT = path.join(ASSETS_ROOT, '3D assets');
+const ASSETS_AUDIO = path.join(ASSETS_ROOT, 'Audio');
+const ASSETS_UI = path.join(ASSETS_ROOT, 'UI assets');
 const MINI_CHARS_GLB = path.join(GAME_ASSETS_ROOT, 'Mini Characters 1/Models/GLB format');
 const PLATFORMER_OBJ = path.join(GAME_ASSETS_ROOT, 'Platformer Kit/Models/OBJ format');
+const CASTLE_OBJ = path.join(GAME_ASSETS_ROOT, 'Castle Kit/Models/OBJ format');
 
 // ---------------------------------------------------------------------------
 // File Writers + Procedural WAV Audio
@@ -36,19 +40,18 @@ function putFile(rel, content) {
 function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
-function copyIfPresent(srcAbs, relDest) {
+function copyIfPresent(srcAbs, relDest, transformText = null) {
   const existing = path.join(ROOT, relDest);
+  try {
+    if (fs.existsSync(srcAbs)) {
+      if (transformText) putFile(relDest, transformText(fs.readFileSync(srcAbs, 'utf8')));
+      else putFile(relDest, fs.readFileSync(srcAbs));
+      return true;
+    }
+  } catch {}
   if (fs.existsSync(existing)) {
     if (!writtenFiles.includes(relDest)) writtenFiles.push(relDest);
     return true;
-  }
-  try {
-    if (fs.existsSync(srcAbs)) {
-      putFile(relDest, fs.readFileSync(srcAbs));
-      return true;
-    }
-  } catch {
-    // External asset directory may be inaccessible in sandbox; rely on in-repo copies.
   }
   return false;
 }
@@ -101,6 +104,14 @@ for (const prop of OBJ_PROPS) {
   copyIfPresent(path.join(PLATFORMER_OBJ, `${prop}.mtl`), `models/${prop}.mtl`);
 }
 copyIfPresent(path.join(PLATFORMER_OBJ, 'Textures/colormap.png'), 'models/Textures/colormap.png');
+copyIfPresent(path.join(CASTLE_OBJ, 'Textures/colormap.png'), 'models/Textures/castle_colormap.png');
+for (const prop of ['tower-hexagon-roof', 'gate', 'flag-banner-long']) {
+  if (copyIfPresent(path.join(CASTLE_OBJ, prop + '.obj'), 'models/castle-' + prop + '.obj', txt => txt.replace('mtllib ' + prop + '.mtl', 'mtllib castle-' + prop + '.mtl'))) {
+    importedModels.push('models/castle-' + prop + '.obj');
+  }
+  copyIfPresent(path.join(CASTLE_OBJ, prop + '.mtl'), 'models/castle-' + prop + '.mtl', txt => txt.replace(/Textures\/colormap\.png/g, 'Textures/castle_colormap.png'));
+}
+copyIfPresent(path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'), 'textures/ui/panel_border.png');
 
 const GLB_CHARS = ['character-female-a.glb', 'character-male-a.glb'];
 const discoveredCharClips = {};
@@ -474,46 +485,18 @@ for (const prop of ['chest', 'sundial', 'portal_arch']) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Audio (Upbeat Action-Platformer BGM + Jump / Slash / Coin / Talk SFX)
+// 4. Official Kenney CC0 Studio OGG Audio (BGM + Jump / Slash / Pickup SFX)
 // ---------------------------------------------------------------------------
-putFile(
-  'audio/music/skyward_theme.wav',
-  encodeWav({
-    durationSec: 2.0,
-    renderSample: t => {
-      const melody = [329.63, 392.0, 493.88, 523.25, 587.33, 493.88, 392.0, 440.0];
-      const f = melody[Math.floor(t * 4) % melody.length];
-      return Math.sin(2 * Math.PI * f * t) * 0.16 * Math.exp(-(t % 0.25) * 2.2);
-    },
-  })
-);
-putFile(
-  'audio/sfx/jump.wav',
-  encodeWav({
-    durationSec: 0.22,
-    renderSample: t => Math.sin(2 * Math.PI * (280 + t * 920) * t) * 0.35 * Math.exp(-t * 8),
-  })
-);
-putFile(
-  'audio/sfx/slash.wav',
-  encodeWav({
-    durationSec: 0.18,
-    renderSample: t =>
-      (Math.sin(2 * Math.PI * (520 - t * 1400) * t) + Math.sin(t * 4100) * 0.25) *
-      0.38 *
-      Math.exp(-t * 14),
-  })
-);
-putFile(
-  'audio/sfx/pickup.wav',
-  encodeWav({
-    durationSec: 0.28,
-    renderSample: t => {
-      const f = t < 0.11 ? 659.25 : 987.77;
-      return Math.sin(2 * Math.PI * f * t) * 0.32 * Math.exp(-t * 7);
-    },
-  })
-);
+const AUDIO_MAP = [
+  ['Music Loops/Loops/Alpha Dance.ogg', 'audio/music/skyward_theme.ogg'],
+  ['RPG Audio/Audio/cloth1.ogg', 'audio/sfx/jump.ogg'],
+  ['RPG Audio/Audio/knifeSlice.ogg', 'audio/sfx/slash.ogg'],
+  ['RPG Audio/Audio/handleCoins.ogg', 'audio/sfx/pickup.ogg'],
+];
+const importedAudio = [];
+for (const [srcRel, destRel] of AUDIO_MAP) {
+  if (copyIfPresent(path.join(ASSETS_AUDIO, srcRel), destRel)) importedAudio.push(destRel);
+}
 
 // ---------------------------------------------------------------------------
 // 5. Multi-Tier 3D Action-Platformer Maps (sunlit_keep + sky_spire)
@@ -596,7 +579,7 @@ function buildSunlitKeep() {
     tileset: 'skyward',
     bounds: [0, 0, W, H],
     skyboxShader: 'morning',
-    audioSrc: 'audio/music/skyward_theme.wav',
+    audioSrc: 'audio/music/skyward_theme.ogg',
     atmosphere: {
       sunDirection: [0.45, -0.5, 0.74],
       sunColor: [1.0, 0.95, 0.84],
@@ -608,6 +591,9 @@ function buildSunlitKeep() {
       fogHeightFalloff: 0.28,
     },
     objects: [
+      { id: 'keep_tower_ne', type: 'castle-tower-hexagon-roof', pos: [16, 2, 2], useScale: [1.05, 1.05, 1.05] },
+      { id: 'keep_gate_spire', type: 'castle-gate', pos: [14, 2, 2], useScale: [0.95, 0.95, 0.95] },
+      { id: 'keep_banner_w', type: 'castle-flag-banner-long', pos: [5, 2, 1], useScale: [0.95, 0.95, 0.95] },
       { id: 'tree_nw', type: 'tree', pos: [2, 11, 0], useScale: [0.9, 0.9, 0.9] },
       { id: 'tree_se', type: 'tree', pos: [15, 11, 0], useScale: [0.95, 0.95, 0.95] },
       { id: 'crate_1', type: 'crate', pos: [5, 6, 0], useScale: [0.7, 0.7, 0.7] },
@@ -697,8 +683,10 @@ function buildSkySpire() {
     tileset: 'skyward',
     bounds: [0, 0, W, H],
     skyboxShader: 'sunset',
-    audioSrc: 'audio/music/skyward_theme.wav',
+    audioSrc: 'audio/music/skyward_theme.ogg',
     objects: [
+      { id: 'summit_tower', type: 'castle-tower-hexagon-roof', pos: [9, 2, 0], useScale: [1.1, 1.1, 1.1] },
+      { id: 'summit_banner', type: 'castle-flag-banner-long', pos: [3, 2, 0], useScale: [1.0, 1.0, 1.0] },
       { id: 'summit_flag', type: 'flag', pos: [5, 2, 1], useScale: [1.0, 1.0, 1.0] },
       { id: 'summit_jewel', type: 'jewel', pos: [6, 3, 1.2], useScale: [0.85, 0.85, 0.85] },
     ],
@@ -887,7 +875,7 @@ return function(time, params)
   if Platformer.grounded and pixos.is_action_pressed('jump') then
     Platformer.vz = Platformer.jumpForce
     Platformer.grounded = false
-    pixos.play_sfx('audio/sfx/jump.wav')
+    pixos.play_sfx('audio/sfx/jump.ogg')
     platformer_set_anim('jump')
   end
 
@@ -911,7 +899,7 @@ return function(time, params)
   if Platformer.attackTimer <= 0 and pixos.is_action_pressed('attack') then
     Platformer.attackTimer = 280
     platformer_set_anim('attack')
-    pixos.play_sfx('audio/sfx/slash.wav')
+    pixos.play_sfx('audio/sfx/slash.ogg')
     pixos.emit_particles({ px, py, Platformer.z + 0.8 }, {
       count = 16, life = 350, speed = 0.08, size = 0.12, color = { 0.45, 0.85, 1.0 }
     })
@@ -928,7 +916,7 @@ return function(time, params)
         if enemy.hp <= 0 then
           enemy.alive = false
           pixos.destroy_sprite(enemy.id)
-          pixos.play_sfx('audio/sfx/pickup.wav')
+          pixos.play_sfx('audio/sfx/pickup.ogg')
           if enemy.id == 'iron_sentinel' then
             Platformer.hasKey = true
             pixos.set_flag('sentinel_defeated', true)
@@ -987,7 +975,7 @@ return function(time, params)
             item.taken = true
             pixos.set_flag('pickup_' .. item.id, true)
             platformer_set_anim('pickup')
-            pixos.play_sfx('audio/sfx/pickup.wav')
+            pixos.play_sfx('audio/sfx/pickup.ogg')
             if item.kind == 'coin' then
               Platformer.coins = Platformer.coins + 1
               pixos.set_flag('platformer_coins', Platformer.coins)
@@ -1073,7 +1061,7 @@ function putTrigger(rel, body) {
 
 putTrigger(
   'zone/keep_load',
-  `pixos.play_music('audio/music/skyward_theme.wav', { fadeIn = 0.6, loop = true })
+  `pixos.play_music('audio/music/skyward_theme.ogg', { fadeIn = 0.6, loop = true })
 if not pixos.get_flag('skyward_intro_seen') then
   pixos.set_flag('skyward_intro_seen', true)
   pixos.sync({
@@ -1107,7 +1095,7 @@ putTrigger(
 end
 pixos.set_flag('chest_opened', true)
 pixos.play_sprite_anim('treasure_chest', 'opened')
-pixos.play_sfx('audio/sfx/pickup.wav')
+pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.show_message("Found the Windwalker Boots! Sprint + Jump across the citadel platforms!", {
   speaker = 'Skyward Chest', portrait = 'textures/portraits/hero.png'
 })
@@ -1122,7 +1110,7 @@ putTrigger(
   })
   return
 end
-pixos.play_sfx('audio/sfx/pickup.wav')
+pixos.play_sfx('audio/sfx/pickup.ogg')
 pixos.set_zone('sky_spire')
 pixos.set_mode('platformer')
 `
@@ -1170,6 +1158,7 @@ putJson('manifest.json', {
   models: importedModels,
   textures: [
     'textures/skyward_tiles.png',
+    'textures/ui/panel_border.png',
     'textures/sprites/hero.png',
     'textures/sprites/lyra_npc.png',
     'textures/sprites/iron_sentinel.png',
@@ -1180,12 +1169,7 @@ putJson('manifest.json', {
     'textures/portraits/lyra_npc.png',
     'textures/portraits/iron_sentinel.png',
   ],
-  audio: [
-    'audio/music/skyward_theme.wav',
-    'audio/sfx/jump.wav',
-    'audio/sfx/slash.wav',
-    'audio/sfx/pickup.wav',
-  ],
+  audio: importedAudio,
   cutscenes: ['cutscenes/lyra_talk.pxc', 'cutscenes/victory.pxc'],
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),
   triggers: writtenFiles.filter(f => f.startsWith('triggers/')),

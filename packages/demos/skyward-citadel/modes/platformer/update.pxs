@@ -63,7 +63,7 @@ return function(time, params)
   if Platformer.grounded and pixos.is_action_pressed('jump') then
     Platformer.vz = Platformer.jumpForce
     Platformer.grounded = false
-    pixos.play_sfx('audio/sfx/jump.wav')
+    pixos.play_sfx('audio/sfx/jump.ogg')
     platformer_set_anim('jump')
   end
 
@@ -87,7 +87,7 @@ return function(time, params)
   if Platformer.attackTimer <= 0 and pixos.is_action_pressed('attack') then
     Platformer.attackTimer = 280
     platformer_set_anim('attack')
-    pixos.play_sfx('audio/sfx/slash.wav')
+    pixos.play_sfx('audio/sfx/slash.ogg')
     pixos.emit_particles({ px, py, Platformer.z + 0.8 }, {
       count = 16, life = 350, speed = 0.08, size = 0.12, color = { 0.45, 0.85, 1.0 }
     })
@@ -104,7 +104,7 @@ return function(time, params)
         if enemy.hp <= 0 then
           enemy.alive = false
           pixos.destroy_sprite(enemy.id)
-          pixos.play_sfx('audio/sfx/pickup.wav')
+          pixos.play_sfx('audio/sfx/pickup.ogg')
           if enemy.id == 'iron_sentinel' then
             Platformer.hasKey = true
             pixos.set_flag('sentinel_defeated', true)
@@ -163,7 +163,7 @@ return function(time, params)
             item.taken = true
             pixos.set_flag('pickup_' .. item.id, true)
             platformer_set_anim('pickup')
-            pixos.play_sfx('audio/sfx/pickup.wav')
+            pixos.play_sfx('audio/sfx/pickup.ogg')
             if item.kind == 'coin' then
               Platformer.coins = Platformer.coins + 1
               pixos.set_flag('platformer_coins', Platformer.coins)
