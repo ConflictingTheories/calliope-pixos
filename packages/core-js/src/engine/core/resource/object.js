@@ -972,15 +972,6 @@ export default class ModelObject extends Loadable {
   };
 
   /**
-   * Set Facing
-   * @param {*} facing
-   */
-  setFacing = facing => {
-    if (facing) this.facing = facing;
-    this.rotation = Direction.objectSequence(facing);
-  };
-
-  /**
    * Change direction
    * @param {*} facing
    * @returns

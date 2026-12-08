@@ -48,6 +48,7 @@ export {
   identity,
   mul,
   invert,
+  transpose,
 } from './matrix4.js';
 
 // Canonical vector contract (P4-01)

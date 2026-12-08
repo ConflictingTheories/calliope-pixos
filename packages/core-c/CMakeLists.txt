@@ -161,8 +161,10 @@ set(CORE_SOURCES
     src/input/input_actions.c
     src/math/vector.c
     src/math/matrix4.c
+    src/math/frustum.c
     src/rendering/shader.c
     src/rendering/light_manager.c
+    src/rendering/lod_manager.c
     src/rendering/particle_manager.c
     src/rendering/gltf_renderer.c
     src/resource/texture.c
@@ -306,5 +308,6 @@ message(STATUS "Platform: ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}")
 message(STATUS "Build Type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "ARM Build: ${BUILD_ARM}")
 message(STATUS "OpenGL ES 3.0: ${USE_GLES3}")
-message(STATUS "Network Support: ${NETWORK_SUPPORT}")
+message(STATUS "Audio Support: ${ENABLE_AUDIO}")
+message(STATUS "Lua Scripting: ${ENABLE_LUA}")
 message(STATUS "")

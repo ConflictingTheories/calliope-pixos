@@ -41,8 +41,6 @@ export default defineConfig(() => {
         'pixospritz-math': path.resolve(__dirname, '../math/src/index.js'),
         '@Components': path.resolve(__dirname, '../core-js/src/components'),
         '@Engine': path.resolve(__dirname, '../core-js/src/engine'),
-        '@Sprites': path.resolve(__dirname, '../core-js/src/sprites'),
-        '@Tilesets': path.resolve(__dirname, '../core-js/src/tilesets'),
         '@Spritz': path.resolve(__dirname, '../core-js/src/spritz'),
       },
       extensions: ['.js', '.jsx', '.json'],

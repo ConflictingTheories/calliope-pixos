@@ -650,7 +650,8 @@ export default class GLEngine {
    * @param {number} [durationMs=0]
    */
   setTimeScale(scale, durationMs = 0) {
-    this.timeScale = Math.max(0, Number(scale) ?? 1.0);
+    const parsed = Number(scale);
+    this.timeScale = Math.max(0, Number.isFinite(parsed) ? parsed : 1.0);
     this._timeScaleTimer = Number(durationMs) || 0;
   }
 

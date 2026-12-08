@@ -230,6 +230,7 @@ export const Direction = {
           case Direction.Left:
             return 'W';
         }
+        break;
       case 'E':
         switch (norm) {
           case Direction.Up:
@@ -241,6 +242,7 @@ export const Direction = {
           case Direction.Left:
             return 'S';
         }
+        break;
       case 'S':
         switch (norm) {
           case Direction.Up:
@@ -252,6 +254,7 @@ export const Direction = {
           case Direction.Left:
             return 'E';
         }
+        break;
       case 'W':
         switch (norm) {
           case Direction.Up:
@@ -263,6 +266,7 @@ export const Direction = {
           case Direction.Left:
             return 'N';
         }
+        break;
       case 'NE':
         switch (norm) {
           case Direction.Up:
@@ -274,6 +278,7 @@ export const Direction = {
           case Direction.Left:
             return 'SW';
         }
+        break;
       case 'SE':
         switch (norm) {
           case Direction.Up:
@@ -285,6 +290,7 @@ export const Direction = {
           case Direction.Left:
             return 'NE';
         }
+        break;
       case 'SW':
         switch (norm) {
           case Direction.Up:
@@ -296,6 +302,7 @@ export const Direction = {
           case Direction.Left:
             return 'SE';
         }
+        break;
       case 'NW':
         switch (norm) {
           case Direction.Up:
@@ -307,6 +314,7 @@ export const Direction = {
           case Direction.Left:
             return 'NW';
         }
+        break;
     }
 
     return 'S';

@@ -59,8 +59,6 @@ int lod_get_level_index(LodManager* lm, vec3 pos, LodConfig* config) {
     float dz = pos.z - cam_pos.z;
     float distance = sqrtf(dx * dx + dy * dy + dz * dz);
     
-    const LodConfig* c = config ? config : (const LodConfig*)&lm->default_levels; // This cast is a bit dirty but works for default
-    // Wait, let's just use a pointer to the levels array
     const LodLevel* levels = config ? config->levels : lm->default_levels;
     int count = config ? config->level_count : lm->default_count;
     

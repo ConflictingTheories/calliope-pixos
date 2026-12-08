@@ -127,16 +127,13 @@ export default {
   // Handle Keyboard
   checkInput: function (time) {
     if (time > this.lastKey + Math.max(this.moveLength, 200)) {
-      switch (this.sprite.engine.keyboard.lastPressed('q')) {
-        // quit on q key press
-        case 'q':
-          if (this.zone.audio) this.zone.audio.playAudio();
-          if (this.audio) this.audio.pauseAudio();
-          this.completed = true; // toggle
-        default:
-          this.lastKey = performance.now();
-          return null;
+      if (this.sprite.engine.keyboard.lastPressed('q') === 'q') {
+        if (this.zone.audio) this.zone.audio.playAudio();
+        if (this.audio) this.audio.pauseAudio();
+        this.completed = true; // toggle
       }
+      this.lastKey = performance.now();
+      return null;
     }
   },
 };

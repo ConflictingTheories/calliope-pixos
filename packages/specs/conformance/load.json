@@ -37,7 +37,7 @@
       "migrate": true,
       "expect": {
         "valid": true,
-        "formatVersion": "1.0.0"
+        "formatVersion": "1.1.0"
       }
     }
   ]

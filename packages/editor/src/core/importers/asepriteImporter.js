@@ -82,7 +82,8 @@ export function importAsepriteSprite(aseJsonInput, options = {}) {
     for (const tag of frameTags) {
       const tagName = slugify(tag.name || 'anim', 'anim');
       const from = Math.max(0, Number(tag.from) || 0);
-      const to = Math.min(rawFrames.length - 1, Number(tag.to) ?? from);
+      const parsedTo = Number(tag.to);
+      const to = Math.min(rawFrames.length - 1, Number.isFinite(parsedTo) ? parsedTo : from);
       const coords = buildTagFrames(from, to, tag.direction || 'forward');
       const avgDur =
         Math.round(

@@ -506,7 +506,7 @@ export default class InputManager {
                   break;
                 case 'camera_rotate_right':
                   to = from.add(new Vector(0, 0, 1));
-                  to.z = Math.round(to.z % 9 ?? 8);
+                  to.z = Math.round(to.z % 9);
                   if (to.z === 0 && from.z === 8) {
                     from.z = 0;
                   }
