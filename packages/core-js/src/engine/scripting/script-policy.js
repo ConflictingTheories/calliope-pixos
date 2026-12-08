@@ -142,6 +142,74 @@ export function describePolicy() {
   };
 }
 
+/**
+ * Default execution budgets shared by JS Web Workers and ARM core-c Lua sandboxes.
+ */
+export const SANDBOX_BUDGETS = Object.freeze({
+  maxInstructions: 500_000,
+  maxMemoryBytes: 32 * 1024 * 1024, // 32 MB ceiling (safe on 2GB ARM handhelds)
+  timeoutMs: 2000,
+});
+
+const PRIVATE_HOST_RE =
+  /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/i;
+
+/**
+ * Checks whether `url` is allowed by a `host:fetch` grant allowlist and blocks
+ * private/LAN/loopback hosts unless explicitly permitted via `allowPrivate: true`.
+ */
+export function isUrlAllowedByGrant(url, grant = null) {
+  if (!grant || !Array.isArray(grant.allowlist) || grant.allowlist.length === 0) {
+    return { allowed: false, reason: 'no-allowlist' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    return { allowed: false, reason: 'invalid-url' };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { allowed: false, reason: 'unsupported-protocol' };
+  }
+  if (!grant.allowPrivate && PRIVATE_HOST_RE.test(parsed.hostname)) {
+    return { allowed: false, reason: 'private-network-blocked' };
+  }
+  const href = parsed.href;
+  const matched = grant.allowlist.some(prefix => {
+    if (typeof prefix !== 'string' || !prefix) return false;
+    return href.startsWith(prefix);
+  });
+  return matched ? { allowed: true } : { allowed: false, reason: 'not-in-allowlist' };
+}
+
+/**
+ * Computes lowercase hex SHA-256 digest of a Uint8Array / ArrayBuffer / string.
+ */
+export async function computeSha256Hex(input) {
+  const bytes =
+    typeof input === 'string'
+      ? new TextEncoder().encode(input)
+      : input instanceof Uint8Array
+        ? input
+        : new Uint8Array(input);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/**
+ * Verifies `.pxz` package bytes against an expected SHA-256 hex digest (with optional `sha256:` prefix).
+ */
+export async function verifyPackageIntegrity(bytes, expectedDigest) {
+  const expected = String(expectedDigest || '')
+    .trim()
+    .replace(/^sha256:/i, '')
+    .toLowerCase();
+  const actual = await computeSha256Hex(bytes);
+  return { valid: Boolean(expected) && actual === expected, actual, expected };
+}
+
 export default {
   TRUST_POLICY,
   TIER_ALWAYS,
@@ -149,7 +217,11 @@ export default {
   TIER_GRANT,
   POLICY_TIERS,
   TIER_DESCRIPTIONS,
+  SANDBOX_BUDGETS,
   resolvePolicy,
   wouldGrant,
   describePolicy,
+  isUrlAllowedByGrant,
+  computeSha256Hex,
+  verifyPackageIntegrity,
 };

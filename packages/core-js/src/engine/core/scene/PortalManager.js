@@ -2,7 +2,7 @@
 ** ----------------------------------------------- **
 **          Calliope - Pixos Game Engine           **
 ** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
 **                                                 **
 ** PixoSpritz Dual License - see LICENSE.          **
 ** Free for education, non-commercial use, and     **
@@ -12,24 +12,89 @@
 \*                                                 */
 
 /**
- * PortalManager: links doorways between maps.
- *
- * Each portal has:
- * - id: unique within its map (e.g. "village-north-door")
- * - x, y: tile position
- * - targetMap: which map it leads to
- * - targetPortal: which portal you arrive at (by id)
- *
- * When the avatar enters a portal, they're placed at the target
- * portal's position — not the map's default spawn.
- *
- * If targetPortal is missing or not found, falls back to default spawn.
+ * Parses a federated cross-package portal URI:
+ *   `pxz://<universe-id>/<world-id>#<portal-id>`
+ * @param {string} uri
+ * @returns {{ universeId: string, worldId: string, portalId: string|null }|null}
  */
+export function parsePortalUri(uri) {
+  if (typeof uri !== 'string') return null;
+  const m = uri.trim().match(/^pxz:\/\/([^/#?]+)\/([^/#?]+)(?:#([^/?]+))?$/i);
+  if (!m) return null;
+  return {
+    universeId: m[1],
+    worldId: m[2],
+    portalId: m[3] || null,
+  };
+}
 
+/**
+ * Formats a canonical federated portal URI (`pxz://universe-id/world-id#portal-id`).
+ */
+export function formatPortalUri({ universeId, worldId, portalId = null }) {
+  if (!universeId || !worldId) return null;
+  return portalId ? `pxz://${universeId}/${worldId}#${portalId}` : `pxz://${universeId}/${worldId}`;
+}
+
+/**
+ * Builds the SaveManager namespace for a federated universe/world (`universe:<id>/world:<id>`).
+ */
+export function getUniverseSaveNamespace(universeId, worldId) {
+  return `universe:${universeId}/world:${worldId}`;
+}
+
+/**
+ * PortalManager: links doorways within a package and across federated `.pxz` worlds
+ * via `universe.json` and `pxz://universe-id/world-id#portal-id` URIs.
+ */
 export default class PortalManager {
   constructor(world) {
     this.world = world;
-    this.portalsByMap = {}; // mapId -> [{id, x, y, targetMap, targetPortal}]
+    this.portalsByMap = {}; // mapId -> [{id, x, y, targetMap, targetPortal, targetUri}]
+    this.universe = null;
+  }
+
+  /**
+   * Loads a `universe.json` federation manifest defining worlds and cross-boundary transfer rules.
+   * @param {object} universeDoc
+   */
+  loadUniverse(universeDoc) {
+    if (!universeDoc || typeof universeDoc !== 'object') {
+      this.universe = null;
+      return;
+    }
+    this.universe = {
+      id: universeDoc.id || 'default-universe',
+      name: universeDoc.name || 'Shared Universe',
+      worlds: universeDoc.worlds || {},
+      defaultTransfer: {
+        inventory: false,
+        stats: true,
+        flags: false,
+        allowedItems: [],
+        ...(universeDoc.defaultTransfer || {}),
+      },
+    };
+  }
+
+  /**
+   * Resolves explicit state-transfer rules when crossing from one `.pxz` world into another.
+   */
+  getTransferRules(universeId, targetWorldId) {
+    const base = this.universe?.defaultTransfer || {
+      inventory: false,
+      stats: true,
+      flags: false,
+      allowedItems: [],
+    };
+    const worldDef =
+      this.universe && this.universe.id === universeId
+        ? this.universe.worlds?.[targetWorldId]
+        : null;
+    return {
+      ...base,
+      ...(worldDef?.transfer || {}),
+    };
   }
 
   /**
@@ -73,13 +138,10 @@ export default class PortalManager {
 
   /**
    * Resolve where the avatar should appear when entering via a portal,
-   * including transition effect metadata and spawn overrides.
-   * Returns {targetMap, x, y, z, facing, transition, cutscene, script} or null.
+   * supporting both local map portals and federated `pxz://universe-id/world-id#portal-id` URIs.
    */
   resolveDestination(portal) {
     if (!portal) return null;
-    const targetMap = portal.targetMap || portal.zones?.[0] || null;
-    if (!targetMap) return null;
 
     const transition = portal.transition
       ? {
@@ -88,8 +150,36 @@ export default class PortalManager {
         }
       : { effect: 'fade', duration: 450 };
 
+    // Federated cross-package portal URI
+    const uriStr = portal.targetUri || (typeof portal.targetMap === 'string' && portal.targetMap.startsWith('pxz://') ? portal.targetMap : null);
+    if (uriStr) {
+      const parsed = parsePortalUri(uriStr);
+      if (!parsed) return null;
+      const worldMeta =
+        this.universe && this.universe.id === parsed.universeId
+          ? this.universe.worlds?.[parsed.worldId] || null
+          : null;
+      return {
+        federated: true,
+        uri: formatPortalUri(parsed),
+        universeId: parsed.universeId,
+        worldId: parsed.worldId,
+        portalId: parsed.portalId,
+        packageUrl: worldMeta?.packageUrl || portal.packageUrl || null,
+        saveNamespace: getUniverseSaveNamespace(parsed.universeId, parsed.worldId),
+        transferRules: this.getTransferRules(parsed.universeId, parsed.worldId),
+        transition,
+        cutscene: portal.cutscene || null,
+        script: portal.scripts?.onEnter || portal.scripts?.onInteract || null,
+      };
+    }
+
+    const targetMap = portal.targetMap || portal.zones?.[0] || null;
+    if (!targetMap) return null;
+
     if (typeof portal.targetX === 'number' && typeof portal.targetY === 'number') {
       return {
+        federated: false,
         targetMap,
         x: portal.targetX,
         y: portal.targetY,
@@ -103,6 +193,7 @@ export default class PortalManager {
 
     if (!portal.targetPortal) {
       return {
+        federated: false,
         targetMap,
         x: null,
         y: null,
@@ -126,6 +217,7 @@ export default class PortalManager {
     const dz = dest.z !== undefined ? dest.z : (dest.pos?.[2] ?? 0);
     const offset = Array.isArray(portal.spawnOffset) ? portal.spawnOffset : [0, 1];
     return {
+      federated: false,
       targetMap,
       x: dx + (Number(offset[0]) || 0),
       y: dy + (Number(offset[1]) || 0),
@@ -138,12 +230,18 @@ export default class PortalManager {
   }
 
   /**
-   * Validate all portal links. Returns list of broken links.
+   * Validate all portal links (local and federated). Returns list of broken links.
    */
   validate() {
     const broken = [];
     for (const [mapId, portals] of Object.entries(this.portalsByMap)) {
       for (const portal of portals) {
+        if (portal.targetUri) {
+          if (!parsePortalUri(portal.targetUri)) {
+            broken.push({ map: mapId, portal: portal.id, issue: `invalid targetUri "${portal.targetUri}"` });
+          }
+          continue;
+        }
         const targetMap = portal.targetMap || portal.zones?.[0];
         if (!targetMap) {
           broken.push({ map: mapId, portal: portal.id, issue: 'missing targetMap' });

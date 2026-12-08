@@ -2,9 +2,15 @@
  * High level Zone Manager - handles zone management logic - handling transitions, events, and players.
  */
 export default class ZoneHandler {
-  constructor(clientManager) {
-    /** @type {<string, object>[]}*/
+  constructor(clientManager, opts = {}) {
+    /** @type {Map<string, Set<string>>} */
     this.zones = new Map();
+    /** @type {Map<string, { version: number, entities: Map<string, object>, bounds?: number[] }>} */
+    this.roomSnapshots = new Map();
+    /** @type {Map<string, { lastUpdateMs: number, count: number, windowStartMs: number }>} */
+    this._rateState = new Map();
+    this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
+    this.maxStepDistance = opts.maxStepDistance ?? 12;
 
     /** @type {import('./clientManager.js').default} */
     this.clientManager = clientManager;
@@ -258,7 +264,113 @@ export default class ZoneHandler {
 
     // Send zone state to the requesting client
     if (client && client.isReady()) {
-      client.sendMessage('zone-state', { zoneId, sprites });
+      const snapshot = this.getRoomSnapshot(zoneId);
+      client.sendMessage('zone-state', { zoneId, version: snapshot.version, sprites });
     }
+  }
+
+  /**
+   * Returns (or initializes) the authoritative room state snapshot for `zoneId`.
+   */
+  getRoomSnapshot(zoneId) {
+    if (!this.roomSnapshots.has(zoneId)) {
+      this.roomSnapshots.set(zoneId, { version: 0, entities: new Map(), bounds: null });
+    }
+    return this.roomSnapshots.get(zoneId);
+  }
+
+  /**
+   * Configures world coordinate bounds `[minX, minY, maxX, maxY]` for a zone room.
+   */
+  setZoneBounds(zoneId, bounds) {
+    const snap = this.getRoomSnapshot(zoneId);
+    snap.bounds = Array.isArray(bounds) && bounds.length >= 4 ? bounds : null;
+  }
+
+  /**
+   * Computes a compact delta object containing only changed avatar fields.
+   */
+  computeAvatarDelta(prev, next) {
+    if (!prev) return { ...next };
+    const delta = {};
+    for (const key of ['x', 'y', 'z', 'facing', 'anim', 'state']) {
+      if (next[key] !== undefined && next[key] !== prev[key]) {
+        delta[key] = next[key];
+      }
+    }
+    return delta;
+  }
+
+  /**
+   * Authoritative avatar-update handler with rate limiting, coordinate/speed bounds validation,
+   * room snapshot versioning, and delta-compressed broadcast to peers in the same zone.
+   */
+  handleAvatarUpdate(clientId, payload = {}, nowMs = Date.now()) {
+    const client = this.clientManager.getClient(clientId);
+    if (!client || !client.getZoneId()) {
+      return { accepted: false, reason: 'not-in-zone' };
+    }
+
+    let rate = this._rateState.get(clientId);
+    if (!rate || nowMs - rate.windowStartMs >= 1000) {
+      rate = { windowStartMs: nowMs, count: 0, lastUpdateMs: 0 };
+      this._rateState.set(clientId, rate);
+    }
+    rate.count += 1;
+    if (rate.count > this.maxUpdatesPerSec) {
+      return { accepted: false, reason: 'rate-limited' };
+    }
+    rate.lastUpdateMs = nowMs;
+
+    const zoneId = client.getZoneId();
+    const snap = this.getRoomSnapshot(zoneId);
+    const prev = snap.entities.get(clientId) || null;
+
+    const next = {
+      x: Number(payload.x ?? payload.pos?.x ?? prev?.x ?? 0),
+      y: Number(payload.y ?? payload.pos?.y ?? prev?.y ?? 0),
+      z: Number(payload.z ?? payload.pos?.z ?? prev?.z ?? 0),
+      facing: payload.facing ?? prev?.facing ?? 'S',
+      anim: payload.anim ?? prev?.anim ?? 'idle',
+      state: payload.state ?? prev?.state ?? 'active',
+    };
+
+    if (![next.x, next.y, next.z].every(Number.isFinite)) {
+      return { accepted: false, reason: 'invalid-coords' };
+    }
+
+    if (snap.bounds) {
+      const [minX, minY, maxX, maxY] = snap.bounds;
+      if (next.x < minX || next.x > maxX || next.y < minY || next.y > maxY) {
+        return { accepted: false, reason: 'out-of-bounds' };
+      }
+    }
+
+    if (prev) {
+      const stepDist = Math.hypot(next.x - prev.x, next.y - prev.y, next.z - prev.z);
+      if (stepDist > this.maxStepDistance) {
+        return { accepted: false, reason: 'speed-exceeded' };
+      }
+    }
+
+    const delta = this.computeAvatarDelta(prev, next);
+    if (Object.keys(delta).length === 0) {
+      return { accepted: true, version: snap.version, delta };
+    }
+
+    snap.entities.set(clientId, next);
+    snap.version += 1;
+    client.setAvatar({ ...(client.getAvatar() || {}), ...next });
+
+    this.broadcastToZone(
+      zoneId,
+      {
+        type: 'avatar-delta',
+        payload: { clientId, version: snap.version, delta },
+      },
+      clientId
+    );
+
+    return { accepted: true, version: snap.version, delta };
   }
 }
