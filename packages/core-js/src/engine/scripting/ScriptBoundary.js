@@ -28,6 +28,9 @@
  */
 
 import { scanScriptForForbidden } from './script-api.js';
+import { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant } from './script-policy.js';
+
+export { resolvePolicy, SANDBOX_BUDGETS, isUrlAllowedByGrant };
 
 let runSeq = 0;
 
@@ -118,7 +121,12 @@ export default class ScriptBoundary {
    * @param {object} opts - { script: string, capabilities?: string[] }
    * @returns {Promise<{ok:boolean, value?, code?, message?}>}
    */
-  execute({ script, capabilities = [] } = {}) {
+  execute({ script, capabilities, declaredCapabilities, hostGrants } = {}) {
+    const effectiveCapabilities = Array.isArray(capabilities)
+      ? capabilities
+      : declaredCapabilities
+        ? resolvePolicy(declaredCapabilities, hostGrants).granted
+        : [];
     // Host-side pre-scan (defense in depth; the worker scans again).
     const scan = scanScriptForForbidden(String(script));
     if (!scan.ok) {
@@ -151,7 +159,7 @@ export default class ScriptBoundary {
 
       this.pending.set(id, { resolve, timer });
       try {
-        worker.postMessage({ id, type: 'run', script, capabilities });
+        worker.postMessage({ id, type: 'run', script, capabilities: effectiveCapabilities });
       } catch (e) {
         clearTimeout(timer);
         this.pending.delete(id);

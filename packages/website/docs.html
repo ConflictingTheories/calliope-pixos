@@ -47,7 +47,17 @@
 </head>
 
 <body>
-    <nav><a href="index.html">← Back to Home</a></nav>
+    <nav style="max-width:800px;margin:1.25rem auto 0;padding:0 1rem;display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        <a href="index.html">← Home</a>
+        <a href="docs.html?topic=getting-started">Getting Started</a>
+        <a href="docs.html?topic=editor-guide">Editor Guide</a>
+        <a href="docs.html?topic=scripting">PixoScript</a>
+        <a href="docs.html?topic=api">API</a>
+        <a href="docs.html?topic=format">Pixozine v1.1.0</a>
+        <a href="docs.html?topic=tutorials">Tutorials</a>
+        <a href="docs.html?topic=roadmap">Roadmap</a>
+        <a href="docs.html?topic=faq">FAQ</a>
+    </nav>
     <main>
         <div id="doc-content">
             <h1>Loading Documentation...</h1>
@@ -70,7 +80,8 @@
                 'faq': 'docs/FAQ.md',
                 'editor-guide': 'docs/EDITOR_GUIDE.md',
                 'scripting': 'docs/PIXOSCRIPT_REFERENCE.md',
-                'format': 'docs/PIXOZINE_FORMAT.md'
+                'format': 'docs/PIXOZINE_FORMAT.md',
+                'roadmap': 'docs/ROADMAP.md'
             };
 
             const filePath = docFiles[topic];

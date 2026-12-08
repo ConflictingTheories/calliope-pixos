@@ -5,6 +5,7 @@ import ZoneHandler from './zoneHandler.js';
 import SessionHandler from './sessionHandler.js';
 import SharedDataStore from './sharedStore.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
+import { RedisStore } from '../utils/redis-store.js';
 import { Authenticator } from '../auth/index.js';
 
 /**
@@ -35,6 +36,10 @@ export default class API {
     this.sharedStore = new SharedDataStore({
       filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
     });
+    this.stateStore = new RedisStore({ url: process.env.REDIS_URL || undefined });
+    if (process.env.REDIS_URL) {
+      this.stateStore.connect().catch(() => {});
+    }
     this.actionQueue = [];
 
     // Security: Rate limiting (60 messages per second per client)
@@ -98,6 +103,13 @@ export default class API {
         isGuest: authResult.isGuest || false,
         sessionId: authResult.sessionId,
       });
+      this.stateStore
+        .saveSession(clientId, {
+          ip,
+          isGuest: authResult.isGuest || false,
+          sessionId: authResult.sessionId || null,
+        })
+        .catch(() => {});
       if (ws.readyState === 1) {
         ws.send(JSON.stringify({ type: 'connected', clientId }));
       }
@@ -115,6 +127,7 @@ export default class API {
           this.connectionTracker.removeConnection(clientId, client.ip || ip);
         }
         this.rateLimiter.remove(clientId);
+        this.stateStore.deleteSession(clientId).catch(() => {});
         this.zoneHandler.handleDisconnect(clientId);
         this.sessionHandler.handleDisconnect(clientId);
         console.log(`[API] Client ${clientId} disconnected`);
@@ -335,6 +348,7 @@ export default class API {
     clearInterval(this.heartbeat);
     this.rateLimiter.destroy();
     this.authenticator.destroy();
+    this.stateStore?.destroy?.().catch(() => {});
     this.wss.close();
   }
 

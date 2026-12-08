@@ -67,11 +67,11 @@ export class ControllerButtons {
   init() {
     let { layout, ctx } = this;
     let { buttonsLayout } = this.gamepad;
-    let width = ctx.canvas.width;
+    let width = ctx?.canvas?.width || 900;
     for (let n = 0; n < buttonsLayout.length; n++) {
       let button = buttonsLayout[n];
-      var x = layout.x - button.x;
-      var y = layout.y - button.y;
+      let x = layout.x - button.x;
+      let y = layout.y - button.y;
       if (button.r) {
         let r = button.r;
         buttonsLayout[n]['hit'] = { x: [x - r, x + r], y: [y - r, y + r], active: false };
@@ -87,8 +87,8 @@ export class ControllerButtons {
               break;
           }
         }
-        var x = button.x;
-        var y = layout.y - button.y;
+        x = button.x;
+        y = layout.y - button.y;
         buttonsLayout[n]['hit'] = { x: [x, x + button.w], y: [y, y + button.h], active: false };
       }
       this.gamepad.map[button.name] = 0;
@@ -99,16 +99,19 @@ export class ControllerButtons {
    */
   draw() {
     let { ctx, layout } = this;
+    if (!ctx) return;
     for (let n = 0; n < this.gamepad.buttonsLayout.length; n++) {
       let button = this.gamepad.buttonsLayout[n];
       let color = button.color;
-      var x = layout.x - button.x;
+      let x = layout.x - button.x;
       let y = layout.y - button.y;
+      let r = 10;
+      let w = button.w || 0;
       button.dx = x;
       button.dy = y;
 
       if (button.r) {
-        var r = button.r;
+        r = button.r;
         ctx.save();
 
         if (button.hit && button.hit.active) {
@@ -139,10 +142,10 @@ export class ControllerButtons {
         ctx.fillText(button.name.toUpperCase(), x, y + 1);
         ctx.restore();
       } else {
-        var w = button.w;
+        w = button.w;
         let h = button.h;
-        var x = isNaN(button.x) ? ctx.canvas.width / 2 : button.x;
-        var r = 10;
+        x = isNaN(button.x) ? ctx.canvas.width / 2 : button.x;
+        r = 10;
         ctx.fillStyle = color;
         if (button.hit) {
           if (button.hit.active) {

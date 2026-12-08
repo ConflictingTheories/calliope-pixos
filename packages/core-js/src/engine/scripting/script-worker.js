@@ -19,7 +19,6 @@
  * NOTE: static scanning is defense-in-depth, not a proof — see script-api.js.
  */
 
-/* global self */
 import { createEnv, Table } from 'pixoscript';
 import { createApiAdapter, scanScriptForForbidden, validateCapabilities } from './script-api.js';
 

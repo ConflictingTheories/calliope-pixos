@@ -54,8 +54,11 @@ export default function TacticalHudOverlay({
   hudLayout = null,
   previewState = null,
   onPreviewAction = null,
+  showTouchControls = false,
 }) {
   const isPreview = Boolean(previewState);
+  const [touchOverride, setTouchOverride] = useState(null);
+  const [activeVirtualKeys, setActiveVirtualKeys] = useState({});
   const [hudState, setHudState] = useState(DEFAULT_HUD_STATE);
   const [runtimeTheme, setRuntimeTheme] = useState(null);
   const [menuIndex, setMenuIndex] = useState(0);
@@ -213,6 +216,8 @@ export default function TacticalHudOverlay({
         setRuntimeTheme(payload?.theme || null);
       } else if (type === 'themeReset') {
         setRuntimeTheme(null);
+      } else if (type === 'touchControls') {
+        setTouchOverride(typeof payload?.visible === 'boolean' ? payload.visible : null);
       }
     };
 
@@ -781,9 +786,116 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
+      {(touchOverride ?? showTouchControls) && !isPreview && (
+        <div
+          className="pixos-hud-touch-controls"
+          role="group"
+          aria-label="Virtual gamepad controls"
+        >
+          <div className="pixos-touch-dpad" role="group" aria-label="Directional keypad">
+            {[
+              { action: 'move_up', label: '▲', aria: 'Move up', slot: 'up' },
+              { action: 'move_left', label: '◀', aria: 'Move left', slot: 'left' },
+              { action: 'move_right', label: '▶', aria: 'Move right', slot: 'right' },
+              { action: 'move_down', label: '▼', aria: 'Move down', slot: 'down' },
+            ].map(btn => {
+              const setPressed = pressed => {
+                setActiveVirtualKeys(prev =>
+                  prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
+                );
+                const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
+                eng?.inputManager?.setVirtualAction?.(btn.action, pressed);
+                if (pressed && renderDialogue && activeChoice) {
+                  const opts = activeChoice.options || [];
+                  if (btn.action === 'move_up') setChoiceIndex(i => Math.max(0, i - 1));
+                  if (btn.action === 'move_down')
+                    setChoiceIndex(i => Math.min(opts.length - 1, i + 1));
+                } else if (pressed && menuItems.length > 0) {
+                  if (btn.action === 'move_up')
+                    setMenuIndex(i => (i - 1 + menuItems.length) % menuItems.length);
+                  if (btn.action === 'move_down') setMenuIndex(i => (i + 1) % menuItems.length);
+                }
+              };
+              return (
+                <button
+                  key={btn.action}
+                  type="button"
+                  aria-label={btn.aria}
+                  aria-pressed={Boolean(activeVirtualKeys[btn.action])}
+                  className={`pixos-touch-btn pixos-touch-dpad-btn is-${btn.slot}${activeVirtualKeys[btn.action] ? ' is-pressed' : ''}`}
+                  onPointerDown={e => {
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    setPressed(true);
+                  }}
+                  onPointerUp={e => {
+                    e.preventDefault();
+                    setPressed(false);
+                  }}
+                  onPointerCancel={() => setPressed(false)}
+                  onLostPointerCapture={() => setPressed(false)}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+            <div className="pixos-touch-dpad-center" aria-hidden="true" />
+          </div>
+
+          <div className="pixos-touch-actions" role="group" aria-label="Action buttons">
+            {[
+              { action: 'interact', label: 'A', aria: 'Interact or confirm', kind: 'primary' },
+              { action: 'clear_speech', label: 'B', aria: 'Back or cancel', kind: 'secondary' },
+              { action: 'menu', label: 'X', aria: 'Menu', kind: 'aux' },
+              { action: 'run', label: 'Y', aria: 'Run', kind: 'aux' },
+            ].map(btn => {
+              const setPressed = pressed => {
+                setActiveVirtualKeys(prev =>
+                  prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
+                );
+                const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
+                eng?.inputManager?.setVirtualAction?.(btn.action, pressed);
+                if (pressed && btn.action === 'interact') {
+                  if (renderDialogue && activeChoice) selectChoice(choiceIndex);
+                  else if (renderDialogue && activeMessage) dismissMessage();
+                  else if (menuItems.length > 0) selectMenuItem(menuItems[menuIndex]);
+                } else if (pressed && btn.action === 'clear_speech') {
+                  if (renderDialogue && activeChoice) selectChoice(0);
+                  else if (renderDialogue && activeMessage) dismissMessage();
+                  else if (menuItems.length > 0) selectMenuItem('__cancel__');
+                }
+              };
+              return (
+                <button
+                  key={btn.action}
+                  type="button"
+                  aria-label={btn.aria}
+                  aria-pressed={Boolean(activeVirtualKeys[btn.action])}
+                  className={`pixos-touch-btn pixos-touch-action-btn is-${btn.kind}${activeVirtualKeys[btn.action] ? ' is-pressed' : ''}`}
+                  onPointerDown={e => {
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    setPressed(true);
+                  }}
+                  onPointerUp={e => {
+                    e.preventDefault();
+                    setPressed(false);
+                  }}
+                  onPointerCancel={() => setPressed(false)}
+                  onLostPointerCapture={() => setPressed(false)}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {resolvedLayout.controlsHint.enabled !== false &&
         resolvedLayout.controlsHint.visible !== false &&
         resolvedControlsHint &&
+        !(touchOverride ?? showTouchControls) &&
         !activeMessage &&
         !activeChoice && <div className="pixos-hud-controls-hint">{resolvedControlsHint}</div>}
     </div>
@@ -797,4 +909,5 @@ TacticalHudOverlay.propTypes = {
   hudLayout: PropTypes.object,
   previewState: PropTypes.object,
   onPreviewAction: PropTypes.func,
+  showTouchControls: PropTypes.bool,
 };

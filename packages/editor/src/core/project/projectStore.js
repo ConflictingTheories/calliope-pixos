@@ -25,11 +25,17 @@ const REVISION_START = 1;
  * @property {boolean} dirty
  */
 
+import { SaveCoordinator } from './saveCoordinator.js';
+import { RecoveryJournal } from '../recovery/journal.js';
+
+export { SaveCoordinator, RecoveryJournal };
+
 export class ProjectStore {
   /**
    * @param {import('./repository.js').ProjectRepository} repository
+   * @param {{ journal?: RecoveryJournal, registry?: any }} [options]
    */
-  constructor(repository) {
+  constructor(repository, options = {}) {
     if (!repository) throw new Error('ProjectStore: repository is required');
     this.repository = repository;
     this.projectId = null;
@@ -37,8 +43,28 @@ export class ProjectStore {
     /** @type {Map<string, OpenDocument>} */
     this.documents = new Map();
     this.revisionCounter = REVISION_START;
-    /** @type {Map<string, Set<Function>} */
+    /** @type {Map<string, Set<Function>>} */
     this.listeners = new Map();
+    /** @type {RecoveryJournal} Crash-recovery journal for command batches */
+    this.journal = options.journal || new RecoveryJournal();
+    /** @type {SaveCoordinator|null} Lazily wired save coordinator when registry is supplied */
+    this.saveCoordinator = options.registry
+      ? new SaveCoordinator({ store: this, repository, registry: options.registry })
+      : null;
+  }
+
+  /**
+   * Ensures a SaveCoordinator is attached to this store for validated writes.
+   */
+  getSaveCoordinator(registry) {
+    if (!this.saveCoordinator && registry) {
+      this.saveCoordinator = new SaveCoordinator({
+        store: this,
+        repository: this.repository,
+        registry,
+      });
+    }
+    return this.saveCoordinator;
   }
 
   // ---------------------------------------------------------- events

@@ -87,8 +87,8 @@ export class GamePad {
    * Initializes the gamepad with layout and controller setup.
    */
   init() {
-    const cw = this.engine.gp.canvas.width || 900;
-    const ch = this.engine.gp.canvas.height || 200;
+    const cw = this.engine?.gp?.canvas?.width || 900;
+    const ch = this.engine?.gp?.canvas?.height || 200;
 
     // Font
     this.fontSize = Math.max(12, Math.round(ch * 0.08));
@@ -197,8 +197,8 @@ export class GamePad {
    * after window or canvas size changes.
    */
   resize() {
-    this.width = this.engine.gp.canvas.width;
-    this.height = this.engine.gp.canvas.height;
+    this.width = this.engine?.gp?.canvas?.width || 900;
+    this.height = this.engine?.gp?.canvas?.height || 200;
 
     // Recalculate joystick radius based on new canvas dimensions
     this.radius = Math.min(this.width / 16, this.height * 0.24);
@@ -229,15 +229,17 @@ export class GamePad {
   // setup canvas
   loadCanvas() {
     let { controller, width, height } = this;
-    this.engine.gp.fillStyle = 'rgba(70,70,70,0.5)';
-    this.engine.gp.textAlign = 'center';
-    this.engine.gp.textBaseline = 'middle';
-    this.engine.gp.font = 'minecraftia 14px';
-    this.engine.gp.fillText('loading', width / 2, height / 2);
+    if (this.engine?.gp) {
+      this.engine.gp.fillStyle = 'rgba(70,70,70,0.5)';
+      this.engine.gp.textAlign = 'center';
+      this.engine.gp.textBaseline = 'middle';
+      this.engine.gp.font = 'minecraftia 14px';
+      this.engine.gp.fillText('loading', width / 2, height / 2);
+    }
     controller.stick.draw();
     controller.buttons.draw();
     window.addEventListener('resize', () => this.resize());
-    setTimeout(function () {
+    setTimeout(() => {
       this.ready = true;
     }, 250);
   }

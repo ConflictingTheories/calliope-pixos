@@ -15,6 +15,9 @@ import { AABB } from '../../utils/math/collision.js';
 import { Vector } from '../../utils/math/vector.js';
 import SpatialHash from './SpatialHash.js';
 import CollisionMask from './CollisionMask.js';
+import PhysicsBody from './PhysicsBody.js';
+
+export { PhysicsBody, CollisionMask, SpatialHash };
 
 function getCylinderBounds(body) {
   if (typeof body.getCylinder === 'function') return body.getCylinder();

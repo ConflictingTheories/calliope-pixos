@@ -75,6 +75,7 @@ export default defineConfig({
       '@Math': path.resolve(__dirname, 'packages/math/src'),
       '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
       '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
+      '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
     },
   },
 
@@ -86,6 +87,7 @@ export default defineConfig({
       '@Math': path.resolve(__dirname, 'packages/math/src'),
       '@Components': path.resolve(__dirname, 'packages/core-js/src/components'),
       '@Spritz': path.resolve(__dirname, 'packages/core-js/src/spritz'),
+      '@pixospritz/ui': path.resolve(__dirname, 'packages/ui/src/index.jsx'),
     },
   },
 });

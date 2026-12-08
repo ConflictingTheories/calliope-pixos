@@ -101,6 +101,59 @@ export default class Hud {
     if (this.damagePopups && this.ctx) {
       this.damagePopups.render(this.ctx, this.engine?.timer?.deltaTime ?? 16.67);
     }
+    this.renderActiveMenu();
+  };
+
+  /**
+   * Renders the active data-driven menu managed by `engine.menuManager` (if open).
+   */
+  renderActiveMenu = () => {
+    const active = this.engine?.menuManager?.getActive?.();
+    const ctx = this.ctx;
+    if (!active || !ctx) return;
+    const items = Array.isArray(active.items) ? active.items : [];
+    const cw = ctx.canvas?.width || 640;
+    const ch = ctx.canvas?.height || 480;
+    const boxW = Math.min(340, Math.max(200, Math.floor(cw * 0.45)));
+    const rowH = 34;
+    const headerH = active.title ? 38 : 16;
+    const boxH = Math.min(ch - 32, headerH + items.length * rowH + 16);
+    const x = Math.floor((cw - boxW) / 2);
+    const y = Math.floor((ch - boxH) / 2);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 16, 28, 0.92)';
+    ctx.strokeStyle = '#4ecdc4';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x, y, boxW, boxH);
+    ctx.strokeRect(x, y, boxW, boxH);
+
+    if (active.title) {
+      ctx.font = 'bold 16px Inter, system-ui, sans-serif';
+      ctx.fillStyle = '#4ecdc4';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(active.title, x + boxW / 2, y + 20);
+    }
+
+    ctx.font = '14px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    items.forEach((item, idx) => {
+      const iy = y + headerH + idx * rowH;
+      const selected = idx === active.selection;
+      if (selected) {
+        ctx.fillStyle = 'rgba(78, 205, 196, 0.2)';
+        ctx.fillRect(x + 8, iy, boxW - 16, rowH - 4);
+      }
+      ctx.fillStyle = selected ? '#ffffff' : '#c0c4d4';
+      ctx.fillText(
+        `${selected ? '▸ ' : '  '}${item.label || item.id}`,
+        x + 16,
+        iy + (rowH - 4) / 2
+      );
+    });
+    ctx.restore();
   };
 
   /**

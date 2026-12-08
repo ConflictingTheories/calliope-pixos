@@ -15,6 +15,7 @@ const DOCS_MAP = [
   ['docs/website/EDITOR_GUIDE.md', 'EDITOR_GUIDE.md'],
   ['docs/scripting/PIXOSCRIPT_REFERENCE.md', 'PIXOSCRIPT_REFERENCE.md'],
   ['packages/specs/PIXOZINE_FORMAT.md', 'PIXOZINE_FORMAT.md'],
+  ['docs/ROADMAP_RECOMMENDATIONS.md', 'ROADMAP.md'],
 ];
 
 mkdirSync(outDir, { recursive: true });

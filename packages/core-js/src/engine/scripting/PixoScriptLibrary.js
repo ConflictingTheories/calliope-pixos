@@ -333,22 +333,23 @@ export default class PixoScriptLibrary {
        * @param {string} cutscene - Cutscene name or file path
        * @returns {function} Async function that resolves when cutscene completes
        */
-      play_cutscene: cutscene => {
-        const runPromise = new Promise(async resolve => {
-          try {
-            if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
-              const scriptText = await loadPackageText(cutscene);
-              if (scriptText) {
+      play_cutscene: async cutscene => {
+        try {
+          if (typeof cutscene === 'string' && cutscene.endsWith('.pxc')) {
+            const scriptText = await loadPackageText(cutscene);
+            if (scriptText) {
+              await new Promise(resolve => {
                 const player = new PxcPlayer(engine, {
                   onEnd: () => resolve(),
                 });
-                await player.playCutscene(scriptText);
-              } else {
-                console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
-                resolve();
-              }
-            } else if (engine.cutsceneManager && engine.cutsceneManager.isRegistered?.(cutscene)) {
-              engine.cutsceneManager.start(cutscene);
+                player.playCutscene(scriptText).catch(() => resolve());
+              });
+            } else {
+              console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
+            }
+          } else if (engine.cutsceneManager && engine.cutsceneManager.isRegistered?.(cutscene)) {
+            engine.cutsceneManager.start(cutscene);
+            await new Promise(resolve => {
               const poll = () => {
                 if (!engine.cutsceneManager.isRunning()) {
                   resolve();
@@ -357,19 +358,15 @@ export default class PixoScriptLibrary {
                 }
               };
               poll();
-            } else if (envScope.zone?.playCutscene) {
-              await envScope.zone.playCutscene(cutscene);
-              resolve();
-            } else {
-              console.warn('[play_cutscene] Cutscene not found:', cutscene);
-              resolve();
-            }
-          } catch (e) {
-            console.error('[play_cutscene] Error playing cutscene:', e);
-            resolve();
+            });
+          } else if (envScope.zone?.playCutscene) {
+            await envScope.zone.playCutscene(cutscene);
+          } else {
+            console.warn('[play_cutscene] Cutscene not found:', cutscene);
           }
-        });
-        return runPromise;
+        } catch (e) {
+          console.error('[play_cutscene] Error playing cutscene:', e);
+        }
       },
 
       /**
@@ -574,17 +571,16 @@ export default class PixoScriptLibrary {
        * Example:
        *   pixos.sync({ pixos.play_pxc_cutscene('cutscenes/intro.pxc') })
        */
-      play_pxc_cutscene: (filePath, options = {}) => {
+      play_pxc_cutscene: async (filePath, options = {}) => {
         const optsObj =
           options && typeof options.toObject === 'function' ? options.toObject() : options || {};
-        const runPromise = new Promise(async resolve => {
-          try {
-            const scriptText = await loadPackageText(filePath);
-            if (!scriptText) {
-              console.error('[PixoScript] Failed to load cutscene:', filePath);
-              resolve();
-              return;
-            }
+        try {
+          const scriptText = await loadPackageText(filePath);
+          if (!scriptText) {
+            console.error('[PixoScript] Failed to load cutscene:', filePath);
+            return;
+          }
+          await new Promise(resolve => {
             const callbacks = {
               onDialogueShow:
                 optsObj.onDialogueShow ||
@@ -603,13 +599,14 @@ export default class PixoScriptLibrary {
               },
             };
             const player = new PxcPlayer(engine, callbacks);
-            await player.playCutscene(scriptText);
-          } catch (e) {
-            console.error('[PixoScript] Error playing .pxc cutscene:', e);
-            resolve();
-          }
-        });
-        return runPromise;
+            player.playCutscene(scriptText).catch(e => {
+              console.error('[PixoScript] Error playing .pxc cutscene:', e);
+              resolve();
+            });
+          });
+        } catch (e) {
+          console.error('[PixoScript] Error playing .pxc cutscene:', e);
+        }
       },
 
       /**
@@ -627,11 +624,10 @@ export default class PixoScriptLibrary {
        */
       play_pxc_script: (scriptText, options = {}) => {
         return () =>
-          new Promise(async resolve => {
+          new Promise(resolve => {
             try {
               debug('PixoScript', 'Playing inline .pxc script');
 
-              // Create PxcPlayer instance with callbacks
               const callbacks = {
                 onDialogueShow:
                   options.onDialogueShow ||
@@ -651,9 +647,10 @@ export default class PixoScriptLibrary {
               };
 
               const player = new PxcPlayer(engine, callbacks);
-
-              // Play the cutscene
-              await player.playCutscene(scriptText);
+              player.playCutscene(scriptText).catch(e => {
+                console.error('[PixoScript] Error playing inline .pxc script:', e);
+                resolve();
+              });
             } catch (e) {
               console.error('[PixoScript] Error playing inline .pxc script:', e);
               resolve();

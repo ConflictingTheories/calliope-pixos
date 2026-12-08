@@ -27,6 +27,7 @@ const WebGLView = ({
   zipData,
   manifest,
   controlsHint,
+  showTouchControls = 'auto',
 }) => {
   const canvasClass = classNameProp || legacyClass || 'pixos';
   // Canvas
@@ -404,8 +405,9 @@ const WebGLView = ({
     ('ontouchstart' in window ||
       (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
       (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
-  const showGamepad = screenSize.dynamicWidth <= 900 && isTouchDevice;
-  const gamepadHeight = 200;
+  const autoTouch = screenSize.dynamicWidth <= 900 && isTouchDevice;
+  const touchControlsActive =
+    typeof showTouchControls === 'boolean' ? showTouchControls : autoTouch;
 
   const activeThemeVars = themeToCssVars(manifestTheme || manifest?.theme);
 
@@ -429,8 +431,7 @@ const WebGLView = ({
           padding: 0,
           background: 'var(--color-bg, #0a0a0f)',
           width: '100%',
-          height: showGamepad ? `calc(100% - ${gamepadHeight + 10}px)` : '100%',
-          aspectRatio: `${internalWidth} / ${internalHeight}`,
+          height: '100%',
           maxWidth: '100%',
           maxHeight: '100%',
         }}
@@ -477,42 +478,16 @@ const WebGLView = ({
           />
           {/* MIPMAP - For Sprite Text / Speech / Titles */}
           <canvas style={{ display: 'none' }} ref={mmRef} width={256} height={256} />
+          {/* Hidden legacy gamepad canvas kept for InputManager.gamepad compatibility */}
+          <canvas style={{ display: 'none' }} ref={gamepadRef} width={320} height={180} />
           <TacticalHudOverlay
             renderDialogue
             controlsHint={controlsHint}
             theme={manifestTheme || manifest?.theme}
             hudLayout={manifest?.hud || null}
+            showTouchControls={touchControlsActive}
           />
         </div>
-      </div>
-      {/* Gamepad - For controls on Touch / Mobile Only - Positioned BELOW game canvas */}
-      <div
-        style={{
-          display: showGamepad ? 'block' : 'none',
-          width: '100%',
-          height: `${gamepadHeight}px`,
-          marginTop: '10px',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <canvas
-          style={{
-            position: 'absolute',
-            zIndex: 5,
-            top: 0,
-            left: 0,
-            background: 'none',
-            width: '100%',
-            height: '100%',
-            display: 'block',
-            touchAction: 'none', // Prevent browser gestures and scrolling
-          }}
-          ref={gamepadRef}
-          width={Math.min(900, screenSize.dynamicWidth)}
-          height={gamepadHeight}
-          className={canvasClass}
-        />
       </div>
       <div>
         <input type="file" ref={fileRef} accept=".pxz,.zip" hidden />
@@ -530,6 +505,7 @@ WebGLView.propTypes = {
   zipData: PropTypes.any,
   manifest: PropTypes.string,
   controlsHint: PropTypes.string,
+  showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
 };
 
 export default WebGLView;

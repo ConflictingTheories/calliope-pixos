@@ -8,6 +8,7 @@ import ReactDOM from 'react-dom/client';
 
 // Design tokens: single source of truth (Forge theme, achromatic primary).
 import './design-system/design-system.css';
+import '@pixospritz/ui/styles.css';
 
 import './index.css';
 import './shared/editor-styles.css';

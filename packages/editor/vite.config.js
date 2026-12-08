@@ -39,6 +39,8 @@ export default defineConfig(() => {
       alias: {
         'pixospritz-core': path.resolve(__dirname, '../core-js/src'),
         'pixospritz-math': path.resolve(__dirname, '../math/src/index.js'),
+        '@pixospritz/ui/styles.css': path.resolve(__dirname, '../ui/src/styles.css'),
+        '@pixospritz/ui': path.resolve(__dirname, '../ui/src/index.jsx'),
         '@Components': path.resolve(__dirname, '../core-js/src/components'),
         '@Engine': path.resolve(__dirname, '../core-js/src/engine'),
         '@Spritz': path.resolve(__dirname, '../core-js/src/spritz'),

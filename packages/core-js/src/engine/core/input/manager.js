@@ -79,6 +79,8 @@ export default class InputManager {
       this.lastActionTime = {}; // Timestamp of last action trigger
       /** @type {Object.<string, boolean>} */
       this.actionPressed = {}; // True on the frame the action was first pressed
+      /** @type {Object.<string, boolean>} Virtual HUD overlay button/keypad states */
+      this.virtualActions = {};
       InputManager._instance = this;
     } else if (engine) {
       // Singleton reuse: a new engine (e.g. React StrictMode remount or a
@@ -215,6 +217,23 @@ export default class InputManager {
    * Updates the input state and triggers actions.
    * Call this in the game loop.
    */
+  /**
+   * Sets a virtual HUD keypad or overlay button state (e.g. 'move_up', 'interact', 'menu').
+   * @param {string} action
+   * @param {boolean} active
+   */
+  setVirtualAction(action, active) {
+    if (!action) return;
+    this.virtualActions[action] = Boolean(active);
+  }
+
+  /**
+   * Clears all held virtual HUD overlay inputs (e.g. on blur or mode transition).
+   */
+  clearVirtualActions() {
+    this.virtualActions = {};
+  }
+
   update() {
     const activeMode = this.engine?.modeManager?.getMode?.() || this.currentMode;
     const modeMappings =
@@ -263,6 +282,9 @@ export default class InputManager {
         active = true;
       }
       if (mapping.touch && this.touch.isGestureActive(mapping.touch)) {
+        active = true;
+      }
+      if (this.virtualActions?.[action]) {
         active = true;
       }
 
@@ -597,5 +619,6 @@ export default class InputManager {
     this.actionStates = {};
     this.actionPressed = {};
     this.lastActionTime = {};
+    this.virtualActions = {};
   }
 }

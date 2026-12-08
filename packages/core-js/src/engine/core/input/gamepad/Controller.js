@@ -31,9 +31,9 @@ export class Controller {
     /** @type {GamePad} */
     this.gamepad = gamepad;
     /** @type {number} */
-    this.width = ctx.canvas.width;
+    this.width = ctx?.canvas?.width || 900;
     /** @type {number} */
-    this.height = ctx.canvas.height;
+    this.height = ctx?.canvas?.height || 200;
     /** @type {number} */
     this.radius = gamepad?.radius || Math.min(this.width / 16, this.height * 0.24);
     /** @type {Object.<string, any>} */
@@ -81,6 +81,7 @@ export class Controller {
    * Draws the controller components.
    */
   draw() {
+    if (!this.ctx) return;
     this.stick.draw();
     this.buttons.draw();
   }

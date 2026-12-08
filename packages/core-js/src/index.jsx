@@ -71,6 +71,7 @@ class Pixos extends Component {
           zipData={zipData ?? ''}
           manifest={this.state.manifest}
           controlsHint={this.props.controlsHint}
+          showTouchControls={this.props.showTouchControls}
         />
       </div>
     );

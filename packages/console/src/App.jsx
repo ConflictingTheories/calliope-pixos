@@ -86,6 +86,9 @@ function App() {
   );
   const [muted, setMuted] = useState(false);
   const [showControls, setShowControls] = useState(false);
+  const [touchPadMode, setTouchPadMode] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 900 ? true : 'auto'
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [demoCatalog, setDemoCatalog] = useState([]);
@@ -637,6 +640,15 @@ function App() {
                 <button
                   type="button"
                   className="launcher-button secondary compact"
+                  onClick={() => setTouchPadMode(v => (v === true ? false : true))}
+                  aria-pressed={touchPadMode === true}
+                  title="Toggle on-screen touch keypad & buttons"
+                >
+                  {touchPadMode === true ? 'Hide Pad' : 'Touch Pad'}
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
                   onClick={() => setShowControls(v => !v)}
                   aria-expanded={showControls}
                 >
@@ -664,6 +676,14 @@ function App() {
 
           {embedMode && (
             <div className="embed-floating-controls" aria-label="Player controls">
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={() => setTouchPadMode(v => (v === true ? false : true))}
+                aria-pressed={touchPadMode === true}
+              >
+                Pad
+              </button>
               <button
                 type="button"
                 className="launcher-button secondary compact"
@@ -717,6 +737,7 @@ function App() {
                 height={viewport.height}
                 manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
                 zipData={gameFile}
+                showTouchControls={touchPadMode}
               />
             </ErrorBoundary>
           </div>

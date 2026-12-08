@@ -1439,7 +1439,7 @@ const CutscenePlayer = forwardRef(
 
       // playVoice - Voice-over (blocking, waits for completion)
       if (hookType === 'playVoice') {
-        return new Promise(async resolve => {
+        return (async () => {
           try {
             debug('CutscenePlayer', ' Loading voice-over:', soundName);
             let soundUrl = null;
@@ -1448,7 +1448,6 @@ const CutscenePlayer = forwardRef(
             }
             if (!soundUrl) {
               console.warn('[CutscenePlayer] Could not load voice-over:', soundName);
-              resolve();
               return;
             }
 
@@ -1461,37 +1460,37 @@ const CutscenePlayer = forwardRef(
             const audio = new Audio(soundUrl);
             voiceRef.current = audio;
 
-            // Resolve promise when audio ends (blocking)
-            audio.onended = () => {
-              debug('CutscenePlayer', ' Voice-over ended:', soundName);
-              voiceRef.current = null;
-              resolve();
-            };
-
-            audio.onerror = err => {
-              console.warn('[CutscenePlayer] Voice-over error:', soundName, err);
-              voiceRef.current = null;
-              resolve();
-            };
-
-            audio
-              .play()
-              .then(() => {
-                debug('CutscenePlayer', ' Voice-over playing (blocking):', soundName);
-              })
-              .catch(err => {
-                console.warn(
-                  '[CutscenePlayer] Voice-over playback prevented:',
-                  soundName,
-                  err.message
-                );
+            await new Promise(resolve => {
+              audio.onended = () => {
+                debug('CutscenePlayer', ' Voice-over ended:', soundName);
+                voiceRef.current = null;
                 resolve();
-              });
+              };
+
+              audio.onerror = err => {
+                console.warn('[CutscenePlayer] Voice-over error:', soundName, err);
+                voiceRef.current = null;
+                resolve();
+              };
+
+              audio
+                .play()
+                .then(() => {
+                  debug('CutscenePlayer', ' Voice-over playing (blocking):', soundName);
+                })
+                .catch(err => {
+                  console.warn(
+                    '[CutscenePlayer] Voice-over playback prevented:',
+                    soundName,
+                    err.message
+                  );
+                  resolve();
+                });
+            });
           } catch (err) {
             console.warn('[CutscenePlayer] Failed to play voice-over:', soundName, err);
-            resolve();
           }
-        });
+        })();
       }
 
       // stopBgm - Stop background music

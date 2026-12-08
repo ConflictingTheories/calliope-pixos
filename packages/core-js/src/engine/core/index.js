@@ -28,6 +28,7 @@ import SaveManager from './persistence/SaveManager.js';
 import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
 import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
+import MenuManager from './ui/MenuManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import IdentityContext from './identity/context.js';
@@ -161,6 +162,9 @@ export default class GLEngine {
 
     /** @type {DeclarativeHudManager} Scriptable data-driven HUD layer (`pixos.ui`) */
     this.uiManager = new DeclarativeHudManager(this);
+
+    /** @type {MenuManager} Data-driven overlay menu manager (`MenuManager.show(id)`) */
+    this.menuManager = new MenuManager(this);
 
     /** @type {LocalizationManager} Standard `locales/<lang>.json` string tables */
     this.localization = new LocalizationManager(this);
@@ -485,7 +489,7 @@ export default class GLEngine {
 
     this.cutsceneManager.update(); // Update cutscene (if applicable)
     this.renderManager.updateTransition(); // Update transitions
-    this.gamepad.render(); // Render gamepad (may be optimizable?)
+    this.inputManager?.gamepad?.render?.(); // Render legacy canvas gamepad if attached
 
     // Draw height debug overlay if enabled (shows tile/sprite/object z values on screen)
     if (this.debugHeightOverlay && this.hud.drawHeightDebugOverlay) {
@@ -667,12 +671,13 @@ export default class GLEngine {
     this.fixedStepAlpha = 0;
     this.simTick = 0;
     this.simTime = 0;
-    this.keyboard?.dispose?.();
-    this.mouse?.dispose?.();
-    this.touch?.dispose?.();
+    this.inputManager?.keyboard?.dispose?.();
+    this.inputManager?.mouse?.dispose?.();
+    this.inputManager?.touch?.dispose?.();
     this.inputManager?.clearHooks?.();
     this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
+    this.menuManager?.hide?.();
     this.saveManager?.dispose?.();
     this.networkManager?.disconnect?.();
     this.spritz?.world?.currentZone?.dispose?.();

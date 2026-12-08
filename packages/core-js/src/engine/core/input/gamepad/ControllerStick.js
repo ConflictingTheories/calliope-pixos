@@ -28,9 +28,9 @@ export class ControllerStick {
     /** @type {GamePad} */
     this.gamepad = gamepad;
     /** @type {number} */
-    this.width = ctx.canvas.width;
+    this.width = ctx?.canvas?.width || 900;
     /** @type {number} */
-    this.height = ctx.canvas.height;
+    this.height = ctx?.canvas?.height || 200;
     /** @type {Object} */
     this.layout = layout;
     /** @type {Object.<string, any>} */
@@ -71,6 +71,7 @@ export class ControllerStick {
    */
   draw = () => {
     let { ctx } = this;
+    if (!ctx) return;
     ctx.save();
 
     // Outer recessed bezel

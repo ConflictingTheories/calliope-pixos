@@ -1,24 +1,19 @@
 {
-  "warnings": 1692,
+  "warnings": 1324,
   "errors": 0,
   "byRule": {
-    "no-unused-vars": 506,
-    "react/prop-types": 919,
-    "eqeqeq": 33,
+    "react/prop-types": 931,
+    "no-unused-vars": 152,
+    "eqeqeq": 28,
     "no-case-declarations": 15,
-    "no-fallthrough": 8,
     "no-empty": 41,
     "no-useless-escape": 14,
     "no-console": 85,
-    "no-async-promise-executor": 7,
-    "no-constant-binary-expression": 3,
-    "no-var": 22,
-    "no-redeclare": 16,
+    "no-var": 13,
+    "no-redeclare": 11,
     "no-prototype-builtins": 2,
-    "no-dupe-class-members": 1,
     "no-multi-assign": 9,
-    "unknown": 9,
-    "react/display-name": 1,
-    "no-undef": 1
+    "unknown": 22,
+    "react/display-name": 1
   }
 }

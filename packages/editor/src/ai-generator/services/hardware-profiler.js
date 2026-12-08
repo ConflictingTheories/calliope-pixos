@@ -165,7 +165,8 @@ export async function profileHardware(env = {}) {
     process.versions?.node
   ) {
     try {
-      const mod = await import('node:os');
+      const nodeOsSpecifier = 'node:os';
+      const mod = await import(/* @vite-ignore */ nodeOsSpecifier);
       nodeOs = mod.default ?? mod;
     } catch {
       notes.push('node:os unavailable; RAM/CPU detection degraded.');

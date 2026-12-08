@@ -72,5 +72,6 @@ sh('lint', 'npm', ['run', 'lint']);
 sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);
+sh('conformance', 'node', ['packages/specs/conformance/runner.js']);
 secretScan();
 console.log('[verify] ALL GATES PASSED');

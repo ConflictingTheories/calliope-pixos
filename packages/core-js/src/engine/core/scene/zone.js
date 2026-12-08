@@ -1796,19 +1796,22 @@ export default class Zone extends Loadable {
    * @param {boolean} [running=false] - Whether running.
    * @returns {Promise} The promise.
    */
-  moveSprite = async (id, location, running = false) =>
-    new Promise(async resolve => {
-      const sprite = this.getSpriteById(id);
-      await sprite.addAction(
-        new ActionLoader(
-          this.engine,
-          'patrol',
-          [sprite.pos.toArray(), location, running ? 200 : 600, this],
-          sprite,
-          resolve
+  moveSprite = async (id, location, running = false) => {
+    const sprite = this.getSpriteById(id);
+    return new Promise((resolve, reject) => {
+      sprite
+        .addAction(
+          new ActionLoader(
+            this.engine,
+            'patrol',
+            [sprite.pos.toArray(), location, running ? 200 : 600, this],
+            sprite,
+            resolve
+          )
         )
-      );
+        .catch(reject);
     });
+  };
 
   /**
    * Shows sprite dialogue.
@@ -1817,13 +1820,16 @@ export default class Zone extends Loadable {
    * @param {object} [options={ autoclose: true }] - The options.
    * @returns {Promise} The promise.
    */
-  spriteDialogue = async (id, dialogue, options = { autoclose: true }) =>
-    new Promise(async resolve => {
-      const sprite = this.getSpriteById(id);
-      await sprite.addAction(
-        new ActionLoader(this.engine, 'dialogue', [dialogue, false, options], sprite, resolve)
-      );
+  spriteDialogue = async (id, dialogue, options = { autoclose: true }) => {
+    const sprite = this.getSpriteById(id);
+    return new Promise((resolve, reject) => {
+      sprite
+        .addAction(
+          new ActionLoader(this.engine, 'dialogue', [dialogue, false, options], sprite, resolve)
+        )
+        .catch(reject);
     });
+  };
 
   /**
    * Runs actions.

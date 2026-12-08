@@ -1850,19 +1850,16 @@ export default class PxcPlayer {
       }
     } else {
       // Fallback: legacy <audio> element
-      return new Promise(async resolve => {
-        try {
-          const audioUrl = await this.loadAsset(audioPath);
-          if (!audioUrl) {
-            resolve();
-            return;
-          }
+      try {
+        const audioUrl = await this.loadAsset(audioPath);
+        if (!audioUrl) return;
 
-          // Stop previous voice
-          if (this.voiceAudio) {
-            this.voiceAudio.pause();
-          }
+        // Stop previous voice
+        if (this.voiceAudio) {
+          this.voiceAudio.pause();
+        }
 
+        await new Promise(resolve => {
           this.voiceAudio = new Audio(audioUrl);
           this.voiceAudio.volume = 1.0;
           this.voiceAudio.onended = () => {
@@ -1878,11 +1875,10 @@ export default class PxcPlayer {
             console.warn('[PxcPlayer] Voice autoplay blocked:', e);
             resolve();
           });
-        } catch (err) {
-          console.error('[PxcPlayer] Failed to load voice:', err);
-          resolve();
-        }
-      });
+        });
+      } catch (err) {
+        console.error('[PxcPlayer] Failed to load voice:', err);
+      }
     }
   }
 
