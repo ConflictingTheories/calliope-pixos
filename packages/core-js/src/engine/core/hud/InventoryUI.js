@@ -11,9 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import Inventory from '../inventory/Inventory.js';
-import Item from '../inventory/Item.js';
-
 /**
  * InventoryUI - Renders inventory UI overlay on the HUD canvas.
  */

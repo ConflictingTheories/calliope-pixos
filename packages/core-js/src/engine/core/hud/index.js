@@ -11,7 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import GLEngine from '../index.js';
 import InventoryUI from './InventoryUI.js';
 import DamagePopupManager from './DamagePopupManager.js';
 
@@ -829,7 +828,6 @@ export class textScrollBox {
     // Animated glow effect
     if (this.border.glow) {
       const time = Date.now() * 0.003;
-      const glowIntensity = 0.3 + Math.sin(time) * 0.1;
       ctx.shadowColor = this.border.style;
       ctx.shadowBlur = 10 + Math.sin(time * 2) * 3;
       ctx.shadowOffsetX = 0;

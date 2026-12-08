@@ -12,15 +12,7 @@
 \*                                                 */
 
 // Absolute imports
-import {
-  create,
-  create3,
-  normalFromMat4,
-  frustum,
-  perspective,
-  set,
-} from '../../utils/math/matrix4.js';
-import { Vector, degToRad } from '../../utils/math/vector.js';
+import { create3, normalFromMat4 } from '../../utils/math/matrix4.js';
 
 /**
  * ShaderManager - Manages WebGL shader programs.

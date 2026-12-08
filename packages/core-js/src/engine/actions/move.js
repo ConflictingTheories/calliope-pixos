@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { Vector, set, lerp } from '@Engine/utils/math/vector.js';
+import { Vector } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 
 export default {
@@ -32,7 +32,7 @@ export default {
   tick: function (time) {
     if (!this.loaded) return;
     // Set facing & ensure walk animation is active
-    if (this.facing && this.facing != this.sprite.facing) this.sprite.setFacing(this.facing);
+    if (this.facing && this.facing !== this.sprite.facing) this.sprite.setFacing(this.facing);
     if (this.sprite.currentAnimation !== 'walk' && this.sprite.animations?.walk) {
       this.sprite.setAnimation?.('walk');
     }
@@ -57,7 +57,7 @@ export default {
       this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy);
       if (!this.sprite.animations?.walk) {
         let newFrame = Math.floor(frac * 4);
-        if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
+        if (newFrame !== this.sprite.animFrame) this.sprite.setFrame(newFrame);
       }
     }
     return false;

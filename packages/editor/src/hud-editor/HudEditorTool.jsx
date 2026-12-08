@@ -16,13 +16,9 @@ import {
   resolveHudLayout,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-// eslint-disable-next-line no-unused-vars
 import { Button } from '../ui';
-// eslint-disable-next-line no-unused-vars
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
-// eslint-disable-next-line no-unused-vars
 import HudLayoutPanel from './HudLayoutPanel.jsx';
-// eslint-disable-next-line no-unused-vars
 import HudStagePreview from './HudStagePreview.jsx';
 import './hud-editor.css';
 

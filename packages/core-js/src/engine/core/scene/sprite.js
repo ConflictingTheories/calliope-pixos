@@ -1256,7 +1256,7 @@ export default class Sprite extends Loadable {
     let voices = window.speechSynthesis.getVoices() ?? [];
 
     // set voice
-    speech.voice = this.gender ? (this.gender == 'male' ? voices[7] : voices[28]) : voices[0];
+    speech.voice = this.gender ? (this.gender === 'male' ? voices[7] : voices[28]) : voices[0];
     if (rate) speech.rate = rate;
     if (volume) speech.volume = volume;
     if (pitch) speech.pitch = pitch;
@@ -1292,7 +1292,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   faceDir = (facing, override = false) => {
-    if ((!override && this.facing == facing) || facing === Direction.None) return null;
+    if ((!override && this.facing === facing) || facing === Direction.None) return null;
     return new ActionLoader(this.engine, 'face', [facing], this);
   };
 

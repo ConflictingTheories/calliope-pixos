@@ -14,7 +14,6 @@
  *  - Tab 3: Import Baked Pair (drop PNG + JSON from Blender)
  */
 
-/* eslint-disable no-unused-vars */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {

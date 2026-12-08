@@ -2,7 +2,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-// eslint-disable-next-line no-unused-vars
 import HudEditorTool from '../HudEditorTool.jsx';
 
 const sampleManifest = {

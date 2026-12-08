@@ -53,7 +53,7 @@ export default class DynamicAnimatedTile extends DynamicSprite {
    * @param {number} time - The current time.
    */
   tick = time => {
-    if (this.lastTime == 0) {
+    if (this.lastTime === 0) {
       this.lastTime = time;
       return;
     }
@@ -61,7 +61,7 @@ export default class DynamicAnimatedTile extends DynamicSprite {
     this.accumTime += time - this.lastTime;
     if (
       this.accumTime < this.frameTime ||
-      (this.animFrame == 0 && this.accumTime < this.triggerTime)
+      (this.animFrame === 0 && this.accumTime < this.triggerTime)
     ) {
       this.lastTime = time;
       return;

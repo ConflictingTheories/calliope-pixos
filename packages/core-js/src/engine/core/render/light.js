@@ -11,9 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import GLEngine from '../index.js';
-import RenderManager from './manager.js';
-
 /**
  * LightManager - Manages lighting in the scene, including point lights and rendering.
  */

@@ -15,7 +15,6 @@ import {
   HUD_THEME_PRESETS,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-// eslint-disable-next-line no-unused-vars
 import { Input } from '../ui';
 import './hud-editor.css';
 

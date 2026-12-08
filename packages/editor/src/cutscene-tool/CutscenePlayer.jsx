@@ -1995,4 +1995,6 @@ const CutscenePlayer = forwardRef(
   }
 );
 
+CutscenePlayer.displayName = 'CutscenePlayer';
+
 export default CutscenePlayer;

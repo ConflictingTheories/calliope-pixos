@@ -60,7 +60,7 @@ export default class DynamicAnimatedSprite extends DynamicSprite {
   tick = time => {
     // Sprite.tickOuter already advances v2 animation timelines; skip duplicate ticking here.
     if (this._isV2) return;
-    if (this.lastTime == 0) {
+    if (this.lastTime === 0) {
       this.lastTime = time;
       return;
     }
@@ -83,7 +83,7 @@ export default class DynamicAnimatedSprite extends DynamicSprite {
           : true;
 
     this.accumTime += time - this.lastTime;
-    const waitTrigger = !this._isV2 && this.animFrame == 0 && this.accumTime < this.triggerTime;
+    const waitTrigger = !this._isV2 && this.animFrame === 0 && this.accumTime < this.triggerTime;
     if (this.accumTime < effectiveFrameTime || waitTrigger) {
       this.lastTime = time;
       return;

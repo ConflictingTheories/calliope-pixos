@@ -66,7 +66,7 @@ export default {
       if (this.moveList.length > 2) {
         // last position (for facing)
         let last =
-          this.moveIndex == 0
+          this.moveIndex === 0
             ? this.moveList[this.moveIndex + 1]
             : this.moveIndex + 1 >= this.moveList.length
               ? this.moveList[this.moveList.length - 1]

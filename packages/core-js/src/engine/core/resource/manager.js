@@ -15,12 +15,11 @@
 import { AudioLoader } from '../../utils/loaders/AudioLoader.js';
 
 // Relative imports
-import { Texture, ColorTexture } from './texture.js';
+import { Texture } from './texture.js';
 import Speech from '../scene/speech.js';
 
 // ObjHelper - modern OBJ/MTL loader
 import ObjHelper from '../../utils/ObjHelper.js';
-import GLEngine from '../index.js';
 import Resources from '../../utils/resources.js';
 
 /**

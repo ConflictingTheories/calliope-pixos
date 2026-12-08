@@ -9,7 +9,6 @@
 
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-// eslint-disable-next-line no-unused-vars
 import TacticalHudOverlay, {
   resolveHudLayout,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';

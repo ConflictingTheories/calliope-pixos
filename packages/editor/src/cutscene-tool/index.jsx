@@ -12,9 +12,10 @@
  * in a Pixospritz package.
  */
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
-import { Button, Message, Nav, Input, SelectPicker, ButtonGroup, Panel } from '../ui';
+import { Button, Message, Nav } from '../ui';
 import Editor, { loader } from '@monaco-editor/react';
 
 // Import Monaco with pre-configured web workers
@@ -1908,5 +1909,42 @@ function CutsceneTool({
     </div>
   );
 }
+
+StoryboardEditor.propTypes = {
+  events: PropTypes.arrayOf(
+    PropTypes.shape({
+      type: PropTypes.string,
+      speaker: PropTypes.string,
+      content: PropTypes.string,
+      duration: PropTypes.number,
+      command: PropTypes.string,
+      meta: PropTypes.shape({
+        sprite: PropTypes.string,
+        expression: PropTypes.string,
+      }),
+    })
+  ).isRequired,
+  setEvents: PropTypes.func.isRequired,
+  setTextContent: PropTypes.func.isRequired,
+  serializeEvents: PropTypes.func.isRequired,
+  pushHistorySnapshot: PropTypes.func.isRequired,
+  portraitOptions: PropTypes.arrayOf(
+    PropTypes.shape({
+      label: PropTypes.string,
+      value: PropTypes.string,
+    })
+  ),
+};
+
+CutsceneTool.propTypes = {
+  content: PropTypes.string,
+  documentPath: PropTypes.string,
+  onSave: PropTypes.func,
+  assets: PropTypes.arrayOf(PropTypes.object),
+  fileExtension: PropTypes.string,
+  assetLoader: PropTypes.func,
+  liveMapData: PropTypes.object,
+  liveMapName: PropTypes.string,
+};
 
 export default CutsceneTool;

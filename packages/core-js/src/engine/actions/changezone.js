@@ -97,7 +97,7 @@ export default {
   tick: function (time) {
     if (!this.toZone.loaded || !this.fromZone.loaded) return;
     // Set facing
-    if (this.facing && this.facing != this.sprite.facing) {
+    if (this.facing && this.facing !== this.sprite.facing) {
       this.sprite.facing = this.facing;
       this.sprite.setFrame(0);
     }
@@ -164,7 +164,7 @@ export default {
     }
     // New Frame
     let newFrame = Math.floor(frac * 4);
-    if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
+    if (newFrame !== this.sprite.animFrame) this.sprite.setFrame(newFrame);
     // Move into the new zone
     if (!this.sprite.zone.isInZone(this.sprite.pos.x, this.sprite.pos.y)) {
       this.fromZone.removeSprite(this.sprite.id);

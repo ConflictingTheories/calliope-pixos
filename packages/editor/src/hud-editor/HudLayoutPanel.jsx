@@ -13,7 +13,6 @@ import {
   HUD_THEME_PRESETS,
   resolveHudLayout,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-// eslint-disable-next-line no-unused-vars
 import { Button, Input } from '../ui';
 
 export default function HudLayoutPanel({

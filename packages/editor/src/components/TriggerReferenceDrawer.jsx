@@ -52,7 +52,6 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
 
   useEffect(() => {
     if (open) refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, zip]);
 
   const brokenCount = useMemo(() => refs.filter(r => r.broken).length, [refs]);

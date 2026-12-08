@@ -16,7 +16,6 @@ import {
   DoorOpen,
   FileCode2,
   Gamepad2,
-  // eslint-disable-next-line no-unused-vars
   LayoutTemplate,
   Map as MapIcon,
   Package,

@@ -143,7 +143,6 @@ import {
   themeToDataAttrs,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import PanelOrnaments from 'pixospritz-core/components/PanelOrnaments.jsx';
-// eslint-disable-next-line no-unused-vars
 import ThemeControlsPanel from '../hud-editor/ThemeControlsPanel.jsx';
 import 'pixospritz-core/components/TacticalHudOverlay.css';
 
@@ -392,7 +391,6 @@ export default function MenuEditor({
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, menus, selectedMenuId, effectiveTabId]);
 
   useEffect(() => {
@@ -410,7 +408,6 @@ export default function MenuEditor({
     };
     document.addEventListener('px:menu-add', onAddMenu);
     return () => document.removeEventListener('px:menu-add', onAddMenu);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menus]);
 
   // Keyboard navigation in the live preview mirrors MenuManager.moveSelection.

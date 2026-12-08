@@ -13,7 +13,8 @@
  *   "N_WALL": ["WALL_T", "WALL", 2, "FLAT_ALL", "EMPTY_B", 2]
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import PropTypes from 'prop-types';
 import { InputNumber, Button, Message, SelectPicker, Input } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
@@ -1849,5 +1850,50 @@ function TileEditor({
     </div>
   );
 }
+
+const tilesetDataPropType = PropTypes.shape({
+  tileSize: PropTypes.number,
+  textures: PropTypes.objectOf(
+    PropTypes.oneOfType([
+      PropTypes.arrayOf(PropTypes.number),
+      PropTypes.shape({ x: PropTypes.number, y: PropTypes.number }),
+    ])
+  ),
+});
+
+TilePreview.propTypes = {
+  components: PropTypes.arrayOf(PropTypes.object),
+  geometryData: PropTypes.object,
+  tilesetData: tilesetDataPropType,
+  atlasImage: PropTypes.object,
+  size: PropTypes.number,
+};
+
+AtlasTextureThumb.propTypes = {
+  atlasImage: PropTypes.object,
+  tilesetData: tilesetDataPropType,
+  textureName: PropTypes.string,
+  selected: PropTypes.bool,
+  onClick: PropTypes.func,
+};
+
+TileRowThumb.propTypes = {
+  atlasImage: PropTypes.object,
+  tilesetData: tilesetDataPropType,
+  textureName: PropTypes.string,
+};
+
+TileEditor.propTypes = {
+  content: PropTypes.string,
+  onSave: PropTypes.func,
+  geometryContent: PropTypes.string,
+  textureList: PropTypes.arrayOf(PropTypes.string),
+  tilesetData: tilesetDataPropType,
+  atlasSrc: PropTypes.string,
+  siblingLinks: PropTypes.object,
+  onOpenSibling: PropTypes.func,
+  tabId: PropTypes.string,
+  documentPath: PropTypes.string,
+};
 
 export default TileEditor;

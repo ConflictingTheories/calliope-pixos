@@ -60,7 +60,6 @@ const CutsceneTool = getTool('cutscene-tool').component;
 const GeometryEditor3D = getTool('geometry-editor').component;
 const AIGenerator = getTool('ai-generator')?.component || null;
 const MenuEditorTool = getTool('menu-editor').component;
-// eslint-disable-next-line no-unused-vars
 const HudEditorTool = getTool('hud-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
@@ -782,7 +781,6 @@ const App = () => {
       offRedo();
       offRedoAlt();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus]);
 
   // (UX Phase 1) Tab keyboard shortcuts: ctrl+tab / ctrl+shift+tab cycle,
@@ -816,7 +814,6 @@ const App = () => {
       offPrev();
       offClose();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cycleTab, closeTab]);
 
   // Mirror of activeTabId for the shortcut callback.
@@ -1341,7 +1338,6 @@ const App = () => {
       return;
     }
     validatePackage();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zip, manifestData, validatePackage, dirtyPaths]);
 
   const handleAssetSelectRef = useRef(null);

@@ -904,7 +904,7 @@ export default class World {
     function buildPath(neighbour, path) {
       let jsonNeighbour = JSON.stringify([neighbour[0], neighbour[1]]);
       if (found) return false; // ignore anything further
-      if (neighbour[0] == to[0] && neighbour[1] == to[1]) {
+      if (neighbour[0] === to[0] && neighbour[1] === to[1]) {
         // found it
         found = true;
         // if final location is blocked, stop in front

@@ -977,7 +977,7 @@ export default class ModelObject extends Loadable {
    * @returns
    */
   faceDir = facing => {
-    if (this.facing == facing || facing === Direction.None) return null;
+    if (this.facing === facing || facing === Direction.None) return null;
     return new ActionLoader(this.engine, 'face', [facing], this);
   };
 

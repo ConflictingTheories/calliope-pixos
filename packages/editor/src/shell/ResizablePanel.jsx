@@ -95,7 +95,6 @@ export function ResizablePanel({
       document.body.style.userSelect = '';
       document.body.style.cursor = '';
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDragging]);
 
   // Persist on unmount as a safety net
@@ -107,7 +106,6 @@ export function ResizablePanel({
         // ignore
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

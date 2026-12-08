@@ -169,7 +169,7 @@ export class ControllerButtons {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = 'minecraftia 12px';
-        if (button.name == 'start' || button.name == 'select') {
+        if (button.name === 'start' || button.name === 'select') {
           x += w / 2;
         }
         ctx.fillText(button.key, x, y - r * 1.5);

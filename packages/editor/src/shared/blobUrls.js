@@ -50,7 +50,6 @@ export function usePreviewUrl(bytes, mime) {
       revokePreviewUrl(urlRef.current);
       urlRef.current = '';
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bytes, mime]);
 
   return url;

@@ -24,7 +24,7 @@ export default {
   tick: function (time) {
     if (!this.loaded) return;
     // Set facing
-    if (this.facing && this.facing != this.sprite.facing) this.sprite.setFacing(this.facing);
+    if (this.facing && this.facing !== this.sprite.facing) this.sprite.setFacing(this.facing);
     // Transition & Move
     let endTime = this.startTime + this.length;
     let frac = (time - this.startTime) / this.length;
@@ -34,7 +34,7 @@ export default {
     }
     // Get next frame
     let newFrame = Math.floor(frac * this.untilFrame);
-    if (newFrame != this.sprite.animFrame) this.sprite.setFrame(newFrame);
+    if (newFrame !== this.sprite.animFrame) this.sprite.setFrame(newFrame);
 
     return time >= endTime;
   },

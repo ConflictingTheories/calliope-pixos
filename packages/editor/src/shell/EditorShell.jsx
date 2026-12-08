@@ -12,7 +12,8 @@
  *   • Bottom Status Bar (save/autosave state, validation summary, quick toggles)
  */
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import PropTypes from 'prop-types';
 import {
   AlertCircle,
   AlertTriangle,
@@ -1118,3 +1119,67 @@ export default function EditorShell({
     </div>
   );
 }
+
+EditorShell.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  project: PropTypes.shape({
+    zip: PropTypes.object,
+    manifest: PropTypes.object,
+    dirtyPaths: PropTypes.arrayOf(PropTypes.string),
+    validationIssues: PropTypes.arrayOf(PropTypes.object),
+    thumbnails: PropTypes.object,
+    issuesByPath: PropTypes.object,
+    errorCount: PropTypes.number,
+    warningCount: PropTypes.number,
+    validationState: PropTypes.string,
+    selectedAssetId: PropTypes.string,
+    selectedAsset: PropTypes.object,
+    assetCategories: PropTypes.arrayOf(PropTypes.object),
+  }),
+  onSave: PropTypes.func,
+  onSaveAll: PropTypes.func,
+  autosaveEnabled: PropTypes.bool,
+  onToggleAutosave: PropTypes.func,
+  onExport: PropTypes.func,
+  onPlay: PropTypes.func,
+  onPlayGame: PropTypes.func,
+  onToolChange: PropTypes.func,
+  activeTool: PropTypes.string,
+  perspective: PropTypes.string,
+  onSelectPerspective: PropTypes.func,
+  toolOwnsInspector: PropTypes.bool,
+  assetsOpen: PropTypes.bool,
+  onToggleAssets: PropTypes.func,
+  onAssetSelect: PropTypes.func,
+  onAssetLink: PropTypes.func,
+  onAssetAdd: PropTypes.func,
+  onAssetImport: PropTypes.func,
+  onAssetDelete: PropTypes.func,
+  onAssetsDropFiles: PropTypes.func,
+  onOpenPackage: PropTypes.func,
+  onOpenCommandPalette: PropTypes.func,
+  onOpenGlobalSearch: PropTypes.func,
+  onOpenSkyboxEditor: PropTypes.func,
+  onOpenShortcutHelp: PropTypes.func,
+  onOpenGettingStarted: PropTypes.func,
+  onOpenWorld: PropTypes.func,
+  onOpenSettings: PropTypes.func,
+  onOpenAsText: PropTypes.func,
+  theme: PropTypes.string,
+  onToggleTheme: PropTypes.func,
+  onConsoleExecute: PropTypes.func,
+  consoleState: PropTypes.shape({
+    messages: PropTypes.arrayOf(PropTypes.object),
+    clear: PropTypes.func,
+    isRunning: PropTypes.bool,
+  }),
+  activeTabLabel: PropTypes.string,
+  tabs: PropTypes.arrayOf(PropTypes.object),
+  activeTabId: PropTypes.string,
+  onSelectTab: PropTypes.func,
+  onCloseTab: PropTypes.func,
+  onValidate: PropTypes.func,
+  showConsole: PropTypes.bool,
+  onToggleConsole: PropTypes.func,
+};
