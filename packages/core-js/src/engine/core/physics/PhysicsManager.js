@@ -1,0 +1,720 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine           **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import { AABB } from '../../utils/math/collision.js';
+import { Vector } from '../../utils/math/vector.js';
+import SpatialHash from './SpatialHash.js';
+import CollisionMask from './CollisionMask.js';
+import PhysicsBody from './PhysicsBody.js';
+
+export { PhysicsBody, CollisionMask, SpatialHash };
+
+function getCylinderBounds(body) {
+  if (typeof body.getCylinder === 'function') return body.getCylinder();
+  const aabb = body.getAABB?.();
+  if (!aabb) return null;
+  const cx = (aabb.min.x + aabb.max.x) / 2;
+  const cy = (aabb.min.y + aabb.max.y) / 2;
+  const radius = body.radius ?? Math.max(aabb.max.x - aabb.min.x, aabb.max.y - aabb.min.y) / 2;
+  return { x: cx, y: cy, zMin: aabb.min.z, zMax: aabb.max.z, radius };
+}
+
+function cylindersIntersect(cA, cB) {
+  if (cA.zMax <= cB.zMin || cA.zMin >= cB.zMax) return false;
+  const dx = cA.x - cB.x;
+  const dy = cA.y - cB.y;
+  const rSum = cA.radius + cB.radius;
+  return dx * dx + dy * dy < rSum * rSum;
+}
+
+function cylinderIntersectsAABB(cyl, aabb) {
+  if (cyl.zMax <= aabb.min.z || cyl.zMin >= aabb.max.z) return false;
+  const closestX = Math.max(aabb.min.x, Math.min(cyl.x, aabb.max.x));
+  const closestY = Math.max(aabb.min.y, Math.min(cyl.y, aabb.max.y));
+  const dx = cyl.x - closestX;
+  const dy = cyl.y - closestY;
+  return dx * dx + dy * dy < cyl.radius * cyl.radius;
+}
+
+/**
+ * PhysicsManager - Elevation-aware 2.5D physics & collision simulation.
+ * Supports AABB & cylinder colliders, one-way ledges, moving platforms,
+ * and scriptable trigger volumes (`onEnter`, `onStay`, `onExit`).
+ */
+export default class PhysicsManager {
+  constructor(engine) {
+    this.engine = engine;
+    this.bodies = [];
+    this.staticBodies = [];
+    /** @type {Array<object>} */
+    this.movingPlatforms = [];
+    /** @type {Map<string, object>} */
+    this.triggerVolumes = new Map();
+    /** @type {Map<string, Set<object>>} */
+    this._triggerOccupancy = new Map();
+    /** @type {SpatialHash} */
+    this.spatialHash = new SpatialHash(32); // 32px cells
+    /** @type {Map<Object, Set<Object>>} */
+    this.currentCollisions = new Map(); // Track ongoing collisions for events
+  }
+
+  /**
+   * Adds a dynamic body to the physics simulation.
+   */
+  addBody(
+    body,
+    width = null,
+    height = null,
+    layer = CollisionMask.Layers.DEFAULT,
+    mask = CollisionMask.Layers.ALL
+  ) {
+    if (!this.bodies.includes(body)) {
+      this.bodies.push(body);
+      if (body.collisionLayer === undefined) body.collisionLayer = layer;
+      if (body.collisionMask === undefined) body.collisionMask = mask;
+      body.isTrigger = body.isTrigger || false;
+      this.spatialHash.insert(body);
+    }
+  }
+
+  /**
+   * Removes a dynamic body.
+   */
+  removeBody(body) {
+    this.bodies = this.bodies.filter(b => b !== body);
+    this.spatialHash.remove(body);
+    this.currentCollisions.delete(body);
+    for (const occupants of this._triggerOccupancy.values()) {
+      occupants.delete(body);
+    }
+  }
+
+  /**
+   * Adds a static body (e.g., wall, floor, one-way ledge).
+   */
+  addStaticBody(body, layer = CollisionMask.Layers.WALL, mask = CollisionMask.Layers.ALL) {
+    if (!this.staticBodies.includes(body)) {
+      this.staticBodies.push(body);
+      body.collisionLayer = layer;
+      body.collisionMask = mask;
+      body.isTrigger = body.isTrigger || false;
+      this.spatialHash.insert(body);
+    }
+  }
+
+  /**
+   * Registers a moving platform that patrols waypoints and carries standing bodies.
+   * @param {object} platform - `{ id, position|pos, waypoints: [Vector|number[]], speed, loop?, isOneWay?, getAABB() }`
+   */
+  addMovingPlatform(platform) {
+    if (!platform) return null;
+    platform.isPlatform = true;
+    platform.speed = Number(platform.speed) || 2;
+    platform.loop = platform.loop || 'pingpong';
+    platform._waypointIndex = platform._waypointIndex ?? 1;
+    platform._waypointDir = platform._waypointDir ?? 1;
+    if (!this.movingPlatforms.includes(platform)) {
+      this.movingPlatforms.push(platform);
+    }
+    this.addStaticBody(
+      platform,
+      platform.collisionLayer ?? CollisionMask.Layers.WALL,
+      platform.collisionMask ?? CollisionMask.Layers.ALL
+    );
+    return platform;
+  }
+
+  removeMovingPlatform(platform) {
+    this.movingPlatforms = this.movingPlatforms.filter(p => p !== platform);
+    this.staticBodies = this.staticBodies.filter(b => b !== platform);
+    this.spatialHash.remove(platform);
+  }
+
+  /**
+   * Registers a scriptable 2.5D trigger volume (`onEnter`, `onStay`, `onExit`).
+   * @param {object} spec
+   */
+  addTriggerVolume(spec = {}) {
+    const id = String(spec.id || `trigger_${Date.now()}_${this.triggerVolumes.size + 1}`);
+    const shape = spec.shape === 'cylinder' ? 'cylinder' : 'aabb';
+    const toVec = v =>
+      v instanceof Vector
+        ? v
+        : Array.isArray(v)
+          ? new Vector(Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0)
+          : new Vector(Number(v?.x) || 0, Number(v?.y) || 0, Number(v?.z) || 0);
+
+    let getAABB;
+    let getCylinder = null;
+    if (shape === 'cylinder') {
+      const center = toVec(spec.center || spec.position || [0, 0, 0]);
+      const radius = Math.max(0.01, Number(spec.radius) || 1);
+      const zMin = spec.zMin !== undefined ? Number(spec.zMin) : center.z;
+      const zMax = spec.zMax !== undefined ? Number(spec.zMax) : zMin + (Number(spec.depth) || 2);
+      getCylinder = () => ({ x: center.x, y: center.y, zMin, zMax, radius });
+      getAABB = () =>
+        new AABB(
+          new Vector(center.x - radius, center.y - radius, zMin),
+          new Vector(center.x + radius, center.y + radius, zMax)
+        );
+    } else {
+      const minV = toVec(spec.min || [0, 0, 0]);
+      const maxV = toVec(spec.max || [minV.x + 1, minV.y + 1, minV.z + 1]);
+      getAABB = () => new AABB(minV, maxV);
+    }
+
+    const trigger = {
+      id,
+      shape,
+      isTrigger: true,
+      collisionLayer: spec.layer ?? CollisionMask.Layers.TRIGGER ?? CollisionMask.Layers.DEFAULT,
+      collisionMask: spec.mask ?? CollisionMask.Layers.ALL,
+      onEnter: typeof spec.onEnter === 'function' ? spec.onEnter : null,
+      onStay: typeof spec.onStay === 'function' ? spec.onStay : null,
+      onExit: typeof spec.onExit === 'function' ? spec.onExit : null,
+      filter: typeof spec.filter === 'function' ? spec.filter : null,
+      data: spec.data || {},
+      getAABB,
+      ...(getCylinder ? { getCylinder } : {}),
+    };
+
+    this.triggerVolumes.set(id, trigger);
+    this._triggerOccupancy.set(id, new Set());
+    return trigger;
+  }
+
+  removeTriggerVolume(id) {
+    const key = String(id);
+    this._triggerOccupancy.delete(key);
+    return this.triggerVolumes.delete(key);
+  }
+
+  /**
+   * Clears all bodies, platforms, and trigger volumes.
+   */
+  clear() {
+    this.bodies = [];
+    this.staticBodies = [];
+    this.movingPlatforms = [];
+    this.triggerVolumes.clear();
+    this._triggerOccupancy.clear();
+    this.spatialHash.clear();
+    this.currentCollisions.clear();
+  }
+
+  /**
+   * Updates moving platforms and carries any bodies standing on top of them.
+   * @private
+   */
+  _updateMovingPlatforms(deltaTime) {
+    if (this.movingPlatforms.length === 0 || deltaTime <= 0) return;
+
+    for (const plat of this.movingPlatforms) {
+      const waypoints = plat.waypoints;
+      const pos = plat.position || plat.pos;
+      if (!pos || !Array.isArray(waypoints) || waypoints.length < 2) continue;
+
+      const prevAABB = plat.getAABB?.();
+      const targetRaw = waypoints[plat._waypointIndex];
+      const tx = Array.isArray(targetRaw) ? targetRaw[0] : targetRaw.x;
+      const ty = Array.isArray(targetRaw) ? targetRaw[1] : targetRaw.y;
+      const tz = Array.isArray(targetRaw) ? (targetRaw[2] ?? pos.z) : (targetRaw.z ?? pos.z);
+
+      const dx = tx - pos.x;
+      const dy = ty - pos.y;
+      const dz = tz - pos.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const maxStep = plat.speed * deltaTime;
+
+      let moveX = 0;
+      let moveY = 0;
+      let moveZ = 0;
+
+      if (dist <= maxStep || dist < 1e-6) {
+        moveX = dx;
+        moveY = dy;
+        moveZ = dz;
+        pos.x = tx;
+        pos.y = ty;
+        pos.z = tz;
+        // Advance waypoint index
+        if (plat.loop === 'cycle') {
+          plat._waypointIndex = (plat._waypointIndex + 1) % waypoints.length;
+        } else {
+          // pingpong
+          let nextIdx = plat._waypointIndex + plat._waypointDir;
+          if (nextIdx >= waypoints.length || nextIdx < 0) {
+            plat._waypointDir *= -1;
+            nextIdx = plat._waypointIndex + plat._waypointDir;
+          }
+          plat._waypointIndex = Math.max(0, Math.min(waypoints.length - 1, nextIdx));
+        }
+      } else {
+        const ratio = maxStep / dist;
+        moveX = dx * ratio;
+        moveY = dy * ratio;
+        moveZ = dz * ratio;
+        pos.x += moveX;
+        pos.y += moveY;
+        pos.z += moveZ;
+      }
+
+      if (!prevAABB || (moveX === 0 && moveY === 0 && moveZ === 0)) continue;
+
+      // Carry dynamic bodies standing on top of this platform
+      const axis = plat.oneWayAxis || 'z';
+      for (const body of this.bodies) {
+        const bPos = body.position || body.pos;
+        const bAABB = body.getAABB?.();
+        if (!bPos || !bAABB || body.isTrigger) continue;
+
+        let standing = false;
+        if (axis === 'y') {
+          const onTopY = Math.abs(bAABB.min.y - prevAABB.max.y) <= 0.15;
+          const overlapXZ =
+            bAABB.max.x > prevAABB.min.x &&
+            bAABB.min.x < prevAABB.max.x &&
+            bAABB.max.z >= prevAABB.min.z &&
+            bAABB.min.z <= prevAABB.max.z;
+          standing = onTopY && overlapXZ;
+        } else {
+          const onTopZ = Math.abs(bAABB.min.z - prevAABB.max.z) <= 0.15;
+          const overlapXY =
+            bAABB.max.x > prevAABB.min.x &&
+            bAABB.min.x < prevAABB.max.x &&
+            bAABB.max.y > prevAABB.min.y &&
+            bAABB.min.y < prevAABB.max.y;
+          standing = onTopZ && overlapXY;
+        }
+
+        if (standing) {
+          bPos.x += moveX;
+          bPos.y += moveY;
+          bPos.z += moveZ;
+        }
+      }
+    }
+  }
+
+  /**
+   * Evaluates all scriptable trigger volumes against dynamic bodies.
+   * @private
+   */
+  _updateTriggerVolumes() {
+    if (this.triggerVolumes.size === 0) return;
+
+    for (const [id, trigger] of this.triggerVolumes.entries()) {
+      const prevSet = this._triggerOccupancy.get(id) || new Set();
+      const nextSet = new Set();
+
+      for (const body of this.bodies) {
+        if (!body.getAABB) continue;
+        if (trigger.filter && !trigger.filter(body)) continue;
+
+        const layerA = body.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+        const maskA = body.collisionMask ?? CollisionMask.Layers.ALL;
+        const layerB = trigger.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+        const maskB = trigger.collisionMask ?? CollisionMask.Layers.ALL;
+        if (!CollisionMask.shouldCollide(layerA, maskA, layerB, maskB)) continue;
+
+        if (this._bodiesOverlap(body, trigger)) {
+          nextSet.add(body);
+          if (!prevSet.has(body)) {
+            trigger.onEnter?.(body, trigger);
+            this.engine?._callbackManager?.emit?.('trigger:enter', {
+              triggerId: id,
+              bodyId: body.id || body.entity?.id || null,
+              data: trigger.data,
+            });
+          } else {
+            trigger.onStay?.(body, trigger);
+            this.engine?._callbackManager?.emit?.('trigger:stay', {
+              triggerId: id,
+              bodyId: body.id || body.entity?.id || null,
+              data: trigger.data,
+            });
+          }
+        }
+      }
+
+      for (const body of prevSet) {
+        if (!nextSet.has(body)) {
+          trigger.onExit?.(body, trigger);
+          this.engine?._callbackManager?.emit?.('trigger:exit', {
+            triggerId: id,
+            bodyId: body.id || body.entity?.id || null,
+            data: trigger.data,
+          });
+        }
+      }
+
+      this._triggerOccupancy.set(id, nextSet);
+    }
+  }
+
+  /**
+   * Shape-aware overlap check supporting AABB and elevation-aware Cylinder colliders.
+   * @private
+   */
+  _bodiesOverlap(bodyA, bodyB) {
+    const aIsCyl = bodyA.shape === 'cylinder';
+    const bIsCyl = bodyB.shape === 'cylinder';
+
+    if (aIsCyl && bIsCyl) {
+      const cA = getCylinderBounds(bodyA);
+      const cB = getCylinderBounds(bodyB);
+      return Boolean(cA && cB && cylindersIntersect(cA, cB));
+    }
+    if (aIsCyl) {
+      const cA = getCylinderBounds(bodyA);
+      const boxB = bodyB.getAABB?.();
+      return Boolean(cA && boxB && cylinderIntersectsAABB(cA, boxB));
+    }
+    if (bIsCyl) {
+      const boxA = bodyA.getAABB?.();
+      const cB = getCylinderBounds(bodyB);
+      return Boolean(boxA && cB && cylinderIntersectsAABB(cB, boxA));
+    }
+
+    const aabbA = bodyA.getAABB?.();
+    const aabbB = bodyB.getAABB?.();
+    return Boolean(aabbA && aabbB && aabbA.intersects(aabbB));
+  }
+
+  /**
+   * Updates the physics simulation.
+   * @param {number} deltaTime - Time since last update in seconds.
+   */
+  update(deltaTime) {
+    // 1. Advance moving platforms & carry standing bodies
+    this._updateMovingPlatforms(deltaTime);
+
+    // 2. Rebuild spatial hash
+    this.spatialHash.clear();
+    for (const body of [...this.bodies, ...this.staticBodies]) {
+      this.spatialHash.insert(body);
+    }
+
+    // Track collisions for event system
+    const newCollisions = new Map();
+
+    for (const body of this.bodies) {
+      const position = body.position || body.pos;
+      if (!position) continue;
+
+      // Capture previous bottom coordinates for one-way ledge checks
+      const prevAABB = body.getAABB?.();
+      const prevMinZ = prevAABB ? prevAABB.min.z : position.z;
+      const prevMinY = prevAABB ? prevAABB.min.y : position.y;
+
+      // Apply gravity if enabled
+      if (body.useGravity && body.velocity) {
+        if (body.gravityAxis === 'z') {
+          body.velocity.z -= 9.8 * deltaTime;
+        } else {
+          body.velocity.y -= 9.8 * deltaTime;
+        }
+      }
+
+      // Integration (simple Euler)
+      if (body.velocity) {
+        position.x += body.velocity.x * deltaTime;
+        position.y += body.velocity.y * deltaTime;
+        position.z += body.velocity.z * deltaTime;
+      }
+
+      // Collision detection and resolution
+      const collisions = this._detectCollisions(body);
+      newCollisions.set(body, collisions);
+
+      // Resolve collisions
+      this._resolveCollisions(body, collisions, { prevMinZ, prevMinY });
+    }
+
+    // Emit collision events
+    this._emitCollisionEvents(newCollisions);
+
+    // Evaluate scriptable trigger volumes
+    this._updateTriggerVolumes();
+  }
+
+  /**
+   * Detects collisions for a body using spatial hashing.
+   * @private
+   */
+  _detectCollisions(body) {
+    if (!body.getAABB) return new Set();
+
+    const aabb = body.getAABB();
+    if (!aabb) return new Set();
+
+    const collisions = new Set();
+    const candidates = this.spatialHash.getPotentialCollisions(body);
+
+    for (const other of candidates) {
+      if (!other.getAABB) continue;
+
+      const layerA = body.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+      const maskA = body.collisionMask ?? CollisionMask.Layers.ALL;
+      const layerB = other.collisionLayer ?? CollisionMask.Layers.DEFAULT;
+      const maskB = other.collisionMask ?? CollisionMask.Layers.ALL;
+
+      if (!CollisionMask.shouldCollide(layerA, maskA, layerB, maskB)) {
+        continue;
+      }
+
+      if (this._bodiesOverlap(body, other)) {
+        collisions.add(other);
+      }
+    }
+
+    return collisions;
+  }
+
+  /**
+   * Resolves collisions for a given body.
+   * @private
+   */
+  _resolveCollisions(body, collisions, prevInfo = {}) {
+    if (!body.getAABB || !collisions) return;
+
+    for (const other of collisions) {
+      if (!other.getAABB) continue;
+
+      // Skip resolution for triggers
+      if (body.isTrigger || other.isTrigger) {
+        continue;
+      }
+
+      const aabb = body.getAABB();
+      const otherAABB = other.getAABB();
+      if (!aabb || !otherAABB) continue;
+
+      // One-way ledge resolution: only block when descending from above the ledge top
+      if (other.isOneWay) {
+        const axis = other.oneWayAxis || 'z';
+        const velAxis = body.velocity ? body.velocity[axis] : 0;
+        const prevBottom = axis === 'y' ? prevInfo.prevMinY : prevInfo.prevMinZ;
+        const ledgeTop = axis === 'y' ? otherAABB.max.y : otherAABB.max.z;
+        const position = body.position || body.pos;
+        if (velAxis <= 0 && prevBottom >= ledgeTop - 0.05 && position) {
+          const push = ledgeTop - (axis === 'y' ? aabb.min.y : aabb.min.z);
+          if (push > 0) {
+            position[axis] += push;
+          }
+          if (body.velocity && body.velocity[axis] < 0) {
+            body.velocity[axis] = 0;
+          }
+        }
+        continue;
+      }
+
+      // Cylinder vs Cylinder horizontal push-out
+      if (body.shape === 'cylinder' && other.shape === 'cylinder') {
+        const cA = getCylinderBounds(body);
+        const cB = getCylinderBounds(other);
+        const position = body.position || body.pos;
+        if (cA && cB && position) {
+          const dx = cA.x - cB.x;
+          const dy = cA.y - cB.y;
+          const dist = Math.hypot(dx, dy);
+          const overlap = cA.radius + cB.radius - dist;
+          if (overlap > 0) {
+            const nx = dist > 1e-6 ? dx / dist : 1;
+            const ny = dist > 1e-6 ? dy / dist : 0;
+            position.x += nx * overlap;
+            position.y += ny * overlap;
+          }
+        }
+        continue;
+      }
+
+      this._resolveAABBCollision(body, aabb, other, otherAABB);
+    }
+  }
+
+  /**
+   * Resolves a collision between two AABBs by pushing the body out.
+   * @private
+   */
+  _resolveAABBCollision(body, aabb, other, otherAABB) {
+    if (
+      !aabb ||
+      !aabb.min ||
+      !aabb.max ||
+      !otherAABB ||
+      !otherAABB.min ||
+      !otherAABB.max ||
+      !(aabb.min instanceof Vector) ||
+      !(aabb.max instanceof Vector) ||
+      !(otherAABB.min instanceof Vector) ||
+      !(otherAABB.max instanceof Vector) ||
+      typeof aabb.min.x !== 'number' ||
+      typeof aabb.min.y !== 'number' ||
+      typeof aabb.min.z !== 'number' ||
+      typeof aabb.max.x !== 'number' ||
+      typeof aabb.max.y !== 'number' ||
+      typeof aabb.max.z !== 'number' ||
+      typeof otherAABB.min.x !== 'number' ||
+      typeof otherAABB.min.y !== 'number' ||
+      typeof otherAABB.min.z !== 'number' ||
+      typeof otherAABB.max.x !== 'number' ||
+      typeof otherAABB.max.y !== 'number' ||
+      typeof otherAABB.max.z !== 'number'
+    ) {
+      return;
+    }
+
+    if (
+      !aabb.getCenter ||
+      typeof aabb.getCenter !== 'function' ||
+      !otherAABB.getCenter ||
+      typeof otherAABB.getCenter !== 'function'
+    ) {
+      return;
+    }
+
+    const center = aabb.getCenter();
+    const otherCenter = otherAABB.getCenter();
+    if (
+      !center ||
+      typeof center.x !== 'number' ||
+      typeof center.y !== 'number' ||
+      typeof center.z !== 'number' ||
+      !otherCenter ||
+      typeof otherCenter.x !== 'number' ||
+      typeof otherCenter.y !== 'number' ||
+      typeof otherCenter.z !== 'number'
+    ) {
+      return;
+    }
+
+    const position = body.position || body.pos;
+    if (
+      !body ||
+      !position ||
+      typeof position.x !== 'number' ||
+      typeof position.y !== 'number' ||
+      typeof position.z !== 'number'
+    ) {
+      return;
+    }
+
+    const overlapX = Math.min(aabb.max.x, otherAABB.max.x) - Math.max(aabb.min.x, otherAABB.min.x);
+    const overlapY = Math.min(aabb.max.y, otherAABB.max.y) - Math.max(aabb.min.y, otherAABB.min.y);
+    const overlapZ = Math.min(aabb.max.z, otherAABB.max.z) - Math.max(aabb.min.z, otherAABB.min.z);
+
+    if (overlapX < overlapY && overlapX < overlapZ) {
+      const dir = center.x < otherCenter.x ? -1 : 1;
+      position.x += overlapX * dir;
+      if (body.velocity && typeof body.velocity.x === 'number') body.velocity.x = 0;
+    } else if (overlapY < overlapX && overlapY < overlapZ) {
+      const dir = center.y < otherCenter.y ? -1 : 1;
+      position.y += overlapY * dir;
+      if (body.velocity && typeof body.velocity.y === 'number') body.velocity.y = 0;
+    } else {
+      const dir = center.z < otherCenter.z ? -1 : 1;
+      position.z += overlapZ * dir;
+      if (body.velocity && typeof body.velocity.z === 'number') body.velocity.z = 0;
+    }
+  }
+
+  /**
+   * Raycast against all bodies.
+   */
+  raycast(origin, direction) {
+    let closestHit = null;
+    let minDistance = Infinity;
+
+    const allBodies = [...this.staticBodies, ...this.bodies];
+
+    for (const body of allBodies) {
+      if (!body.getAABB) continue;
+      const aabb = body.getAABB();
+      const distance = this._intersectRayAABB(origin, direction, aabb);
+
+      if (distance !== null && distance < minDistance) {
+        minDistance = distance;
+        closestHit = {
+          body,
+          distance,
+          point: origin.add(direction.mul(distance)),
+        };
+      }
+    }
+
+    return closestHit;
+  }
+
+  /**
+   * Internal ray-AABB intersection test.
+   * @private
+   */
+  _intersectRayAABB(origin, direction, aabb) {
+    let tmin = (aabb.min.x - origin.x) / direction.x;
+    let tmax = (aabb.max.x - origin.x) / direction.x;
+
+    if (tmin > tmax) [tmin, tmax] = [tmax, tmin];
+
+    let tymin = (aabb.min.y - origin.y) / direction.y;
+    let tymax = (aabb.max.y - origin.y) / direction.y;
+
+    if (tymin > tymax) [tymin, tymax] = [tymax, tymin];
+
+    if (tmin > tymax || tymin > tmax) return null;
+
+    if (tymin > tmin) tmin = tymin;
+    if (tymax < tmax) tmax = tymax;
+
+    let tzmin = (aabb.min.z - origin.z) / direction.z;
+    let tzmax = (aabb.max.z - origin.z) / direction.z;
+
+    if (tzmin > tzmax) [tzmin, tzmax] = [tzmax, tzmin];
+
+    if (tmin > tzmax || tzmin > tmax) return null;
+
+    if (tzmin > tmin) tmin = tzmin;
+    if (tzmax < tmax) tmax = tzmax;
+
+    return tmin >= 0 ? tmin : null;
+  }
+
+  /**
+   * Emits collision events (onCollisionEnter, onCollisionStay, onCollisionExit).
+   * @private
+   */
+  _emitCollisionEvents(newCollisions) {
+    for (const [body, collisions] of newCollisions.entries()) {
+      const previousCollisions = this.currentCollisions.get(body) || new Set();
+
+      for (const other of collisions) {
+        if (!previousCollisions.has(other)) {
+          if (typeof body.onCollisionEnter === 'function') body.onCollisionEnter(other);
+          if (typeof other.onCollisionEnter === 'function') other.onCollisionEnter(body);
+        } else {
+          if (typeof body.onCollisionStay === 'function') body.onCollisionStay(other);
+          if (typeof other.onCollisionStay === 'function') other.onCollisionStay(body);
+        }
+      }
+
+      for (const other of previousCollisions) {
+        if (!collisions.has(other)) {
+          if (typeof body.onCollisionExit === 'function') body.onCollisionExit(other);
+          if (typeof other.onCollisionExit === 'function') other.onCollisionExit(body);
+        }
+      }
+    }
+
+    this.currentCollisions = newCollisions;
+  }
+}

@@ -1,0 +1,82 @@
+-- PixoSpritz Gameplay Pack: Quest Journal (Pure .pxs module, zero engine coupling)
+-- Drop into any .pxz package alongside data/quests.json
+
+local M = {}
+M.quests = {}
+
+function M.register(id, title, total_stages)
+  M.quests[id] = {
+    id = id,
+    title = title,
+    stage = 0,
+    total = total_stages or 1,
+    status = "inactive"
+  }
+end
+
+function M.start(id)
+  local q = M.quests[id]
+  if not q then return false end
+  q.status = "active"
+  q.stage = 1
+  if pixos and pixos.set_flag then
+    pixos.set_flag("quest:" .. id .. ":status", "active")
+    pixos.set_flag("quest:" .. id .. ":stage", 1)
+  end
+  if pixos and pixos.ui and pixos.ui.toast then
+    pixos.ui.toast("Quest Started: " .. q.title, 2.5)
+  end
+  M.render_hud(id)
+  return true
+end
+
+function M.advance(id)
+  local q = M.quests[id]
+  if not q or q.status ~= "active" then return false end
+  q.stage = q.stage + 1
+  if q.stage > q.total then
+    return M.complete(id)
+  end
+  if pixos and pixos.set_flag then
+    pixos.set_flag("quest:" .. id .. ":stage", q.stage)
+  end
+  if pixos and pixos.ui and pixos.ui.toast then
+    pixos.ui.toast("Updated: " .. q.title .. " (" .. q.stage .. "/" .. q.total .. ")", 2.0)
+  end
+  M.render_hud(id)
+  return true
+end
+
+function M.complete(id)
+  local q = M.quests[id]
+  if not q then return false end
+  q.status = "completed"
+  q.stage = q.total
+  if pixos and pixos.set_flag then
+    pixos.set_flag("quest:" .. id .. ":status", "completed")
+  end
+  if pixos and pixos.ui and pixos.ui.toast then
+    pixos.ui.toast("Quest Completed: " .. q.title, 3.0)
+  end
+  M.render_hud(id)
+  return true
+end
+
+function M.get_status(id)
+  local q = M.quests[id]
+  if not q then return "unknown" end
+  return q.status
+end
+
+function M.render_hud(active_id)
+  if not (pixos and pixos.ui and pixos.ui.panel) then return end
+  local q = M.quests[active_id]
+  if not q then return end
+  pixos.ui.panel("quest_tracker", {
+    title = q.title,
+    subtitle = q.status == "completed" and "Completed" or ("Step " .. q.stage .. " / " .. q.total),
+    anchor = "top-right"
+  })
+end
+
+return M

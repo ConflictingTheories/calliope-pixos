@@ -1,0 +1,206 @@
+{
+  "name": "garden",
+  "src": "garden_tiles.png",
+  "sheetSize": [1024, 512],
+  "tileSize": 64,
+  "bgColor": [18, 32, 24],
+  "textures": {
+    "GRASS": [0, 0],
+    "WILDFLOWER": [1, 0],
+    "PATH_STONE": [2, 0],
+    "MARBLE_PLAZA": [3, 0],
+    "ROSE_HEDGE": [4, 0],
+    "MOSS_CLIFF": [5, 0],
+    "ROSEWOOD_WALL": [6, 0],
+    "GROTTO_ROCK": [7, 0],
+    "GROTTO_FLOOR": [8, 0],
+    "WOOD_BRIDGE": [9, 0],
+    "STAIR_N": [10, 0],
+    "STAIR_S": [11, 0],
+    "STAIR_E": [12, 0],
+    "STAIR_W": [13, 0],
+    "GEO_EMERALD": [14, 0],
+    "GEO_AMBER": [15, 0],
+    "GEO_AZURE": [0, 1],
+    "KOI_WATER_1": [1, 1],
+    "KOI_WATER_2": [2, 1],
+    "KOI_WATER_3": [3, 1],
+    "KOI_WATER_4": [4, 1],
+    "FOUNTAIN_1": [5, 1],
+    "FOUNTAIN_2": [6, 1],
+    "FOUNTAIN_3": [7, 1],
+    "FOUNTAIN_4": [8, 1],
+    "LANTERN_1": [9, 1],
+    "LANTERN_2": [10, 1],
+    "LANTERN_3": [11, 1],
+    "LANTERN_4": [12, 1],
+    "RUNE_POOL_1": [13, 1],
+    "RUNE_POOL_2": [14, 1],
+    "RUNE_POOL_3": [15, 1],
+    "RUNE_POOL_4": [0, 2],
+    "BRAZIER_1": [1, 2],
+    "BRAZIER_2": [2, 2],
+    "BRAZIER_3": [3, 2],
+    "BRAZIER_4": [4, 2],
+    "SUNDIAL_PAD": [5, 2],
+    "GROTTO_PAD": [6, 2],
+    "BASTION_PAD": [7, 2]
+  },
+  "sideTextures": {
+    "GRASS": "MOSS_CLIFF",
+    "WILDFLOWER": "MOSS_CLIFF",
+    "PATH_STONE": "MOSS_CLIFF",
+    "MARBLE_PLAZA": "ROSEWOOD_WALL",
+    "ROSE_HEDGE": "MOSS_CLIFF",
+    "STAIR_N": "MOSS_CLIFF",
+    "STAIR_S": "MOSS_CLIFF",
+    "STAIR_E": "MOSS_CLIFF",
+    "STAIR_W": "MOSS_CLIFF",
+    "GROTTO_FLOOR": "GROTTO_ROCK",
+    "GEO_EMERALD": "ROSEWOOD_WALL",
+    "GEO_AMBER": "ROSEWOOD_WALL",
+    "GEO_AZURE": "ROSEWOOD_WALL",
+    "SUNDIAL_PAD": "MARBLE_PLAZA",
+    "GROTTO_PAD": "GROTTO_ROCK",
+    "BASTION_PAD": "ROSEWOOD_WALL"
+  },
+  "animations": {
+    "KOI_WATER_1": {
+      "frames": ["KOI_WATER_1", "KOI_WATER_2", "KOI_WATER_3", "KOI_WATER_4"],
+      "fps": 4
+    },
+    "FOUNTAIN_1": {
+      "frames": ["FOUNTAIN_1", "FOUNTAIN_2", "FOUNTAIN_3", "FOUNTAIN_4"],
+      "fps": 6
+    },
+    "LANTERN_1": {
+      "frames": ["LANTERN_1", "LANTERN_2", "LANTERN_3", "LANTERN_4"],
+      "fps": 5
+    },
+    "RUNE_POOL_1": {
+      "frames": ["RUNE_POOL_1", "RUNE_POOL_2", "RUNE_POOL_3", "RUNE_POOL_4"],
+      "fps": 4
+    },
+    "BRAZIER_1": {
+      "frames": ["BRAZIER_1", "BRAZIER_2", "BRAZIER_3", "BRAZIER_4"],
+      "fps": 7
+    }
+  },
+  "emissive": {
+    "LANTERN_1": 1,
+    "RUNE_POOL_1": 1,
+    "BRAZIER_1": 1,
+    "GEO_EMERALD": 0.45,
+    "GEO_AMBER": 0.45,
+    "GEO_AZURE": 0.45,
+    "GROTTO_PAD": 0.5
+  },
+  "tileLights": {
+    "LANTERN_1": {
+      "color": [1, 0.78, 0.36],
+      "radius": 4.8,
+      "intensity": 1.25,
+      "flicker": {
+        "speed": 5,
+        "amount": 0.12
+      }
+    },
+    "RUNE_POOL_1": {
+      "color": [0.22, 0.92, 1],
+      "radius": 5.2,
+      "intensity": 1.35,
+      "flicker": {
+        "speed": 3,
+        "amount": 0.1
+      }
+    },
+    "BRAZIER_1": {
+      "color": [1, 0.54, 0.2],
+      "radius": 5,
+      "intensity": 1.35,
+      "flicker": {
+        "speed": 7,
+        "amount": 0.18
+      }
+    }
+  },
+  "tileEmitters": {
+    "FOUNTAIN_1": {
+      "preset": "fountain",
+      "rate": 6
+    },
+    "RUNE_POOL_1": {
+      "preset": "fireflies",
+      "rate": 3
+    },
+    "BRAZIER_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "GRASS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "KOI_WATER_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "FOUNTAIN_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "ROSE_HEDGE": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "LANTERN_1": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "BRAZIER_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "PILLAR_3D": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "BATTLEMENT_3D": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

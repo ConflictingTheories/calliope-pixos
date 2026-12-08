@@ -1,0 +1,2 @@
+pixos.set_zone('sunlit_keep')
+pixos.set_mode('platformer')

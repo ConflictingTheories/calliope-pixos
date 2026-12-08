@@ -1,0 +1,198 @@
+.ps-modal.ps-shader-editor {
+  width: min(1240px, calc(100vw - 32px));
+  max-height: min(92vh, 980px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.ps-shader-editor .ps-modal-header {
+  align-items: flex-start;
+  padding: 16px 22px;
+}
+
+.ps-shader-editor .ps-modal-header h2 {
+  margin: 4px 0 0;
+}
+
+.ps-shader-editor__eyebrow {
+  color: var(--color-brand-secondary);
+  font: 600 10px/1.3 var(--font-mono);
+  letter-spacing: 0.13em;
+}
+
+.ps-shader-editor__body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.ps-shader-editor__controls {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(220px, 0.7fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.ps-shader-editor__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: 16px;
+  min-height: 460px;
+  flex: 1;
+}
+
+.ps-shader-editor__source,
+.ps-shader-editor__preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+}
+
+.ps-shader-editor__section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ps-shader-editor__section-heading h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.ps-shader-editor__section-heading p {
+  max-width: 520px;
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ps-shader-editor__textarea {
+  flex: 1;
+  min-height: 390px;
+  resize: vertical;
+  tab-size: 2;
+  color: var(--color-text-primary);
+  background: var(--color-bg-base);
+  font: 12px/1.55 var(--font-mono);
+}
+
+.ps-shader-editor__canvas-wrap {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 300px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background-color: #090b10;
+  background-image:
+    linear-gradient(45deg, #11141b 25%, transparent 25%),
+    linear-gradient(-45deg, #11141b 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #11141b 75%),
+    linear-gradient(-45deg, transparent 75%, #11141b 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0;
+}
+
+.ps-shader-editor__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+
+.ps-shader-editor__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.ps-shader-editor__status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-warning);
+}
+
+.ps-shader-editor__status.is-ready i {
+  background: var(--color-success);
+}
+
+.ps-shader-editor__status.is-error i {
+  background: var(--color-error);
+}
+
+.ps-shader-editor__error {
+  position: absolute;
+  inset: auto 12px 12px;
+  max-height: 46%;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  background: var(--color-error-quiet);
+  backdrop-filter: blur(6px);
+  color: var(--color-error-text);
+  font: 11px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+}
+
+.ps-shader-editor__metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 28px;
+  padding-top: 10px;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+}
+
+.ps-shader-editor__metrics span:last-child {
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .ps-modal.ps-shader-editor {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+  }
+
+  .ps-shader-editor__controls,
+  .ps-shader-editor__workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .ps-shader-editor__workspace {
+    min-height: 0;
+  }
+
+  .ps-shader-editor__textarea {
+    min-height: 320px;
+  }
+
+  .ps-shader-editor__metrics {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,21 @@
+pixos.set_flag('met_orin', true)
+pixos.play_sfx('audio/sfx/chime.ogg')
+local choice = pixos.show_choice(
+  'Master Orin: The Lantern Spire flickered at dawn, Soraia. Ready to cross the Skyward Viaduct?',
+  { 'Tell me about the Spire', 'Give me a Lantern Charm', 'On my way!' }
+)
+if choice == 0 then
+  pixos.show_message(
+    'Warden Vespera guards the Spire Core. Gather Aether Shards along the upper terraces and calm her resonance!',
+    { speaker = 'Master Orin', portrait = 'textures/portraits/orin.png' }
+  )
+elseif choice == 1 then
+  pixos.set_flag('lantern_charm', true)
+  pixos.play_sfx('audio/sfx/pickup.ogg')
+  pixos.ui.toast('Received Brass Lantern Charm!', { kind = 'success', durationMs = 2000 })
+else
+  pixos.show_message(
+    'May the hearth-flame steady your stride, Soraia.',
+    { speaker = 'Master Orin', portrait = 'textures/portraits/orin.png' }
+  )
+end

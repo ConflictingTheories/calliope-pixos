@@ -1,0 +1,10 @@
+-- Load the first destination zone configured on this portal.
+local portal = pixos.get_caller();
+local zones = pixos.from(portal, 'zones');
+
+if not zones then
+    pixos.log('Portal has no destination zone.');
+    return nil;
+end
+
+pixos.load_zone(zones);

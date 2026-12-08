@@ -1,0 +1,22 @@
+[
+  {
+    "id": "balamb_garden",
+    "name": "Balamb Garden Main Hall",
+    "mapId": "balamb_garden"
+  },
+  {
+    "id": "balamb_overworld",
+    "name": "Balamb Peninsula Overworld",
+    "mapId": "balamb_overworld"
+  },
+  {
+    "id": "balamb_town",
+    "name": "Balamb Town Harbor & Plaza",
+    "mapId": "balamb_town"
+  },
+  {
+    "id": "fire_cavern",
+    "name": "Fire Cavern Sanctum",
+    "mapId": "fire_cavern"
+  }
+]

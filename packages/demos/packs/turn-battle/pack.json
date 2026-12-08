@@ -1,0 +1,19 @@
+{
+  "format": "pixopack",
+  "id": "turn-battle",
+  "name": "Turn-Based Battle",
+  "version": "1.0.0",
+  "author": "PixoSpritz",
+  "license": "CC0-1.0",
+  "description": "Genre-agnostic turn-based battle loop with skill data, HP/MP meters, and toasts.",
+  "tags": ["gameplay", "combat", "ui"],
+  "contents": {
+    "scripts": [
+      {
+        "path": "scripts/turn_battle.pxs",
+        "name": "Turn Battle module",
+        "files": ["scripts/turn_battle.pxs", "data/skills.json"]
+      }
+    ]
+  }
+}

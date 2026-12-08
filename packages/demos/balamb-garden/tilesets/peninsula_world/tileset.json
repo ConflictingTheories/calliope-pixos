@@ -1,0 +1,88 @@
+{
+  "name": "peninsula_world",
+  "src": "balamb_overworld_tiles.png",
+  "sheetSize": [512, 512],
+  "tileSize": 64,
+  "bgColor": [24, 58, 92],
+  "textures": {
+    "OW_GRASS": [0, 0],
+    "OW_GRASS_FLOWER": [1, 0],
+    "OW_FOREST": [2, 0],
+    "OW_BEACH": [3, 0],
+    "OW_ROAD": [4, 0],
+    "OW_RAIL": [5, 0],
+    "OW_VOLCANIC_GROUND": [6, 0],
+    "OW_CLIFF_SIDE": [7, 0],
+    "OW_OCEAN_1": [0, 1],
+    "OW_OCEAN_2": [1, 1],
+    "OW_OCEAN_3": [2, 1],
+    "OW_OCEAN_4": [3, 1],
+    "OW_TOWN_PAVING": [4, 1],
+    "OW_VOLCANIC_CLIFF": [5, 1],
+    "OW_CAVERN_MOUTH": [6, 1],
+    "OW_WOOD_PIER": [7, 1],
+    "OW_STUCCO_WALL": [0, 2],
+    "OW_TOWN_SUN_TILE": [1, 2]
+  },
+  "sideTextures": {
+    "OW_GRASS": "OW_CLIFF_SIDE",
+    "OW_GRASS_FLOWER": "OW_CLIFF_SIDE",
+    "OW_FOREST": "OW_CLIFF_SIDE",
+    "OW_BEACH": "OW_CLIFF_SIDE",
+    "OW_ROAD": "OW_CLIFF_SIDE",
+    "OW_RAIL": "OW_CLIFF_SIDE",
+    "OW_TOWN_PAVING": "OW_CLIFF_SIDE",
+    "OW_TOWN_SUN_TILE": "OW_CLIFF_SIDE",
+    "OW_WOOD_PIER": "OW_WOOD_PIER",
+    "OW_VOLCANIC_GROUND": "OW_VOLCANIC_CLIFF",
+    "OW_CAVERN_MOUTH": "OW_VOLCANIC_CLIFF"
+  },
+  "animations": {
+    "OW_OCEAN_1": {
+      "frames": ["OW_OCEAN_1", "OW_OCEAN_2", "OW_OCEAN_3", "OW_OCEAN_4"],
+      "fps": 4
+    }
+  },
+  "emissive": {
+    "OW_CAVERN_MOUTH": 0.45,
+    "OW_TOWN_SUN_TILE": 0.2
+  },
+  "tileMetadata": {
+    "OW_GRASS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "OW_OCEAN_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "OW_FOREST": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "OW_WOOD_PIER": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "OW_STUCCO_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "OW_CLIFF_SIDE": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "OW_VOLCANIC_CLIFF": {
+      "flags": {
+        "solid": true
+      }
+    }
+  }
+}

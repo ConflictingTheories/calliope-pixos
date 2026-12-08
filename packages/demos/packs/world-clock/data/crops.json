@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "pack": "world-clock",
+  "dayLengthMinutes": 1440,
+  "phases": [
+    { "id": "dawn", "startHour": 5, "ambient": "#f4a261" },
+    { "id": "day", "startHour": 8, "ambient": "#ffffff" },
+    { "id": "dusk", "startHour": 18, "ambient": "#e76f51" },
+    { "id": "night", "startHour": 21, "ambient": "#264653" }
+  ],
+  "crops": [
+    { "id": "sunberry", "name": "Sunberry", "growthDays": 3, "sellGold": 45 },
+    { "id": "moonroot", "name": "Moonroot", "growthDays": 5, "sellGold": 90 }
+  ]
+}

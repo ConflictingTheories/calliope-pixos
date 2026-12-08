@@ -1,0 +1,311 @@
+-- FF8 Balamb Garden Explore Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
+function ff8_open_field_menu()
+  FF8Local.menuOpen = true
+  FF8Local.walkTarget = nil
+  pixos.show_action_menu({
+    unit = 'SeeD Field Menu',
+    items = {
+      'Party & Junction Status',
+      'Cast Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+      'Use Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
+      'Training Battle',
+      'Resume'
+    }
+  })
+end
+
+local function ff8_update_cats(dt, avatarPos)
+  if not FF8Local.cats then return end
+  for cid, cat in pairs(FF8Local.cats) do
+    local cpos = pixos.get_sprite_pos(cid)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local follow = ff8_flag(cat.followFlag, false)
+      if follow and avatarPos then
+        local fx = avatarPos[1] - cpos[1]
+        local fy = avatarPos[2] - cpos[2]
+        local fdist = math.sqrt(fx * fx + fy * fy)
+        if fdist > 1.45 then
+          local spd = fdist > 3.0 and 0.085 or 0.055
+          local sx = (fx / fdist) * spd
+          local sy = (fy / fdist) * spd
+          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, sx, sy)
+            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
+          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
+            pixos.move_sprite(cid, sx, 0)
+          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, 0, sy)
+          end
+        else
+          cat.timer = (cat.timer or 0) - dt
+          if cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            local nextPose = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, nextPose)
+            cat.timer = 2400
+          end
+        end
+      else
+        cat.timer = (cat.timer or 0) - dt
+        if cat.state == 'wander' then
+          local wx = cat.tx - cpos[1]
+          local wy = cat.ty - cpos[2]
+          local wdist = math.sqrt(wx * wx + wy * wy)
+          if wdist < 0.22 or cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2600 + (cat.idx % 3) * 700
+          else
+            local sx = (wx / wdist) * 0.042
+            local sy = (wy / wdist) * 0.042
+            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+              pixos.move_sprite(cid, sx, sy)
+            else
+              cat.state = 'idle'
+              pixos.play_sprite_anim(cid, 'idle')
+              cat.timer = 2000
+            end
+          end
+        elseif cat.timer <= 0 then
+          cat.idx = (cat.idx % #cat.poses) + 1
+          if (cat.idx % 2) == 1 then
+            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
+            local wp = cat.home[wpIdx]
+            cat.tx = wp[1]
+            cat.ty = wp[2]
+            cat.state = 'wander'
+            cat.timer = 3200
+          else
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2400 + (cat.idx % 2) * 800
+          end
+        end
+      end
+    end
+  end
+end
+
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+  if FF8Local.cooldown > 0 then
+    FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
+  end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  if pixos.is_action_pressed('menu') or (FF8Local.menuOpen and pixos.is_action_pressed('cancel')) then
+    if FF8Local.menuOpen then
+      FF8Local.menuOpen = false
+      pixos.hide_action_menu()
+    else
+      ff8_open_field_menu()
+    end
+    return
+  end
+
+  if FF8Local.menuOpen then
+    local chosen = pixos.consume_menu_action()
+    if chosen then
+      if chosen == 'Party & Junction Status' then
+        FF8Local.menuOpen = false
+        pixos.hide_action_menu()
+        local gfStr = ff8_flag('ff8_has_ifrit', false) and 'Shiva + Ifrit' or 'Shiva'
+        pixos.show_message(
+          'Squall HP ' .. tostring(ff8_flag('ff8_hp', 520)) .. '/' .. tostring(ff8_flag('ff8_max_hp', 520)) ..
+          ' | MP ' .. tostring(ff8_flag('ff8_mp', 80)) .. '/' .. tostring(ff8_flag('ff8_max_mp', 80)) ..
+          ' | Junction GFs: ' .. gfStr ..
+          ' | Stock: Blizzard(' .. tostring(ff8_flag('ff8_blizzard', 4)) ..
+          '), Cure(' .. tostring(ff8_flag('ff8_cure', 4)) ..
+          '), Thunder(' .. tostring(ff8_flag('ff8_thunder', 2)) ..
+          ') | Triple Triad Wins: ' .. tostring(ff8_flag('ff8_triad_wins', 0)),
+          { speaker = 'SeeD Field Menu', portrait = 'textures/portraits/squall.png' }
+        )
+      elseif string.find(chosen, 'Cast Cure', 1, true) then
+        local cureStock = ff8_flag('ff8_cure', 4)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if cureStock > 0 then
+          pixos.set_flag('ff8_cure', cureStock - 1)
+          hp = math.min(maxHp, hp + 220)
+          pixos.set_flag('ff8_hp', hp)
+          pixos.play_sfx('audio/sfx/sfx_draw.wav')
+          pixos.show_banner('CURE CAST! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
+        else
+          pixos.show_banner('No Cure spells stocked!', '#ef4444', 1200)
+        end
+        ff8_open_field_menu()
+      elseif string.find(chosen, 'Use Potion', 1, true) then
+        local potions = ff8_flag('ff8_potions', 3)
+        local hp = ff8_flag('ff8_hp', 520)
+        local maxHp = ff8_flag('ff8_max_hp', 520)
+        if potions > 0 then
+          pixos.set_flag('ff8_potions', potions - 1)
+          hp = math.min(maxHp, hp + 200)
+          pixos.set_flag('ff8_hp', hp)
+          pixos.play_sfx('audio/sfx/sfx_draw.wav')
+          pixos.show_banner('POTION! HP ' .. tostring(hp) .. '/' .. tostring(maxHp), '#4ade80', 1400)
+        else
+          pixos.show_banner('No Potions remaining!', '#ef4444', 1200)
+        end
+        ff8_open_field_menu()
+      elseif chosen == 'Training Battle' then
+        FF8Local.menuOpen = false
+        pixos.hide_action_menu()
+        local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
+        pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
+        pixos.set_mode('battle')
+      elseif chosen == 'Resume' or chosen == '__cancel__' then
+        FF8Local.menuOpen = false
+        pixos.hide_action_menu()
+      end
+    end
+    return
+  end
+
+  if pixos.is_action_pressed('battle') then
+    pixos.hide_interaction_prompt()
+    local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
+    pixos.set_flag('ff8_enemy_target', zone == 'fire_cavern' and 'bomb' or 'bite_bug')
+    pixos.set_mode('battle')
+    return
+  end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  if dx ~= 0 or dy ~= 0 then
+    FF8Local.walkTarget = nil
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * FF8Local.speed
+      local sy = (rfy / mag) * FF8Local.speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+      elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
+        pixos.move_sprite('avatar', sx, 0)
+      elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', 0, sy)
+      end
+    end
+  elseif FF8Local.walkTarget then
+    local tx = FF8Local.walkTarget.x - pos[1]
+    local ty = FF8Local.walkTarget.y - pos[2]
+    local dist = math.sqrt(tx * tx + ty * ty)
+    if dist < 0.18 then
+      FF8Local.walkTarget = nil
+    else
+      local sx = (tx / dist) * FF8Local.speed
+      local sy = (ty / dist) * FF8Local.speed
+      if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+      elseif pixos.can_walk(pos[1] + sx, pos[2], 'avatar') then
+        pixos.move_sprite('avatar', sx, 0)
+      elseif pixos.can_walk(pos[1], pos[2] + sy, 'avatar') then
+        pixos.move_sprite('avatar', 0, sy)
+      else
+        FF8Local.walkTarget = nil
+      end
+    end
+  end
+
+  local zone = world and pixos.from(world, 'currentZoneId') or 'balamb_garden'
+  if zone == 'balamb_garden' then
+    ff8_update_cats(dt, pos)
+  end
+  local targets = {}
+  if zone == 'balamb_garden' then
+    targets = {
+      { x = 11, y = 9, prompt = '[E] Speak with Instructor Quistis', script = 'sprite/quistis_brief' },
+      { x = 5, y = 12, prompt = '[E] Talk to Zell', script = 'sprite/zell_banter' },
+      { x = 16, y = 12, prompt = '[E] Talk to Selphie', script = 'sprite/selphie_tour' },
+      { x = 4, y = 9, prompt = '[E] Challenge Cadet to Triple Triad!', script = 'sprite/triple_triad' },
+      { x = 12, y = 4, prompt = '[E] Junction Tutorial Cadet', script = 'sprite/cadet_junction' },
+      { x = 7, y = 3, prompt = '[E] Draw Point (Cure)', script = 'sprite/draw_cure' },
+      { x = 14, y = 3, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_heal' },
+      { x = 10, y = 12, prompt = '[E] Garden Directory Terminal', script = 'sprite/directory_kiosk' },
+      { x = 10, y = 18, prompt = '[E] Exit to Balamb Overworld', script = 'sprite/to_overworld' },
+    }
+    local tp = pixos.get_sprite_pos('tuxedo_cat')
+    if tp and type(tp[1]) == 'number' then
+      table.insert(targets, { x = tp[1], y = tp[2], prompt = '[E] Pet Midnight Tuxedo Kitty (Bella)', script = 'sprite/tuxedo_cat_interact' })
+    end
+    local op = pixos.get_sprite_pos('orange_tabby_cat')
+    if op and type(op[1]) == 'number' then
+      table.insert(targets, { x = op[1], y = op[2], prompt = '[E] Pet Marmalade Tabby Kitty (Sol)', script = 'sprite/orange_tabby_cat_interact' })
+    end
+  elseif zone == 'balamb_overworld' then
+    targets = {
+      { x = 7, y = 6, prompt = '[E] Briefing with Quistis', script = 'sprite/quistis_brief' },
+      { x = 12, y = 5, prompt = '[E] Draw Point (Thunder)', script = 'sprite/draw_thunder' },
+      { x = 13, y = 9, prompt = '[E] Fight Bite Bug Pack', script = 'sprite/ow_skirmish' },
+      { x = 5, y = 5, prompt = '[E] Enter Balamb Garden', script = 'sprite/to_garden' },
+      { x = 4, y = 10, prompt = '[E] Visit Balamb Town Harbor', script = 'sprite/to_balamb_town' },
+      { x = 20, y = 6, prompt = '[E] Enter Fire Cavern (SeeD Exam)', script = 'sprite/to_fire_cavern' },
+    }
+  elseif zone == 'balamb_town' then
+    targets = {
+      { x = 9, y = 11, prompt = '[E] Harbor Triple Triad Master', script = 'sprite/harbor_triad' },
+      { x = 6, y = 6, prompt = '[E] Talk to Balamb Townsfolk', script = 'sprite/town_innkeeper' },
+      { x = 15, y = 7, prompt = '[E] Draw Point (Cure)', script = 'sprite/draw_cure' },
+      { x = 4, y = 8, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_heal' },
+      { x = 9, y = 3, prompt = '[E] Return to Balamb Overworld', script = 'sprite/to_overworld' },
+    }
+  elseif zone == 'fire_cavern' then
+    targets = {
+      { x = 4, y = 3, prompt = '[E] Draw Point (Blizzard)', script = 'sprite/draw_blizzard' },
+      { x = 4, y = 11, prompt = '[E] Save Point (Restore HP/MP)', script = 'sprite/save_heal' },
+      { x = 9, y = 7, prompt = '[E] Engage Cavern Bomb', script = 'sprite/cavern_bomb' },
+      { x = 16, y = 7, prompt = '[E] Challenge Guardian Force Ifrit!', script = 'sprite/ifrit_duel' },
+      { x = 1, y = 7, prompt = '[E] Return to Balamb Overworld', script = 'sprite/to_overworld' },
+    }
+  end
+
+  local near = nil
+  local bestDist = 2.1
+  for _, t in ipairs(targets) do
+    local d = math.sqrt((pos[1] - t.x) ^ 2 + (pos[2] - t.y) ^ 2)
+    if d < bestDist then
+      bestDist = d
+      near = t
+    end
+  end
+
+  if near then
+    if FF8Local.lastPrompt ~= near.prompt then
+      pixos.show_interaction_prompt(near.prompt)
+      FF8Local.lastPrompt = near.prompt
+    end
+    if FF8Local.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      FF8Local.cooldown = 380
+      pixos.run_trigger(near.script)
+    end
+  elseif FF8Local.lastPrompt then
+    pixos.hide_interaction_prompt()
+    FF8Local.lastPrompt = nil
+  end
+end

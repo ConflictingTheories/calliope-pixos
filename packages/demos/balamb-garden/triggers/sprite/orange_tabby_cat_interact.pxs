@@ -1,0 +1,64 @@
+pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+pixos.play_sprite_anim('orange_tabby_cat', 'meow')
+local following = pixos.get_flag('ff8_tabby_follow')
+local followLabel = following and 'Stay & bask in a sunbeam' or 'Tag along with Squall!'
+local choice = pixos.show_choice('Sol (Orange Tabby Kitty) swishes his striped tail and rolls his big amber eyes up at you!', {
+  'Give gentle chin & ear scritches',
+  'Belly rubs & Biiig Stretch!',
+  'Toss a Cafeteria Hot Dog treat',
+  followLabel
+})
+if choice == 0 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_message('Prrrrrr... ♪ Sol rumbles like a tiny sunny engine, rubbing his marmalade cheeks against your boot!', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+elseif choice == 1 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'belly_roll')
+  pixos.show_message('Mrr-mow~ ♪ Sol flops straight onto his back, flashing four cream paws and pink toe beans before doing a BIIIG stretch!', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+  pixos.play_sprite_anim('orange_tabby_cat', 'stretch')
+elseif choice == 2 then
+  pixos.set_flag('ff8_tabby_friend', true)
+  pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+  pixos.play_sprite_anim('orange_tabby_cat', 'pounce')
+  pixos.show_message('MROW!! ♪ Sol pounces straight at the hot dog crumb in mid-air! Zell definitely wonders where his second lunch always goes...', {
+    speaker = 'Sol · Orange Tabby',
+    portrait = 'textures/portraits/orange_tabby_cat.png'
+  })
+else
+  local nextFollow = not following
+  pixos.set_flag('ff8_tabby_follow', nextFollow)
+  if nextFollow then
+    pixos.play_sfx('audio/sfx/cat_meow_low.wav')
+    pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+    pixos.show_message('Mrrr-ow! Sol adjusts his teal bandana and bounds right along beside you!', {
+      speaker = 'Sol · Orange Tabby',
+      portrait = 'textures/portraits/orange_tabby_cat.png'
+    })
+  else
+    pixos.play_sprite_anim('orange_tabby_cat', 'sleep')
+    pixos.show_message('Zzz... Sol curls into a golden cinnamon bun for an afternoon catnap.', {
+      speaker = 'Sol · Orange Tabby',
+      portrait = 'textures/portraits/orange_tabby_cat.png'
+    })
+  end
+end
+
+if pixos.get_flag('ff8_tuxedo_friend') and pixos.get_flag('ff8_tabby_friend') and not pixos.get_flag('ff8_cat_whisperer') then
+  pixos.set_flag('ff8_cat_whisperer', true)
+  pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+  pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 2)
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
+  pixos.play_sfx('audio/sfx/sfx_victory.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_banner("EASTER EGG! Garden Mascots' Blessing — Full HP, +2 Cure & +1 Potion!", '#f472b6', 2600)
+end

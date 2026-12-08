@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "src": "sprites/chest.png",
+  "sheetSize": [96, 64],
+  "tileSize": [48, 64],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": true,
+  "anchor": [0.5, 0.9],
+  "hotspotOffset": [0.5, 0.5, 0],
+  "drawOffset": {
+    "S": [-0.2, -0.1, 0],
+    "W": [-0.2, -0.1, 0],
+    "E": [-0.2, -0.1, 0],
+    "N": [-0.2, -0.1, 0]
+  },
+  "frames": {
+    "S": [
+      [0, 0],
+      [48, 0]
+    ],
+    "W": [
+      [0, 0],
+      [48, 0]
+    ],
+    "E": [
+      [0, 0],
+      [48, 0]
+    ],
+    "N": [
+      [0, 0],
+      [48, 0]
+    ],
+    "SE": [
+      [0, 0],
+      [48, 0]
+    ],
+    "SW": [
+      [0, 0],
+      [48, 0]
+    ],
+    "NE": [
+      [0, 0],
+      [48, 0]
+    ],
+    "NW": [
+      [0, 0],
+      [48, 0]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1],
+      "speed": 2,
+      "loop": true
+    },
+    "opened": {
+      "frames": [1],
+      "speed": 1,
+      "loop": true
+    }
+  }
+}

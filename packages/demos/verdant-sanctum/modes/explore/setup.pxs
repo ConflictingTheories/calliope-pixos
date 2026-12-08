@@ -1,0 +1,24 @@
+-- Verdant Sanctum Explore Mode Setup
+ExploreState = ExploreState or {
+  speed = 0.095,
+  cooldown = 0,
+  lastPrompt = nil
+}
+
+pixos.register_mode('explore', {
+  picker = true,
+  setup = function(params)
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    pixos.hide_action_menu()
+    pixos.update_turn_order({})
+    pixos.update_health_bar('Aurelia', 160, 160)
+    pixos.update_mp_bar('Aurelia', 50, 50)
+    pixos.update_health_bar('Bramble', 210, 210)
+    pixos.update_mp_bar('Bramble', 40, 40)
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

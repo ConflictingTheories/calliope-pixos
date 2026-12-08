@@ -1,0 +1,15 @@
+local round = pixos.show_choice('Balamb Harbor Card Challenge — Play Rare Cards?', { 'Challenge with Ifrit / Quistis', 'Watch the Sea Breeze' })
+if round == 0 then
+  pixos.set_flag('ff8_triad_wins', (pixos.get_flag('ff8_triad_wins') or 0) + 1)
+  pixos.set_flag('ff8_blizzard', (pixos.get_flag('ff8_blizzard') or 4) + 2)
+  pixos.play_sfx('audio/sfx/sfx_victory.wav')
+  pixos.show_message("Nice match! Ships depart for Dollet soon—take these +2 Blizzard stocks for Fire Cavern!", {
+    speaker = 'Harbor Card Master',
+    portrait = 'textures/portraits/cadet_m.png'
+  })
+else
+  pixos.show_message('Listen to those waves off Balamb Harbor... Timber Owlets arrive by train most afternoons!', {
+    speaker = 'Harbor Card Master',
+    portrait = 'textures/portraits/cadet_m.png'
+  })
+end

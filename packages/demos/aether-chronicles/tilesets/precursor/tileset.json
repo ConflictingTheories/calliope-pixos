@@ -1,0 +1,25 @@
+{
+  "name": "precursor",
+  "src": "precursor_tiles.png",
+  "sheetSize": [512, 512],
+  "tileSize": 32,
+  "bgColor": [18, 22, 40],
+  "textures": {
+    "GRASS": [0, 0],
+    "FLOWER": [1, 0],
+    "COBBLE": [2, 0],
+    "PRECURSOR": [3, 0],
+    "MOSS_WALL": [4, 0],
+    "CLIFF": [5, 0],
+    "BRIDGE": [6, 0],
+    "WATER": [7, 0],
+    "ECO_BLUE": [8, 0],
+    "ECO_GOLD": [9, 0],
+    "GEO_RED": [10, 0],
+    "GEO_BLUE": [11, 0],
+    "MARBLE": [12, 0],
+    "LAVA": [13, 0],
+    "RUNE_PAD": [14, 0],
+    "GOLD_TRIM": [15, 0]
+  }
+}

@@ -1,0 +1,63 @@
+pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+pixos.play_sprite_anim('tuxedo_cat', 'meow')
+local following = pixos.get_flag('ff8_tuxedo_follow')
+local followLabel = following and 'Stay & nap by the Directory' or 'Follow me around Garden!'
+local choice = pixos.show_choice('Bella (Tuxedo Kitty) tilts her rose-ribboned head and purrs! What do you do?', {
+  'Pet behind her velvet ears',
+  'Play! (Watch her pounce & groom)',
+  'Share a Cafeteria Hot Dog bite',
+  followLabel
+})
+if choice == 0 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.show_message('Mrr-purr~ ♪ Bella leans into your gloved hand, little gold bell chiming softly as emerald eyes blink slow and happy.', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+elseif choice == 1 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'pounce')
+  pixos.show_message('Mew!! Bella does an adorable little wiggle-crouch, leaps up to bat a drifting Garden petal, and proudly sits to wash her white mittens!', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+elseif choice == 2 then
+  pixos.set_flag('ff8_tuxedo_friend', true)
+  pixos.play_sfx('audio/sfx/cat_purr.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.show_message('Mrrrow~ ♪ Even the dignified Main Hall tuxedo cat cannot resist sneaking a bite of Zell\'s secret Balamb Cafeteria hot dogs!', {
+    speaker = 'Bella · Tuxedo Kitty',
+    portrait = 'textures/portraits/tuxedo_cat.png'
+  })
+else
+  local nextFollow = not following
+  pixos.set_flag('ff8_tuxedo_follow', nextFollow)
+  if nextFollow then
+    pixos.play_sfx('audio/sfx/cat_meow_high.wav')
+    pixos.play_sprite_anim('tuxedo_cat', 'happy')
+    pixos.show_message('Mew! ♪ Bella trots happily up beside Squall with her tail curled high!', {
+      speaker = 'Bella · Tuxedo Kitty',
+      portrait = 'textures/portraits/tuxedo_cat.png'
+    })
+  else
+    pixos.play_sprite_anim('tuxedo_cat', 'sleep')
+    pixos.show_message('Purrrr... Bella curls into a tidy midnight croissant on the sunlit marble.', {
+      speaker = 'Bella · Tuxedo Kitty',
+      portrait = 'textures/portraits/tuxedo_cat.png'
+    })
+  end
+end
+
+if pixos.get_flag('ff8_tuxedo_friend') and pixos.get_flag('ff8_tabby_friend') and not pixos.get_flag('ff8_cat_whisperer') then
+  pixos.set_flag('ff8_cat_whisperer', true)
+  pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+  pixos.set_flag('ff8_cure', (pixos.get_flag('ff8_cure') or 4) + 2)
+  pixos.set_flag('ff8_potions', (pixos.get_flag('ff8_potions') or 3) + 1)
+  pixos.play_sfx('audio/sfx/sfx_victory.wav')
+  pixos.play_sprite_anim('tuxedo_cat', 'happy')
+  pixos.play_sprite_anim('orange_tabby_cat', 'happy')
+  pixos.show_banner("EASTER EGG! Garden Mascots' Blessing — Full HP, +2 Cure & +1 Potion!", '#f472b6', 2600)
+end

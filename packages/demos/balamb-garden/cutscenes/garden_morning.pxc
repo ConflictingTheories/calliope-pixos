@@ -1,0 +1,29 @@
+# Live In-Scene Cutscene: No background overlay — sprites walk, turn, and converse directly in Balamb Garden
+@mode live
+@backdrop none
+@sprite quistis walk 10 13 [duration=550]
+@sprite quistis face S
+@sprite avatar face N
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Morning, Squall. Today is the Fire Cavern preliminary exam—head past the Garden gate into Balamb Peninsula and subdue the Guardian Force inside.
+? Ready for the Fire Cavern. -> ready_branch
+? Review Junctioning first. -> tutorial_branch
+? ...Whatever. -> squall_classic
+@label ready_branch
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+Let's head out. No point wasting time in the hall.
+@do setFlag [name=quistis_briefed,value=true]
+@goto end_brief
+@label tutorial_branch
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Stock Blizzard from the Draw Point inside Fire Cavern, or summon GF Shiva—Ifrit is weak to Ice.
+@do setFlag [name=quistis_briefed,value=true]
+@goto end_brief
+@label squall_classic
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+(...Whatever. Junction Shiva, Draw Blizzard along the way, and finish it cleanly.)
+@do setFlag [name=quistis_briefed,value=true]
+@label end_brief
+@sprite quistis walk 11 9 [duration=550]
+@sprite quistis face S
+@end

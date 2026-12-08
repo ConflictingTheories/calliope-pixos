@@ -1,0 +1,205 @@
+/** @vitest-environment jsdom */
+
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import EditorShell from '../EditorShell.jsx';
+import { ToastProvider } from '../../shared/components/Toast.jsx';
+
+const categories = [
+  {
+    key: 'maps',
+    title: 'Maps',
+    icon: 'map',
+    items: [
+      {
+        path: 'maps/battle/map.json',
+        name: 'map.json',
+        icon: 'map',
+        category: 'maps',
+        links: [{ type: 'sibling', target: 'maps/battle/cells.json', label: 'cells.json' }],
+        referencedBy: [],
+      },
+    ],
+  },
+];
+
+function renderShell(overrides = {}) {
+  const callbacks = {
+    onAssetSelect: vi.fn(),
+    onAssetLink: vi.fn(),
+    onAssetAdd: vi.fn(),
+    onAssetImport: vi.fn(),
+    onAssetDelete: vi.fn(),
+    onAssetsDropFiles: vi.fn(),
+    onOpenPackage: vi.fn(),
+    onOpenCommandPalette: vi.fn(),
+    onOpenShortcutHelp: vi.fn(),
+    onOpenGettingStarted: vi.fn(),
+    onToggleAssets: vi.fn(),
+    onToggleConsole: vi.fn(),
+    onToolChange: vi.fn(),
+  };
+  function Harness() {
+    const [assetsOpen, setAssetsOpen] = useState(true);
+    return (
+      <EditorShell
+        project={{
+          zip: {},
+          dirtyPaths: ['maps/battle/map.json'],
+          selectedAssetId: 'maps/battle/map.json',
+          selectedAsset: {
+            name: 'map.json',
+            category: 'maps',
+            path: 'maps/battle/map.json',
+          },
+          assetCategories: categories,
+          validationState: 'complete',
+        }}
+        activeTabLabel="map.json"
+        activeTool="map-editor"
+        assetsOpen={overrides.assetsOpen ?? assetsOpen}
+        onSave={vi.fn()}
+        onExport={vi.fn()}
+        onPlay={vi.fn()}
+        showConsole
+        consoleState={{ messages: [], clear: vi.fn() }}
+        {...callbacks}
+        onToggleAssets={next => {
+          callbacks.onToggleAssets(next);
+          setAssetsOpen(current => (typeof next === 'boolean' ? next : !current));
+        }}
+        {...overrides}
+      >
+        <div>Map canvas</div>
+      </EditorShell>
+    );
+  }
+  render(
+    <ToastProvider>
+      <Harness />
+    </ToastProvider>
+  );
+  return callbacks;
+}
+
+describe('EditorShell interactions', () => {
+  it('routes package, palette, shortcut, and asset actions to App callbacks', () => {
+    const callbacks = renderShell();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Package' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show keyboard shortcuts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
+    const mapsToggle = screen.getByRole('button', { name: /Maps/ });
+    if (mapsToggle.getAttribute('aria-expanded') === 'false') {
+      fireEvent.click(mapsToggle);
+    }
+    fireEvent.click(screen.getByRole('button', { name: /map.json/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'cells.json' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected asset' }));
+
+    expect(callbacks.onOpenPackage).toHaveBeenCalledOnce();
+    expect(callbacks.onOpenCommandPalette).toHaveBeenCalledOnce();
+    expect(callbacks.onOpenShortcutHelp).toHaveBeenCalledOnce();
+    expect(callbacks.onOpenGettingStarted).toHaveBeenCalledOnce();
+    expect(callbacks.onAssetSelect).toHaveBeenCalledWith('maps/battle/map.json');
+    expect(callbacks.onAssetLink).toHaveBeenCalledWith('maps/battle/cells.json', 'cells.json');
+    expect(callbacks.onAssetAdd).toHaveBeenCalledOnce();
+    expect(callbacks.onAssetImport).toHaveBeenCalledOnce();
+    expect(callbacks.onAssetDelete).toHaveBeenCalledOnce();
+  });
+
+  it('routes dropped files and tool navigation without placeholder actions', () => {
+    const callbacks = renderShell();
+    const file = new globalThis.File(['asset'], 'hero.png', { type: 'image/png' });
+    const list = document.querySelector('.asset-catalog');
+
+    fireEvent.drop(list, { dataTransfer: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Map / Zone Editor' }));
+
+    expect(callbacks.onAssetsDropFiles).toHaveBeenCalledWith([file]);
+    expect(callbacks.onToolChange).toHaveBeenCalledWith('map-editor');
+  });
+
+  it('keeps collapsed assets and inspector panels reopenable', () => {
+    renderShell();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close assets panel' }));
+    expect(screen.getByRole('button', { name: 'Show assets' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show assets' }));
+    expect(screen.getByRole('button', { name: 'Hide assets panel' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse inspector' }));
+    expect(screen.getByRole('button', { name: 'Show inspector' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
+
+  it('keeps the narrow header compact and shows only one side drawer at a time', () => {
+    const originalMatchMedia = window.matchMedia;
+    const listeners = new Set();
+    window.matchMedia = vi.fn().mockImplementation(query => ({
+      matches: query === '(max-width: 900px)',
+      addEventListener: (_event, listener) => listeners.add(listener),
+      removeEventListener: (_event, listener) => listeners.delete(listener),
+    }));
+
+    try {
+      renderShell();
+
+      expect(screen.getByRole('button', { name: 'Open Package' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Play Scene' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'More editor actions' })).toBeVisible();
+      expect(screen.getByRole('dialog', { name: 'Project assets' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Inspector' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to inspector' }));
+      expect(screen.getByRole('dialog', { name: 'Inspector' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Project assets' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to assets' }));
+      expect(screen.getByRole('dialog', { name: 'Project assets' })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Inspector' })).not.toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: 'Project assets' })).not.toBeInTheDocument();
+    } finally {
+      if (originalMatchMedia) window.matchMedia = originalMatchMedia;
+      else delete window.matchMedia;
+    }
+  });
+
+  it('renders Studio Perspectives pills and routes perspective selection', () => {
+    const onSelectPerspective = vi.fn();
+    renderShell({ perspective: 'world', onSelectPerspective });
+
+    const tablist = screen.getByRole('tablist', { name: 'Studio perspectives' });
+    expect(tablist).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'World' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'false');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
+    expect(onSelectPerspective).toHaveBeenCalledWith('story');
+  });
+
+  it('suppresses automatic inspector open when toolOwnsInspector is true while keeping manual toggle', () => {
+    renderShell({ toolOwnsInspector: true });
+
+    expect(screen.queryByRole('button', { name: 'Collapse inspector' })).not.toBeInTheDocument();
+    const showBtn = screen.getByRole('button', { name: 'Show inspector' });
+    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(showBtn);
+    expect(screen.getByRole('button', { name: 'Collapse inspector' })).toBeInTheDocument();
+  });
+});

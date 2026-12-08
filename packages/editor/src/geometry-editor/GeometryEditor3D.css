@@ -1,0 +1,340 @@
+/*
+ * ---------------------------------------------------------------
+ *       PixoSpritz – Editor – 3D Block Geometry Editor
+ * ---------------------------------------------------------------
+ * Forge studio layout: shape catalog + presets on the left,
+ * interactive Z-up 3D preview & transforms in the center, and a
+ * focused collapsible triangle vertex inspector on the right.
+ */
+
+.geo-editor {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background: var(--color-bg-base);
+}
+
+.geo-editor__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.geo-editor__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.geo-editor__subtitle {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.geo-editor__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.geo-editor__status {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.geo-editor__status.is-dirty {
+  color: var(--color-warning-text);
+}
+
+.geo-editor__error {
+  padding: 8px 16px;
+  margin: 0;
+  background: var(--color-error-quiet);
+  color: var(--color-error-text);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
+  font-size: var(--text-xs);
+}
+
+.geo-editor__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.geo-editor__sidebar {
+  width: 248px;
+  min-width: 220px;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.geo-editor__create-row {
+  display: flex;
+  gap: 6px;
+}
+
+.geo-editor__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.geo-editor__shape-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.geo-editor__shape-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.geo-editor__shape-btn:hover {
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-default);
+}
+
+.geo-editor__shape-btn.is-selected {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+}
+
+.geo-editor__shape-count {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.geo-editor__workspace {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(320px, 480px) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.geo-editor__stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.geo-editor__preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.geo-editor__canvas {
+  width: 100%;
+  max-width: 460px;
+  display: block;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  cursor: grab;
+  touch-action: none;
+}
+
+.geo-editor__canvas:active {
+  cursor: grabbing;
+}
+
+.geo-editor__cam-bar,
+.geo-editor__transform-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.geo-editor__bar-label {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+  margin-right: 2px;
+}
+
+.geo-editor__meta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.geo-editor__meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.geo-editor__uv-textarea {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.geo-editor__triangles-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geo-editor__triangles-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.geo-editor__tri-card {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.geo-editor__tri-card.is-selected {
+  border-color: var(--color-brand-secondary);
+}
+
+.geo-editor__tri-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  text-align: left;
+}
+
+.geo-editor__tri-summary:hover {
+  background: var(--color-bg-hover);
+}
+
+.geo-editor__tri-title {
+  font-weight: var(--font-semibold);
+}
+
+.geo-editor__tri-coords {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.geo-editor__tri-body {
+  padding: 10px;
+  border-top: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geo-editor__vertex-row {
+  display: grid;
+  grid-template-columns: 64px repeat(3, minmax(60px, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+
+.geo-editor__vertex-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.geo-editor__axis-field {
+  display: grid;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  color: var(--color-text-tertiary);
+}
+
+.geo-editor__tri-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.geo-editor__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 960px) {
+  .geo-editor__workspace {
+    grid-template-columns: 1fr;
+  }
+}

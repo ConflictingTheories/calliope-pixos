@@ -1,0 +1,36 @@
+# PixoSpritz FF8 Material Library: balamb_garden_ext
+newmtl steel_white
+Ka 0.25 0.25 0.28
+Kd 0.871 0.910 0.941
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_garden_ext_tex.png
+newmtl steel_trim
+Ka 0.25 0.25 0.28
+Kd 0.439 0.525 0.612
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd balamb_garden_ext_tex.png
+newmtl cyan_halo
+Ka 0.25 0.25 0.28
+Kd 0.322 0.878 0.957
+Ks 0.20 0.22 0.25
+Ke 0.350 0.850 0.950
+d 1
+map_Kd balamb_garden_ext_tex.png
+newmtl garden_dome
+Ka 0.25 0.25 0.28
+Kd 0.659 0.831 0.925
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 0.92
+map_Kd balamb_garden_ext_tex.png
+newmtl gold_crest
+Ka 0.25 0.25 0.28
+Kd 0.910 0.753 0.361
+Ks 0.20 0.22 0.25
+Ke 0.180 0.120 0.020
+d 1
+map_Kd balamb_garden_ext_tex.png

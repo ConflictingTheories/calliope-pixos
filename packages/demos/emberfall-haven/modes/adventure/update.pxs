@@ -1,0 +1,199 @@
+-- Emberfall Haven Adventure Update Loop
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  if Haven.attackTimer > 0 then Haven.attackTimer = math.max(0, Haven.attackTimer - 16.67) end
+  if Haven.interactCool > 0 then Haven.interactCool = math.max(0, Haven.interactCool - 16.67) end
+  if Haven.radialCool > 0 then Haven.radialCool = math.max(0, Haven.radialCool - 16.67) end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local zone = (world and pixos.from(world, 'currentZoneId')) or 'lantern_square'
+
+  -- Radial Lantern Menu (Declarative pixos.ui.menu)
+  if Haven.radialCool <= 0 and pixos.is_action_pressed('radial') then
+    Haven.radialCool = 450
+    pixos.play_sfx('audio/sfx/select.ogg')
+    local choice = pixos.ui.menu('lantern_wheel', {
+      layout = 'radial',
+      title = 'Lantern Wheel',
+      items = { 'Hearth Pulse (Heal)', 'Toggle Language (EN/FR)', 'Quick Save', 'Close' }
+    })
+    if choice == 'Hearth Pulse (Heal)' then
+      Haven.hp = Haven.maxHp
+      Haven.aether = math.max(0, Haven.aether - 15)
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.ui.toast('Hearth Pulse restored Vitality!', { kind = 'success', durationMs = 2000 })
+      haven_refresh_hud()
+    elseif choice == 'Toggle Language (EN/FR)' then
+      local cur = pixos.get_locale()
+      local nextLang = (cur == 'en') and 'fr' or 'en'
+      pixos.set_locale(nextLang)
+      pixos.ui.toast('Locale: ' .. string.upper(nextLang), { kind = 'info', durationMs = 1800 })
+      haven_refresh_hud()
+    elseif choice == 'Quick Save' then
+      pixos.quick_save()
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.ui.toast('Progress saved to slot 1', { kind = 'success', durationMs = 1800 })
+    end
+  end
+
+  -- Locomotion (Walk + Sprint + 2.5D Jump)
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  local sprinting = pixos.is_action_held('sprint')
+  local speed = sprinting and Haven.runSpeed or Haven.walkSpeed
+  local moving = (dx ~= 0 or dy ~= 0)
+
+  if moving then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * speed
+      local sy = (rfy / mag) * speed
+      local nx, ny = px + sx, py + sy
+      local nextFloor = pixos.get_cell_height(math.floor(nx), math.floor(ny)) or 0
+      if pixos.can_walk(nx, ny, 'avatar') or (not Haven.grounded and Haven.z >= nextFloor - 0.15) then
+        if Haven.grounded then
+          pixos.move_sprite('avatar', sx, sy)
+        else
+          if math.abs(sx) >= math.abs(sy) then
+            pixos.set_sprite_facing('avatar', sx > 0 and 'E' or 'W')
+          else
+            pixos.set_sprite_facing('avatar', sy > 0 and 'S' or 'N')
+          end
+        end
+        px, py = nx, ny
+      end
+    end
+  end
+
+  local floorZ = pixos.get_cell_height(math.floor(px), math.floor(py)) or 0
+  if Haven.grounded and pixos.is_action_pressed('jump') then
+    Haven.vz = Haven.jumpForce
+    Haven.grounded = false
+    pixos.play_sfx('audio/sfx/jump.ogg')
+    haven_set_anim('jump')
+  end
+
+  if not Haven.grounded or Haven.z > floorZ then
+    Haven.z = Haven.z + Haven.vz
+    Haven.vz = Haven.vz - Haven.gravity
+    if Haven.z <= floorZ then
+      Haven.z = floorZ
+      Haven.vz = 0
+      Haven.grounded = true
+      pixos.play_sfx('audio/sfx/footstep.ogg')
+    end
+    pixos.set_sprite_pos('avatar', px, py, Haven.z)
+  else
+    Haven.z = floorZ
+  end
+
+  -- Lantern Strike (J / F)
+  if Haven.attackTimer <= 0 and pixos.is_action_pressed('attack') then
+    Haven.attackTimer = 280
+    haven_set_anim('attack')
+    pixos.play_sfx('audio/sfx/slash.ogg')
+    pixos.emit_particles({ px, py, Haven.z + 0.8 }, {
+      count = 18, life = 380, speed = 0.09, size = 0.13, color = { 1.0, 0.78, 0.32 }
+    })
+  end
+
+  -- Shard Pickups & Proximity Interactions
+  local nearPrompt = nil
+  local nearAction = nil
+
+  local zonePickups = Haven.shrinePickups[zone] or {}
+  for _, item in ipairs(zonePickups) do
+    if not item.taken and not pixos.get_flag('picked_' .. item.id) then
+      if math.sqrt((px - item.x) ^ 2 + (py - item.y) ^ 2) < 1.65 then
+        nearPrompt = '[E] Attune Aether Shard'
+        nearAction = function()
+          item.taken = true
+          pixos.set_flag('picked_' .. item.id, true)
+          Haven.shards = Haven.shards + 1
+          pixos.set_flag('aether_shards', Haven.shards)
+          haven_set_anim('pickup')
+          pixos.play_sfx('audio/sfx/pickup.ogg')
+          pixos.ui.toast(pixos.t('toast.shard'), { kind = 'success', durationMs = 2000 })
+          haven_refresh_hud()
+        end
+        break
+      end
+    end
+  end
+
+  if not nearAction then
+    local targets = {}
+    if zone == 'lantern_square' then
+      targets = {
+        { x = 11, y = 9, prompt = '[E] Speak with Master Orin', trigger = 'sprite/orin_talk' },
+        { x = 6, y = 9, prompt = '[E] Talk to Village Scout', trigger = 'sprite/scout_talk' },
+        { x = 2, y = 8, prompt = '[E] Open Lantern Chest', trigger = 'sprite/haven_chest' },
+        { x = 17, y = 3, prompt = '[E] Cross to Skyward Viaduct', trigger = 'sprite/viaduct_portal' },
+      }
+    elseif zone == 'clockwork_bridge' then
+      targets = {
+        { x = 2, y = 5, prompt = '[E] Return to Lantern Square', trigger = 'sprite/haven_return' },
+        { x = 17, y = 5, prompt = '[E] Enter Obsidian Sanctum', trigger = 'sprite/sanctum_portal' },
+      }
+    elseif zone == 'obsidian_sanctum' then
+      targets = {
+        { x = 8, y = 5, prompt = '[E] Confront Warden Vespera', trigger = 'sprite/vespera_duel' },
+        { x = 7, y = 12, prompt = '[E] Return to Skyward Viaduct', trigger = 'sprite/viaduct_return' },
+        { x = 13, y = 3, prompt = '[E] Step into Federated Portal (Verdant Sanctum)', trigger = 'sprite/federated_portal' },
+      }
+    end
+    for _, t in ipairs(targets) do
+      if math.sqrt((px - t.x) ^ 2 + (py - t.y) ^ 2) < 1.95 then
+        nearPrompt = t.prompt
+        nearAction = function()
+          haven_set_anim('interact')
+          pixos.run_trigger(t.trigger)
+        end
+        break
+      end
+    end
+  end
+
+  if nearPrompt then
+    if Haven.lastPrompt ~= nearPrompt then
+      pixos.show_interaction_prompt(nearPrompt)
+      Haven.lastPrompt = nearPrompt
+    end
+    if Haven.interactCool <= 0 and pixos.is_action_pressed('interact') then
+      Haven.interactCool = 320
+      nearAction()
+    end
+  elseif Haven.lastPrompt then
+    pixos.show_interaction_prompt(pixos.t('hud.controls'))
+    Haven.lastPrompt = nil
+  end
+
+  if Haven.attackTimer <= 0 then
+    if not Haven.grounded then
+      haven_set_anim('jump')
+    elseif moving then
+      haven_set_anim(sprinting and 'run' or 'walk')
+    else
+      haven_set_anim('idle')
+    end
+  end
+end

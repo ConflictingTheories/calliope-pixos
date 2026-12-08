@@ -1,0 +1,12 @@
+{
+  "zone.lantern_square": "Emberfall Haven — Lantern Square",
+  "zone.clockwork_bridge": "Skyward Viaduct — Clockwork Span",
+  "zone.obsidian_sanctum": "The Lantern Spire — Obsidian Sanctum",
+  "quest.title": "Rekindle the Spire",
+  "quest.step1": "Speak with Master Orin by the fountain",
+  "quest.step2": "Cross the Clockwork Viaduct & gather Aether Shards",
+  "quest.step3": "Calm Warden Vespera inside the Obsidian Sanctum",
+  "hud.controls": "WASD Move | Shift Sprint | Space Jump | J Attack | E Interact | Tab Radial Wheel",
+  "toast.shard": "Aether Shard resonated (+1)",
+  "toast.federated": "Federated Portal attuned to Verdant Sanctum!"
+}

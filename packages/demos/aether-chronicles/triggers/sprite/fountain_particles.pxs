@@ -1,0 +1,26 @@
+-- Blue Eco Fountain Continuous Particles
+local f = pixos.get_caller()
+local pos = pixos.from(f, "pos")
+if not pos then return end
+
+pixos.emit_particles({ pos[1], pos[2], pos[3] + 0.6 }, {
+  count = 22,
+  life = 1150,
+  speed = 0.045,
+  spread = 0.28,
+  size = 0.09,
+  color = { 0.35, 0.85, 1.0 },
+  gravity = { 0, 0, -0.003 },
+  drag = 0.99
+})
+
+pixos.emit_particles({ pos[1], pos[2], pos[3] + 0.2 }, {
+  count = 10,
+  life = 1800,
+  speed = 0.018,
+  spread = 1.1,
+  size = 0.13,
+  color = { 0.72, 0.92, 1.0 },
+  gravity = { 0, 0, 0.0005 },
+  drag = 0.995
+})

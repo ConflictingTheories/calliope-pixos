@@ -1,0 +1,4 @@
+pixos.play_sfx('audio/sfx/sfx_victory.wav')
+pixos.set_flag('ff8_hp', pixos.get_flag('ff8_max_hp') or 520)
+pixos.set_flag('ff8_mp', pixos.get_flag('ff8_max_mp') or 80)
+pixos.show_banner('SAVE POINT — Party HP & MP Fully Restored!', '#4ade80', 1500)

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "seed_gunblade",
+    "name": "SeeD Specialist",
+    "hpBase": 480,
+    "mpBase": 80,
+    "atk": 34,
+    "def": 18,
+    "spd": 14
+  },
+  {
+    "id": "seed_instructor",
+    "name": "Garden Instructor",
+    "hpBase": 420,
+    "mpBase": 120,
+    "atk": 24,
+    "def": 16,
+    "spd": 15
+  },
+  {
+    "id": "seed_brawler",
+    "name": "Martial Cadet",
+    "hpBase": 510,
+    "mpBase": 60,
+    "atk": 32,
+    "def": 20,
+    "spd": 16
+  },
+  {
+    "id": "garden_committee",
+    "name": "Festival Cadet",
+    "hpBase": 390,
+    "mpBase": 110,
+    "atk": 22,
+    "def": 15,
+    "spd": 17
+  }
+]

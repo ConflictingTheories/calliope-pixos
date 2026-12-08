@@ -1,0 +1,59 @@
+[
+  {
+    "id": "renzokuken",
+    "name": "Renzokuken",
+    "mpCost": 0,
+    "power": 2.2,
+    "type": "physical",
+    "vfxScript": "vfx/renzokuken.vfx.json",
+    "cutawayScript": "cutscenes/vfx_renzokuken.pxc"
+  },
+  {
+    "id": "blizzard",
+    "name": "Blizzard",
+    "mpCost": 8,
+    "power": 1.65,
+    "element": "ice",
+    "vfxScript": "vfx/diamond_dust.vfx.json"
+  },
+  {
+    "id": "fire",
+    "name": "Fire",
+    "mpCost": 8,
+    "power": 1.5,
+    "element": "fire",
+    "vfxScript": "vfx/hellfire.vfx.json"
+  },
+  {
+    "id": "thunder",
+    "name": "Thunder",
+    "mpCost": 8,
+    "power": 1.55,
+    "element": "lightning"
+  },
+  {
+    "id": "cure",
+    "name": "Cure",
+    "mpCost": 6,
+    "power": 1.8,
+    "type": "heal"
+  },
+  {
+    "id": "gf_shiva",
+    "name": "GF Shiva — Diamond Dust",
+    "mpCost": 18,
+    "power": 2.75,
+    "element": "ice",
+    "vfxScript": "vfx/diamond_dust.vfx.json",
+    "cutawayScript": "cutscenes/vfx_diamond_dust.pxc"
+  },
+  {
+    "id": "gf_ifrit",
+    "name": "GF Ifrit — Hellfire",
+    "mpCost": 20,
+    "power": 2.9,
+    "element": "fire",
+    "vfxScript": "vfx/hellfire.vfx.json",
+    "cutawayScript": "cutscenes/vfx_hellfire.pxc"
+  }
+]

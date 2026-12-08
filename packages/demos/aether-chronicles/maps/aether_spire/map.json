@@ -1,0 +1,109 @@
+{
+  "id": "aether_spire",
+  "name": "The Aether Spire — Tactical Trial",
+  "description": "An elevated Disgaea-style tactical arena with Geo Panels, magma chasms, and the Precursor Sentinel.",
+  "tileset": "precursor",
+  "bounds": [0, 0, 14, 12],
+  "tileSize": [32, 32],
+  "mode": "tactics",
+  "audioSrc": "audio/music/spire_battle.ogg",
+  "onLoad": "zone/spire_load",
+  "skybox": "cosmic",
+  "lights": [
+    {
+      "id": "spire_ambient",
+      "type": "ambient",
+      "pos": [7, 6, 8],
+      "color": [0.55, 0.45, 0.85],
+      "intensity": 0.7,
+      "enabled": true
+    },
+    {
+      "id": "lava_glow",
+      "type": "point",
+      "pos": [7, 5, 2],
+      "color": [1, 0.45, 0.2],
+      "intensity": 1.6,
+      "range": 9,
+      "enabled": true
+    },
+    {
+      "id": "geo_blue_glow",
+      "type": "point",
+      "pos": [10, 3, 2],
+      "color": [0.3, 0.7, 1],
+      "intensity": 1.3,
+      "range": 6,
+      "enabled": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "spire_col_nw",
+      "type": "dungeon-column",
+      "pos": [2, 2, 0],
+      "scale": [1, 1, 1],
+      "position": [2, 2, 0]
+    },
+    {
+      "id": "spire_col_ne",
+      "type": "dungeon-column",
+      "pos": [11, 2, 0],
+      "scale": [1, 1, 1],
+      "position": [11, 2, 0]
+    },
+    {
+      "id": "spire_chest_nw",
+      "type": "dungeon-chest",
+      "pos": [3, 9, 0],
+      "scale": [0.9, 0.9, 0.9],
+      "position": [3, 9, 0]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "kael",
+      "type": "kael",
+      "pos": [6, 9, 0],
+      "facing": "N",
+      "team": "player",
+      "bindCamera": true
+    },
+    {
+      "id": "lyra",
+      "type": "lyra",
+      "pos": [7, 9, 0],
+      "facing": "N",
+      "team": "player"
+    },
+    {
+      "id": "pip",
+      "type": "pip",
+      "pos": [5, 9, 0],
+      "facing": "N",
+      "team": "player"
+    },
+    {
+      "id": "sentinel",
+      "type": "sentinel",
+      "pos": [6, 2, 0],
+      "facing": "S",
+      "team": "enemy",
+      "portraitSrc": "portraits/sentinel.png"
+    }
+  ],
+  "portals": [
+    {
+      "id": "to_sanctuary",
+      "pos": [6, 10, 0],
+      "targetZone": "eco_sanctuary",
+      "targetPos": [8, 3, 0]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "load-spritz",
+      "trigger": "zone/spire_load"
+    }
+  ]
+}

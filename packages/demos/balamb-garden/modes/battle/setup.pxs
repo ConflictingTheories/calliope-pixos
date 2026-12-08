@@ -1,0 +1,93 @@
+-- FF8 Active Turn Battle (Gunblade Trigger, Draw, Magic, GF Summon)
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
+FF8Battle = FF8Battle or {
+  phase = 'player',
+  turn = 1,
+  enemyId = 'ifrit',
+  enemyName = 'GF Ifrit',
+  enemyHp = 980,
+  enemyMaxHp = 980,
+  enemyAtk = 68,
+  weakness = 'ice'
+}
+
+function ff8_sync_bars()
+  pixos.update_health_bar('Squall', ff8_flag('ff8_hp', 520), ff8_flag('ff8_max_hp', 520))
+  pixos.update_mp_bar('Squall', ff8_flag('ff8_mp', 80), ff8_flag('ff8_max_mp', 80))
+  pixos.update_health_bar(FF8Battle.enemyName, FF8Battle.enemyHp, FF8Battle.enemyMaxHp)
+  pixos.update_turn_order({ 'Squall', 'Quistis', FF8Battle.enemyName })
+end
+
+function ff8_open_battle_menu()
+  FF8Battle.phase = 'player'
+  local items = {
+    'Gunblade Trigger (Attack)',
+    'Magic: Blizzard (' .. tostring(ff8_flag('ff8_blizzard', 4)) .. ')',
+    'Magic: Thunder (' .. tostring(ff8_flag('ff8_thunder', 2)) .. ')',
+    'GF: Shiva — Diamond Dust',
+    'Draw Magic (+Stock)',
+    'Magic: Cure (' .. tostring(ff8_flag('ff8_cure', 4)) .. ')',
+    'Item: Potion (' .. tostring(ff8_flag('ff8_potions', 3)) .. ')',
+    'Retreat'
+  }
+  pixos.show_action_menu({ unit = 'Squall', items = items })
+  pixos.show_interaction_prompt(FF8Battle.enemyName .. ' (' .. tostring(FF8Battle.enemyHp) .. ' HP) — Select Command')
+  ff8_sync_bars()
+end
+
+function ff8_enemy_strike()
+  if FF8Battle.enemyHp <= 0 then return end
+  FF8Battle.phase = 'enemy'
+  pixos.hide_action_menu()
+  pixos.play_sfx('audio/sfx/sfx_fire.wav')
+  pixos.screen_shake(0.28, 220)
+  local dmg = FF8Battle.enemyAtk + (FF8Battle.turn % 2 == 0 and 18 or 0)
+  local nextHp = math.max(1, ff8_flag('ff8_hp', 520) - dmg)
+  pixos.set_flag('ff8_hp', nextHp)
+  pixos.show_banner(FF8Battle.enemyName .. ' casts Fire Strike! -' .. tostring(dmg) .. ' HP', '#fb923c', 1100)
+  FF8Battle.turn = FF8Battle.turn + 1
+  ff8_open_battle_menu()
+end
+
+pixos.register_mode('battle', {
+  picker = true,
+  setup = function(params)
+    local target = ff8_flag('ff8_enemy_target', 'bite_bug')
+    FF8Battle.turn = 1
+    FF8Battle.enemyId = target
+    if target == 'ifrit' then
+      FF8Battle.enemyName = 'GF Ifrit'
+      FF8Battle.enemyMaxHp = 980
+      FF8Battle.enemyAtk = 68
+      FF8Battle.weakness = 'ice'
+    elseif target == 'bomb' then
+      FF8Battle.enemyName = 'Bomb'
+      FF8Battle.enemyMaxHp = 420
+      FF8Battle.enemyAtk = 46
+      FF8Battle.weakness = 'ice'
+    else
+      FF8Battle.enemyName = 'Bite Bug'
+      FF8Battle.enemyMaxHp = 260
+      FF8Battle.enemyAtk = 28
+      FF8Battle.weakness = 'fire'
+    end
+    FF8Battle.enemyHp = FF8Battle.enemyMaxHp
+    pixos.play_bgm('audio/music/bgm_battle.wav')
+    pixos.camera_hd2d_preset()
+    pixos.set_effect('bloom', true, { uThreshold = 0.88, uIntensity = 0.16, uRadius = 1.5 })
+    pixos.set_effect('vignette', true, { uIntensity = 0.2, uSoftness = 0.68 })
+    pixos.show_banner('BATTLE START — ' .. FF8Battle.enemyName, '#38bdf8', 1500)
+    ff8_open_battle_menu()
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
+  end
+})

@@ -1,0 +1,4 @@
+pixos.show_message("Welcome to Balamb Town Square! Zell grew up right down this cobblestone lane—and the Balamb Hotel is always open to Garden cadets.", {
+  speaker = 'Balamb Townsfolk',
+  portrait = 'textures/portraits/cadet_f.png'
+})

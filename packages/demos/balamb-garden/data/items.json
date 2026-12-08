@@ -1,0 +1,29 @@
+[
+  {
+    "id": "potion",
+    "name": "Potion",
+    "type": "consumable",
+    "healHp": 200,
+    "price": 100
+  },
+  {
+    "id": "hi_potion",
+    "name": "Hi-Potion",
+    "type": "consumable",
+    "healHp": 500,
+    "price": 500
+  },
+  {
+    "id": "phoenix_down",
+    "name": "Phoenix Down",
+    "type": "consumable",
+    "revive": true,
+    "price": 500
+  },
+  {
+    "id": "lionheart_emblem",
+    "name": "Lionheart Emblem",
+    "type": "accessory",
+    "atkBonus": 12
+  }
+]

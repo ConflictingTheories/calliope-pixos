@@ -1,0 +1,22 @@
+# PixoSpritz FF8 Material Library: fire_cavern_arch
+newmtl basalt_dark
+Ka 0.25 0.25 0.28
+Kd 0.251 0.204 0.212
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd fire_cavern_arch_tex.png
+newmtl basalt_mid
+Ka 0.25 0.25 0.28
+Kd 0.384 0.282 0.251
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd fire_cavern_arch_tex.png
+newmtl ember_core
+Ka 0.25 0.25 0.28
+Kd 1.000 0.439 0.133
+Ks 0.20 0.22 0.25
+Ke 0.950 0.380 0.060
+d 1
+map_Kd fire_cavern_arch_tex.png

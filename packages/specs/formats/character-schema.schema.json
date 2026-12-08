@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/character-schema.schema.json",
+  "title": "PixoSpritz Project Character Schema",
+  "description": "Defines layer slots, equipment slots, stats, resources, and status effect templates for a game project",
+  "type": "object",
+  "required": ["preset", "layerSlots", "equipmentSlots", "stats"],
+  "properties": {
+    "preset": {
+      "type": "string",
+      "description": "Preset identifier (classic-rpg, tactical-rpg, action-cozy, minimal, custom)"
+    },
+    "label": {
+      "type": "string"
+    },
+    "layerSlots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "defaultZ": { "type": "number" },
+          "category": { "type": "string" },
+          "tintable": { "type": "boolean" },
+          "dirZOrder": { "type": "object" }
+        }
+      }
+    },
+    "equipmentSlots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "categories": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "visualSlot": { "type": "string" }
+        }
+      }
+    },
+    "stats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "default": { "type": "number" },
+          "min": { "type": "number" },
+          "max": { "type": "number" }
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "maxStat": { "type": "string" },
+          "color": { "type": "string" }
+        }
+      }
+    },
+    "statuses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "durationType": { "type": "string", "enum": ["turns", "seconds", "permanent"] },
+          "defaultDuration": { "type": "number" },
+          "maxStacks": { "type": "integer", "minimum": 1 },
+          "modifiers": { "type": "array" },
+          "tickEffect": {},
+          "visualOverlay": {}
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

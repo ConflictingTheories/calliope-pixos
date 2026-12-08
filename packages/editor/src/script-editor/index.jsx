@@ -1,0 +1,589 @@
+/*
+ * ---------------------------------------------------------------
+ *                 Pixospritz – Editor – Script Editor
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022‑2025  Kyle Derby MacInnis
+ *
+ * This component provides a text editor for viewing and editing
+ * scripts and text files contained within a Pixospritz package.
+ * It leverages the Monaco Editor via the @monaco-editor/react
+ * wrapper.  The editor supports multiple languages (Lua, JSON,
+ * plain text, etc.) and exposes a save button to write changes
+ * back to the underlying entry.
+ */
+
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import Editor, { loader } from '@monaco-editor/react';
+import { Button } from '../ui';
+
+// Import Monaco with pre-configured web workers
+import { monaco } from '../monaco-setup.js';
+import { registerPixoScriptLanguage } from '../shared/pixoscript-language.js';
+import { registerSpritzCutLanguage } from '../shared/spritzcut-language.js';
+import { registerPXSLLanguage } from '../shared/pxsl-language.js';
+// (UX Phase 2) Live pixoscript diagnostics (finding A5.1) — errors
+// surface in the editor, not only at play time.
+import { lintPixoScript, toMonacoMarkers } from './pixoscript-lint.js';
+import { Badge } from '../ui';
+
+// Configure Monaco to use local bundle instead of CDN
+loader.config({ monaco });
+
+// Register custom languages
+registerPixoScriptLanguage(monaco);
+registerSpritzCutLanguage(monaco);
+registerPXSLLanguage(monaco);
+
+/**
+ * ScriptEditor component allows editing and viewing of script and text files
+ * with syntax highlighting and language support via Monaco Editor.
+ *
+ * @param {object} props
+ * @param {string} props.content - Initial content to display in editor
+ * @param {string} props.lang - Programming language identifier for syntax highlighting
+ * @param {string} props.type - Layout type; 'script-only' uses full width, otherwise split panes
+ * @param {function(string):void} [props.onSave] - Optional callback to save edited content
+ * @param {string} [props.tabId] - Tab identity; the editor only answers 'px:shell-save'
+ *   when event.detail.tabId matches it (supplied by ScriptEditorTool)
+ * @returns {JSX.Element}
+ */
+function ScriptEditor({
+  content: initialContent,
+  lang: initialLang,
+  type: initialType,
+  onSave,
+  tabId,
+  documentPath,
+  initialLine = null,
+  onOpenAsset = null,
+  onOpenMode = null,
+}) {
+  const effectiveTabId = tabId || documentPath;
+  const modeScriptMatch = useMemo(
+    () =>
+      String(documentPath || '').match(
+        /^modes\/([^/]+)\/(mode\.json|(?:setup|update|teardown)\.pxs)$/i
+      ),
+    [documentPath]
+  );
+  // Empty string = clean empty document. The placeholder text is display-only
+  // (rendered as an overlay below), never editor state, so saving an untouched
+  // empty file writes '' instead of the placeholder string.
+  const [content, setContent] = useState(initialContent || '');
+  const [lang, setLang] = useState(initialLang || 'lua');
+  const [hasChanges, setHasChanges] = useState(false);
+  const editorRef = useRef(null);
+  const monacoRef = useRef(null);
+  // (UX Phase 2) Live diagnostics: { errors, warnings } for the pill.
+  const [diagCounts, setDiagCounts] = useState({ errors: 0, warnings: 0 });
+  const [runStatus, setRunStatus] = useState(null);
+  const [editorThemeMode, setEditorThemeMode] = useState(() =>
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'light'
+      : 'dark'
+  );
+  const lintTimer = useRef(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
+      return undefined;
+    const root = document.documentElement;
+    const syncTheme = () =>
+      setEditorThemeMode(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  // Map file extensions to appropriate languages
+  const getLanguage = useCallback(langOrExt => {
+    if (!langOrExt) return 'lua';
+    const ext = langOrExt.toLowerCase();
+    if (ext === 'pxs' || ext === 'pixoscript') return 'pixoscript';
+    if (ext === 'pxc' || ext === 'spritzcut') return 'spritzcut';
+    if (ext === 'pxsl') return 'pxsl'; // PixoSpritz Shader Language
+    if (ext === 'glsl' || ext === 'vert' || ext === 'frag') return 'glsl';
+    if (ext === 'lua') return 'pixoscript'; // Use enhanced PixoScript for .lua files
+    return langOrExt;
+  }, []);
+
+  // (UX Phase 2) Live pixoscript diagnostics (finding A5.1).
+  /** Run the linter and push markers into Monaco. */
+  const runLint = useCallback(
+    (value, editor, monacoInstance) => {
+      if (!editor || !monacoInstance) return;
+      const language = getLanguage(lang);
+      if (language !== 'pixoscript' && language !== 'lua') {
+        monacoInstance.editor.setModelMarkers(editor.getModel(), 'pixolint', []);
+        setDiagCounts({ errors: 0, warnings: 0 });
+        return;
+      }
+      const diags = lintPixoScript(value || '');
+      monacoInstance.editor.setModelMarkers(
+        editor.getModel(),
+        'pixolint',
+        toMonacoMarkers(diags, monacoInstance)
+      );
+      setDiagCounts({
+        errors: diags.filter(d => d.severity === 'error').length,
+        warnings: diags.filter(d => d.severity === 'warning').length,
+      });
+    },
+    [lang, getLanguage]
+  );
+
+  const scheduleLint = useCallback(
+    value => {
+      if (lintTimer.current) clearTimeout(lintTimer.current);
+      lintTimer.current = setTimeout(() => {
+        runLint(value, editorRef.current, monacoRef.current);
+      }, 400);
+    },
+    [runLint]
+  );
+
+  useEffect(
+    () => () => {
+      if (lintTimer.current) clearTimeout(lintTimer.current);
+    },
+    []
+  );
+
+  // Update content when props change
+  useEffect(() => {
+    if (initialContent !== undefined) {
+      setContent(initialContent);
+      setHasChanges(false);
+    }
+  }, [initialContent]);
+
+  // Update lang when props change
+  useEffect(() => {
+    if (initialLang !== undefined) {
+      setLang(getLanguage(initialLang));
+    }
+  }, [initialLang, getLanguage]);
+
+  /**
+   * Handle content changes in the editor
+   */
+  const handleEditorChange = useCallback(
+    value => {
+      setContent(value || '');
+      setHasChanges(true);
+      scheduleLint(value || '');
+    },
+    [scheduleLint]
+  );
+
+  /**
+   * Handle editor mount - store reference for future use
+   */
+  const handleEditorMount = useCallback(
+    (editor, monacoInstance) => {
+      editorRef.current = editor;
+      monacoRef.current = monacoInstance;
+
+      // Apply theme matching both language and Studio Dark/Light mode
+      if (editorThemeMode === 'light') {
+        monacoInstance.editor.setTheme('vs');
+      } else if (lang === 'pixoscript') {
+        monacoInstance.editor.setTheme('pixoscript-dark');
+      } else if (lang === 'spritzcut') {
+        monacoInstance.editor.setTheme('spritzcut-dark');
+      }
+      // Initial lint pass.
+      runLint(editor.getValue(), editor, monacoInstance);
+      if (Number.isFinite(Number(initialLine)) && Number(initialLine) > 0) {
+        const ln = Number(initialLine);
+        editor.revealLineInCenter?.(ln);
+        editor.setPosition?.({ lineNumber: ln, column: 1 });
+      }
+    },
+    [lang, runLint, initialLine]
+  );
+
+  useEffect(() => {
+    if (!effectiveTabId) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty: hasChanges } })
+    );
+  }, [effectiveTabId, hasChanges]);
+
+  useEffect(() => {
+    const ed = editorRef.current;
+    const ln = Number(initialLine);
+    if (ed && Number.isFinite(ln) && ln > 0) {
+      ed.revealLineInCenter?.(ln);
+      ed.setPosition?.({ lineNumber: ln, column: 1 });
+    }
+  }, [initialLine]);
+
+  /**
+   * Saves the current content state by invoking the onSave callback if provided.
+   */
+  const handleFormat = useCallback(() => {
+    const language = getLanguage(lang);
+    if (language === 'json') {
+      try {
+        const formatted = JSON.stringify(JSON.parse(content), null, 2);
+        handleEditorChange(formatted);
+        setRunStatus({ ok: true, text: 'Formatted JSON' });
+      } catch (err) {
+        setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
+      }
+      return;
+    }
+    if (language === 'pixoscript' || language === 'lua') {
+      let indent = 0;
+      const formatted = (content || '')
+        .split(/\r?\n/)
+        .map(raw => {
+          const line = raw.trim();
+          if (!line) return '';
+          if (/^(?:end|else|elseif|until)\b/.test(line)) indent = Math.max(0, indent - 1);
+          const out = `${'  '.repeat(indent)}${line}`;
+          if (
+            /^(?:function\b|local\s+function\b|if\b.*\bthen\s*$|for\b.*\bdo\s*$|while\b.*\bdo\s*$|else\b|elseif\b.*\bthen\s*$|repeat\b)/.test(
+              line
+            )
+          ) {
+            indent += 1;
+          }
+          return out;
+        })
+        .join('\n');
+      handleEditorChange(formatted);
+      setRunStatus({ ok: true, text: 'Formatted PixoScript' });
+      return;
+    }
+    const ed = editorRef.current;
+    ed?.getAction?.('editor.action.formatDocument')?.run?.();
+  }, [content, lang, getLanguage, handleEditorChange]);
+
+  const handleRunCheck = useCallback(() => {
+    const language = getLanguage(lang);
+    if (language === 'json') {
+      try {
+        JSON.parse(content || '{}');
+        setRunStatus({ ok: true, text: 'Valid JSON' });
+      } catch (err) {
+        setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
+      }
+      return;
+    }
+    runLint(content, editorRef.current, monacoRef.current);
+    const diags = lintPixoScript(content || '');
+    const errs = diags.filter(d => d.severity === 'error');
+    if (errs.length > 0) {
+      setRunStatus({ ok: false, text: `Line ${errs[0].line}: ${errs[0].message}` });
+    } else if (diags.length > 0) {
+      setRunStatus({
+        ok: true,
+        text: `Checked (${diags.length} warning${diags.length > 1 ? 's' : ''})`,
+      });
+    } else {
+      setRunStatus({ ok: true, text: 'Script syntax & APIs verified' });
+    }
+  }, [content, lang, getLanguage, runLint]);
+
+  const saveChanges = useCallback(async () => {
+    if (onSave) {
+      try {
+        await onSave(content);
+        setHasChanges(false);
+      } catch (err) {
+        console.error('Save failed:', err);
+      }
+    } else {
+      console.warn('ScriptEditor: No onSave callback provided');
+    }
+  }, [content, onSave]);
+
+  // Save via shell command (Ctrl+S). Listens for 'px:shell-save' dispatched by
+  // the shell's command system, instead of a rogue window-level listener.
+  // Only saves when the event targets this tab (detail.tabId matches the
+  // tabId prop) and there are actual unsaved changes — an empty document
+  // that was never touched has hasChanges === false, so it is never written.
+  useEffect(() => {
+    const handleShellSave = event => {
+      const targetTabId = event && event.detail ? event.detail.tabId : undefined;
+      if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
+      if (!hasChanges) return;
+      saveChanges();
+    };
+    document.addEventListener('px:shell-save', handleShellSave);
+    return () => document.removeEventListener('px:shell-save', handleShellSave);
+  }, [saveChanges, hasChanges, effectiveTabId]);
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        width: '100%',
+        height: '100%',
+        minHeight: '400px',
+        padding: '0.5rem',
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          background: 'var(--color-bg-surface)',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--color-border-default)',
+        }}
+      >
+        {modeScriptMatch && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: '6px 12px',
+              background: 'var(--color-bg-elevated)',
+              borderBottom: '1px solid var(--color-border-subtle)',
+              fontSize: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span>
+                🎮 Mode: <strong>{modeScriptMatch[1]}</strong>
+              </span>
+              {onOpenAsset &&
+                ['setup.pxs', 'update.pxs', 'mode.json'].map(sibling => (
+                  <Button
+                    key={sibling}
+                    size="xs"
+                    appearance={modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'subtle'}
+                    onClick={() =>
+                      onOpenAsset(`modes/${modeScriptMatch[1]}/${sibling}`, { openRaw: true })
+                    }
+                  >
+                    {sibling}
+                  </Button>
+                ))}
+            </div>
+            {onOpenMode && (
+              <Button size="xs" appearance="primary" onClick={() => onOpenMode(modeScriptMatch[1])}>
+                Open in Mode Studio
+              </Button>
+            )}
+          </div>
+        )}
+        <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          {/* Display-only placeholder: Monaco has no placeholder prop, so the
+              hint is an overlay shown only when the document is empty. It is
+              never part of editor state, so it can never be saved. */}
+          {content === '' && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '8px',
+                left: '62px',
+                color: 'var(--color-text-tertiary)',
+                fontSize: '13px',
+                fontFamily: 'var(--font-mono)',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                zIndex: 1,
+              }}
+            >
+              {lang === 'json'
+                ? '// Start editing JSON… (Ctrl+S to save)'
+                : '-- Start writing PixoScript… (Ctrl+S to save)'}
+            </div>
+          )}
+          <Editor
+            theme={
+              editorThemeMode === 'light'
+                ? 'vs'
+                : lang === 'pixoscript'
+                  ? 'pixoscript-dark'
+                  : lang === 'spritzcut'
+                    ? 'spritzcut-dark'
+                    : 'vs-dark'
+            }
+            height="100%"
+            value={content}
+            language={lang}
+            onChange={handleEditorChange}
+            onMount={handleEditorMount}
+            loading={
+              <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
+                Loading editor…
+              </div>
+            }
+            options={{
+              minimap: { enabled: false },
+              fontSize: 14,
+              lineNumbers: 'on',
+              scrollBeyondLastLine: false,
+              wordWrap: 'on',
+              automaticLayout: true,
+              quickSuggestions: true,
+              suggestOnTriggerCharacters: true,
+              parameterHints: { enabled: true },
+            }}
+          />
+        </div>
+        <div
+          style={{
+            padding: '8px 12px',
+            borderTop: '1px solid var(--color-border-default)',
+            background: 'var(--color-bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+            flexShrink: 0,
+          }}
+        >
+          <Button appearance="primary" size="sm" onClick={saveChanges} disabled={!hasChanges}>
+            {hasChanges ? 'Save Changes *' : 'Save Changes'}
+          </Button>
+          <Button
+            appearance="subtle"
+            size="sm"
+            onClick={handleFormat}
+            title="Format code indentation"
+          >
+            Format
+          </Button>
+          <Button
+            appearance="subtle"
+            size="sm"
+            onClick={handleRunCheck}
+            title="Run syntax & API check"
+          >
+            ▶ Run Check
+          </Button>
+          {hasChanges && (
+            <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px' }}>
+              Unsaved changes (Ctrl+S)
+            </span>
+          )}
+          {runStatus && (
+            <span
+              role="status"
+              style={{
+                fontSize: '12px',
+                color: runStatus.ok ? 'var(--color-success)' : 'var(--color-error)',
+              }}
+            >
+              {runStatus.text}
+            </span>
+          )}
+          {(lang === 'pixoscript' || lang === 'lua') && (
+            <FlagQuickInsert
+              content={content}
+              onInsert={snippet => {
+                const ed = editorRef.current;
+                if (ed && typeof ed.trigger === 'function') {
+                  ed.trigger('keyboard', 'type', { text: snippet });
+                } else {
+                  handleEditorChange(`${content}${content.endsWith('\n') ? '' : '\n'}${snippet}`);
+                }
+              }}
+            />
+          )}
+          {/* (UX Phase 2) Live validation pill (finding A5.1/A5.2) — the
+              manual "click to validate" ritual is replaced by continuous
+              linting; the pill reflects the current marker counts. */}
+          <span style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
+            {diagCounts.errors > 0 && (
+              <Badge color="red">
+                {diagCounts.errors} error{diagCounts.errors === 1 ? '' : 's'}
+              </Badge>
+            )}
+            {diagCounts.warnings > 0 && (
+              <Badge color="yellow">
+                {diagCounts.warnings} warning{diagCounts.warnings === 1 ? '' : 's'}
+              </Badge>
+            )}
+            {diagCounts.errors === 0 && diagCounts.warnings === 0 && (
+              <Badge color="green">✓ clean</Badge>
+            )}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FlagQuickInsert({ content, onInsert }) {
+  const flags = useMemo(() => {
+    const found = new Set();
+    const re = /pixos\.(?:set_flag|get_flag|has_flag)\(["']([^"']+)["']/g;
+    let m;
+    while ((m = re.exec(content || '')) !== null) found.add(m[1]);
+    return Array.from(found);
+  }, [content]);
+
+  return (
+    <select
+      aria-label="Insert PixoScript snippet or flag"
+      className="ps-input"
+      value=""
+      onChange={e => {
+        if (e.target.value) onInsert(e.target.value);
+      }}
+      style={{
+        width: 'auto',
+        minWidth: 168,
+        height: 28,
+        padding: '2px 8px',
+        fontSize: 12,
+      }}
+    >
+      <option value="">Insert Hook / API…</option>
+      <optgroup label="Lifecycle Hooks">
+        <option value={'function onStart()\n  -- runs when scene starts\nend\n'}>onStart()</option>
+        <option value={'function onUpdate(dt)\n  -- runs every frame\nend\n'}>onUpdate(dt)</option>
+        <option value={'function onInteract(actor)\n  -- runs on player interaction\nend\n'}>
+          onInteract(actor)
+        </option>
+        <option value={'function onEnter(zone)\n  -- runs when entering trigger\nend\n'}>
+          onEnter(zone)
+        </option>
+      </optgroup>
+      <optgroup label="World, Entities & Cutscenes">
+        <option value='pixos.sprite_dialogue("npc", "Hello!")'>
+          pixos.sprite_dialogue(id, text)
+        </option>
+        <option value='pixos.move_sprite("hero", 0, 0, 0)'>pixos.move_sprite(id, x, y, z)</option>
+        <option value='pixos.load_zone("maps/main/map.json")'>pixos.load_zone(mapPath)</option>
+        <option value='pixos.play_cutscene("cutscenes/intro.pxc")'>
+          pixos.play_cutscene(path)
+        </option>
+      </optgroup>
+      <optgroup label="Menus, Flags & Audio">
+        <option value='pixos.show_menu("pause")'>pixos.show_menu(menuId)</option>
+        <option value='pixos.set_flag("flag_name", true)'>pixos.set_flag(key, val)</option>
+        <option value='pixos.has_flag("flag_name")'>pixos.has_flag(key)</option>
+        <option value='pixos.play_sfx("audio/sfx.wav")'>pixos.play_sfx(path)</option>
+        <option value='pixos.play_bgm("audio/theme.ogg")'>pixos.play_bgm(path)</option>
+      </optgroup>
+      {flags.length > 0 && (
+        <optgroup label="Detected Flags">
+          {flags.map(f => (
+            <option key={f} value={`pixos.has_flag("${f}")`}>
+              Flag: {f}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  );
+}
+
+export default ScriptEditor;

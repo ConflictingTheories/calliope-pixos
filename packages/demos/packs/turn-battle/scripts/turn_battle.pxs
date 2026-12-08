@@ -1,0 +1,86 @@
+-- PixoSpritz Gameplay Pack: Turn-Based Battle (Pure .pxs module, zero engine coupling)
+-- Drop into any .pxz package alongside data/skills.json
+
+local M = {}
+
+function M.create_encounter(player, enemy)
+  return {
+    turn = 1,
+    outcome = "ongoing",
+    player = {
+      name = player.name or "Hero",
+      hp = player.hp or 100,
+      maxHp = player.maxHp or 100,
+      mp = player.mp or 30,
+      maxMp = player.maxMp or 30,
+      atk = player.atk or 18,
+      def = player.def or 8
+    },
+    enemy = {
+      name = enemy.name or "Foe",
+      hp = enemy.hp or 65,
+      maxHp = enemy.maxHp or 65,
+      atk = enemy.atk or 14,
+      def = enemy.def or 6
+    }
+  }
+end
+
+function M.calc_damage(atk, def, power)
+  local raw = math.floor((atk * 1.4) + power - (def * 0.8))
+  if raw < 1 then return 1 end
+  return raw
+end
+
+function M.player_skill(state, skill)
+  if state.outcome ~= "ongoing" then return state end
+  local cost = skill.mpCost or 0
+  if state.player.mp < cost then
+    if pixos and pixos.ui and pixos.ui.toast then
+      pixos.ui.toast("Not enough MP!", 1.5)
+    end
+    return state
+  end
+
+  state.player.mp = state.player.mp - cost
+  if (skill.power or 0) < 0 then
+    local heal = math.abs(skill.power)
+    state.player.hp = math.min(state.player.maxHp, state.player.hp + heal)
+  else
+    local dmg = M.calc_damage(state.player.atk, state.enemy.def, skill.power or 10)
+    state.enemy.hp = math.max(0, state.enemy.hp - dmg)
+  end
+
+  if state.enemy.hp <= 0 then
+    state.outcome = "victory"
+  else
+    local edmg = M.calc_damage(state.enemy.atk, state.player.def, 8)
+    state.player.hp = math.max(0, state.player.hp - edmg)
+    if state.player.hp <= 0 then
+      state.outcome = "defeat"
+    else
+      state.turn = state.turn + 1
+    end
+  end
+
+  M.render_hud(state)
+  return state
+end
+
+function M.render_hud(state)
+  if not (pixos and pixos.ui and pixos.ui.meter) then return end
+  pixos.ui.meter("battle_player_hp", {
+    label = state.player.name .. " HP",
+    value = state.player.hp,
+    max = state.player.maxHp,
+    color = "#22c55e"
+  })
+  pixos.ui.meter("battle_enemy_hp", {
+    label = state.enemy.name .. " HP",
+    value = state.enemy.hp,
+    max = state.enemy.maxHp,
+    color = "#ef4444"
+  })
+end
+
+return M

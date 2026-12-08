@@ -1,0 +1,98 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine   	       **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import React, { Component } from 'react';
+// WebGL Component
+import WebGLView from '@Components/WebGLView.jsx';
+// Pixos Spritz Provider
+import SpritzProvider from '@Spritz/player.js';
+// Style Plugin
+import './css/pixos.css';
+
+class Pixos extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      spritz: new SpritzProvider(),
+      updated: Date.now(),
+      zipData: props.zipData,
+      manifest: props.manifest,
+    };
+  }
+
+  // Update world on Edit - convert to static lifecycle method
+  static getDerivedStateFromProps(nextProps, prevState) {
+    if (
+      JSON.stringify(prevState.networkString) !== JSON.stringify(nextProps.networkString) ||
+      prevState.zipData !== nextProps.zipData ||
+      prevState.manifest !== nextProps.manifest
+    ) {
+      return {
+        networkString: nextProps.networkString,
+        zipData: nextProps.zipData,
+        manifest: nextProps.manifest,
+        updated: Date.now(),
+      };
+    }
+    return null;
+  }
+
+  // Render World as Passed in String or FlatLand (Default)
+  render() {
+    const { updated, spritz, zipData } = this.state;
+    const w = this.props.width ?? 480;
+    const h = this.props.height ?? 640;
+    return (
+      <div
+        style={{
+          margin: 0,
+          width: '100%',
+          height: '100%',
+          minHeight: '240px',
+          maxHeight: '1080px',
+        }}
+      >
+        <WebGLView
+          className="pixos"
+          key={`pixos-${updated}`}
+          width={w}
+          height={h}
+          SpritzProvider={spritz}
+          zipData={zipData ?? ''}
+          manifest={this.state.manifest}
+          controlsHint={this.props.controlsHint}
+          showTouchControls={this.props.showTouchControls}
+        />
+      </div>
+    );
+  }
+}
+
+export {
+  CharacterManager,
+  CharacterSheet,
+  StatusManager,
+  resolveCharacterSchema,
+  getLayerSlotDef,
+  getEquipSlotDef,
+  getStatusTemplate,
+  isItemAllowedInEquipSlot,
+} from './engine/core/character/index.js';
+export {
+  default as SpriteLayerStack,
+  parseTintColor,
+  multiplyColors,
+  compositeLayersToCanvas,
+} from './engine/core/scene/SpriteLayerStack.js';
+
+export default Pixos;

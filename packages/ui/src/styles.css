@@ -1,0 +1,309 @@
+/* ==========================================================================
+ * @pixospritz/ui — Shared Component Styles (Forge Design System Tokens)
+ * ========================================================================== */
+
+.ps-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  font-weight: 600;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 80ms ease;
+  white-space: nowrap;
+}
+
+.ps-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ps-btn:focus-visible {
+  outline: 2px solid var(--color-secondary, #4ecdc4);
+  outline-offset: 2px;
+}
+
+.ps-btn-small {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.ps-btn-medium {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.ps-btn-large {
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.ps-btn-primary {
+  background: var(--color-primary, #ececf1);
+  color: var(--color-on-primary, #0a0a12);
+  border-color: var(--color-primary, #ececf1);
+}
+
+.ps-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-light, #ffffff);
+}
+
+.ps-btn-secondary {
+  background: var(--color-bg-tertiary, #151520);
+  color: var(--color-text, #f0f0f5);
+  border-color: var(--color-border-light, rgba(255, 255, 255, 0.15));
+}
+
+.ps-btn-secondary:hover:not(:disabled) {
+  background: var(--color-bg-hover, #1a1a28);
+  border-color: var(--color-secondary, #4ecdc4);
+}
+
+.ps-btn-ghost {
+  background: transparent;
+  color: var(--color-text-secondary, #a0a0b0);
+}
+
+.ps-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text, #f0f0f5);
+}
+
+.ps-btn-danger {
+  background: var(--color-error, #ef4444);
+  color: #ffffff;
+}
+
+.ps-btn-danger:hover:not(:disabled) {
+  background: var(--color-error-dark, #dc2626);
+}
+
+.ps-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary, #a0a0b0);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ps-btn-icon:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text, #f0f0f5);
+}
+
+.ps-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--color-border-light, rgba(255, 255, 255, 0.15));
+  background: var(--color-bg, #0a0a12);
+  color: var(--color-text, #f0f0f5);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.ps-input:focus {
+  outline: none;
+  border-color: var(--color-secondary, #4ecdc4);
+  box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
+}
+
+.ps-input-error {
+  border-color: var(--color-error, #ef4444);
+}
+
+.ps-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.ps-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text, #f0f0f5);
+}
+
+.ps-required {
+  color: var(--color-error, #ef4444);
+  margin-left: 3px;
+}
+
+.ps-field-hint {
+  font-size: 11px;
+  color: var(--color-text-secondary, #a0a0b0);
+}
+
+.ps-field-error {
+  font-size: 11px;
+  color: var(--color-error-light, #f87171);
+}
+
+.ps-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 6, 12, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: var(--z-modal, 500);
+}
+
+.ps-modal {
+  width: min(100%, 480px);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl, 12px);
+  background: var(--color-bg-secondary, #0f0f1a);
+  border: 1px solid var(--color-border-light, rgba(255, 255, 255, 0.15));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  color: var(--color-text, #f0f0f5);
+  overflow: hidden;
+}
+
+.ps-modal-wide {
+  width: min(100%, 760px);
+}
+
+.ps-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+
+.ps-modal-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ps-modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.ps-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+
+.ps-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 20px;
+  gap: 8px;
+  color: var(--color-text-secondary, #a0a0b0);
+}
+
+.ps-empty-icon {
+  font-size: 28px;
+  opacity: 0.75;
+}
+
+.ps-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text, #f0f0f5);
+}
+
+.ps-empty-message {
+  font-size: 12px;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+.ps-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text, #f0f0f5);
+}
+
+.ps-badge-success {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+.ps-badge-warning {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.ps-badge-error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+
+.ps-badge-info {
+  background: rgba(78, 205, 196, 0.16);
+  color: #4ecdc4;
+}
+
+.ps-spinner {
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--color-secondary, #4ecdc4);
+  animation: ps-spin 0.75s linear infinite;
+}
+
+.ps-spinner-small {
+  width: 14px;
+  height: 14px;
+}
+
+.ps-spinner-medium {
+  width: 22px;
+  height: 22px;
+}
+
+.ps-spinner-large {
+  width: 34px;
+  height: 34px;
+}
+
+@keyframes ps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ps-progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.ps-progress-fill {
+  height: 100%;
+  background: var(--color-secondary, #4ecdc4);
+  border-radius: 999px;
+  transition: width 160ms ease;
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "junction_ice",
+    "name": "Elem-Atk Ice",
+    "color": "#38bdf8"
+  },
+  {
+    "id": "junction_fire",
+    "name": "Elem-Def Fire",
+    "color": "#fb923c"
+  },
+  {
+    "id": "seed_rank_a",
+    "name": "SeeD Candidate",
+    "color": "#facc15"
+  }
+]

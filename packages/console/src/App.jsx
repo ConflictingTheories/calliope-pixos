@@ -1,0 +1,759 @@
+import './App.css';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import PixosClient from 'pixospritz-core';
+import SpritzPlayer from '@Spritz/player.js';
+import ErrorBoundary from './components/ErrorBoundary';
+import {
+  resolveManifestUrl,
+  resolvePxzUrl,
+  resolveEmbedMode,
+  resolvePackageAssetUrl,
+  buildEmbedSnippet,
+} from './manifest-url.js';
+import pkg from '../package.json';
+
+const PHASE = {
+  IDLE: 'idle',
+  FETCHING: 'fetching',
+  VALIDATING: 'validating',
+  READY: 'ready',
+  ERROR: 'error',
+};
+
+const DEMO_CATALOG_URL = 'demos/catalog.json';
+
+async function fetchWithProgress(url, onProgress, asBinary = false) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Fetch failed: ${res.status} ${res.statusText}`);
+  const total = Number(res.headers.get('content-length')) || 0;
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    return asBinary ? res.arrayBuffer() : res.text();
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    onProgress(total > 0 ? Math.min(99, Math.round((received / total) * 100)) : null);
+  }
+  const blob = new Blob(chunks);
+  return asBinary ? blob.arrayBuffer() : blob.text();
+}
+
+function resolveViewportDimensions(manifest) {
+  const display = manifest?.display || {};
+  if (Number(display.width) > 0 && Number(display.height) > 0) {
+    return { width: Number(display.width), height: Number(display.height) };
+  }
+  const ratio = String(display.aspectRatio || manifest?.aspectRatio || '16:9').trim();
+  const match = ratio.match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
+  if (match) {
+    const rw = parseFloat(match[1]);
+    const rh = parseFloat(match[2]);
+    if (rw > 0 && rh > 0) {
+      const height = 720;
+      const width = Math.round((height * rw) / rh);
+      return { width, height };
+    }
+  }
+  return { width: 1280, height: 720 };
+}
+
+function basenameOf(filePath) {
+  return (
+    String(filePath || 'game.pxz')
+      .split(/[\\/]/)
+      .pop() || 'game.pxz'
+  );
+}
+
+function App() {
+  const [phase, setPhase] = useState(PHASE.IDLE);
+  const [progress, setProgress] = useState(null);
+  const [problem, setProblem] = useState(null);
+  const [manifestUrl, setManifestUrl] = useState(null);
+  const [manifestOk, setManifestOk] = useState(false);
+  const [gameFile, setGameFile] = useState(null);
+  const [gameTitle, setGameTitle] = useState('');
+  const [viewport, setViewport] = useState({ width: 1280, height: 720 });
+  const [manifestInput, setManifestInput] = useState('');
+  const [standaloneMode, setStandaloneMode] = useState(false);
+  const [embedMode] = useState(() =>
+    typeof window !== 'undefined' ? resolveEmbedMode(window.location.search) : false
+  );
+  const [muted, setMuted] = useState(false);
+  const [showControls, setShowControls] = useState(false);
+  const [touchPadMode, setTouchPadMode] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 900 ? true : 'auto'
+  );
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [demoCatalog, setDemoCatalog] = useState([]);
+  const [selectedGenre, setSelectedGenre] = useState('All');
+  const [embedModalItem, setEmbedModalItem] = useState(null);
+  const [copiedEmbed, setCopiedEmbed] = useState(false);
+  const requestId = useRef(0);
+  const frameRef = useRef(null);
+
+  const showError = useCallback((error, code = 'LOAD_FAILED') => {
+    setProblem({
+      code: error.code || code,
+      message: error.message || String(error),
+      issues: error.issues,
+    });
+    setPhase(PHASE.ERROR);
+  }, []);
+
+  const loadManifest = useCallback(
+    async rawUrl => {
+      const url = rawUrl.trim();
+      if (!url) return;
+      const currentRequest = ++requestId.current;
+      setProblem(null);
+      setGameFile(null);
+      setPhase(PHASE.FETCHING);
+      setProgress(null);
+      try {
+        const text = await fetchWithProgress(resolvePackageAssetUrl(url), value => {
+          if (requestId.current === currentRequest) setProgress(value);
+        });
+        if (requestId.current !== currentRequest) return;
+        let manifest;
+        try {
+          manifest = JSON.parse(text);
+        } catch (error) {
+          error.code = 'BAD_JSON';
+          error.message = `Manifest is not valid JSON: ${error.message}`;
+          throw error;
+        }
+        setPhase(PHASE.VALIDATING);
+        const prepared = SpritzPlayer.prepareManifest(manifest);
+        if (requestId.current !== currentRequest) return;
+        setManifestUrl(url);
+        setGameTitle(prepared.manifest.title || url);
+        setViewport(resolveViewportDimensions(prepared.manifest));
+        setManifestOk(true);
+        setProgress(100);
+        setPhase(PHASE.READY);
+      } catch (error) {
+        if (requestId.current === currentRequest) showError(error);
+      }
+    },
+    [showError]
+  );
+
+  const loadPackage = useCallback(
+    async file => {
+      if (!file) return;
+      const currentRequest = ++requestId.current;
+      setProblem(null);
+      setPhase(PHASE.VALIDATING);
+      setProgress(null);
+      try {
+        const report = await SpritzPlayer.inspectArchive(await file.arrayBuffer());
+        if (requestId.current !== currentRequest) return;
+        if (!report.valid) {
+          const errors = (report.issues || []).filter(issue => issue.severity === 'error');
+          const error = new Error(
+            errors[0]?.message || 'This archive is not a valid PixoSpritz game package.'
+          );
+          error.code = 'INVALID_PACKAGE';
+          error.issues = report.issues;
+          throw error;
+        }
+        setManifestUrl(null);
+        setGameFile(file);
+        setGameTitle(report.title || file.name);
+        if (report.manifest) {
+          setViewport(resolveViewportDimensions(report.manifest));
+        }
+        setManifestOk(true);
+        setPhase(PHASE.READY);
+      } catch (error) {
+        if (requestId.current === currentRequest) showError(error, 'INVALID_PACKAGE');
+      }
+    },
+    [showError]
+  );
+
+  const loadRemotePackage = useCallback(
+    async rawUrl => {
+      const url = rawUrl.trim();
+      if (!url) return;
+      const currentRequest = ++requestId.current;
+      setProblem(null);
+      setPhase(PHASE.FETCHING);
+      setProgress(null);
+      try {
+        const buffer = await fetchWithProgress(
+          resolvePackageAssetUrl(url),
+          value => {
+            if (requestId.current === currentRequest) setProgress(value);
+          },
+          true
+        );
+        if (requestId.current !== currentRequest) return;
+        const file = new File([buffer], basenameOf(url), {
+          type: 'application/x-pixozine+zip',
+          lastModified: Date.now(),
+        });
+        await loadPackage(file);
+      } catch (error) {
+        if (requestId.current === currentRequest) showError(error, 'PACKAGE_FETCH_FAILED');
+      }
+    },
+    [loadPackage, showError]
+  );
+
+  const loadLocalPath = useCallback(
+    async filePath => {
+      const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!desktop?.readLocalFile || !filePath) return;
+      try {
+        const bytes = await desktop.readLocalFile(filePath);
+        const file = new File([bytes], basenameOf(filePath), {
+          type: 'application/x-pixozine+zip',
+          lastModified: Date.now(),
+        });
+        await loadPackage(file);
+      } catch (error) {
+        showError(error, 'DESKTOP_READ_FAILED');
+      }
+    },
+    [loadPackage, showError]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    const unsub = desktop?.onLoadGame ? desktop.onLoadGame(p => loadLocalPath(p)) : null;
+
+    async function boot() {
+      if (desktop?.getBundledGame) {
+        try {
+          const bundled = await desktop.getBundledGame();
+          if (active && bundled?.path) {
+            setStandaloneMode(true);
+            await loadLocalPath(bundled.path);
+            return;
+          }
+        } catch {
+          // Fall through to normal launcher boot
+        }
+      }
+      const pxzUrl = resolvePxzUrl();
+      if (!active) return;
+      if (pxzUrl) {
+        await loadRemotePackage(pxzUrl);
+        return;
+      }
+      const url = resolveManifestUrl();
+      if (!active) return;
+      if (url) await loadManifest(url);
+      else setPhase(PHASE.READY);
+    }
+
+    fetch(resolvePackageAssetUrl(DEMO_CATALOG_URL))
+      .then(res => (res.ok ? res.json() : []))
+      .then(list => {
+        if (active && Array.isArray(list)) setDemoCatalog(list);
+      })
+      .catch(() => {});
+
+    boot();
+    return () => {
+      active = false;
+      requestId.current += 1;
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [loadLocalPath, loadManifest, loadRemotePackage]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const genres = useMemo(() => {
+    const set = new Set(demoCatalog.map(d => d.genre).filter(Boolean));
+    return ['All', ...Array.from(set)];
+  }, [demoCatalog]);
+
+  const filteredCatalog = useMemo(() => {
+    if (selectedGenre === 'All') return demoCatalog;
+    return demoCatalog.filter(d => d.genre === selectedGenre);
+  }, [demoCatalog, selectedGenre]);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    const sys = typeof window !== 'undefined' ? window.__pixosEngine?.audioSystem : null;
+    if (sys?.setChannelMuted) {
+      sys.setChannelMuted('master', next);
+      sys.setChannelMuted('music', next);
+      sys.setChannelMuted('sfx', next);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    if (desktop?.toggleFullscreen) {
+      await desktop.toggleFullscreen();
+      return;
+    }
+    const target = frameRef.current || document.documentElement;
+    if (!document.fullscreenElement && target?.requestFullscreen) {
+      await target.requestFullscreen().catch(() => {});
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  const handleCopyEmbed = async snippet => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopiedEmbed(true);
+      setTimeout(() => setCopiedEmbed(false), 1800);
+    } catch {
+      // Clipboard API unavailable in restricted context
+    }
+  };
+
+  function returnToLauncher() {
+    requestId.current += 1;
+    setProblem(null);
+    setManifestUrl(null);
+    setManifestOk(false);
+    setGameFile(null);
+    setGameTitle('');
+    setProgress(null);
+    setShowControls(false);
+    setPhase(PHASE.READY);
+  }
+
+  const handleDrop = event => {
+    event.preventDefault();
+    setDragActive(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file && /\.(pxz|zip|svrn)$/i.test(file.name)) {
+      loadPackage(file);
+    }
+  };
+
+  const loading = phase === PHASE.FETCHING || phase === PHASE.VALIDATING || phase === PHASE.IDLE;
+  const showProgress = progress !== null ? progress : phase === PHASE.FETCHING ? 15 : 90;
+  const isChromeless = standaloneMode || embedMode;
+
+  return (
+    <div
+      className={`App${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}${dragActive ? ' is-drag-active' : ''}`}
+      onDragOver={e => {
+        e.preventDefault();
+        setDragActive(true);
+      }}
+      onDragLeave={() => setDragActive(false)}
+      onDrop={handleDrop}
+    >
+      {loading && (
+        <div className="loading-screen">
+          <div className="loading-logo">
+            <span className="logo-pixos">Pixo</span>
+            <span className="logo-spritz">Spritz</span>
+          </div>
+          <div className="loading-bar">
+            <div className="loading-progress" style={{ width: `${showProgress}%` }} />
+          </div>
+          <div className="loading-text">
+            {phase === PHASE.FETCHING && 'FETCHING CARTRIDGE...'}
+            {phase === PHASE.VALIDATING && 'VALIDATING GAME PACKAGE...'}
+            {phase === PHASE.IDLE && 'INITIALIZING CONSOLE...'}
+          </div>
+        </div>
+      )}
+
+      {phase === PHASE.ERROR && problem && (
+        <main className="launcher-shell">
+          <Brand />
+          <div className="error-panel" role="alert">
+            <div className="error-code">{problem.code}</div>
+            <div className="error-message">{problem.message}</div>
+            {problem.issues && (
+              <ul className="error-issues">
+                {problem.issues
+                  .filter(issue => issue.severity === 'error')
+                  .slice(0, 12)
+                  .map((issue, index) => (
+                    <li key={`${issue.code}-${index}`}>
+                      <code>{issue.code}</code> {issue.path}: {issue.message}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {!isChromeless && (
+              <button className="launcher-button secondary" onClick={returnToLauncher}>
+                Back to game library
+              </button>
+            )}
+          </div>
+        </main>
+      )}
+
+      {phase === PHASE.READY && !manifestOk && (
+        <main className="launcher-shell launcher-shell--hub">
+          <Brand />
+          <section className="launcher-card" aria-labelledby="launcher-heading">
+            <div className="hub-header">
+              <div>
+                <p className="launcher-kicker">PIXOZINE HUB · WEB ARCADE</p>
+                <h1 id="launcher-heading">One cartridge, every screen</h1>
+                <p className="launcher-copy">
+                  Play hosted <code>.pxz</code> cartridges right in your browser, grab an embeddable{' '}
+                  <code>&lt;iframe&gt;</code> widget, or drop a local package below.
+                </p>
+              </div>
+              <a
+                className="launcher-button secondary compact hub-feed-link"
+                href={resolvePackageAssetUrl(DEMO_CATALOG_URL)}
+                target="_blank"
+                rel="noreferrer"
+                title="JSON Cartridge Catalog Feed for Desktop & Handheld browsers"
+              >
+                catalog.json
+              </a>
+            </div>
+
+            {demoCatalog.length > 0 && (
+              <div className="hub-arcade">
+                <div className="hub-genre-pills" role="tablist" aria-label="Filter by genre">
+                  {genres.map(genre => (
+                    <button
+                      key={genre}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedGenre === genre}
+                      className={`hub-pill${selectedGenre === genre ? ' is-active' : ''}`}
+                      onClick={() => setSelectedGenre(genre)}
+                    >
+                      {genre}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="hub-grid">
+                  {filteredCatalog.map(demo => (
+                    <article
+                      key={demo.id}
+                      className={`hub-cartridge${demo.featured ? ' is-featured' : ''}`}
+                    >
+                      <div className="hub-cartridge-top">
+                        <span className="hub-genre-tag">{demo.genre || 'Game'}</span>
+                        {demo.armReady && (
+                          <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
+                            ARM{demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="hub-cartridge-title">{demo.title || demo.label}</h2>
+                      {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
+                      {Array.isArray(demo.tags) && demo.tags.length > 0 && (
+                        <div className="hub-tags">
+                          {demo.tags.slice(0, 4).map(tag => (
+                            <span key={tag} className="hub-tag">
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="hub-cartridge-actions">
+                        <button
+                          type="button"
+                          className="launcher-button compact"
+                          onClick={() => loadManifest(demo.manifest)}
+                        >
+                          Play
+                        </button>
+                        {demo.pxzUrl && (
+                          <a
+                            className="launcher-button secondary compact"
+                            href={resolvePackageAssetUrl(demo.pxzUrl)}
+                            download={`${demo.id}.pxz`}
+                          >
+                            .pxz
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className="launcher-button secondary compact"
+                          onClick={() => {
+                            setCopiedEmbed(false);
+                            setEmbedModalItem(demo);
+                          }}
+                        >
+                          Embed
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="launcher-divider">
+              <span>OR OPEN LOCAL CARTRIDGE / URL</span>
+            </div>
+
+            <div className="hub-custom-loaders">
+              <label className="package-picker">
+                <span className="package-icon" aria-hidden="true">
+                  ＋
+                </span>
+                <span>
+                  <strong>Open a local .pxz cartridge</strong>
+                  <small>Select or drag-and-drop any .pxz or .zip file</small>
+                </span>
+                <input
+                  type="file"
+                  accept=".pxz,.zip,application/zip"
+                  onChange={event => loadPackage(event.target.files?.[0])}
+                />
+              </label>
+
+              <form
+                className="manifest-form"
+                onSubmit={event => {
+                  event.preventDefault();
+                  const val = manifestInput.trim();
+                  if (/\.pxz(\?.*)?$/i.test(val)) {
+                    loadRemotePackage(val);
+                  } else {
+                    loadManifest(val);
+                  }
+                }}
+              >
+                <label htmlFor="manifest-url">Hosted manifest or .pxz URL</label>
+                <div className="manifest-input-row">
+                  <input
+                    id="manifest-url"
+                    type="text"
+                    inputMode="url"
+                    placeholder="https://example.com/game/manifest.json or game.pxz"
+                    value={manifestInput}
+                    onChange={event => setManifestInput(event.target.value)}
+                    required
+                  />
+                  <button className="launcher-button" type="submit">
+                    Load
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          {embedModalItem && (
+            <div
+              className="hub-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Embed ${embedModalItem.title || embedModalItem.label}`}
+              onClick={() => setEmbedModalItem(null)}
+            >
+              <div className="hub-modal" onClick={e => e.stopPropagation()}>
+                <div className="hub-modal-header">
+                  <strong>Embed “{embedModalItem.title || embedModalItem.label}”</strong>
+                  <button
+                    type="button"
+                    className="launcher-button secondary compact"
+                    onClick={() => setEmbedModalItem(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+                <p className="hub-modal-copy">
+                  Paste this snippet into any blog, itch.io page, or static site for a chromeless
+                  16:9 playable widget:
+                </p>
+                <pre className="hub-embed-code">
+                  {buildEmbedSnippet({
+                    title: embedModalItem.title || embedModalItem.label,
+                    manifest: embedModalItem.manifest,
+                  })}
+                </pre>
+                <div className="hub-modal-actions">
+                  <button
+                    type="button"
+                    className="launcher-button compact"
+                    onClick={() =>
+                      handleCopyEmbed(
+                        buildEmbedSnippet({
+                          title: embedModalItem.title || embedModalItem.label,
+                          manifest: embedModalItem.manifest,
+                        })
+                      )
+                    }
+                  >
+                    {copiedEmbed ? 'Copied!' : 'Copy <iframe> snippet'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <p className="launcher-footnote">
+            Packages are validated before opening. Scripts run only after the game starts.
+          </p>
+        </main>
+      )}
+
+      {phase === PHASE.READY && manifestOk && (
+        <div
+          ref={frameRef}
+          className={`console-frame${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}`}
+        >
+          {!embedMode && (
+            <div className="console-header">
+              <div className="console-title">
+                <span className="title-pixos">Pixo</span>
+                <span className="title-spritz">Spritz</span>
+                <span className="title-version">
+                  {' '}
+                  Console v{pkg.version}
+                  {gameTitle ? ` · ${gameTitle}` : ''}
+                </span>
+              </div>
+              <div className="console-status">
+                <div className="status-indicator active" />
+                <span className="status-text">PLAYING</span>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={toggleMute}
+                  aria-pressed={muted}
+                  title={muted ? 'Unmute audio' : 'Mute audio'}
+                >
+                  {muted ? 'Unmute' : 'Mute'}
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => setTouchPadMode(v => (v === true ? false : true))}
+                  aria-pressed={touchPadMode === true}
+                  title="Toggle on-screen touch keypad & buttons"
+                >
+                  {touchPadMode === true ? 'Hide Pad' : 'Touch Pad'}
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => setShowControls(v => !v)}
+                  aria-expanded={showControls}
+                >
+                  Controls
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={toggleFullscreen}
+                >
+                  {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+                </button>
+                {!standaloneMode && (
+                  <button
+                    type="button"
+                    className="launcher-button compact"
+                    onClick={returnToLauncher}
+                  >
+                    Library
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {embedMode && (
+            <div className="embed-floating-controls" aria-label="Player controls">
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={() => setTouchPadMode(v => (v === true ? false : true))}
+                aria-pressed={touchPadMode === true}
+              >
+                Pad
+              </button>
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={toggleMute}
+                aria-pressed={muted}
+              >
+                {muted ? 'Unmute' : 'Mute'}
+              </button>
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? 'Exit' : 'Full'}
+              </button>
+            </div>
+          )}
+
+          {!embedMode && showControls && (
+            <div className="console-controls-popover" role="dialog" aria-label="Game controls">
+              <strong>Controls</strong>
+              <ul>
+                <li>
+                  <span>Move</span>
+                  <span>WASD / Arrow Keys / Gamepad D-Pad</span>
+                </li>
+                <li>
+                  <span>Interact / Confirm</span>
+                  <span>E / Enter / Space</span>
+                </li>
+                <li>
+                  <span>Camera Rotate / Pitch</span>
+                  <span>Q / R · C</span>
+                </li>
+                <li>
+                  <span>Menu / Back</span>
+                  <span>Escape</span>
+                </li>
+              </ul>
+            </div>
+          )}
+
+          <div
+            className="screen-container"
+            style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
+          >
+            <ErrorBoundary>
+              <PixosClient
+                key={gameFile ? `${gameFile.name}-${gameFile.lastModified}` : manifestUrl}
+                width={viewport.width}
+                height={viewport.height}
+                manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
+                zipData={gameFile}
+                showTouchControls={touchPadMode}
+              />
+            </ErrorBoundary>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="loading-logo">
+      <span className="logo-pixos">Pixo</span>
+      <span className="logo-spritz">Spritz</span>
+    </div>
+  );
+}
+
+export default App;

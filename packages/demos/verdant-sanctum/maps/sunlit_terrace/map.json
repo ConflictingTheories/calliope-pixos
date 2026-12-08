@@ -1,0 +1,135 @@
+{
+  "name": "Sunlit Terrace",
+  "mode": "explore",
+  "tileset": "garden",
+  "bounds": [0, 0, 18, 16],
+  "skyboxShader": "morning",
+  "audioSrc": "audio/music/garden_serenade.ogg",
+  "atmosphere": {
+    "sunDirection": [0.45, -0.55, 0.72],
+    "sunColor": [1, 0.94, 0.8],
+    "sunIntensity": 1.2,
+    "skyAmbient": [0.55, 0.66, 0.86],
+    "groundAmbient": [0.28, 0.36, 0.24],
+    "fogColor": [0.85, 0.9, 0.82],
+    "fogDensity": 0.22,
+    "fogHeightFalloff": 0.3
+  },
+  "objects": [
+    {
+      "id": "garden_tree_nw",
+      "type": "tree-high",
+      "pos": [3, 3, 0],
+      "useScale": [1, 1, 1]
+    },
+    {
+      "id": "garden_tree_ne",
+      "type": "tree-crooked",
+      "pos": [14, 3, 0],
+      "useScale": [1, 1, 1]
+    },
+    {
+      "id": "garden_gate_w",
+      "type": "hedge-gate",
+      "pos": [2, 8, 0],
+      "useScale": [0.95, 0.95, 0.95]
+    },
+    {
+      "id": "garden_banner_e",
+      "type": "banner-green",
+      "pos": [15, 6, 0],
+      "useScale": [0.9, 0.9, 0.9]
+    },
+    {
+      "id": "garden_lantern_sw",
+      "type": "lantern",
+      "pos": [6, 13, 0],
+      "useScale": [0.9, 0.9, 0.9]
+    }
+  ],
+  "portals": [
+    {
+      "id": "federated_emberfall",
+      "pos": [12, 2, 2],
+      "targetUri": "pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum",
+      "transition": "swirl"
+    }
+  ],
+  "emitters": [
+    {
+      "id": "garden_petals_1",
+      "preset": "petals",
+      "pos": [6, 8, 3.2],
+      "rate": 5,
+      "radius": 7
+    },
+    {
+      "id": "garden_pollen_1",
+      "preset": "pollen",
+      "pos": [12, 8, 2.4],
+      "rate": 4,
+      "radius": 6
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "aurelia",
+      "pos": [9, 12, 0],
+      "facing": "N"
+    },
+    {
+      "id": "elder_rowan",
+      "type": "elder_rowan",
+      "pos": [10, 8, 0],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/elder_rowan"
+      }
+    },
+    {
+      "id": "bramble",
+      "type": "bramble",
+      "pos": [14, 8, 0],
+      "facing": "W",
+      "scripts": {
+        "onInteract": "sprite/bramble_talk"
+      }
+    },
+    {
+      "id": "sundial",
+      "type": "sundial",
+      "pos": [8, 2, 2],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/sundial_secret"
+      }
+    },
+    {
+      "id": "grotto_portal",
+      "type": "portal_arch",
+      "pos": [2, 8, 0],
+      "facing": "E",
+      "zones": ["whispering_grotto"],
+      "scripts": {
+        "onInteract": "sprite/grotto_portal"
+      }
+    },
+    {
+      "id": "bastion_portal",
+      "type": "portal_arch",
+      "pos": [16, 8, 0],
+      "facing": "W",
+      "zones": ["rosewood_bastion"],
+      "scripts": {
+        "onInteract": "sprite/bastion_portal"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "terrace_init",
+      "trigger": "zone/terrace_load"
+    }
+  ]
+}

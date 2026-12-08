@@ -1,0 +1,19 @@
+{
+  "universeId": "pixospritz-festival",
+  "name": "PixoSpritz Federated Realms",
+  "version": "1.0.0",
+  "worldId": "emberfall-haven",
+  "saveNamespace": "universe:pixospritz-festival/world:emberfall-haven",
+  "portals": {
+    "allowOutbound": true,
+    "allowInbound": true,
+    "transferableKeys": ["aether_shards", "spire_rekindled", "lantern_charm"]
+  },
+  "linkedWorlds": [
+    {
+      "worldId": "verdant-sanctum",
+      "uri": "pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace",
+      "label": "Verdant Sanctum — Sunlit Terrace"
+    }
+  ]
+}

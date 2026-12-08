@@ -1,0 +1,29 @@
+-- Auto-generated PixoScript sprite declaration for "lyra_npc"
+-- Linked from 3D Sprite Baker (11 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["lyra_npc"] = {
+  id = "lyra_npc",
+  config = "sprites/lyra_npc.json",
+  texture = "textures/sprites/lyra_npc.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle",
+  walk = "walk",
+  run = "sprint",
+  jump = "jump",
+  attack = "attack-melee-right",
+  interact = "interact",
+  pickup = "pickup",
+  hit = "hit",
+  die = "die"
+  }
+}
+
+function play_lyra_npc_action(actionName)
+  local decl = SPRITE_DECLARATIONS["lyra_npc"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("lyra_npc", anim)
+  end
+  return anim
+end

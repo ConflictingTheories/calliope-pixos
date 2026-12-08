@@ -1,0 +1,264 @@
+/*
+ * ---------------------------------------------------------------
+ *         PixoSpritz – Editor – HUD & UI Theme Studio
+ * ---------------------------------------------------------------
+ * First-class studio editor for `manifest.json -> theme` and
+ * `manifest.json -> hud` (ornate framing, presets, colors, bars,
+ * typography, padding, anchor positions, scaling & zone themes).
+ */
+
+import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import {
+  DEFAULT_HUD_LAYOUT,
+  DEFAULT_HUD_THEME,
+  HUD_THEME_PRESETS,
+  resolveHudLayout,
+  stripThemePresetMeta,
+} from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+// eslint-disable-next-line no-unused-vars
+import { Button } from '../ui';
+// eslint-disable-next-line no-unused-vars
+import ThemeControlsPanel from './ThemeControlsPanel.jsx';
+// eslint-disable-next-line no-unused-vars
+import HudLayoutPanel from './HudLayoutPanel.jsx';
+// eslint-disable-next-line no-unused-vars
+import HudStagePreview from './HudStagePreview.jsx';
+import './hud-editor.css';
+
+export default function HudEditorTool({
+  manifest = null,
+  onSaveManifest = null,
+  tabId = 'hud-editor',
+}) {
+  const [liveManifest, setLiveManifest] = useState(manifest);
+  const [themeDraft, setThemeDraft] = useState(() => stripThemePresetMeta(manifest?.theme));
+  const [hudDraft, setHudDraft] = useState(() => resolveHudLayout(manifest?.hud));
+  const [inspectorTab, setInspectorTab] = useState('theme');
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [previewOverride, setPreviewOverride] = useState(null);
+  const [previewZoneName, setPreviewZoneName] = useState(null);
+  const [ioNotice, setIoNotice] = useState('');
+  const importInputRef = useRef(null);
+
+  useEffect(() => {
+    setLiveManifest(manifest);
+    setThemeDraft(stripThemePresetMeta(manifest?.theme));
+    setHudDraft(resolveHudLayout(manifest?.hud));
+    setPreviewOverride(null);
+    setPreviewZoneName(null);
+    setDirty(false);
+  }, [manifest]);
+
+  // Keep synchronized when another tool (e.g. MenuEditor quick theme) saves manifest.json
+  useEffect(() => {
+    const onManifestUpdated = e => {
+      const next = e.detail?.manifest;
+      if (!next) return;
+      setLiveManifest(next);
+      setThemeDraft(stripThemePresetMeta(next.theme));
+      setHudDraft(resolveHudLayout(next.hud));
+      setDirty(false);
+    };
+    window.addEventListener('px:manifest-updated', onManifestUpdated);
+    return () => window.removeEventListener('px:manifest-updated', onManifestUpdated);
+  }, []);
+
+  useEffect(() => {
+    document.dispatchEvent(new CustomEvent('px:tool-dirty', { detail: { path: tabId, dirty } }));
+  }, [dirty, tabId]);
+
+  const handleSave = async () => {
+    if (!onSaveManifest) return;
+    setSaving(true);
+    try {
+      const cleanTheme = stripThemePresetMeta(themeDraft);
+      const cleanHud = resolveHudLayout(hudDraft);
+      const baseManifest = liveManifest || {
+        title: 'Untitled Game',
+        version: '1.0.0',
+        initialZones: ['main'],
+        maps: ['main'],
+        modes: ['explore'],
+      };
+      await onSaveManifest({
+        ...baseManifest,
+        theme: cleanTheme,
+        hud: cleanHud,
+      });
+      setDirty(false);
+      setIoNotice('Saved HUD & theme to manifest.json');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    const onShellSave = e => {
+      if (e.detail?.tabId && e.detail.tabId !== tabId) return;
+      handleSave();
+    };
+    document.addEventListener('px:shell-save', onShellSave);
+    return () => document.removeEventListener('px:shell-save', onShellSave);
+  });
+
+  const handleResetAll = () => {
+    setThemeDraft(stripThemePresetMeta(DEFAULT_HUD_THEME));
+    setHudDraft(resolveHudLayout(DEFAULT_HUD_LAYOUT));
+    setPreviewOverride(null);
+    setPreviewZoneName(null);
+    setDirty(true);
+    setIoNotice('Reset HUD & theme draft to defaults');
+  };
+
+  const handleExportJson = () => {
+    const payload = JSON.stringify(
+      { theme: stripThemePresetMeta(themeDraft), hud: resolveHudLayout(hudDraft) },
+      null,
+      2
+    );
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pixos-hud-theme.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    setIoNotice('Exported pixos-hud-theme.json');
+  };
+
+  const handleImportJson = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed.theme) setThemeDraft(stripThemePresetMeta(parsed.theme));
+      else if (parsed.panelBg || parsed.preset || parsed.frameStyle) {
+        setThemeDraft(stripThemePresetMeta(parsed));
+      }
+      if (parsed.hud) setHudDraft(resolveHudLayout(parsed.hud));
+      setDirty(true);
+      setIoNotice(`Imported ${file.name}`);
+    } catch {
+      setIoNotice('Invalid JSON theme file');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const activePresetLabel =
+    HUD_THEME_PRESETS[themeDraft?.preset]?.name || themeDraft?.preset || 'Custom Theme';
+
+  const stageTheme = previewOverride || themeDraft;
+
+  return (
+    <div className="ps-hud-studio">
+      <header className="ps-hud-studio-header">
+        <div className="ps-hud-studio-title">
+          <strong>HUD &amp; UI Theme Studio</strong>
+          <span className="ps-hud-studio-badge">{activePresetLabel}</span>
+          {dirty && <span className="ps-hud-studio-dirty">Unsaved</span>}
+          {ioNotice && <span className="ps-hud-studio-notice">{ioNotice}</span>}
+        </div>
+        <div className="ps-hud-studio-actions">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={handleImportJson}
+          />
+          <Button size="sm" appearance="subtle" onClick={() => importInputRef.current?.click()}>
+            Import JSON
+          </Button>
+          <Button size="sm" appearance="subtle" onClick={handleExportJson}>
+            Export JSON
+          </Button>
+          <Button size="sm" appearance="subtle" onClick={handleResetAll}>
+            Reset Defaults
+          </Button>
+          <Button
+            size="sm"
+            appearance="primary"
+            disabled={!onSaveManifest || saving}
+            onClick={handleSave}
+          >
+            {saving ? 'Saving…' : 'Save HUD & Theme'}
+          </Button>
+        </div>
+      </header>
+
+      <div className="ps-hud-studio-body">
+        <aside className="ps-hud-studio-sidebar">
+          <div className="ps-hud-inspector-tabs" role="tablist" aria-label="HUD studio tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === 'theme'}
+              className={`ps-hud-inspector-tab${inspectorTab === 'theme' ? ' is-active' : ''}`}
+              onClick={() => setInspectorTab('theme')}
+            >
+              Theme &amp; Ornaments
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={inspectorTab === 'layout'}
+              className={`ps-hud-inspector-tab${inspectorTab === 'layout' ? ' is-active' : ''}`}
+              onClick={() => setInspectorTab('layout')}
+            >
+              HUD Layout &amp; Zones
+            </button>
+          </div>
+
+          <div className="ps-hud-studio-scroll">
+            {inspectorTab === 'theme' ? (
+              <ThemeControlsPanel
+                value={themeDraft}
+                onChange={next => {
+                  setThemeDraft(next);
+                  setPreviewOverride(null);
+                  setPreviewZoneName(null);
+                  setDirty(true);
+                }}
+              />
+            ) : (
+              <HudLayoutPanel
+                layout={hudDraft}
+                availableMaps={liveManifest?.maps || []}
+                onChange={next => {
+                  setHudDraft(next);
+                  setDirty(true);
+                }}
+                onPreviewZoneTheme={(presetId, zoneId) => {
+                  if (!presetId) {
+                    setPreviewOverride(null);
+                    setPreviewZoneName(null);
+                  } else {
+                    setPreviewOverride(stripThemePresetMeta(presetId));
+                    setPreviewZoneName(zoneId);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </aside>
+
+        <main className="ps-hud-studio-main" aria-label="HUD live stage preview">
+          <HudStagePreview
+            theme={stageTheme}
+            hudLayout={hudDraft}
+            activeZoneLabel={previewZoneName}
+          />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+HudEditorTool.propTypes = {
+  manifest: PropTypes.object,
+  onSaveManifest: PropTypes.func,
+  tabId: PropTypes.string,
+};

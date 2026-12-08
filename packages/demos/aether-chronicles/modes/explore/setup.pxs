@@ -1,0 +1,26 @@
+-- Aether Chronicles Explore Mode Setup
+ExploreState = ExploreState or {
+  speed = 0.09,
+  cooldown = 0,
+  particleTick = 0,
+  lastPrompt = nil
+}
+
+pixos.register_mode('explore', {
+  picker = false,
+  setup = function(params)
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('kael')
+    pixos.hide_action_menu()
+    pixos.show_banner('PRECURSOR ECO SANCTUARY', '#38bdf8', 1500)
+    pixos.play_music('audio/music/sanctuary_theme.ogg', { fadeIn = 0.8, loop = true })
+    pixos.update_health_bar('Kael', 180, 180)
+    pixos.update_mp_bar('Kael', 60, 60)
+    pixos.update_health_bar('Lyra', 130, 130)
+    pixos.update_mp_bar('Lyra', 95, 95)
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

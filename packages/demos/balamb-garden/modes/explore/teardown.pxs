@@ -1,0 +1,4 @@
+FF8Local.menuOpen = false
+FF8Local.walkTarget = nil
+pixos.hide_interaction_prompt()
+pixos.hide_action_menu()

@@ -1,0 +1,7 @@
+local dest = pixos.show_choice('Balamb Garden Central Directory — Fast Travel:', { 'Stay in Main Hall', 'Garden Quad & Fountain', 'Main Front Gate (Overworld Exit)' })
+if dest == 1 then
+  pixos.set_sprite_pos('avatar', 10, 4)
+elseif dest == 2 then
+  pixos.set_sprite_pos('avatar', 10, 17)
+end
+pixos.play_sfx('audio/sfx/sfx_draw.wav')

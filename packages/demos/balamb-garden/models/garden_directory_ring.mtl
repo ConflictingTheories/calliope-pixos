@@ -1,0 +1,22 @@
+# PixoSpritz FF8 Material Library: garden_directory_ring
+newmtl plinth_marble
+Ka 0.25 0.25 0.28
+Kd 0.831 0.878 0.918
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd garden_directory_ring_tex.png
+newmtl holo_cyan
+Ka 0.25 0.25 0.28
+Kd 0.361 0.925 0.980
+Ks 0.20 0.22 0.25
+Ke 0.450 0.920 1.000
+d 1
+map_Kd garden_directory_ring_tex.png
+newmtl gold_bevel
+Ka 0.25 0.25 0.28
+Kd 0.878 0.722 0.337
+Ks 0.20 0.22 0.25
+Ke 0.000 0.000 0.000
+d 1
+map_Kd garden_directory_ring_tex.png

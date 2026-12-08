@@ -1,0 +1,2 @@
+pixos.hide_interaction_prompt()
+pixos.transition_zone('fire_cavern', 'swirl', 600)

@@ -1,0 +1,11 @@
+{
+  "name": "battle",
+  "setup": "setup.pxs",
+  "update": "update.pxs",
+  "mappings": {
+    "confirm": ["e", "k", "Enter", " "],
+    "explore": ["Escape", "b"],
+    "cam_left": ["q"],
+    "cam_right": ["r"]
+  }
+}

@@ -1,0 +1,90 @@
+-- Verdant Sanctum Explore Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if ExploreState.cooldown > 0 then
+    ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
+  end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  if pixos.is_action_pressed('battle') then
+    pixos.hide_interaction_prompt()
+    pixos.set_zone('rosewood_bastion')
+    pixos.set_mode('tactics')
+    return
+  end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  if dx ~= 0 or dy ~= 0 then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * ExploreState.speed
+      local sy = (rfy / mag) * ExploreState.speed
+      local nx, ny = pos[1] + sx, pos[2] + sy
+      if pixos.can_walk(nx, ny, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+      end
+    end
+  end
+
+  -- Check clickable object / NPC interaction
+  local zone = pixos.get_world() and pixos.from(world, 'currentZoneId') or 'sunlit_terrace'
+  local targets = {}
+  if zone == 'sunlit_terrace' then
+    targets = {
+      { id = 'elder_rowan', x = 10, y = 8, prompt = '[E] Speak with Elder Rowan', script = 'sprite/elder_rowan' },
+      { id = 'bramble', x = 14, y = 8, prompt = '[E] Check with Bramble', script = 'sprite/bramble_talk' },
+      { id = 'sundial', x = 8, y = 2, prompt = '[E] Inspect Grand Sun-Dial', script = 'sprite/sundial_secret' },
+      { id = 'grotto_portal', x = 2, y = 8, prompt = '[E] Enter Secret Whispering Grotto', script = 'sprite/grotto_portal' },
+      { id = 'bastion_portal', x = 16, y = 8, prompt = '[E] Cross Bridge -> Rosewood Bastion (Battle)', script = 'sprite/bastion_portal' },
+    }
+  elseif zone == 'whispering_grotto' then
+    targets = {
+      { id = 'wisp_keeper', x = 7, y = 5, prompt = '[E] Listen to Wisp Keeper', script = 'sprite/wisp_keeper' },
+      { id = 'relic_chest', x = 6, y = 2, prompt = '[E] Open Sunblade Relic Chest', script = 'sprite/relic_chest' },
+      { id = 'terrace_return', x = 11, y = 6, prompt = '[E] Return to Sunlit Terrace', script = 'sprite/terrace_return' },
+    }
+  end
+
+  local near = nil
+  local bestDist = 2.0
+  for _, t in ipairs(targets) do
+    local d = math.sqrt((pos[1] - t.x) ^ 2 + (pos[2] - t.y) ^ 2)
+    if d < bestDist then
+      bestDist = d
+      near = t
+    end
+  end
+
+  if near then
+    if ExploreState.lastPrompt ~= near.prompt then
+      pixos.show_interaction_prompt(near.prompt)
+      ExploreState.lastPrompt = near.prompt
+    end
+    if ExploreState.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      ExploreState.cooldown = 350
+      pixos.run_trigger(near.script)
+    end
+  elseif ExploreState.lastPrompt then
+    pixos.hide_interaction_prompt()
+    ExploreState.lastPrompt = nil
+  end
+end

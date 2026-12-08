@@ -1,0 +1,16 @@
+# Background Cutscene with Camera Shake, VFX, and Branching Dialogue
+@mode backdrop
+@backdrop textures/fire_cavern_arch_tex.png [fadeIn=450]
+@camera shake 0.35 350
+@vfx embers 16 7 2
+@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
+You come seeking my flame, Garden whelps? Very well—show me the cold steel of your Gunblade!
+? Face Ifrit's Flame! -> engage_ifrit
+? Quistis, any tactical advice? -> tactic_tip
+@label tactic_tip
+@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
+Watch his Hellfire! Stock Blizzard from the Draw Point or summon Shiva for Diamond Dust!
+@label engage_ifrit
+@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
+Gunblade ready. Let's end this trial!
+@end

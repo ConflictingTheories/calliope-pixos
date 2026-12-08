@@ -1,0 +1,19 @@
+{
+  "universeId": "pixospritz-festival",
+  "name": "PixoSpritz Federated Realms",
+  "version": "1.0.0",
+  "worldId": "verdant-sanctum",
+  "saveNamespace": "universe:pixospritz-festival/world:verdant-sanctum",
+  "portals": {
+    "allowOutbound": true,
+    "allowInbound": true,
+    "transferableKeys": ["sunblade_blessing", "aether_shards", "spire_rekindled"]
+  },
+  "linkedWorlds": [
+    {
+      "worldId": "emberfall-haven",
+      "uri": "pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum",
+      "label": "Emberfall Haven — Obsidian Sanctum"
+    }
+  ]
+}

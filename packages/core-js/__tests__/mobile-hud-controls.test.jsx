@@ -1,0 +1,75 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import TacticalHudOverlay from '../src/components/TacticalHudOverlay.jsx';
+import InputManager from '../src/engine/core/input/manager.js';
+
+describe('Mobile HUD touch controls & InputManager virtual actions', () => {
+  let mockEngine;
+  let inputManager;
+
+  beforeEach(() => {
+    InputManager._instance = null;
+    mockEngine = {
+      canvas: null,
+      hudCanvas: null,
+      modeManager: { getMode: () => 'default' },
+    };
+    inputManager = new InputManager(mockEngine);
+    inputManager.init();
+    window.__pixosEngine = { inputManager };
+  });
+
+  afterEach(() => {
+    delete window.__pixosEngine;
+    InputManager._instance = null;
+  });
+
+  it('renders HUD directional keypad and A/B/X/Y buttons when showTouchControls is true', () => {
+    render(<TacticalHudOverlay showTouchControls />);
+    expect(screen.getByRole('group', { name: 'Virtual gamepad controls' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Move up' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Move down' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Move left' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Move right' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Interact or confirm' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back or cancel' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy();
+  });
+
+  it('dispatches virtual keypad & action button presses into InputManager', () => {
+    render(<TacticalHudOverlay showTouchControls />);
+    const upBtn = screen.getByRole('button', { name: 'Move up' });
+    const aBtn = screen.getByRole('button', { name: 'Interact or confirm' });
+
+    fireEvent.pointerDown(upBtn, { pointerId: 1 });
+    inputManager.update();
+    expect(inputManager.isActionActive('move_up')).toBe(true);
+    expect(inputManager.isActionPressed('move_up')).toBe(true);
+
+    fireEvent.pointerUp(upBtn, { pointerId: 1 });
+    inputManager.update();
+    expect(inputManager.isActionActive('move_up')).toBe(false);
+
+    fireEvent.pointerDown(aBtn, { pointerId: 2 });
+    inputManager.update();
+    expect(inputManager.isActionActive('interact')).toBe(true);
+
+    fireEvent.pointerCancel(aBtn, { pointerId: 2 });
+    inputManager.update();
+    expect(inputManager.isActionActive('interact')).toBe(false);
+  });
+
+  it('supports runtime HUD event toggling of touchControls', () => {
+    render(<TacticalHudOverlay showTouchControls={false} />);
+    expect(screen.queryByRole('group', { name: 'Virtual gamepad controls' })).toBeNull();
+
+    fireEvent(
+      window,
+      new CustomEvent('pixos:tactical-hud', {
+        detail: { type: 'touchControls', payload: { visible: true } },
+      })
+    );
+    expect(screen.getByRole('group', { name: 'Virtual gamepad controls' })).toBeTruthy();
+  });
+});

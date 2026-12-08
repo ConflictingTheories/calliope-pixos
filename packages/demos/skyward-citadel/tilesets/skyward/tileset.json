@@ -1,0 +1,97 @@
+{
+  "name": "skyward",
+  "src": "skyward_tiles.png",
+  "sheetSize": [1024, 512],
+  "tileSize": 64,
+  "bgColor": [24, 42, 68],
+  "textures": {
+    "GRASS": [0, 0],
+    "WILDFLOWER": [1, 0],
+    "PATH_STONE": [2, 0],
+    "MARBLE_PLAZA": [3, 0],
+    "MOSS_CLIFF": [5, 0],
+    "CASTLE_WALL": [6, 0],
+    "WOOD_BRIDGE": [9, 0],
+    "STAIR_N": [10, 0],
+    "STAIR_E": [12, 0],
+    "STAIR_W": [13, 0],
+    "JUMP_PAD": [15, 0],
+    "WATER_1": [1, 1],
+    "WATER_2": [2, 1],
+    "WATER_3": [3, 1],
+    "WATER_4": [4, 1],
+    "LANTERN_1": [9, 1],
+    "LANTERN_2": [10, 1],
+    "LANTERN_3": [11, 1],
+    "LANTERN_4": [12, 1],
+    "GOAL_PAD": [5, 2]
+  },
+  "sideTextures": {
+    "GRASS": "MOSS_CLIFF",
+    "WILDFLOWER": "MOSS_CLIFF",
+    "PATH_STONE": "MOSS_CLIFF",
+    "MARBLE_PLAZA": "CASTLE_WALL",
+    "JUMP_PAD": "CASTLE_WALL",
+    "GOAL_PAD": "MARBLE_PLAZA"
+  },
+  "animations": {
+    "WATER_1": {
+      "frames": ["WATER_1", "WATER_2", "WATER_3", "WATER_4"],
+      "fps": 4
+    },
+    "LANTERN_1": {
+      "frames": ["LANTERN_1", "LANTERN_2", "LANTERN_3", "LANTERN_4"],
+      "fps": 5
+    }
+  },
+  "emissive": {
+    "LANTERN_1": 1,
+    "JUMP_PAD": 0.65,
+    "GOAL_PAD": 0.55
+  },
+  "tileLights": {
+    "LANTERN_1": {
+      "color": [1, 0.82, 0.42],
+      "radius": 4.5,
+      "intensity": 1.2
+    }
+  },
+  "tileMetadata": {
+    "GRASS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "WATER_1": {
+      "flags": {
+        "water": true,
+        "solid": true
+      }
+    },
+    "CASTLE_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

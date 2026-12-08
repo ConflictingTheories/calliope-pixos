@@ -1,0 +1,4 @@
+pixos.show_message("The Garden Festival committee needs recruits! Come back safe from Fire Cavern with Ifrit on our side, okay?", {
+  speaker = 'Selphie Tilmitt',
+  portrait = 'textures/portraits/selphie.png'
+})

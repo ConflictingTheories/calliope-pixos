@@ -1,0 +1,12 @@
+{
+  "zone.lantern_square": "Havre-Braise — Place des Lanternes",
+  "zone.clockwork_bridge": "Viaduc Céleste — Arche Mécanique",
+  "zone.obsidian_sanctum": "Flèche des Lanternes — Sanctuaire d’Obsidienne",
+  "quest.title": "Raviver la Flèche",
+  "quest.step1": "Parlez à Maître Orin près de la fontaine",
+  "quest.step2": "Traversez le Viaduc et récoltez les Éclats d’Éther",
+  "quest.step3": "Apaisez la Gardienne Vespera dans le Sanctuaire",
+  "hud.controls": "WASD Bouger | Shift Courir | Espace Sauter | J Attaquer | E Interagir | Tab Roue",
+  "toast.shard": "Éclat d’Éther récolté (+1)",
+  "toast.federated": "Portail fédéré synchronisé avec Verdant Sanctum !"
+}

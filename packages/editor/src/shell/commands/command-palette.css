@@ -1,0 +1,179 @@
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Editor – Command palette styles
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ *
+ * (P2-08/P2-09) Uses the canonical design-system tokens
+ * (--color-*) declared in src/design-system/ so both Dark and
+ * Studio Light themes stay crisp and high-contrast.
+ */
+
+.px-command-palette-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(2px);
+  z-index: var(--z-modal, 1100);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.px-command-palette {
+  width: min(580px, 92vw);
+  max-height: 64vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-4);
+  overflow: hidden;
+}
+
+.px-command-palette-input {
+  background: var(--color-bg-surface);
+  border: none;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  padding: 12px 16px;
+  font-size: 14px;
+  outline: none;
+  border-radius: 0;
+}
+
+.px-command-palette-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.px-command-palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  transition: background var(--transition-fast);
+}
+
+.px-command-palette-item.active {
+  background: var(--color-bg-selected);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 45%, transparent);
+  color: var(--color-text-primary);
+}
+
+.px-command-palette-item.disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.px-command-palette-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.px-command-palette-group {
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.px-command-palette-item.active .px-command-palette-group {
+  color: var(--color-brand-secondary);
+  border-color: color-mix(in srgb, var(--color-brand-secondary) 40%, transparent);
+}
+
+.px-command-palette-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.px-command-palette-shortcut {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.px-command-palette-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+}
+
+.px-command-palette-footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.px-command-palette-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* (P2-07) Save status indicator — replaces alert() dialogs. */
+.editor-save-status {
+  position: fixed;
+  bottom: 30px;
+  right: 16px;
+  z-index: var(--z-toast, 1200);
+  padding: 7px 13px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  box-shadow: var(--elevation-2);
+}
+
+.editor-save-status--saved {
+  border-color: var(--color-success);
+}
+
+.editor-save-status--error {
+  border-color: var(--color-error);
+  color: var(--color-error-text);
+}
+
+.editor-save-status--retrying,
+.editor-save-status--writing,
+.editor-save-status--validating {
+  border-color: var(--color-warning);
+}
+
+.editor-tool-loading {
+  padding: 2rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}

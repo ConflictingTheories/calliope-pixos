@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/character.schema.json",
+  "title": "PixoSpritz Character Definition",
+  "description": "Schema for modular character sheets combining appearance layers, equipment, inventory, stats, and status effects",
+  "type": "object",
+  "required": ["id", "name"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique character identifier"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Display name"
+    },
+    "title": {
+      "type": "string",
+      "description": "Optional character title or subtitle"
+    },
+    "description": {
+      "type": "string"
+    },
+    "classId": {
+      "type": "string"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "sprite": {
+      "type": "string",
+      "description": "Base sprite config path or sprite ID"
+    },
+    "portraitSrc": {
+      "type": "string"
+    },
+    "rigProfile": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "cellSize": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "properties": {
+        "bodyType": { "type": "string" },
+        "skinTint": { "type": "string" },
+        "hairStyle": { "type": "string" },
+        "hairTint": { "type": "string" },
+        "eyeStyle": { "type": "string" },
+        "eyeTint": { "type": "string" },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["slot"],
+            "properties": {
+              "slot": { "type": "string" },
+              "src": { "type": "string" },
+              "spriteConfig": { "type": "string" },
+              "tint": { "type": "string" },
+              "zIndex": { "type": "number" },
+              "visible": { "type": "boolean" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "equipment": {
+      "type": "object",
+      "description": "Map of equipment slot ID to item ID or serialized item object"
+    },
+    "inventory": {
+      "type": "array",
+      "description": "Initial inventory entries"
+    },
+    "statuses": {
+      "type": "array",
+      "description": "Active or initial status effects"
+    },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,2 @@
+pixos.hide_interaction_prompt()
+pixos.transition_zone('balamb_town', 'cross', 500)

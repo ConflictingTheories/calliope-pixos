@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "stats": {
+    "hp": {
+      "label": "Vitality",
+      "default": 100,
+      "min": 0,
+      "max": 999
+    },
+    "aether": {
+      "label": "Lantern Aether",
+      "default": 60,
+      "min": 0,
+      "max": 200
+    },
+    "atk": {
+      "label": "Strike",
+      "default": 22,
+      "min": 1,
+      "max": 255
+    },
+    "def": {
+      "label": "Ward",
+      "default": 14,
+      "min": 0,
+      "max": 255
+    },
+    "spd": {
+      "label": "Agility",
+      "default": 12,
+      "min": 1,
+      "max": 99
+    }
+  },
+  "equipmentSlots": ["lantern", "cloak", "charm"]
+}

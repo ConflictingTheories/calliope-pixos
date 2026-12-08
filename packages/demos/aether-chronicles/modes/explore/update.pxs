@@ -1,0 +1,120 @@
+-- Aether Chronicles Explore Mode Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+
+  if ExploreState.cooldown > 0 then
+    ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
+  end
+
+  -- Camera Rotation & Pitch Controls (Q / R / C)
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
+
+  -- Quick-jump to Aether Spire Tactical Battle (B)
+  if pixos.is_action_pressed('battle') then
+    pixos.hide_interaction_prompt()
+    pixos.set_zone('aether_spire')
+    pixos.set_mode('tactics')
+    return
+  end
+
+  -- Continuous Blue Eco Fountain & Brazier Particles
+  ExploreState.particleTick = ExploreState.particleTick + 1
+  if ExploreState.particleTick % 5 == 0 then
+    pixos.emit_particles({ 8.5, 5.5, 0.9 }, {
+      count = 8,
+      life = 1150,
+      speed = 0.045,
+      spread = 0.32,
+      size = 0.09,
+      color = { 0.35, 0.88, 1.0 },
+      gravity = { 0, 0, -0.0025 },
+      drag = 0.99
+    })
+  end
+  if ExploreState.particleTick % 9 == 0 then
+    pixos.emit_particles({ 5.5, 7.5, 1.0 }, {
+      count = 4, life = 650, speed = 0.025, spread = 0.2, size = 0.08,
+      color = { 1.0, 0.65, 0.2 }, gravity = { 0, 0, 0.0018 }, drag = 0.97
+    })
+    pixos.emit_particles({ 12.5, 7.5, 1.0 }, {
+      count = 4, life = 650, speed = 0.025, spread = 0.2, size = 0.08,
+      color = { 1.0, 0.65, 0.2 }, gravity = { 0, 0, 0.0018 }, drag = 0.97
+    })
+  end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  local pos = pixos.get_sprite_pos('kael')
+  if pos then
+    local dx, dy = 0, 0
+    local spd = ExploreState.speed
+    if pixos.is_action_held('move_up') then dy = -spd
+    elseif pixos.is_action_held('move_down') then dy = spd end
+    if pixos.is_action_held('move_left') then dx = -spd
+    elseif pixos.is_action_held('move_right') then dx = spd end
+
+    if dx ~= 0 or dy ~= 0 then
+      local nx, ny = pos[1] + dx, pos[2] + dy
+      if pixos.can_walk(nx, ny, 'kael') then
+        pixos.move_sprite('kael', dx, dy)
+      end
+    end
+
+    -- Contextual interaction prompt based on proximity
+    local near = nil
+    local promptText = nil
+    if math.abs(pos[1] - 6) < 1.9 and math.abs(pos[2] - 6) < 1.9 then
+      near = 'lyra'
+      promptText = '[E] Talk to Lyra (Symbologist)'
+    elseif math.abs(pos[1] - 11) < 1.9 and math.abs(pos[2] - 6) < 1.9 then
+      near = 'pip'
+      promptText = '[E] Talk to Pip (Eco Heal & Hints)'
+    elseif math.abs(pos[1] - 2) < 1.9 and math.abs(pos[2] - 13) < 1.9 then
+      near = 'chest'
+      promptText = '[E] Open Precursor Chest'
+    elseif math.abs(pos[1] - 8) < 2.1 and math.abs(pos[2] - 2) < 2.1 then
+      near = 'portal'
+      promptText = '[E] Enter Aether Spire (Tactical Battle)'
+    end
+
+    if promptText ~= ExploreState.lastPrompt then
+      ExploreState.lastPrompt = promptText
+      if promptText then
+        pixos.show_interaction_prompt(promptText)
+      else
+        pixos.hide_interaction_prompt()
+      end
+    end
+
+    if ExploreState.cooldown <= 0 and pixos.is_action_pressed('interact') then
+      ExploreState.cooldown = 350
+      if near == 'lyra' then
+        pixos.play_cutscene('cutscenes/sanctuary_intro.pxc')
+      elseif near == 'pip' then
+        pixos.play_sprite_anim('pip', 'skill')
+        pixos.emit_particles({ 11.5, 6.5, 0.8 }, {
+          count = 24, life = 900, speed = 0.05, spread = 0.8, size = 0.1,
+          color = { 0.35, 1.0, 0.55 }, gravity = { 0, 0, 0.001 }, drag = 0.96
+        })
+        pixos.show_dialogue('Pip', 'Feel that Blue Eco surge, dood! Press [B] or enter the northern Rune Portal to test your Battle Skills at the Aether Spire!')
+      elseif near == 'chest' then
+        pixos.emit_particles({ 2.5, 13.5, 0.6 }, {
+          count = 28, life = 1000, speed = 0.06, spread = 0.9, size = 0.1,
+          color = { 1.0, 0.85, 0.25 }, gravity = { 0, 0, -0.001 }, drag = 0.95
+        })
+        pixos.play_sfx('audio/sfx/chime.ogg')
+        pixos.show_dialogue('Treasure Chest', 'Obtained Precursor Gunblade Core & 3x Aether Potions!')
+      elseif near == 'portal' then
+        pixos.play_sfx('audio/sfx/chime.ogg')
+        pixos.hide_interaction_prompt()
+        pixos.set_zone('aether_spire')
+        pixos.set_mode('tactics')
+      end
+    end
+  end
+end

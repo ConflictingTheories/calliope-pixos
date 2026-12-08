@@ -1,0 +1,153 @@
+{
+  "id": "eco_sanctuary",
+  "name": "Precursor Eco Sanctuary",
+  "description": "An ancient Precursor courtyard infused with Blue Eco fountains, mossy ruins, and a rift to the Aether Spire.",
+  "tileset": "precursor",
+  "bounds": [0, 0, 18, 16],
+  "tileSize": [32, 32],
+  "mode": "explore",
+  "audioSrc": "audio/music/sanctuary_theme.ogg",
+  "onLoad": "zone/sanctuary_load",
+  "skybox": "cosmic",
+  "lights": [
+    {
+      "id": "sun_warm",
+      "type": "directional",
+      "pos": [9, 8, 12],
+      "color": [1.0, 0.94, 0.84],
+      "intensity": 0.95,
+      "enabled": true
+    },
+    {
+      "id": "fountain_eco",
+      "type": "point",
+      "pos": [8.5, 5.5, 2.0],
+      "color": [0.3, 0.85, 1.0],
+      "intensity": 0.85,
+      "range": 8,
+      "enabled": true
+    },
+    {
+      "id": "torch_left",
+      "type": "point",
+      "pos": [5.5, 7.5, 2.0],
+      "color": [1.0, 0.68, 0.3],
+      "intensity": 0.65,
+      "range": 5,
+      "enabled": true
+    },
+    {
+      "id": "torch_right",
+      "type": "point",
+      "pos": [11.5, 7.5, 2.0],
+      "color": [1.0, 0.68, 0.3],
+      "intensity": 0.65,
+      "range": 5,
+      "enabled": true
+    },
+    {
+      "id": "portal_glow",
+      "type": "point",
+      "pos": [8.5, 2.0, 2.0],
+      "color": [0.75, 0.4, 1.0],
+      "intensity": 0.75,
+      "range": 6,
+      "enabled": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "precursor_obelisk_w",
+      "type": "obelisk",
+      "mtl": false,
+      "pos": [3, 5, 0],
+      "scale": [0.75, 0.75, 0.75],
+      "position": [3, 5, 0]
+    },
+    {
+      "id": "precursor_obelisk_e",
+      "type": "obelisk",
+      "mtl": false,
+      "pos": [14, 5, 0],
+      "scale": [0.75, 0.75, 0.75],
+      "position": [14, 5, 0]
+    }
+  ],
+  "sprites": [
+    {
+      "id": "kael",
+      "type": "kael",
+      "pos": [8, 13, 0],
+      "facing": "N",
+      "bindCamera": true
+    },
+    {
+      "id": "lyra",
+      "type": "lyra",
+      "pos": [6, 6, 0.25],
+      "facing": "S",
+      "portraitSrc": "portraits/lyra.png",
+      "selectTrigger": "sprite/lyra_talk"
+    },
+    {
+      "id": "pip",
+      "type": "pip",
+      "pos": [11, 6, 0.25],
+      "facing": "S",
+      "portraitSrc": "portraits/pip.png",
+      "selectTrigger": "sprite/pip_talk"
+    },
+    {
+      "id": "eco_fountain",
+      "type": "fountain",
+      "pos": [8, 5, 0.25],
+      "facing": "S",
+      "onStep": "sprite/fountain_particles",
+      "loopParticles": true
+    },
+    {
+      "id": "brazier_l",
+      "type": "torch",
+      "pos": [5, 7, 0.25],
+      "facing": "S",
+      "onStep": "sprite/torch_particles"
+    },
+    {
+      "id": "brazier_r",
+      "type": "torch",
+      "pos": [12, 7, 0.25],
+      "facing": "S",
+      "onStep": "sprite/torch_particles"
+    },
+    {
+      "id": "sanctuary_chest",
+      "type": "chest",
+      "pos": [2, 13, 0],
+      "facing": "S",
+      "selectTrigger": "sprite/chest_open"
+    },
+    {
+      "id": "spire_portal",
+      "type": "portal",
+      "pos": [8, 2, 0],
+      "facing": "S",
+      "zones": ["aether_spire"],
+      "state": "open",
+      "selectTrigger": "sprite/portal_warp"
+    }
+  ],
+  "portals": [
+    {
+      "id": "to_spire",
+      "pos": [8, 2, 0],
+      "targetZone": "aether_spire",
+      "targetPos": [6, 9, 0]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "load-spritz",
+      "trigger": "zone/sanctuary_load"
+    }
+  ]
+}

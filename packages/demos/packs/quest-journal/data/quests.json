@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "pack": "quest-journal",
+  "quests": [
+    {
+      "id": "lantern_vigil",
+      "title": "The Lantern Vigil",
+      "giver": "Archivist Soraia",
+      "summary": "Rekindle the three spire braziers before the ember tide recedes.",
+      "stages": [
+        "Speak with Archivist Soraia in Lantern Square",
+        "Collect the Ember Prism on Clockwork Bridge",
+        "Ignite the Obsidian Sanctum Brazier"
+      ],
+      "reward": {
+        "gold": 120,
+        "item": "ember_key"
+      }
+    },
+    {
+      "id": "lost_blueprints",
+      "title": "Clockwork Blueprints",
+      "giver": "Engineer Orin",
+      "summary": "Recover the misplaced aqueduct schematics from the lower viaduct.",
+      "stages": ["Search the viaduct supply crates", "Return the schematics to Engineer Orin"],
+      "reward": {
+        "gold": 75,
+        "item": "brass_gear"
+      }
+    }
+  ]
+}

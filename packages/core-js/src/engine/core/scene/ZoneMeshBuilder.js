@@ -1,0 +1,586 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine           **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+/**
+ * ZoneMeshBuilder - Builds 16x16 chunked WebGL meshes for a Zone,
+ * including per-vertex normals, vertex AO, emissive channels, animated
+ * tile UV tracking, per-tile cliff textures, and tactical overlays.
+ */
+export const CHUNK_SIZE = 16;
+
+const SIDE_NORMALS = {
+  S: [0, -1, 0],
+  N: [0, 1, 0],
+  W: [-1, 0, 0],
+  E: [1, 0, 0],
+};
+
+/**
+ * Computes the effective top Z elevation for a cell (i, j).
+ * @param {object} zone
+ * @param {number} i - Local X index [0..width-1]
+ * @param {number} j - Local Y index [0..height-1]
+ * @returns {number}
+ */
+export function getCellTopZ(zone, i, j) {
+  const width = zone.size[0];
+  const height = zone.size[1];
+  if (i < 0 || j < 0 || i >= width || j >= height) return 0;
+  const idx = j * width + i;
+  const cell = zone.cells?.[idx];
+  if (!cell || !Array.isArray(cell) || cell.length < 3) return 0;
+  const baseZ = typeof cell[2] === 'number' ? cell[2] : 0;
+  const heightOverride =
+    zone.heights && zone.heights[j] && typeof zone.heights[j][i] === 'number'
+      ? zone.heights[j][i]
+      : null;
+  return heightOverride !== null ? heightOverride : baseZ;
+}
+
+/**
+ * Computes flat triangle normals for an array of triangle coordinates.
+ * @param {number[]} verts - Flat array of [x,y,z,...] (multiple of 9)
+ * @returns {number[]} Flat array of normals matching verts length
+ */
+export function computeTriangleNormals(verts) {
+  const norms = new Array(verts.length);
+  for (let i = 0; i + 8 < verts.length; i += 9) {
+    const ux = verts[i + 3] - verts[i];
+    const uy = verts[i + 4] - verts[i + 1];
+    const uz = verts[i + 5] - verts[i + 2];
+    const vx = verts[i + 6] - verts[i];
+    const vy = verts[i + 7] - verts[i + 1];
+    const vz = verts[i + 8] - verts[i + 2];
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len > 1e-6) {
+      nx /= len;
+      ny /= len;
+      nz /= len;
+    } else {
+      nx = 0;
+      ny = 0;
+      nz = 1;
+    }
+    for (let k = 0; k < 3; k++) {
+      norms[i + k * 3] = nx;
+      norms[i + k * 3 + 1] = ny;
+      norms[i + k * 3 + 2] = nz;
+    }
+  }
+  return norms;
+}
+
+/**
+ * Computes per-vertex top-surface ambient occlusion based on taller neighbors.
+ */
+function computeTopVertexAO(zone, i, j, zTop) {
+  const width = zone.size[0];
+  const height = zone.size[1];
+  const sampleHigher = (ni, nj) => {
+    if (ni < 0 || nj < 0 || ni >= width || nj >= height) return 0;
+    return getCellTopZ(zone, ni, nj) > zTop + 0.15 ? 1 : 0;
+  };
+  const n = sampleHigher(i, j + 1);
+  const s = sampleHigher(i, j - 1);
+  const e = sampleHigher(i + 1, j);
+  const w = sampleHigher(i - 1, j);
+  const ne = sampleHigher(i + 1, j + 1);
+  const nw = sampleHigher(i - 1, j + 1);
+  const se = sampleHigher(i + 1, j - 1);
+  const sw = sampleHigher(i - 1, j - 1);
+  const cornerAO = (a, b, d) => {
+    const occ = a && b ? 3 : a + b + d;
+    return 1.0 - occ * 0.13;
+  };
+  return {
+    sw: cornerAO(s, w, sw),
+    se: cornerAO(s, e, se),
+    nw: cornerAO(n, w, nw),
+    ne: cornerAO(n, e, ne),
+  };
+}
+
+/**
+ * Emits vertical cliff skirt quads between (x, y, zTop) and lower neighbor zBottom.
+ */
+function emitCliffQuad(
+  x,
+  y,
+  zTop,
+  zBottom,
+  side,
+  uvRect,
+  emissive,
+  outVerts,
+  outTex,
+  outNorms,
+  outAO,
+  outEmissive
+) {
+  if (zTop <= zBottom + 0.001) return;
+  const [u0, v0, u1, v1] = uvRect;
+  const span = Math.max(1, Math.ceil(zTop - zBottom));
+  const stepZ = (zTop - zBottom) / span;
+  const normal = SIDE_NORMALS[side] || [0, -1, 0];
+
+  for (let s = 0; s < span; s++) {
+    const zb = zBottom + s * stepZ;
+    const zt = zb + stepZ;
+    let p0;
+    let p1;
+    let p2;
+    let p3;
+    if (side === 'S') {
+      p0 = [x, y, zb];
+      p1 = [x + 1, y, zb];
+      p2 = [x + 1, y, zt];
+      p3 = [x, y, zt];
+    } else if (side === 'N') {
+      p0 = [x + 1, y + 1, zb];
+      p1 = [x, y + 1, zb];
+      p2 = [x, y + 1, zt];
+      p3 = [x + 1, y + 1, zt];
+    } else if (side === 'W') {
+      p0 = [x, y + 1, zb];
+      p1 = [x, y, zb];
+      p2 = [x, y, zt];
+      p3 = [x, y + 1, zt];
+    } else {
+      p0 = [x + 1, y, zb];
+      p1 = [x + 1, y + 1, zb];
+      p2 = [x + 1, y + 1, zt];
+      p3 = [x + 1, y, zt];
+    }
+
+    const aoBottom = s === 0 ? 0.56 : 0.74;
+    const aoTop = s === span - 1 ? 0.96 : 0.84;
+
+    outVerts.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+    outTex.push(u0, v1, u1, v1, u1, v0, u0, v1, u1, v0, u0, v0);
+    for (let v = 0; v < 6; v++) {
+      outNorms.push(normal[0], normal[1], normal[2]);
+      outEmissive.push(emissive);
+    }
+    outAO.push(aoBottom, aoBottom, aoTop, aoBottom, aoTop, aoTop);
+  }
+}
+
+/**
+ * Case-insensitive lookup helper inside a tileset dictionary.
+ */
+function lookupTextureOffset(texMap, key) {
+  if (!texMap || !key) return null;
+  if (texMap[key]) return texMap[key];
+  const lower = String(key).toLowerCase();
+  for (const k of Object.keys(texMap)) {
+    if (k.toLowerCase() === lower) return texMap[k];
+  }
+  return null;
+}
+
+/**
+ * Resolves a [u0, v0, u1, v1] UV rectangle for cliff walls from per-tile
+ * sideTexture metadata, common cliff keys (case-insensitive), or fallback texture.
+ */
+function resolveCliffUVRect(tileset, tileId, fallbackTexId) {
+  const texMap = tileset?.textures || {};
+  const metaSideKey =
+    tileset?.tileMetadata?.[tileId]?.sideTexture ||
+    tileset?.tileMetadata?.[fallbackTexId]?.sideTexture ||
+    tileset?.sideTextures?.[fallbackTexId];
+
+  const texOffset = lookupTextureOffset(texMap, metaSideKey) ||
+    lookupTextureOffset(texMap, 'cliff') ||
+    lookupTextureOffset(texMap, 'wall') ||
+    lookupTextureOffset(texMap, 'wall_l') ||
+    lookupTextureOffset(texMap, fallbackTexId) || [0, 0];
+
+  const sw = tileset?.sheetSize?.[0] || 256;
+  const sh = tileset?.sheetSize?.[1] || 256;
+  const ts = tileset?.tileSize || 16;
+  const uw = ts / sw;
+  const vh = ts / sh;
+  const insetU = 0.25 / sw;
+  const insetV = 0.25 / sh;
+  const u0 = texOffset[0] * uw + insetU;
+  const v0 = texOffset[1] * vh + insetV;
+  return [u0, v0, u0 + uw - insetU * 2, v0 + vh - insetV * 2];
+}
+
+/**
+ * Resolves emissive intensity [0..1+] for a tile or texture variant.
+ */
+function resolveEmissive(tileset, tileId, texId) {
+  const meta =
+    tileset?.tileMetadata?.[tileId]?.emissive ?? tileset?.tileMetadata?.[texId]?.emissive;
+  if (typeof meta === 'number') return meta;
+  const mapVal = tileset?.emissive?.[texId];
+  return typeof mapVal === 'number' ? mapVal : 0.0;
+}
+
+/**
+ * Builds 16x16 chunked vertex, normal, UV, AO & emissive buffers for a Zone.
+ * @param {object} zone
+ * @returns {Array<object>}
+ */
+export function buildZoneChunks(zone) {
+  const width = zone.size[0];
+  const height = zone.size[1];
+  const rm = zone.engine.renderManager;
+  const gl = zone.engine.gl;
+  const chunksX = Math.ceil(width / CHUNK_SIZE);
+  const chunksY = Math.ceil(height / CHUNK_SIZE);
+  const chunks = [];
+  const sw = zone.tileset?.sheetSize?.[0] || 256;
+  const sh = zone.tileset?.sheetSize?.[1] || 256;
+  const ts = zone.tileset?.tileSize || 16;
+  const uw = ts / sw;
+  const vh = ts / sh;
+
+  for (let cy = 0; cy < chunksY; cy++) {
+    for (let cx = 0; cx < chunksX; cx++) {
+      const startX = cx * CHUNK_SIZE;
+      const startY = cy * CHUNK_SIZE;
+      const endX = Math.min(startX + CHUNK_SIZE, width);
+      const endY = Math.min(startY + CHUNK_SIZE, height);
+
+      const chunkVerts = [];
+      const chunkTex = [];
+      const chunkNorms = [];
+      const chunkAO = [];
+      const chunkEmissive = [];
+      const animatedCells = [];
+
+      for (let j = startY; j < endY; j++) {
+        for (let i = startX; i < endX; i++) {
+          const k = j * width + i;
+          const cell = zone.cells[k];
+          if (!cell || !Array.isArray(cell)) continue;
+
+          const layers = Math.floor(cell.length / 3);
+          const heightOverride =
+            zone.heights && zone.heights[j] && typeof zone.heights[j][i] === 'number'
+              ? zone.heights[j][i]
+              : null;
+
+          const zTop = getCellTopZ(zone, i, j);
+          const aoCorners = computeTopVertexAO(zone, i, j, zTop);
+          const wx = zone.bounds[0] + i;
+          const wy = zone.bounds[1] + j;
+
+          const baseZ0 = typeof cell[2] === 'number' ? cell[2] : 0;
+          let lastTileId = 0;
+          let lastTexId = 0;
+          for (let l = 0; l < layers; l++) {
+            const tileId = cell[3 * l];
+            const tileVariant = cell[3 * l + 1];
+            lastTileId = tileId;
+            lastTexId = tileVariant;
+            let z = cell[3 * l + 2];
+            if (typeof z !== 'number') z = 0;
+            const layerOverride = heightOverride !== null ? heightOverride + (z - baseZ0) : null;
+            const tilePos = [wx, wy, z];
+            const verts = zone.tileset.getTileVertices(tileId, tilePos, layerOverride);
+            const tcoords = zone.tileset.getTileTexCoords(tileId, tileVariant);
+            const norms = computeTriangleNormals(verts);
+            const emissiveVal = resolveEmissive(zone.tileset, tileId, tileVariant);
+
+            const animSpec =
+              zone.tileset?.animations?.[tileVariant] || zone.tileset?.animations?.[tileId];
+            if (animSpec && (Array.isArray(animSpec.frames) || Array.isArray(animSpec.scroll))) {
+              const texStartIdx = chunkTex.length;
+              const baseOffset = lookupTextureOffset(zone.tileset?.textures, tileVariant) || [0, 0];
+              animatedCells.push({
+                texStartIdx,
+                count: tcoords.length,
+                baseCoords: new Float32Array(tcoords),
+                baseCol: baseOffset[0],
+                baseRow: baseOffset[1],
+                spec: animSpec,
+                lastFrame: -1,
+              });
+            }
+
+            for (let v = 0; v < verts.length; v++) chunkVerts.push(verts[v]);
+            for (let t = 0; t < tcoords.length; t++) chunkTex.push(tcoords[t]);
+            for (let n = 0; n < norms.length; n++) chunkNorms.push(norms[n]);
+
+            for (let v = 0; v + 2 < verts.length; v += 3) {
+              const vx = verts[v] - wx;
+              const vy = verts[v + 1] - wy;
+              let ao = 1.0;
+              if (norms[v + 2] > 0.5) {
+                ao =
+                  vx > 0.5
+                    ? vy > 0.5
+                      ? aoCorners.ne
+                      : aoCorners.se
+                    : vy > 0.5
+                      ? aoCorners.nw
+                      : aoCorners.sw;
+              }
+              chunkAO.push(ao);
+              chunkEmissive.push(emissiveVal);
+            }
+          }
+
+          // Auto-skirt cliff extrusion against 4 neighbors (outer map edges drop to zVoid = -2.0)
+          const zVoid = -2.0;
+          const uvRect = resolveCliffUVRect(zone.tileset, lastTileId, lastTexId);
+          const zS = j > 0 ? getCellTopZ(zone, i, j - 1) : zVoid;
+          const zN = j < height - 1 ? getCellTopZ(zone, i, j + 1) : zVoid;
+          const zW = i > 0 ? getCellTopZ(zone, i - 1, j) : zVoid;
+          const zE = i < width - 1 ? getCellTopZ(zone, i + 1, j) : zVoid;
+
+          if (zTop > zS) {
+            emitCliffQuad(
+              wx,
+              wy,
+              zTop,
+              zS,
+              'S',
+              uvRect,
+              0,
+              chunkVerts,
+              chunkTex,
+              chunkNorms,
+              chunkAO,
+              chunkEmissive
+            );
+          }
+          if (zTop > zN) {
+            emitCliffQuad(
+              wx,
+              wy,
+              zTop,
+              zN,
+              'N',
+              uvRect,
+              0,
+              chunkVerts,
+              chunkTex,
+              chunkNorms,
+              chunkAO,
+              chunkEmissive
+            );
+          }
+          if (zTop > zW) {
+            emitCliffQuad(
+              wx,
+              wy,
+              zTop,
+              zW,
+              'W',
+              uvRect,
+              0,
+              chunkVerts,
+              chunkTex,
+              chunkNorms,
+              chunkAO,
+              chunkEmissive
+            );
+          }
+          if (zTop > zE) {
+            emitCliffQuad(
+              wx,
+              wy,
+              zTop,
+              zE,
+              'E',
+              uvRect,
+              0,
+              chunkVerts,
+              chunkTex,
+              chunkNorms,
+              chunkAO,
+              chunkEmissive
+            );
+          }
+        }
+      }
+
+      if (chunkVerts.length > 0) {
+        const texUsage =
+          animatedCells.length > 0 ? gl.DYNAMIC_DRAW || gl.STATIC_DRAW : gl.STATIC_DRAW;
+        const vPos = rm.createBuffer(new Float32Array(chunkVerts), gl.STATIC_DRAW, 3);
+        const texData = new Float32Array(chunkTex);
+        const vTex = rm.createBuffer(texData, texUsage, 2);
+        const vNorm = rm.createBuffer(new Float32Array(chunkNorms), gl.STATIC_DRAW, 3);
+        const vAO = rm.createBuffer(new Float32Array(chunkAO), gl.STATIC_DRAW, 1);
+        const vEmissive = rm.createBuffer(new Float32Array(chunkEmissive), gl.STATIC_DRAW, 1);
+        chunks.push({
+          cx,
+          cy,
+          vPos,
+          vTex,
+          texData,
+          vNorm,
+          vAO,
+          vEmissive,
+          animatedCells,
+          uw,
+          vh,
+          numItems: vPos.numItems,
+        });
+      }
+    }
+  }
+
+  return chunks;
+}
+
+/**
+ * Updates animated tile UVs in chunked meshes (supports frame lists & UV scroll).
+ */
+export function updateAnimatedChunks(chunks, tileset, timeSec, gl) {
+  if (!Array.isArray(chunks) || !gl) return;
+  const sw = tileset?.sheetSize?.[0] || 256;
+  const sh = tileset?.sheetSize?.[1] || 256;
+  const ts = tileset?.tileSize || 16;
+  const uw = ts / sw;
+  const vh = ts / sh;
+
+  for (const chunk of chunks) {
+    if (!chunk?.animatedCells?.length || !chunk.texData || !chunk.vTex) continue;
+    let dirty = false;
+    const data = chunk.texData;
+
+    for (const cell of chunk.animatedCells) {
+      const { texStartIdx, count, baseCoords, baseCol, baseRow, spec } = cell;
+      if (Array.isArray(spec.frames) && spec.frames.length > 0) {
+        const fps = Number(spec.fps) || 4;
+        const idx = Math.floor(timeSec * fps) % spec.frames.length;
+        if (idx === cell.lastFrame) continue;
+        cell.lastFrame = idx;
+        const frame = spec.frames[idx];
+        const col = Array.isArray(frame) ? frame[0] : (tileset?.textures?.[frame]?.[0] ?? baseCol);
+        const row = Array.isArray(frame) ? frame[1] : (tileset?.textures?.[frame]?.[1] ?? baseRow);
+        const du = (col - baseCol) * uw;
+        const dv = (row - baseRow) * vh;
+        for (let k = 0; k < count; k += 2) {
+          data[texStartIdx + k] = baseCoords[k] + du;
+          data[texStartIdx + k + 1] = baseCoords[k + 1] + dv;
+        }
+        dirty = true;
+      } else if (Array.isArray(spec.scroll)) {
+        const insetU = 0.25 / sw;
+        const insetV = 0.25 / sh;
+        const minU = baseCol * uw + insetU;
+        const maxU = (baseCol + 1) * uw - insetU;
+        const minV = baseRow * vh + insetV;
+        const maxV = (baseRow + 1) * vh - insetV;
+        const spanU = Math.max(1e-6, maxU - minU);
+        const spanV = Math.max(1e-6, maxV - minV);
+        const uPhase = (((spec.scroll[0] * timeSec) % 1) + 1) % 1;
+        const vPhase = (((spec.scroll[1] * timeSec) % 1) + 1) % 1;
+        for (let k = 0; k < count; k += 2) {
+          const wrappedU =
+            minU + ((((baseCoords[k] - minU + uPhase * spanU) % spanU) + spanU) % spanU);
+          const wrappedV =
+            minV + ((((baseCoords[k + 1] - minV + vPhase * spanV) % spanV) + spanV) % spanV);
+          data[texStartIdx + k] = Math.min(maxU, Math.max(minU, wrappedU));
+          data[texStartIdx + k + 1] = Math.min(maxV, Math.max(minV, wrappedV));
+        }
+        dirty = true;
+      }
+    }
+
+    if (dirty && gl.bufferSubData) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, chunk.vTex);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    }
+  }
+}
+
+/**
+ * Manages the RGBA8 multi-layer tactical overlay texture for a Zone.
+ */
+export class TileOverlayBuffer {
+  constructor(width, height) {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.data = new Uint8Array(this.width * this.height * 4);
+    this.dirty = true;
+    this.glTexture = null;
+  }
+
+  clearLayer(channel) {
+    const offset = channel; // 0=Geo, 1=Move, 2=Attack, 3=Cursor
+    if (offset < 0 || offset > 3) return;
+    for (let i = offset; i < this.data.length; i += 4) {
+      this.data[i] = 0;
+    }
+    this.dirty = true;
+  }
+
+  setCell(x, y, channel, value) {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height || channel < 0 || channel > 3) {
+      return;
+    }
+    const idx = (y * this.width + x) * 4 + channel;
+    this.data[idx] = value;
+    this.dirty = true;
+  }
+
+  setCells(tiles, channel, value = 255) {
+    this.clearLayer(channel);
+    if (!Array.isArray(tiles)) return;
+    for (const t of tiles) {
+      const tx = t?.x !== undefined ? t.x : t?.[0];
+      const ty = t?.y !== undefined ? t.y : t?.[1];
+      if (typeof tx === 'number' && typeof ty === 'number') {
+        this.setCell(Math.floor(tx), Math.floor(ty), channel, value);
+      }
+    }
+  }
+
+  syncToGL(gl) {
+    if (!gl) return null;
+    if (!this.glTexture) {
+      this.glTexture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.dirty = true;
+    }
+    if (this.dirty) {
+      gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        this.width,
+        this.height,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        this.data
+      );
+      this.dirty = false;
+    }
+    return this.glTexture;
+  }
+
+  dispose(gl) {
+    if (this.glTexture && gl) {
+      gl.deleteTexture(this.glTexture);
+      this.glTexture = null;
+    }
+  }
+}

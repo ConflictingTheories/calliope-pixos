@@ -1,0 +1,142 @@
+import { describe, it, expect } from 'vitest';
+import {
+  runPreflightValidation,
+  readPngDimensions,
+  ARM_MAX_TEXTURE_DIM,
+} from '../preflightValidator.js';
+
+function makeFakePng(width, height) {
+  const buf = new Uint8Array(24);
+  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const view = new DataView(buf.buffer);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  return buf;
+}
+
+describe('M2-01: Automated Pre-Flight Package Validator', () => {
+  it('reads PNG dimensions from IHDR header bytes', () => {
+    expect(readPngDimensions(makeFakePng(512, 256))).toEqual({ width: 512, height: 256 });
+    expect(readPngDimensions(new Uint8Array([1, 2, 3]))).toBeNull();
+  });
+
+  it('passes a clean package and flags missing assets, broken portals, and oversized ARM textures', async () => {
+    const cleanFiles = new Map([
+      [
+        'manifest.json',
+        JSON.stringify({
+          formatVersion: '1.1.0',
+          title: 'Demo Game',
+          version: '1.0.0',
+          maps: ['town', 'cave'],
+          initialZones: ['town'],
+          modes: ['explore'],
+          tilesets: ['base'],
+          sprites: ['hero'],
+        }),
+      ],
+      [
+        'maps/town/map.json',
+        JSON.stringify({
+          tileset: 'base',
+          sprites: [{ id: 'hero', type: 'hero' }],
+          portals: [{ id: 'to_cave', x: 5, y: 1, targetMap: 'cave', targetPortal: 'from_town' }],
+        }),
+      ],
+      ['maps/town/cells.json', '[]'],
+      [
+        'maps/cave/map.json',
+        JSON.stringify({
+          tileset: 'base',
+          portals: [{ id: 'from_town', x: 1, y: 1, targetMap: 'town', targetPortal: 'to_cave' }],
+        }),
+      ],
+      ['maps/cave/cells.json', '[]'],
+      ['tilesets/base/tileset.json', '{}'],
+      ['sprites/hero.json', '{}'],
+      ['textures/atlas.png', makeFakePng(512, 512)],
+    ]);
+
+    const cleanRes = await runPreflightValidation(cleanFiles);
+    expect(cleanRes.valid).toBe(true);
+    expect(cleanRes.errors).toBe(0);
+    expect(cleanRes.warnings).toBe(0);
+
+    // Introduce a broken portal target, missing script ref, and 2048x2048 texture (> ARM budget)
+    cleanFiles.set(
+      'maps/town/map.json',
+      JSON.stringify({
+        tileset: 'base',
+        selectTrigger: 'triggers/missing_click.pxs',
+        portals: [{ id: 'bad_portal', x: 2, y: 2, targetMap: 'nonexistent_map' }],
+      })
+    );
+    cleanFiles.set('textures/huge_bg.png', makeFakePng(ARM_MAX_TEXTURE_DIM * 2, 2048));
+
+    const brokenRes = await runPreflightValidation(cleanFiles);
+    expect(brokenRes.valid).toBe(false);
+    expect(brokenRes.issues.some(i => i.code === 'broken-portal-target')).toBe(true);
+    expect(brokenRes.issues.some(i => i.code === 'missing-script-ref')).toBe(true);
+    expect(brokenRes.issues.some(i => i.code === 'arm-texture-budget')).toBe(true);
+    expect(brokenRes.stats.oversizedTextures).toBe(1);
+  });
+
+  it('reads zip.js fs.FS archives and validates targetZone portals cleanly', async () => {
+    const makeEntry = (name, fullName, content) => ({
+      name,
+      fullName,
+      directory: false,
+      getText: async () => (typeof content === 'string' ? content : ''),
+      getUint8Array: async () =>
+        content instanceof Uint8Array ? content : new TextEncoder().encode(content),
+    });
+    const fakeZipJs = {
+      root: {
+        children: [
+          makeEntry(
+            'manifest.json',
+            'manifest.json',
+            JSON.stringify({
+              formatVersion: '1.1.0',
+              title: 'ZipJS Demo',
+              version: '1.0.0',
+              maps: ['sanctuary', 'grotto'],
+              initialZones: ['sanctuary'],
+            })
+          ),
+          {
+            name: 'maps',
+            directory: true,
+            children: [
+              {
+                name: 'sanctuary',
+                directory: true,
+                children: [
+                  makeEntry(
+                    'map.json',
+                    'maps/sanctuary/map.json',
+                    JSON.stringify({
+                      portals: [{ id: 'p1', x: 1, y: 1, targetZone: 'grotto' }],
+                    })
+                  ),
+                  makeEntry('cells.json', 'maps/sanctuary/cells.json', '[]'),
+                ],
+              },
+              {
+                name: 'grotto',
+                directory: true,
+                children: [
+                  makeEntry('map.json', 'maps/grotto/map.json', JSON.stringify({})),
+                  makeEntry('cells.json', 'maps/grotto/cells.json', '[]'),
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const res = await runPreflightValidation(fakeZipJs);
+    expect(res.valid).toBe(true);
+    expect(res.errors).toBe(0);
+  });
+});

@@ -1,0 +1,9 @@
+-- Boss Victory Trigger
+pixos.log('Event: Boss Victory!')
+pixos.set_flag('boss_defeated', true)
+pixos.play_sfx('audio/bell.wav')
+pixos.show_message('Victory! The Dark Lord has been vanquished! Return to the Village Hub to celebrate.', {
+  speaker = 'System',
+})
+pixos.set_zone('village-hub')
+pixos.set_mode('explore')

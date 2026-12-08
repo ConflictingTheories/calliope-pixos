@@ -1,0 +1,207 @@
+-- FF8 Active Turn Battle Update
+local function ff8_flag(key, defVal)
+  local v = pixos.get_flag(key)
+  if v == nil then return defVal end
+  return v
+end
+
+local function ff8_update_cats(dt, avatarPos)
+  if not FF8Local.cats then return end
+  for cid, cat in pairs(FF8Local.cats) do
+    local cpos = pixos.get_sprite_pos(cid)
+    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
+      local follow = ff8_flag(cat.followFlag, false)
+      if follow and avatarPos then
+        local fx = avatarPos[1] - cpos[1]
+        local fy = avatarPos[2] - cpos[2]
+        local fdist = math.sqrt(fx * fx + fy * fy)
+        if fdist > 1.45 then
+          local spd = fdist > 3.0 and 0.085 or 0.055
+          local sx = (fx / fdist) * spd
+          local sy = (fy / fdist) * spd
+          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, sx, sy)
+            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
+          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
+            pixos.move_sprite(cid, sx, 0)
+          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
+            pixos.move_sprite(cid, 0, sy)
+          end
+        else
+          cat.timer = (cat.timer or 0) - dt
+          if cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            local nextPose = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, nextPose)
+            cat.timer = 2400
+          end
+        end
+      else
+        cat.timer = (cat.timer or 0) - dt
+        if cat.state == 'wander' then
+          local wx = cat.tx - cpos[1]
+          local wy = cat.ty - cpos[2]
+          local wdist = math.sqrt(wx * wx + wy * wy)
+          if wdist < 0.22 or cat.timer <= 0 then
+            cat.idx = (cat.idx % #cat.poses) + 1
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2600 + (cat.idx % 3) * 700
+          else
+            local sx = (wx / wdist) * 0.042
+            local sy = (wy / wdist) * 0.042
+            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
+              pixos.move_sprite(cid, sx, sy)
+            else
+              cat.state = 'idle'
+              pixos.play_sprite_anim(cid, 'idle')
+              cat.timer = 2000
+            end
+          end
+        elseif cat.timer <= 0 then
+          cat.idx = (cat.idx % #cat.poses) + 1
+          if (cat.idx % 2) == 1 then
+            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
+            local wp = cat.home[wpIdx]
+            cat.tx = wp[1]
+            cat.ty = wp[2]
+            cat.state = 'wander'
+            cat.timer = 3200
+          else
+            cat.state = cat.poses[cat.idx]
+            pixos.play_sprite_anim(cid, cat.state)
+            cat.timer = 2400 + (cat.idx % 2) * 800
+          end
+        end
+      end
+    end
+  end
+end
+
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+
+  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+    return
+  end
+
+  if pixos.is_action_pressed('explore') then
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  if FF8Battle.phase ~= 'player' then return end
+  local chosen = pixos.consume_menu_action()
+  if not chosen then return end
+
+  local dmg = 0
+  if chosen == 'Gunblade Trigger (Attack)' then
+    pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
+    pixos.hit_stop(75)
+    pixos.screen_shake(0.3, 180)
+    local critBonus = ff8_flag('ff8_has_ifrit', false) and 45 or 0
+    dmg = 165 + critBonus
+    FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
+    pixos.show_banner('TRIGGER CRITICAL! ' .. tostring(dmg) .. ' DMG', '#38bdf8', 1100)
+  elseif string.find(chosen, 'Blizzard', 1, true) then
+    local blizzardStock = ff8_flag('ff8_blizzard', 4)
+    if blizzardStock <= 0 then
+      pixos.show_banner('No Blizzard stock! Draw more or use Gunblade!', '#ef4444', 1100)
+      ff8_open_battle_menu()
+      return
+    end
+    pixos.set_flag('ff8_blizzard', blizzardStock - 1)
+    pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
+    dmg = FF8Battle.weakness == 'ice' and 260 or 150
+    FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
+    pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
+  elseif string.find(chosen, 'Thunder', 1, true) then
+    local thunderStock = ff8_flag('ff8_thunder', 2)
+    if thunderStock <= 0 then
+      pixos.show_banner('No Thunder stock!', '#ef4444', 1100)
+      ff8_open_battle_menu()
+      return
+    end
+    pixos.set_flag('ff8_thunder', thunderStock - 1)
+    pixos.play_sfx('audio/sfx/sfx_thunder.wav')
+    dmg = 175
+    FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
+    pixos.show_banner('THUNDER! ' .. tostring(dmg) .. ' DMG', '#facc15', 1100)
+  elseif string.find(chosen, 'Shiva', 1, true) then
+    local mp = ff8_flag('ff8_mp', 80)
+    if mp < 18 then
+      pixos.show_banner('Needs 18 MP to Summon Shiva!', '#ef4444', 1100)
+      ff8_open_battle_menu()
+      return
+    end
+    pixos.set_flag('ff8_mp', mp - 18)
+    pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
+    pixos.screen_shake(0.4, 300)
+    dmg = FF8Battle.weakness == 'ice' and 420 or 260
+    FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
+    pixos.show_banner('GF SHIVA — DIAMOND DUST! ' .. tostring(dmg) .. ' DMG!', '#93c5fd', 1400)
+  elseif string.find(chosen, 'Draw Magic', 1, true) then
+    pixos.play_sfx('audio/sfx/sfx_draw.wav')
+    pixos.set_flag('ff8_blizzard', ff8_flag('ff8_blizzard', 4) + 3)
+    pixos.set_flag('ff8_cure', ff8_flag('ff8_cure', 4) + 2)
+    pixos.show_banner('DRAWN +3 Blizzard, +2 Cure to Junction Stock!', '#2dd4bf', 1200)
+  elseif string.find(chosen, 'Cure', 1, true) then
+    local cureStock = ff8_flag('ff8_cure', 4)
+    if cureStock <= 0 then
+      pixos.show_banner('No Cure stock!', '#ef4444', 1100)
+      ff8_open_battle_menu()
+      return
+    end
+    pixos.set_flag('ff8_cure', cureStock - 1)
+    pixos.play_sfx('audio/sfx/sfx_draw.wav')
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 240))
+    pixos.show_banner('CURE! +240 HP', '#4ade80', 1100)
+  elseif string.find(chosen, 'Potion', 1, true) then
+    local potions = ff8_flag('ff8_potions', 3)
+    if potions <= 0 then
+      pixos.show_banner('No Potions remaining!', '#ef4444', 1100)
+      ff8_open_battle_menu()
+      return
+    end
+    pixos.set_flag('ff8_potions', potions - 1)
+    local maxHp = ff8_flag('ff8_max_hp', 520)
+    pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 200))
+    pixos.show_banner('POTION! +200 HP', '#4ade80', 1100)
+  elseif chosen == 'Retreat' or chosen == '__cancel__' then
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  ff8_sync_bars()
+  if FF8Battle.enemyHp <= 0 then
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.play_sfx('audio/sfx/sfx_victory.wav')
+    if FF8Battle.enemyId == 'ifrit' then
+      pixos.set_flag('ff8_has_ifrit', true)
+      pixos.set_flag('ifrit_subdued', true)
+      pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
+      pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
+    else
+      pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
+      pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
+    end
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  ff8_enemy_strike()
+end

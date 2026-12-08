@@ -1,0 +1,102 @@
+/**
+ * PixoSpritz Shared Specifications
+ *
+ * This package provides shared specifications, schemas, and constants
+ * that are used by both the JavaScript (WebGL) and C (OpenGL) engines.
+ *
+ * This ensures consistency across:
+ * - Math operations (vector, matrix, camera)
+ * - File formats (saves, sprites, maps, manifests)
+ * - Game constants (directions, events, shader types)
+ * - Shader code fragments (lighting, transforms)
+ */
+
+// Math specifications
+import vectorSpec from './math/vector.spec.json' with { type: 'json' };
+import matrixSpec from './math/matrix.spec.json' with { type: 'json' };
+import cameraSpec from './math/camera.spec.json' with { type: 'json' };
+
+// Format schemas
+import saveSchema from './formats/save.schema.json' with { type: 'json' };
+import spriteSchema from './formats/sprite.schema.json' with { type: 'json' };
+import mapSchema from './formats/map.schema.json' with { type: 'json' };
+import manifestSchema from './formats/manifest.schema.json' with { type: 'json' };
+import characterSchema from './formats/character.schema.json' with { type: 'json' };
+import characterSchemaDef from './formats/character-schema.schema.json' with { type: 'json' };
+
+// Constants
+import directions from './constants/directions.json' with { type: 'json' };
+import events from './constants/events.json' with { type: 'json' };
+import shaderTypes from './constants/shader-types.json' with { type: 'json' };
+
+import {
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
+  schemas,
+  ISSUE_CODES,
+} from './src/validator.js';
+
+// Export all specifications
+export const math = {
+  vector: vectorSpec,
+  matrix: matrixSpec,
+  camera: cameraSpec,
+};
+
+export const formats = {
+  save: saveSchema,
+  sprite: spriteSchema,
+  map: mapSchema,
+  manifest: manifestSchema,
+  character: characterSchema,
+  characterSchema: characterSchemaDef,
+};
+
+export const constants = {
+  directions,
+  events,
+  shaderTypes,
+};
+
+export {
+  ASSET_LAYOUTS,
+  CHROMA_KEYS,
+  TILESET_SEMANTIC_SLOTS,
+  getAssetLayout,
+} from './src/asset-layouts.js';
+
+export {
+  CANONICAL_LAYER_SLOTS,
+  LAYER_SLOT_BY_ID,
+  RIG_PROFILES,
+  CHARACTER_SCHEMA_PRESETS,
+  resolveLayerZOrder,
+  checkOverlayCompatibility,
+} from './src/overlay-rig.js';
+
+export {
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
+  schemas,
+  ISSUE_CODES,
+};
+
+export default {
+  math,
+  formats,
+  constants,
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
+};

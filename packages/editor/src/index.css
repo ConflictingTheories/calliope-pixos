@@ -1,0 +1,735 @@
+/**
+ * Pixospritz IDE - Master Styles
+ * Clean, professional dark theme
+ */
+
+/* 
+ * NOTE: Base resets, buttons, inputs, and RSuite overrides are now in 
+ * design-system.css. The styles below are kept for backward compatibility
+ * and any component-specific overrides.
+ */
+
+/* Inputs */
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-dim);
+}
+
+/* Compact scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Firefox scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
+/* Shared PixoSpritz modal & form primitives (ModeEditor, ProjectSettings, PortalEditor, etc.) */
+.ps-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(5, 7, 12, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ps-tab-embed {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow: auto;
+  background: var(--color-bg-base);
+}
+
+.ps-tab-embed > .ps-modal,
+.ps-tab-embed > .ps-modal.ps-modal-wide,
+.ps-tab-embed > .ps-modal.ps-mode-editor,
+.ps-tab-embed > .ps-modal.ps-shader-editor,
+.ps-tab-embed > .ps-modal.ps-skybox-editor {
+  width: 100%;
+  max-width: 1280px;
+  max-height: none;
+  margin: 0 auto;
+  flex: 1 1 auto;
+  box-shadow: none;
+  border-color: var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.ps-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-4);
+  overflow: hidden;
+}
+
+.ps-modal.ps-modal-wide {
+  width: min(760px, 100%);
+}
+
+.ps-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
+}
+
+.ps-modal-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ps-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+
+.ps-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-bg-elevated);
+}
+
+.ps-btn-icon {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.ps-btn-icon:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.ps-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ps-field-hint {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ps-required {
+  color: var(--color-error);
+}
+
+.ps-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.ps-input:focus {
+  outline: none;
+  border-color: var(--color-accent-primary, #7dd3fc);
+}
+
+.ps-input.ps-input-error {
+  border-color: #f87171;
+}
+
+.ps-field-error {
+  font-size: 11px;
+  color: var(--color-error);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SHARED PROJECT-DIALOG PRIMITIVES
+   MenuEditor, PortalEditor, BehaviorEditor, LightEditor and SceneTest
+   all use the .ps-* family below. Keep them here so every dialog gets
+   the same spacing, controls and signal colors.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.ps-btn,
+.ps-btn-primary,
+.ps-btn-secondary,
+.ps-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
+}
+
+.ps-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-strong);
+}
+
+.ps-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ps-btn:focus-visible,
+.ps-btn-icon:focus-visible,
+.ps-modal-close:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.ps-btn-primary {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: var(--color-on-brand-primary);
+}
+
+.ps-btn-primary:hover:not(:disabled) {
+  background: var(--color-brand-primary-hover);
+}
+
+.ps-btn-secondary {
+  background: var(--color-brand-secondary-muted);
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+
+.ps-btn-danger {
+  background: var(--color-error-quiet);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.ps-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.ps-badge-live {
+  border-color: var(--color-success);
+  background: var(--color-success-quiet);
+  color: var(--color-success);
+}
+
+.ps-empty {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.ps-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.ps-input.ps-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.ps-pos-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ps-pos-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.ps-pos-inputs input {
+  width: 100%;
+  min-width: 0;
+}
+
+.ps-modal-close {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ps-portal-list,
+.ps-light-list {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.ps-portal-item,
+.ps-behavior-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.ps-portal-item:hover,
+.ps-portal-item.selected {
+  border-color: var(--color-brand-secondary);
+  background: var(--color-bg-hover);
+}
+
+.ps-portal-name,
+.ps-light-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-portal-pos,
+.ps-portal-link,
+.ps-light-pos {
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ps-portal-link.ok {
+  color: var(--color-success);
+}
+
+.ps-portal-link.broken {
+  color: var(--color-error);
+}
+
+.ps-portal-add,
+.ps-portal-edit,
+.ps-light-editor,
+.ps-behavior-picker {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.ps-portal-add h3,
+.ps-portal-edit h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.ps-light-editor {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.ps-light-swatch {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.ps-behavior-card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.ps-behavior-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: var(--font-semibold);
+}
+
+.ps-behavior-desc {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+/* Legacy button/input names used by MenuEditor */
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.btn-small {
+  min-height: 24px;
+  padding: 3px 8px;
+  font-size: var(--text-xs);
+}
+
+.btn-primary {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: var(--color-on-brand-primary);
+}
+
+.btn-secondary {
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+
+.btn-danger {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+/* Menu editor */
+.menu-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.menu-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.menu-editor-header h2,
+.menu-props h3,
+.menu-items h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.menu-editor-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 280px;
+}
+
+.menu-items,
+.menu-props,
+.menu-item-editor {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.menu-item-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+}
+
+.menu-item-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.menu-preview {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.menu-preview-title {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+}
+
+.menu-preview-box {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+}
+
+/* Scene test */
+.ps-scene-test-overlay {
+  z-index: var(--z-modal, 1100);
+}
+
+.ps-scene-test {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(1040px, 100%);
+  max-height: calc(100vh - 32px);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--elevation-4);
+}
+
+.ps-scene-test-header,
+.ps-scene-test-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ps-scene-test-title {
+  justify-content: flex-start;
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+}
+
+.ps-scene-test-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ps-scene-test-body {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+.ps-scene-test-stage {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  aspect-ratio: 16 / 10;
+  margin: 0 auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: #08080d;
+  overflow: hidden;
+}
+
+.ps-scene-test-stage.is-fit {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  aspect-ratio: auto;
+}
+
+.ps-scene-test-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.ps-scene-test-hud {
+  pointer-events: auto;
+}
+
+.ps-scene-test-logs {
+  height: 150px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  overflow: hidden;
+}
+
+.ps-scene-test-logs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.ps-scene-test-logs-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.ps-scene-test-logs-empty {
+  color: var(--color-text-tertiary);
+}
+
+.ps-scene-test-log.is-error {
+  color: var(--color-error);
+}
+
+.ps-scene-test-log.is-warn {
+  color: var(--color-warning);
+}
+
+.ps-scene-test-log-comp {
+  color: var(--color-brand-secondary);
+}
+
+.ps-scene-test-hint {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.ps-scene-test-error {
+  padding: var(--space-3);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  background: var(--color-error-quiet);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .ps-modal-body,
+  .menu-editor-body,
+  .ps-light-editor {
+    grid-template-columns: 1fr;
+  }
+}

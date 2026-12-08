@@ -1,0 +1,11 @@
+{
+  "description": "Shared UI components for the PixoSpritz ecosystem (Studio editor & tools)",
+  "exports": {
+    ".": "./src/index.jsx",
+    "./styles.css": "./src/styles.css"
+  },
+  "main": "src/index.jsx",
+  "name": "@pixospritz/ui",
+  "type": "module",
+  "version": "1.0.1"
+}

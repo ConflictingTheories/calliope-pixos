@@ -1,0 +1,472 @@
+/*
+ * ---------------------------------------------------------------
+ *           PixoSpritz – Editor – Map document adapter
+ * ---------------------------------------------------------------
+ * Copyright (c) 2022-2025  Kyle Derby MacInnis
+ *
+ * (P3-01) The map document model, extracted from
+ * UnifiedMapEditor.jsx.  Parsing, normalization, serialization and
+ * semantic checks live here — framework-free and testable.  The
+ * adapter handles the editor's three-file map layout:
+ *   map.json     metadata (tileset, sprites, objects, lights, …)
+ *   cells.json   2D tile grid
+ *   heights.json 2D height grid (optional)
+ * as well as the legacy single-blob form ({cells, ...meta}).
+ */
+
+/**
+ * @typedef {Object} MapDocument
+ * @property {Object} meta
+ * @property {Array<Array<*>>} cells
+ * @property {Array<Array<number>>} heights
+ * @property {Array} attributes
+ */
+
+export function emptyMap(width = 16, height = 16) {
+  return {
+    meta: { width, height, tileset: null, sprites: [], objects: [], lights: [], animatedTiles: [] },
+    cells: Array.from({ length: height }, () => Array(width).fill(0)),
+    heights: Array.from({ length: height }, () => Array(width).fill(0)),
+    attributes: [],
+  };
+}
+
+/**
+ * Parse the `content` prop shapes accepted by UnifiedMapEditor into a
+ * normalized MapDocument.  Never throws for malformed input — issues
+ * are reported via validate().
+ * @param {string|Object|Array} content
+ * @returns {MapDocument}
+ */
+export function parseMapDocument(content) {
+  const doc = emptyMap();
+  if (content == null) return doc;
+
+  let data = content;
+  if (typeof content === 'string') {
+    try {
+      data = JSON.parse(content);
+    } catch {
+      doc.meta.parseError = 'invalid JSON';
+      return doc;
+    }
+  }
+
+  if (Array.isArray(data)) {
+    doc.cells = data;
+  } else if (data && typeof data === 'object') {
+    if (Array.isArray(data.cells)) doc.cells = data.cells;
+    if (Array.isArray(data.heights)) doc.heights = data.heights;
+    if (Array.isArray(data.attributes)) doc.attributes = data.attributes;
+    const { cells, heights, attributes, ...meta } = data;
+    doc.meta = { ...doc.meta, ...meta };
+  }
+
+  return normalizeMapDocument(doc);
+}
+
+/**
+ * Attach the sidecar files (cells.json / heights.json) produced by
+ * the app-level save path.
+ */
+export function attachSidecars(doc, { cellsJson, heightsJson } = {}) {
+  if (typeof cellsJson === 'string') {
+    try {
+      const cells = JSON.parse(cellsJson);
+      if (Array.isArray(cells)) doc.cells = cells;
+    } catch {
+      doc.meta.cellsParseError = 'invalid cells.json';
+    }
+  }
+  if (typeof heightsJson === 'string') {
+    try {
+      const heights = JSON.parse(heightsJson);
+      if (Array.isArray(heights)) doc.heights = heights;
+    } catch {
+      doc.meta.heightsParseError = 'invalid heights.json';
+    }
+  }
+  return normalizeMapDocument(doc);
+}
+
+/** Ensure rectangular grids and coherent dimensions. */
+export function normalizeMapDocument(doc) {
+  const height = doc.cells.length;
+  const width = height > 0 ? Math.max(...doc.cells.map(r => (Array.isArray(r) ? r.length : 0))) : 0;
+  doc.cells = doc.cells.map(row => {
+    // Preserve non-array rows so validateMapDocument can flag malformed-row
+    if (!Array.isArray(row)) return row;
+    const r = row.slice();
+    while (r.length < width) r.push(0);
+    return r.slice(0, width);
+  });
+  if (doc.heights.length !== height) {
+    doc.heights = Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x) => doc.heights[y]?.[x] ?? 0)
+    );
+  }
+  doc.meta.width = width;
+  doc.meta.height = height;
+  if (!Array.isArray(doc.meta.sprites)) doc.meta.sprites = [];
+  if (!Array.isArray(doc.meta.objects)) doc.meta.objects = [];
+  if (!Array.isArray(doc.meta.lights)) doc.meta.lights = [];
+  if (!Array.isArray(doc.meta.animatedTiles)) doc.meta.animatedTiles = [];
+  return doc;
+}
+
+/**
+ * Typed semantic checks.  Malformed cells produce typed issues
+ * instead of exceptions.
+ * @returns {Array<{severity:string, code:string, message:string, at?:string}>}
+ */
+export function validateMapDocument(doc) {
+  const issues = [];
+  if (doc.meta.parseError) {
+    issues.push({ severity: 'error', code: 'parse-error', message: doc.meta.parseError });
+  }
+  const { width, height } = doc.meta;
+  doc.cells.forEach((row, y) => {
+    if (!Array.isArray(row)) {
+      issues.push({
+        severity: 'error',
+        code: 'malformed-row',
+        message: `row ${y} is not an array`,
+        at: `cells[${y}]`,
+      });
+      return;
+    }
+    if (row.length !== width) {
+      issues.push({
+        severity: 'warning',
+        code: 'ragged-row',
+        message: `row ${y} has ${row.length} cells, expected ${width}`,
+        at: `cells[${y}]`,
+      });
+    }
+    row.forEach((cell, x) => {
+      if (
+        cell !== null &&
+        typeof cell !== 'number' &&
+        typeof cell !== 'string' &&
+        typeof cell !== 'object'
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'malformed-cell',
+          message: `cell (${x},${y}) has unsupported type`,
+          at: `cells[${y}][${x}]`,
+        });
+      }
+    });
+  });
+  if (
+    doc.heights.length &&
+    (doc.heights.length !== height || doc.heights.some(r => r.length !== width))
+  ) {
+    issues.push({
+      severity: 'warning',
+      code: 'heights-mismatch',
+      message: 'heights grid dimensions differ from cells',
+    });
+  }
+  return issues;
+}
+
+/** Split into the three-file save layout used by the app shell. */
+export function serializeMapDocument(doc) {
+  const { cells, heights, attributes, meta } = normalizeMapDocument({
+    ...doc,
+    meta: { ...doc.meta },
+  });
+  const metaOut = { ...meta };
+  delete metaOut.parseError;
+  delete metaOut.cellsParseError;
+  delete metaOut.heightsParseError;
+  return {
+    'map.json': `${JSON.stringify(metaOut, null, 2)}\n`,
+    'cells.json': `${JSON.stringify(cells)}\n`,
+    'heights.json': `${JSON.stringify(heights)}\n`,
+    attributes,
+  };
+}
+
+/** DocumentRegistry adapter descriptor for kind 'map'. */
+export const mapDocumentAdapter = {
+  kind: 'map',
+  load: raw => parseMapDocument(typeof raw === 'string' ? raw : new TextDecoder().decode(raw)),
+  migrate: doc => normalizeMapDocument(doc),
+  validate: validateMapDocument,
+  serialize: doc => serializeMapDocument(doc)['map.json'],
+};
+/*
+ * ------------------------------------------------------------------
+ * Editor support helpers (extracted from UnifiedMapEditor / app.jsx)
+ * ------------------------------------------------------------------
+ * The editor had these rules inline — each one was a known bug source:
+ *  - map.json got written with `cells`/`heights` still attached, so the
+ *    three-file layout silently collapsed back into one blob on every save;
+ *  - the texture atlas was located with `endsWith()` over every file in the
+ *    package, so `tiles/floor.png` could win over `tilesets/overworld.png`;
+ *  - UV math was repeated inside the render loop and drifted from the
+ *    tileset editor's coordinate model.
+ * Pure functions here keep those rules single-sourced and testable.
+ */
+
+/**
+ * Build the object handed to `onSave` for a map. The shell splits this into
+ * map.json / cells.json / heights.json, so `cells` and `heights` MUST be
+ * top-level keys and MUST NOT be nested inside the metadata.
+ *
+ * @param {Object} meta       Map metadata (bounds, tileset, sprites, …)
+ * @param {Object} state      { cells, heights, attributes, sprites, objects, lights, animatedTiles, triggers }
+ * @returns {Object}
+ */
+export function buildMapSaveDocument(meta, state = {}) {
+  const {
+    cells = [],
+    heights = [],
+    attributes = [],
+    sprites = [],
+    objects = [],
+    lights = [],
+    animatedTiles = [],
+    triggers = {},
+  } = state;
+
+  const doc = {
+    ...(meta && typeof meta === 'object' ? meta : {}),
+    cells,
+    heights,
+    attributes,
+    sprites,
+    objects,
+    lights,
+    animatedTiles,
+  };
+
+  const selectTrigger = triggers.selectTrigger || undefined;
+  const scripts = Array.isArray(triggers.scripts) ? triggers.scripts : [];
+  doc.selectTrigger = selectTrigger;
+  doc.scripts = scripts.length > 0 ? scripts : undefined;
+
+  // Remove undefined / transient keys so the written JSON is clean.
+  for (const key of [
+    'selectTrigger',
+    'scripts',
+    'parseError',
+    'cellsParseError',
+    'heightsParseError',
+  ]) {
+    if (doc[key] === undefined) delete doc[key];
+  }
+  if (!Array.isArray(doc.attributes) || doc.attributes.length === 0) delete doc.attributes;
+  if (!Array.isArray(doc.heights) || doc.heights.length === 0) delete doc.heights;
+  return doc;
+}
+
+/**
+ * Normalize a light loaded from map JSON so the editor always has the
+ * fields it edits. Matches the engine light model (see scene/zone.js):
+ * id, pos, color [r,g,b] 0-255, density (intensity), enabled.
+ * Unknown extra fields are preserved.
+ */
+export function normalizeLight(light, idx = 0) {
+  const source = light && typeof light === 'object' ? light : {};
+  const pos = Array.isArray(source.pos)
+    ? source.pos
+    : Array.isArray(source.position)
+      ? source.position
+      : [];
+  const rawColor = Array.isArray(source.color) ? source.color : [];
+  // Engine maps may store RGB as normalized 0..1 floats or 0..255 ints.
+  const isNormalized =
+    rawColor.length >= 3 &&
+    rawColor.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
+    rawColor.some(c => c > 0 && c < 1);
+  const color = isNormalized
+    ? [Math.round(rawColor[0] * 255), Math.round(rawColor[1] * 255), Math.round(rawColor[2] * 255)]
+    : [rawColor[0] ?? 255, rawColor[1] ?? 255, rawColor[2] ?? 255];
+  const density =
+    typeof source.density === 'number'
+      ? source.density
+      : typeof source.intensity === 'number'
+        ? source.intensity
+        : 1;
+  const intensity = typeof source.intensity === 'number' ? source.intensity : density;
+  return {
+    enabled: true,
+    ...source,
+    id: source.id || `light-${idx + 1}`,
+    pos: [pos[0] ?? 0, pos[1] ?? 0, pos[2] ?? 0],
+    color,
+    density,
+    intensity,
+  };
+}
+
+/** `[r,g,b]` (0-255 or 0-1) -> `#rrggbb` for `<input type="color">`. */
+export function rgbToHex(rgb) {
+  const arr = Array.isArray(rgb) ? rgb : [];
+  const isNorm =
+    arr.length >= 3 &&
+    arr.every(c => typeof c === 'number' && c >= 0 && c <= 1) &&
+    arr.some(c => c > 0 && c < 1);
+  const clamp = v => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * (isNorm ? 255 : 1))));
+  const [r = 255, g = 255, b = 255] = arr;
+  return '#' + [clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+
+/** `#rrggbb` -> `[r,g,b]` (0-255). */
+export function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [255, 255, 255];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * Resolve an asset reference (e.g. a tileset `src`) against a list of
+ * package-relative paths.
+ *
+ * Resolution order — each step is MORE permissive than the last, so an exact
+ * path always wins over a basename match (the old `endsWith()` bug):
+ *   1. exact, leading-slash-normalized path
+ *   2. path with a known directory prefix removed (`assets/`, `package/`)
+ *   3. same-directory sibling of `fromPath` (relative reference)
+ *   4. unique basename match anywhere in the package
+ *
+ * @param {string} ref            Reference as written in the document
+ * @param {string[]} paths        All package file paths (posix, no leading `/`)
+ * @param {Object} [opts]
+ * @param {string} [opts.fromPath] Path of the referring document (relative refs)
+ * @returns {string|null}         The resolved path, or null
+ */
+export function resolveAssetPath(ref, paths = [], { fromPath = '' } = {}) {
+  if (!ref || typeof ref !== 'string') return null;
+  const clean = ref.trim().replace(/^\.?\//, '');
+  const list = paths.map(p => String(p || '').replace(/^\.?\//, '')).filter(Boolean);
+
+  if (list.includes(clean)) return clean;
+
+  for (const prefix of ['assets/', 'package/']) {
+    if (clean.startsWith(prefix)) {
+      const stripped = clean.slice(prefix.length);
+      if (list.includes(stripped)) return stripped;
+    }
+  }
+
+  if (fromPath) {
+    const dir = fromPath.includes('/') ? fromPath.slice(0, fromPath.lastIndexOf('/') + 1) : '';
+    const sibling = normalizePackagePath(dir + clean);
+    if (list.includes(sibling)) return sibling;
+  }
+
+  const base = clean.split('/').pop();
+  if (base) {
+    const matches = list.filter(p => p.split('/').pop() === base);
+    if (matches.length === 1) return matches[0];
+  }
+  return null;
+}
+
+/** Collapse `.` / `..` / duplicate slashes in a package-relative path. */
+export function normalizePackagePath(path) {
+  const out = [];
+  for (const part of String(path || '').split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') {
+      if (out.length) out.pop();
+    } else {
+      out.push(part);
+    }
+  }
+  return out.join('/');
+}
+
+/**
+ * Compute UV rectangle for a texture cell in a tileset atlas.
+ *
+ * The tileset model (Pixozine): `textures[name] = [column, row]`,
+ * `tileSize` is the cell size; `sheetSize` is `[w, h]` in pixels and may be
+ * omitted — in that case the atlas image's natural size is used.
+ *
+ * @param {Object} tileset   Tileset document
+ * @param {string} name      Texture name (key of `textures`)
+ * @param {Object} [opts]
+ * @param {[number, number]} [opts.imageSize] Natural atlas size fallback
+ * @returns {{u0:number,v0:number,u1:number,v1:number}|null}
+ */
+export function textureCellUV(tileset, name, { imageSize, inset = false } = {}) {
+  const pos = tileset?.textures?.[name];
+  if (!Array.isArray(pos)) return null;
+  const tileSize = Number(tileset?.tileSize) || 16;
+  const sheet = Array.isArray(tileset?.sheetSize) ? tileset.sheetSize : [];
+  const sheetW = Number(sheet[0]) || Number(imageSize?.[0]) || tileSize;
+  const sheetH = Number(sheet[1]) || Number(imageSize?.[1]) || tileSize;
+  const col = Number(pos[0]) || 0;
+  const row = Number(pos[1]) || 0;
+  const padU = inset ? 0.25 / sheetW : 0;
+  const padV = inset ? 0.25 / sheetH : 0;
+  return {
+    u0: (col * tileSize) / sheetW + padU,
+    v0: (row * tileSize) / sheetH + padV,
+    u1: ((col + 1) * tileSize) / sheetW - padU,
+    v1: ((row + 1) * tileSize) / sheetH - padV,
+  };
+}
+
+/** Split the flat `[geom, tex, z, …]` tile triplet array into layer objects. */
+export function tileLayers(tileArray) {
+  const layers = [];
+  if (!Array.isArray(tileArray)) return layers;
+  for (let i = 0; i < tileArray.length; i += 3) {
+    layers.push({
+      geometry: tileArray[i],
+      texture: tileArray[i + 1],
+      zOffset: tileArray[i + 2] ?? 0,
+    });
+  }
+  return layers;
+}
+
+/** Inverse of tileLayers — back to the flat triplet array. */
+export function layersToTileArray(layers = []) {
+  const out = [];
+  for (const layer of layers) {
+    out.push(layer.geometry, layer.texture, layer.zOffset ?? 0);
+  }
+  return out;
+}
+
+/** True when a cell coordinate lies inside a row-major cells grid. */
+export function inBounds(cells, x, y) {
+  return (
+    Array.isArray(cells) &&
+    y >= 0 &&
+    y < cells.length &&
+    Array.isArray(cells[y]) &&
+    x >= 0 &&
+    x < cells[y].length
+  );
+}
+
+/**
+ * Extract the tile key and optional inline elevation from either a string cell
+ * ("FLOOR") or a tuple cell ([height, tileKey, geoFlags]).
+ */
+export function extractCellTile(cell) {
+  if (typeof cell === 'string') {
+    return { tileType: cell, inlineHeight: null };
+  }
+  if (Array.isArray(cell)) {
+    if (typeof cell[1] === 'string') {
+      const h = typeof cell[0] === 'number' && !Number.isNaN(cell[0]) ? cell[0] : null;
+      return { tileType: cell[1], inlineHeight: h };
+    }
+    if (typeof cell[0] === 'string') {
+      const h = typeof cell[2] === 'number' && !Number.isNaN(cell[2]) ? cell[2] : null;
+      return { tileType: cell[0], inlineHeight: h };
+    }
+  }
+  return { tileType: null, inlineHeight: null };
+}

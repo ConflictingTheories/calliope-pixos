@@ -1,0 +1,410 @@
+-- =============================================================================
+-- EXPLORE MODE - Full Implementation
+-- =============================================================================
+-- Handles free exploration, NPC interaction, zone transitions, dialogue,
+-- inventory management, and environmental interactions.
+-- =============================================================================
+
+ExploreMode = ExploreMode or {}
+
+-- State
+ExploreMode.state = {
+    isDialogueActive = false,
+    currentNPC = nil,
+    currentDialogue = nil,
+    dialogueIndex = 1,
+    pendingZoneTransition = nil,
+    interactionCooldown = 0,
+    lastInteractionTime = 0,
+}
+
+-- Configuration
+ExploreMode.config = {
+    interactionRange = 1.5,        -- Tiles distance for NPC interaction
+    interactionCooldown = 500,     -- Ms between interactions
+    moveSpeed = 0.08,              -- Player movement speed
+    cameraFollowSmooth = 0.15,     -- Camera smoothing factor
+}
+
+-- =============================================================================
+-- Mode Registration
+-- =============================================================================
+
+pixos.register_mode('explore', {
+    picker = false,  -- Explore mode uses proximity, not picking
+
+    -- =========================================================================
+    -- SETUP - Initialize explore mode
+    -- =========================================================================
+    setup = function(params)
+        pixos.log('explore: setup called')
+
+        -- Reset state
+        ExploreMode.state.isDialogueActive = false
+        ExploreMode.state.currentNPC = nil
+        ExploreMode.state.pendingZoneTransition = nil
+        ExploreMode.state.interactionCooldown = 0
+
+        pixos.bind_camera('avatar')
+
+        -- Show explore mode HUD
+        pixos.show_hud('explore')
+
+        -- Return additional handlers
+        return {
+            onSpriteCollision = ExploreMode.onSpriteCollision,
+            onPortalEnter = ExploreMode.onPortalEnter,
+            onChestOpen = ExploreMode.onChestOpen,
+        }
+    end,
+
+    -- =========================================================================
+    -- TEARDOWN - Cleanup when leaving mode
+    -- =========================================================================
+    teardown = function(params)
+        pixos.log('explore: teardown')
+
+        -- Hide any active dialogue
+        if ExploreMode.state.isDialogueActive then
+            pixos.hide_dialogue()
+        end
+
+        -- Clear state
+        ExploreMode.state.isDialogueActive = false
+        ExploreMode.state.currentNPC = nil
+        ExploreMode.state.pendingZoneTransition = nil
+    end,
+
+})
+
+-- =============================================================================
+-- Movement Handling
+-- =============================================================================
+
+function ExploreMode.handleMovement(time)
+    local pos = pixos.get_sprite_pos('avatar')
+    if not pos then return end
+
+    local dx, dy = 0, 0
+    local speed = ExploreMode.config.moveSpeed
+
+    -- Get movement input
+    if pixos.is_action_held('move_up') then
+        dy = -speed
+    elseif pixos.is_action_held('move_down') then
+        dy = speed
+    end
+
+    if pixos.is_action_held('move_left') then
+        dx = -speed
+    elseif pixos.is_action_held('move_right') then
+        dx = speed
+    end
+
+    -- Apply movement if any input
+    if dx ~= 0 or dy ~= 0 then
+        -- Normalize diagonal movement
+        if dx ~= 0 and dy ~= 0 then
+            local factor = 0.7071 -- 1/sqrt(2)
+            dx = dx * factor
+            dy = dy * factor
+        end
+
+        -- Update facing direction
+        if math.abs(dx) > math.abs(dy) then
+            pixos.set_sprite_facing('avatar', dx > 0 and 'Right' or 'Left')
+        else
+            pixos.set_sprite_facing('avatar', dy > 0 and 'Down' or 'Up')
+        end
+
+        -- Try to move avatar (with axis-sliding fallback on corners)
+        local curX = pos[1]
+        local curY = pos[2]
+        local newX = curX + dx
+        local newY = curY + dy
+
+        if pixos.can_walk(newX, newY) then
+            pixos.set_sprite_pos('avatar', newX, newY)
+            pixos.play_sprite_anim('avatar', 'walk')
+        elseif dx ~= 0 and pixos.can_walk(newX, curY) then
+            pixos.set_sprite_pos('avatar', newX, curY)
+            pixos.play_sprite_anim('avatar', 'walk')
+        elseif dy ~= 0 and pixos.can_walk(curX, newY) then
+            pixos.set_sprite_pos('avatar', curX, newY)
+            pixos.play_sprite_anim('avatar', 'walk')
+        else
+            pixos.play_sprite_anim('avatar', 'idle')
+        end
+    else
+        -- Idle animation
+        pixos.play_sprite_anim('avatar', 'idle')
+    end
+end
+
+-- =============================================================================
+-- Interaction System
+-- =============================================================================
+
+function ExploreMode.checkInteractions(time)
+    local world = pixos.get_world()
+    local avatarPos = pixos.get_sprite_pos('avatar')
+    if not world or not avatarPos then return end
+
+    local rawList = pixos.from(world, 'spriteList')
+    if not rawList then return end
+
+    local range = ExploreMode.config.interactionRange
+    local sprites = pixos.as_table(rawList)
+
+    -- Check for nearby interactables (NPCs, portals, chests)
+    for _, sprite in ipairs(sprites) do
+        local sid = pixos.from(sprite, 'id')
+        if sid and sid ~= 'avatar' then
+            local spos = pixos.get_sprite_pos(sid)
+            if spos then
+                local dist = ExploreMode.distance(avatarPos, spos)
+                if dist <= range then
+                    if pixos.from(sprite, 'selectTrigger') or pixos.from(sprite, 'dialogue') then
+                        pixos.show_interaction_prompt(sprite, 'Talk')
+                        return
+                    elseif pixos.from(sprite, 'zones') then
+                        pixos.show_interaction_prompt(sprite, 'Enter')
+                        return
+                    else
+                        local inv = pixos.from(sprite, 'inventory')
+                        if inv and pixos.length(inv) > 0 then
+                            pixos.show_interaction_prompt(sprite, 'Open')
+                            return
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- Hide prompt if nothing nearby
+    pixos.hide_interaction_prompt()
+end
+
+function ExploreMode.tryInteract()
+    if ExploreMode.state.interactionCooldown > 0 then return end
+
+    local world = pixos.get_world()
+    local avatarPos = pixos.get_sprite_pos('avatar')
+    if not world or not avatarPos then return end
+
+    local rawList = pixos.from(world, 'spriteList')
+    if not rawList then return end
+
+    local range = ExploreMode.config.interactionRange
+    local nearestSprite = nil
+    local nearestDist = range + 1
+
+    -- Find nearest interactable
+    local sprites = pixos.as_table(rawList)
+    for _, sprite in ipairs(sprites) do
+        local sid = pixos.from(sprite, 'id')
+        if sid and sid ~= 'avatar' then
+            local spos = pixos.get_sprite_pos(sid)
+            if spos then
+                local dist = ExploreMode.distance(avatarPos, spos)
+                if dist <= range and dist < nearestDist then
+                    local inv = pixos.from(sprite, 'inventory')
+                    local hasInv = inv and pixos.length(inv) > 0
+                    if pixos.from(sprite, 'selectTrigger') or pixos.from(sprite, 'dialogue') or pixos.from(sprite, 'zones') or hasInv then
+                        nearestSprite = sprite
+                        nearestDist = dist
+                    end
+                end
+            end
+        end
+    end
+
+    if nearestSprite then
+        ExploreMode.state.interactionCooldown = ExploreMode.config.interactionCooldown
+
+        local trigger = pixos.from(nearestSprite, 'selectTrigger')
+        local dialogue = pixos.from(nearestSprite, 'dialogue')
+        local zones = pixos.from(nearestSprite, 'zones')
+        local inventory = pixos.from(nearestSprite, 'inventory')
+
+        if trigger then
+            pixos.run_trigger(trigger, { target = nearestSprite })
+        elseif dialogue then
+            ExploreMode.interactWithNPC(nearestSprite)
+        elseif zones then
+            ExploreMode.enterPortal(nearestSprite)
+        elseif inventory and pixos.length(inventory) > 0 then
+            ExploreMode.openChest(nearestSprite)
+        end
+    end
+end
+
+function ExploreMode.interactWithNPC(npc)
+    ExploreMode.state.currentNPC = npc
+    ExploreMode.state.isDialogueActive = true
+    ExploreMode.state.dialogueIndex = 1
+
+    local rawDialogue = pixos.from(npc, 'dialogue') or {}
+    local dialogue = pixos.as_table(rawDialogue)
+    ExploreMode.state.currentDialogue = dialogue
+
+    local npcId = pixos.from(npc, 'name') or pixos.from(npc, 'id')
+    local portrait = pixos.from(npc, 'portraitSrc')
+
+    -- Face the player towards NPC and NPC towards player
+    local avatarPos = pixos.get_sprite_pos('avatar')
+    local npcPos = pixos.from(npc, 'pos')
+    if avatarPos and npcPos then
+        local dx = pixos.from(npcPos, 'x') - avatarPos[1]
+        local dy = pixos.from(npcPos, 'y') - avatarPos[2]
+        if math.abs(dx) > math.abs(dy) then
+            pixos.set_sprite_facing('avatar', dx > 0 and 'Right' or 'Left')
+        else
+            pixos.set_sprite_facing('avatar', dy > 0 and 'Down' or 'Up')
+        end
+    end
+
+    -- Show first dialogue line
+    if dialogue[1] then
+        pixos.show_dialogue(dialogue[1], {
+            speaker = npcId,
+            portrait = portrait,
+        })
+    end
+end
+
+function ExploreMode.advanceDialogue()
+    local dialogue = ExploreMode.state.currentDialogue
+    if not dialogue then return end
+
+    ExploreMode.state.dialogueIndex = ExploreMode.state.dialogueIndex + 1
+
+    if ExploreMode.state.dialogueIndex <= #dialogue then
+        local npc = ExploreMode.state.currentNPC
+        pixos.show_dialogue(dialogue[ExploreMode.state.dialogueIndex], {
+            speaker = pixos.from(npc, 'name') or pixos.from(npc, 'id'),
+            portrait = pixos.from(npc, 'portraitSrc'),
+        })
+    else
+        ExploreMode.endDialogue()
+    end
+end
+
+function ExploreMode.cancelDialogue()
+    ExploreMode.endDialogue()
+end
+
+function ExploreMode.endDialogue()
+    ExploreMode.state.isDialogueActive = false
+    ExploreMode.state.currentNPC = nil
+    ExploreMode.state.currentDialogue = nil
+    ExploreMode.state.dialogueIndex = 1
+    pixos.hide_dialogue()
+end
+
+function ExploreMode.updateDialogue(time)
+    -- Update dialogue scroll/typewriter effect if needed
+end
+
+-- =============================================================================
+-- Portal/Zone Transitions
+-- =============================================================================
+
+function ExploreMode.enterPortal(portal)
+    local state = pixos.from(portal, 'state')
+    if state == 'closed' then
+        pixos.show_notification('The portal is sealed.')
+        return
+    end
+
+    local zones = pixos.from(portal, 'zones')
+    if zones then
+        ExploreMode.state.pendingZoneTransition = {
+            zone = zones,
+            portal = portal,
+        }
+
+        local ppos = pixos.from(portal, 'pos')
+        if ppos then
+            pixos.emit_particles({ pixos.from(ppos, 'x'), pixos.from(ppos, 'y'), pixos.from(ppos, 'z') }, { preset = 'flame', count = 30, life = 1500 })
+        end
+    end
+end
+
+function ExploreMode.executeZoneTransition()
+    local transition = ExploreMode.state.pendingZoneTransition
+    if not transition then return end
+
+    ExploreMode.state.pendingZoneTransition = nil
+    pixos.load_map(transition.zone)
+end
+
+-- =============================================================================
+-- Chest/Item Interactions
+-- =============================================================================
+
+function ExploreMode.openChest(chest)
+    local state = pixos.from(chest, 'state')
+    if state == 'empty' or state == 'opened' then
+        pixos.show_notification('The chest is empty.')
+        return
+    end
+
+    pixos.set_state(chest, 'opened')
+
+    local rawInv = pixos.from(chest, 'inventory')
+    if rawInv then
+        local items = pixos.as_table(rawInv)
+        for _, item in ipairs(items) do
+            pixos.add_inventory(item)
+            pixos.show_notification('Found: ' .. item)
+        end
+    end
+
+    local cpos = pixos.from(chest, 'pos')
+    if cpos then
+        pixos.emit_particles({ pixos.from(cpos, 'x'), pixos.from(cpos, 'y'), pixos.from(cpos, 'z') }, { preset = 'sparks', count = 15, life = 1000 })
+    end
+
+    local onOpen = pixos.from(chest, 'onOpen')
+    if onOpen then
+        pixos.run_callback(onOpen, { target = chest })
+    end
+end
+
+-- =============================================================================
+-- Utility Functions
+-- =============================================================================
+
+function ExploreMode.distance(pos1, pos2)
+    local dx = pos2[1] - pos1[1]
+    local dy = pos2[2] - pos1[2]
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+-- =============================================================================
+-- Event Handlers
+-- =============================================================================
+
+function ExploreMode.onSpriteCollision(avatar, other)
+    local collectible = pixos.from(other, 'collectible')
+    if collectible then
+        pixos.add_inventory(collectible)
+        pixos.show_notification('Collected: ' .. collectible)
+        pixos.destroy_sprite(other)
+    end
+end
+
+function ExploreMode.onPortalEnter(avatar, portal)
+    ExploreMode.enterPortal(portal)
+end
+
+function ExploreMode.onChestOpen(avatar, chest)
+    ExploreMode.openChest(chest)
+end
+
+-- =============================================================================
+-- Set as active mode
+-- =============================================================================
+pixos.set_mode('explore')
