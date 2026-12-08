@@ -11,6 +11,7 @@
  */
 
 import React, { useState } from 'react';
+import PropTypes from 'prop-types';
 import {
   Bot,
   Camera,
@@ -325,5 +326,13 @@ export function IconRail({
     </div>
   );
 }
+
+IconRail.propTypes = {
+  activeTool: PropTypes.string,
+  onSelectTool: PropTypes.func,
+  assetsOpen: PropTypes.bool,
+  onToggleAssets: PropTypes.func,
+  perspective: PropTypes.string,
+};
 
 export default IconRail;

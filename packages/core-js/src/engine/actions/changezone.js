@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { Vector, set, lerp } from '@Engine/utils/math/vector.js';
+import { Vector, set } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 

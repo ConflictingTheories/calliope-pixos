@@ -10,7 +10,6 @@
 ** Commercial use requires a purchased license.    **
 ** ----------------------------------------------- **
 \*                                                 */
-import GLEngine from '@Engine/core/index.js';
 
 import { Controller } from '@Engine/core/input/gamepad/Controller.js';
 export class GamePad {

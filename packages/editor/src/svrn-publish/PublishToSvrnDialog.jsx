@@ -7,6 +7,7 @@
  */
 
 import { useState } from 'react';
+import PropTypes from 'prop-types';
 import { Modal, Button, Input } from '../ui/index.js';
 import { PINNED_PLAYER_VERSION } from './bundle.js';
 
@@ -105,5 +106,12 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
     </Modal>
   );
 }
+
+PublishToSvrnDialog.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  onPublish: PropTypes.func,
+  busy: PropTypes.bool,
+};
 
 export default PublishToSvrnDialog;

@@ -47,7 +47,6 @@ describe('core performance', () => {
       const grid = new Map();
       const key = c => `${c.layer}:${c.x},${c.y}`;
       const applyCell = list => list.forEach(c => grid.set(key(c), c.after));
-      const unapplyCell = list => list.forEach(c => grid.set(key(c), c.before));
       for (let stroke = 0; stroke < 50; stroke++) {
         const acc = createStrokeAccumulator();
         for (let i = 0; i < 1000; i++) {

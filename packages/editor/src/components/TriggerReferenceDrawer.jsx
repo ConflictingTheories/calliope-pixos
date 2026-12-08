@@ -11,7 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -287,3 +288,10 @@ export default function TriggerReferenceDrawer({ open, zip, onClose, onOpenFile 
     </aside>
   );
 }
+
+TriggerReferenceDrawer.propTypes = {
+  open: PropTypes.bool,
+  zip: PropTypes.object,
+  onClose: PropTypes.func,
+  onOpenFile: PropTypes.func,
+};

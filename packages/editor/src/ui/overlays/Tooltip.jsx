@@ -182,4 +182,5 @@ Whisper.propTypes = {
   placement: PropTypes.string,
   delay: PropTypes.number,
   delayHide: PropTypes.number,
+  className: PropTypes.string,
 };

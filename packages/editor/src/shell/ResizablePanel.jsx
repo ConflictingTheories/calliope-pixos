@@ -9,7 +9,8 @@
  * localStorage so the layout survives reloads.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import './ResizablePanel.css';
 
 /**
@@ -123,5 +124,16 @@ export function ResizablePanel({
     </div>
   );
 }
+
+ResizablePanel.propTypes = {
+  id: PropTypes.string,
+  initialWidth: PropTypes.number,
+  minWidth: PropTypes.number,
+  maxWidth: PropTypes.number,
+  children: PropTypes.node,
+  onResize: PropTypes.func,
+  handleSide: PropTypes.string,
+  className: PropTypes.string,
+};
 
 export default ResizablePanel;

@@ -10,7 +10,7 @@
 // ==================================================
 // Test 1: Menu Cleanup on Completion
 // ==================================================
-import { describe, it, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 describe('Menu Event - HUD Element Registration', () => {
   test('should unregister menu from HUD when completed', () => {
     // Simulate menu initialization
@@ -155,9 +155,9 @@ describe('Menu Input - Coordinate Conversion', () => {
     const correctClickY = 135; // Should be within [120, 170]
     const correctConvertedY = (correctClickY - rect.top) * scaleY; // (135-100)*2 = 70
 
-    // This won't match either. The fix is that ALL buttons now
-    // use proper coordinate conversion, so the third button will work
-    // as long as the click is within its bounds after conversion.
+    expect(isColliding).toBe(false);
+    expect(isButton2Hit).toBe(false);
+    expect(correctConvertedY).toBe(70);
   });
 });
 

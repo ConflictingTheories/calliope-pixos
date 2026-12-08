@@ -11,8 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import GLEngine from '@Engine/core/index.js';
-
 /**
  * @callback TouchHookCallback
  * @param {TouchEvent} event - The raw touch event.

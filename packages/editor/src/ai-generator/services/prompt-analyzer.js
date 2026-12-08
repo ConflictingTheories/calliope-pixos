@@ -8,7 +8,6 @@
  * asset requirements, and determine which generators to invoke.
  */
 
-import { animation } from '../../design-system';
 import { ASSET_LAYOUTS, CHROMA_KEYS } from 'pixospritz-specs/asset-layouts';
 
 /**

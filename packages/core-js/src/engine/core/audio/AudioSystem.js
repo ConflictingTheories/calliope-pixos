@@ -826,13 +826,19 @@ export default class AudioSystem {
     if (this.reverb) {
       try {
         this.masterGain?.disconnect(this.reverbGain);
-      } catch {}
+      } catch {
+        /* ignore */
+      }
       try {
         this.reverbGain?.disconnect(this.reverb);
-      } catch {}
+      } catch {
+        /* ignore */
+      }
       try {
         this.reverb.disconnect();
-      } catch {}
+      } catch {
+        /* ignore */
+      }
     }
 
     this.reverb = this.context.createConvolver();
@@ -908,7 +914,9 @@ export default class AudioSystem {
       this.reverbGain?.disconnect();
       this.reverb?.disconnect();
       this.compressor?.disconnect();
-    } catch {}
+    } catch {
+      /* ignore */
+    }
     this.reverb = null;
 
     if (this.context) {

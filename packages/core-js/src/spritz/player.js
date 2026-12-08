@@ -592,12 +592,16 @@ export default class SpritzPlayer extends DynamicSpritz {
     const onKey = e => {
       try {
         if (player.onKeyEvent) player.onKeyEvent(e);
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     };
     const onTouch = e => {
       try {
         if (player.onTouchEvent) player.onTouchEvent(e);
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     };
 
     window.addEventListener('keydown', onKey);

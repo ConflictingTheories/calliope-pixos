@@ -10,12 +10,11 @@
  */
 
 import aiService from './ai-service.js';
-import { SPRITE_CONFIG_SCHEMA, NPC_STATES_SCHEMA } from './schemas.js';
+import { NPC_STATES_SCHEMA } from './schemas.js';
 import {
   getSystemPrompt,
   SPRITESHEET_LAYOUTS,
   calculateFrameCoordinates,
-  generateSpriteConfigFromLayout,
 } from './dsl-specifications.js';
 import { validateSpriteConfig, validateCutscene, validateScript } from './asset-validation.js';
 
@@ -26,7 +25,7 @@ import { validateSpriteConfig, validateCutscene, validateScript } from './asset-
  * @returns {Promise<object>} Sprite configuration object
  */
 export async function generateSpriteConfig(description, spriteConfig) {
-  const { tileSize, sheetSize, directions, framesPerDirection, preset } = spriteConfig;
+  const { directions, preset } = spriteConfig;
 
   // Determine layout based on preset and directions
   let layoutName = 'character4';

@@ -11,7 +11,8 @@
  * content is provided the component will render nothing.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import './audio-preview.css';
 
 /**
@@ -280,6 +281,10 @@ const AudioPreview = ({ content }) => {
       </div>
     </section>
   );
+};
+
+AudioPreview.propTypes = {
+  content: PropTypes.any,
 };
 
 export default AudioPreview;

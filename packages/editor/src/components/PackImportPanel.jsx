@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Package, FolderOpen, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button } from '../ui';
 import { loadPack } from '../core/packs/packLoader.js';
@@ -281,3 +282,9 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
     </div>
   );
 }
+
+PackImportPanel.propTypes = {
+  existingPaths: PropTypes.arrayOf(PropTypes.string),
+  onWriteFiles: PropTypes.func,
+  onManifestPatch: PropTypes.func,
+};

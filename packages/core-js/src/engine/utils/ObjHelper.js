@@ -542,7 +542,6 @@ export default class ObjHelper {
    * @returns {Promise<void>}
    */
   async loadTextures(meshes, { zip, root = 'textures' }) {
-    const gl = this.gl;
     const texturePromises = [];
 
     // Collect unique texture references (preserving relative path + basename)

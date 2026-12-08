@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { describe, it, expect } from 'vitest';
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useMachine } from '../hooks/useMachine.js';
 import {

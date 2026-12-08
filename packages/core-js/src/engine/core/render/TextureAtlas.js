@@ -398,7 +398,7 @@ export default class TextureAtlas {
 
     this.drawCallsThisFrame = 0;
 
-    for (const [key, batch] of this.compiledBatches) {
+    for (const [, batch] of this.compiledBatches) {
       if (!batch.texture || batch.count === 0) continue;
 
       // Bind texture

@@ -6,7 +6,6 @@
  * geometry.json in the same tileset directory.
  */
 
-import React from 'react';
 import PropTypes from 'prop-types';
 
 export default function TilesetSiblingSwitcher({ active, siblingLinks = [], onOpenSibling }) {

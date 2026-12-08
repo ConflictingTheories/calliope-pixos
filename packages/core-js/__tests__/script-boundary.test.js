@@ -9,7 +9,6 @@ import { describe, it, expect, vi } from 'vitest';
 import ScriptBoundary from '../src/engine/scripting/ScriptBoundary.js';
 import {
   SCRIPT_API_VERSION,
-  CAPABILITIES,
   DEFAULT_CAPABILITIES,
   knownCapabilities,
   validateCapabilities,

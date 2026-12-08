@@ -103,7 +103,10 @@ const getZipEntries = zipFs => {
 
 const stripMapSidecars = mapObj => {
   if (!mapObj || typeof mapObj !== 'object') return {};
-  const { cells: _c, heights: _h, attributes: _a, ...rest } = mapObj;
+  const rest = { ...mapObj };
+  delete rest.cells;
+  delete rest.heights;
+  delete rest.attributes;
   return rest;
 };
 import { loadTilesetWithExtends } from './shared/extends-utils.js';
@@ -728,8 +731,8 @@ const App = () => {
   // surfaces undo/redo buttons + shortcuts so users can always tell
   // what is undoable.
   const bus = toolCore.bus;
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
+  const [, setCanUndo] = useState(false);
+  const [, setCanRedo] = useState(false);
   useEffect(() => {
     const sync = () => {
       setCanUndo(bus.canUndo);

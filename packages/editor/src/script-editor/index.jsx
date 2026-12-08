@@ -12,7 +12,8 @@
  * back to the underlying entry.
  */
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
 import { Button } from '../ui';
 
@@ -585,5 +586,22 @@ function FlagQuickInsert({ content, onInsert }) {
     </select>
   );
 }
+
+ScriptEditor.propTypes = {
+  content: PropTypes.string,
+  lang: PropTypes.string,
+  type: PropTypes.string,
+  onSave: PropTypes.func,
+  tabId: PropTypes.string,
+  documentPath: PropTypes.string,
+  initialLine: PropTypes.number,
+  onOpenAsset: PropTypes.func,
+  onOpenMode: PropTypes.func,
+};
+
+FlagQuickInsert.propTypes = {
+  content: PropTypes.string,
+  onInsert: PropTypes.func,
+};
 
 export default ScriptEditor;

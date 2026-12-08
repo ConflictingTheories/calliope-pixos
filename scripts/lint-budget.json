@@ -1,10 +1,8 @@
 {
-  "warnings": 394,
+  "warnings": 86,
   "errors": 0,
   "byRule": {
-    "react/prop-types": 177,
-    "no-unused-vars": 91,
-    "no-empty": 41,
-    "no-console": 85
+    "no-console": 85,
+    "no-unused-vars": 1
   }
 }

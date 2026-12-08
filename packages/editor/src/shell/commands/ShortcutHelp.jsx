@@ -12,6 +12,7 @@
  */
 
 import React, { useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { Modal, Input } from '../../ui';
 import { commands } from './commands.js';
 import './ShortcutHelp.css';
@@ -95,5 +96,10 @@ export function ShortcutHelp({ open, onClose }) {
     </Modal>
   );
 }
+
+ShortcutHelp.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+};
 
 export default ShortcutHelp;

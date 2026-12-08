@@ -325,7 +325,8 @@ export default class SaveManager {
       // 4. Verify checksum if present (hash data WITHOUT the stored checksum)
       if (saveData.checksum) {
         const storedChecksum = saveData.checksum;
-        const { checksum: _dropped, ...dataWithoutChecksum } = saveData;
+        const dataWithoutChecksum = { ...saveData };
+        delete dataWithoutChecksum.checksum;
         const currentChecksum = await this.generateChecksum(dataWithoutChecksum);
         if (currentChecksum !== storedChecksum) {
           console.warn('Save data checksum mismatch - data may be corrupted');

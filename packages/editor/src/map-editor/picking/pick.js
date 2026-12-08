@@ -9,8 +9,6 @@
  * map objects / geometry use an optional ID framebuffer pass.
  */
 
-import { MapViewport } from '../viewport/mapViewport.js';
-
 /**
  * Pick a grid cell from a pointer position.  O(1): a single inverse
  * transform, correct at any DPR because the viewport owns the

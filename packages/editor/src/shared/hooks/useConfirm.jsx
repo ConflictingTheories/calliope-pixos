@@ -9,7 +9,7 @@
  * user confirmation.
  */
 
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Modal, Button } from '../../ui';
 
 /**

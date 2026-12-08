@@ -24,7 +24,7 @@ describe('DocumentRegistry', () => {
 
   it('migrates partial documents and flags malformed cells', () => {
     const reg = createDefaultRegistry();
-    const { data, issues } = reg.loadDocument(JSON.stringify({}), { path: 'm.pixomap.json' });
+    const { data } = reg.loadDocument(JSON.stringify({}), { path: 'm.pixomap.json' });
     expect(data.layers).toEqual([]);
     expect(data.width).toBe(16);
     const bad = reg.loadDocument(JSON.stringify({ layers: [{}] }), { path: 'm.pixomap.json' });

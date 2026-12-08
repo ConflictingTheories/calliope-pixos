@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { describe, it, expect } from 'vitest';
-import React, { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 // Harness mimicking the App.jsx tab management logic

@@ -18,7 +18,7 @@
  * can each own independent state.
  */
 
-import { createMachine, createBooleanMachine } from '../shared/state-machine.js';
+import { createMachine } from '../shared/state-machine.js';
 
 // ------------------------------------------------------------------
 // Editor mode machine

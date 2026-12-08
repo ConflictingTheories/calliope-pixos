@@ -40,7 +40,9 @@ export default class NetworkAvatarManager {
             'NetworkAvatarManager',
             `Remote avatar for ${clientId} already exists, updating instead`
           );
-        } catch (e) {}
+        } catch (e) {
+          /* ignore */
+        }
         if (avatarData.x != null) existing.pos.x = avatarData.x;
         if (avatarData.y != null) existing.pos.y = avatarData.y;
         if (avatarData.z != null) existing.pos.z = avatarData.z;
@@ -165,7 +167,9 @@ export default class NetworkAvatarManager {
           'NetworkAvatarManager',
           `Remote avatar map now has ${this.remoteAvatars.size} entries`
         );
-      } catch (e) {}
+      } catch (e) {
+        /* ignore */
+      }
       return avatar;
     } catch (e) {
       console.warn('Failed to add remote avatar', e);
@@ -186,7 +190,9 @@ export default class NetworkAvatarManager {
       } catch (e) {
         try {
           if (avatar.zone) avatar.zone.removeSprite(avatar);
-        } catch (e2) {}
+        } catch (e2) {
+          /* ignore */
+        }
       }
       this.remoteAvatars.delete(clientId);
     }
@@ -200,7 +206,9 @@ export default class NetworkAvatarManager {
           'NetworkAvatarManager',
           `updateRemoteAvatar: client=${clientId} pre pos=${avatar.pos?.x},${avatar.pos?.y},${avatar.pos?.z} loaded=${avatar.loaded} id=${avatar.id} zone=${avatar.zone?.id}`
         );
-      } catch (e) {}
+      } catch (e) {
+        /* ignore */
+      }
       if (typeof avatar.setPosition === 'function') {
         avatar.setPosition(avatarData.x, avatarData.y, avatarData.z);
       } else if (avatar.pos) {
@@ -230,7 +238,9 @@ export default class NetworkAvatarManager {
           'NetworkAvatarManager',
           `updateRemoteAvatar: client=${clientId} post pos=${avatar.pos?.x},${avatar.pos?.y},${avatar.pos?.z} loaded=${avatar.loaded} id=${avatar.id} zone=${avatar.zone?.id}`
         );
-      } catch (e) {}
+      } catch (e) {
+        /* ignore */
+      }
       return avatar;
     }
     return null;

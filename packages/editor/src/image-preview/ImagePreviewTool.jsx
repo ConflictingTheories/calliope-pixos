@@ -12,7 +12,8 @@
  * except through the registry.
  */
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import PropTypes from 'prop-types';
 import ImagePreview from './index.jsx';
 import { createPreviewUrl, revokePreviewUrl } from '../shared/blobUrls.js';
 
@@ -81,5 +82,18 @@ export function ImagePreviewTool({ documentPath, core, imageBytes, mime }) {
   }
   return <ImagePreview content={url} />;
 }
+
+ImagePreviewTool.propTypes = {
+  documentPath: PropTypes.string,
+  core: PropTypes.shape({
+    registry: PropTypes.shape({ loadDocument: PropTypes.func }),
+    commands: PropTypes.shape({
+      get: PropTypes.func,
+      register: PropTypes.func,
+    }),
+  }),
+  imageBytes: PropTypes.any,
+  mime: PropTypes.string,
+};
 
 export default ImagePreviewTool;

@@ -238,7 +238,7 @@ describe('CallbackManager', () => {
 
     it('should register update callback', () => {
       const handler = vi.fn();
-      const id = manager.onUpdate(handler);
+      manager.onUpdate(handler);
 
       manager.emit('update', { dt: 16.67, time: 1000 });
 

@@ -9,7 +9,8 @@
  * real-time feedback during script development.
  */
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { Button, IconButton, Input, SelectPicker } from '../ui';
 import './console-panel.css';
 
@@ -369,3 +370,12 @@ export function useConsole() {
     ]
   );
 }
+
+ConsolePanel.propTypes = {
+  messages: PropTypes.arrayOf(PropTypes.object),
+  onCommand: PropTypes.func,
+  isRunning: PropTypes.bool,
+  onClear: PropTypes.func,
+  onStop: PropTypes.func,
+  readOnly: PropTypes.bool,
+};

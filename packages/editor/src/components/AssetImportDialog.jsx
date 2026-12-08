@@ -11,7 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import PropTypes from 'prop-types';
 import { Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button, Modal } from '../ui';
 import { importTiledMap } from '../core/importers/tiledImporter.js';
@@ -293,3 +294,12 @@ export default function AssetImportDialog({
     </Modal>
   );
 }
+
+AssetImportDialog.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  onWriteFiles: PropTypes.func,
+  onManifestPatch: PropTypes.func,
+  onOpenAsset: PropTypes.func,
+  existingPaths: PropTypes.arrayOf(PropTypes.string),
+};

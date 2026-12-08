@@ -7,7 +7,7 @@
  * Animated, Lights, Portals, Cells, Logic, Skybox).
  */
 
-import React from 'react';
+import PropTypes from 'prop-types';
 import './MapModeTabs.css';
 
 const MODES = [
@@ -92,5 +92,17 @@ export function MapModeTabs({
     </div>
   );
 }
+
+MapModeTabs.propTypes = {
+  editorMode: PropTypes.string,
+  onSelectMode: PropTypes.func,
+  cells: PropTypes.array,
+  sprites: PropTypes.array,
+  objects: PropTypes.array,
+  animatedTiles: PropTypes.array,
+  lights: PropTypes.array,
+  portals: PropTypes.array,
+  scriptCount: PropTypes.number,
+};
 
 export default MapModeTabs;

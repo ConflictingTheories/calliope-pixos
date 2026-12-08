@@ -15,7 +15,6 @@
 import {
   create,
   create3,
-  normalFromMat4,
   frustum,
   perspective,
   set,

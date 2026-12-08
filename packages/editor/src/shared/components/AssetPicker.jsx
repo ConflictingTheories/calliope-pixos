@@ -7,7 +7,8 @@
  * a package-aware selector that supports inline "Open" and "Create new".
  */
 
-import React, { useId } from 'react';
+import { useId } from 'react';
+import PropTypes from 'prop-types';
 import { ExternalLink, Plus } from 'lucide-react';
 import { Button, Input } from '../../ui';
 
@@ -94,5 +95,19 @@ export function AssetPicker({
     </div>
   );
 }
+
+AssetPicker.propTypes = {
+  label: PropTypes.node,
+  value: PropTypes.string,
+  onChange: PropTypes.func,
+  options: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+  placeholder: PropTypes.string,
+  onOpenAsset: PropTypes.func,
+  onCreateAsset: PropTypes.func,
+  resolveOpenPath: PropTypes.func,
+  createDefaultPath: PropTypes.string,
+  className: PropTypes.string,
+  monospace: PropTypes.bool,
+};
 
 export default AssetPicker;

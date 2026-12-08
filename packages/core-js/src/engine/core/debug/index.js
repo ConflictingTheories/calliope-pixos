@@ -15,7 +15,7 @@
  * Runs all updates for debug information.
  * @param {import('../index.js').default} self - The engine core instance.
  */
-import { create, set, translate, rotate } from '../../utils/math/matrix4.js';
+import { create, set } from '../../utils/math/matrix4.js';
 import { Vector } from '../../utils/math/vector.js';
 
 export const updateDebugInformation = self => {
@@ -176,7 +176,9 @@ export const attachWebglDebugInfo = self => {
       try {
         ev.preventDefault();
         ev.stopPropagation();
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
       // toggle and kick off same activation path below
       self.showFreeCam = !self.showFreeCam;
       self.store.set('Debug::FreeCam::show', self.showFreeCam);
@@ -187,7 +189,9 @@ export const attachWebglDebugInfo = self => {
     kb.addHook && kb.addHook(kbHook);
     // store hook so it can be removed later if attachWebglDebugInfo is called multiple times
     self._debugFreeCamHook = kbHook;
-  } catch (err) {}
+  } catch (err) {
+    /* ignore */
+  }
 
   if (self._freecamToggleHandler) {
     window.removeEventListener('pixos:freecam:toggle', self._freecamToggleHandler);
@@ -198,20 +202,22 @@ export const attachWebglDebugInfo = self => {
     const rm = self.renderManager;
     if (!rm || !rm.camera) return;
     const canvas = self.canvas || document.body;
-    const panSpeed = 0.2;
-    const rotSpeed = 0.002;
 
     // wheel handler -> zoom in/out using camera.zoom
     const onWheel = we => {
       try {
         we.preventDefault();
         we.stopPropagation();
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
       const dz = (we.deltaY > 0 ? 1 : -1) * 0.5;
       try {
         rm.camera.zoom && rm.camera.zoom(dz);
         moveCounter++;
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     };
 
     // pointer move handler (pointer lock) -> rotate view matrix directly
@@ -231,7 +237,9 @@ export const attachWebglDebugInfo = self => {
           rm.camera.updateViewFromAngles && rm.camera.updateViewFromAngles();
           moveCounter++;
         }
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     };
 
     // keyboard-driven movement uses keyboard.activeCodes from engine.keyboard
@@ -246,7 +254,6 @@ export const attachWebglDebugInfo = self => {
       const lower = codes.map(c => (c || '').toString().toLowerCase());
       // WASD movement - translate the view matrix in local camera space
       try {
-        const step = 0.5;
         if (rm.camera) {
           if (lower.indexOf('w') >= 0 || lower.indexOf('arrowup') >= 0) {
             rm.camera.translateCam('UP');
@@ -287,7 +294,9 @@ export const attachWebglDebugInfo = self => {
             moveCounter++;
           }
         }
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
 
       rafId = requestAnimationFrame(tick);
       if (self._freecamHandlers) {
@@ -315,7 +324,9 @@ export const attachWebglDebugInfo = self => {
         if (firstTick) {
           try {
             console.log('[FreeCam] FIRST TICK viewMat:', Array.from(rm.camera.uViewMat));
-          } catch (err) {}
+          } catch (err) {
+            /* ignore */
+          }
           firstTick = false;
         }
         const pos = cam.cameraPosition
@@ -348,7 +359,9 @@ export const attachWebglDebugInfo = self => {
           '\n' +
           'moves: ' +
           moveCounter;
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     };
 
     if (self.showFreeCam) {
@@ -376,7 +389,9 @@ export const attachWebglDebugInfo = self => {
           viewMat: create(),
         };
         set(rm.camera.uViewMat, self._freeCamSavedState.viewMat);
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
       if (self.spritz?.world) self.spritz.world.isPaused = true;
       self._freecamActive = true;
 
@@ -414,8 +429,12 @@ export const attachWebglDebugInfo = self => {
               'viewMat:',
               Array.from(rm.camera.uViewMat)
             );
-          } catch (err) {}
-        } catch (err) {}
+          } catch (err) {
+            /* ignore */
+          }
+        } catch (err) {
+          /* ignore */
+        }
       };
 
       const captureClick = ev => {
@@ -425,12 +444,16 @@ export const attachWebglDebugInfo = self => {
           if (canvas && canvas.parentElement) {
             canvas.parentElement.focus && canvas.parentElement.focus();
           }
-        } catch (err) {}
+        } catch (err) {
+          /* ignore */
+        }
         // request pointer lock on canvas
         try {
           canvas.requestPointerLock = canvas.requestPointerLock || canvas.mozRequestPointerLock;
           canvas.requestPointerLock();
-        } catch (err) {}
+        } catch (err) {
+          /* ignore */
+        }
       };
 
       // also mousedown as a final fallback
@@ -440,13 +463,17 @@ export const attachWebglDebugInfo = self => {
       try {
         self._bodyOverflowSaved = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
 
       // pointer lock request
       try {
         canvas.requestPointerLock = canvas.requestPointerLock || canvas.mozRequestPointerLock;
         canvas.requestPointerLock();
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
 
       window.addEventListener('wheel', onWheel, { passive: false, capture: true });
       document.addEventListener('pointermove', onPointerMove, { capture: true });
@@ -476,16 +503,24 @@ export const attachWebglDebugInfo = self => {
                 rm.camera.cameraTarget = self._freeCamSavedState.target;
               rm.camera.updateViewFromAngles && rm.camera.updateViewFromAngles();
             }
-          } catch (err) {}
-        } catch (err) {}
+          } catch (err) {
+            /* ignore */
+          }
+        } catch (err) {
+          /* ignore */
+        }
         self._freeCamSavedState = null;
       } else if (self._freeCamSaved) {
         try {
           set(self._freeCamSaved, rm.camera.uViewMat);
           try {
             rm.camera.setFromViewMatrix(rm.camera.uViewMat);
-          } catch (err) {}
-        } catch (err) {}
+          } catch (err) {
+            /* ignore */
+          }
+        } catch (err) {
+          /* ignore */
+        }
       }
       if (self.spritz?.world) self.spritz.world.isPaused = false;
       self._freecamActive = false;
@@ -494,7 +529,9 @@ export const attachWebglDebugInfo = self => {
       try {
         document.exitPointerLock = document.exitPointerLock || document.mozExitPointerLock;
         document.exitPointerLock();
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
 
       if (self._freecamHandlers) {
         window.removeEventListener('wheel', self._freecamHandlers.onWheel, { capture: true });
@@ -515,17 +552,23 @@ export const attachWebglDebugInfo = self => {
               self._freecamHandlers.onPointerLockChange
             );
           }
-        } catch (err) {}
+        } catch (err) {
+          /* ignore */
+        }
         cancelAnimationFrame(self._freecamHandlers.rafId);
         self._freecamHandlers = null;
       }
       try {
         document.body.style.overflow = self._bodyOverflowSaved ?? '';
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
       try {
         const s = document.getElementById('pixos-freecam-status');
         if (s) document.body.removeChild(s);
-      } catch (err) {}
+      } catch (err) {
+        /* ignore */
+      }
     }
   };
   self._freecamToggleHandler = onFreeCamToggle;
@@ -597,7 +640,9 @@ export const detachDebugOverlays = self => {
       if (document.pointerLockElement) {
         document.exitPointerLock?.();
       }
-    } catch (err) {}
+    } catch (err) {
+      /* ignore */
+    }
     const info = document.getElementById('pixos-freecam-info');
     if (info?.parentNode) info.parentNode.removeChild(info);
     const status = document.getElementById('pixos-freecam-status');
@@ -606,6 +651,8 @@ export const detachDebugOverlays = self => {
       if (self._bodyOverflowSaved !== undefined) {
         document.body.style.overflow = self._bodyOverflowSaved;
       }
-    } catch (err) {}
+    } catch (err) {
+      /* ignore */
+    }
   }
 };

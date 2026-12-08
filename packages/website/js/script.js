@@ -29,7 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Navbar scroll effect
-  let lastScroll = 0;
   window.addEventListener('scroll', () => {
     const currentScroll = window.pageYOffset;
 
@@ -38,8 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       navbar.classList.remove('scrolled');
     }
-
-    lastScroll = currentScroll;
   });
 
   // Active nav link based on scroll position

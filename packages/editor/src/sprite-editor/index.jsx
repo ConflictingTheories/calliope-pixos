@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Button, Input, InputNumber, SelectPicker, Tabs } from '../ui';
 import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
@@ -1828,3 +1829,27 @@ function FrameThumb({ image, frame, tile }) {
   }, [image, frame, tile]);
   return <canvas ref={ref} width={40} height={40} aria-hidden="true" />;
 }
+
+SpriteEditor.propTypes = {
+  content: PropTypes.string,
+  onSave: PropTypes.func,
+  resolveSpriteImage: PropTypes.func,
+  listPackageImages: PropTypes.func,
+  tabId: PropTypes.string,
+  documentPath: PropTypes.string,
+};
+
+FrameThumb.propTypes = {
+  image: PropTypes.shape({
+    naturalWidth: PropTypes.number,
+    naturalHeight: PropTypes.number,
+  }),
+  frame: PropTypes.oneOfType([
+    PropTypes.arrayOf(PropTypes.number),
+    PropTypes.shape({
+      x: PropTypes.number,
+      y: PropTypes.number,
+    }),
+  ]),
+  tile: PropTypes.oneOfType([PropTypes.number, PropTypes.arrayOf(PropTypes.number)]),
+};

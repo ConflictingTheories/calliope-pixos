@@ -312,7 +312,6 @@ export default class EffectManager {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
 
-    let currentSource = this.sceneTexture;
     let currentDest = this.pingPongFBO;
     let currentSourceTex = this.sceneTexture;
 

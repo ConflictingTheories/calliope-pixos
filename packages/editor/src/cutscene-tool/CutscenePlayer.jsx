@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
+import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
 import { Button } from '../ui';
 
@@ -372,7 +373,9 @@ const CutscenePlayer = forwardRef(
       if (waitInputCleanupRef.current) {
         try {
           waitInputCleanupRef.current();
-        } catch {}
+        } catch {
+          /* ignore */
+        }
         waitInputCleanupRef.current = null;
       }
       for (const timerId of pendingTimersRef.current) {
@@ -821,7 +824,6 @@ const CutscenePlayer = forwardRef(
         };
 
         // Play the cutscene for export (auto-advance enabled)
-        const originalAutoAdvance = autoAdvance;
         stopFlag.current = false;
         setPlaying(true);
         resetDisplay();
@@ -911,12 +913,16 @@ const CutscenePlayer = forwardRef(
             audioElements.forEach(audio => {
               try {
                 audio.pause();
-              } catch (e) {}
+              } catch (e) {
+                /* ignore */
+              }
             });
             if (audioContext) {
               try {
                 audioContext.close();
-              } catch (e) {}
+              } catch (e) {
+                /* ignore */
+              }
             }
 
             // Stop all player audio
@@ -1996,5 +2002,17 @@ const CutscenePlayer = forwardRef(
 );
 
 CutscenePlayer.displayName = 'CutscenePlayer';
+
+CutscenePlayer.propTypes = {
+  scriptText: PropTypes.string,
+  speed: PropTypes.oneOfType([PropTypes.number, PropTypes.func]),
+  autoAdvance: PropTypes.bool,
+  onPlayStart: PropTypes.func,
+  onPlayStop: PropTypes.func,
+  assetLoader: PropTypes.func,
+  onExportProgress: PropTypes.func,
+  liveMapData: PropTypes.object,
+  liveMapName: PropTypes.string,
+};
 
 export default CutscenePlayer;

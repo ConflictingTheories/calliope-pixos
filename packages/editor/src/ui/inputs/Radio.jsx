@@ -86,6 +86,7 @@ RadioGroup.propTypes = {
 Radio.propTypes = {
   children: PropTypes.node,
   value: PropTypes.any,
+  name: PropTypes.string,
   disabled: PropTypes.bool,
   checked: PropTypes.bool,
   className: PropTypes.string,

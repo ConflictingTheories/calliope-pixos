@@ -6,7 +6,8 @@
  * (scripts, cutscenes, JSON configs, manifest) and opens matches.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import PropTypes from 'prop-types';
 import { Search, FileCode2, FileText, Clapperboard, Map as MapIcon } from 'lucide-react';
 import { Modal } from '../ui';
 
@@ -263,3 +264,13 @@ export default function GlobalSearchModal({ open, onClose, zip, readText, onSele
     </Modal>
   );
 }
+
+GlobalSearchModal.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  zip: PropTypes.shape({
+    root: PropTypes.object,
+  }),
+  readText: PropTypes.func,
+  onSelectPath: PropTypes.func,
+};

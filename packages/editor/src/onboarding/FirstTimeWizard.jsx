@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import { Button } from '../ui';
 import './FirstTimeWizard.css';
 
@@ -239,3 +240,11 @@ export default function FirstTimeWizard({
     </div>
   );
 }
+
+FirstTimeWizard.propTypes = {
+  onClose: PropTypes.func,
+  onTryDemo: PropTypes.func,
+  onCreateBlank: PropTypes.func,
+  onOpenPackage: PropTypes.func,
+  onOpenShortcuts: PropTypes.func,
+};

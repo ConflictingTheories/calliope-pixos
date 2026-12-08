@@ -58,7 +58,10 @@ export function parseMapDocument(content) {
     if (Array.isArray(data.cells)) doc.cells = data.cells;
     if (Array.isArray(data.heights)) doc.heights = data.heights;
     if (Array.isArray(data.attributes)) doc.attributes = data.attributes;
-    const { cells, heights, attributes, ...meta } = data;
+    const meta = { ...data };
+    delete meta.cells;
+    delete meta.heights;
+    delete meta.attributes;
     doc.meta = { ...doc.meta, ...meta };
   }
 

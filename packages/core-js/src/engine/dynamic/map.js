@@ -14,7 +14,7 @@
 import { Direction } from '@Engine/utils/enums.js';
 import { Vector } from '@Engine/utils/math/vector.js';
 import PixoScriptInterpreter from '@Engine/scripting/PixoScriptInterpreter.js';
-import { debug, debugError } from '@Engine/utils/debug-logger.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
  * Loads map information from JSON, cells, and zip data.

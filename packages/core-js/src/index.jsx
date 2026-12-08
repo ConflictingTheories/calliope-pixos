@@ -11,7 +11,8 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import React, { Component } from 'react';
+import { Component } from 'react';
+import PropTypes from 'prop-types';
 // WebGL Component
 import WebGLView from '@Components/WebGLView.jsx';
 // Pixos Spritz Provider
@@ -94,5 +95,15 @@ export {
   multiplyColors,
   compositeLayersToCanvas,
 } from './engine/core/scene/SpriteLayerStack.js';
+
+Pixos.propTypes = {
+  zipData: PropTypes.any,
+  manifest: PropTypes.object,
+  networkString: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  width: PropTypes.number,
+  height: PropTypes.number,
+  controlsHint: PropTypes.bool,
+  showTouchControls: PropTypes.bool,
+};
 
 export default Pixos;

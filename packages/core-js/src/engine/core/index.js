@@ -32,7 +32,6 @@ import MenuManager from './ui/MenuManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import IdentityContext from './identity/context.js';
-import PermissionEvaluator from './permissions/evaluator.js';
 import WorldMerger from './scene/worldMerger.js';
 import { createMachine } from './stateMachine.js';
 import {

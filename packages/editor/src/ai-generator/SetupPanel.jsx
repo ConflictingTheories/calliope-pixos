@@ -10,7 +10,7 @@
  * recommended models, and project-context controls.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Input, SelectPicker, Message, Toggle, Divider } from '../ui';
 import {

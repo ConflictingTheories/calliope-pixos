@@ -11,8 +11,6 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import GLEngine from '@Engine/core/index.js';
-
 /**
  * @typedef {object} MousePosition
  * @property {number} x - X coordinate.

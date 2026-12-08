@@ -165,7 +165,9 @@ export class JwtManager {
     }
 
     // Remove timing claims before regenerating
-    const { iat, exp, ...payload } = result.payload;
+    const payload = { ...result.payload };
+    delete payload.iat;
+    delete payload.exp;
     const newToken = this.generate(payload);
 
     return { success: true, token: newToken };

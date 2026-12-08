@@ -16,7 +16,7 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export function useMachine(machine) {
-  const [tick, setTick] = useState(0);
+  const [, setTick] = useState(0);
 
   // Subscribe to transitions and force a re-render.
   useEffect(() => {

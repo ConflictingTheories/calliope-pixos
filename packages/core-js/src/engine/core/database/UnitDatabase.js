@@ -379,7 +379,8 @@ export default class UnitDatabase {
       modifiers: { ...this.modifiers },
       party: this.party.map(u => {
         const sheet = this._syncUnitToSheet(u);
-        const { sheet: _omit, ...legacyFields } = u;
+        const legacyFields = { ...u };
+        delete legacyFields.sheet;
         return {
           ...legacyFields,
           equipped: u.equipped.map(eq =>

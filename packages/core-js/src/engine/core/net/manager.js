@@ -947,7 +947,9 @@ export default class NetworkManager {
         existing.push(entry);
         localStorage.setItem(key, JSON.stringify(existing.slice(-20)));
       }
-    } catch (_) {}
+    } catch (_) {
+      /* ignore */
+    }
     return entry;
   }
 
@@ -1009,7 +1011,9 @@ export default class NetworkManager {
       if (typeof localStorage !== 'undefined') {
         return JSON.parse(localStorage.getItem(`pixos_shared_${safeCollection}`) || '[]');
       }
-    } catch (_) {}
+    } catch (_) {
+      /* ignore */
+    }
     return [];
   }
 

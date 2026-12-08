@@ -207,8 +207,6 @@ export default class CutsceneManager {
     if (!zone || !this.engine.spritz || !this.engine.spritz.world) {
       return Promise.resolve();
     }
-    const effect = step.effect || 'fade';
-    const duration = step.duration || 500;
     if (zip) {
       return this.engine.spritz.world.loadZoneFromZip(zone, zip, false, null);
     }

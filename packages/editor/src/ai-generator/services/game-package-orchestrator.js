@@ -23,7 +23,7 @@ import { base64ToBlob } from './image-generator.js';
 import { runTool } from './ai-tools.js';
 import { SPRITESHEET_LAYOUTS, calculateFrameCoordinates } from './dsl-specifications.js';
 import { validateSpriteConfig, validateManifest } from './asset-validation.js';
-import { debug, debugWarn, debugError } from '../../shared/debug-logger.js';
+import { debug } from '../../shared/debug-logger.js';
 
 /**
  * Asset tracking for validation

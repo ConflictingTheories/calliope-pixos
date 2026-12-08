@@ -9,7 +9,8 @@
  * modes, shaders, menus, RPG database, VFX, data, and binary imports).
  */
 
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
+import PropTypes from 'prop-types';
 import {
   Boxes,
   Clapperboard,
@@ -611,5 +612,12 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
     </Modal>
   );
 }
+
+NewFileDialog.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  onCreate: PropTypes.func,
+  onImportFiles: PropTypes.func,
+};
 
 export default NewFileDialog;

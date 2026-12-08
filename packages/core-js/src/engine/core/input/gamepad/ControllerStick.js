@@ -56,7 +56,7 @@ export class ControllerStick {
    * Initializes the stick position and resets map values.
    */
   init = () => {
-    let { layout, height } = this;
+    let { height } = this;
     this.x = this.radius * 2.6;
     this.y = height / 2;
     this.dx = this.x;

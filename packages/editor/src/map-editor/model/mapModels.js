@@ -164,7 +164,6 @@ function normalizeToMapTile(rawPositions) {
     if (z > maxZ) maxZ = z;
   }
   const spanX = Math.max(0.001, maxX - minX);
-  const spanY = Math.max(0.001, maxY - minY);
   const spanZ = Math.max(0.001, maxZ - minZ);
   const scale = 0.85 / Math.max(spanX, spanZ, 0.001);
   const cx = (minX + maxX) / 2;

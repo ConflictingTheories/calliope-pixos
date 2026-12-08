@@ -19,7 +19,6 @@
 import { Vector, set } from '@Engine/utils/math/vector.js';
 import { Direction } from '@Engine/utils/enums.js';
 import { ActionLoader } from '@Engine/utils/loaders/index.js';
-import { EventLoader } from '@Engine/utils/loaders/index.js';
 import Sprite from '@Engine/core/scene/sprite.js';
 import Inventory from '../inventory/Inventory.js';
 
