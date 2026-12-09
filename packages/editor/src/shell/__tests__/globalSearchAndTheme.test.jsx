@@ -77,7 +77,11 @@ describe('IconRail workflow groups', () => {
     render(<IconRail activeTool="cutscene-tool" perspective="story" onSelectTool={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Cutscene & Dialogue Editor' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'RPG Database Editor' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'State & World Database (Flags, Objects, Inventory, Saves)',
+      })
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Shader Editor' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Show all tools' }));

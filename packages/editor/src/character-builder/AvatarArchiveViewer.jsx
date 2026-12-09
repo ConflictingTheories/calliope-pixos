@@ -57,11 +57,12 @@ const SIM_PRESETS = [
 ];
 
 /**
- * `.pxa` (Pixozine Avatar) Universal Avatar Viewer & BYOC Inspector.
+ * `.pxa` (PixoSpritz Avatar) Universal Avatar, Save & BYOC Hub.
  *
  * Opens any local `.pxa` archive, validates its structure and asset paths,
  * previews embedded visual layers and wardrobe items, inspects per-world save
- * states, and simulates how the avatar projects under any `manifest.byoc` policy.
+ * states & State DB save links, and simulates how the avatar projects under
+ * any spritz's `manifest.byoc` policy.
  */
 export default function AvatarArchiveViewer({
   onClose,
@@ -69,6 +70,8 @@ export default function AvatarArchiveViewer({
   initialBytes = null,
   initialFileName = '',
   embedded = false,
+  onOpenSaveBindings = null,
+  onOpenByocSettings = null,
 }) {
   const [avatarDoc, setAvatarDoc] = useState(null);
   const [validation, setValidation] = useState(null);
@@ -248,9 +251,21 @@ export default function AvatarArchiveViewer({
                 </Button>
               ))}
             </div>
-            <Button variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>
-              Load Another .pxa…
-            </Button>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {onOpenSaveBindings && (
+                <Button variant="secondary" size="small" onClick={onOpenSaveBindings}>
+                  Save Links DB
+                </Button>
+              )}
+              {onOpenByocSettings && (
+                <Button variant="secondary" size="small" onClick={onOpenByocSettings}>
+                  BYOC Policy
+                </Button>
+              )}
+              <Button variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>
+                Load Another .pxa…
+              </Button>
+            </div>
           </div>
         ) : null
       }
@@ -921,6 +936,8 @@ AvatarArchiveViewer.propTypes = {
   initialBytes: PropTypes.oneOfType([PropTypes.instanceOf(Uint8Array), PropTypes.object]),
   initialFileName: PropTypes.string,
   embedded: PropTypes.bool,
+  onOpenSaveBindings: PropTypes.func,
+  onOpenByocSettings: PropTypes.func,
 };
 
 function SectionCard({ title, children }) {

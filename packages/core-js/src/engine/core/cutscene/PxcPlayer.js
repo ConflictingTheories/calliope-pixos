@@ -977,6 +977,12 @@ export default class PxcPlayer {
           position: [event.x || 0, event.y || 0, event.z || 1],
           ...event.args,
         });
+        this.engine?.playPixelVfx?.(event.preset, {
+          x: event.x,
+          y: event.y,
+          z: event.z,
+          ...event.args,
+        });
         break;
 
       case 'damage':

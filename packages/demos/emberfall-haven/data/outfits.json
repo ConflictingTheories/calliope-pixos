@@ -1,0 +1,184 @@
+[
+  {
+    "id": "hair_crest",
+    "name": "Spiky Crest Hair",
+    "slot": "hair",
+    "src": "sprites/overlays/hair/hair_crest.png",
+    "spriteConfig": "sprites/overlays/hair/hair_crest.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "hair_flowing",
+    "name": "Flowing Locks",
+    "slot": "hair",
+    "src": "sprites/overlays/hair/hair_flowing.png",
+    "spriteConfig": "sprites/overlays/hair/hair_flowing.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "hair_bob",
+    "name": "Lantern Bob",
+    "slot": "hair",
+    "src": "sprites/overlays/hair/hair_bob.png",
+    "spriteConfig": "sprites/overlays/hair/hair_bob.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "eyes_amber",
+    "name": "Bright Amber Eyes",
+    "slot": "eyes",
+    "src": "sprites/overlays/eyes/eyes_amber.png",
+    "spriteConfig": "sprites/overlays/eyes/eyes_amber.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "outfit_keeper",
+    "name": "Lantern Keeper Tunic",
+    "slot": "outfit",
+    "src": "sprites/overlays/outfit/outfit_keeper.png",
+    "spriteConfig": "sprites/overlays/outfit/outfit_keeper.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "outfit_paladin",
+    "name": "Spire Plate",
+    "slot": "outfit",
+    "src": "sprites/overlays/outfit/outfit_paladin.png",
+    "spriteConfig": "sprites/overlays/outfit/outfit_paladin.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "outfit_scholar",
+    "name": "Artificer Coat",
+    "slot": "outfit",
+    "src": "sprites/overlays/outfit/outfit_scholar.png",
+    "spriteConfig": "sprites/overlays/outfit/outfit_scholar.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "hat_circlet",
+    "name": "Sun Circlet",
+    "slot": "hat",
+    "src": "sprites/overlays/hat/hat_circlet.png",
+    "spriteConfig": "sprites/overlays/hat/hat_circlet.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "hat_hood",
+    "name": "Traveler Hood",
+    "slot": "hat",
+    "src": "sprites/overlays/hat/hat_hood.png",
+    "spriteConfig": "sprites/overlays/hat/hat_hood.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "back_cloak",
+    "name": "Ember Cloak",
+    "slot": "back",
+    "src": "sprites/overlays/back/back_cloak.png",
+    "spriteConfig": "sprites/overlays/back/back_cloak.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "back_wings",
+    "name": "Aether Wings",
+    "slot": "back",
+    "src": "sprites/overlays/back/back_wings.png",
+    "spriteConfig": "sprites/overlays/back/back_wings.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "weapon_lantern",
+    "name": "Brass Hearth Lantern",
+    "slot": "weapon",
+    "src": "sprites/overlays/weapon/weapon_lantern.png",
+    "spriteConfig": "sprites/overlays/weapon/weapon_lantern.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "weapon_blade",
+    "name": "Sunforge Blade",
+    "slot": "weapon",
+    "src": "sprites/overlays/weapon/weapon_blade.png",
+    "spriteConfig": "sprites/overlays/weapon/weapon_blade.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
+    "id": "aura_ember",
+    "name": "Ember Resonance Aura",
+    "slot": "aura",
+    "src": "sprites/overlays/aura/aura_ember.png",
+    "spriteConfig": "sprites/overlays/aura/aura_ember.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  }
+]

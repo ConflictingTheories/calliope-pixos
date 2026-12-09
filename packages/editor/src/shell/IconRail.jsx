@@ -139,9 +139,9 @@ export const RAIL_TOOLS = [
   {
     id: 'rpg-database-editor',
     Icon: Database,
-    label: 'RPG DB',
+    label: 'State DB',
     group: 'compose',
-    title: 'RPG Database Editor',
+    title: 'State & World Database (Flags, Objects, Inventory, Saves)',
   },
   {
     id: 'character-builder',

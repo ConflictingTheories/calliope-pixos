@@ -14,6 +14,10 @@ export const PACK_MANIFEST_NAME = 'pack.json';
 export const PACK_CATEGORIES = {
   tilesets: { manifestKey: 'tilesets', idFrom: 'id', label: 'Tilesets' },
   sprites: { manifestKey: 'sprites', idFrom: 'id', label: 'Sprites' },
+  overlays: { manifestKey: null, idFrom: 'id', label: 'Character Overlays' },
+  characters: { manifestKey: null, idFrom: 'id', label: 'Characters' },
+  vfx: { manifestKey: null, idFrom: 'id', label: 'Pixel VFX & Transitions' },
+  cutscenes: { manifestKey: null, idFrom: 'id', label: 'Cutscenes' },
   ui: { manifestKey: null, idFrom: 'id', label: 'UI Skins' },
   templates: { manifestKey: 'maps', idFrom: 'id', label: 'Map Templates' },
   scripts: { manifestKey: 'scripts', idFrom: 'path', label: 'Scripts' },

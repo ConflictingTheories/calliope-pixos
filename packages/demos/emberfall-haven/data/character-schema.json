@@ -1,36 +1,101 @@
 {
   "version": "1.0.0",
-  "stats": {
-    "hp": {
+  "preset": "classic-rpg",
+  "stats": [
+    {
+      "id": "hp",
       "label": "Vitality",
       "default": 100,
       "min": 0,
       "max": 999
     },
-    "aether": {
+    {
+      "id": "aether",
       "label": "Lantern Aether",
       "default": 60,
       "min": 0,
       "max": 200
     },
-    "atk": {
+    {
+      "id": "atk",
       "label": "Strike",
       "default": 22,
       "min": 1,
       "max": 255
     },
-    "def": {
+    {
+      "id": "def",
       "label": "Ward",
       "default": 14,
       "min": 0,
       "max": 255
     },
-    "spd": {
+    {
+      "id": "spd",
       "label": "Agility",
       "default": 12,
       "min": 1,
       "max": 99
     }
-  },
-  "equipmentSlots": ["lantern", "cloak", "charm"]
+  ],
+  "resources": [
+    {
+      "id": "hp",
+      "label": "Vitality",
+      "maxStat": "hp",
+      "color": "#22c55e"
+    },
+    {
+      "id": "aether",
+      "label": "Aether",
+      "maxStat": "aether",
+      "color": "#f59e0b"
+    }
+  ],
+  "equipmentSlots": [
+    {
+      "id": "weapon",
+      "label": "Lantern / Weapon",
+      "categories": [
+        "weapon"
+      ],
+      "visualSlot": "weapon"
+    },
+    {
+      "id": "body",
+      "label": "Tunic / Armor",
+      "categories": [
+        "outfit",
+        "armor"
+      ],
+      "visualSlot": "outfit"
+    },
+    {
+      "id": "head",
+      "label": "Headgear",
+      "categories": [
+        "hat",
+        "helmet"
+      ],
+      "visualSlot": "hat"
+    },
+    {
+      "id": "back",
+      "label": "Cloak / Wings",
+      "categories": [
+        "back",
+        "cape"
+      ],
+      "visualSlot": "back"
+    },
+    {
+      "id": "accessory",
+      "label": "Charm",
+      "categories": [
+        "accessory",
+        "key_item"
+      ],
+      "visualSlot": "accessory"
+    }
+  ]
 }

@@ -102,11 +102,11 @@ export const TOOLS = [
   }),
   defineTool({
     id: 'rpg-database-editor',
-    title: 'RPG Database Editor',
+    title: 'State & World Database',
     load: () => import('../rpg-database/RPGDatabaseEditor.jsx'),
     matches: n =>
       n.endsWith('.json') &&
-      /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+      /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
         n
       ),
     chunk: 'tool-rpg-db',

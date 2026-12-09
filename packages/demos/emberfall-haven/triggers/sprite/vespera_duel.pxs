@@ -5,6 +5,7 @@ if pixos.get_flag('spire_rekindled') then
   )
   return
 end
+pixos.play_vfx('vfx/lantern_flare.vfx.json')
 pixos.play_sfx('audio/sfx/impact.ogg')
 pixos.screen_shake(0.25, 180)
 pixos.emit_particles({ 8, 5, 1.8 }, { count = 28, life = 550, speed = 0.1, size = 0.16, color = { 0.65, 0.55, 1.0 } })

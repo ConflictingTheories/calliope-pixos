@@ -15,6 +15,14 @@ import Utils from '../utils/index.js';
 import Database from './database/index.js';
 import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
+import StateRegistry from './store/StateRegistry.js';
+import PxcPlayer from './cutscene/PxcPlayer.js';
+import {
+  createPixelFrame,
+  clearPixelFrame,
+  blitPixelFrameToCanvas,
+} from './vfx/PixelVfxBuffer.js';
+import { createPixelVfx, createTransition } from './vfx/PixelVfxLibrary.js';
 import Hud from './hud/index.js';
 import RenderManager from './render/manager.js';
 import PhysicsManager from './physics/PhysicsManager.js';
@@ -119,6 +127,9 @@ export default class GLEngine {
     /** @type {Store} */
     this.store = new Store();
 
+    /** @type {StateRegistry} Universal state database (flags, object IDs, items, save links) */
+    this.stateRegistry = new StateRegistry(this);
+
     /** @type {CutsceneManager} */
     this.cutsceneManager = new CutsceneManager(this);
 
@@ -171,6 +182,10 @@ export default class GLEngine {
 
     /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
     this.avatarBundleManager = new AvatarBundleManager(this);
+
+    /** @type {Array<{ fx: object, kind: string, type: string }>} Active native pixel-art VFX & transitions */
+    this._activePixelEffects = [];
+    this._pixelVfxFrame = null;
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);
@@ -253,6 +268,90 @@ export default class GLEngine {
       this._worldMerger = new WorldMerger(this.spritz.world, this.permissionEvaluator);
     }
     return this._worldMerger;
+  }
+
+  /**
+   * Loads a portable `.pxa` Universal Avatar (BYOC), projects it against the
+   * active spritz manifest policy, and applies its appearance, stats, inventory,
+   * and per-world flags to the active world & store.
+   * @param {Uint8Array|ArrayBuffer} bytes
+   * @param {{ universeId?: string, worldId?: string }} [context]
+   */
+  async loadByocAvatar(bytes, context = {}) {
+    const loaded = await this.avatarBundleManager.loadFromBytes(bytes);
+    const manifest = this.spritz?.manifest || { byoc: { enabled: true, policy: 'base-only' } };
+    const projection = this.avatarBundleManager.projectForGame(manifest, context);
+    if (projection?.compatible && projection.character) {
+      const projChar = projection.character;
+      if (projChar.flags && typeof projChar.flags === 'object' && this.store?.set) {
+        for (const [k, v] of Object.entries(projChar.flags)) {
+          this.store.set(k, v);
+        }
+      }
+      const world = this.spritz?.world;
+      if (world?.characters?.createCharacter) {
+        const sheet = world.characters.createCharacter({
+          id: projChar.id,
+          name: projChar.name,
+          level: projChar.level,
+          exp: projChar.exp,
+          stats: projChar.stats,
+          equipment: projChar.equipment,
+          inventory: projChar.inventory,
+          skills: projChar.skills,
+          appearance: projChar.appearance,
+        });
+        const avatarSprite = world.avatarManager?.avatar || world.currentZone?.avatar;
+        if (avatarSprite && typeof world.characters.bindSprite === 'function') {
+          world.characters.bindSprite(sheet.id, avatarSprite);
+        }
+      }
+      this._callbackManager?.emit?.('byoc:loaded', {
+        avatarId: loaded.avatarDoc.id,
+        name: loaded.avatarDoc.name,
+        mode: projection.mode,
+        policy: projection.policy,
+      });
+    }
+    return { loaded, projection };
+  }
+
+  /**
+   * Play a `.vfx.json` timeline or `.pxc` cutaway directly on the engine.
+   * @param {string|object} vfxPathOrDef
+   */
+  async playVfx(vfxPathOrDef) {
+    const player = new PxcPlayer(this);
+    if (typeof vfxPathOrDef === 'string') {
+      await player.playCutsceneFile(vfxPathOrDef);
+    } else if (vfxPathOrDef && typeof vfxPathOrDef === 'object') {
+      await player.playVfxTimeline(vfxPathOrDef);
+    }
+  }
+
+  /**
+   * Spawns a native dual-buffer pixel-art VFX onto the engine overlay.
+   * @param {string} kind
+   * @param {object} [options]
+   */
+  playPixelVfx(kind, options = {}) {
+    const fx = createPixelVfx(kind, options);
+    this._activePixelEffects.push({ fx, kind, type: 'vfx' });
+    this._callbackManager?.emit?.('vfx:pixel', { kind, options });
+    return fx;
+  }
+
+  /**
+   * Plays a native pixel-art screen transition (`bayer_fade`, `iris_wipe`, `battle_shatter`, etc.).
+   * @param {string} kind
+   * @param {object} [options]
+   */
+  async playPixelTransition(kind = 'bayer_fade', options = {}) {
+    const durationSec = (Number(options.duration ?? 600) || 600) / 1000;
+    const tr = createTransition(kind, { ...options, duration: durationSec });
+    this._activePixelEffects.push({ fx: tr, kind, type: 'transition' });
+    this._callbackManager?.emit?.('transition:pixel', { kind, options });
+    return new Promise(resolve => setTimeout(resolve, Math.max(0, Math.round(durationSec * 1000))));
   }
 
   /**
@@ -499,6 +598,28 @@ export default class GLEngine {
     // This ensures they remain visible even after HUD canvas is cleared at start of frame
     if (this.hud.renderActiveElements) {
       this.hud.renderActiveElements();
+    }
+
+    // Render active native dual-buffer pixel-art VFX & transitions onto HUD canvas
+    if (this._activePixelEffects.length > 0 && this.ctx && this.hudCanvas) {
+      if (!this._pixelVfxFrame) {
+        this._pixelVfxFrame = createPixelFrame(320, 180);
+      }
+      clearPixelFrame(this._pixelVfxFrame);
+      for (const entry of this._activePixelEffects) {
+        entry.fx.update(rawDelta);
+        entry.fx.draw(this._pixelVfxFrame, 'back');
+        entry.fx.draw(this._pixelVfxFrame, 'front');
+      }
+      this._activePixelEffects = this._activePixelEffects.filter(e => !e.fx.done());
+      blitPixelFrameToCanvas(
+        this._pixelVfxFrame,
+        this.ctx,
+        0,
+        0,
+        this.hudCanvas.width,
+        this.hudCanvas.height
+      );
     }
 
     // Draw active CameraEffects screen fade / flash overlays onto the 2D HUD canvas

@@ -1,0 +1,64 @@
+{
+  "id": "vespera",
+  "name": "Warden Vespera",
+  "title": "Spire Automaton",
+  "classId": "warden",
+  "level": 10,
+  "exp": 0,
+  "sprite": "sprites/vespera.json",
+  "portraitSrc": "textures/portraits/vespera.png",
+  "appearance": {
+    "bodyType": "default",
+    "skinTint": "#ffffff",
+    "layers": [
+      {
+        "slot": "back",
+        "src": "sprites/overlays/back/back_wings.png",
+        "spriteConfig": "sprites/overlays/back/back_wings.json",
+        "tint": "#ffffff",
+        "visible": true
+      },
+      {
+        "slot": "outfit",
+        "src": "sprites/overlays/outfit/outfit_paladin.png",
+        "spriteConfig": "sprites/overlays/outfit/outfit_paladin.json",
+        "tint": "#ffffff",
+        "visible": true
+      },
+      {
+        "slot": "weapon",
+        "src": "sprites/overlays/weapon/weapon_blade.png",
+        "spriteConfig": "sprites/overlays/weapon/weapon_blade.json",
+        "tint": "#ffffff",
+        "visible": true
+      },
+      {
+        "slot": "aura",
+        "src": "sprites/overlays/aura/aura_ember.png",
+        "spriteConfig": "sprites/overlays/aura/aura_ember.json",
+        "tint": "#38bdf8",
+        "visible": true
+      }
+    ]
+  },
+  "stats": {
+    "hp": 160,
+    "aether": 140,
+    "atk": 30,
+    "def": 22,
+    "spd": 13
+  },
+  "equipment": {
+    "weapon": "sunforge_blade",
+    "body": "spire_plate"
+  },
+  "inventory": [],
+  "statuses": [],
+  "skills": [
+    "spire_resonance"
+  ],
+  "tags": [
+    "boss",
+    "warden"
+  ]
+}

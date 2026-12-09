@@ -95,6 +95,10 @@ function App() {
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
+  const [activeAvatarName, setActiveAvatarName] = useState(null);
+  const [showSaveDrawer, setShowSaveDrawer] = useState(false);
+  const [saveNotice, setSaveNotice] = useState('');
+  const avatarInputRef = useRef(null);
   const requestId = useRef(0);
   const frameRef = useRef(null);
 
@@ -197,7 +201,7 @@ function App() {
         );
         if (requestId.current !== currentRequest) return;
         const file = new File([buffer], basenameOf(url), {
-          type: 'application/x-pixozine+zip',
+          type: 'application/x-spritz+zip',
           lastModified: Date.now(),
         });
         await loadPackage(file);
@@ -215,7 +219,7 @@ function App() {
       try {
         const bytes = await desktop.readLocalFile(filePath);
         const file = new File([bytes], basenameOf(filePath), {
-          type: 'application/x-pixozine+zip',
+          type: 'application/x-spritz+zip',
           lastModified: Date.now(),
         });
         await loadPackage(file);
@@ -324,6 +328,58 @@ function App() {
     }
   };
 
+  const handleLoadAvatarFile = async file => {
+    if (!file) return;
+    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    if (!engine?.loadByocAvatar) {
+      setSaveNotice('Start a spritz before loading a .pxa avatar.');
+      return;
+    }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const res = await engine.loadByocAvatar(bytes);
+      if (res?.projection?.compatible) {
+        setActiveAvatarName(res.loaded?.avatarDoc?.name || file.name);
+        setSaveNotice(`Loaded BYOC avatar: ${res.loaded?.avatarDoc?.name || file.name}`);
+      } else {
+        setSaveNotice(res?.projection?.reasons?.[0] || 'Avatar incompatible with this spritz.');
+      }
+    } catch (err) {
+      setSaveNotice(`Avatar load failed: ${err?.message || err}`);
+    }
+  };
+
+  const handleQuickSaveSlot = async slotId => {
+    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    if (!engine?.saveManager) return;
+    const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
+    setSaveNotice(ok ? `Saved to Slot ${slotId}${activeAvatarName ? ' + synced .pxa' : ''}` : 'Save failed');
+  };
+
+  const handleLoadSaveSlot = async slotId => {
+    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    if (!engine?.saveManager) return;
+    const ok = await engine.saveManager.loadGame(slotId);
+    setSaveNotice(ok ? `Loaded Slot ${slotId}` : `No save in Slot ${slotId}`);
+  };
+
+  const handleExportUpdatedPxa = async () => {
+    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    const mgr = engine?.avatarBundleManager;
+    if (!mgr?.avatarDoc) return;
+    const bytes = await mgr.exportToBytes();
+    const blob = new Blob([bytes], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${mgr.avatarDoc.id || 'avatar'}.pxa`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setSaveNotice(`Exported updated ${mgr.avatarDoc.id}.pxa`);
+  };
+
   function returnToLauncher() {
     requestId.current += 1;
     setProblem(null);
@@ -333,6 +389,9 @@ function App() {
     setGameTitle('');
     setProgress(null);
     setShowControls(false);
+    setShowSaveDrawer(false);
+    setActiveAvatarName(null);
+    setSaveNotice('');
     setPhase(PHASE.READY);
   }
 
@@ -409,10 +468,10 @@ function App() {
           <section className="launcher-card" aria-labelledby="launcher-heading">
             <div className="hub-header">
               <div>
-                <p className="launcher-kicker">PIXOZINE HUB · WEB ARCADE</p>
-                <h1 id="launcher-heading">One cartridge, every screen</h1>
+                <p className="launcher-kicker">SPRITZ HUB · WEB ARCADE</p>
+                <h1 id="launcher-heading">One spritz, every screen</h1>
                 <p className="launcher-copy">
-                  Play hosted <code>.pxz</code> cartridges right in your browser, grab an embeddable{' '}
+                  Play hosted <code>.pxz</code> spritz packages (games, movies, puzzles, dioramas, visual novels) right in your browser, grab an embeddable{' '}
                   <code>&lt;iframe&gt;</code> widget, or drop a local package below.
                 </p>
               </div>
@@ -649,6 +708,15 @@ function App() {
                 <button
                   type="button"
                   className="launcher-button secondary compact"
+                  onClick={() => setShowSaveDrawer(v => !v)}
+                  aria-expanded={showSaveDrawer}
+                  title="Save Slots & BYOC .pxa Universal Avatar"
+                >
+                  {activeAvatarName ? `Avatar: ${activeAvatarName}` : 'Saves & Avatar'}
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
                   onClick={() => setShowControls(v => !v)}
                   aria-expanded={showControls}
                 >
@@ -702,6 +770,39 @@ function App() {
             </div>
           )}
 
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept=".pxa,.zip"
+            hidden
+            onChange={e => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) handleLoadAvatarFile(f);
+            }}
+          />
+          {!embedMode && showSaveDrawer && (
+            <div className="console-controls-popover" role="dialog" aria-label="Saves and BYOC Avatar">
+              <strong>Saves &amp; Universal Avatar (.pxa)</strong>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                <button type="button" className="launcher-button compact" onClick={() => handleQuickSaveSlot(1)}>
+                  Save Slot 1
+                </button>
+                <button type="button" className="launcher-button secondary compact" onClick={() => handleLoadSaveSlot(1)}>
+                  Load Slot 1
+                </button>
+                <button type="button" className="launcher-button secondary compact" onClick={() => avatarInputRef.current?.click()}>
+                  Load .pxa Avatar
+                </button>
+                {activeAvatarName && (
+                  <button type="button" className="launcher-button compact" onClick={handleExportUpdatedPxa}>
+                    Export Updated .pxa
+                  </button>
+                )}
+              </div>
+              {saveNotice && <p style={{ margin: '8px 0 0', fontSize: 12 }}>{saveNotice}</p>}
+            </div>
+          )}
           {!embedMode && showControls && (
             <div className="console-controls-popover" role="dialog" aria-label="Game controls">
               <strong>Controls</strong>

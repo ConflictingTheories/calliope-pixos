@@ -333,6 +333,44 @@ export default class PixoScriptLibrary {
        * @param {string} cutscene - Cutscene name or file path
        * @returns {function} Async function that resolves when cutscene completes
        */
+      play_pixel_vfx: (kind, opts) => {
+        try {
+          const o = toPlainVal(opts) || {};
+          if (typeof engine.playPixelVfx === 'function') {
+            return engine.playPixelVfx(String(kind || 'fire'), o);
+          }
+          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('pixos:pixel-vfx', { detail: { kind: String(kind || 'fire'), options: o } })
+            );
+          }
+          return true;
+        } catch (e) {
+          console.warn('[play_pixel_vfx] failed:', e);
+          return false;
+        }
+      },
+
+      play_transition: async (kind = 'bayer_fade', opts) => {
+        try {
+          const o = toPlainVal(opts) || {};
+          const duration = Number(o.duration ?? 600);
+          const direction = o.direction || 'out';
+          if (typeof engine.playPixelTransition === 'function') {
+            await engine.playPixelTransition(String(kind), { ...o, duration, direction });
+            return true;
+          }
+          if (engine.renderManager?.startTransition) {
+            await engine.renderManager.startTransition({ effect: String(kind), direction, duration });
+            return true;
+          }
+          return false;
+        } catch (e) {
+          console.warn('[play_transition] failed:', e);
+          return false;
+        }
+      },
+
       play_vfx: async vfxPathOrDef => {
         try {
           const raw = toPlainVal(vfxPathOrDef);
@@ -2417,6 +2455,28 @@ export default class PixoScriptLibrary {
       const zip = engine.spritz?.zip || engine.world?.spritz?.zip;
       if (!engine.localization || !zip) return false;
       return engine.localization.loadFromZip(zip, lang);
+    };
+
+    // ---- Universal State Database (`StateRegistry`) Bindings ----
+    lib.get_object_def = id => {
+      const def = engine.stateRegistry?.getObjectDef?.(String(id || ''));
+      return def ? toLuaVal(def) : null;
+    };
+    lib.get_object_state = id => {
+      const st = engine.stateRegistry?.getObjectState?.(String(id || ''));
+      return st ? toLuaVal(st) : null;
+    };
+    lib.set_object_state = (id, patch) => {
+      const next = engine.stateRegistry?.setObjectState?.(String(id || ''), toPlain(patch));
+      return next ? toLuaVal(next) : null;
+    };
+    lib.get_flag_def = id => {
+      const def = engine.stateRegistry?.getFlagDef?.(String(id || ''));
+      return def ? toLuaVal(def) : null;
+    };
+    lib.get_item_def = id => {
+      const def = engine.stateRegistry?.getItemDef?.(String(id || ''));
+      return def ? toLuaVal(def) : null;
     };
 
     // ---- Universal Avatar (.pxa) & BYOC Progression Bindings ----

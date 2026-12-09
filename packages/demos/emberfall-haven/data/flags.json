@@ -1,0 +1,74 @@
+[
+  {
+    "id": "haven_intro_seen",
+    "name": "Haven Opening Seen",
+    "type": "boolean",
+    "defaultValue": false,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "story",
+    "description": "Tracks whether the Lantern Square intro cutscene played.",
+    "linkedCutscene": "cutscenes/haven_opening.pxc",
+    "linkedScript": "scripts/zone/lantern_square_load.pxs"
+  },
+  {
+    "id": "met_orin",
+    "name": "Spoke with Master Orin",
+    "type": "boolean",
+    "defaultValue": false,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "quest",
+    "description": "Set after talking to Master Orin by the fountain.",
+    "linkedCutscene": "",
+    "linkedScript": "scripts/sprite/orin_talk.pxs"
+  },
+  {
+    "id": "lantern_charm",
+    "name": "Brass Lantern Charm",
+    "type": "boolean",
+    "defaultValue": false,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "inventory",
+    "description": "Grants alternate dialogue during Warden Vespera awakening.",
+    "linkedCutscene": "cutscenes/vespera_awakening.pxc",
+    "linkedScript": "scripts/sprite/orin_talk.pxs"
+  },
+  {
+    "id": "haven_chest_opened",
+    "name": "Haven Chest Opened",
+    "type": "boolean",
+    "defaultValue": false,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "world",
+    "description": "Prevents re-looting the Lantern Square chest.",
+    "linkedCutscene": "",
+    "linkedScript": "scripts/sprite/haven_chest.pxs"
+  },
+  {
+    "id": "aether_shards",
+    "name": "Aether Shards Collected",
+    "type": "number",
+    "defaultValue": 0,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "counter",
+    "description": "Total Aether Shards collected across zones.",
+    "linkedCutscene": "",
+    "linkedScript": "modes/adventure/update.pxs"
+  },
+  {
+    "id": "spire_rekindled",
+    "name": "Lantern Spire Rekindled",
+    "type": "boolean",
+    "defaultValue": false,
+    "scope": "save",
+    "persistInSave": true,
+    "category": "story",
+    "description": "Marks main quest completion and attunes the federated portal.",
+    "linkedCutscene": "cutscenes/vespera_awakening.pxc",
+    "linkedScript": "scripts/sprite/vespera_duel.pxs"
+  }
+]

@@ -1,0 +1,124 @@
+[
+  {
+    "id": "brass_hearth_lantern",
+    "name": "Brass Hearth Lantern",
+    "category": "weapon",
+    "equipSlot": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {
+      "atk": 6,
+      "aether": 20
+    },
+    "overlayLayer": {
+      "slot": "weapon",
+      "src": "sprites/overlays/weapon/weapon_lantern.png",
+      "spriteConfig": "sprites/overlays/weapon/weapon_lantern.json",
+      "tint": "#ffffff"
+    },
+    "description": "Soraia’s heirloom brass lantern infused with hearth-flame."
+  },
+  {
+    "id": "sunforge_blade",
+    "name": "Sunforge Blade",
+    "category": "weapon",
+    "equipSlot": "weapon",
+    "stackable": false,
+    "maxStack": 1,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {
+      "atk": 12,
+      "spd": 2
+    },
+    "overlayLayer": {
+      "slot": "weapon",
+      "src": "sprites/overlays/weapon/weapon_blade.png",
+      "spriteConfig": "sprites/overlays/weapon/weapon_blade.json",
+      "tint": "#ffffff"
+    },
+    "description": "A radiant blade forged atop the Lantern Spire."
+  },
+  {
+    "id": "spire_plate",
+    "name": "Spire Guard Plate",
+    "category": "outfit",
+    "equipSlot": "body",
+    "stackable": false,
+    "maxStack": 1,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {
+      "def": 8,
+      "hp": 20
+    },
+    "overlayLayer": {
+      "slot": "outfit",
+      "src": "sprites/overlays/outfit/outfit_paladin.png",
+      "spriteConfig": "sprites/overlays/outfit/outfit_paladin.json",
+      "tint": "#ffffff"
+    },
+    "description": "Ceremonial plate worn by Spire keepers."
+  },
+  {
+    "id": "ember_cloak",
+    "name": "Ember Cloak",
+    "category": "back",
+    "equipSlot": "back",
+    "stackable": false,
+    "maxStack": 1,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {
+      "def": 4,
+      "spd": 3
+    },
+    "overlayLayer": {
+      "slot": "back",
+      "src": "sprites/overlays/back/back_cloak.png",
+      "spriteConfig": "sprites/overlays/back/back_cloak.json",
+      "tint": "#ffffff"
+    },
+    "description": "A weatherproof cloak woven with ember-thread."
+  },
+  {
+    "id": "sun_circlet",
+    "name": "Sun Circlet",
+    "category": "hat",
+    "equipSlot": "head",
+    "stackable": false,
+    "maxStack": 1,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {
+      "aether": 15,
+      "def": 3
+    },
+    "overlayLayer": {
+      "slot": "hat",
+      "src": "sprites/overlays/hat/hat_circlet.png",
+      "spriteConfig": "sprites/overlays/hat/hat_circlet.json",
+      "tint": "#ffffff"
+    },
+    "description": "Focuses lantern resonance during duels."
+  },
+  {
+    "id": "aether_shard",
+    "name": "Aether Shard",
+    "category": "key_item",
+    "equipSlot": "",
+    "stackable": true,
+    "maxStack": 99,
+    "persistInSave": true,
+    "shareable": true,
+    "stats": {},
+    "overlayLayer": {
+      "slot": "",
+      "src": "",
+      "tint": "#ffffff"
+    },
+    "description": "Crystallized ember-light used to rekindle the Spire."
+  }
+]

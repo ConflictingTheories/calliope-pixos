@@ -2,16 +2,41 @@
   "name": "Emberfall Haven — Lantern Square",
   "mode": "adventure",
   "tileset": "emberfall",
-  "bounds": [0, 0, 20, 16],
+  "bounds": [
+    0,
+    0,
+    20,
+    16
+  ],
   "skyboxShader": "sunset",
   "audioSrc": "audio/music/haven_base.ogg",
   "atmosphere": {
-    "sunDirection": [0.52, -0.45, 0.72],
-    "sunColor": [1, 0.88, 0.7],
+    "sunDirection": [
+      0.52,
+      -0.45,
+      0.72
+    ],
+    "sunColor": [
+      1,
+      0.88,
+      0.7
+    ],
     "sunIntensity": 1.3,
-    "skyAmbient": [0.46, 0.56, 0.78],
-    "groundAmbient": [0.28, 0.24, 0.2],
-    "fogColor": [0.84, 0.74, 0.66],
+    "skyAmbient": [
+      0.46,
+      0.56,
+      0.78
+    ],
+    "groundAmbient": [
+      0.28,
+      0.24,
+      0.2
+    ],
+    "fogColor": [
+      0.84,
+      0.74,
+      0.66
+    ],
     "fogDensity": 0.14,
     "fogHeightFalloff": 0.3
   },
@@ -19,92 +44,208 @@
     {
       "id": "haven_windmill",
       "type": "windmill",
-      "pos": [2, 3, 0],
-      "useScale": [1.15, 1.15, 1.15]
+      "pos": [
+        2,
+        3,
+        0
+      ],
+      "useScale": [
+        1.15,
+        1.15,
+        1.15
+      ]
     },
     {
       "id": "haven_watermill",
       "type": "watermill",
-      "pos": [2, 12, 0],
-      "useScale": [1, 1, 1]
+      "pos": [
+        2,
+        12,
+        0
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "plaza_fountain",
       "type": "fountain-round-detail",
-      "pos": [9.5, 9.5, 0],
-      "useScale": [1, 1, 1]
+      "pos": [
+        9.5,
+        9.5,
+        0
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "stall_amber",
       "type": "stall-red",
-      "pos": [6, 11, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "pos": [
+        6,
+        11,
+        0
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     },
     {
       "id": "stall_herbs",
       "type": "stall-green",
-      "pos": [13, 11, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "pos": [
+        13,
+        11,
+        0
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     },
     {
       "id": "merchant_cart",
       "type": "cart",
-      "pos": [15, 12, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "pos": [
+        15,
+        12,
+        0
+      ],
+      "useScale": [
+        0.9,
+        0.9,
+        0.9
+      ]
     },
     {
       "id": "lantern_west",
       "type": "lantern",
-      "pos": [6, 7, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "pos": [
+        6,
+        7,
+        0
+      ],
+      "useScale": [
+        0.9,
+        0.9,
+        0.9
+      ]
     },
     {
       "id": "lantern_east",
       "type": "lantern",
-      "pos": [13, 7, 0],
-      "useScale": [0.9, 0.9, 0.9]
+      "pos": [
+        13,
+        7,
+        0
+      ],
+      "useScale": [
+        0.9,
+        0.9,
+        0.9
+      ]
     },
     {
       "id": "banner_gate_l",
       "type": "banner-red",
-      "pos": [15, 2, 2],
-      "useScale": [0.9, 0.9, 0.9]
+      "pos": [
+        15,
+        2,
+        2
+      ],
+      "useScale": [
+        0.9,
+        0.9,
+        0.9
+      ]
     },
     {
       "id": "banner_gate_r",
       "type": "banner-green",
-      "pos": [15, 5, 2],
-      "useScale": [0.9, 0.9, 0.9]
+      "pos": [
+        15,
+        5,
+        2
+      ],
+      "useScale": [
+        0.9,
+        0.9,
+        0.9
+      ]
     },
     {
       "id": "tree_ne",
       "type": "tree-high",
-      "pos": [17, 13, 0],
-      "useScale": [1, 1, 1]
+      "pos": [
+        17,
+        13,
+        0
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "tree_sw",
       "type": "tree-crooked",
-      "pos": [2, 6, 0],
-      "useScale": [0.95, 0.95, 0.95]
+      "pos": [
+        2,
+        6,
+        0
+      ],
+      "useScale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     },
     {
       "id": "arch_north",
       "type": "wall-arch-top-detail",
-      "pos": [9.5, 2, 1],
-      "useScale": [1, 1, 1]
+      "pos": [
+        9.5,
+        2,
+        1
+      ],
+      "useScale": [
+        1,
+        1,
+        1
+      ]
     },
     {
       "id": "shard_square",
       "type": "dungeon-coin",
-      "pos": [8, 3, 1.25],
-      "useScale": [0.75, 0.75, 0.75]
+      "pos": [
+        8,
+        3,
+        1.25
+      ],
+      "useScale": [
+        0.75,
+        0.75,
+        0.75
+      ]
     }
   ],
   "portals": [
     {
       "id": "to_viaduct",
-      "pos": [17, 3, 2],
+      "pos": [
+        17,
+        3,
+        2
+      ],
       "targetMap": "clockwork_bridge",
       "targetPortal": "from_haven",
       "transition": "fade"
@@ -114,13 +255,21 @@
     {
       "id": "avatar",
       "type": "soraia",
-      "pos": [9, 12, 0],
+      "pos": [
+        9,
+        12,
+        0
+      ],
       "facing": "N"
     },
     {
       "id": "master_orin",
       "type": "orin",
-      "pos": [11, 9, 0],
+      "pos": [
+        11,
+        9,
+        0
+      ],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/orin_talk"
@@ -129,7 +278,11 @@
     {
       "id": "village_scout",
       "type": "scout",
-      "pos": [6, 9, 0],
+      "pos": [
+        6,
+        9,
+        0
+      ],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/scout_talk"
@@ -138,7 +291,11 @@
     {
       "id": "haven_chest",
       "type": "chest",
-      "pos": [2, 8, 0],
+      "pos": [
+        2,
+        8,
+        0
+      ],
       "facing": "E",
       "scripts": {
         "onInteract": "sprite/haven_chest"
@@ -147,9 +304,15 @@
     {
       "id": "viaduct_portal",
       "type": "portal_arch",
-      "pos": [17, 3, 2],
+      "pos": [
+        17,
+        3,
+        2
+      ],
       "facing": "W",
-      "zones": ["clockwork_bridge"],
+      "zones": [
+        "clockwork_bridge"
+      ],
       "scripts": {
         "onInteract": "sprite/viaduct_portal"
       }

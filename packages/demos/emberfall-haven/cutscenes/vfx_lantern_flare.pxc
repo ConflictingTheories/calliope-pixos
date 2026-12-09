@@ -1,0 +1,15 @@
+# Skill Cutaway: Lantern Flare
+@live3d on
+@camera zoom [distance=10] [pitch=24] [duration=300]
+@wait 180
+@sprite soraia anim [name=attack]
+@wait 180
+@audio sfx audio/sfx/impact.ogg
+@wait 40
+@vfx fire [x=5] [y=5] [z=1] [count=56]
+@wait 100
+@hitstop 140
+@wait 60
+@damage 1850 [x=5] [y=5] [kind=crit]
+@live3d off
+@end

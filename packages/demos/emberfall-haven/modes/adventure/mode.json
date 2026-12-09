@@ -3,17 +3,48 @@
   "setup": "setup.pxs",
   "update": "update.pxs",
   "mappings": {
-    "move_up": ["w", "ArrowUp"],
-    "move_down": ["s", "ArrowDown"],
-    "move_left": ["a", "ArrowLeft"],
-    "move_right": ["d", "ArrowRight"],
-    "sprint": ["Shift"],
-    "jump": [" "],
-    "attack": ["j", "f"],
-    "interact": ["e", "Enter"],
-    "radial": ["Tab", "m"],
-    "cam_left": ["q"],
-    "cam_right": ["r"],
-    "cam_pitch": ["c"]
+    "move_up": [
+      "w",
+      "ArrowUp"
+    ],
+    "move_down": [
+      "s",
+      "ArrowDown"
+    ],
+    "move_left": [
+      "a",
+      "ArrowLeft"
+    ],
+    "move_right": [
+      "d",
+      "ArrowRight"
+    ],
+    "sprint": [
+      "Shift"
+    ],
+    "jump": [
+      " "
+    ],
+    "attack": [
+      "j",
+      "f"
+    ],
+    "interact": [
+      "e",
+      "Enter"
+    ],
+    "radial": [
+      "Tab",
+      "m"
+    ],
+    "cam_left": [
+      "q"
+    ],
+    "cam_right": [
+      "r"
+    ],
+    "cam_pitch": [
+      "c"
+    ]
   }
 }

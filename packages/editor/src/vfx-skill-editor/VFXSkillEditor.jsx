@@ -1,6 +1,16 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Play, Pause, RotateCcw, ExternalLink } from 'lucide-react';
+import {
+  createPixelFrame,
+  blitPixelFrameToCanvas,
+} from 'pixospritz-core/engine/core/vfx/PixelVfxBuffer.js';
+import {
+  createPixelVfx,
+  createTransition,
+  listPixelVfx,
+  listTransitions,
+} from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 import { keymap } from '../shell/commands/keymap.js';
 import { Button } from '../ui';
 import './VFXSkillEditor.css';
@@ -51,9 +61,20 @@ const VFX_PRESETS = {
       command: '@camera',
       args: 'zoom [distance=9] [pitch=20] [duration=220]',
     },
-    { id: 'v2', timeMs: 200, command: '@vfx', args: 'void [x=5] [y=5] [z=1] [count=72]' },
-    { id: 'v3', timeMs: 380, command: '@hitstop', args: '180' },
-    { id: 'v4', timeMs: 440, command: '@damage', args: '12500 [x=5] [y=5] [kind=crit]' },
+    { id: 'v2', timeMs: 160, command: '@vfx', args: 'slash [x=5] [y=5] [z=1] [count=48]' },
+    { id: 'v3', timeMs: 260, command: '@vfx', args: 'void [x=5] [y=5] [z=1] [count=72]' },
+    { id: 'v4', timeMs: 380, command: '@hitstop', args: '180' },
+    { id: 'v5', timeMs: 440, command: '@damage', args: '12500 [x=5] [y=5] [kind=crit]' },
+  ],
+  'Pixel Explosion': [
+    { id: 'e1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [pitch=24] [duration=250]' },
+    { id: 'e2', timeMs: 180, command: '@vfx', args: 'explosion [x=5] [y=5] [z=1] [count=64]' },
+    { id: 'e3', timeMs: 280, command: '@hitstop', args: '150' },
+    { id: 'e4', timeMs: 340, command: '@damage', args: '8400 [x=5] [y=5] [kind=crit]' },
+  ],
+  'Battle Shatter Entry': [
+    { id: 'b1', timeMs: 0, command: '@transition', args: 'battle_shatter [duration=650] [color=#090d1a] [direction=out]' },
+    { id: 'b2', timeMs: 200, command: '@vfx', args: 'lightning [x=5] [y=5] [z=1] [count=48]' },
   ],
 };
 
@@ -261,54 +282,52 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   ctx.fillStyle = '#f87171';
   ctx.fillRect(targetPos.x - 8, targetPos.y - 24, 16, 24);
 
+  // Native Dual-Buffer Pixel-Art VFX & Transitions (rendered at 2x crisp integer pixel scale)
+  const pxW = Math.max(1, Math.floor(width / 2));
+  const pxH = Math.max(1, Math.floor(height / 2));
+  const pixelFrame = createPixelFrame(pxW, pxH);
+  let hasPixelDraws = false;
+
   for (const step of sorted) {
-    if (step.command !== '@vfx') continue;
-    const elapsed = playheadMs - (step.timeMs || 0);
-    const lifetime = 650;
-    if (elapsed < 0 || elapsed > lifetime) continue;
-
-    const parsed = parseBracketArgs(step.args);
-    const gx = Number(parsed.x ?? 5) - 4;
-    const gy = Number(parsed.y ?? 5) - 4;
-    const gz = Number(parsed.z ?? 1);
-    const count = Math.min(120, Math.max(8, Number(parsed.count) || 36));
-    const origin = iso(gx, gy, gz);
-    const palette = getVfxPalette(parsed.positional[0] || 'fire');
-    const progress = elapsed / lifetime;
-
-    ctx.beginPath();
-    ctx.ellipse?.(
-      origin.x,
-      origin.y + gz * 12,
-      12 + progress * 48,
-      (12 + progress * 48) * 0.5,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.strokeStyle = palette[1];
-    ctx.globalAlpha = (1 - progress) * 0.8;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    for (let i = 0; i < count; i++) {
-      const angle = seededRand(i * 3 + 1) * Math.PI * 2;
-      const speed = 24 + seededRand(i * 7 + 2) * 58;
-      const rise = 20 + seededRand(i * 11 + 3) * 55;
-      const px = origin.x + Math.cos(angle) * speed * progress;
-      const py =
-        origin.y +
-        Math.sin(angle) * speed * 0.55 * progress -
-        rise * progress +
-        28 * progress * progress;
-      const radius = Math.max(1.2, (1 - progress) * (3 + seededRand(i * 5) * 4));
-      ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.fillStyle = palette[i % palette.length];
-      ctx.beginPath();
-      ctx.arc(px, py, radius, 0, Math.PI * 2);
-      ctx.fill();
+    if (step.command === '@vfx') {
+      const elapsedMs = playheadMs - (step.timeMs || 0);
+      if (elapsedMs < 0) continue;
+      const parsed = parseBracketArgs(step.args);
+      const kind = parsed.positional[0] || 'fire';
+      const gx = Number(parsed.x ?? 5) - 4;
+      const gy = Number(parsed.y ?? 5) - 4;
+      const gz = Number(parsed.z ?? 1);
+      const origin = iso(gx, gy, gz);
+      const screenX = width / 2 + shakeX + origin.x * zoom;
+      const screenY = height * 0.56 + shakeY + origin.y * zoom;
+      const fx = createPixelVfx(kind, {
+        x: screenX / 2,
+        y: screenY / 2,
+        count: Number(parsed.count) || 36,
+      });
+      if (elapsedMs / 1000 <= (fx.duration || 0.85)) {
+        fx.seek(elapsedMs / 1000);
+        fx.draw(pixelFrame, 'back');
+        fx.draw(pixelFrame, 'front');
+        hasPixelDraws = true;
+      }
+    } else if (step.command === '@transition') {
+      const elapsedMs = playheadMs - (step.timeMs || 0);
+      if (elapsedMs < 0) continue;
+      const parsed = parseBracketArgs(step.args);
+      const kind = parsed.positional[0] || 'bayer_fade';
+      const durSec = Math.max(0.1, (Number(parsed.duration) || 600) / 1000);
+      if (elapsedMs / 1000 <= durSec) {
+        const tr = createTransition(kind, {
+          duration: durSec,
+          color: parsed.color || '#090d1a',
+          direction: parsed.direction || 'out',
+        });
+        tr.seek(elapsedMs / 1000);
+        tr.draw(pixelFrame, 'front');
+        hasPixelDraws = true;
+      }
     }
-    ctx.globalAlpha = 1;
   }
 
   for (const step of sorted) {
@@ -339,6 +358,10 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
 
   ctx.restore();
 
+  if (hasPixelDraws) {
+    blitPixelFrameToCanvas(pixelFrame, ctx, 0, 0, width, height);
+  }
+
   if (flashAlpha > 0) {
     ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
     ctx.fillRect(0, 0, width, height);
@@ -348,7 +371,8 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
 const TIMELINE_LANES = [
   { cmd: '@camera', label: 'Camera', color: '#38bdf8' },
   { cmd: '@sprite', label: 'Sprite', color: '#818cf8' },
-  { cmd: '@vfx', label: 'VFX', color: '#f97316' },
+  { cmd: '@vfx', label: 'Pixel VFX', color: '#f97316' },
+  { cmd: '@transition', label: 'Transition', color: '#14b8a6' },
   { cmd: '@hitstop', label: 'Hitstop', color: '#f43f5e' },
   { cmd: '@damage', label: 'Damage', color: '#eab308' },
   { cmd: '@audio', label: 'Audio', color: '#22c55e' },
@@ -474,9 +498,9 @@ function TypedArgsEditor({
           }
           style={{ ...inputStyle, width: 82 }}
         >
-          {['fire', 'ice', 'thunder', 'heal', 'void', 'sparks'].map(k => (
-            <option key={k} value={k}>
-              {k}
+          {listPixelVfx().map(fx => (
+            <option key={fx.id} value={fx.id}>
+              {fx.label}
             </option>
           ))}
         </select>
@@ -676,6 +700,69 @@ function TypedArgsEditor({
     );
   }
 
+  if (step.command === '@transition') {
+    const kind = parsed.positional[0] || 'bayer_fade';
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <select
+          aria-label="Transition style"
+          value={kind}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([e.target.value], {
+                duration: parsed.duration ?? 600,
+                color: parsed.color ?? '#090d1a',
+                direction: parsed.direction ?? 'out',
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 118 }}
+        >
+          {listTransitions().map(tr => (
+            <option key={tr.id} value={tr.id}>
+              {tr.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Transition direction"
+          value={parsed.direction || 'out'}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([kind], {
+                duration: parsed.duration ?? 600,
+                color: parsed.color ?? '#090d1a',
+                direction: e.target.value,
+              })
+            )
+          }
+          style={{ ...inputStyle, width: 58 }}
+        >
+          <option value="out">out</option>
+          <option value="in">in</option>
+        </select>
+        <label style={{ fontSize: 10 }}>
+          Dur(ms){' '}
+          <input
+            type="number"
+            aria-label="Transition duration"
+            value={Number(parsed.duration ?? 600)}
+            onChange={e =>
+              onChangeArgs(
+                formatBracketArgs([kind], {
+                  duration: e.target.value,
+                  color: parsed.color ?? '#090d1a',
+                  direction: parsed.direction ?? 'out',
+                })
+              )
+            }
+            style={inputStyle}
+          />
+        </label>
+      </div>
+    );
+  }
+
   if (step.command === '@effect') {
     const eff = parsed.positional[0] || 'flash';
     return (
@@ -803,15 +890,10 @@ export default function VFXSkillEditor({
 
   const buildSavePayload = useCallback(() => {
     const baseMeta = initialMetadata && typeof initialMetadata === 'object' ? initialMetadata : {};
-    const slug =
-      String(baseMeta.id || skillName || 'vfx')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'vfx';
     const maxMs = Math.max(600, ...tracks.map(t => (Number(t.timeMs) || 0) + 450));
     return {
       ...baseMeta,
-      id: baseMeta.id || slug,
+      id: baseMeta.id || skillName || 'vfx',
       name: skillName,
       durationMs: maxMs,
       tracks,
@@ -972,11 +1054,13 @@ export default function VFXSkillEditor({
                   ? 'zoom [distance=12] [pitch=24] [duration=350]'
                   : command === '@damage'
                     ? '999 [x=5] [y=5]'
-                    : command === '@audio'
-                      ? `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`
-                      : command === '@effect'
-                        ? 'flash 180'
-                        : 'hero anim [name=skill]',
+                    : command === '@transition'
+                      ? 'bayer_fade [duration=600] [color=#090d1a] [direction=out]'
+                      : command === '@audio'
+                        ? `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`
+                        : command === '@effect'
+                          ? 'flash 180'
+                          : 'hero anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
@@ -1080,7 +1164,7 @@ export default function VFXSkillEditor({
       <div className="vfx-skill-editor__subbar">
         <div className="vfx-skill-editor__keyframes-add">
           <span className="vfx-skill-editor__subbar-label">Add keyframe</span>
-          {['@camera', '@sprite', '@vfx', '@hitstop', '@damage', '@audio', '@effect'].map(cmd => (
+          {['@camera', '@sprite', '@vfx', '@transition', '@hitstop', '@damage', '@audio', '@effect'].map(cmd => (
             <Button key={cmd} size="xs" appearance="default" onClick={() => addKeyframe(cmd)}>
               + {cmd}
             </Button>

@@ -15,6 +15,7 @@
     "./overlay-rig": "./src/overlay-rig.js",
     "./universe": "./src/universe.js",
     "./byoc": "./src/byoc.js",
+    "./ecosystem": "./src/ecosystem.js",
     "./math/*": "./math/*.json",
     "./formats/*": "./formats/*.json",
     "./constants/*": "./constants/*.json",

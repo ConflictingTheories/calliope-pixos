@@ -1072,7 +1072,7 @@ const App = () => {
           typeof window !== 'undefined' &&
           sceneTestOpenRef.current &&
           typeof content === 'string' &&
-          (/\.(pxs|pxc)$/i.test(filePath) || /^data\/.*\.json$/i.test(filePath))
+          (/\.(pxs|pxc|vfx\.json)$/i.test(filePath) || /^(data|characters|sprites)\/.*\.json$/i.test(filePath))
         ) {
           window.dispatchEvent(
             new CustomEvent('pixos:hot-reload-file', { detail: { path: filePath, content } })
@@ -3094,14 +3094,23 @@ const App = () => {
           } catch {
             /* ignore */
           }
+          let companionPxcText = '';
+          if ((!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) && parsedVfx.cutawayScript) {
+            const pxcEntry = findEntryByPath(parsedVfx.cutawayScript);
+            if (pxcEntry) {
+              companionPxcText = (await getData(pxcEntry, true)) || '';
+            }
+          }
           openTab(
             fullPath,
             entry.name,
             <VFXSkillEditor
               key={fullPath}
               documentPath={fullPath}
-              initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+              initialSkillName={parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
               initialTracks={parsedVfx.tracks || null}
+              initialPxcContent={companionPxcText}
+              initialMetadata={parsedVfx}
               packageFiles={Array.from(assetCatalog.byPath.keys())}
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
@@ -3239,7 +3248,7 @@ const App = () => {
           return;
         }
         if (
-          /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+          /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
             fullLower
           )
         ) {
@@ -3338,6 +3347,10 @@ const App = () => {
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
               onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
+              onOpenAvatarHub={(bytes, fileName) => {
+                setAvatarViewerData({ bytes, fileName });
+                setAvatarViewerOpen(true);
+              }}
               onRefresh={() => {
                 refreshPackageViewRef.current?.();
                 buildAssetListRef.current?.(zip);
@@ -4347,7 +4360,7 @@ const App = () => {
       if (toolId === 'rpg-database-editor') {
         const firstDbPath = Array.from(assetCatalog.byPath.keys())
           .filter(p =>
-            /(?:^|\/)data\/(?:classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
+            /(?:^|\/)data\/(?:flags|objects|state-schema|factions|classes|skills|items|bills|stages|senators|statuses|outfits)\.json$/i.test(
               p
             )
           )
@@ -4370,16 +4383,16 @@ const App = () => {
           if (targetEntry) {
             openFileRef.current?.(targetEntry);
           } else {
-            toast.info('Open or create a package to edit RPG database tables.');
+            toast.info('Open or create a package to edit State Database tables.');
           }
         };
         openTab(
           'rpg-database-editor',
-          'RPG Database',
+          'State Database',
           <RPGDatabaseEditor
             key="rpg-database-editor"
             documentPath="rpg-database-editor"
-            filePath="data/classes.json"
+            filePath="data/flags.json"
             content="[]"
             packageFiles={Array.from(assetCatalog.byPath.keys())}
             onOpenAsset={targetPath => {
@@ -4428,6 +4441,10 @@ const App = () => {
             onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
             onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
+            onOpenAvatarHub={(bytes, fileName) => {
+              setAvatarViewerData({ bytes, fileName });
+              setAvatarViewerOpen(true);
+            }}
             onRefresh={() => {
               refreshPackageView();
               buildAssetList(zip);
@@ -4697,7 +4714,7 @@ const App = () => {
           version: '1.0.0',
           description: 'A new PixoSpritz game',
           author: '',
-          format: 'pixozine',
+          format: 'spritz',
           formatVersion: '1.1.0',
           initialZones: ['main'],
           maps: ['main'],
@@ -5078,7 +5095,7 @@ const App = () => {
             <div className="editor-empty-state__eyebrow">PACKAGE WORKBENCH</div>
             <h2 className="editor-empty-state__title">Start with a world.</h2>
             <p className="editor-empty-state__desc">
-              Open a pixozine package to inspect its maps, scripts, sprites, and connected game
+              Open a spritz (.pxz) package to inspect its maps, scripts, sprites, and connected game
               systems. Or start with a complete playable example.
             </p>
             <div className="editor-empty-state__actions">
@@ -5326,6 +5343,24 @@ const App = () => {
           projectManifest={manifestData || DEFAULT_PROJECT_MANIFEST}
           initialBytes={avatarViewerData?.bytes || null}
           initialFileName={avatarViewerData?.fileName || ''}
+          onOpenSaveBindings={async () => {
+            setAvatarViewerOpen(false);
+            if (zip) {
+              let entry = findEntryByPath('data/state-schema.json');
+              if (!entry) {
+                await writeFile('data/state-schema.json', '[]');
+                refreshPackageView();
+                entry = findEntryByPath('data/state-schema.json');
+              }
+              if (entry) openFileRef.current?.(entry);
+            } else {
+              handleRailToolSelect('rpg-database-editor');
+            }
+          }}
+          onOpenByocSettings={() => {
+            setAvatarViewerOpen(false);
+            setProjectSettingsOpen(true);
+          }}
           onClose={() => {
             setAvatarViewerOpen(false);
             setAvatarViewerData(null);

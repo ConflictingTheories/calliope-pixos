@@ -1,0 +1,41 @@
+{
+  "id": "spire_resonance",
+  "name": "Spire Resonance",
+  "sprite": "sprites/vespera.json",
+  "cutawayScript": "cutscenes/vespera_awakening.pxc",
+  "color": "#38bdf8",
+  "particles": 64,
+  "durationMs": 1200,
+  "tracks": [
+    {
+      "id": "sr1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=11] [pitch=28] [duration=320]"
+    },
+    {
+      "id": "sr2",
+      "timeMs": 220,
+      "command": "@vfx",
+      "args": "thunder [x=5] [y=5] [z=2] [count=64]"
+    },
+    {
+      "id": "sr3",
+      "timeMs": 420,
+      "command": "@effect",
+      "args": "flash 180"
+    },
+    {
+      "id": "sr4",
+      "timeMs": 480,
+      "command": "@hitstop",
+      "args": "150"
+    },
+    {
+      "id": "sr5",
+      "timeMs": 540,
+      "command": "@damage",
+      "args": "2400 [x=5] [y=5] [kind=crit]"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "bind_shards",
+    "name": "Aether Shards Counter",
+    "bindType": "counter",
+    "targetRef": "aether_shards",
+    "defaultValue": 0,
+    "requiredForCheckpoint": true,
+    "description": "Synced to save slots and BYOC .pxa avatar."
+  },
+  {
+    "id": "bind_spire",
+    "name": "Spire Rekindled Flag",
+    "bindType": "flag",
+    "targetRef": "spire_rekindled",
+    "defaultValue": false,
+    "requiredForCheckpoint": true,
+    "description": "Controls federated portal unlock state."
+  },
+  {
+    "id": "bind_charm",
+    "name": "Lantern Charm Flag",
+    "bindType": "flag",
+    "targetRef": "lantern_charm",
+    "defaultValue": false,
+    "requiredForCheckpoint": false,
+    "description": "Persisted narrative choice from Master Orin."
+  },
+  {
+    "id": "bind_chest",
+    "name": "Haven Chest State",
+    "bindType": "object_state",
+    "targetRef": "haven_chest",
+    "defaultValue": {
+      "opened": false
+    },
+    "requiredForCheckpoint": true,
+    "description": "Persists chest opened status across reloads."
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "haven_chest",
+    "name": "Lantern Square Chest",
+    "kind": "container",
+    "spriteId": "chest",
+    "modelPath": "models/dungeon-chest.obj",
+    "mapId": "lantern_square",
+    "persistInSave": true,
+    "defaultState": {
+      "opened": false
+    },
+    "tags": [
+      "loot",
+      "interactable"
+    ],
+    "script": "scripts/sprite/haven_chest.pxs"
+  },
+  {
+    "id": "shard_square",
+    "name": "Plaza Aether Shard",
+    "kind": "collectible",
+    "spriteId": "",
+    "modelPath": "models/dungeon-coin.obj",
+    "mapId": "lantern_square",
+    "persistInSave": true,
+    "defaultState": {
+      "collected": false
+    },
+    "tags": [
+      "shard"
+    ],
+    "script": "modes/adventure/update.pxs"
+  },
+  {
+    "id": "shard_viaduct",
+    "name": "Viaduct Aether Shard",
+    "kind": "collectible",
+    "spriteId": "",
+    "modelPath": "models/dungeon-coin.obj",
+    "mapId": "clockwork_bridge",
+    "persistInSave": true,
+    "defaultState": {
+      "collected": false
+    },
+    "tags": [
+      "shard"
+    ],
+    "script": "modes/adventure/update.pxs"
+  },
+  {
+    "id": "shard_sanctum",
+    "name": "Sanctum Aether Shard",
+    "kind": "collectible",
+    "spriteId": "",
+    "modelPath": "models/dungeon-coin.obj",
+    "mapId": "obsidian_sanctum",
+    "persistInSave": true,
+    "defaultState": {
+      "collected": false
+    },
+    "tags": [
+      "shard"
+    ],
+    "script": "modes/adventure/update.pxs"
+  },
+  {
+    "id": "federated_gate",
+    "name": "Federated Portal Arch",
+    "kind": "portal",
+    "spriteId": "portal_arch",
+    "modelPath": "",
+    "mapId": "obsidian_sanctum",
+    "persistInSave": true,
+    "defaultState": {
+      "attuned": false
+    },
+    "tags": [
+      "federated",
+      "portal"
+    ],
+    "script": "scripts/sprite/federated_portal.pxs"
+  }
+]

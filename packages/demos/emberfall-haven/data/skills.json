@@ -1,0 +1,22 @@
+[
+  {
+    "id": "lantern_flare",
+    "name": "Lantern Flare",
+    "spCost": 15,
+    "element": "fire",
+    "powerGrade": "A",
+    "aoePattern": "cross",
+    "vfxScript": "vfx/lantern_flare.vfx.json",
+    "cutawayScript": "cutscenes/vfx_lantern_flare.pxc"
+  },
+  {
+    "id": "spire_resonance",
+    "name": "Spire Resonance",
+    "spCost": 24,
+    "element": "thunder",
+    "powerGrade": "S",
+    "aoePattern": "ring",
+    "vfxScript": "vfx/spire_resonance.vfx.json",
+    "cutawayScript": "cutscenes/vespera_awakening.pxc"
+  }
+]

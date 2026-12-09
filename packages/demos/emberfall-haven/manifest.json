@@ -1,14 +1,25 @@
 {
   "title": "Emberfall Haven: The Lantern Spire",
   "version": "1.0.0",
-  "format": "pixozine",
+  "format": "spritz",
+  "kind": "game",
   "formatVersion": "1.1.0",
-  "description": "Flagship PixoSpritz HD-2D vertical slice built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, declarative pixos.ui HUD, 2.5D trigger volumes, SpritzCut @mode live cutscenes, localization, and federated pxz:// portals.",
+  "description": "Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
   "author": "PixoSpritz",
-  "initialZones": ["lantern_square"],
-  "maps": ["lantern_square", "clockwork_bridge", "obsidian_sanctum"],
-  "modes": ["adventure"],
-  "tilesets": ["emberfall"],
+  "initialZones": [
+    "lantern_square"
+  ],
+  "maps": [
+    "lantern_square",
+    "clockwork_bridge",
+    "obsidian_sanctum"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
   "sprites": [
     "soraia",
     "orin",
@@ -63,7 +74,21 @@
     "textures/portraits/soraia.png",
     "textures/portraits/orin.png",
     "textures/portraits/vespera.png",
-    "textures/portraits/scout.png"
+    "textures/portraits/scout.png",
+    "textures/sprites/overlays/hair/hair_crest.png",
+    "textures/sprites/overlays/hair/hair_flowing.png",
+    "textures/sprites/overlays/hair/hair_bob.png",
+    "textures/sprites/overlays/eyes/eyes_amber.png",
+    "textures/sprites/overlays/outfit/outfit_keeper.png",
+    "textures/sprites/overlays/outfit/outfit_paladin.png",
+    "textures/sprites/overlays/outfit/outfit_scholar.png",
+    "textures/sprites/overlays/hat/hat_circlet.png",
+    "textures/sprites/overlays/hat/hat_hood.png",
+    "textures/sprites/overlays/back/back_cloak.png",
+    "textures/sprites/overlays/back/back_wings.png",
+    "textures/sprites/overlays/weapon/weapon_lantern.png",
+    "textures/sprites/overlays/weapon/weapon_blade.png",
+    "textures/sprites/overlays/aura/aura_ember.png"
   ],
   "audio": [
     "audio/music/haven_base.ogg",
@@ -79,7 +104,27 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "cutscenes": ["cutscenes/haven_opening.pxc", "cutscenes/vespera_awakening.pxc"],
+  "cutscenes": [
+    "cutscenes/haven_opening.pxc",
+    "cutscenes/vespera_awakening.pxc",
+    "cutscenes/vfx_lantern_flare.pxc"
+  ],
+  "byoc": {
+    "enabled": true,
+    "policy": "universe",
+    "allowedRigProfiles": [
+      "rig_96x128_4dir",
+      "hd2d_96x128_8dir"
+    ],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": true,
+    "allowCrossWorldSkills": true,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": false
+  },
   "scripts": [
     "scripts/sprites/soraia.pxs",
     "scripts/sprites/orin.pxs",
@@ -142,7 +187,10 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,

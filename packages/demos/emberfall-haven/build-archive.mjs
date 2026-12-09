@@ -8,6 +8,7 @@ import {
   generatePortrait,
   generatePropSheet,
 } from '../verdant-sanctum/art-renderer.mjs';
+import { generateOverlaySheet } from './overlay-renderer.mjs';
 import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
@@ -527,18 +528,356 @@ for (const prop of ['chest', 'sundial', 'portal_arch', 'lantern_post']) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Milestone 1 Data-Driven Schema, Localization & Federated Universe Contract
+// 4b. Compatible Modular Character Overlay Assets (96x128 · 4-Dir Rig)
+// ---------------------------------------------------------------------------
+const OVERLAY_SPECS = [
+  { id: 'hair_crest', name: 'Spiky Crest Hair', slot: 'hair', style: 'crest', main: [184, 76, 44], accent: [248, 198, 92] },
+  { id: 'hair_flowing', name: 'Flowing Locks', slot: 'hair', style: 'flowing', main: [224, 182, 112], accent: [255, 228, 168] },
+  { id: 'hair_bob', name: 'Lantern Bob', slot: 'hair', style: 'bob', main: [78, 92, 134], accent: [148, 192, 245] },
+  { id: 'eyes_amber', name: 'Bright Amber Eyes', slot: 'eyes', style: 'amber', main: [245, 184, 52], accent: [255, 242, 188] },
+  { id: 'outfit_keeper', name: 'Lantern Keeper Tunic', slot: 'outfit', style: 'keeper', main: [204, 126, 42], accent: [248, 212, 108] },
+  { id: 'outfit_paladin', name: 'Spire Plate', slot: 'outfit', style: 'paladin', main: [112, 136, 174], accent: [244, 196, 76] },
+  { id: 'outfit_scholar', name: 'Artificer Coat', slot: 'outfit', style: 'scholar', main: [72, 116, 94], accent: [228, 196, 114] },
+  { id: 'hat_circlet', name: 'Sun Circlet', slot: 'hat', style: 'circlet', main: [242, 198, 72], accent: [120, 232, 255] },
+  { id: 'hat_hood', name: 'Traveler Hood', slot: 'hat', style: 'hood', main: [94, 62, 48], accent: [228, 168, 78] },
+  { id: 'back_cloak', name: 'Ember Cloak', slot: 'back', style: 'cloak', main: [168, 52, 42], accent: [246, 198, 86] },
+  { id: 'back_wings', name: 'Aether Wings', slot: 'back', style: 'wings', main: [124, 214, 255], accent: [224, 248, 255] },
+  { id: 'weapon_lantern', name: 'Brass Hearth Lantern', slot: 'weapon', style: 'lantern', main: [204, 152, 58], accent: [255, 224, 118] },
+  { id: 'weapon_blade', name: 'Sunforge Blade', slot: 'weapon', style: 'blade', main: [218, 228, 242], accent: [248, 182, 54] },
+  { id: 'aura_ember', name: 'Ember Resonance Aura', slot: 'aura', style: 'ember', main: [255, 164, 54], accent: [255, 228, 138] },
+];
+
+const soraiaTemplateDef = JSON.parse(fs.readFileSync(path.join(ROOT, 'sprites/soraia.json'), 'utf8'));
+const overlayTexturePaths = [];
+for (const ov of OVERLAY_SPECS) {
+  const texRel = `textures/sprites/overlays/${ov.slot}/${ov.id}.png`;
+  const jsonRel = `sprites/overlays/${ov.slot}/${ov.id}.json`;
+  putFile(texRel, generateOverlaySheet(ov.slot, ov.style, ov));
+  overlayTexturePaths.push(texRel);
+  putJson(jsonRel, {
+    id: ov.id,
+    name: ov.name,
+    type: 'overlay',
+    layerSlot: ov.slot,
+    src: `sprites/overlays/${ov.slot}/${ov.id}.png`,
+    sheetSize: soraiaTemplateDef.sheetSize,
+    tileSize: soraiaTemplateDef.tileSize,
+    worldSize: soraiaTemplateDef.worldSize,
+    defaultAnimation: 'idle',
+    billboard: true,
+    anchor: soraiaTemplateDef.anchor,
+    directions: soraiaTemplateDef.directions,
+    frames: soraiaTemplateDef.frames,
+    animations: soraiaTemplateDef.animations,
+    rigProfile: soraiaTemplateDef.rigProfile,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 5. Universal State Database, Character Designer Schema & VFX Timelines
 // ---------------------------------------------------------------------------
 putJson('data/character-schema.json', {
   version: '1.0.0',
-  stats: {
-    hp: { label: 'Vitality', default: 100, min: 0, max: 999 },
-    aether: { label: 'Lantern Aether', default: 60, min: 0, max: 200 },
-    atk: { label: 'Strike', default: 22, min: 1, max: 255 },
-    def: { label: 'Ward', default: 14, min: 0, max: 255 },
-    spd: { label: 'Agility', default: 12, min: 1, max: 99 },
+  preset: 'classic-rpg',
+  stats: [
+    { id: 'hp', label: 'Vitality', default: 100, min: 0, max: 999 },
+    { id: 'aether', label: 'Lantern Aether', default: 60, min: 0, max: 200 },
+    { id: 'atk', label: 'Strike', default: 22, min: 1, max: 255 },
+    { id: 'def', label: 'Ward', default: 14, min: 0, max: 255 },
+    { id: 'spd', label: 'Agility', default: 12, min: 1, max: 99 },
+  ],
+  resources: [
+    { id: 'hp', label: 'Vitality', maxStat: 'hp', color: '#22c55e' },
+    { id: 'aether', label: 'Aether', maxStat: 'aether', color: '#f59e0b' },
+  ],
+  equipmentSlots: [
+    { id: 'weapon', label: 'Lantern / Weapon', categories: ['weapon'], visualSlot: 'weapon' },
+    { id: 'body', label: 'Tunic / Armor', categories: ['outfit', 'armor'], visualSlot: 'outfit' },
+    { id: 'head', label: 'Headgear', categories: ['hat', 'helmet'], visualSlot: 'hat' },
+    { id: 'back', label: 'Cloak / Wings', categories: ['back', 'cape'], visualSlot: 'back' },
+    { id: 'accessory', label: 'Charm', categories: ['accessory', 'key_item'], visualSlot: 'accessory' },
+  ],
+});
+
+putJson('data/flags.json', [
+  { id: 'haven_intro_seen', name: 'Haven Opening Seen', type: 'boolean', defaultValue: false, scope: 'save', persistInSave: true, category: 'story', description: 'Tracks whether the Lantern Square intro cutscene played.', linkedCutscene: 'cutscenes/haven_opening.pxc', linkedScript: 'scripts/zone/lantern_square_load.pxs' },
+  { id: 'met_orin', name: 'Spoke with Master Orin', type: 'boolean', defaultValue: false, scope: 'save', persistInSave: true, category: 'quest', description: 'Set after talking to Master Orin by the fountain.', linkedCutscene: '', linkedScript: 'scripts/sprite/orin_talk.pxs' },
+  { id: 'lantern_charm', name: 'Brass Lantern Charm', type: 'boolean', defaultValue: false, scope: 'save', persistInSave: true, category: 'inventory', description: 'Grants alternate dialogue during Warden Vespera awakening.', linkedCutscene: 'cutscenes/vespera_awakening.pxc', linkedScript: 'scripts/sprite/orin_talk.pxs' },
+  { id: 'haven_chest_opened', name: 'Haven Chest Opened', type: 'boolean', defaultValue: false, scope: 'save', persistInSave: true, category: 'world', description: 'Prevents re-looting the Lantern Square chest.', linkedCutscene: '', linkedScript: 'scripts/sprite/haven_chest.pxs' },
+  { id: 'aether_shards', name: 'Aether Shards Collected', type: 'number', defaultValue: 0, scope: 'save', persistInSave: true, category: 'counter', description: 'Total Aether Shards collected across zones.', linkedCutscene: '', linkedScript: 'modes/adventure/update.pxs' },
+  { id: 'spire_rekindled', name: 'Lantern Spire Rekindled', type: 'boolean', defaultValue: false, scope: 'save', persistInSave: true, category: 'story', description: 'Marks main quest completion and attunes the federated portal.', linkedCutscene: 'cutscenes/vespera_awakening.pxc', linkedScript: 'scripts/sprite/vespera_duel.pxs' },
+]);
+
+putJson('data/objects.json', [
+  { id: 'haven_chest', name: 'Lantern Square Chest', kind: 'container', spriteId: 'chest', modelPath: 'models/dungeon-chest.obj', mapId: 'lantern_square', persistInSave: true, defaultState: { opened: false }, tags: ['loot', 'interactable'], script: 'scripts/sprite/haven_chest.pxs' },
+  { id: 'shard_square', name: 'Plaza Aether Shard', kind: 'collectible', spriteId: '', modelPath: 'models/dungeon-coin.obj', mapId: 'lantern_square', persistInSave: true, defaultState: { collected: false }, tags: ['shard'], script: 'modes/adventure/update.pxs' },
+  { id: 'shard_viaduct', name: 'Viaduct Aether Shard', kind: 'collectible', spriteId: '', modelPath: 'models/dungeon-coin.obj', mapId: 'clockwork_bridge', persistInSave: true, defaultState: { collected: false }, tags: ['shard'], script: 'modes/adventure/update.pxs' },
+  { id: 'shard_sanctum', name: 'Sanctum Aether Shard', kind: 'collectible', spriteId: '', modelPath: 'models/dungeon-coin.obj', mapId: 'obsidian_sanctum', persistInSave: true, defaultState: { collected: false }, tags: ['shard'], script: 'modes/adventure/update.pxs' },
+  { id: 'federated_gate', name: 'Federated Portal Arch', kind: 'portal', spriteId: 'portal_arch', modelPath: '', mapId: 'obsidian_sanctum', persistInSave: true, defaultState: { attuned: false }, tags: ['federated', 'portal'], script: 'scripts/sprite/federated_portal.pxs' },
+]);
+
+putJson('data/items.json', [
+  {
+    id: 'brass_hearth_lantern',
+    name: 'Brass Hearth Lantern',
+    category: 'weapon',
+    equipSlot: 'weapon',
+    stackable: false,
+    maxStack: 1,
+    persistInSave: true,
+    shareable: true,
+    stats: { atk: 6, aether: 20 },
+    overlayLayer: { slot: 'weapon', src: 'sprites/overlays/weapon/weapon_lantern.png', spriteConfig: 'sprites/overlays/weapon/weapon_lantern.json', tint: '#ffffff' },
+    description: 'Soraia’s heirloom brass lantern infused with hearth-flame.',
   },
-  equipmentSlots: ['lantern', 'cloak', 'charm'],
+  {
+    id: 'sunforge_blade',
+    name: 'Sunforge Blade',
+    category: 'weapon',
+    equipSlot: 'weapon',
+    stackable: false,
+    maxStack: 1,
+    persistInSave: true,
+    shareable: true,
+    stats: { atk: 12, spd: 2 },
+    overlayLayer: { slot: 'weapon', src: 'sprites/overlays/weapon/weapon_blade.png', spriteConfig: 'sprites/overlays/weapon/weapon_blade.json', tint: '#ffffff' },
+    description: 'A radiant blade forged atop the Lantern Spire.',
+  },
+  {
+    id: 'spire_plate',
+    name: 'Spire Guard Plate',
+    category: 'outfit',
+    equipSlot: 'body',
+    stackable: false,
+    maxStack: 1,
+    persistInSave: true,
+    shareable: true,
+    stats: { def: 8, hp: 20 },
+    overlayLayer: { slot: 'outfit', src: 'sprites/overlays/outfit/outfit_paladin.png', spriteConfig: 'sprites/overlays/outfit/outfit_paladin.json', tint: '#ffffff' },
+    description: 'Ceremonial plate worn by Spire keepers.',
+  },
+  {
+    id: 'ember_cloak',
+    name: 'Ember Cloak',
+    category: 'back',
+    equipSlot: 'back',
+    stackable: false,
+    maxStack: 1,
+    persistInSave: true,
+    shareable: true,
+    stats: { def: 4, spd: 3 },
+    overlayLayer: { slot: 'back', src: 'sprites/overlays/back/back_cloak.png', spriteConfig: 'sprites/overlays/back/back_cloak.json', tint: '#ffffff' },
+    description: 'A weatherproof cloak woven with ember-thread.',
+  },
+  {
+    id: 'sun_circlet',
+    name: 'Sun Circlet',
+    category: 'hat',
+    equipSlot: 'head',
+    stackable: false,
+    maxStack: 1,
+    persistInSave: true,
+    shareable: true,
+    stats: { aether: 15, def: 3 },
+    overlayLayer: { slot: 'hat', src: 'sprites/overlays/hat/hat_circlet.png', spriteConfig: 'sprites/overlays/hat/hat_circlet.json', tint: '#ffffff' },
+    description: 'Focuses lantern resonance during duels.',
+  },
+  {
+    id: 'aether_shard',
+    name: 'Aether Shard',
+    category: 'key_item',
+    equipSlot: '',
+    stackable: true,
+    maxStack: 99,
+    persistInSave: true,
+    shareable: true,
+    stats: {},
+    overlayLayer: { slot: '', src: '', tint: '#ffffff' },
+    description: 'Crystallized ember-light used to rekindle the Spire.',
+  },
+]);
+
+putJson('data/state-schema.json', [
+  { id: 'bind_shards', name: 'Aether Shards Counter', bindType: 'counter', targetRef: 'aether_shards', defaultValue: 0, requiredForCheckpoint: true, description: 'Synced to save slots and BYOC .pxa avatar.' },
+  { id: 'bind_spire', name: 'Spire Rekindled Flag', bindType: 'flag', targetRef: 'spire_rekindled', defaultValue: false, requiredForCheckpoint: true, description: 'Controls federated portal unlock state.' },
+  { id: 'bind_charm', name: 'Lantern Charm Flag', bindType: 'flag', targetRef: 'lantern_charm', defaultValue: false, requiredForCheckpoint: false, description: 'Persisted narrative choice from Master Orin.' },
+  { id: 'bind_chest', name: 'Haven Chest State', bindType: 'object_state', targetRef: 'haven_chest', defaultValue: { opened: false }, requiredForCheckpoint: true, description: 'Persists chest opened status across reloads.' },
+]);
+
+putJson('data/outfits.json', OVERLAY_SPECS.map(ov => ({
+  id: ov.id,
+  name: ov.name,
+  slot: ov.slot,
+  src: `sprites/overlays/${ov.slot}/${ov.id}.png`,
+  spriteConfig: `sprites/overlays/${ov.slot}/${ov.id}.json`,
+  tint: '#ffffff',
+  rigProfileId: 'rig_96x128_4dir',
+  tags: ['emberfall', 'compatible'],
+})));
+
+putJson('data/skills.json', [
+  {
+    id: 'lantern_flare',
+    name: 'Lantern Flare',
+    spCost: 15,
+    element: 'fire',
+    powerGrade: 'A',
+    aoePattern: 'cross',
+    vfxScript: 'vfx/lantern_flare.vfx.json',
+    cutawayScript: 'cutscenes/vfx_lantern_flare.pxc',
+  },
+  {
+    id: 'spire_resonance',
+    name: 'Spire Resonance',
+    spCost: 24,
+    element: 'thunder',
+    powerGrade: 'S',
+    aoePattern: 'ring',
+    vfxScript: 'vfx/spire_resonance.vfx.json',
+    cutawayScript: 'cutscenes/vespera_awakening.pxc',
+  },
+]);
+
+putJson('vfx/lantern_flare.vfx.json', {
+  id: 'lantern_flare',
+  name: 'Lantern Flare',
+  sprite: 'sprites/soraia.json',
+  cutawayScript: 'cutscenes/vfx_lantern_flare.pxc',
+  color: '#f59e0b',
+  particles: 56,
+  durationMs: 1100,
+  tracks: [
+    { id: 'lf1', timeMs: 0, command: '@camera', args: 'zoom [distance=10] [pitch=24] [duration=300]' },
+    { id: 'lf2', timeMs: 180, command: '@sprite', args: 'soraia anim [name=attack]' },
+    { id: 'lf3', timeMs: 360, command: '@audio', args: 'sfx audio/sfx/impact.ogg' },
+    { id: 'lf4', timeMs: 400, command: '@vfx', args: 'fire [x=5] [y=5] [z=1] [count=56]' },
+    { id: 'lf5', timeMs: 500, command: '@hitstop', args: '140' },
+    { id: 'lf6', timeMs: 560, command: '@damage', args: '1850 [x=5] [y=5] [kind=crit]' },
+  ],
+});
+
+putJson('vfx/spire_resonance.vfx.json', {
+  id: 'spire_resonance',
+  name: 'Spire Resonance',
+  sprite: 'sprites/vespera.json',
+  cutawayScript: 'cutscenes/vespera_awakening.pxc',
+  color: '#38bdf8',
+  particles: 64,
+  durationMs: 1200,
+  tracks: [
+    { id: 'sr1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [pitch=28] [duration=320]' },
+    { id: 'sr2', timeMs: 220, command: '@vfx', args: 'thunder [x=5] [y=5] [z=2] [count=64]' },
+    { id: 'sr3', timeMs: 420, command: '@effect', args: 'flash 180' },
+    { id: 'sr4', timeMs: 480, command: '@hitstop', args: '150' },
+    { id: 'sr5', timeMs: 540, command: '@damage', args: '2400 [x=5] [y=5] [kind=crit]' },
+  ],
+});
+
+putFile(
+  'cutscenes/vfx_lantern_flare.pxc',
+  `# Skill Cutaway: Lantern Flare
+@live3d on
+@camera zoom [distance=10] [pitch=24] [duration=300]
+@wait 180
+@sprite soraia anim [name=attack]
+@wait 180
+@audio sfx audio/sfx/impact.ogg
+@wait 40
+@vfx fire [x=5] [y=5] [z=1] [count=56]
+@wait 100
+@hitstop 140
+@wait 60
+@damage 1850 [x=5] [y=5] [kind=crit]
+@live3d off
+@end
+`
+);
+
+putJson('characters/soraia.json', {
+  id: 'soraia',
+  name: 'Soraia',
+  title: 'Lantern Keeper',
+  classId: 'lantern_keeper',
+  level: 3,
+  exp: 240,
+  sprite: 'sprites/soraia.json',
+  portraitSrc: 'textures/portraits/soraia.png',
+  appearance: {
+    bodyType: 'default',
+    skinTint: '#ffffff',
+    hairTint: '#ffffff',
+    eyeTint: '#ffffff',
+    layers: [
+      { slot: 'back', src: 'sprites/overlays/back/back_cloak.png', spriteConfig: 'sprites/overlays/back/back_cloak.json', tint: '#ffffff', visible: true },
+      { slot: 'eyes', src: 'sprites/overlays/eyes/eyes_amber.png', spriteConfig: 'sprites/overlays/eyes/eyes_amber.json', tint: '#ffffff', visible: true },
+      { slot: 'outfit', src: 'sprites/overlays/outfit/outfit_keeper.png', spriteConfig: 'sprites/overlays/outfit/outfit_keeper.json', tint: '#ffffff', visible: true },
+      { slot: 'hair', src: 'sprites/overlays/hair/hair_crest.png', spriteConfig: 'sprites/overlays/hair/hair_crest.json', tint: '#ffffff', visible: true },
+      { slot: 'hat', src: 'sprites/overlays/hat/hat_circlet.png', spriteConfig: 'sprites/overlays/hat/hat_circlet.json', tint: '#ffffff', visible: true },
+      { slot: 'weapon', src: 'sprites/overlays/weapon/weapon_lantern.png', spriteConfig: 'sprites/overlays/weapon/weapon_lantern.json', tint: '#ffffff', visible: true },
+    ],
+  },
+  stats: { hp: 120, aether: 80, atk: 26, def: 15, spd: 16 },
+  equipment: {
+    weapon: 'brass_hearth_lantern',
+    back: 'ember_cloak',
+    head: 'sun_circlet',
+  },
+  inventory: [{ id: 'aether_shard', quantity: 1 }],
+  statuses: [],
+  skills: ['lantern_flare', 'spire_resonance'],
+  tags: ['protagonist', 'byoc-ready'],
+});
+
+putJson('characters/orin.json', {
+  id: 'orin',
+  name: 'Master Orin',
+  title: 'Clockwork Artificer',
+  classId: 'artificer',
+  level: 8,
+  exp: 0,
+  sprite: 'sprites/orin.json',
+  portraitSrc: 'textures/portraits/orin.png',
+  appearance: {
+    bodyType: 'default',
+    skinTint: '#ffffff',
+    layers: [
+      { slot: 'outfit', src: 'sprites/overlays/outfit/outfit_scholar.png', spriteConfig: 'sprites/overlays/outfit/outfit_scholar.json', tint: '#ffffff', visible: true },
+      { slot: 'hat', src: 'sprites/overlays/hat/hat_hood.png', spriteConfig: 'sprites/overlays/hat/hat_hood.json', tint: '#ffffff', visible: true },
+    ],
+  },
+  stats: { hp: 90, aether: 110, atk: 14, def: 18, spd: 10 },
+  equipment: {},
+  inventory: [],
+  statuses: [],
+  skills: ['lantern_flare'],
+  tags: ['mentor', 'npc'],
+});
+
+putJson('characters/vespera.json', {
+  id: 'vespera',
+  name: 'Warden Vespera',
+  title: 'Spire Automaton',
+  classId: 'warden',
+  level: 10,
+  exp: 0,
+  sprite: 'sprites/vespera.json',
+  portraitSrc: 'textures/portraits/vespera.png',
+  appearance: {
+    bodyType: 'default',
+    skinTint: '#ffffff',
+    layers: [
+      { slot: 'back', src: 'sprites/overlays/back/back_wings.png', spriteConfig: 'sprites/overlays/back/back_wings.json', tint: '#ffffff', visible: true },
+      { slot: 'outfit', src: 'sprites/overlays/outfit/outfit_paladin.png', spriteConfig: 'sprites/overlays/outfit/outfit_paladin.json', tint: '#ffffff', visible: true },
+      { slot: 'weapon', src: 'sprites/overlays/weapon/weapon_blade.png', spriteConfig: 'sprites/overlays/weapon/weapon_blade.json', tint: '#ffffff', visible: true },
+      { slot: 'aura', src: 'sprites/overlays/aura/aura_ember.png', spriteConfig: 'sprites/overlays/aura/aura_ember.json', tint: '#38bdf8', visible: true },
+    ],
+  },
+  stats: { hp: 160, aether: 140, atk: 30, def: 22, spd: 13 },
+  equipment: { weapon: 'sunforge_blade', body: 'spire_plate' },
+  inventory: [],
+  statuses: [],
+  skills: ['spire_resonance'],
+  tags: ['boss', 'warden'],
 });
 
 putJson('data/characters.json', {
@@ -1453,6 +1792,7 @@ putTrigger(
   )
   return
 end
+pixos.play_vfx('vfx/lantern_flare.vfx.json')
 pixos.play_sfx('audio/sfx/impact.ogg')
 pixos.screen_shake(0.25, 180)
 pixos.emit_particles({ 8, 5, 1.8 }, { count = 28, life = 550, speed = 0.1, size = 0.16, color = { 0.65, 0.55, 1.0 } })
@@ -1510,10 +1850,11 @@ Soraia: My lantern burns bright enough to steady the Sanctum!
 putJson('manifest.json', {
   title: 'Emberfall Haven: The Lantern Spire',
   version: '1.0.0',
-  format: 'pixozine',
+  format: 'spritz',
+  kind: 'game',
   formatVersion: '1.1.0',
   description:
-    'Flagship PixoSpritz HD-2D vertical slice built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, declarative pixos.ui HUD, 2.5D trigger volumes, SpritzCut @mode live cutscenes, localization, and federated pxz:// portals.',
+    'Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.',
   author: 'PixoSpritz',
   initialZones: ['lantern_square'],
   maps: ['lantern_square', 'clockwork_bridge', 'obsidian_sanctum'],
@@ -1536,9 +1877,25 @@ putJson('manifest.json', {
     'textures/portraits/orin.png',
     'textures/portraits/vespera.png',
     'textures/portraits/scout.png',
+    ...overlayTexturePaths,
   ],
   audio: importedAudio,
-  cutscenes: ['cutscenes/haven_opening.pxc', 'cutscenes/vespera_awakening.pxc'],
+  cutscenes: [
+    'cutscenes/haven_opening.pxc',
+    'cutscenes/vespera_awakening.pxc',
+    'cutscenes/vfx_lantern_flare.pxc',
+  ],
+  byoc: {
+    enabled: true,
+    policy: 'universe',
+    allowedRigProfiles: ['rig_96x128_4dir', 'hd2d_96x128_8dir'],
+    allowedUniverses: ['pixospritz-festival'],
+    allowCrossWorldWardrobe: true,
+    allowCrossWorldItems: true,
+    allowCrossWorldSkills: true,
+    allowCrossWorldStats: false,
+    resetToLevel1: false,
+  },
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),
   triggers: writtenFiles.filter(f => f.startsWith('triggers/')),
   spriteAnimations: {

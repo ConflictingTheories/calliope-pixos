@@ -5,5 +5,12 @@
   "cutawayScript": "cutscenes/vfx_hellfire.pxc",
   "color": "#f97316",
   "particles": 64,
-  "durationMs": 1250
+  "durationMs": 1250,
+  "tracks": [
+    { "id": "hf1", "timeMs": 0, "command": "@camera", "args": "zoom [distance=10] [pitch=24] [duration=320]" },
+    { "id": "hf2", "timeMs": 200, "command": "@sprite", "args": "ifrit anim [name=attack]" },
+    { "id": "hf3", "timeMs": 420, "command": "@vfx", "args": "fire [x=5] [y=5] [z=1] [count=64]" },
+    { "id": "hf4", "timeMs": 560, "command": "@hitstop", "args": "160" },
+    { "id": "hf5", "timeMs": 640, "command": "@damage", "args": "4850 [x=5] [y=5] [kind=crit]" }
+  ]
 }

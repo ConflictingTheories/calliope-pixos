@@ -1,0 +1,47 @@
+{
+  "id": "orin",
+  "name": "Master Orin",
+  "title": "Clockwork Artificer",
+  "classId": "artificer",
+  "level": 8,
+  "exp": 0,
+  "sprite": "sprites/orin.json",
+  "portraitSrc": "textures/portraits/orin.png",
+  "appearance": {
+    "bodyType": "default",
+    "skinTint": "#ffffff",
+    "layers": [
+      {
+        "slot": "outfit",
+        "src": "sprites/overlays/outfit/outfit_scholar.png",
+        "spriteConfig": "sprites/overlays/outfit/outfit_scholar.json",
+        "tint": "#ffffff",
+        "visible": true
+      },
+      {
+        "slot": "hat",
+        "src": "sprites/overlays/hat/hat_hood.png",
+        "spriteConfig": "sprites/overlays/hat/hat_hood.json",
+        "tint": "#ffffff",
+        "visible": true
+      }
+    ]
+  },
+  "stats": {
+    "hp": 90,
+    "aether": 110,
+    "atk": 14,
+    "def": 18,
+    "spd": 10
+  },
+  "equipment": {},
+  "inventory": [],
+  "statuses": [],
+  "skills": [
+    "lantern_flare"
+  ],
+  "tags": [
+    "mentor",
+    "npc"
+  ]
+}

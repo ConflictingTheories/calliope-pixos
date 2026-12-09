@@ -349,6 +349,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       this.engine.networkManager.connect(manifest.network.url);
     }
 
+    await this.engine?.stateRegistry?.loadFromZip?.(zip);
     const world = SpritzBase._instance.world;
     for (const zone of manifest.initialZones) {
       await world.loadZoneFromZip(zone, zip, true, { effect: 'cross', duration: 500 });
@@ -400,6 +401,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         this.validatedManifest = manifest;
         this.manifest = manifest;
         SpritzBase._instance.zip = zip;
+        await engine.stateRegistry?.loadFromZip?.(zip);
         if (manifest.network?.url) engine.networkManager.connect(manifest.network.url);
         for (const zoneId of manifest.initialZones) {
           await world.loadZoneFromZip(zoneId, zip, true, { effect: 'cross', duration: 500 });

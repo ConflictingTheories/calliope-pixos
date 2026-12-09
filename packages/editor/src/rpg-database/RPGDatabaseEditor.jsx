@@ -5,21 +5,118 @@ import { keymap } from '../shell/commands/keymap.js';
 import './RPGDatabaseEditor.css';
 
 const TABLE_SCHEMAS = {
+  flags: {
+    label: 'Flags & Vars',
+    group: 'state',
+    fileName: 'data/flags.json',
+    defaultRow: () => ({
+      id: `flag_${Date.now()}`,
+      name: 'New Flag',
+      type: 'boolean',
+      defaultValue: false,
+      scope: 'save',
+      persistInSave: true,
+      category: 'progression',
+      description: '',
+      linkedCutscene: '',
+      linkedScript: '',
+    }),
+  },
+  objects: {
+    label: 'Object IDs',
+    group: 'state',
+    fileName: 'data/objects.json',
+    defaultRow: () => ({
+      id: `obj_${Date.now()}`,
+      name: 'New Object',
+      kind: 'prop',
+      spriteId: '',
+      modelPath: '',
+      mapId: '',
+      persistInSave: true,
+      defaultState: { active: true, interacted: false },
+      tags: [],
+      script: '',
+    }),
+  },
+  items: {
+    label: 'Inventory / Items',
+    group: 'state',
+    fileName: 'data/items.json',
+    defaultRow: () => ({
+      id: `item_${Date.now()}`,
+      name: 'New Item',
+      category: 'key_item',
+      stackable: true,
+      maxStack: 99,
+      persistInSave: true,
+      shareable: true,
+      equipSlot: '',
+      usable: false,
+      stats: {},
+      overlayLayer: { slot: '', src: '', tint: '#ffffff' },
+      description: '',
+    }),
+  },
+  'state-schema': {
+    label: 'Save Links',
+    group: 'state',
+    fileName: 'data/state-schema.json',
+    defaultRow: () => ({
+      id: `bind_${Date.now()}`,
+      name: 'New Save Binding',
+      bindType: 'flag',
+      targetRef: '',
+      defaultValue: false,
+      requiredForCheckpoint: true,
+      description: '',
+    }),
+  },
+  stages: {
+    label: 'Scenes / Stages',
+    group: 'state',
+    fileName: 'data/stages.json',
+    defaultRow: () => ({
+      id: `stage_${Date.now()}`,
+      title: 'New Scene',
+      mapId: 'main',
+      chapter: 1,
+      unlockFlag: '',
+      entryCutscene: '',
+      rewards: [],
+    }),
+  },
+  outfits: {
+    label: 'Outfits & Overlays',
+    group: 'rpg',
+    fileName: 'data/outfits.json',
+    defaultRow: () => ({
+      id: `outfit_${Date.now()}`,
+      name: 'New Outfit',
+      slot: 'outfit',
+      src: 'sprites/overlays/outfit/new_outfit.png',
+      tint: '#ffffff',
+      rigProfileId: 'hd2d_96x128_8dir',
+      tags: ['starter'],
+    }),
+  },
   classes: {
-    label: 'Classes',
+    label: 'Classes / Roles',
+    group: 'rpg',
+    fileName: 'data/classes.json',
     defaultRow: () => ({
       id: `class_${Date.now()}`,
       name: 'New Class',
       type: 'humanoid',
       mv: 4,
       jm: 20,
-      throwRange: 4,
-      counter: 1,
       baseStats: { hp: 30, sp: 15, atk: 16, def: 12, int: 10, res: 10, hit: 14, spd: 12 },
     }),
   },
   skills: {
-    label: 'Skills',
+    label: 'Skills & VFX',
+    group: 'rpg',
+    fileName: 'data/skills.json',
     defaultRow: () => ({
       id: `skill_${Date.now()}`,
       name: 'New Skill',
@@ -27,31 +124,14 @@ const TABLE_SCHEMAS = {
       element: 'fire',
       powerGrade: 'C',
       aoePattern: 'cross',
-      heightTolerance: 18,
+      vfxScript: 'vfx/skill.vfx.json',
       cutawayScript: 'cutscenes/skill.pxc',
-    }),
-  },
-  items: {
-    label: 'Items',
-    defaultRow: () => ({
-      id: `item_${Date.now()}`,
-      name: 'New Item',
-      category: 'weapon',
-      equipSlot: 'weapon',
-      rarity: 'Common',
-      rank: 1,
-      level: 0,
-      weaponType: 'sword',
-      usable: false,
-      stats: { atk: 5 },
-      overlayLayer: { slot: 'weapon', src: '', tint: '#ffffff' },
-      statModifiers: [],
-      statusOnUse: [],
-      sockets: [],
     }),
   },
   statuses: {
     label: 'Statuses',
+    group: 'rpg',
+    fileName: 'data/statuses.json',
     defaultRow: () => ({
       id: `status_${Date.now()}`,
       name: 'New Status',
@@ -64,61 +144,40 @@ const TABLE_SCHEMAS = {
       visualOverlay: { slot: 'aura', tint: '#72e354aa' },
     }),
   },
-  outfits: {
-    label: 'Outfits & Overlays',
+  factions: {
+    label: 'Factions',
+    group: 'rpg',
+    fileName: 'data/factions.json',
     defaultRow: () => ({
-      id: `outfit_${Date.now()}`,
-      name: 'New Outfit',
-      slot: 'outfit',
-      src: 'sprites/overlays/outfit/new_outfit.png',
-      tint: '#ffffff',
-      rigProfileId: 'rig_96x128_8dir',
-      tags: ['starter'],
-    }),
-  },
-  bills: {
-    label: 'Policies / Proposals',
-    defaultRow: () => ({
-      id: `policy_${Date.now()}`,
-      title: 'New Policy',
-      cost: 50,
-      baseApproval: 50,
-      tags: ['gameplay'],
-    }),
-  },
-  stages: {
-    label: 'Stages',
-    defaultRow: () => ({
-      id: `stage_${Date.now()}`,
-      title: 'New Stage',
-      mapId: 'stage_01',
-      chapter: 1,
-      rewards: ['Item x1', 'Potion'],
-    }),
-  },
-  senators: {
-    label: 'Factions / Council',
-    defaultRow: () => ({
-      id: `member_${Date.now()}`,
-      name: 'New Member',
-      faction: 'neutral',
-      level: 10,
+      id: `faction_${Date.now()}`,
+      name: 'New Faction',
       disposition: 50,
+      tags: ['neutral'],
     }),
   },
+};
+
+const LEGACY_TABLE_ALIASES = {
+  bills: 'flags',
+  senators: 'factions',
 };
 
 function detectTableKey(filePath, initialData) {
   const lower = String(filePath || '').toLowerCase();
   for (const key of Object.keys(TABLE_SCHEMAS)) {
-    if (lower.includes(key)) return key;
+    if (lower.includes(`/${key}.json`) || lower === `${key}.json` || lower.includes(key)) {
+      return key;
+    }
+  }
+  for (const [legacy, mapped] of Object.entries(LEGACY_TABLE_ALIASES)) {
+    if (lower.includes(legacy)) return mapped;
   }
   if (initialData && typeof initialData === 'object' && !Array.isArray(initialData)) {
     for (const key of Object.keys(TABLE_SCHEMAS)) {
       if (Array.isArray(initialData[key])) return key;
     }
   }
-  return 'classes';
+  return 'flags';
 }
 
 export default function RPGDatabaseEditor({
@@ -306,9 +365,21 @@ export default function RPGDatabaseEditor({
 
   const resolveCrossRef = (field, val) => {
     if (!val || typeof val !== 'string') return null;
-    if (field === 'cutawayScript' || field === 'vfxScript' || field === 'script') {
+    if (
+      field === 'cutawayScript' ||
+      field === 'vfxScript' ||
+      field === 'script' ||
+      field === 'linkedCutscene' ||
+      field === 'linkedScript' ||
+      field === 'entryCutscene' ||
+      field === 'modelPath'
+    ) {
       const exists = Array.isArray(packageFiles) ? packageFiles.includes(val) : null;
       return { targetPath: val, exists };
+    }
+    if (field === 'unlockFlag') {
+      const exists = Array.isArray(packageFiles) ? packageFiles.includes('data/flags.json') : null;
+      return { targetPath: 'data/flags.json', exists };
     }
     if (field === 'mapId') {
       const targetPath = `maps/${val}/map.json`;

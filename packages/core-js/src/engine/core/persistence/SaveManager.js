@@ -146,6 +146,21 @@ export default class SaveManager {
       return false;
     }
 
+    // Collect active character sheet & StateRegistry snapshot for cohesive persistence
+    const activeByocDoc = this.engine.avatarBundleManager?.avatarDoc || null;
+    const activeProjection = this.engine.avatarBundleManager?.activeProjection || null;
+    const charMgr = world.characters || null;
+    let activeCharacterSnapshot = null;
+    if (charMgr) {
+      const targetCharId =
+        activeByocDoc?.id || avatar.characterId || avatar.id || Array.from(charMgr.characters?.keys?.() || [])[0];
+      const sheet = targetCharId ? charMgr.getCharacter?.(targetCharId) : null;
+      if (sheet && typeof sheet.serialize === 'function') {
+        activeCharacterSnapshot = sheet.serialize();
+      }
+    }
+    const stateRegistrySnapshot = this.engine.stateRegistry?.serializeForSave?.() || null;
+
     // Build save data according to schema
     const saveData = {
       version: SaveMigration.CURRENT_VERSION,
@@ -155,13 +170,14 @@ export default class SaveManager {
       timestamp: new Date().toISOString(),
       slotId: String(slotId),
       slotName: name || `Slot ${slotId}`,
-      namespace: options.namespace || 'default',
+      namespace: options.namespace || activeProjection?.saveNamespace || 'default',
       branch: options.branch || 'main',
       parentId:
         options.parentId !== undefined && options.parentId !== null
           ? String(options.parentId)
           : null,
       label: options.label || null,
+      avatarId: activeByocDoc?.id || activeCharacterSnapshot?.id || null,
       player: {
         zone: world.currentZoneId || 'unknown',
         position: [avatar.pos?.x ?? 0, avatar.pos?.y ?? 0, avatar.pos?.z ?? 0],
@@ -169,9 +185,37 @@ export default class SaveManager {
         sprite: avatar.id ? String(avatar.id) : null,
         state: avatar.state || 'idle',
       },
+      character: activeCharacterSnapshot,
       flags: this.engine.store?.all ? { ...this.engine.store.all() } : {},
+      stateRegistry: stateRegistrySnapshot,
       zones: this.collectZoneStates(world),
     };
+
+    // Automatically sync world progress back into the active BYOC .pxa Universal Avatar
+    if (activeByocDoc && typeof this.engine.avatarBundleManager?.commitSave === 'function') {
+      try {
+        this.engine.avatarBundleManager.commitSave(
+          manifest,
+          {
+            level: activeCharacterSnapshot?.level ?? activeProjection?.level ?? 1,
+            exp: activeCharacterSnapshot?.exp ?? activeProjection?.exp ?? 0,
+            stats: activeCharacterSnapshot?.stats || {},
+            equipment: activeCharacterSnapshot?.equipment || {},
+            inventory: activeCharacterSnapshot?.inventory || [],
+            skills: activeCharacterSnapshot?.skills || [],
+            flags: saveData.flags,
+            checkpoint: {
+              slotId: saveData.slotId,
+              zone: saveData.player.zone,
+              position: saveData.player.position,
+            },
+          },
+          { timestamp: saveData.timestamp }
+        );
+      } catch (byocErr) {
+        console.warn('Failed to sync save to active BYOC avatar:', byocErr);
+      }
+    }
 
     // Capture screenshot if requested
     if (options.captureScreenshot !== false) {
@@ -372,6 +416,19 @@ export default class SaveManager {
         }
       }
 
+      // Restore StateRegistry persisted object states
+      if (saveData.stateRegistry && typeof this.engine.stateRegistry?.restoreFromSave === 'function') {
+        this.engine.stateRegistry.restoreFromSave(saveData.stateRegistry);
+      }
+
+      // Restore active character sheet state if saved
+      if (saveData.character && world.characters?.createCharacter) {
+        const restoredSheet = world.characters.createCharacter(saveData.character);
+        if (avatar && typeof world.characters.bindSprite === 'function') {
+          world.characters.bindSprite(restoredSheet.id, avatar);
+        }
+      }
+
       // Restore zone states
       if (saveData.zones) {
         this.applyZoneStates(world, saveData.zones);
@@ -382,6 +439,7 @@ export default class SaveManager {
         zone: saveData.player?.zone || null,
         gameId: saveData.gameId || null,
         branch: saveData.branch || 'main',
+        avatarId: saveData.avatarId || null,
       });
 
       return true;

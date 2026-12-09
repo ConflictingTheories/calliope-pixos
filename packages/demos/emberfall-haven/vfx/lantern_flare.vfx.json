@@ -1,0 +1,47 @@
+{
+  "id": "lantern_flare",
+  "name": "Lantern Flare",
+  "sprite": "sprites/soraia.json",
+  "cutawayScript": "cutscenes/vfx_lantern_flare.pxc",
+  "color": "#f59e0b",
+  "particles": 56,
+  "durationMs": 1100,
+  "tracks": [
+    {
+      "id": "lf1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=10] [pitch=24] [duration=300]"
+    },
+    {
+      "id": "lf2",
+      "timeMs": 180,
+      "command": "@sprite",
+      "args": "soraia anim [name=attack]"
+    },
+    {
+      "id": "lf3",
+      "timeMs": 360,
+      "command": "@audio",
+      "args": "sfx audio/sfx/impact.ogg"
+    },
+    {
+      "id": "lf4",
+      "timeMs": 400,
+      "command": "@vfx",
+      "args": "fire [x=5] [y=5] [z=1] [count=56]"
+    },
+    {
+      "id": "lf5",
+      "timeMs": 500,
+      "command": "@hitstop",
+      "args": "140"
+    },
+    {
+      "id": "lf6",
+      "timeMs": 560,
+      "command": "@damage",
+      "args": "1850 [x=5] [y=5] [kind=crit]"
+    }
+  ]
+}
