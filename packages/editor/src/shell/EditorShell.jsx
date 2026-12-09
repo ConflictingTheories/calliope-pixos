@@ -420,10 +420,10 @@ export default function EditorShell({
               appearance="subtle"
               size="sm"
               onClick={onOpenGettingStarted}
-              title="Open the getting started guide"
+              title="Open the help hub"
             >
               <BookOpen size={14} aria-hidden="true" />
-              Guide
+              Help
             </Button>
           )}
           {onExport && (

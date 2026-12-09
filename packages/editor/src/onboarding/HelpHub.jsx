@@ -1,0 +1,113 @@
+import PropTypes from 'prop-types';
+import { Button, Modal } from '@pixospritz/ui';
+import './HelpHub.css';
+
+const CORE_CONCEPTS = [
+  ['Spritz (.pxz)', 'Your whole game: maps, sprites, scripts, cutscenes, audio and data in one portable file.'],
+  ['Zone', 'A playable map. Paint tiles, set elevation, and place sprites, objects, lights and portals.'],
+  ['Portal', 'A doorway or link from one zone to another — inside your world or across a shared universe.'],
+  ['Mode', 'A ruleset such as explore, tactics, fight or vn. Modes run setup, update and teardown scripts.'],
+  ['PixoScript (.pxs)', 'Lua-style logic for triggers, NPCs, quests and game rules.'],
+  ['SpritzCut (.pxc)', 'A cutscene timeline for dialogue, camera beats, cut-ins and effects.'],
+];
+
+const WHATS_NEW = [
+  ['Studio perspectives', 'World, Story, Craft and Code now focus the tool rail around what you are doing.'],
+  ['Global search (Ctrl+P)', 'Find dialogue, flags, functions and file names across the whole package.'],
+  ['Release bundle export', 'Package a versioned .svrn release bundle from the Export dialog.'],
+  ['Coach marks', 'Each tool explains itself the first time you open it, and can replay the tip on demand.'],
+];
+
+export default function HelpHub({ open, onClose, onOpenTour, onOpenShortcuts, onOpenDocs }) {
+  if (!open) return null;
+  return (
+    <Modal
+      title="Help & learning"
+      onClose={onClose}
+      modalStyle={{ width: 'min(100%, 640px)' }}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+          {onOpenShortcuts && (
+            <Button variant="secondary" onClick={onOpenShortcuts}>
+              Keyboard shortcuts
+            </Button>
+          )}
+          {onOpenTour && (
+            <Button variant="primary" onClick={onOpenTour}>
+              Take the welcome tour
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="help-hub">
+        <p className="help-hub__lede">
+          Everything you need to get unstuck, without leaving the studio.
+        </p>
+
+        <section className="help-hub__section" aria-labelledby="help-hub-concepts">
+          <h3 id="help-hub-concepts">The core concepts</h3>
+          <dl className="help-hub__concepts">
+            {CORE_CONCEPTS.map(([term, def]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{def}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="help-hub__section" aria-labelledby="help-hub-tasks">
+          <h3 id="help-hub-tasks">First three things to try</h3>
+          <ol className="help-hub__tasks">
+            <li>
+              Open a demo map and change one tile, then press <kbd>Ctrl</kbd>+<kbd>T</kbd> to see it
+              live.
+            </li>
+            <li>
+              Select an asset in the catalog and use the inspector&apos;s <strong>Uses</strong> /{' '}
+              <strong>Used by</strong> links to see how the package fits together.
+            </li>
+            <li>
+              Press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type what you want to do. The command palette
+              reaches every tool.
+            </li>
+          </ol>
+        </section>
+
+        <section className="help-hub__section" aria-labelledby="help-hub-new">
+          <h3 id="help-hub-new">What&apos;s new</h3>
+          <ul className="help-hub__news">
+            {WHATS_NEW.map(([title, body]) => (
+              <li key={title}>
+                <strong>{title}</strong>
+                <span>{body}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {onOpenDocs && (
+          <section className="help-hub__section">
+            <h3>Go deeper</h3>
+            <p className="help-hub__docs">
+              The creator documentation covers the studio, the package format, PixoScript and
+              SpritzCut. <button type="button" onClick={onOpenDocs}>Open the docs →</button>
+            </p>
+          </section>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+HelpHub.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+  onOpenTour: PropTypes.func,
+  onOpenShortcuts: PropTypes.func,
+  onOpenDocs: PropTypes.func,
+};

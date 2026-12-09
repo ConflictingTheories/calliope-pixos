@@ -119,6 +119,7 @@ import { resolveAssetPath } from './map-editor/model/mapDocument.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import FirstTimeWizard from './onboarding/FirstTimeWizard.jsx';
+import HelpHub from './onboarding/HelpHub.jsx';
 import './onboarding/FirstTimeWizard.css';
 import { debug } from './shared/debug-logger.js';
 import { useConsole } from './script-editor/ConsolePanel.jsx';
@@ -5046,7 +5047,7 @@ const App = () => {
         }}
         onOpenSkyboxEditor={() => handleRailToolSelect('skybox-editor')}
         onOpenShortcutHelp={() => setShortcutsOpen(true)}
-        onOpenGettingStarted={() => setShowWizard(true)}
+        onOpenGettingStarted={() => setHelpHubOpen(true)}
         onOpenWorld={openOverviewTab}
         onOpenSettings={() => setProjectSettingsOpen(true)}
         onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
@@ -5281,6 +5282,19 @@ const App = () => {
         onChange={handleAssetFileInputChange}
       />
       <ConfirmDialog />
+      <HelpHub
+        open={helpHubOpen}
+        onClose={() => setHelpHubOpen(false)}
+        onOpenTour={() => {
+          setHelpHubOpen(false);
+          setShowWizard(true);
+        }}
+        onOpenShortcuts={() => {
+          setHelpHubOpen(false);
+          setShortcutsOpen(true);
+        }}
+        onOpenDocs={() => window.open('https://pixospritz.com/docs.html', '_blank', 'noopener')}
+      />
       {showWizard && (
         <FirstTimeWizard
           onClose={handleWizardClose}

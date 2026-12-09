@@ -2,9 +2,9 @@
 # https://docs.netlify.com/configure-builds/file-based-configuration/
 
 [build]
-  # For our monorepo we only need Netlify to build/deploy the static website.
-  command = "npm ci && npm run build:website"
-  publish = "packages/website"
+  # Build full monorepo static bundle (website + docs + editor + console + demos)
+  command = "npm ci && npm run build:script && npm run build:core-js && npm run build:console && npm run build:editor && npm run build:website"
+  publish = "packages/website/dist"
 
 [build.environment]
   # Ensure a modern Node version is used on Netlify build image

@@ -306,7 +306,7 @@
         <div class="eco-actions">
           ${
             isOwned
-              ? `<a class="btn btn-secondary btn-sm" href="${esc(item.downloadPath)}" download>⬇ Redownload (Owned)</a>`
+              ? `<a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>⬇ Redownload (Owned)</a>`
               : `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
                   ${item.priceCents > 0 ? `Buy ${formatPrice(item.priceCents)}` : 'Get Free Asset'}
                 </button>`
@@ -445,7 +445,7 @@
                 ? `<a class="btn btn-primary btn-xs" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play</a>`
                 : ''
             }
-            <a class="btn btn-outline btn-xs" href="${esc(item.downloadPath)}" download>⬇ Redownload</a>
+            <a class="btn btn-outline btn-xs" href="${esc(resolveSitePath(item.downloadPath))}" download>⬇ Redownload</a>
           </div>
         </div>`
         )
@@ -532,7 +532,7 @@
       }
 
       if (receiptEl) {
-        const href = item.downloadPath;
+        const href = resolveSitePath(item.downloadPath);
         receiptEl.style.display = 'block';
         receiptEl.innerHTML = `
           <h4>✅ Order Confirmed (${esc(receipt.receiptId)})</h4>

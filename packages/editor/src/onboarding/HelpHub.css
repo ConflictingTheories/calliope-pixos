@@ -1,0 +1,103 @@
+.help-hub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.help-hub__lede {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+}
+
+.help-hub__section h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+}
+
+.help-hub__concepts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.help-hub__concepts > div {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.help-hub__concepts dt {
+  color: var(--color-text-primary);
+  font-weight: var(--font-semibold);
+}
+
+.help-hub__concepts dd {
+  margin: 4px 0 0;
+  color: var(--color-text-tertiary);
+}
+
+.help-hub__tasks {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-hub__news {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-hub__news li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-brand-secondary);
+}
+
+.help-hub__news strong {
+  color: var(--color-text-primary);
+}
+
+.help-hub__news span {
+  color: var(--color-text-tertiary);
+}
+
+.help-hub__docs {
+  margin: 0;
+}
+
+.help-hub__docs button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-brand-secondary);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.help-hub kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--color-border-default);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
