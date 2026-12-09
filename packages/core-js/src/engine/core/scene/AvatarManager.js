@@ -128,19 +128,54 @@ export default class AvatarManager {
   }
 
   /**
-   * Travel through a portal to another map.
+   * Travel through a portal to another map or across a federated `pxz://` world boundary.
    */
   async travelViaPortal(portal) {
+    const dest = this.world?.portalManager?.resolveDestination?.(portal) || null;
+
+    if (dest?.federated) {
+      let avatarBytes = null;
+      const avatarMgr = this.world?.engine?.avatarBundleManager;
+      if (avatarMgr?.avatarDoc && typeof avatarMgr.exportToBytes === 'function') {
+        try {
+          avatarBytes = await avatarMgr.exportToBytes();
+        } catch (err) {
+          debug('AvatarManager', 'Failed to export .pxa avatar for federated jump:', err?.message);
+        }
+      }
+      const payload = {
+        ...dest,
+        sourceMap: this.avatar?.currentMap || this.world?.currentZoneId || null,
+        sourcePortalId: portal?.id || null,
+        avatarState: this.serialize(),
+        avatarBytes,
+      };
+      this.world?.engine?._callbackManager?.emit?.('portal:federated', payload);
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('pixos:federated-portal', { detail: payload }));
+      }
+      return payload;
+    }
+
+    const targetMap = dest?.targetMap || portal?.targetMap || portal?.zones?.[0] || null;
+    if (!targetMap) return null;
+
     const currentMap = this.avatar?.currentMap;
     if (currentMap) {
       this.removeFromMap(currentMap);
     }
 
-    // Load the target map
-    await this.world.loadZone(portal.targetMap);
+    // Load the target map (prefer zip archive loader when running from a .pxz bundle)
+    const zip = this.world?.spritz?.zip;
+    if (zip && typeof zip.file === 'function' && typeof this.world.loadZoneFromZip === 'function') {
+      await this.world.loadZoneFromZip(targetMap, zip, false, dest?.transition);
+    } else {
+      await this.world.loadZone(targetMap);
+    }
 
     // Place avatar at destination
-    this.placeInMap(portal.targetMap, { viaPortal: true, portal });
+    this.placeInMap(targetMap, { viaPortal: true, portal });
+    return dest;
   }
 
   /**

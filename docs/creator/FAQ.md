@@ -7,18 +7,16 @@ A **Spritz** is a self-contained PixoSpritz package. It can be an HD-2D RPG, a t
 **No.** You never write JavaScript in PixoSpritz. You can paint 2.5D/3D zones, link portals, place lights, build State Database tables, design modular characters, stage pixel-art VFX, and direct SpritzCut 2.0 cutscenes visually inside **PixoSpritz Studio**. When you want custom quests, triggers, or gameplay rules, **PixoScript (`.pxs`)** gives you a clean, beginner-friendly Lua-style scripting language right inside the editor.
 
 ## How do I try PixoSpritz Studio before creating an account?
-Open the **Online Editor** in **Public Demo Mode** to explore flagship demos like *Emberfall Haven* and *Verdant Sanctum* with zero sign-up. When you're ready to publish your spritzes or asset packs to the Storefront, sign in with a free **PixoSpritz Creator Account**.
+Open **PixoSpritz Studio** directly in your browser — it is local-first with zero install or sign-up required. Explore flagship demos like *Emberfall Haven* and *Verdant Sanctum*, or click **Remix in Studio** on any cartridge in **PixoSpritz Console** to inspect how it was built.
 
-## How does the Asset Store work? Do I need an account to buy assets?
-The **Asset Store Front** is publicly searchable. You have two checkout options:
-- **PixoSpritz Account Checkout**: Links your purchases permanently to your account so you can track purchase history and redownload `.pxpack` assets or launch `.pxz` spritzes in the Online Console anytime.
-- **Guest Checkout**: Enter your email to receive an instant **email receipt** with direct download links — no account required.
+## How does the Asset Store work?
+The **Asset Store** currently runs as a local preview catalog so you can browse upcoming `.pxpack` character overlays, pixel-art VFX presets, tilesets, UI themes, and audio packs while storefront commerce is in development.
 
 ## What are Community Shared Universes?
-A **Shared Universe** (such as *Emberfall Chronicles* or *Verdant Sanctum Isles*) lets creators share canonical lore, compatible Mana-style `.pxpack` asset packs, and interconnected `.pxz` spritzes linked via `pxz://` portals. Players can even carry their custom **`.pxa` Avatars** from one creator's spritz to another inside the same universe!
+A **Shared Universe** (such as *Emberfall Chronicles* or *Verdant Sanctum Isles*) lets creators share canonical lore, compatible 48×64 modular `.pxpack` asset packs, and interconnected `.pxz` spritzes linked via `pxz://` portals. Players can even carry their custom **`.pxa` Avatars** from one creator's spritz to another inside the same universe!
 
 ## How do Character Designer layers and `.pxa` Avatars stay consistent?
-All PixoSpritz Character Designer assets follow a formalized `48×64` (upscaled 2× crisp to `96×128`) Mana-inspired pixel-art rig with shared anchor points, 4-direction walk cycles, and unified palette ramps. Any compatible hair, outfit, cloak, weapon, or aura layer snaps into place without clipping or scale mismatches.
+All PixoSpritz Character Designer assets follow a formalized `48×64` (upscaled 2× crisp to `96×128`) modular pixel-art rig with shared anchor points, 4-direction walk cycles, and unified palette ramps. Any compatible hair, outfit, cloak, weapon, or aura layer snaps into place without clipping or scale mismatches.
 
-## Is PixoSpritz free to use?
-Yes — PixoSpritz is free for education, non-commercial creators, and hobbyists under our Community License (`CC-BY-NC-SA-4.0`), with commercial licensing available when you're ready to sell commercial releases.
+## Is PixoSpritz free to use — and do I own my games?
+Yes. You own 100% of your original `.pxz` worlds, art, music, and scripts. PixoSpritz is free for education, game jams, non-commercial creators, and hobbyists under our Community License (`CC-BY-NC-SA-4.0`), with flat indie commercial licensing planned when you sell commercial releases.

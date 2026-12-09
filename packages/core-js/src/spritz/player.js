@@ -351,6 +351,7 @@ export default class SpritzPlayer extends DynamicSpritz {
 
     await this.engine?.stateRegistry?.loadFromZip?.(zip);
     const world = SpritzBase._instance.world;
+    await this._loadUniverseFromZip(world, zip);
     for (const zone of manifest.initialZones) {
       await world.loadZoneFromZip(zone, zip, true, { effect: 'cross', duration: 500 });
     }
@@ -360,6 +361,21 @@ export default class SpritzPlayer extends DynamicSpritz {
       menu.unhookListener?.();
     }
     SpritzBase._instance.loaded = true;
+  };
+
+  /**
+   * Loads optional `universe.json` federation manifest from a `.pxz` archive into PortalManager.
+   */
+  _loadUniverseFromZip = async (world, zip) => {
+    try {
+      const uniEntry = zip?.file?.('universe.json');
+      if (!uniEntry) return;
+      const universeDoc = JSON.parse(await uniEntry.async('string'));
+      world?.portalManager?.loadUniverse?.(universeDoc);
+      debug('PixozinePlayer', 'Loaded universe.json federation manifest:', universeDoc?.id);
+    } catch (err) {
+      debug('PixozinePlayer', 'Optional universe.json skipped:', err?.message);
+    }
   };
 
   init = async engine => {
@@ -402,6 +418,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         this.manifest = manifest;
         SpritzBase._instance.zip = zip;
         await engine.stateRegistry?.loadFromZip?.(zip);
+        await this._loadUniverseFromZip(world, zip);
         if (manifest.network?.url) engine.networkManager.connect(manifest.network.url);
         for (const zoneId of manifest.initialZones) {
           await world.loadZoneFromZip(zoneId, zip, true, { effect: 'cross', duration: 500 });

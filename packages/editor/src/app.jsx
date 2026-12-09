@@ -1279,14 +1279,15 @@ const App = () => {
         try {
           const data = JSON.parse(await readPackageText(`maps/${mapId}/map.json`));
           result[mapId] = (data.sprites || [])
-            .filter(s => Array.isArray(s.zones) && s.zones.length > 0)
+            .filter(s => (Array.isArray(s.zones) && s.zones.length > 0) || s.targetUri || s.url)
             .map(s => ({
               id: s.id,
               x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
               y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
               z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
-              targetMap: s.zones[0] || null,
+              targetMap: Array.isArray(s.zones) ? s.zones[0] || null : null,
               targetPortal: s.targetPortal || null,
+              targetUri: s.targetUri || s.url || null,
             }));
         } catch {
           // A map with no map.json is simply unavailable as a link target.
@@ -5045,14 +5046,15 @@ const App = () => {
   // Data derived from the currently opened map tab, shared with project tools.
   const mapData = activeMapData || {};
   const mapPortals = (mapData.sprites || [])
-    .filter(s => s.zones && Array.isArray(s.zones) && s.zones.length > 0)
+    .filter(s => (Array.isArray(s.zones) && s.zones.length > 0) || s.targetUri || s.url)
     .map(s => ({
       id: s.id,
       x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
       y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
       z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
-      targetMap: s.zones[0] || null,
+      targetMap: Array.isArray(s.zones) ? s.zones[0] || null : null,
       targetPortal: s.targetPortal || null,
+      targetUri: s.targetUri || s.url || null,
     }));
   // Light schema bridge. The map renderer/engine store colors as 0-255 with
   // `density`; the LightEditor works in 0-1 colors with `intensity`/`radius`.
@@ -5651,9 +5653,11 @@ const App = () => {
           portals={mapPortals}
           availableMaps={manifestData?.maps || []}
           portalsByMap={portalsByMap}
+          currentMapId={activeMapPath ? activeMapPath.split('/')[1] || null : null}
           onAdd={portal => {
             if (!zip || !activeMapPath) return;
             const mapData = stripMapSidecars(activeMapData);
+            const targetUri = portal.targetUri || portal.url || null;
             const next = {
               ...mapData,
               sprites: [
@@ -5662,8 +5666,9 @@ const App = () => {
                   id: portal.id,
                   type: 'furniture/portal',
                   pos: [portal.x, portal.y, portal.z],
-                  zones: portal.targetMap ? [portal.targetMap] : [],
-                  targetPortal: portal.targetPortal || null,
+                  zones: !targetUri && portal.targetMap ? [portal.targetMap] : [],
+                  targetPortal: !targetUri ? portal.targetPortal || null : null,
+                  ...(targetUri ? { targetUri } : {}),
                   facing: 'Down',
                 },
               ],
@@ -5677,7 +5682,7 @@ const App = () => {
           onUpdate={(portalId, updates) => {
             if (!zip || !activeMapPath) return;
             const mapData = stripMapSidecars(activeMapData);
-            const { x, y, z, targetMap, targetPortal, ...restUpdates } = updates || {};
+            const { x, y, z, targetMap, targetPortal, targetUri, url, ...restUpdates } = updates || {};
             const next = {
               ...mapData,
               sprites: (mapData.sprites || []).map(s => {
@@ -5688,13 +5693,20 @@ const App = () => {
                   y !== undefined ? y : (prevPos[1] ?? 0),
                   z !== undefined ? z : (prevPos[2] ?? 0),
                 ];
-                return {
+                const resolvedUri = targetUri !== undefined ? targetUri : url;
+                const updated = {
                   ...s,
                   ...restUpdates,
                   pos: nextPos,
                   zones: targetMap !== undefined ? (targetMap ? [targetMap] : []) : s.zones,
                   targetPortal: targetPortal !== undefined ? targetPortal : s.targetPortal || null,
                 };
+                if (resolvedUri !== undefined) {
+                  if (resolvedUri) updated.targetUri = resolvedUri;
+                  else delete updated.targetUri;
+                  delete updated.url;
+                }
+                return updated;
               }),
             };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {

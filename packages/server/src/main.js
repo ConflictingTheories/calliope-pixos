@@ -22,8 +22,8 @@ console.info(`  • Creator Docs:      http://localhost:${port}/docs.html`);
 console.info(`  • Asset Store:       http://localhost:${port}/store.html`);
 console.info(`  • Game Store:        http://localhost:${port}/games.html`);
 console.info(`  • Creator Dashboard: http://localhost:${port}/creator.html`);
-console.info(`  • Online Editor:     http://localhost:${port}/editor/`);
-console.info(`  • Online Console:    http://localhost:${port}/console/`);
+console.info(`  • PixoSpritz Studio:  http://localhost:${port}/editor/`);
+console.info(`  • PixoSpritz Console: http://localhost:${port}/console/`);
 
 // Process action queue every 100ms
 const queueInterval = setInterval(() => Api.processActionQueue(), 100);

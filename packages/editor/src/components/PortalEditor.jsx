@@ -50,15 +50,15 @@ export default function PortalEditor({
 
   const handleAdd = () => {
     if (!newId.trim()) return;
-    const cleanUrl = newExternalUrl.trim();
+    const cleanUri = newExternalUrl.trim();
     onAdd({
       id: newId.trim(),
       x: parseInt(newX, 10) || 0,
       y: parseInt(newY, 10) || 0,
       z: parseInt(newZ, 10) || 0,
-      targetMap: cleanUrl ? null : newTargetMap || null,
-      targetPortal: cleanUrl ? null : newTargetPortal || null,
-      ...(cleanUrl ? { url: cleanUrl } : {}),
+      targetMap: cleanUri ? null : newTargetMap || null,
+      targetPortal: cleanUri ? null : newTargetPortal || null,
+      ...(cleanUri ? { targetUri: cleanUri } : {}),
     });
     setNewId('');
     setNewExternalUrl('');
@@ -66,8 +66,9 @@ export default function PortalEditor({
   };
 
   const validateLink = portal => {
-    if (portal.url && portal.url.trim().toLowerCase().startsWith('pxz://')) {
-      return { ok: true, msg: `Federated: ${portal.url.trim()}` };
+    const federatedUri = (portal.targetUri || portal.url || '').trim();
+    if (federatedUri.toLowerCase().startsWith('pxz://')) {
+      return { ok: true, msg: `Federated: ${federatedUri}` };
     }
     if (!portal.targetMap) return { ok: false, msg: 'No target map or pxz:// link' };
     if (!portal.targetPortal) return { ok: true, msg: `→ ${portal.targetMap} (default spawn)` };
@@ -233,13 +234,13 @@ export default function PortalEditor({
             <Field label="Federated Portal (pxz://)">
               <Input
                 type="text"
-                value={selected.url || ''}
+                value={selected.targetUri || selected.url || ''}
                 placeholder="pxz://crossroads/hub"
                 onChange={e => {
-                  const nextUrl = e.target.value.trim();
+                  const nextUri = e.target.value.trim();
                   onUpdate(selected.id, {
-                    url: nextUrl || undefined,
-                    ...(nextUrl ? { targetMap: null, targetPortal: null } : {}),
+                    targetUri: nextUri || undefined,
+                    ...(nextUri ? { targetMap: null, targetPortal: null } : {}),
                   });
                 }}
               />

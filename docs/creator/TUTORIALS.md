@@ -44,7 +44,7 @@ end
 ## Tutorial 3: Direct an Opening Cutscene with Pixel-Art VFX (12 min)
 
 1. Switch to the **Story** perspective and create `cutscenes/opening.pxc`.
-2. Add a live-world camera zoom, dialogue, and a native pixel-art Mana ring:
+2. Add a live-world camera zoom, dialogue, and a native pixel-art arcane ring:
 
 ```text
 # Opening Cutscene
@@ -70,7 +70,7 @@ HERO: The beacons of Emberfall are waking up!
 ```lua
 return function(ctx)
   if pixos.get_flag("lantern_lit") then
-    pixos.show_message("The shrine burns with warm Mana light.")
+    pixos.show_message("The shrine burns with warm ember light.")
   elseif pixos.has_inventory("ember_shard") then
     pixos.set_flag("lantern_lit", true)
     pixos.play_vfx("fire_burst", { x = 6, y = 4, z = 1 })
@@ -78,7 +78,7 @@ return function(ctx)
     pixos.show_message("You placed the Ember Shard. The shrine ignites!")
     pixos.save(1, "Shrine Restored")
   else
-    pixos.show_message("An unlit Mana shrine. It needs an Ember Shard.")
+    pixos.show_message("An unlit lantern shrine. It needs an Ember Shard.")
   end
 end
 ```
@@ -87,9 +87,9 @@ end
 
 ---
 
-## Tutorial 5: Design a Modular Mana Character & Portable `.pxa` Avatar (15 min)
+## Tutorial 5: Design a Modular 16-Bit Character & Portable `.pxa` Avatar (15 min)
 
 1. Open *Emberfall Haven* (or your own spritz) in PixoSpritz Studio and switch to **Craft -> Character Designer**.
-2. Start from `hero_base` (`48×64` logical Mana rig) and mix-and-match **Hair**, **Eyes**, **Outfit**, **Hat**, **Cloak/Wings**, **Weapon**, and **Aura** layers — every layer snaps cleanly to the same pixel grid and walk cycle.
+2. Start from `hero_base` (`48×64` logical modular rig) and mix-and-match **Hair**, **Eyes**, **Outfit**, **Hat**, **Cloak/Wings**, **Weapon**, and **Aura** layers — every layer snaps cleanly to the same pixel grid and walk cycle.
 3. Click **Export `.pxa` Avatar** to bundle your character into a portable BYOC file.
-4. Open the **Online Console**, launch any BYOC-enabled spritz, click **Saves & Avatar -> Load `.pxa` Avatar**, and see your custom hero walk straight into the world!
+4. Open **PixoSpritz Console**, launch any BYOC-enabled spritz, click **Saves & Avatar -> Load `.pxa` Avatar**, and see your custom hero walk straight into the world!

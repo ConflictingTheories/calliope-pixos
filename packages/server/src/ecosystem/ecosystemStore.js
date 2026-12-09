@@ -28,7 +28,7 @@ const DEFAULT_ANNOUNCEMENTS = [
     id: 'ann-mana-rig-v2',
     date: '2026-12-08',
     tag: 'Release',
-    title: 'Formalized Mana-Inspired Character Rig & Native Pixel-Art VFX Engine',
+    title: 'Formalized 48×64 Modular Character Rig & Native Pixel-Art VFX Engine',
     summary:
       'All PixoSpritz Character Designer layers now share a formalized 48×64 (2× crisp) pixel-art rig with 4-tone hue-shifted ramps, alongside our zero-dependency dual-buffer pixel-art VFX & Transitions engine.',
   },
@@ -86,7 +86,7 @@ const DEFAULT_TUTORIALS = [
     level: 'Intermediate',
     duration: '15 min',
     category: 'Studio & Avatars',
-    title: 'Design Mana-Style Characters & Portable .pxa Avatars',
+    title: 'Design Modular Pixel Characters & Portable .pxa Avatars',
     summary:
       'Build modular characters in the Studio Character Designer and follow all five hands-on creator walkthroughs.',
     href: 'docs.html?topic=tutorials',
@@ -97,14 +97,14 @@ const DEFAULT_UNIVERSES = [
   {
     id: 'uni-emberfall',
     name: 'Emberfall Chronicles',
-    tagline: 'Lantern-lit frontier towns, Mana relics, and modular hero lineages.',
+    tagline: 'Lantern-lit frontier towns, ancient relics, and modular hero lineages.',
     curator: 'PixoSpritz Studio',
     license: 'CC-BY-SA Community Canon',
     memberCount: 184,
     spritzCount: 9,
     assetPackCount: 14,
     featuredSpritzId: 'game-emberfall-haven',
-    tags: ['Fantasy', 'Mana', 'RPG', 'BYOC Ready'],
+    tags: ['Fantasy', '16-Bit', 'RPG', 'BYOC Ready'],
   },
   {
     id: 'uni-verdant-isles',
@@ -137,7 +137,7 @@ const DEFAULT_CATALOG = [
   {
     id: 'asset-mana-hero-pack',
     type: 'asset',
-    title: 'Mana Hero Modular Overlay Pack',
+    title: 'Modular Hero Overlay Pack (48×64)',
     category: 'Characters & Avatars',
     creatorId: 'creator-studio',
     creatorName: 'PixoSpritz Studio',
@@ -145,11 +145,11 @@ const DEFAULT_CATALOG = [
     priceCents: 0,
     format: '.pxpack',
     featured: true,
-    tags: ['Mana', '48x64', 'BYOC', 'Overlays'],
+    tags: ['16-Bit', '48x64', 'BYOC', 'Overlays'],
     description:
       'Formalized 48×64 (2× crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.',
     downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
-    previewBadge: '48×64 Mana Rig',
+    previewBadge: '48×64 Modular Rig',
     downloads: 1240,
   },
   {
@@ -165,7 +165,7 @@ const DEFAULT_CATALOG = [
     featured: true,
     tags: ['VFX', 'Transitions', 'Native Engine', 'Pixel Art'],
     description:
-      '24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, mana slashes, iris & diamond wipes) ready for SpritzCut 2.0.',
+      '24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris & diamond wipes) ready for SpritzCut 2.0.',
     downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
     previewBadge: '24 Native VFX',
     downloads: 865,
@@ -237,9 +237,9 @@ const DEFAULT_CATALOG = [
     priceCents: 0,
     format: '.pxz',
     featured: true,
-    tags: ['Flagship', 'BYOC', 'Mana Art', 'VFX'],
+    tags: ['Flagship', 'BYOC', '16-Bit Art', 'VFX'],
     description:
-      'Explore a warm lantern-lit village, customize your Mana-inspired hero live in the Character Designer, and experience native pixel-art VFX & cutscenes.',
+      'Explore a warm lantern-lit village, customize your modular pixel hero live in the Character Designer, and experience native pixel-art VFX & cutscenes.',
     manifestUrl: '/demos/emberfall-haven/manifest.json',
     pxzUrl: '/demos/emberfall-haven/emberfall-haven.pxz',
     downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
@@ -338,7 +338,7 @@ export class EcosystemStore {
         username: 'lanternkeeper',
         displayName: 'Lantern Keeper',
         studioName: 'Emberfall Workshop',
-        bio: 'Crafting Mana-inspired fantasy spritzes, modular .pxa avatars, and crisp pixel VFX.',
+        bio: 'Crafting painterly 16-bit fantasy spritzes, modular .pxa avatars, and crisp pixel VFX.',
         role: 'creator',
         verifiedCreator: true,
         passwordHash: hashPassword('pixospritz'),

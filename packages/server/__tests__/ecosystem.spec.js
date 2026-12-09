@@ -58,7 +58,7 @@ describe('PixoSpritz Ecosystem API', () => {
   });
 
   test('serves public asset & game catalogs, universes, announcements, and tutorials', async () => {
-    const assetsRes = await invokeRoute(router, { url: '/api/store/catalog?type=asset&q=mana' });
+    const assetsRes = await invokeRoute(router, { url: '/api/store/catalog?type=asset&q=modular' });
     expect(assetsRes.status).toBe(200);
     expect(assetsRes.json.items.some(i => i.id === 'asset-mana-hero-pack')).toBe(true);
 

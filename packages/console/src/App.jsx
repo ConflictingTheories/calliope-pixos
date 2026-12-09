@@ -113,6 +113,7 @@ function App() {
   const [accountPassword, setAccountPassword] = useState('');
   const [accountError, setAccountError] = useState('');
   const avatarInputRef = useRef(null);
+  const pendingAvatarBytesRef = useRef(null);
   const requestId = useRef(0);
   const frameRef = useRef(null);
 
@@ -298,6 +299,55 @@ function App() {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Federated pxz:// portal handoff: resolve target cartridge & carry over active .pxa avatar
+  useEffect(() => {
+    const onFederatedPortal = event => {
+      const detail = event?.detail;
+      if (!detail || !detail.worldId) return;
+      if (detail.avatarBytes instanceof Uint8Array && detail.avatarBytes.length > 0) {
+        pendingAvatarBytesRef.current = detail.avatarBytes;
+      }
+      const catalogMatch = demoCatalog.find(
+        d => d.id === detail.worldId || d.slug === detail.worldId
+      );
+      const targetUrl =
+        detail.packageUrl ||
+        catalogMatch?.pxzUrl ||
+        `../demos/${encodeURIComponent(detail.worldId)}/${encodeURIComponent(detail.worldId)}.pxz`;
+      setSaveNotice(`Traveling through federated portal to ${detail.worldId}…`);
+      loadRemotePackage(targetUrl);
+    };
+    window.addEventListener('pixos:federated-portal', onFederatedPortal);
+    return () => window.removeEventListener('pixos:federated-portal', onFederatedPortal);
+  }, [demoCatalog, loadRemotePackage]);
+
+  // Re-attach carried-over .pxa avatar once the destination cartridge engine mounts
+  useEffect(() => {
+    if (phase !== PHASE.READY || !manifestOk || !pendingAvatarBytesRef.current) return undefined;
+    let attempts = 0;
+    const timer = setInterval(async () => {
+      attempts += 1;
+      const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+      if (engine?.loadByocAvatar) {
+        clearInterval(timer);
+        const bytes = pendingAvatarBytesRef.current;
+        pendingAvatarBytesRef.current = null;
+        try {
+          const res = await engine.loadByocAvatar(bytes);
+          if (res?.projection?.compatible) {
+            setActiveAvatarName(res.loaded?.avatarDoc?.name || 'Portable Avatar');
+            setSaveNotice(`Avatar carried across portal: ${res.loaded?.avatarDoc?.name || 'Ready'}`);
+          }
+        } catch {
+          // Ignore incompatible destination projection
+        }
+      } else if (attempts >= 25) {
+        clearInterval(timer);
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [phase, manifestOk, gameFile]);
 
   const ownedSpritzIds = useMemo(() => {
     const set = new Set(['emberfall-haven', 'game-emberfall-haven']);

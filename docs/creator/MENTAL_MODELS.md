@@ -13,7 +13,7 @@ A **Spritz** (`.pxz`) is a self-contained interactive package. It isn't limited 
 - An **interactive movie** or animated short
 - A **puzzle box**, **platformer**, or **explorable diorama**
 
-Every map, sprite, tileset, cutscene, VFX timeline, State Database table, audio track, and PixoScript file lives inside that one `.pxz` package. Players can launch it instantly in the **Online Console** or desktop/handheld player with zero setup.
+Every map, sprite, tileset, cutscene, VFX timeline, State Database table, audio track, and PixoScript file lives inside that one `.pxz` package. Players can launch it instantly in **PixoSpritz Console** or the desktop/handheld player with zero setup — and click **Remix in Studio** to inspect how any cartridge was built.
 
 ---
 

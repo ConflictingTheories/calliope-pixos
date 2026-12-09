@@ -1,6 +1,6 @@
 # PixoSpritz Studio IDE Guide
 
-**PixoSpritz Studio** is the all-in-one visual editor for creating `.pxz` spritzes. You can explore flagship demos right away in **Public Demo Mode**, or sign in with your **PixoSpritz Creator Account** to publish directly to the Storefront and sync your library.
+**PixoSpritz Studio** is the all-in-one, local-first visual editor for creating `.pxz` spritzes directly in your browser — zero install or sign-up required.
 
 ---
 
@@ -8,7 +8,7 @@
 
 When you open PixoSpritz Studio, you can:
 
-- **Try a Flagship Demo** (such as *Emberfall Haven* or *Verdant Sanctum*) to inspect working maps, Mana character overlays, pixel-art VFX, cutscenes, and PixoScript triggers.
+- **Try a Flagship Demo** (such as *Emberfall Haven* or *Verdant Sanctum*) — or click **Remix in Studio** on any cartridge in **PixoSpritz Console** — to inspect working maps, modular 48×64 character overlays, pixel-art VFX, cutscenes, and PixoScript triggers.
 - **Start from a Template** (Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, or Space Shooter). The template picker is the authoritative list.
 - **Open a Local `.pxz` Package** by clicking **Open package** or dragging a `.pxz` file onto the Assets drawer.
 
@@ -21,7 +21,7 @@ When you open PixoSpritz Studio, you can:
 - **Document Tabs (Top)**: Keep multiple maps, scripts, and cutscenes open side by side. Unsaved tabs show a dot (`●`).
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
 - **Quick Search (`Ctrl+P` / `Cmd+P`)**: Find any file or script reference inside your spritz.
-- **Playtest (`Ctrl+T`)**: Saves pending changes and launches the active zone immediately inside the built-in Console preview.
+- **Playtest (`Ctrl+T`)**: Saves pending changes and launches the active zone immediately in a `4:3` Console preview. **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
 
 ---
 
@@ -34,7 +34,7 @@ When you open PixoSpritz Studio, you can:
 
 ### Character Designer & Sprite Editor (`Craft`)
 - **Sprite Editor**: Slice spritesheets into 4- or 8-direction walk cycles, set frame timing, and preview with onion-skinning.
-- **Character Designer**: Assemble modular heroes on the formalized `48×64` Mana-inspired rig (`hair`, `eyes`, `outfit`, `hat`, `back`, `weapon`, `aura`) and export portable **`.pxa` Avatars** that players can carry between spritzes.
+- **Character Designer**: Assemble modular heroes on the formalized `48×64` modular pixel-art rig (`hair`, `eyes`, `outfit`, `hat`, `back`, `weapon`, `aura`) and export portable **`.pxa` Avatars** that players can carry between spritzes.
 
 ### State & World Database (`Story`)
 - Manage structured tables for **Flags**, **Objects**, **Inventory Items**, **Factions**, **Classes**, **Skills**, **Statuses**, and **Save Schema** (`data/*.json`).
@@ -67,5 +67,5 @@ When you open PixoSpritz Studio, you can:
 When your spritz is ready:
 
 1. Check the **Validation** indicator in the status bar to ensure there are no broken asset or portal links.
-2. Click **Export** to download a standalone `.pxz` package playable in any PixoSpritz Console.
-3. Sign in with your **PixoSpritz Creator Account** to publish your spritz or `.pxpack` asset bundle directly to the **Storefront** or attach it to a **Community Shared Universe**.
+2. Click **Export** to download a standalone `.pxz` cartridge (or itch.io HTML5 / Desktop release pack) playable in any **PixoSpritz Console** or ARM Linux handheld.
+3. Share your `.pxz` directly, embed it on itch.io, or link it into a **Community Shared Universe** using `pxz://` portals in the **Portal Editor**.

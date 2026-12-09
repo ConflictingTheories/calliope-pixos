@@ -25,13 +25,16 @@ describe('PortalEditor', () => {
     expect(screen.getByText('⇄ inn:exit-door @ (2, 9, 1)')).toBeTruthy();
   });
 
-  it('recognizes federated pxz:// cross-world portals as valid links', () => {
+  it('recognizes federated pxz:// cross-world portals via targetUri or legacy url', () => {
     render(
       <PortalEditor
         embedded
         currentMapId="town"
         availableMaps={['town']}
-        portals={[{ id: 'crossroads', x: 1, y: 1, z: 0, url: 'pxz://crossroads/hub' }]}
+        portals={[
+          { id: 'crossroads', x: 1, y: 1, z: 0, targetUri: 'pxz://crossroads/hub' },
+          { id: 'legacy-gate', x: 2, y: 1, z: 0, url: 'pxz://festival/sanctum#east' },
+        ]}
         portalsByMap={{}}
         onAdd={vi.fn()}
         onUpdate={vi.fn()}
@@ -41,5 +44,6 @@ describe('PortalEditor', () => {
     );
 
     expect(screen.getByText('Federated: pxz://crossroads/hub')).toBeTruthy();
+    expect(screen.getByText('Federated: pxz://festival/sanctum#east')).toBeTruthy();
   });
 });
