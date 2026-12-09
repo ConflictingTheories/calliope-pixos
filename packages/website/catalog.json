@@ -8,7 +8,7 @@
       "title": "Aether Chronicles: Eco Bastion",
       "version": "1.0.0",
       "specVersion": "1.1.0",
-      "description": "An Octopath-inspired HD-2D mini-RPG blending Jak & Daxter Precursor ruins, FF8/Star Ocean 3 sci-fantasy, and Disgaea 2 tactical Geo Chains.",
+      "description": "An original HD-2D tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
       "author": "PixoSpritz",
       "initialZones": ["eco_sanctuary"],
       "modes": ["explore", "tactics"],

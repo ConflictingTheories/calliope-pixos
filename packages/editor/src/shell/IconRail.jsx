@@ -225,8 +225,32 @@ export function IconRail({
   const visibleTools = focusedMode
     ? baseTools.filter(t => activePerspective.tools.includes(t.id))
     : baseTools;
+  const advancedVisibleTools =
+    focusedMode && Array.isArray(activePerspective.advancedTools)
+      ? baseTools.filter(t => activePerspective.advancedTools.includes(t.id))
+      : [];
 
   let lastGroup = null;
+
+  const renderToolButton = ({ id, Icon, label, title }) => {
+    const isActive = canonicalActive === id;
+    return (
+      <button
+        type="button"
+        data-tool={id}
+        className={`icon-rail__button${isActive ? ' is-active' : ''}`}
+        onClick={() => onSelectTool(id)}
+        title={title || label}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={title}
+      >
+        <span className="icon-rail__icon" aria-hidden="true">
+          <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} />
+        </span>
+        <span className="icon-rail__label">{label}</span>
+      </button>
+    );
+  };
 
   return (
     <div className="icon-rail">
@@ -236,36 +260,33 @@ export function IconRail({
         </div>
       )}
       {onSelectTool &&
-        visibleTools.map(({ id, Icon, label, group, title }) => {
-          const isNewGroup = !focusedMode && group !== lastGroup;
+        visibleTools.map(tool => {
+          const isNewGroup = !focusedMode && tool.group !== lastGroup;
           const showSeparator = Boolean(!focusedMode && lastGroup && isNewGroup);
-          lastGroup = group;
-          const isActive = canonicalActive === id;
+          lastGroup = tool.group;
           return (
-            <React.Fragment key={id}>
+            <React.Fragment key={tool.id}>
               {showSeparator && <div className="icon-rail__separator" role="separator" />}
-              {isNewGroup && GROUP_LABELS[group] && (
+              {isNewGroup && GROUP_LABELS[tool.group] && (
                 <div className="icon-rail__group-label" aria-hidden="true">
-                  {GROUP_LABELS[group]}
+                  {GROUP_LABELS[tool.group]}
                 </div>
               )}
-              <button
-                type="button"
-                data-tool={id}
-                className={`icon-rail__button${isActive ? ' is-active' : ''}`}
-                onClick={() => onSelectTool(id)}
-                title={title || label}
-                aria-current={isActive ? 'page' : undefined}
-                aria-label={title}
-              >
-                <span className="icon-rail__icon" aria-hidden="true">
-                  <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} />
-                </span>
-                <span className="icon-rail__label">{label}</span>
-              </button>
+              {renderToolButton(tool)}
             </React.Fragment>
           );
         })}
+      {onSelectTool && advancedVisibleTools.length > 0 && (
+        <>
+          <div className="icon-rail__separator" role="separator" />
+          <div className="icon-rail__group-label" aria-hidden="true">
+            Advanced
+          </div>
+          {advancedVisibleTools.map(tool => (
+            <React.Fragment key={tool.id}>{renderToolButton(tool)}</React.Fragment>
+          ))}
+        </>
+      )}
       {activePerspective && onSelectTool && (
         <>
           <div className="icon-rail__separator" role="separator" />

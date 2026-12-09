@@ -366,6 +366,24 @@ function UnifiedMapEditor({
   // UI state
   const [selectedTile, setSelectedTile] = useState('FLOOR');
   const [autotileEnabled, setAutotileEnabled] = useState(false);
+  const autotileInitRef = useRef(null);
+
+  useEffect(() => {
+    const keys = Object.keys(tiles || {}).sort();
+    if (keys.length > 0 && !Object.prototype.hasOwnProperty.call(tiles, selectedTile)) {
+      setSelectedTile(keys[0]);
+    }
+  }, [tiles, selectedTile]);
+
+  useEffect(() => {
+    const keys = Object.keys(tiles || {}).sort();
+    const signature = `${tileset?.name || ''}:${keys.join(',')}`;
+    if (autotileInitRef.current === signature) return;
+    autotileInitRef.current = signature;
+    if (keys.some(k => /_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i.test(k))) {
+      setAutotileEnabled(true);
+    }
+  }, [tileset?.name, tiles]);
   const [preserveHeight, setPreserveHeight] = useState(true);
   const [heightBrushOp, setHeightBrushOp] = useState('set');
   const [heightHeatmap, setHeightHeatmap] = useState(false);

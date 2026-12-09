@@ -59,6 +59,8 @@ const INPUT_ALLOWED_GLOBAL_CHORDS = new Set([
   'meta+k',
   'ctrl+p',
   'meta+p',
+  'ctrl+t',
+  'meta+t',
 ]);
 
 export class KeymapRegistry {

@@ -1,8 +1,12 @@
 {
   "appId": "com.pixospritz.player",
-  "extraResources": [{ "from": "../console/build", "to": "player" }],
+  "extraResources": [
+    { "from": "../console/build", "to": "player" },
+    { "from": "assets", "to": "assets", "filter": ["**/*"] }
+  ],
   "fileAssociations": [
     { "description": "PixoSpritz game package", "ext": "pxz", "name": "PixoSpritz Game" },
+    { "description": "PixoSpritz character avatar", "ext": "pxa", "name": "PixoSpritz Avatar" },
     { "description": "SVRN game bundle", "ext": "svrn", "name": "SVRN Bundle" },
     {
       "description": "Legacy PixoSpritz package",

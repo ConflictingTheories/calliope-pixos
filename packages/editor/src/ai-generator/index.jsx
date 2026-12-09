@@ -155,12 +155,39 @@ function AIGenerator({
     includeAssets: false,
   });
 
-  const [, setConfigVersion] = useState(0);
+  const [configVersion, setConfigVersion] = useState(0);
   const resultsRef = useRef(null);
   const countdownRef = useRef(null);
 
   // Check if configured
   const isConfigured = aiService.isConfigured();
+  const isLocalProvider = Boolean(aiService.getLocalBaseUrl?.());
+  const [localHealth, setLocalHealth] = useState({ checked: false, ok: true, error: null });
+
+  useEffect(() => {
+    if (!isLocalProvider || !aiService.checkLocalHealth) {
+      setLocalHealth({ checked: false, ok: true, error: null });
+      return;
+    }
+    let cancelled = false;
+    aiService
+      .checkLocalHealth()
+      .then(result => {
+        if (cancelled) return;
+        const ok = typeof result === 'boolean' ? result : Boolean(result?.ok ?? result?.available ?? true);
+        setLocalHealth({ checked: true, ok, error: ok ? null : result?.error || 'Local server unreachable' });
+      })
+      .catch(err => {
+        if (cancelled) return;
+        setLocalHealth({ checked: true, ok: false, error: err?.message || 'Local server unreachable' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLocalProvider, configVersion]);
+
+  const providerReady = isConfigured && (!isLocalProvider || !localHealth.checked || localHealth.ok);
+  const showProviderWarning = !isConfigured || (isLocalProvider && localHealth.checked && !localHealth.ok);
 
   // Handle template selection
   const handleSelectTemplate = useCallback(template => {
@@ -237,7 +264,7 @@ function AIGenerator({
       return;
     }
 
-    if (!isConfigured) {
+    if (!providerReady) {
       setError(
         'No usable provider: start a local model server (Ollama / llama.cpp / LM Studio) ' +
           'or add a cloud API key in the Setup tab.'
@@ -315,7 +342,7 @@ function AIGenerator({
       setStatus(null);
       setProgress(null);
     }
-  }, [prompt, modality, isConfigured, writeFile, contextFlags, currentDocument, projectRepository]);
+  }, [prompt, modality, providerReady, writeFile, contextFlags, currentDocument, projectRepository]);
 
   // Handle retrying only failed assets (conserves tokens)
   const handleRetryFailed = useCallback(async () => {
@@ -448,7 +475,7 @@ function AIGenerator({
       {/* Main Content */}
       <div className="ai-generator-content">
         {/* Provider Warning — with instant local template fallback */}
-        {!isConfigured && (
+        {showProviderWarning && (
           <Message type="warning" showIcon className="ai-warning">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span>

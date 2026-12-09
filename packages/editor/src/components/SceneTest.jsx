@@ -377,6 +377,7 @@ export default function SceneTest({
         engine.render();
         hudCanvas?.focus?.();
         setStatus('running');
+        window.dispatchEvent(new CustomEvent('px:scene-test-rendered'));
 
         disposeRef.current = () => {
           resizeObserver?.disconnect();

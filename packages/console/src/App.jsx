@@ -824,6 +824,19 @@ function App() {
                   >
                     {copiedEmbed ? 'Copied!' : 'Copy <iframe> snippet'}
                   </button>
+                  <button
+                    type="button"
+                    className="launcher-button secondary compact"
+                    onClick={() => {
+                      const url = new URL(window.location.href);
+                      url.search = embedModalItem.pxzUrl
+                        ? `?pxz=${encodeURIComponent(embedModalItem.pxzUrl)}`
+                        : `?manifest=${encodeURIComponent(embedModalItem.manifest)}`;
+                      handleCopyEmbed(url.toString());
+                    }}
+                  >
+                    Copy playable link
+                  </button>
                 </div>
               </div>
             </div>
@@ -912,23 +925,18 @@ function App() {
                             setAccountError(data.error || 'Invalid email or password.');
                             return;
                           }
-                          throw new Error(data.error || 'Server offline');
+                          throw new Error(data.error || 'Account server is offline');
                         } catch {
-                          signInAccount({
-                            id: `player-${Date.now().toString(36)}`,
-                            email: clean,
-                            username: clean.split('@')[0],
-                            displayName: clean.split('@')[0],
-                            purchasedItemIds: ['game-emberfall-haven', 'game-aether-chronicles'],
-                          });
-                          setShowAccountModal(false);
+                          setAccountError(
+                            'Account server is offline in this static preview. Use Local Demo Library below to preview.'
+                          );
                         }
                       }}
                       style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}
                     >
                       <input
                         type="text"
-                        placeholder="Email or username (e.g. creator@pixospritz.dev)"
+                        placeholder="Email or username"
                         value={accountEmail}
                         onChange={e => setAccountEmail(e.target.value)}
                         required
@@ -936,7 +944,7 @@ function App() {
                       />
                       <input
                         type="password"
-                        placeholder="Password (demo: pixospritz)"
+                        placeholder="Password"
                         value={accountPassword}
                         onChange={e => setAccountPassword(e.target.value)}
                         required
@@ -951,26 +959,10 @@ function App() {
                       <button
                         type="button"
                         className="launcher-button secondary compact"
-                        onClick={async () => {
-                          const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
-                          try {
-                            const res = await fetch(`${apiBase}/auth/login`, {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ email: 'creator@pixospritz.dev', password: 'pixospritz' }),
-                            });
-                            if (res.ok) {
-                              const data = await res.json();
-                              signInAccount(data.user, data.token);
-                              setShowAccountModal(false);
-                              return;
-                            }
-                          } catch {
-                            // static fallback
-                          }
+                        onClick={() => {
                           signInAccount({
                             id: 'creator-demo',
-                            email: 'creator@pixospritz.dev',
+                            email: 'preview@local.invalid',
                             username: 'lanternkeeper',
                             displayName: 'Lantern Keeper',
                             studioName: 'Emberfall Workshop',
@@ -979,7 +971,7 @@ function App() {
                           setShowAccountModal(false);
                         }}
                       >
-                        ⚡ Demo Account (@lanternkeeper)
+                        Explore Demo Library (Local Preview)
                       </button>
                     </div>
                   </div>

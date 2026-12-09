@@ -16,7 +16,7 @@ describe('FirstTimeWizard', () => {
     expect(screen.getByRole('dialog', { name: 'Welcome to PixoSpritz Studio' })).toBeInTheDocument();
     const skip = screen.getByRole('button', { name: 'Skip guide' });
     expect(skip).toBeVisible();
-    expect(skip).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
     fireEvent.click(skip);
     expect(onClose).toHaveBeenCalledOnce();
 

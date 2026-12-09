@@ -33,6 +33,8 @@ function findBundledGame() {
   const candidates = [
     process.env.PIXOS_BUNDLED_GAME,
     process.resourcesPath ? path.join(process.resourcesPath, 'game.pxz') : null,
+    process.resourcesPath ? path.join(process.resourcesPath, 'assets', 'game.pxz') : null,
+    path.join(__dirname, 'assets', 'game.pxz'),
     path.join(__dirname, 'game.pxz'),
   ].filter(Boolean);
   for (const candidate of candidates) {

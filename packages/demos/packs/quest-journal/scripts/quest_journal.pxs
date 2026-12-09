@@ -4,13 +4,15 @@
 local M = {}
 M.quests = {}
 
-function M.register(id, title, total_stages)
+function M.register(id, title, total_stages, reward)
   M.quests[id] = {
     id = id,
     title = title,
     stage = 0,
     total = total_stages or 1,
-    status = "inactive"
+    status = "inactive",
+    reward = reward or nil,
+    reward_claimed = false
   }
 end
 
@@ -47,6 +49,38 @@ function M.advance(id)
   return true
 end
 
+function M.grant_reward(id)
+  local q = M.quests[id]
+  if not q or not q.reward or q.reward_claimed then return false end
+  q.reward_claimed = true
+  local reward = q.reward
+  if reward.gold and reward.gold > 0 then
+    if pixos and pixos.add_gold then
+      pixos.add_gold(reward.gold)
+    elseif pixos and pixos.set_flag then
+      pixos.set_flag("quest:" .. id .. ":reward_gold", reward.gold)
+    end
+  end
+  if reward.item then
+    if pixos and pixos.add_item then
+      pixos.add_item(reward.item, 1)
+    elseif pixos and pixos.set_flag then
+      pixos.set_flag("quest:" .. id .. ":reward_item", reward.item)
+    end
+  end
+  if reward.items then
+    for _, item_id in ipairs(reward.items) do
+      if pixos and pixos.add_item then
+        pixos.add_item(item_id, 1)
+      end
+    end
+  end
+  if pixos and pixos.set_flag then
+    pixos.set_flag("quest:" .. id .. ":reward_claimed", true)
+  end
+  return true
+end
+
 function M.complete(id)
   local q = M.quests[id]
   if not q then return false end
@@ -55,6 +89,7 @@ function M.complete(id)
   if pixos and pixos.set_flag then
     pixos.set_flag("quest:" .. id .. ":status", "completed")
   end
+  M.grant_reward(id)
   if pixos and pixos.ui and pixos.ui.toast then
     pixos.ui.toast("Quest Completed: " .. q.title, 3.0)
   end

@@ -46,27 +46,8 @@ You can create simple placeholder images using any image editor or online tools:
 To add a new game to the catalog:
 
 1. Add a game screenshot to `assets/games/your-game.png`
-2. Update `data/games.json` with game details
-3. The website will automatically display the new game card
-
-Example:
-
-```json
-{
-  "id": "your-game",
-  "title": "Your Game Title",
-  "description": "A brief description of your game...",
-  "image": "assets/games/your-game.png",
-  "links": [
-    {
-      "label": "Play Now",
-      "url": "path/to/game.html",
-      "icon": "▶️",
-      "external": false
-    }
-  ]
-}
-```
+2. Update `catalog.json` with the game's metadata and `.pxz` package path
+3. Rebuild the site (`npm run build:website`) to publish the updated catalog
 
 ## Optimization Tips
 

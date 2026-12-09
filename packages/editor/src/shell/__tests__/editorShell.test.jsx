@@ -115,7 +115,7 @@ describe('EditorShell interactions', () => {
 
   it('shows the last exported cartridge weight in the status bar', () => {
     renderShell();
-    expect(screen.getByText('Cartridge: 2 KB')).toBeVisible();
+    expect(screen.getByText('Cartridge: 2 KB / 64 MB')).toBeVisible();
   });
 
   it('applies built-in workspace layouts from the overflow menu', () => {
@@ -229,5 +229,21 @@ describe('EditorShell interactions', () => {
 
     fireEvent.click(showBtn);
     expect(screen.getByRole('button', { name: 'Collapse inspector' })).toBeInTheDocument();
+  });
+
+  it('automatically restores a saved workspace layout on mount and shows advanced tools in Code perspective', () => {
+    localStorage.setItem(
+      'pixospritz_workspace_layout',
+      JSON.stringify({ assetsOpen: false, inspectorOpen: false, consoleOpen: true })
+    );
+    try {
+      const callbacks = renderShell({ perspective: 'code', onSelectPerspective: vi.fn() });
+      expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
+      expect(callbacks.onToggleConsole).toHaveBeenCalledWith(true);
+      expect(screen.getByRole('button', { name: 'Shader Editor' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Multiplayer & Network Settings' })).toBeInTheDocument();
+    } finally {
+      localStorage.clear();
+    }
   });
 });

@@ -185,4 +185,37 @@ describe('Federated pxz:// portal travel', () => {
     });
     expect(emit).toHaveBeenCalledTimes(2);
   });
+
+  it('loads canonical specs universe.json schema where worlds is an array of { id, packageUrl }', () => {
+    const pm = new PortalManager({});
+    pm.loadUniverse({
+      id: 'aether-federation',
+      name: 'Aether Federation',
+      worlds: [
+        {
+          id: 'verdant-sanctum',
+          packageUrl: '/demos/verdant-sanctum/verdant-sanctum.pxz',
+          transfer: { inventory: true, stats: true, flags: true },
+        },
+        {
+          id: 'emberfall-haven',
+          packageUrl: '/demos/emberfall-haven/emberfall-haven.pxz',
+        },
+      ],
+    });
+
+    const dest = pm.resolveDestination({
+      id: 'spire_gate',
+      targetUri: 'pxz://aether-federation/verdant-sanctum#sunlit_terrace',
+    });
+
+    expect(dest).toMatchObject({
+      federated: true,
+      universeId: 'aether-federation',
+      worldId: 'verdant-sanctum',
+      portalId: 'sunlit_terrace',
+      packageUrl: '/demos/verdant-sanctum/verdant-sanctum.pxz',
+      transferRules: expect.objectContaining({ inventory: true, stats: true, flags: true }),
+    });
+  });
 });

@@ -18,6 +18,7 @@ function normalizeMode(mode) {
       name: mode,
       setupPath: `modes/${mode}/setup.pxs`,
       updatePath: `modes/${mode}/update.pxs`,
+      teardownPath: `modes/${mode}/teardown.pxs`,
     };
   }
   if (!mode) return null;
@@ -26,6 +27,7 @@ function normalizeMode(mode) {
     name: mode.name || '',
     setupPath: mode.setupPath || scriptPath(mode.setup, mode.name, 'setup'),
     updatePath: mode.updatePath || scriptPath(mode.update, mode.name, 'update'),
+    teardownPath: mode.teardownPath || scriptPath(mode.teardown, mode.name, 'teardown'),
   };
 }
 
@@ -51,6 +53,7 @@ export default function ModeEditor({
   const [name, setName] = useState(() => normalizeMode(mode)?.name || '');
   const [setupScript, setSetupScript] = useState('');
   const [updateScript, setUpdateScript] = useState('');
+  const [teardownScript, setTeardownScript] = useState('');
   const [errors, setErrors] = useState({});
   const [loadError, setLoadError] = useState('');
   const [loadingScripts, setLoadingScripts] = useState(false);
@@ -70,27 +73,33 @@ export default function ModeEditor({
       if (!normalized) {
         setSetupScript('');
         setUpdateScript('');
+        setTeardownScript('');
         return;
       }
 
       setLoadingScripts(true);
       try {
-        const [setup, update] = await Promise.all([
+        const [setup, update, teardown] = await Promise.all([
           readScript
             ? readScript(normalized.setupPath)
             : Promise.resolve(normalized.setupScript || ''),
           readScript
             ? readScript(normalized.updatePath)
             : Promise.resolve(normalized.updateScript || ''),
+          readScript
+            ? readScript(normalized.teardownPath).catch(() => '')
+            : Promise.resolve(normalized.teardownScript || ''),
         ]);
         if (token !== loadToken.current) return;
         setSetupScript(setup || '');
         setUpdateScript(update || '');
+        setTeardownScript(teardown || '');
       } catch (error) {
         if (token === loadToken.current) {
           setLoadError(`Could not load mode scripts: ${error.message}`);
           setSetupScript('');
           setUpdateScript('');
+          setTeardownScript('');
         }
       } finally {
         if (token === loadToken.current) setLoadingScripts(false);
@@ -121,8 +130,10 @@ export default function ModeEditor({
     name: name.trim(),
     setupPath: `modes/${name.trim()}/setup.pxs`,
     updatePath: `modes/${name.trim()}/update.pxs`,
+    teardownPath: `modes/${name.trim()}/teardown.pxs`,
     setup: setupScript,
     update: updateScript,
+    teardown: teardownScript,
   });
 
   const saveRef = useRef(null);
@@ -281,6 +292,7 @@ export default function ModeEditor({
             <span>Package files</span>
             <code>modes/{name || 'mode'}/setup.pxs</code>
             <code>modes/{name || 'mode'}/update.pxs</code>
+            <code>modes/{name || 'mode'}/teardown.pxs</code>
           </div>
         </div>
 
@@ -339,6 +351,35 @@ export default function ModeEditor({
               value={updateScript}
               onChange={event => setUpdateScript(event.target.value)}
               placeholder="-- Update runs repeatedly while this mode is active."
+              spellCheck={false}
+              disabled={loadingScripts}
+            />
+          </section>
+          <section className="ps-mode-editor__script">
+            <div className="ps-mode-editor__script-heading">
+              <div>
+                <h3>Teardown</h3>
+                <p>Optional. Runs once when leaving this mode to clean up state or UI.</p>
+              </div>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <code>teardown.pxs</code>
+                {onOpenInScriptEditor && editing?.teardownPath && (
+                  <Button
+                    variant="secondary"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => onOpenInScriptEditor(editing.teardownPath)}
+                  >
+                    Open in Script Editor
+                  </Button>
+                )}
+              </div>
+            </div>
+            <textarea
+              className="ps-input ps-code"
+              aria-label="Mode teardown script"
+              value={teardownScript}
+              onChange={event => setTeardownScript(event.target.value)}
+              placeholder="-- Teardown runs once when this mode ends (optional)."
               spellCheck={false}
               disabled={loadingScripts}
             />

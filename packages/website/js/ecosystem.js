@@ -360,7 +360,7 @@
           }
           <a class="btn btn-outline btn-sm" href="${esc(
             item.pxzUrl
-              ? `editor/index.html?pxz=${encodeURIComponent(resolveSitePath(item.pxzUrl))}`
+              ? `editor/index.html?pxz=${encodeURIComponent(resolveSitePath(item.pxzUrl))}&remix=1`
               : window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo'
           )}" target="_blank">Remix in Studio</a>
         </div>
@@ -537,13 +537,14 @@
 
       if (receiptEl) {
         const href = resolveSitePath(item.downloadPath);
+        const isLive = Boolean(state.apiAvailable);
         receiptEl.style.display = 'block';
         receiptEl.innerHTML = `
-          <h4>✅ Order Confirmed (${esc(receipt.receiptId)})</h4>
-          <p><strong>Email Receipt Sent To:</strong> ${esc(receipt.to)}</p>
+          <h4>${isLive ? `✅ Preview Order Recorded (${esc(receipt.receiptId)})` : '🧪 Local Preview Unlocked'}</h4>
+          <p>${isLive ? `<strong>Reference:</strong> ${esc(receipt.to)}` : '<strong>No charge was made and no email was sent.</strong> Storefront payments open with the PixoSpritz Hub launch.'}</p>
           <p class="eco-muted">${esc(receipt.previewText)}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-            <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download ${esc(item.title)} (${esc(item.format)})</a>
+            <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download Preview (${esc(item.format)})</a>
             ${
               item.type === 'game'
                 ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in PixoSpritz Console</a>`
@@ -630,20 +631,10 @@
         throw new Error('SERVER_UNAVAILABLE');
       } catch (err) {
         if (err.message === 'SERVER_UNAVAILABLE' || err instanceof TypeError) {
-          saveSession({
-            user: {
-              id: `user-${Date.now().toString(36)}`,
-              email,
-              username: email.split('@')[0],
-              displayName: email.split('@')[0],
-              studioName: '',
-              bio: '',
-              role: 'creator',
-              purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
-            },
-            token: `local-${Date.now().toString(36)}`,
-          });
-          renderAll();
+          if (statusEl) {
+            statusEl.textContent =
+              'Account server is offline in this static preview. Click "Explore the demo dashboard (local only)" below to preview.';
+          }
           return;
         }
         if (statusEl) statusEl.textContent = err.message;
@@ -657,7 +648,7 @@
         username: 'lanternkeeper',
         displayName: 'Lantern Keeper',
         studioName: 'Emberfall Workshop',
-        bio: 'Crafting Mana-inspired fantasy spritzes, modular .pxa avatars, and crisp pixel VFX.',
+        bio: 'Crafting layered pixel-art fantasy spritzes, modular .pxa avatars, and crisp pixel VFX.',
         role: 'creator',
         verifiedCreator: true,
         purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
@@ -693,22 +684,9 @@
           });
           saveSession({ user: res.user, token: res.token });
         } else {
-          if (!email.includes('@') || password.length < 6) {
-            throw new Error('Enter a valid email and a password of at least 6 characters.');
-          }
-          saveSession({
-            user: {
-              id: `user-${Date.now().toString(36)}`,
-              email,
-              username: email.split('@')[0],
-              displayName: displayName || email.split('@')[0],
-              studioName,
-              bio: '',
-              role: 'creator',
-              purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
-            },
-            token: `local-${Date.now().toString(36)}`,
-          });
+          throw new Error(
+            'Account registration requires a connected PixoSpritz server. Use "Explore the demo dashboard (local only)" to preview.'
+          );
         }
         if (statusEl) statusEl.textContent = '';
         renderAll();

@@ -32,14 +32,15 @@ const FORMATS = [
   },
   {
     value: 'itch-web',
-    label: 'itch.io HTML5 Web Bundle (.zip)',
-    description: 'Upload-ready HTML5 folder with index.html launcher + embedded game.pxz.',
+    label: 'itch.io HTML5 Launcher Pack (.zip)',
+    description:
+      'Includes game.pxz, index.html launcher & upload guide (copy console build alongside).',
   },
   {
     value: 'steam-desktop',
-    label: 'Steam / Desktop Release Pack (.zip)',
+    label: 'Desktop / Steam Config Pack (.zip)',
     description:
-      'Includes game.pxz, steam_appid.txt, Electron/butler packaging config & build guide.',
+      'Includes assets/game.pxz, release-config.json, test steam_appid.txt (480) & build guide.',
   },
 ];
 
@@ -59,10 +60,12 @@ export function ExportDialog({
   const [format, setFormat] = useState('pxz');
   const [fileName, setFileName] = useState(defaultFileName);
   const [preflight, setPreflight] = useState(null);
+  const [acknowledgeErrors, setAcknowledgeErrors] = useState(false);
   useEffect(() => {
     setFileName(defaultFileName);
   }, [defaultFileName]);
   useEffect(() => {
+    setAcknowledgeErrors(false);
     if (!open || !zip) {
       setPreflight(null);
       return;
@@ -79,6 +82,7 @@ export function ExportDialog({
   }, [open, zip]);
   const effectiveErrors = preflight ? preflight.errors : errorCount;
   const effectiveWarnings = preflight ? preflight.warnings : warningCount;
+  const exportBlocked = effectiveErrors > 0 && !acknowledgeErrors;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
 
@@ -300,7 +304,12 @@ export function ExportDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={doExport} disabled={busy}>
+          <Button
+            variant="primary"
+            onClick={doExport}
+            disabled={busy || exportBlocked}
+            title={exportBlocked ? 'Acknowledge validation errors before exporting' : undefined}
+          >
             {busy ? 'Exporting…' : 'Export'}
           </Button>
         </div>
@@ -371,6 +380,29 @@ export function ExportDialog({
                 </li>
               ))}
             </ul>
+          )}
+          {effectiveErrors > 0 && (
+            <label
+              htmlFor="export-ack-errors"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                marginTop: 4,
+                fontSize: 11,
+                cursor: 'pointer',
+                color: 'var(--text-primary, #e2e8f0)',
+              }}
+            >
+              <input
+                id="export-ack-errors"
+                type="checkbox"
+                checked={acknowledgeErrors}
+                onChange={e => setAcknowledgeErrors(e.target.checked)}
+                disabled={busy}
+              />
+              <span>Export anyway with {effectiveErrors} validation error(s)</span>
+            </label>
           )}
         </div>
 

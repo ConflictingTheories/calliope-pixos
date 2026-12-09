@@ -24,17 +24,24 @@ describe('Script-Driven Gameplay Packs', () => {
     expect(() => env.parse(src)).not.toThrow();
 
     const harness = `
+local paid_gold = 0
+local paid_items = ""
+pixos = {
+  add_gold = function(amount) paid_gold = paid_gold + amount end,
+  add_item = function(item_id) paid_items = paid_items .. item_id end
+}
 ${src.replace(/return M\s*$/, '')}
-M.register("lantern_vigil", "The Lantern Vigil", 2)
+M.register("lantern_vigil", "The Lantern Vigil", 2, { gold = 120, item = "ember_key" })
 M.start("lantern_vigil")
 local s1 = M.get_status("lantern_vigil")
 M.advance("lantern_vigil")
 local s2 = M.get_status("lantern_vigil")
 M.advance("lantern_vigil")
 local s3 = M.get_status("lantern_vigil")
-return s1 .. ":" .. s2 .. ":" .. s3
+M.complete("lantern_vigil")
+return s1 .. ":" .. s2 .. ":" .. s3 .. ":" .. tostring(paid_gold) .. ":" .. paid_items
 `;
-    expect(env.parse(harness).exec()).toBe('active:active:completed');
+    expect(env.parse(harness).exec()).toBe('active:active:completed:120:ember_key');
   });
 
   it('Turn-Based Battle pack parses, validates JSON, and resolves combat encounters', () => {

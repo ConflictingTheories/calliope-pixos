@@ -365,9 +365,9 @@ const TEMPLATES = [
   {
     value: 'mode',
     shortLabel: 'Game Mode',
-    label: 'Game Mode (mode.json + setup + update)',
+    label: 'Game Mode (mode.json + setup + update + teardown)',
     Icon: Drama,
-    desc: 'Setup & update loop for a mode',
+    desc: 'Setup, update & teardown loop for a mode',
     placeholder: 'battle',
     defaultFolder: 'modes/',
     ext: '.pxs',
@@ -386,9 +386,20 @@ const TEMPLATES = [
             content: `-- ${slug} per-frame update\n`,
           },
           {
+            path: `modes/${slug}/teardown.pxs`,
+            content: `-- ${slug} mode teardown (optional)\n`,
+          },
+          {
             path: `modes/${slug}/mode.json`,
             content: JSON.stringify(
-              { name: slug, picker: true, setup: 'setup.pxs', update: 'update.pxs', mappings: {} },
+              {
+                name: slug,
+                picker: true,
+                setup: 'setup.pxs',
+                update: 'update.pxs',
+                teardown: 'teardown.pxs',
+                mappings: {},
+              },
               null,
               2
             ),
@@ -555,7 +566,11 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles, initialT
     const manifestPatch =
       selected.value === 'shader'
         ? m => ({ shaders: [...new Set([...(m?.shaders || []), finalName])] })
-        : null;
+        : selected.value === 'pxs'
+          ? m => ({ scripts: [...new Set([...(m?.scripts || []), finalName])] })
+          : selected.value === 'pxc'
+            ? m => ({ cutscenes: [...new Set([...(m?.cutscenes || []), finalName])] })
+            : null;
     setError(null);
     onCreate(finalName, built, [], manifestPatch);
     setName('');

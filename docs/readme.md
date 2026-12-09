@@ -2,12 +2,17 @@
 
 Welcome to the authoritative documentation for the **PixoSpritz** game engine, editor studio, and `.pxz` / Pixozine format.
 
-## Getting Started & Editor
+## Getting Started & Creator Docs
 
-- [Getting Started Guide](GETTING_STARTED.md) — Create a package, paint a zone, wire NPCs and portals, and run your game in under 10 minutes.
-- [Editor Guide](website/EDITOR_GUIDE.md) — Complete walkthrough of the Studio Perspectives (`World | Story | Craft | Code`), Map Editor, Sprite/Tileset/3D Block Editors, Cutscene Director, RPG Database, VFX & Shader Editors.
-- [Tutorials](website/TUTORIALS.md) — Step-by-step project tutorials from first zone to published `.pxz`.
-- [FAQ](website/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
+- [Getting Started Guide](GETTING_STARTED.md) — Create a spritz, paint a zone, wire NPCs and portals, and playtest in minutes.
+- [Canonical Glossary](GLOSSARY.md) — One-noun-per-concept vocabulary and documentation source-of-truth conventions.
+- [Mental Models](creator/MENTAL_MODELS.md) — How zones, portals, modes, the State Database, and `.pxa` avatars fit together.
+- [Studio IDE Guide](creator/STUDIO_IDE.md) — Complete walkthrough of the Studio Perspectives (`World | Story | Craft | Code`), Map Editor, Sprite/Tileset/3D Block Editors, Cutscene Director, RPG Database, VFX & Shader Editors.
+- [Zones, Maps & Portals](creator/ZONES_AND_PORTALS.md) — Sculpt 2.5D/3D zones, link portals on the World graph, and configure `pxz://` federated portals.
+- [PixoScript Guide](creator/PIXOSCRIPT_GUIDE.md) — Creator guide to `.pxs` triggers, State DB flags, dialogue, and mode hooks.
+- [Cutscenes & Pixel-Art VFX](creator/CUTSCENES_AND_VFX.md) — Direct SpritzCut 2.0 (`.pxc`) timelines and dual-buffer pixel-art VFX.
+- [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to exported `.pxz`.
+- [Creator FAQ](creator/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
 - [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
 - [Local-First AI Generator](ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
 

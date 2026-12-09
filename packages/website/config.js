@@ -48,7 +48,6 @@ const config = {
   },
 
   api: {
-    games: 'data/games.json',
     ecosystem: 'data/ecosystem.json',
     docs: 'docs/',
   },

@@ -6,7 +6,7 @@ Hands-on walkthroughs designed entirely around **PixoSpritz Studio** and **PixoS
 
 ## Tutorial 1: Build Your First Playable Spritz (10 min)
 
-1. Open **PixoSpritz Studio** and click **Create a blank project** (or choose the *Explore RPG* template).
+1. Open **PixoSpritz Studio** and click **Make a world**, then choose **Starter Courtyard** (or **New empty project**).
 2. Open **Project Settings** (`Ctrl+K` -> *Project Settings*), give your spritz a title, and confirm `initialZones` includes `main`.
 3. In the **World** perspective, open `maps/main/map.json`:
    - Press `F` (Fill) to lay down grass across the zone.

@@ -165,7 +165,9 @@ export default function FirstTimeWizard({
         return;
       }
       if (event.key !== 'Tab') return;
-      const focusable = dialogRef.current?.querySelectorAll('button:not([disabled])');
+      const focusable = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
       if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -178,7 +180,11 @@ export default function FirstTimeWizard({
       }
     };
     document.addEventListener('keydown', handleKeyDown);
-    document.querySelector('[data-onboarding-close]')?.focus();
+    const primaryTarget =
+      dialogRef.current?.querySelector('.px-btn-primary, button[data-onboarding-primary]') ||
+      dialogRef.current?.querySelector('button:not([data-onboarding-close]):not([disabled])') ||
+      dialogRef.current;
+    primaryTarget?.focus?.();
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       returnFocusRef.current?.focus?.();

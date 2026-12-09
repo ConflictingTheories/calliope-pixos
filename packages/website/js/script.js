@@ -85,83 +85,6 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 });
 
 // ============================================
-// Game Catalog Loading
-// ============================================
-async function loadGames() {
-  const gamesGrid = document.getElementById('gamesGrid');
-  if (!gamesGrid) return;
-
-  try {
-    const response = await fetch('data/games.json');
-    const games = await response.json();
-
-    if (games.length === 0) {
-      gamesGrid.innerHTML = `
-                <div class="loading">
-                    <p>No games available yet. Check back soon!</p>
-                </div>
-            `;
-      return;
-    }
-
-    gamesGrid.innerHTML = games.map(game => createGameCard(game)).join('');
-
-    // Add animation to cards
-    animateCards();
-  } catch (error) {
-    console.error('Error loading games:', error);
-    gamesGrid.innerHTML = `
-            <div class="game-card">
-                <div class="game-content">
-                    <h3 class="game-title">Example Game</h3>
-                    <p class="game-description">
-                        Try the example game included with PixoSpritz. Explore zones, 
-                        interact with NPCs, and experience the engine's capabilities.
-                    </p>
-                    <div class="game-links">
-                        <a href="console/index.html?manifest=/packages/demos/example-spritz/manifest.json" target="_blank" class="game-link">
-                            ▶️ Play Now
-                        </a>
-                        <a href="https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/example-spritz" target="_blank" class="game-link">
-                            📂 View Source
-                        </a>
-                    </div>
-                </div>
-            </div>
-        `;
-
-    animateCards();
-  }
-}
-
-function createGameCard(game) {
-  const imageSrc = game.image || 'assets/placeholder-game.png';
-  const links = game.links || [];
-
-  return `
-        <div class="game-card reveal">
-            <img src="${imageSrc}" alt="${game.title}" class="game-image" 
-                 onerror="this.src='assets/placeholder-game.png'">
-            <div class="game-content">
-                <h3 class="game-title">${game.title}</h3>
-                <p class="game-description">${game.description}</p>
-                <div class="game-links">
-                    ${links
-                      .map(
-                        link => `
-                        <a href="${link.url}" target="_blank" class="game-link" ${link.external ? 'rel="noopener noreferrer"' : ''}>
-                            ${link.icon} ${link.label}
-                        </a>
-                    `
-                      )
-                      .join('')}
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-// ============================================
 // Scroll Reveal Animations
 // ============================================
 function revealOnScroll() {
@@ -196,8 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize config-based links
   initializeLinks();
 
-  // Load games
-  loadGames();
 
   // Setup scroll reveal
   window.addEventListener('scroll', revealOnScroll);

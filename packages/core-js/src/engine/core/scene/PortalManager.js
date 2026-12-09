@@ -64,7 +64,19 @@ export default class PortalManager {
       this.universe = null;
       return;
     }
-    const worlds = { ...(universeDoc.worlds || {}) };
+    const worlds = {};
+    if (Array.isArray(universeDoc.worlds)) {
+      for (const entry of universeDoc.worlds) {
+        const wid = entry?.id || entry?.worldId;
+        if (!wid) continue;
+        worlds[wid] = {
+          ...(worlds[wid] || {}),
+          ...entry,
+        };
+      }
+    } else if (universeDoc.worlds && typeof universeDoc.worlds === 'object') {
+      Object.assign(worlds, universeDoc.worlds);
+    }
     if (Array.isArray(universeDoc.linkedWorlds)) {
       for (const entry of universeDoc.linkedWorlds) {
         if (!entry || !entry.worldId) continue;

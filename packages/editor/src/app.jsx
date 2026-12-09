@@ -586,8 +586,10 @@ const App = () => {
     if (dirtyPaths.length) bumpQuest('changed');
   }, [dirtyPaths, bumpQuest]);
   useEffect(() => {
-    if (sceneTestOpen) bumpQuest('tested');
-  }, [sceneTestOpen, bumpQuest]);
+    const onRendered = () => bumpQuest('tested');
+    window.addEventListener('px:scene-test-rendered', onRendered);
+    return () => window.removeEventListener('px:scene-test-rendered', onRendered);
+  }, [bumpQuest]);
   useEffect(() => {
     const onExported = event => {
       bumpQuest('exported');
@@ -944,6 +946,8 @@ const App = () => {
       try {
         const bundle = await buildSvrnBundle({ repository: toolCore.repository, meta });
         await uploadBundle(bundle, localDownloadTarget);
+        const bundleBytes = bundle?.blob?.size || bundle?.bytes?.byteLength || 0;
+        window.dispatchEvent(new CustomEvent('px:release-exported', { detail: { bytes: bundleBytes } }));
         toast.success(`Bundle built: ${bundle.filename} (${bundle.manifest.fileCount} files)`, {
           title: 'Release bundle exported',
         });
@@ -3630,6 +3634,7 @@ const App = () => {
     }
   }, [handleLoadPackageFile, toast]);
 
+  const [remixSource, setRemixSource] = useState(null);
   const bootQueryHandledRef = useRef(false);
   useEffect(() => {
     if (bootQueryHandledRef.current || typeof window === 'undefined') return;
@@ -3638,6 +3643,7 @@ const App = () => {
     const pxzRaw = (params.get('pxz') || '').trim();
     if (!demoId && !pxzRaw) return;
     bootQueryHandledRef.current = true;
+    setRemixSource(demoId || pxzRaw.split(/[?#]/)[0].split('/').pop()?.replace(/\.pxz$/i, '') || 'cartridge');
     const demoLoaders = {
       'emberfall-haven': handleLoadEmberfallHavenDemo,
       'skyward-citadel': handleLoadSkywardCitadelDemo,
@@ -3856,12 +3862,29 @@ const App = () => {
       const oldName = originalMode?.name || null;
       const setupPath = `modes/${mode.name}/setup.pxs`;
       const updatePath = `modes/${mode.name}/update.pxs`;
+      const teardownPath = `modes/${mode.name}/teardown.pxs`;
+      const hasTeardown = Boolean(mode.teardown && mode.teardown.trim());
 
       await writeFile(setupPath, mode.setup);
       await writeFile(updatePath, mode.update);
+      if (hasTeardown) {
+        await writeFile(teardownPath, mode.teardown);
+      } else {
+        const existingTeardown = findEntryByPath(teardownPath);
+        if (existingTeardown) await zip.remove(existingTeardown);
+      }
       await writeFile(
         `modes/${mode.name}/mode.json`,
-        JSON.stringify({ name: mode.name, setup: 'setup.pxs', update: 'update.pxs' }, null, 2)
+        JSON.stringify(
+          {
+            name: mode.name,
+            setup: 'setup.pxs',
+            update: 'update.pxs',
+            ...(hasTeardown ? { teardown: 'teardown.pxs' } : {}),
+          },
+          null,
+          2
+        )
       );
 
       if (oldName && oldName !== mode.name) {
@@ -4741,7 +4764,7 @@ const App = () => {
         initialZones: manifestData?.initialZones || [],
         activeTool,
         activeTabId,
-        openTabs: tabsRef.current.map(t => ({ id: t.id, label: t.label, dirty: Boolean(t.dirty) })),
+        openTabs: tabsRef.current.map(t => ({ id: t.id, label: t.label, dirty: dirtyPaths.includes(t.id) })),
         dirtyPaths,
         validationReport,
         assetCount: catalogWithSync.total,
@@ -5260,6 +5283,41 @@ const App = () => {
           setShowConsole(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
         }
       >
+        {zip && remixSource && (
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '6px 14px',
+              background: 'rgba(56, 189, 248, 0.12)',
+              borderBottom: '1px solid rgba(56, 189, 248, 0.35)',
+              fontSize: 12,
+              color: 'var(--color-text-primary, #e2e8f0)',
+            }}
+          >
+            <span>
+              <strong>Remixing {manifestData?.title || remixSource}:</strong> Changes are yours — export anytime to create your own <code>.pxz</code> cartridge.
+            </span>
+            <button
+              type="button"
+              onClick={() => setRemixSource(null)}
+              aria-label="Dismiss remix banner"
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'inherit',
+                cursor: 'pointer',
+                fontSize: 14,
+                padding: '0 4px',
+              }}
+            >
+              ×
+            </button>
+          </div>
+        )}
         {hasContent ? (
           <Suspense fallback={<div className="editor-tool-loading">Loading tool…</div>}>
             {tabs.map(tab => (

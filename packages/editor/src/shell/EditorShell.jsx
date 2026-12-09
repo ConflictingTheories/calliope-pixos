@@ -240,6 +240,15 @@ export default function EditorShell({
     }
   });
 
+  const restoredSavedLayoutRef = useRef(false);
+  useEffect(() => {
+    if (restoredSavedLayoutRef.current || !savedLayout || isNarrow) return;
+    restoredSavedLayoutRef.current = true;
+    onToggleAssets?.(Boolean(savedLayout.assetsOpen));
+    setInspectorOpen(Boolean(savedLayout.inspectorOpen));
+    onToggleConsole?.(Boolean(savedLayout.consoleOpen));
+  }, [savedLayout, isNarrow, onToggleAssets, onToggleConsole]);
+
   const applyLayout = useCallback(
     layout => {
       if (layout === 'authoring') {
@@ -348,7 +357,7 @@ export default function EditorShell({
   const hasIssues = validationState !== 'pending' && (errorCount > 0 || warningCount > 0);
   const validationText =
     validationState === 'pending'
-      ? 'Validation not run'
+      ? 'Not checked yet — Check now'
       : hasIssues
         ? `${errorCount} errors · ${warningCount} warnings`
         : 'Project valid';
@@ -1224,10 +1233,10 @@ export default function EditorShell({
           </span>
           {zip && cartridgeBytes ? (
             <span
-              className="editor-shell__statusbar__item"
-              title="Size of the last exported cartridge"
+              className={`editor-shell__statusbar__item${cartridgeBytes > 56 * 1024 * 1024 ? ' is-warn' : ''}`}
+              title={`Last exported cartridge size (${Math.min(100, Math.round((cartridgeBytes / (64 * 1024 * 1024)) * 100))}% of 64 MB ARM handheld budget)`}
             >
-              Cartridge: {formatBytes(cartridgeBytes)}
+              Cartridge: {formatBytes(cartridgeBytes)} / 64 MB
             </span>
           ) : null}
           {zip && onToggleAutosave && (

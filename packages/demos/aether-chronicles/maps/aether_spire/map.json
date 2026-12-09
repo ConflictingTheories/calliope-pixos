@@ -1,7 +1,7 @@
 {
   "id": "aether_spire",
   "name": "The Aether Spire — Tactical Trial",
-  "description": "An elevated Disgaea-style tactical arena with Geo Panels, magma chasms, and the Precursor Sentinel.",
+  "description": "An elevated tactical arena with Geo Panels, magma chasms, and the Ancient Sentinel.",
   "tileset": "precursor",
   "bounds": [0, 0, 14, 12],
   "tileSize": [32, 32],

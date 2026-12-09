@@ -165,13 +165,24 @@ export default class API {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) return;
 
-    // Update client's avatar data
-    client.setAvatar({ ...client.getAvatar(), ...payload.avatar });
+    const avatarPatch = payload?.avatar ?? payload ?? {};
+    const result = this.zoneHandler.handleAvatarUpdate(clientId, avatarPatch);
+    if (!result.accepted) {
+      if (client.ws?.readyState === 1) {
+        client.ws.send(
+          JSON.stringify({
+            type: 'avatar-update-rejected',
+            payload: { reason: result.reason },
+          })
+        );
+      }
+      return;
+    }
 
-    // Broadcast avatar update to other clients in the same zone
+    // Also broadcast legacy avatar-update for backwards compatibility alongside avatar-delta
     this.zoneHandler.broadcastToZone(
       client.getZoneId(),
-      { type: 'avatar-update', payload: { clientId, avatar: payload.avatar } },
+      { type: 'avatar-update', payload: { clientId, avatar: client.getAvatar(), version: result.version } },
       clientId
     );
   }
