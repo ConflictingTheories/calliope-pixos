@@ -848,6 +848,18 @@ export default function SpriteEditor({
         </div>
       </header>
 
+      <div
+        style={{
+          padding: '6px 12px',
+          borderBottom: '1px solid var(--color-border-subtle)',
+          color: 'var(--color-text-tertiary)',
+          fontSize: 12,
+        }}
+      >
+        Slice and animate imported sheets here. Draw or edit pixels in Aseprite (or any pixel
+        editor), then import the sheet.
+      </div>
+
       {(error || imageError) && (
         <div className="sprite-editor__alert" role="alert">
           {error || `Spritesheet: ${imageError}`}

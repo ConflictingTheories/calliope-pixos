@@ -1,6 +1,6 @@
 # Cutscene Examples - Full Showcase
 
-This directory contains comprehensive cutscene examples that demonstrate the full capabilities of the Pixospritz Cutscene Editor.
+This directory contains comprehensive cutscene examples that demonstrate the full capabilities of the PixoSpritz Cutscene Editor.
 
 ## Available Cutscenes
 
@@ -140,7 +140,7 @@ This directory contains comprehensive cutscene examples that demonstrate the ful
 
 ### In the Editor
 
-1. **Open the Editor**: Launch the Pixospritz editor
+1. **Open the Editor**: Launch the PixoSpritz editor
 2. **Load ZIP**: Open the spritz package ZIP file (example/spritz/)
 3. **Navigate**: Go to cutscenes/ folder
 4. **Open File**: Double-click `epic-quest.pxc` or `elemental-gathering.pxc`
@@ -264,7 +264,7 @@ Based on these examples, you could create:
 
 ## License
 
-These examples are provided as templates for the Pixospritz engine.
+These examples are provided as templates for the PixoSpritz engine.
 Feel free to use, modify, and build upon them for your projects.
 
 ---

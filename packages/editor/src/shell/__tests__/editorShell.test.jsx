@@ -55,6 +55,7 @@ function renderShell(overrides = {}) {
           },
           assetCategories: categories,
           validationState: 'complete',
+          cartridgeBytes: 2048,
         }}
         activeTabLabel="map.json"
         activeTool="map-editor"
@@ -90,7 +91,7 @@ describe('EditorShell interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Package' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show keyboard shortcuts' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
     const mapsToggle = screen.getByRole('button', { name: /Maps/ });
     if (mapsToggle.getAttribute('aria-expanded') === 'false') {
       fireEvent.click(mapsToggle);
@@ -110,6 +111,33 @@ describe('EditorShell interactions', () => {
     expect(callbacks.onAssetAdd).toHaveBeenCalledOnce();
     expect(callbacks.onAssetImport).toHaveBeenCalledOnce();
     expect(callbacks.onAssetDelete).toHaveBeenCalledOnce();
+  });
+
+  it('shows the last exported cartridge weight in the status bar', () => {
+    renderShell();
+    expect(screen.getByText('Cartridge: 2 KB')).toBeVisible();
+  });
+
+  it('applies built-in workspace layouts from the overflow menu', () => {
+    const callbacks = renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Canvas (maximize the map)' }));
+    expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
+    expect(callbacks.onToggleConsole).toHaveBeenCalledWith(false);
+  });
+
+  it('saves and restores a custom workspace layout', () => {
+    localStorage.clear();
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Save current layout' }));
+    expect(JSON.parse(localStorage.getItem('pixospritz_workspace_layout'))).toMatchObject({
+      assetsOpen: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Restore saved layout' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear saved layout' }));
+    expect(localStorage.getItem('pixospritz_workspace_layout')).toBeNull();
   });
 
   it('routes dropped files and tool navigation without placeholder actions', () => {

@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *         Pixospritz – Editor – Tile Editor – Undo precedence
+ *         PixoSpritz – Editor – Tile Editor – Undo precedence
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

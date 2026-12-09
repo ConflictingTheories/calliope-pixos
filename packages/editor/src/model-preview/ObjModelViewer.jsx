@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *            Pixospritz – Editor – Unified 3D Object Viewer
+ *            PixoSpritz – Editor – Unified 3D Object Viewer
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

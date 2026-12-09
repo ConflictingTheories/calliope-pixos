@@ -24,7 +24,7 @@ local steps = {}
 table.insert(steps, { type = 'transition', effect = 'fade', direction = 'in', duration = 500 })
 table.insert(steps, { type = 'action', action = pixos.pan_camera(from, to, 1) })
 table.insert(steps, { type = 'action', action = pixos.move_sprite('avatar', {8, 8, 0}, false) })
-table.insert(steps, { type = 'action', action = pixos.sprite_dialogue('avatar', pixos.as_obj({'Welcome! This is Pixospritz!'}), pixos.as_obj({ duration = 3, autoclose = true })) })
+table.insert(steps, { type = 'action', action = pixos.sprite_dialogue('avatar', pixos.as_obj({'Welcome! This is PixoSpritz!'}), pixos.as_obj({ duration = 3, autoclose = true })) })
 table.insert(steps, { type = 'action', action = pixos.move_sprite('avatar', {2, 7, 0}, false) })
 table.insert(steps, { type = 'action', action = pixos.sprite_dialogue('avatar', pixos.as_obj({'This is the first room!'}), pixos.as_obj({ duration = 3, autoclose = true }))})
 table.insert(steps, { type = 'wait', duration = 500})
@@ -37,7 +37,7 @@ pixos.sync({ pixos.run_cutscene(steps) })
 --     pixos.run_transition('fade', 'in', 500),
 --     pixos.pan_camera(from, to, 1),
 --     pixos.move_sprite('avatar', {8, 8, 0}, false),
---     pixos.sprite_dialogue('avatar', pixos.as_obj({'Welcome! This is Pixospritz!'}), pixos.as_obj({ duration = 3, autoclose = true })),
+--     pixos.sprite_dialogue('avatar', pixos.as_obj({'Welcome! This is PixoSpritz!'}), pixos.as_obj({ duration = 3, autoclose = true })),
 --     pixos.move_sprite('avatar', {2, 7, 0}, false),
 --     pixos.sprite_dialogue('avatar', pixos.as_obj({'This is the first room!'}), pixos.as_obj({ duration = 3, autoclose = true })),
 -- });

@@ -2,8 +2,8 @@
   "templates": [
     {
       "id": "blank",
-      "name": "Blank Project",
-      "description": "A clean starting point with a sunlit 2.5D courtyard, 16-bit hero & elder sprites, cutscene, and dialogue.",
+      "name": "Starter Courtyard",
+      "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
       "difficulty": "beginner",
       "icon": "\ud83d\udcc4",
       "tags": ["beginner", "blank", "starter"],

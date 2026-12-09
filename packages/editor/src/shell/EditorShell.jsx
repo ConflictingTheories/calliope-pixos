@@ -28,6 +28,7 @@ import {
   Gamepad2,
   Globe,
   Keyboard,
+  Lightbulb,
   Moon,
   MoreHorizontal,
   PanelLeft,
@@ -46,7 +47,15 @@ import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ConsolePanel from '../script-editor/ConsolePanel.jsx';
+import ToolCoach from './ToolCoach.jsx';
 import { PERSPECTIVES } from './perspectives.js';
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return null;
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 export default function EditorShell({
   children,
@@ -101,9 +110,12 @@ export default function EditorShell({
     validationIssues = [],
     thumbnails = null,
     issuesByPath = null,
+    recentPaths = [],
+    cartridgeBytes = null,
   } = project || {};
   const toast = useToast();
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [coachReplay, setCoachReplay] = useState(0);
   const [dockTab, setDockTab] = useState('console'); // 'console' | 'problems'
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef(null);
@@ -141,7 +153,9 @@ export default function EditorShell({
     onOpenWorld ||
     onOpenSkyboxEditor ||
     onOpenSettings ||
-    onToggleTheme
+    onToggleTheme ||
+    onToggleAssets ||
+    onToggleConsole
   );
 
   useEffect(() => {
@@ -216,6 +230,64 @@ export default function EditorShell({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [assetsOpen, closeMobileDrawer, inspectorOpen, isNarrow]);
+
+  const [savedLayout, setSavedLayout] = useState(() => {
+    try {
+      const raw = localStorage.getItem('pixospritz_workspace_layout');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const applyLayout = useCallback(
+    layout => {
+      if (layout === 'authoring') {
+        onToggleAssets?.(true);
+        setInspectorOpen(true);
+        onToggleConsole?.(false);
+      } else if (layout === 'canvas') {
+        onToggleAssets?.(false);
+        setInspectorOpen(false);
+        onToggleConsole?.(false);
+      } else if (layout === 'debug') {
+        onToggleAssets?.(false);
+        setInspectorOpen(false);
+        onToggleConsole?.(true);
+      } else if (layout === 'saved' && savedLayout) {
+        onToggleAssets?.(Boolean(savedLayout.assetsOpen));
+        setInspectorOpen(Boolean(savedLayout.inspectorOpen));
+        onToggleConsole?.(Boolean(savedLayout.consoleOpen));
+      }
+      setMoreMenuOpen(false);
+    },
+    [onToggleAssets, onToggleConsole, savedLayout]
+  );
+
+  const saveCurrentLayout = useCallback(() => {
+    const layout = {
+      assetsOpen: Boolean(assetsOpen),
+      inspectorOpen,
+      consoleOpen: Boolean(showConsole),
+    };
+    try {
+      localStorage.setItem('pixospritz_workspace_layout', JSON.stringify(layout));
+    } catch {
+      /* storage may be unavailable */
+    }
+    setSavedLayout(layout);
+    setMoreMenuOpen(false);
+  }, [assetsOpen, inspectorOpen, showConsole]);
+
+  const clearSavedLayout = useCallback(() => {
+    try {
+      localStorage.removeItem('pixospritz_workspace_layout');
+    } catch {
+      /* storage may be unavailable */
+    }
+    setSavedLayout(null);
+    setMoreMenuOpen(false);
+  }, []);
 
   const handleSave = useCallback(async () => {
     if (onSave) {
@@ -587,6 +659,61 @@ export default function EditorShell({
                       Project settings
                     </Button>
                   )}
+                  <span className="editor-shell__overflow-menu__label" role="presentation">
+                    Workspace layout
+                  </span>
+                  <Button
+                    appearance="subtle"
+                    size="sm"
+                    role="menuitem"
+                    onClick={() => applyLayout('authoring')}
+                  >
+                    Authoring (assets + inspector)
+                  </Button>
+                  <Button
+                    appearance="subtle"
+                    size="sm"
+                    role="menuitem"
+                    onClick={() => applyLayout('canvas')}
+                  >
+                    Canvas (maximize the map)
+                  </Button>
+                  <Button
+                    appearance="subtle"
+                    size="sm"
+                    role="menuitem"
+                    onClick={() => applyLayout('debug')}
+                  >
+                    Debug (console)
+                  </Button>
+                  <Button
+                    appearance="subtle"
+                    size="sm"
+                    role="menuitem"
+                    onClick={saveCurrentLayout}
+                  >
+                    Save current layout
+                  </Button>
+                  {savedLayout && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => applyLayout('saved')}
+                    >
+                      Restore saved layout
+                    </Button>
+                  )}
+                  {savedLayout && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={clearSavedLayout}
+                    >
+                      Clear saved layout
+                    </Button>
+                  )}
                   {onToggleTheme && (
                     <Button
                       appearance="subtle"
@@ -694,6 +821,7 @@ export default function EditorShell({
             )}
             <AssetCatalog
               categories={project?.assetCategories ?? []}
+              recentPaths={recentPaths}
               selectedId={project?.selectedAssetId ?? null}
               thumbnails={thumbnails}
               issuesByPath={issuesByPath}
@@ -735,6 +863,17 @@ export default function EditorShell({
               >
                 <PanelRight size={14} aria-hidden="true" />
               </Button>
+              {zip && (
+                <Button
+                  appearance="subtle"
+                  size="sm"
+                  onClick={() => setCoachReplay(v => v + 1)}
+                  aria-label="Show a tip for this tool"
+                  title="Show a tip for this tool"
+                >
+                  <Lightbulb size={14} aria-hidden="true" />
+                </Button>
+              )}
             </div>
             {tabs.length > 0 && (
               <nav className="editor-tabbar" role="tablist" aria-label="Open documents">
@@ -787,6 +926,7 @@ export default function EditorShell({
               </span>
             )}
           </div>
+          <ToolCoach toolId={activeTool} enabled={Boolean(zip)} replayKey={coachReplay} />
           <div className="editor-shell__tool-stage">{children}</div>
         </main>
 
@@ -1082,6 +1222,14 @@ export default function EditorShell({
           <span className="editor-shell__statusbar__item">
             {zip ? `${manifest?.title || 'Package'} · ${activeTool}` : 'Ready'}
           </span>
+          {zip && cartridgeBytes ? (
+            <span
+              className="editor-shell__statusbar__item"
+              title="Size of the last exported cartridge"
+            >
+              Cartridge: {formatBytes(cartridgeBytes)}
+            </span>
+          ) : null}
           {zip && onToggleAutosave && (
             <button
               type="button"
@@ -1130,6 +1278,8 @@ EditorShell.propTypes = {
     validationIssues: PropTypes.arrayOf(PropTypes.object),
     thumbnails: PropTypes.object,
     issuesByPath: PropTypes.object,
+    recentPaths: PropTypes.arrayOf(PropTypes.string),
+    cartridgeBytes: PropTypes.number,
     errorCount: PropTypes.number,
     warningCount: PropTypes.number,
     validationState: PropTypes.string,

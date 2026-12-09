@@ -4,7 +4,7 @@ Visual development tools for creating PixoSpritz games.
 
 ## Features
 
-- Sprite Editor - Create and edit pixel art sprites
+- Sprite Editor - Slice, animate and preview imported sprite sheets (draw pixels in your favorite editor)
 - Tile Editor - Design tilesets with collision data
 - Map Editor - Build game maps with layers
 - Cutscene Editor - Create scripted cutscenes

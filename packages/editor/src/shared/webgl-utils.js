@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *          Pixospritz – Editor – WebGL Utilities
+ *          PixoSpritz – Editor – WebGL Utilities
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

@@ -37,6 +37,13 @@ describe('AssetCatalog', () => {
     expect(onSelect).toHaveBeenCalledWith('maps/village-hub/map.json');
   });
 
+  it('offers a Recent filter for assets opened before', () => {
+    render(<AssetCatalog categories={categories} recentPaths={['maps/room/map.json']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Recent (1)' }));
+    expect(screen.getByText('maps/room/map.json')).toBeVisible();
+    expect(screen.queryByText('maps/village-hub/map.json')).not.toBeInTheDocument();
+  });
+
   it('collapses category lists and reports unmatched searches', () => {
     render(<AssetCatalog categories={categories} />);
 

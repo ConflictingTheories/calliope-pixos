@@ -1,5 +1,5 @@
 /*
- * Entry point for the Pixospritz editor.  This file mounts
+ * Entry point for the PixoSpritz editor.  This file mounts
  * the App component on the document body and applies global
  * styles.
  */

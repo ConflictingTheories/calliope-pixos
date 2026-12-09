@@ -3,22 +3,50 @@ import { Button, Modal } from '@pixospritz/ui';
 import './HelpHub.css';
 
 const CORE_CONCEPTS = [
-  ['Spritz (.pxz)', 'Your whole game: maps, sprites, scripts, cutscenes, audio and data in one portable file.'],
-  ['Zone', 'A playable map. Paint tiles, set elevation, and place sprites, objects, lights and portals.'],
-  ['Portal', 'A doorway or link from one zone to another — inside your world or across a shared universe.'],
-  ['Mode', 'A ruleset such as explore, tactics, fight or vn. Modes run setup, update and teardown scripts.'],
+  [
+    'Spritz (.pxz)',
+    'Your whole game: maps, sprites, scripts, cutscenes, audio and data in one portable file.',
+  ],
+  [
+    'Zone',
+    'A playable map. Paint tiles, set elevation, and place sprites, objects, lights and portals.',
+  ],
+  [
+    'Portal',
+    'A doorway or link from one zone to another — inside your world or across a shared universe.',
+  ],
+  [
+    'Mode',
+    'A ruleset such as explore, tactics, fight or vn. Modes run setup, update and teardown scripts.',
+  ],
   ['PixoScript (.pxs)', 'Lua-style logic for triggers, NPCs, quests and game rules.'],
   ['SpritzCut (.pxc)', 'A cutscene timeline for dialogue, camera beats, cut-ins and effects.'],
 ];
 
 const WHATS_NEW = [
-  ['Studio perspectives', 'World, Story, Craft and Code now focus the tool rail around what you are doing.'],
-  ['Global search (Ctrl+P)', 'Find dialogue, flags, functions and file names across the whole package.'],
+  [
+    'Studio perspectives',
+    'World, Story, Craft and Code now focus the tool rail around what you are doing.',
+  ],
+  [
+    'Global search (Ctrl+P)',
+    'Find dialogue, flags, functions and file names across the whole package.',
+  ],
   ['Release bundle export', 'Package a versioned .svrn release bundle from the Export dialog.'],
-  ['Coach marks', 'Each tool explains itself the first time you open it, and can replay the tip on demand.'],
+  [
+    'Coach marks',
+    'Each tool explains itself the first time you open it, and can replay the tip on demand.',
+  ],
 ];
 
-export default function HelpHub({ open, onClose, onOpenTour, onOpenShortcuts, onOpenDocs }) {
+export default function HelpHub({
+  open,
+  onClose,
+  onOpenTour,
+  onOpenShortcuts,
+  onOpenDocs,
+  onResetQuest,
+}) {
   if (!open) return null;
   return (
     <Modal
@@ -90,12 +118,31 @@ export default function HelpHub({ open, onClose, onOpenTour, onOpenShortcuts, on
           </ul>
         </section>
 
+        <section className="help-hub__section">
+          <h3>Creator quest</h3>
+          <p className="help-hub__docs">
+            The first-cartridge checklist completes itself as you open a zone, change something,
+            test it and export.
+            {onResetQuest && (
+              <>
+                {' '}
+                <button type="button" onClick={onResetQuest}>
+                  Restart the checklist
+                </button>
+              </>
+            )}
+          </p>
+        </section>
+
         {onOpenDocs && (
           <section className="help-hub__section">
             <h3>Go deeper</h3>
             <p className="help-hub__docs">
               The creator documentation covers the studio, the package format, PixoScript and
-              SpritzCut. <button type="button" onClick={onOpenDocs}>Open the docs →</button>
+              SpritzCut.{' '}
+              <button type="button" onClick={onOpenDocs}>
+                Open the docs →
+              </button>
             </p>
           </section>
         )}
@@ -110,4 +157,5 @@ HelpHub.propTypes = {
   onOpenTour: PropTypes.func,
   onOpenShortcuts: PropTypes.func,
   onOpenDocs: PropTypes.func,
+  onResetQuest: PropTypes.func,
 };

@@ -24,7 +24,7 @@ import { debug } from '@Engine/utils/debug-logger.js';
 // Spritz Object
 export default class Spritz {
   /**
-   * Spritz represent an individual Pixospritz
+   * Spritz represent an individual PixoSpritz
    * @returns
    */
   constructor() {

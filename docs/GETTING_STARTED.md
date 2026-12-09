@@ -21,15 +21,16 @@ In the command palette, type "New Map" (or use the Map Editor tool).
 
 You'll see a grid. Click tiles to paint:
 
-- **Brush (B):** Paint tiles
-- **Eraser (E):** Remove tiles
+- **Paint (P):** Paint tiles
+- **Erase (E):** Remove tiles
 - **Fill (F):** Fill an area
+- **Pick (I):** Sample a tile · **Rect (R)** / **Line (M)** / **Height (H)**
 
 Paint a small village: grass around the edges, a path through the middle.
 
 ## 3. Add the Player
 
-Maps need a spawn point. In the map JSON (toggle with Ctrl+J), add:
+Maps need a spawn point. Select `maps/<id>/map.json` in the Assets catalog, open it with **Edit JSON** in the inspector, and add:
 
 ```json
 {
@@ -37,11 +38,13 @@ Maps need a spawn point. In the map JSON (toggle with Ctrl+J), add:
 }
 ```
 
+The runtime reads `defaultSpawn` (or `spawn`) when a zone loads.
+
 ## 4. Add an NPC
 
-Click "Add Sprite" in the map editor. Choose a character. Place them on the map.
+Open the map, switch to **Sprites** mode (press `2`), and place a sprite from the placement panel.
 
-Select the NPC, open the Behavior Editor (Ctrl+K → "Behavior Editor"). Add:
+Select the placed NPC, then open the Behavior Editor (`Ctrl+K` → "Behavior Editor…"; it opens in the map's Objects mode when a map is open). Add:
 
 - **Dialog** behavior: Set greeting to "Hello, traveler!"
 - **Wander** behavior: Set radius to 3
@@ -50,7 +53,7 @@ The NPC will now wander and talk when you press E near them.
 
 ## 5. Test Your Game
 
-Press **Ctrl+T** (or click **Play** in the header transport bar) to playtest the active map scene, or click **Play Game** to boot from your project's manifest entry point.
+Press **Ctrl+T** (or click **Test Zone** in the header transport bar) to playtest the active map scene, or click **Play Game** to boot from your project's manifest entry point. In the map editor you can also right-click a cell to test from that spot.
 
 - **WASD/Arrows:** Move
 - **E/Space:** Interact
@@ -69,9 +72,9 @@ Add a portal:
 
 Now walking into the portal takes you to the dungeon, arriving at the linked portal.
 
-## 7. Publish
+## 7. Export
 
-When ready, use "Publish to SVRN" (Ctrl+K). Your game becomes a pixozine that others can play.
+When ready, use **Export** (Ctrl+K → "Export") to write a single `.pxz` cartridge that others can play in the PixoSpritz Console or Player. Uploading to the PixoSpritz Hub will be available when the hub launches.
 
 ## Next Steps
 

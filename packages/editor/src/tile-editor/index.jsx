@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *                Pixospritz – Editor – Tile Editor
+ *                PixoSpritz – Editor – Tile Editor
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

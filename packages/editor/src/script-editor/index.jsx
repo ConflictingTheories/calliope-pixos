@@ -1,11 +1,11 @@
 /*
  * ---------------------------------------------------------------
- *                 Pixospritz – Editor – Script Editor
+ *                 PixoSpritz – Editor – Script Editor
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
  * This component provides a text editor for viewing and editing
- * scripts and text files contained within a Pixospritz package.
+ * scripts and text files contained within a PixoSpritz package.
  * It leverages the Monaco Editor via the @monaco-editor/react
  * wrapper.  The editor supports multiple languages (Lua, JSON,
  * plain text, etc.) and exposes a save button to write changes

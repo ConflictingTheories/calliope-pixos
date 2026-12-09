@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *        Pixospritz – Editor – 3D Canvas Component
+ *        PixoSpritz – Editor – 3D Canvas Component
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

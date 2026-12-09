@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *        Pixospritz – Editor – SpritzCut Language Definition
+ *        PixoSpritz – Editor – SpritzCut Language Definition
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

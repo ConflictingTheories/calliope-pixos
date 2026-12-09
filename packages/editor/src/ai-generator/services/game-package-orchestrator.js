@@ -6,7 +6,7 @@
  *
  * High-level orchestrator for generating complete game packages
  * from a single prompt. Creates sprites, maps, scripts, cutscenes,
- * audio, and manifest in proper Pixospritz structure.
+ * audio, and manifest in proper PixoSpritz structure.
  *
  * CRITICAL: This orchestrator VALIDATES that all required assets
  * are generated before declaring success. A game package is NOT

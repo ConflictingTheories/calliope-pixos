@@ -1,11 +1,11 @@
 /*
  * ---------------------------------------------------------------
- *                 Pixospritz – Editor – Audio Preview
+ *                 PixoSpritz – Editor – Audio Preview
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
  * This component provides a simple audio player for previewing
- * sound effects and music contained within a Pixospritz package.
+ * sound effects and music contained within a PixoSpritz package.
  * Given a data URI encoded audio file, the component renders
  * an HTML5 audio element with playback controls.  If no audio
  * content is provided the component will render nothing.

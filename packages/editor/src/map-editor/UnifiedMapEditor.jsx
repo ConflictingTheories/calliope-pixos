@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *        Pixospritz – Editor – Enhanced Map Editor
+ *        PixoSpritz – Editor – Enhanced Map Editor
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *

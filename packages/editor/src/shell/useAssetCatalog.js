@@ -18,7 +18,7 @@
  *
  * Grouping (the GUI owns the tedious bookkeeping)
  * -----------------------------------------------
- * Many Pixospritz assets are really *several* files that only make
+ * Many PixoSpritz assets are really *several* files that only make
  * sense together:
  *
  *   maps/<zone>/map.json + cells.json + heights.json

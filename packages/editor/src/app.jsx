@@ -1,10 +1,10 @@
 /*
  * ---------------------------------------------------------------
- *                     Pixospritz – Editor App
+ *                     PixoSpritz – Editor App
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
- * Main application container for the Pixospritz editor.  It
+ * Main application container for the PixoSpritz editor.  It
  * orchestrates the zip manager sidebar and renders the various
  * preview/editing panes depending on the file type selected by
  * the user.  New viewers and editors are registered below to
@@ -119,7 +119,9 @@ import { resolveAssetPath } from './map-editor/model/mapDocument.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import FirstTimeWizard from './onboarding/FirstTimeWizard.jsx';
+import FirstCartridgeQuest from './onboarding/FirstCartridgeQuest.jsx';
 import HelpHub from './onboarding/HelpHub.jsx';
+import { advanceQuest, emptyQuest, loadQuest, QUEST_KEY, saveQuest } from './onboarding/quest.js';
 import './onboarding/FirstTimeWizard.css';
 import { debug } from './shared/debug-logger.js';
 import { useConsole } from './script-editor/ConsolePanel.jsx';
@@ -334,6 +336,51 @@ const App = () => {
   const [assetsOpen, setAssetsOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth > 900
   );
+  const [recentAssets, setRecentAssets] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('pixospritz_recent_assets') || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+  const recordRecentAsset = useCallback(path => {
+    if (!path) return;
+    setRecentAssets(prev => {
+      const next = [path, ...prev.filter(p => p !== path)].slice(0, 20);
+      try {
+        localStorage.setItem('pixospritz_recent_assets', JSON.stringify(next));
+      } catch {
+        /* storage may be unavailable */
+      }
+      return next;
+    });
+  }, []);
+  const [quest, setQuest] = useState(() => loadQuest());
+  const [cartridgeBytes, setCartridgeBytes] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('pixospritz_cartridge_bytes'));
+      return Number.isFinite(saved) && saved > 0 ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const bumpQuest = useCallback(step => setQuest(q => advanceQuest(q, step)), []);
+  const dismissQuest = useCallback(() => {
+    setQuest(q => {
+      const next = { ...q, dismissed: true };
+      saveQuest(next);
+      return next;
+    });
+  }, []);
+  const resetQuest = useCallback(() => {
+    try {
+      localStorage.removeItem(QUEST_KEY);
+    } catch {
+      /* storage may be unavailable */
+    }
+    setQuest(emptyQuest());
+  }, []);
 
   useEffect(() => {
     if (activeTabId === 'project-overview') {
@@ -530,6 +577,33 @@ const App = () => {
   const [sceneTestOpen, setSceneTestOpen] = useState(false);
   const sceneTestOpenRef = useRef(false);
   sceneTestOpenRef.current = sceneTestOpen;
+
+  // First-cartridge quest: progress is derived from real events, never boxes.
+  useEffect(() => {
+    if (tabs.some(t => /(^|\/)maps\/.*map\.json$/i.test(t.id))) bumpQuest('openedMap');
+  }, [tabs, bumpQuest]);
+  useEffect(() => {
+    if (dirtyPaths.length) bumpQuest('changed');
+  }, [dirtyPaths, bumpQuest]);
+  useEffect(() => {
+    if (sceneTestOpen) bumpQuest('tested');
+  }, [sceneTestOpen, bumpQuest]);
+  useEffect(() => {
+    const onExported = event => {
+      bumpQuest('exported');
+      const bytes = event?.detail?.bytes;
+      if (Number.isFinite(bytes) && bytes > 0) {
+        setCartridgeBytes(bytes);
+        try {
+          localStorage.setItem('pixospritz_cartridge_bytes', String(bytes));
+        } catch {
+          /* storage may be unavailable */
+        }
+      }
+    };
+    window.addEventListener('px:release-exported', onExported);
+    return () => window.removeEventListener('px:release-exported', onExported);
+  }, [bumpQuest]);
   const [sceneTestScope, setSceneTestScope] = useState('scene');
   const [sceneTestSpawnOverride, setSceneTestSpawnOverride] = useState(null);
   const [menuEditorOpen, setMenuEditorOpen] = useState(false);
@@ -3015,6 +3089,10 @@ const App = () => {
         if (parentEntry) entry = parentEntry;
       }
 
+      // Remember recently opened assets so the catalog can offer a Recent
+      // filter (persisted across sessions).
+      if (!entry.directory) recordRecentAsset(getEntryFullPath(entry));
+
       // (UX Phase 1) If this document already has a tab, focus it instead of
       // reloading — unless jumping to a specific line from Global Search.
       if (!entry.directory) {
@@ -3445,6 +3523,7 @@ const App = () => {
       renderAudioPreview,
       renderModelPreview,
       getEntryFullPath,
+      recordRecentAsset,
       toast,
       zip,
       resolveSidecarParent,
@@ -4710,9 +4789,26 @@ const App = () => {
   );
 
   const handleCreateBlankProject = useCallback(() => {
-    const blankTemplate = templatesData?.templates?.find(t => t.id === 'blank');
-    if (blankTemplate) {
-      handleLoadTemplate(blankTemplate);
+    // Reuse the starter's valid tileset + textures, but clear the stage so
+    // "New empty project" is actually empty (only the player avatar remains).
+    const starter = templatesData?.templates?.find(t => t.id === 'blank');
+    const starterMapPath = starter
+      ? Object.keys(starter.files || {}).find(p => p.startsWith('maps/') && p.endsWith('/map.json'))
+      : null;
+    if (starter && starterMapPath) {
+      const files = { ...starter.files };
+      const map = JSON.parse(JSON.stringify(files[starterMapPath]));
+      map.sprites = (map.sprites || []).filter(s => s.bindCamera);
+      map.portals = [];
+      map.lights = [];
+      map.objects = [];
+      files[starterMapPath] = map;
+      const cellsPath = starterMapPath.replace(/map\.json$/, 'cells.json');
+      const prevCells = files[cellsPath];
+      const h = Array.isArray(prevCells) ? prevCells.length : map.bounds?.[3] || 10;
+      const w = Array.isArray(prevCells?.[0]) ? prevCells[0].length : map.bounds?.[2] || 10;
+      files[cellsPath] = Array.from({ length: h }, () => Array(w).fill('FLOOR'));
+      handleLoadTemplate({ ...starter, id: 'blank-workspace', name: 'Empty Zone', files });
       return;
     }
     const floorRow = Array(10).fill('FLOOR');
@@ -4975,6 +5071,8 @@ const App = () => {
           selectedAssetId: selectedAsset?.path || null,
           selectedAsset,
           assetCategories: catalogWithSync.categories,
+          recentPaths: recentAssets,
+          cartridgeBytes,
         }}
         onSave={() => {
           // Save the active document, or the first dirty document when the
@@ -5294,7 +5392,11 @@ const App = () => {
           setShortcutsOpen(true);
         }}
         onOpenDocs={() => window.open('https://pixospritz.com/docs.html', '_blank', 'noopener')}
+        onResetQuest={resetQuest}
       />
+      {zip && (
+        <FirstCartridgeQuest quest={quest} onDismiss={dismissQuest} onReset={resetQuest} />
+      )}
       {showWizard && (
         <FirstTimeWizard
           onClose={handleWizardClose}

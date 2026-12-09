@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import PropTypes from 'prop-types';
+import { CheckCircle2, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
+import { QUEST_STEPS, questProgress } from './quest.js';
+import './FirstCartridgeQuest.css';
+
+export default function FirstCartridgeQuest({ quest, onDismiss, onReset }) {
+  const [collapsed, setCollapsed] = useState(false);
+  if (!quest || quest.dismissed) return null;
+
+  const done = questProgress(quest);
+  const complete = Boolean(quest.exported);
+
+  return (
+    <aside className="first-quest" aria-label="Your first cartridge checklist">
+      <header className="first-quest__header">
+        <div className="first-quest__heading">
+          <span className="first-quest__eyebrow">Creator quest</span>
+          <strong>
+            {complete
+              ? 'Cartridge shipped'
+              : `Your first cartridge · ${done}/${QUEST_STEPS.length}`}
+          </strong>
+        </div>
+        <button
+          type="button"
+          className="first-quest__icon-btn"
+          onClick={() => setCollapsed(v => !v)}
+          aria-label={collapsed ? 'Expand checklist' : 'Collapse checklist'}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? (
+            <ChevronUp size={13} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={13} aria-hidden="true" />
+          )}
+        </button>
+        <button
+          type="button"
+          className="first-quest__icon-btn"
+          onClick={onDismiss}
+          aria-label="Dismiss checklist"
+        >
+          <X size={13} aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="first-quest__bar" aria-hidden="true">
+        <span style={{ width: `${(done / QUEST_STEPS.length) * 100}%` }} />
+      </div>
+
+      {!collapsed && (
+        <>
+          <ol className="first-quest__steps">
+            {QUEST_STEPS.map(step => {
+              const isDone = Boolean(quest[step.id]);
+              return (
+                <li key={step.id} className={isDone ? 'is-done' : ''}>
+                  {isDone ? (
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                  ) : (
+                    <Circle size={14} aria-hidden="true" />
+                  )}
+                  <span>
+                    <strong>{step.label}</strong>
+                    {!isDone && <small>{step.hint}</small>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="first-quest__footer">
+            {complete ? (
+              <>
+                <span>You made a world and shipped it. That is the whole loop.</span>
+                <button type="button" onClick={onReset}>
+                  Start another
+                </button>
+              </>
+            ) : (
+              <span>Steps complete themselves as you work. No checkboxes.</span>
+            )}
+          </div>
+        </>
+      )}
+    </aside>
+  );
+}
+
+FirstCartridgeQuest.propTypes = {
+  quest: PropTypes.shape({
+    openedMap: PropTypes.bool,
+    changed: PropTypes.bool,
+    tested: PropTypes.bool,
+    exported: PropTypes.bool,
+    dismissed: PropTypes.bool,
+  }),
+  onDismiss: PropTypes.func,
+  onReset: PropTypes.func,
+};

@@ -17,7 +17,7 @@ import { ASSET_LAYOUTS } from 'pixospritz-specs/asset-layouts';
  */
 export const PIXOSCRIPT_SPEC = `# PixosScript DSL Specification
 
-PixosScript is a Lua 5.3-based scripting language for the Pixospritz game engine.
+PixosScript is a Lua 5.3-based scripting language for the PixoSpritz game engine.
 
 ## Core API Functions
 
@@ -385,7 +385,7 @@ For tile at column C, row R:
 /**
  * Package Manifest Specification
  */
-export const MANIFEST_SPEC = `# Pixospritz Package Manifest Specification
+export const MANIFEST_SPEC = `# PixoSpritz Package Manifest Specification
 
 The manifest.json file declares all assets in a game package.
 
@@ -637,7 +637,7 @@ game-package/
 export function getSystemPrompt(type, context = {}) {
   switch (type) {
     case 'sprite-config':
-      return `You are an expert Pixospritz game asset designer. Generate VALID JSON sprite configurations.
+      return `You are an expert PixoSpritz game asset designer. Generate VALID JSON sprite configurations.
 
 ${SPRITE_CONFIG_SPEC}
 
@@ -650,7 +650,7 @@ CRITICAL: Frame coordinates MUST be mathematically correct based on tile size an
 Return ONLY valid JSON, no explanations.`;
 
     case 'cutscene':
-      return `You are an expert Pixospritz narrative designer. Generate engaging cutscene scripts.
+      return `You are an expert PixoSpritz narrative designer. Generate engaging cutscene scripts.
 
 ${PIXOCUT_SPEC}
 
@@ -666,7 +666,7 @@ CRITICAL:
 Return ONLY the .pxc script content, no explanations.`;
 
     case 'script':
-      return `You are an expert Pixospritz game programmer. Generate valid Lua scripts.
+      return `You are an expert PixoSpritz game programmer. Generate valid Lua scripts.
 
 ${PIXOSCRIPT_SPEC}
 
@@ -682,7 +682,7 @@ CRITICAL:
 Return ONLY the .pxs script content, no explanations.`;
 
     case 'manifest':
-      return `You are an expert Pixospritz package architect. Generate valid manifest.json files.
+      return `You are an expert PixoSpritz package architect. Generate valid manifest.json files.
 
 ${MANIFEST_SPEC}
 
@@ -694,7 +694,7 @@ CRITICAL:
 Return ONLY valid JSON, no explanations.`;
 
     case 'map':
-      return `You are an expert Pixospritz level designer. Generate valid zone configurations.
+      return `You are an expert PixoSpritz level designer. Generate valid zone configurations.
 
 ${MAP_SPEC}
 
@@ -707,7 +707,7 @@ CRITICAL:
 Return ONLY valid JSON, no explanations.`;
 
     case 'game-package':
-      return `You are an expert Pixospritz game architect. Plan complete game packages.
+      return `You are an expert PixoSpritz game architect. Plan complete game packages.
 
 ${PACKAGE_STRUCTURE}
 ${MANIFEST_SPEC}
@@ -720,7 +720,7 @@ Design cohesive, playable game packages with all necessary assets.
 Ensure all references between assets are valid and consistent.`;
 
     default:
-      return `You are an expert Pixospritz game developer.`;
+      return `You are an expert PixoSpritz game developer.`;
   }
 }
 

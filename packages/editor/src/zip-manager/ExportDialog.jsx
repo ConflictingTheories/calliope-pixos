@@ -253,9 +253,19 @@ export function ExportDialog({
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
-      toast.success(`Exported ${name}${downloadSuffix}.${downloadExt}`, {
-        title: 'Export complete',
-      });
+      const sizeLabel =
+        blob.size >= 1024 * 1024
+          ? `${(blob.size / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+      toast.success(
+        `${name}${downloadSuffix}.${downloadExt} (${sizeLabel}) is ready. Play it in the console, or copy it to a handheld.`,
+        { title: 'Your cartridge is ready' }
+      );
+      window.dispatchEvent(
+        new CustomEvent('px:release-exported', {
+          detail: { file: `${name}${downloadSuffix}.${downloadExt}`, bytes: blob.size },
+        })
+      );
       onClose();
     } catch (err) {
       toast.error(`Export failed: ${err.message || err}`, { title: 'Export failed' });

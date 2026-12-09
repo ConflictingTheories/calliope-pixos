@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *              Pixospritz – Editor – Cutscene Tool
+ *              PixoSpritz – Editor – Cutscene Tool
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
@@ -9,7 +9,7 @@
  * list of events such as dialogue lines, waits, or actions.  Users
  * can add events, reorder them and edit their contents.  The
  * resulting array of events can be exported as JSON for inclusion
- * in a Pixospritz package.
+ * in a PixoSpritz package.
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -22,6 +22,7 @@ import Editor, { loader } from '@monaco-editor/react';
 import { monaco } from '../monaco-setup.js';
 import { registerSpritzCutLanguage } from '../shared/spritzcut-language.js';
 import CutscenePlayer from './CutscenePlayer';
+import FlowView from './FlowView.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 
 // Configure Monaco to use local bundle
@@ -1738,6 +1739,9 @@ function CutsceneTool({
               <Nav.Item eventKey="visual" style={{ fontSize: '11px', padding: '3px 8px' }}>
                 Visual
               </Nav.Item>
+              <Nav.Item eventKey="flow" style={{ fontSize: '11px', padding: '3px 8px' }}>
+                Flow
+              </Nav.Item>
             </Nav>
           </div>
 
@@ -1889,6 +1893,12 @@ function CutsceneTool({
                   portraitOptions={portraitOptions}
                   onSelectEvent={idx => cutscenePlayerRef.current?.scrubToEvent?.(idx)}
                 />
+              </div>
+            )}
+
+            {editorMode === 'flow' && (
+              <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+                <FlowView events={events} />
               </div>
             )}
 

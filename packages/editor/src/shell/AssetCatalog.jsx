@@ -82,6 +82,7 @@ function SyncDot({ sync }) {
 
 export function AssetCatalog({
   categories = [],
+  recentPaths = [],
   selectedId,
   thumbnails = null,
   issuesByPath = null,
@@ -96,8 +97,9 @@ export function AssetCatalog({
   const [dragOver, setDragOver] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [managedOpen, setManagedOpen] = useState({});
-  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'modified' | 'issues'
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'modified' | 'issues' | 'recent'
   const lastSelectedId = useRef(null);
+  const recentSet = new Set(recentPaths);
 
   const [searchText, setSearchText] = useState('');
   const normalizedSearch = searchText.trim().toLowerCase();
@@ -117,12 +119,17 @@ export function AssetCatalog({
   const itemIsModified = item =>
     item.sync === 'warn' || (item.managedItems || []).some(m => m.sync === 'warn');
 
+  const itemIsRecent = item =>
+    recentSet.has(item.path) || (item.managedItems || []).some(m => recentSet.has(m.path));
+
   let modifiedTotal = 0;
   let issuesTotal = 0;
+  let recentTotal = 0;
   for (const cat of categories) {
     for (const item of cat.items || []) {
       if (itemIsModified(item)) modifiedTotal += 1;
       if (itemHasIssue(item)) issuesTotal += 1;
+      if (itemIsRecent(item)) recentTotal += 1;
     }
   }
 
@@ -132,6 +139,7 @@ export function AssetCatalog({
       items: (category.items || []).filter(item => {
         if (filterMode === 'modified' && !itemIsModified(item)) return false;
         if (filterMode === 'issues' && !itemHasIssue(item)) return false;
+        if (filterMode === 'recent' && !itemIsRecent(item)) return false;
         return matchesSearch(
           normalizedSearch,
           item.displayName || item.name,
@@ -264,7 +272,7 @@ export function AssetCatalog({
               aria-label="Search assets by name or path"
             />
           </div>
-          {(modifiedTotal > 0 || issuesTotal > 0) && (
+          {(modifiedTotal > 0 || issuesTotal > 0 || recentTotal > 0) && (
             <div className="asset-catalog__filters" role="group" aria-label="Filter assets">
               <button
                 type="button"
@@ -273,6 +281,15 @@ export function AssetCatalog({
               >
                 All
               </button>
+              {recentTotal > 0 && (
+                <button
+                  type="button"
+                  className={`asset-catalog__filter-chip${filterMode === 'recent' ? ' is-active' : ''}`}
+                  onClick={() => setFilterMode(m => (m === 'recent' ? 'all' : 'recent'))}
+                >
+                  Recent ({recentTotal})
+                </button>
+              )}
               {modifiedTotal > 0 && (
                 <button
                   type="button"
@@ -560,6 +577,7 @@ SyncDot.propTypes = {
 
 AssetCatalog.propTypes = {
   categories: PropTypes.arrayOf(PropTypes.object),
+  recentPaths: PropTypes.arrayOf(PropTypes.string),
   selectedId: PropTypes.string,
   thumbnails: PropTypes.object,
   issuesByPath: PropTypes.object,

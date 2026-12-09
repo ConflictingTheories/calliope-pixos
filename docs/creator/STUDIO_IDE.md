@@ -9,7 +9,7 @@
 When you open PixoSpritz Studio, you can:
 
 - **Try a Flagship Demo** (such as *Emberfall Haven* or *Verdant Sanctum*) to inspect working maps, Mana character overlays, pixel-art VFX, cutscenes, and PixoScript triggers.
-- **Start from a Template** (Explore RPG, Visual Novel, Tactics, Puzzle, or Blank Spritz).
+- **Start from a Template** (Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, or Space Shooter). The template picker is the authoritative list.
 - **Open a Local `.pxz` Package** by clicking **Open package** or dragging a `.pxz` file onto the Assets drawer.
 
 ---

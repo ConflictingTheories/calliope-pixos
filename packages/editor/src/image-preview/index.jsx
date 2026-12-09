@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *                 Pixospritz – Editor – Image Preview
+ *                 PixoSpritz – Editor – Image Preview
  * ---------------------------------------------------------------
  * Copyright (c) 2022‑2025  Kyle Derby MacInnis
  *
