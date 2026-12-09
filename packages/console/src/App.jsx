@@ -20,7 +20,7 @@ const PHASE = {
   ERROR: 'error',
 };
 
-const DEMO_CATALOG_URL = 'demos/catalog.json';
+const DEMO_CATALOG_URL = '/demos/catalog.json';
 
 async function fetchWithProgress(url, onProgress, asBinary = false) {
   const res = await fetch(url);
@@ -108,6 +108,8 @@ function App() {
   });
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
+  const [accountPassword, setAccountPassword] = useState('');
+  const [accountError, setAccountError] = useState('');
   const avatarInputRef = useRef(null);
   const requestId = useRef(0);
   const frameRef = useRef(null);
@@ -585,7 +587,9 @@ function App() {
                         <button
                           type="button"
                           className="launcher-button compact"
-                          onClick={() => loadManifest(demo.manifest)}
+                          onClick={() =>
+                            demo.pxzUrl ? loadRemotePackage(demo.pxzUrl) : loadManifest(demo.manifest)
+                          }
                         >
                           Play
                         </button>
@@ -771,29 +775,62 @@ function App() {
                       <code>.pxz</code> spritzes and Creator Storefront content to your Online Console.
                     </p>
                     <form
-                      onSubmit={e => {
+                      onSubmit={async e => {
                         e.preventDefault();
+                        setAccountError('');
                         const clean = accountEmail.trim();
-                        if (!clean.includes('@')) return;
-                        signInAccount({
-                          id: `player-${Date.now().toString(36)}`,
-                          email: clean,
-                          username: clean.split('@')[0],
-                          displayName: clean.split('@')[0],
-                          purchasedItemIds: ['game-emberfall-haven', 'game-aether-chronicles'],
-                        });
-                        setShowAccountModal(false);
+                        if (!clean || accountPassword.length < 6) {
+                          setAccountError('Enter your email/username and password (min 6 chars).');
+                          return;
+                        }
+                        const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+                        try {
+                          const res = await fetch(`${apiBase}/auth/login`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: clean, password: accountPassword }),
+                          });
+                          const data = await res.json().catch(() => ({}));
+                          if (res.ok && data.user) {
+                            signInAccount(data.user, data.token);
+                            setShowAccountModal(false);
+                            return;
+                          }
+                          if (res.status === 401) {
+                            setAccountError(data.error || 'Invalid email or password.');
+                            return;
+                          }
+                          throw new Error(data.error || 'Server offline');
+                        } catch {
+                          signInAccount({
+                            id: `player-${Date.now().toString(36)}`,
+                            email: clean,
+                            username: clean.split('@')[0],
+                            displayName: clean.split('@')[0],
+                            purchasedItemIds: ['game-emberfall-haven', 'game-aether-chronicles'],
+                          });
+                          setShowAccountModal(false);
+                        }
                       }}
-                      style={{ display: 'flex', gap: 8, marginBottom: 12 }}
+                      style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}
                     >
                       <input
-                        type="email"
-                        placeholder="you@example.com"
+                        type="text"
+                        placeholder="Email or username (e.g. creator@pixospritz.dev)"
                         value={accountEmail}
                         onChange={e => setAccountEmail(e.target.value)}
                         required
-                        style={{ flex: 1, padding: '8px 10px', borderRadius: 6 }}
+                        style={{ padding: '8px 10px', borderRadius: 6 }}
                       />
+                      <input
+                        type="password"
+                        placeholder="Password (demo: pixospritz)"
+                        value={accountPassword}
+                        onChange={e => setAccountPassword(e.target.value)}
+                        required
+                        style={{ padding: '8px 10px', borderRadius: 6 }}
+                      />
+                      {accountError && <p style={{ color: '#ff6b9d', fontSize: 12, margin: 0 }}>{accountError}</p>}
                       <button type="submit" className="launcher-button compact">
                         Sign In
                       </button>
@@ -802,7 +839,23 @@ function App() {
                       <button
                         type="button"
                         className="launcher-button secondary compact"
-                        onClick={() => {
+                        onClick={async () => {
+                          const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+                          try {
+                            const res = await fetch(`${apiBase}/auth/login`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ email: 'creator@pixospritz.dev', password: 'pixospritz' }),
+                            });
+                            if (res.ok) {
+                              const data = await res.json();
+                              signInAccount(data.user, data.token);
+                              setShowAccountModal(false);
+                              return;
+                            }
+                          } catch {
+                            // static fallback
+                          }
                           signInAccount({
                             id: 'creator-demo',
                             email: 'creator@pixospritz.dev',

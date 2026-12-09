@@ -64,3 +64,14 @@ for (const bundle of APP_BUNDLES) {
 }
 
 console.log(`Assembled publishable static site bundle at ${distDir}`);
+
+const consoleCatalogSrc = resolve(repoRoot, 'packages', 'console', 'public', 'demos', 'catalog.json');
+if (existsSync(consoleCatalogSrc)) {
+  mkdirSync(resolve(distDir, 'demos'), { recursive: true });
+  cpSync(consoleCatalogSrc, resolve(distDir, 'demos', 'catalog.json'));
+}
+
+const sharedFontSrc = resolve(repoRoot, 'packages', 'console', 'public', 'pixospritz');
+if (existsSync(sharedFontSrc)) {
+  cpSync(sharedFontSrc, resolve(distDir, 'pixospritz'), { recursive: true });
+}

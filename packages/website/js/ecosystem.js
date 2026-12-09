@@ -81,9 +81,19 @@
       .replace(/"/g, '&quot;');
   }
 
-  function consolePlayUrl(manifestUrl) {
+  function consolePlayUrl(itemOrManifest) {
     const base = window.PixoSpritzConfig?.current?.console || 'console/index.html';
-    return `${base}?manifest=${encodeURIComponent(manifestUrl || '/demos/emberfall-haven/manifest.json')}`;
+    if (itemOrManifest && typeof itemOrManifest === 'object') {
+      if (itemOrManifest.pxzUrl) {
+        return `${base}?pxz=${encodeURIComponent(itemOrManifest.pxzUrl)}`;
+      }
+      if (itemOrManifest.manifestUrl) {
+        return `${base}?manifest=${encodeURIComponent(itemOrManifest.manifestUrl)}`;
+      }
+    }
+    const raw = String(itemOrManifest || '/demos/emberfall-haven/emberfall-haven.pxz');
+    const param = /\.pxz(\?.*)?$/i.test(raw) ? 'pxz' : 'manifest';
+    return `${base}?${param}=${encodeURIComponent(raw)}`;
   }
 
   async function apiFetch(path, options = {}) {
@@ -326,7 +336,7 @@
         <div class="eco-actions">
           ${
             isOwned
-              ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item.manifestUrl))}" target="_blank">▶ Play in Console</a>`
+              ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in Console</a>`
               : `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">Buy Spritz (${formatPrice(item.priceCents)})</button>`
           }
           <a class="btn btn-outline btn-sm" href="${esc(window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo')}" target="_blank">Inspect in Demo Editor</a>
@@ -413,7 +423,7 @@
           <div style="display:flex;gap:8px;">
             ${
               item.type === 'game'
-                ? `<a class="btn btn-primary btn-xs" href="${esc(consolePlayUrl(item.manifestUrl))}" target="_blank">▶ Play</a>`
+                ? `<a class="btn btn-primary btn-xs" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play</a>`
                 : ''
             }
             <a class="btn btn-outline btn-xs" href="${esc(item.downloadPath)}" download>⬇ Redownload</a>
@@ -503,8 +513,7 @@
       }
 
       if (receiptEl) {
-        const link = receipt.downloadLinks[0];
-        const href = link.url.startsWith('/api/') && state.apiAvailable ? `${state.apiBase.replace(/\/api$/, '')}${link.url}` : item.downloadPath;
+        const href = item.downloadPath;
         receiptEl.style.display = 'block';
         receiptEl.innerHTML = `
           <h4>✅ Order Confirmed (${esc(receipt.receiptId)})</h4>
@@ -514,7 +523,7 @@
             <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download ${esc(item.title)} (${esc(item.format)})</a>
             ${
               item.type === 'game'
-                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item.manifestUrl))}" target="_blank">▶ Launch in Online Console</a>`
+                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Launch in Online Console</a>`
                 : ''
             }
           </div>`;
@@ -572,20 +581,32 @@
     // Creator Login / Demo Login / Register / Logout
     document.getElementById('creatorLoginForm')?.addEventListener('submit', async e => {
       e.preventDefault();
-      const email = document.getElementById('loginEmail')?.value || '';
+      const email = (document.getElementById('loginEmail')?.value || '').trim();
       const password = document.getElementById('loginPassword')?.value || '';
-      const statusEl = document.getElementById('creatorAuthStatus');
+      const statusEl = document.getElementById('creatorLoginStatus') || document.getElementById('creatorAuthStatus');
+      if (statusEl) statusEl.textContent = '';
       try {
-        if (state.apiAvailable) {
-          const res = await apiFetch('/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ email, password }),
-          });
-          saveSession({ user: res.user, token: res.token });
-        } else {
-          if (!email || password.length < 6) {
-            throw new Error('Enter your email/username and password (min 6 chars).');
-          }
+        if (!email || password.length < 6) {
+          throw new Error('Enter your email/username and password (min 6 chars).');
+        }
+        const resp = await fetch(`${state.apiBase}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.user) {
+          state.apiAvailable = true;
+          saveSession({ user: data.user, token: data.token });
+          renderAll();
+          return;
+        }
+        if (resp.status === 401) {
+          throw new Error(data.error || 'Invalid email/username or password.');
+        }
+        throw new Error('SERVER_UNAVAILABLE');
+      } catch (err) {
+        if (err.message === 'SERVER_UNAVAILABLE' || err instanceof TypeError) {
           saveSession({
             user: {
               id: `user-${Date.now().toString(36)}`,
@@ -599,10 +620,9 @@
             },
             token: `local-${Date.now().toString(36)}`,
           });
+          renderAll();
+          return;
         }
-        if (statusEl) statusEl.textContent = '';
-        renderAll();
-      } catch (err) {
         if (statusEl) statusEl.textContent = err.message;
       }
     });

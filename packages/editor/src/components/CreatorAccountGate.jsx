@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Modal, Button as UIButton } from '@pixospritz/ui';
 
 const SESSION_KEY = 'pixospritz_account_session';
-const DEFAULT_API_BASE = 'http://localhost:8080/api';
+const DEFAULT_API_BASE =
+  (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
 
 export function readCreatorSession() {
   try {

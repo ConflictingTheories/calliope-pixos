@@ -47,13 +47,14 @@
                     <div class="eco-panel">
                         <h3>🔑 Sign In to PixoSpritz Account</h3>
                         <form id="creatorLoginForm" class="eco-form" style="margin-bottom:1.25rem;">
-                            <input type="text" id="loginEmail" class="eco-input" placeholder="Email or Username" required>
-                            <input type="password" id="loginPassword" class="eco-input" placeholder="Password" required>
+                            <input type="text" id="loginEmail" class="eco-input" placeholder="Email or Username (e.g. creator@pixospritz.dev)" required>
+                            <input type="password" id="loginPassword" class="eco-input" placeholder="Password (demo: pixospritz)" required>
                             <button type="submit" class="btn btn-primary">Sign In</button>
+                            <p id="creatorLoginStatus" class="eco-muted" style="color:#ff6b9d;margin:0;"></p>
                         </form>
                         <hr style="border-color:rgba(255,255,255,0.08);margin:1rem 0;">
                         <p class="eco-muted" style="margin-bottom:0.75rem;">
-                            Want to explore immediately? Sign in with the seeded Demo Creator account:
+                            Want to explore immediately? Sign in with the seeded Demo Creator account (<code>creator@pixospritz.dev</code> / <code>pixospritz</code>):
                         </p>
                         <button type="button" id="demoCreatorLoginBtn" class="btn btn-outline btn-sm">
                             ⚡ Quick Demo Login (@lanternkeeper)

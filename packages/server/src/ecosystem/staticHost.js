@@ -109,6 +109,10 @@ export function createStaticHost(options = {}) {
     ? path.resolve(siteDir, 'demos')
     : path.resolve(REPO_ROOT, 'packages', 'demos');
 
+  const consoleCatalogPath = siteDir
+    ? path.resolve(siteDir, 'demos', 'catalog.json')
+    : path.resolve(REPO_ROOT, 'packages', 'console', 'public', 'demos', 'catalog.json');
+
   return function handleStaticRequest(req, res, url) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return false;
@@ -149,9 +153,37 @@ export function createStaticHost(options = {}) {
       return false;
     }
 
-    // 3. Playable Demos (/demos/* and legacy /packages/demos/*)
-    if (pathname.startsWith('/demos/') || pathname.startsWith('/packages/demos/')) {
-      const prefix = pathname.startsWith('/packages/demos/') ? '/packages/demos/' : '/demos/';
+    // 2b. Shared engine fonts/assets (/pixospritz/*)
+    if (pathname.startsWith('/pixospritz/')) {
+      const rel = pathname.slice('/pixospritz/'.length);
+      const fromConsole = safeResolve(path.resolve(consoleDir, 'pixospritz'), rel);
+      if (fromConsole && serveFile(req, res, fromConsole)) return true;
+      const fromPublic = safeResolve(
+        path.resolve(REPO_ROOT, 'packages', 'console', 'public', 'pixospritz'),
+        rel
+      );
+      if (fromPublic && serveFile(req, res, fromPublic)) return true;
+      return false;
+    }
+
+    // 3. Playable Demos & Console Catalog (/demos/*, /spritz/demos/*, /packages/demos/*)
+    if (
+      pathname === '/demos/catalog.json' ||
+      pathname === '/spritz/demos/catalog.json'
+    ) {
+      if (serveFile(req, res, consoleCatalogPath)) return true;
+    }
+
+    if (
+      pathname.startsWith('/demos/') ||
+      pathname.startsWith('/spritz/demos/') ||
+      pathname.startsWith('/packages/demos/')
+    ) {
+      const prefix = pathname.startsWith('/packages/demos/')
+        ? '/packages/demos/'
+        : pathname.startsWith('/spritz/demos/')
+          ? '/spritz/demos/'
+          : '/demos/';
       const rel = pathname.slice(prefix.length);
       const file = safeResolve(demosDir, rel);
       if (file && serveFile(req, res, file)) return true;

@@ -17,7 +17,7 @@ import { debug } from '@Engine/utils/debug-logger.js';
 
 export const minecraftia =
   typeof FontFace !== 'undefined'
-    ? new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)')
+    ? new FontFace('minecraftia', 'url(./pixospritz/font/minecraftia.ttf)')
     : null;
 
 /**

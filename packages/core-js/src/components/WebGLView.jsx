@@ -201,10 +201,27 @@ const WebGLView = ({
     });
   };
 
-  // load fonts
+  // load fonts (best-effort — never block WebGL initialization if a font file is missing)
   async function loadFonts() {
-    await minecraftia.load();
-    document.fonts.add(minecraftia);
+    if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+      return;
+    }
+    const candidates = [
+      minecraftia,
+      new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
+      new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
+    ].filter(Boolean);
+
+    for (const face of candidates) {
+      try {
+        await face.load();
+        document.fonts.add(face);
+        return;
+      } catch {
+        // Try next candidate path
+      }
+    }
+    console.warn('WebGLView: minecraftia font unavailable, using monospace fallback.');
   }
 
   useEffect(() => {

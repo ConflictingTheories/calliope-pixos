@@ -15,7 +15,7 @@ const sharedUrls = {
   console: 'console/index.html',
   editor: 'editor/index.html',
   editorDemo: 'editor/index.html?mode=demo',
-  demo: 'console/index.html?manifest=/demos/emberfall-haven/manifest.json',
+  demo: 'console/index.html?pxz=/demos/emberfall-haven/emberfall-haven.pxz',
   apiBase: apiBaseDefault,
 };
 
