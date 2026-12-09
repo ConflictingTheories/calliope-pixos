@@ -98,6 +98,16 @@ function App() {
   const [activeAvatarName, setActiveAvatarName] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
+  const [accountSession, setAccountSession] = useState(() => {
+    try {
+      const raw = localStorage.getItem('pixospritz_account_session');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [accountEmail, setAccountEmail] = useState('');
   const avatarInputRef = useRef(null);
   const requestId = useRef(0);
   const frameRef = useRef(null);
@@ -283,15 +293,40 @@ function App() {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  const ownedSpritzIds = useMemo(() => {
+    const set = new Set(['emberfall-haven', 'game-emberfall-haven']);
+    for (const id of accountSession?.user?.purchasedItemIds || []) {
+      set.add(id);
+      set.add(String(id).replace(/^game-/, ''));
+    }
+    return set;
+  }, [accountSession]);
+
   const genres = useMemo(() => {
     const set = new Set(demoCatalog.map(d => d.genre).filter(Boolean));
-    return ['All', ...Array.from(set)];
-  }, [demoCatalog]);
+    return accountSession?.user
+      ? ['All', 'My Library', ...Array.from(set)]
+      : ['All', ...Array.from(set)];
+  }, [demoCatalog, accountSession]);
 
   const filteredCatalog = useMemo(() => {
     if (selectedGenre === 'All') return demoCatalog;
+    if (selectedGenre === 'My Library') {
+      return demoCatalog.filter(d => ownedSpritzIds.has(d.id) || ownedSpritzIds.has(`game-${d.id}`));
+    }
     return demoCatalog.filter(d => d.genre === selectedGenre);
-  }, [demoCatalog, selectedGenre]);
+  }, [demoCatalog, selectedGenre, ownedSpritzIds]);
+
+  const signInAccount = useCallback((user, token = 'local-console-token') => {
+    const next = user ? { user, token } : null;
+    setAccountSession(next);
+    try {
+      if (next) localStorage.setItem('pixospritz_account_session', JSON.stringify(next));
+      else localStorage.removeItem('pixospritz_account_session');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const toggleMute = () => {
     const next = !muted;
@@ -468,22 +503,33 @@ function App() {
           <section className="launcher-card" aria-labelledby="launcher-heading">
             <div className="hub-header">
               <div>
-                <p className="launcher-kicker">SPRITZ HUB · WEB ARCADE</p>
+                <p className="launcher-kicker">SPRITZ HUB · ONLINE CONSOLE &amp; GAME STORE FRONT</p>
                 <h1 id="launcher-heading">One spritz, every screen</h1>
                 <p className="launcher-copy">
-                  Play hosted <code>.pxz</code> spritz packages (games, movies, puzzles, dioramas, visual novels) right in your browser, grab an embeddable{' '}
-                  <code>&lt;iframe&gt;</code> widget, or drop a local package below.
+                  Play public <code>.pxz</code> spritzes and featured promotions right in your browser, or sign in with your{' '}
+                  <strong>PixoSpritz Account</strong> to access your purchased library &amp; portable <code>.pxa</code> avatars.
                 </p>
               </div>
-              <a
-                className="launcher-button secondary compact hub-feed-link"
-                href={resolvePackageAssetUrl(DEMO_CATALOG_URL)}
-                target="_blank"
-                rel="noreferrer"
-                title="JSON Cartridge Catalog Feed for Desktop & Handheld browsers"
-              >
-                catalog.json
-              </a>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="launcher-button compact"
+                  onClick={() => setShowAccountModal(true)}
+                >
+                  {accountSession?.user
+                    ? `@${accountSession.user.username || accountSession.user.displayName} · Library`
+                    : 'PixoSpritz Account'}
+                </button>
+                <a
+                  className="launcher-button secondary compact hub-feed-link"
+                  href={resolvePackageAssetUrl(DEMO_CATALOG_URL)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="JSON Cartridge Catalog Feed for Desktop & Handheld browsers"
+                >
+                  catalog.json
+                </a>
+              </div>
             </div>
 
             {demoCatalog.length > 0 && (
@@ -511,11 +557,18 @@ function App() {
                     >
                       <div className="hub-cartridge-top">
                         <span className="hub-genre-tag">{demo.genre || 'Game'}</span>
-                        {demo.armReady && (
-                          <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
-                            ARM{demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
-                          </span>
-                        )}
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                          {accountSession?.user && ownedSpritzIds.has(demo.id) && (
+                            <span className="hub-arm-badge" title="Linked to your PixoSpritz Account">
+                              Owned
+                            </span>
+                          )}
+                          {demo.armReady && (
+                            <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
+                              ARM{demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <h2 className="hub-cartridge-title">{demo.title || demo.label}</h2>
                       {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
@@ -658,6 +711,114 @@ function App() {
                     {copiedEmbed ? 'Copied!' : 'Copy <iframe> snippet'}
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {showAccountModal && (
+            <div
+              className="hub-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label="PixoSpritz Account"
+              onClick={() => setShowAccountModal(false)}
+            >
+              <div className="hub-modal" onClick={e => e.stopPropagation()}>
+                <div className="hub-modal-header">
+                  <strong>PixoSpritz Account &amp; Purchased Library</strong>
+                  <button
+                    type="button"
+                    className="launcher-button secondary compact"
+                    onClick={() => setShowAccountModal(false)}
+                  >
+                    Close
+                  </button>
+                </div>
+                {accountSession?.user ? (
+                  <div>
+                    <p className="hub-modal-copy">
+                      Signed in as <strong>{accountSession.user.displayName}</strong> ({accountSession.user.email}).
+                      Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.
+                    </p>
+                    <div className="hub-modal-actions">
+                      <button
+                        type="button"
+                        className="launcher-button compact"
+                        onClick={() => {
+                          setSelectedGenre('My Library');
+                          setShowAccountModal(false);
+                        }}
+                      >
+                        View My Library
+                      </button>
+                      <button
+                        type="button"
+                        className="launcher-button secondary compact"
+                        onClick={() => {
+                          signInAccount(null);
+                          setSelectedGenre('All');
+                          setShowAccountModal(false);
+                        }}
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="hub-modal-copy">
+                      Public spritzes are free to play without an account. Sign in to link purchased{' '}
+                      <code>.pxz</code> spritzes and Creator Storefront content to your Online Console.
+                    </p>
+                    <form
+                      onSubmit={e => {
+                        e.preventDefault();
+                        const clean = accountEmail.trim();
+                        if (!clean.includes('@')) return;
+                        signInAccount({
+                          id: `player-${Date.now().toString(36)}`,
+                          email: clean,
+                          username: clean.split('@')[0],
+                          displayName: clean.split('@')[0],
+                          purchasedItemIds: ['game-emberfall-haven', 'game-aether-chronicles'],
+                        });
+                        setShowAccountModal(false);
+                      }}
+                      style={{ display: 'flex', gap: 8, marginBottom: 12 }}
+                    >
+                      <input
+                        type="email"
+                        placeholder="you@example.com"
+                        value={accountEmail}
+                        onChange={e => setAccountEmail(e.target.value)}
+                        required
+                        style={{ flex: 1, padding: '8px 10px', borderRadius: 6 }}
+                      />
+                      <button type="submit" className="launcher-button compact">
+                        Sign In
+                      </button>
+                    </form>
+                    <div className="hub-modal-actions">
+                      <button
+                        type="button"
+                        className="launcher-button secondary compact"
+                        onClick={() => {
+                          signInAccount({
+                            id: 'creator-demo',
+                            email: 'creator@pixospritz.dev',
+                            username: 'lanternkeeper',
+                            displayName: 'Lantern Keeper',
+                            studioName: 'Emberfall Workshop',
+                            purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven', 'game-aether-chronicles'],
+                          });
+                          setShowAccountModal(false);
+                        }}
+                      >
+                        ⚡ Demo Account (@lanternkeeper)
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

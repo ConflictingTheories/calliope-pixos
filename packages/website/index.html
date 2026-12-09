@@ -35,13 +35,12 @@
             </button>
             <ul class="nav-menu" id="navMenu">
                 <li><a href="#home" class="nav-link">Home</a></li>
-                <li><a href="#about" class="nav-link">About</a></li>
-                <li><a href="#demo" class="nav-link">Demo</a></li>
-                <li><a href="#games" class="nav-link">Games</a></li>
-                <li><a href="#docs" class="nav-link">Docs</a></li>
-                <li><a href="#support" class="nav-link">Support</a></li>
-                <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
-                        rel="noopener noreferrer" class="nav-link nav-link-github">GitHub</a></li>
+                <li><a href="#announcements" class="nav-link">News</a></li>
+                <li><a href="#asset-store" class="nav-link">Asset Store</a></li>
+                <li><a href="#games" class="nav-link">Game Store</a></li>
+                <li><a href="#universes" class="nav-link">Universes</a></li>
+                <li><a href="#docs" class="nav-link">Docs &amp; Tutorials</a></li>
+                <li><a href="#creator" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
             </ul>
         </div>
     </nav>
@@ -119,14 +118,14 @@
                         <div class="feature-card">
                             <div class="feature-icon">🌐</div>
                             <h3>Multiplayer &amp; Shared Worlds</h3>
-                            <p>Built-in WebSocket zone sync server (<code>pixospritz-server</code>) and federated
-                                <code>pxz://</code> portals connecting independent creator worlds.</p>
+                            <p>Built-in zone multiplayer and federated <code>pxz://</code> portals connecting
+                                independent creator spritzes across shared community universes.</p>
                         </div>
                         <div class="feature-card">
                             <div class="feature-icon">🕹️</div>
                             <h3>Web, Desktop &amp; ARM Handhelds</h3>
-                            <p>Play instantly in WebGL2 browsers, export standalone desktop apps via Electron, or
-                                run natively on Linux &amp; ARM handhelds with <code>core-c</code>.</p>
+                            <p>Play instantly in the Online Console, share standalone desktop builds, or
+                                carry your <code>.pxz</code> spritzes onto Linux &amp; ARM handhelds.</p>
                         </div>
                     </div>
                 </div>
@@ -145,11 +144,20 @@
         </div>
     </section>
 
-    <!-- Demo Section -->
+    <!-- Announcements Section -->
+    <section id="announcements" class="section">
+        <div class="container">
+            <h2 class="section-title">Announcements &amp; Releases</h2>
+            <p class="section-subtitle">Latest engine milestones, formalized Mana pixel-art rigs, and ecosystem updates</p>
+            <div id="announcementsGrid" class="eco-grid"></div>
+        </div>
+    </section>
+
+    <!-- Demo & Online Apps Section -->
     <section id="demo" class="section demo">
         <div class="container">
-            <h2 class="section-title">Try It Out</h2>
-            <p class="section-subtitle">Play a showcase cartridge or launch PixoSpritz Studio right in your browser</p>
+            <h2 class="section-title">Online Console &amp; Studio Editor</h2>
+            <p class="section-subtitle">Play public spritzes instantly in the Console, explore the Public Demo Editor, or sign in to publish with your PixoSpritz Creator Account</p>
             <div class="demo-container">
                 <div class="demo-links">
                     <a href="" target="_blank" class="demo-link" id="demo-link">
@@ -163,86 +171,195 @@
                             style="flex:1;min-width:120px;" required>
                         <button type="submit" style="padding:4px 12px;">Open Console</button>
                     </form>
-                    <a href="" target="_blank" class="demo-link" id="editor-link">
+                    <a href="editor/index.html?mode=demo" target="_blank" class="demo-link" id="editor-link">
                         <span class="demo-icon">🛠️</span>
-                        <span class="demo-text">Open PixoSpritz Studio</span>
+                        <span class="demo-text">Online Editor (Public Demo / Creator Login)</span>
                     </a>
-                    <a href="https://github.com/ConflictingTheories/calliope-pixos/releases" target="_blank"
-                        rel="noopener noreferrer" class="demo-link">
-                        <span class="demo-icon">⬇️</span>
-                        <span class="demo-text">Download Desktop Player</span>
+                    <a href="#creator" class="demo-link">
+                        <span class="demo-icon">🚀</span>
+                        <span class="demo-text">Creator Dashboard &amp; Publishing</span>
                     </a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Games Section -->
+    <!-- Asset Store Front Section -->
+    <section id="asset-store" class="section about">
+        <div class="container">
+            <h2 class="section-title">PixoSpritz Asset Store Front</h2>
+            <p class="section-subtitle">Publicly searchable .pxpack assets, Mana character overlays, native Pixel-Art VFX, tilesets, and audio — buy with a PixoSpritz Account or instant Guest Checkout with email receipt</p>
+            <div class="eco-toolbar">
+                <input type="search" id="assetSearchInput" class="eco-input" placeholder="Search assets, Mana overlays, pixel VFX, tilesets...">
+                <select id="assetCategoryFilter" class="eco-select">
+                    <option value="all">All Categories</option>
+                    <option value="Characters & Avatars">Characters &amp; Avatars</option>
+                    <option value="VFX & Shaders">VFX &amp; Shaders</option>
+                    <option value="Tilesets & Props">Tilesets &amp; Props</option>
+                    <option value="Audio & SFX">Audio &amp; SFX</option>
+                    <option value="UI & Themes">UI &amp; Themes</option>
+                </select>
+                <select id="assetUniverseFilter" class="eco-select">
+                    <option value="all">All Shared Universes</option>
+                </select>
+            </div>
+            <div id="assetStoreGrid" class="eco-grid"></div>
+        </div>
+    </section>
+
+    <!-- Game Store Front & Featured Promotions Section -->
     <section id="games" class="section games">
         <div class="container">
-            <h2 class="section-title">Showcase Cartridges</h2>
-            <p class="section-subtitle">Playable .pxz demos built with PixoSpritz</p>
-            <div id="gamesGrid" class="games-grid">
-                <!-- Games will be loaded dynamically via JavaScript -->
-                <div class="loading">Loading games...</div>
+            <h2 class="section-title">Online Game Store Front &amp; Community Spritzes</h2>
+            <p class="section-subtitle">Publicly accessible showcase &amp; featured promotions — purchased .pxz spritzes link automatically to your PixoSpritz Account and Online Console</p>
+            <div class="eco-toolbar">
+                <input type="search" id="gameSearchInput" class="eco-input" placeholder="Search playable .pxz spritzes, RPGs, visual novels, dioramas...">
             </div>
+            <div id="gameStoreGrid" class="eco-grid"></div>
+            <div id="gamesGrid" class="games-grid" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- Community Shared Universes Section -->
+    <section id="universes" class="section">
+        <div class="container">
+            <h2 class="section-title">Community Shared Universes</h2>
+            <p class="section-subtitle">Collaborate across shared lore, canonical Mana asset packs, and interconnected .pxz spritzes</p>
+            <div id="universesGrid" class="eco-grid"></div>
+        </div>
+    </section>
+
+    <!-- Creator Dashboard Section -->
+    <section id="creator" class="section about">
+        <div class="container">
+            <h2 class="section-title">Creator Dashboard &amp; PixoSpritz Account</h2>
+            <p class="section-subtitle">Sign in to manage your developer profile, publish store listings, unlock full Online Editor cloud sync, and redownload purchased assets</p>
+
+            <div id="creatorAuthView" class="eco-auth-grid">
+                <div class="eco-panel">
+                    <h3>⚡ Quick Creator Demo Login</h3>
+                    <p class="eco-muted">Explore the full Creator Dashboard, publish listings, and test Account Checkout linked to the Online Editor &amp; Console.</p>
+                    <button type="button" id="demoCreatorLoginBtn" class="btn btn-primary">Sign In as Demo Creator (@lanternkeeper)</button>
+                </div>
+                <div class="eco-panel">
+                    <h3>✨ Create PixoSpritz Developer Account</h3>
+                    <form id="creatorRegisterForm" class="eco-form">
+                        <input type="text" id="regDisplayName" class="eco-input" placeholder="Display Name (e.g. Aria Forge)" required>
+                        <input type="text" id="regStudioName" class="eco-input" placeholder="Studio / Collective Name (optional)">
+                        <input type="email" id="regEmail" class="eco-input" placeholder="Email Address" required>
+                        <input type="password" id="regPassword" class="eco-input" placeholder="Password (min 6 chars)" required>
+                        <button type="submit" class="btn btn-secondary">Register &amp; Open Dashboard</button>
+                        <p id="creatorAuthStatus" class="eco-muted"></p>
+                    </form>
+                </div>
+            </div>
+
+            <div id="creatorDashboardView" style="display:none;">
+                <div class="eco-dash-bar">
+                    <div id="creatorGreeting"></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a href="editor/index.html" target="_blank" class="btn btn-primary btn-sm">🛠️ Open Full Online Editor</a>
+                        <a href="console/index.html" target="_blank" class="btn btn-secondary btn-sm">🎮 Open Online Console</a>
+                        <button type="button" id="creatorLogoutBtn" class="btn btn-outline btn-sm">Sign Out</button>
+                    </div>
+                </div>
+                <div class="eco-dash-grid">
+                    <div class="eco-panel">
+                        <h3>🚀 Publish Asset or Spritz Listing</h3>
+                        <form id="creatorPublishForm" class="eco-form">
+                            <select id="publishType" class="eco-select">
+                                <option value="asset">Asset Pack (.pxpack)</option>
+                                <option value="game">Playable Spritz (.pxz)</option>
+                            </select>
+                            <input type="text" id="publishTitle" class="eco-input" placeholder="Listing Title" required>
+                            <input type="text" id="publishCategory" class="eco-input" placeholder="Category (e.g. Characters & Avatars)" required>
+                            <input type="number" id="publishPrice" class="eco-input" min="0" step="0.50" value="0" placeholder="Price USD (0 for Free)">
+                            <select id="publishUniverse" class="eco-select"></select>
+                            <input type="text" id="publishTags" class="eco-input" placeholder="Tags (comma-separated)">
+                            <textarea id="publishDesc" class="eco-input" rows="2" placeholder="Short description..."></textarea>
+                            <button type="submit" class="btn btn-primary">Publish to Storefront</button>
+                        </form>
+                    </div>
+                    <div class="eco-panel">
+                        <h3>👤 Developer Profile</h3>
+                        <form id="creatorProfileForm" class="eco-form">
+                            <input type="text" id="profileDisplayName" class="eco-input" placeholder="Display Name" required>
+                            <input type="text" id="profileStudioName" class="eco-input" placeholder="Studio Name">
+                            <textarea id="profileBio" class="eco-input" rows="2" placeholder="Creator bio..."></textarea>
+                            <button type="submit" class="btn btn-secondary">Save Profile</button>
+                        </form>
+                        <h4 style="margin-top:1.5rem;">📦 My Store Listings</h4>
+                        <div id="creatorListingsList" class="eco-list"></div>
+                    </div>
+                </div>
+                <div class="eco-panel" style="margin-top:1.5rem;">
+                    <h3>🧾 Purchase History &amp; Easy Redownloads</h3>
+                    <div id="creatorPurchasesList" class="eco-list"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tutorials Section -->
+    <section id="tutorials" class="section">
+        <div class="container">
+            <h2 class="section-title">Creator Tutorials &amp; Walkthroughs</h2>
+            <p class="section-subtitle">Hands-on guides using PixoSpritz Studio IDE and PixoScript — from linking zones and portals to directing cutscenes and pixel-art VFX</p>
+            <div id="tutorialsGrid" class="eco-grid"></div>
         </div>
     </section>
 
     <!-- Documentation Section -->
     <section id="docs" class="section docs">
         <div class="container">
-            <h2 class="section-title">Documentation &amp; Resources</h2>
+            <h2 class="section-title">Creator Documentation &amp; Guides</h2>
             <div class="docs-grid">
                 <div class="doc-card">
-                    <h3>📚 Getting Started</h3>
-                    <p>Set up the monorepo, open PixoSpritz Studio, and build your first playable <code>.pxz</code>
-                        zone in 10 minutes.</p>
-                    <a href="docs.html?topic=getting-started" class="doc-link">Read Guide →</a>
+                    <h3>🧠 Mental Models</h3>
+                    <p>Understand how a <code>.pxz</code> spritz works: Zones, Portals, Modes, the Universal State
+                        Database, portable <code>.pxa</code> Avatars, and the 4 Studio perspectives.</p>
+                    <a href="docs.html?topic=mental-models" class="doc-link">Learn Mental Models →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>🛠️ Studio Editor Guide</h3>
-                    <p>Master the World, Story, Craft, and Code perspectives, shortcuts, 2.5D/3D mapping, and asset
-                        workflows.</p>
-                    <a href="docs.html?topic=editor-guide" class="doc-link">Editor Docs →</a>
+                    <h3>🛠️ Studio IDE Guide</h3>
+                    <p>Master World, Story, Craft, and Code — paint maps, design Mana-style characters, manage state
+                        records, playtest with <code>Ctrl+T</code>, and publish.</p>
+                    <a href="docs.html?topic=editor-guide" class="doc-link">Open Studio Guide →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>📜 PixoScript Reference</h3>
-                    <p>Sandboxed Lua-compatible scripting syntax, engine callbacks, <code>pixos.ui</code> HUDs, and
-                        save APIs.</p>
-                    <a href="docs.html?topic=scripting" class="doc-link">Scripting Docs →</a>
+                    <h3>🗺️ Zones, Maps &amp; Portals</h3>
+                    <p>Sculpt 2.5D/3D zones, place lighting and spawn points, wire door portals in the World Overview
+                        graph, and connect shared worlds with <code>pxz://</code> links.</p>
+                    <a href="docs.html?topic=zones-portals" class="doc-link">Zones &amp; Portals →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>📖 Engine API Reference</h3>
-                    <p>Comprehensive documentation of the PixoSpritz runtime API, scene objects, audio, and triggers.
-                    </p>
-                    <a href="docs.html?topic=api" class="doc-link">View API Docs →</a>
+                    <h3>📜 PixoScript (.pxs) Guide</h3>
+                    <p>Script NPC interactions, trigger zones, State DB flags, inventory items, dialogue choices, audio,
+                        and camera beats with clean Lua-style <code>pixos.*</code> commands.</p>
+                    <a href="docs.html?topic=scripting" class="doc-link">PixoScript Guide →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>📦 Spritz Format v1.1.0</h3>
-                    <p>Normative <code>.pxz</code> spritz specification (games, movies, puzzles, dioramas, visual novels), JSON schemas, migrations, and conformance
-                        validators.</p>
-                    <a href="docs.html?topic=format" class="doc-link">Format Spec →</a>
+                    <h3>🎬 Cutscenes &amp; Pixel-Art VFX</h3>
+                    <p>Direct live-world <strong>SpritzCut 2.0</strong> (<code>.pxc</code>) timelines and craft crisp
+                        dual-buffer pixel-art effects, hit flashes, and screen transitions.</p>
+                    <a href="docs.html?topic=cutscenes-vfx" class="doc-link">Cutscenes &amp; VFX →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>🎓 Tutorials</h3>
-                    <p>Step-by-step guides for building Spritz packages, maps, sprites, cutscenes, and custom game
-                        modes.</p>
-                    <a href="docs.html?topic=tutorials" class="doc-link">Browse Tutorials →</a>
+                    <h3>🎓 Step-by-Step Tutorials</h3>
+                    <p>Five hands-on Studio walkthroughs: your first spritz, linking portals, scripting events,
+                        directing cutscenes with VFX, and building <code>.pxa</code> avatars.</p>
+                    <a href="docs.html?topic=tutorials" class="doc-link">Start Tutorials →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>🗺️ Strategic Roadmap</h3>
-                    <p>Explore upcoming engine primitives, Studio UX milestones, and ARM Linux handheld parity.</p>
-                    <a href="docs.html?topic=roadmap" class="doc-link">View Roadmap →</a>
+                    <h3>❓ Creator Help &amp; FAQ</h3>
+                    <p>Answers on spritzes, Studio IDE workflows, PixoScript, custom assets, Creator Accounts, and
+                        licensing.</p>
+                    <a href="docs.html?topic=faq" class="doc-link">Read FAQ →</a>
                 </div>
                 <div class="doc-card">
-                    <h3>❓ FAQ</h3>
-                    <p>Answers on licensing, supported platforms, 3D assets, scripting, and package distribution.</p>
-                    <a href="docs.html?topic=faq" class="doc-link">See FAQ →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>💬 Community</h3>
-                    <p>Join GitHub Discussions to share cartridges, ask questions, and help shape PixoSpritz.</p>
+                    <h3>💬 Creator Community</h3>
+                    <p>Share your spritzes, swap pixel-art packs, join shared universes, and ask questions with other
+                        PixoSpritz creators.</p>
                     <a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
                         rel="noopener noreferrer" class="doc-link">Join Community →</a>
                 </div>
@@ -253,44 +370,43 @@
                 <h3 class="faq-title">Frequently Asked Questions</h3>
                 <div class="faq-list">
                     <details class="faq-item">
-                        <summary>What is PixoSpritz?</summary>
-                        <p>PixoSpritz is a retro-inspired PS1/PS2-era WebGL2 &amp; native C/OpenGL game engine,
-                            visual Studio IDE (<code>packages/editor</code>), and cross-platform player ecosystem
-                            for hybrid sprite + 3D RPGs, tactical adventures, and interactive stories.</p>
+                        <summary>What is a spritz (.pxz)?</summary>
+                        <p>A <strong>spritz</strong> is a self-contained <code>.pxz</code> package created in
+                            PixoSpritz Studio. It can be an RPG, visual novel, interactive movie, diorama, puzzle,
+                            or tactical adventure — bundling your zones, sprites, 3D props, cutscenes, VFX, audio,
+                            and PixoScript into one portable file.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Is it free to use?</summary>
-                        <p>PixoSpritz uses a Dual License: it is free under <strong>CC-BY-NC-SA-4.0</strong> for
-                            education, non-commercial projects, and individual non-profit artists. Commercial games,
-                            for-profit services, or client work require a commercial license — see the root
-                            <code>LICENSE</code> file for details.</p>
+                        <summary>Do I need to know programming to build in PixoSpritz Studio?</summary>
+                        <p>No. You can sculpt zones, paint maps, link portals, design Mana-style characters, manage
+                            your State Database, and direct <strong>SpritzCut 2.0</strong> cutscenes and pixel-art
+                            VFX visually in Studio. When you want custom puzzles or branching events, approachable
+                            <strong>PixoScript</strong> (<code>.pxs</code>) is built right in.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>What platforms does it support?</summary>
-                        <p>Experiences packaged as <code>.pxz</code> (Spritz v1.1.0) cartridges run in any modern WebGL2
-                            browser via PixoSpritz Console, on macOS, Windows, and Linux desktops via the Electron
-                            Desktop Player (<code>packages/player-desktop</code>), and natively on Linux &amp; ARM
-                            handhelds via the C / OpenGL ES / Lua 5.4 runtime (<code>packages/core-c</code>).</p>
+                        <summary>Where can players play my spritz?</summary>
+                        <p>Every <code>.pxz</code> spritz plays directly in the web via the <strong>Online
+                            Console</strong>, on macOS, Windows, and Linux with the Desktop Player, and on Linux
+                            &amp; ARM handhelds — with the same portable saves and <code>.pxa</code> avatars.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Do I need to know programming?</summary>
-                        <p>No. You can build zones, paint 2.5D/3D maps, wire portals and behaviors, direct
-                            <strong>SpritzCut 2.0</strong> cutscenes, and edit RPG databases visually inside
-                            PixoSpritz Studio. <strong>PixoScript</strong> (<code>.pxs</code>, sandboxed Lua) and
-                            <strong>Mushu Flow</strong> shaders (<code>.pxsl</code>) are ready whenever you want
-                            custom mechanics.</p>
+                        <summary>Can I import my own pixel art, 3D props, and music?</summary>
+                        <p>Yes. Drop custom sprite sheets, tileset atlases, <code>.glb</code>/<code>.gltf</code>/
+                            <code>.obj</code> 3D props, OGG/WAV music and SFX, and 48×64 Character Designer overlays
+                            straight into the Craft perspective, or install packs from the Asset Store.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Can I use my own assets?</summary>
-                        <p>Absolutely. PixoSpritz supports custom sprite sheets, tileset atlases, 3D models
-                            (<code>.glb</code>, <code>.gltf</code>, and <code>.obj</code>), textures, OGG/WAV audio
-                            with layered music stems, custom shaders, and localization tables.</p>
+                        <summary>How do portals and Shared Universes work?</summary>
+                        <p>Inside a spritz, place a Portal in the World perspective to link rooms and zones. To
+                            connect with other creators in a Shared Universe, point a portal to a
+                            <code>pxz://</code> address so players can walk between worlds with their
+                            <code>.pxa</code> avatar.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Is multiplayer supported?</summary>
-                        <p>Yes. PixoSpritz includes a WebSocket multiplayer and zone synchronization server
-                            (<code>packages/server</code>) alongside federated <code>pxz://</code> cross-package
-                            portals for shared worlds.</p>
+                        <summary>Is PixoSpritz free to use?</summary>
+                        <p>PixoSpritz is free under <strong>CC-BY-NC-SA-4.0</strong> for education, non-commercial
+                            spritzes, and individual non-profit artists, with commercial licenses available when
+                            you are ready to sell your creations.</p>
                     </details>
                 </div>
             </div>
@@ -379,13 +495,12 @@
                 <div class="footer-section">
                     <h4>Resources</h4>
                     <ul class="footer-links">
-                        <li><a href="#docs">Documentation</a></li>
-                        <li><a href="docs.html?topic=getting-started">Getting Started</a></li>
-                        <li><a href="docs.html?topic=format">Spritz v1.1.0 Spec</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
-                                rel="noopener noreferrer">GitHub</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/issues" target="_blank"
-                                rel="noopener noreferrer">Report Issue</a></li>
+                        <li><a href="docs.html?topic=mental-models">Mental Models</a></li>
+                        <li><a href="docs.html?topic=editor-guide">Studio IDE Guide</a></li>
+                        <li><a href="docs.html?topic=zones-portals">Zones &amp; Portals</a></li>
+                        <li><a href="docs.html?topic=scripting">PixoScript Guide</a></li>
+                        <li><a href="docs.html?topic=cutscenes-vfx">Cutscenes &amp; VFX</a></li>
+                        <li><a href="docs.html?topic=tutorials">Tutorials</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
@@ -402,9 +517,36 @@
         </div>
     </footer>
 
+    <!-- Checkout Modal (Account & Guest Checkout w/ Email Receipt + Download Link) -->
+    <div id="checkoutModal" class="eco-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+        <div class="eco-modal-content">
+            <div class="eco-modal-header">
+                <h3 id="checkoutModalTitle">PixoSpritz Store Checkout</h3>
+                <button type="button" id="closeCheckoutModal" class="eco-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <p id="checkoutItemSummary" class="eco-checkout-summary"></p>
+            <div class="eco-checkout-options">
+                <div class="eco-panel">
+                    <h4>1. PixoSpritz Account Checkout</h4>
+                    <p id="checkoutAccountNote" class="eco-muted"></p>
+                    <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Complete with PixoSpritz Account</button>
+                </div>
+                <div class="eco-panel">
+                    <h4>2. Guest Checkout (Email Receipt &amp; Download Link)</h4>
+                    <form id="guestCheckoutForm" class="eco-form">
+                        <input type="email" id="guestCheckoutEmail" class="eco-input" placeholder="you@example.com" required>
+                        <button type="submit" class="btn btn-secondary btn-sm">Checkout as Guest &amp; Send Receipt</button>
+                    </form>
+                </div>
+            </div>
+            <div id="checkoutReceiptBox" class="eco-receipt-box" style="display:none;"></div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="config.js"></script>
     <script src="js/script.js"></script>
+    <script src="js/ecosystem.js"></script>
 </body>
 
 </html>

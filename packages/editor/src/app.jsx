@@ -52,6 +52,10 @@ import TriggerReferenceDrawer from './components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from './components/AssetImportDialog.jsx';
 import AvatarArchiveViewer from './character-builder/AvatarArchiveViewer.jsx';
 import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
+import CreatorAccountGate, {
+  readCreatorSession,
+  isDemoQueryMode,
+} from './components/CreatorAccountGate.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
 const ModelPreview = getTool('model-preview').component;
@@ -496,6 +500,12 @@ const App = () => {
     setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
   }, []);
   const saveStatus = useSaveStatus();
+  // PixoSpritz Creator Account (Public Demo Mode vs. Logged-In Creator Platform)
+  const [creatorSession, setCreatorSession] = useState(() => readCreatorSession());
+  const [creatorGateOpen, setCreatorGateOpen] = useState(false);
+  const [creatorGateReason, setCreatorGateReason] = useState('');
+  const [demoModeBadge] = useState(() => isDemoQueryMode());
+
   // (Publishing vertical) "Publish to SVRN" dialog state.
   const [svrnPublishOpen, setSvrnPublishOpen] = useState(false);
   const [svrnPublishBusy, setSvrnPublishBusy] = useState(false);
@@ -5092,7 +5102,32 @@ const App = () => {
           </Suspense>
         ) : (
           <div className="editor-empty-state">
-            <div className="editor-empty-state__eyebrow">PACKAGE WORKBENCH</div>
+            <div className="editor-empty-state__eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span>PACKAGE WORKBENCH</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatorGateReason('');
+                  setCreatorGateOpen(true);
+                }}
+                style={{
+                  background: creatorSession?.user ? 'rgba(78, 205, 196, 0.16)' : 'rgba(255, 107, 157, 0.14)',
+                  border: creatorSession?.user ? '1px solid rgba(78, 205, 196, 0.45)' : '1px solid rgba(255, 107, 157, 0.45)',
+                  color: 'inherit',
+                  borderRadius: 999,
+                  padding: '2px 10px',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {creatorSession?.user
+                  ? `Creator: @${creatorSession.user.username || creatorSession.user.displayName}`
+                  : demoModeBadge
+                    ? 'Public Demo Mode · Sign In for Full Studio'
+                    : 'Sign In to Creator Account'}
+              </button>
+            </div>
             <h2 className="editor-empty-state__title">Start with a world.</h2>
             <p className="editor-empty-state__desc">
               Open a spritz (.pxz) package to inspect its maps, scripts, sprites, and connected game
@@ -5289,10 +5324,24 @@ const App = () => {
         warningCount={warningCount}
         dirtyCount={dirtyPaths.length}
         onNavigateFile={path => handleAssetSelect(path)}
-        onPublishSvrn={() => setSvrnPublishOpen(true)}
+        onPublishSvrn={() => {
+          if (!creatorSession?.user) {
+            setCreatorGateReason('Sign in to your PixoSpritz Creator Account to publish spritzes to the Storefront.');
+            setCreatorGateOpen(true);
+            return;
+          }
+          setSvrnPublishOpen(true);
+        }}
         defaultFileName={
           manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'
         }
+      />
+      <CreatorAccountGate
+        open={creatorGateOpen}
+        reason={creatorGateReason}
+        onClose={() => setCreatorGateOpen(false)}
+        onSessionChange={next => setCreatorSession(next)}
+        onContinueDemo={() => toast.info('Continuing in Public Demo Mode')}
       />
       <PublishToSvrnDialog
         open={svrnPublishOpen}

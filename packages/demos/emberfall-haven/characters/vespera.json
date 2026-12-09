@@ -5,7 +5,7 @@
   "classId": "warden",
   "level": 10,
   "exp": 0,
-  "sprite": "sprites/vespera.json",
+  "sprite": "sprites/hero_base.json",
   "portraitSrc": "textures/portraits/vespera.png",
   "appearance": {
     "bodyType": "default",

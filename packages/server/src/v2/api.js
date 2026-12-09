@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import ClientManager from './clientManager.js';
 import ZoneHandler from './zoneHandler.js';
@@ -7,6 +8,8 @@ import SharedDataStore from './sharedStore.js';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../utils/security.js';
 import { RedisStore } from '../utils/redis-store.js';
 import { Authenticator } from '../auth/index.js';
+import { EcosystemStore } from '../ecosystem/ecosystemStore.js';
+import { createEcosystemRouter } from '../ecosystem/ecosystemRouter.js';
 
 /**
  * PixoSpritz WebSocket API Server
@@ -15,10 +18,30 @@ import { Authenticator } from '../auth/index.js';
  * Includes security features: rate limiting, input validation, connection tracking.
  */
 export default class API {
-  constructor() {
-    const port = process.env.PORT || 8080;
-    // maxPayload caps frame size so a single client cannot exhaust memory
-    this.wss = new WebSocketServer({ port, maxPayload: 256 * 1024 });
+  constructor(options = {}) {
+    const port = options.port ?? process.env.PORT ?? 8080;
+    this.port = port;
+
+    // Security: JWT Authentication (optional in dev, required in production)
+    this.authenticator = new Authenticator({
+      required: process.env.NODE_ENV === 'production',
+      tokenExpiry: parseInt(process.env.JWT_EXPIRY) || 3600,
+    });
+
+    // PixoSpritz Ecosystem Store & REST Router (Accounts, Storefront, Creator Dashboard, Universes)
+    this.ecosystemStore = new EcosystemStore({
+      filePath: options.ecosystemStorePath || process.env.PIXOS_ECOSYSTEM_STORE_PATH || null,
+    });
+    this.httpHandler = createEcosystemRouter({
+      store: this.ecosystemStore,
+      authenticator: this.authenticator,
+    });
+    this.httpServer = http.createServer(this.httpHandler);
+
+    // Attach WebSocketServer to the shared HTTP server (maxPayload caps frame size)
+    this.wss = new WebSocketServer({ server: this.httpServer, maxPayload: 256 * 1024 });
+    this.httpServer.listen(port);
+
     // Heartbeat: drop clients that stop answering pings (half-open sockets)
     this.heartbeat = setInterval(() => {
       for (const ws of this.wss.clients) {
@@ -51,13 +74,7 @@ export default class API {
     // Security: Connection tracking (max 5 connections per IP)
     this.connectionTracker = new ConnectionTracker(5);
 
-    // Security: JWT Authentication (optional in dev, required in production)
-    this.authenticator = new Authenticator({
-      required: process.env.NODE_ENV === 'production',
-      tokenExpiry: parseInt(process.env.JWT_EXPIRY) || 3600,
-    });
-
-    console.info(`[API] WebSocket server initialized on port ${port}`);
+    console.info(`[API] WebSocket + Ecosystem HTTP server initialized on port ${port}`);
   }
 
   /**
@@ -350,6 +367,7 @@ export default class API {
     this.authenticator.destroy();
     this.stateStore?.destroy?.().catch(() => {});
     this.wss.close();
+    this.httpServer?.close?.();
   }
 
   /**

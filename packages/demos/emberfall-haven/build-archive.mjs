@@ -4,11 +4,14 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import {
   generateGardenTilesetAtlas,
-  generateCharacterSheet,
   generatePortrait,
   generatePropSheet,
 } from '../verdant-sanctum/art-renderer.mjs';
-import { generateOverlaySheet } from './overlay-renderer.mjs';
+import {
+  generateOverlaySheet,
+  generateBaseHeroSheet,
+  generateCompositeCharacterSheet,
+} from './overlay-renderer.mjs';
 import {
   buildBakedSpriteDefinition,
   buildSpritePixoscriptDeclaration,
@@ -386,7 +389,42 @@ putJson('tilesets/emberfall/tiles.json', {
 // ---------------------------------------------------------------------------
 // 4. Multi-Action HD-2D Character Sprites Linked to Real Kenney .glb Rigs
 // ---------------------------------------------------------------------------
+const OVERLAY_SPECS = [
+  { id: 'hair_crest', name: 'Spiky Crest Hair', slot: 'hair', style: 'crest', main: [184, 76, 44], accent: [248, 198, 92] },
+  { id: 'hair_flowing', name: 'Flowing Locks', slot: 'hair', style: 'flowing', main: [224, 182, 112], accent: [255, 228, 168] },
+  { id: 'hair_bob', name: 'Lantern Bob', slot: 'hair', style: 'bob', main: [78, 92, 134], accent: [148, 192, 245] },
+  { id: 'eyes_amber', name: 'Bright Amber Eyes', slot: 'eyes', style: 'amber', main: [245, 184, 52], accent: [255, 242, 188] },
+  { id: 'eyes_emerald', name: 'Mana Emerald Eyes', slot: 'eyes', style: 'emerald', main: [56, 188, 122], accent: [192, 255, 214] },
+  { id: 'outfit_keeper', name: 'Lantern Keeper Tunic', slot: 'outfit', style: 'keeper', main: [204, 126, 42], accent: [248, 212, 108] },
+  { id: 'outfit_paladin', name: 'Spire Plate', slot: 'outfit', style: 'paladin', main: [112, 136, 174], accent: [244, 196, 76] },
+  { id: 'outfit_scholar', name: 'Artificer Coat', slot: 'outfit', style: 'scholar', main: [72, 116, 94], accent: [228, 196, 114] },
+  { id: 'hat_circlet', name: 'Sun Circlet', slot: 'hat', style: 'circlet', main: [242, 198, 72], accent: [120, 232, 255] },
+  { id: 'hat_hood', name: 'Traveler Hood', slot: 'hat', style: 'hood', main: [94, 62, 48], accent: [228, 168, 78] },
+  { id: 'back_cloak', name: 'Ember Cloak', slot: 'back', style: 'cloak', main: [168, 52, 42], accent: [246, 198, 86] },
+  { id: 'back_wings', name: 'Aether Wings', slot: 'back', style: 'wings', main: [124, 214, 255], accent: [224, 248, 255] },
+  { id: 'weapon_lantern', name: 'Brass Hearth Lantern', slot: 'weapon', style: 'lantern', main: [204, 152, 58], accent: [255, 224, 118] },
+  { id: 'weapon_blade', name: 'Sunforge Blade', slot: 'weapon', style: 'blade', main: [218, 228, 242], accent: [248, 182, 54] },
+  { id: 'aura_ember', name: 'Ember Resonance Aura', slot: 'aura', style: 'ember', main: [255, 164, 54], accent: [255, 228, 138] },
+];
+const OVERLAY_BY_ID = Object.fromEntries(OVERLAY_SPECS.map(o => [o.id, o]));
+
 const SPRITE_SPECS = {
+  hero_base: {
+    role: 'avatar',
+    sourceModel: 'models/character-female-a.glb',
+    archetype: 'base',
+    primary: [226, 216, 198],
+    secondary: [236, 228, 212],
+    pants: [84, 74, 98],
+    trim: [218, 166, 68],
+    hair: [146, 102, 74],
+    underHair: [146, 102, 74],
+    skin: [248, 214, 188],
+    boot: [106, 68, 46],
+    eye: [58, 148, 118],
+    bg: [26, 46, 58],
+    modularLayers: null,
+  },
   soraia: {
     role: 'avatar',
     sourceModel: 'models/character-female-a.glb',
@@ -396,11 +434,19 @@ const SPRITE_SPECS = {
     cloak: [186, 98, 28],
     pauldron: [244, 198, 78],
     trim: [252, 220, 108],
-    hair: [168, 66, 36],
+    hair: [184, 76, 44],
     skin: [248, 214, 188],
-    boot: [78, 48, 32],
-    eye: [42, 152, 98],
+    boot: [94, 58, 38],
+    eye: [245, 184, 52],
     bg: [22, 54, 64],
+    modularLayers: [
+      OVERLAY_BY_ID.back_cloak,
+      OVERLAY_BY_ID.eyes_amber,
+      OVERLAY_BY_ID.outfit_keeper,
+      OVERLAY_BY_ID.hair_crest,
+      OVERLAY_BY_ID.hat_circlet,
+      OVERLAY_BY_ID.weapon_lantern,
+    ],
   },
   orin: {
     role: 'npc',
@@ -413,9 +459,14 @@ const SPRITE_SPECS = {
     trim: [232, 192, 96],
     hair: [212, 214, 222],
     skin: [238, 200, 174],
-    boot: [68, 44, 28],
+    boot: [78, 52, 34],
     eye: [72, 96, 118],
     bg: [48, 38, 28],
+    modularLayers: [
+      OVERLAY_BY_ID.outfit_scholar,
+      { slot: 'hair', style: 'flowing', main: [214, 216, 226], accent: [246, 248, 255] },
+      OVERLAY_BY_ID.hat_hood,
+    ],
   },
   vespera: {
     role: 'npc',
@@ -427,11 +478,19 @@ const SPRITE_SPECS = {
     pauldron: [226, 188, 86],
     trim: [132, 216, 255],
     hair: [74, 68, 96],
-    skin: [214, 210, 202],
-    boot: [34, 30, 44],
+    skin: [224, 218, 232],
+    boot: [44, 38, 58],
     eye: [166, 120, 255],
-    outline: [22, 18, 34, 245],
+    outline: [24, 18, 38, 255],
     bg: [30, 24, 52],
+    modularLayers: [
+      { slot: 'aura', style: 'ember', main: [88, 206, 248], accent: [214, 248, 255] },
+      OVERLAY_BY_ID.back_wings,
+      OVERLAY_BY_ID.outfit_paladin,
+      OVERLAY_BY_ID.hair_bob,
+      OVERLAY_BY_ID.hat_circlet,
+      OVERLAY_BY_ID.weapon_blade,
+    ],
   },
   scout: {
     role: 'npc',
@@ -444,14 +503,25 @@ const SPRITE_SPECS = {
     trim: [236, 206, 118],
     hair: [92, 64, 42],
     skin: [236, 198, 168],
-    boot: [66, 46, 32],
-    eye: [48, 86, 118],
+    boot: [76, 52, 36],
+    eye: [56, 188, 122],
     bg: [28, 48, 62],
+    modularLayers: [
+      { slot: 'back', style: 'cloak', main: [46, 102, 122], accent: [232, 198, 104] },
+      OVERLAY_BY_ID.eyes_emerald,
+      { slot: 'outfit', style: 'keeper', main: [56, 124, 146], accent: [236, 206, 118] },
+      { slot: 'hair', style: 'crest', main: [108, 72, 46], accent: [224, 186, 114] },
+      OVERLAY_BY_ID.weapon_blade,
+    ],
   },
 };
 
 for (const [id, spec] of Object.entries(SPRITE_SPECS)) {
-  putFile(`textures/sprites/${id}.png`, generateCharacterSheet(id, spec));
+  const pngBuf =
+    id === 'hero_base'
+      ? generateBaseHeroSheet(spec)
+      : generateCompositeCharacterSheet(spec, spec.modularLayers || []);
+  putFile(`textures/sprites/${id}.png`, pngBuf);
   putFile(`textures/portraits/${id}.png`, generatePortrait(id, spec));
 
   const baseDef = buildBakedSpriteDefinition({
@@ -528,24 +598,8 @@ for (const prop of ['chest', 'sundial', 'portal_arch', 'lantern_post']) {
 }
 
 // ---------------------------------------------------------------------------
-// 4b. Compatible Modular Character Overlay Assets (96x128 · 4-Dir Rig)
+// 4b. Compatible Modular Character Overlay Assets (96x128 · 4-Dir Mana Rig)
 // ---------------------------------------------------------------------------
-const OVERLAY_SPECS = [
-  { id: 'hair_crest', name: 'Spiky Crest Hair', slot: 'hair', style: 'crest', main: [184, 76, 44], accent: [248, 198, 92] },
-  { id: 'hair_flowing', name: 'Flowing Locks', slot: 'hair', style: 'flowing', main: [224, 182, 112], accent: [255, 228, 168] },
-  { id: 'hair_bob', name: 'Lantern Bob', slot: 'hair', style: 'bob', main: [78, 92, 134], accent: [148, 192, 245] },
-  { id: 'eyes_amber', name: 'Bright Amber Eyes', slot: 'eyes', style: 'amber', main: [245, 184, 52], accent: [255, 242, 188] },
-  { id: 'outfit_keeper', name: 'Lantern Keeper Tunic', slot: 'outfit', style: 'keeper', main: [204, 126, 42], accent: [248, 212, 108] },
-  { id: 'outfit_paladin', name: 'Spire Plate', slot: 'outfit', style: 'paladin', main: [112, 136, 174], accent: [244, 196, 76] },
-  { id: 'outfit_scholar', name: 'Artificer Coat', slot: 'outfit', style: 'scholar', main: [72, 116, 94], accent: [228, 196, 114] },
-  { id: 'hat_circlet', name: 'Sun Circlet', slot: 'hat', style: 'circlet', main: [242, 198, 72], accent: [120, 232, 255] },
-  { id: 'hat_hood', name: 'Traveler Hood', slot: 'hat', style: 'hood', main: [94, 62, 48], accent: [228, 168, 78] },
-  { id: 'back_cloak', name: 'Ember Cloak', slot: 'back', style: 'cloak', main: [168, 52, 42], accent: [246, 198, 86] },
-  { id: 'back_wings', name: 'Aether Wings', slot: 'back', style: 'wings', main: [124, 214, 255], accent: [224, 248, 255] },
-  { id: 'weapon_lantern', name: 'Brass Hearth Lantern', slot: 'weapon', style: 'lantern', main: [204, 152, 58], accent: [255, 224, 118] },
-  { id: 'weapon_blade', name: 'Sunforge Blade', slot: 'weapon', style: 'blade', main: [218, 228, 242], accent: [248, 182, 54] },
-  { id: 'aura_ember', name: 'Ember Resonance Aura', slot: 'aura', style: 'ember', main: [255, 164, 54], accent: [255, 228, 138] },
-];
 
 const soraiaTemplateDef = JSON.parse(fs.readFileSync(path.join(ROOT, 'sprites/soraia.json'), 'utf8'));
 const overlayTexturePaths = [];
@@ -800,7 +854,7 @@ putJson('characters/soraia.json', {
   classId: 'lantern_keeper',
   level: 3,
   exp: 240,
-  sprite: 'sprites/soraia.json',
+  sprite: 'sprites/hero_base.json',
   portraitSrc: 'textures/portraits/soraia.png',
   appearance: {
     bodyType: 'default',
@@ -835,7 +889,7 @@ putJson('characters/orin.json', {
   classId: 'artificer',
   level: 8,
   exp: 0,
-  sprite: 'sprites/orin.json',
+  sprite: 'sprites/hero_base.json',
   portraitSrc: 'textures/portraits/orin.png',
   appearance: {
     bodyType: 'default',
@@ -860,7 +914,7 @@ putJson('characters/vespera.json', {
   classId: 'warden',
   level: 10,
   exp: 0,
-  sprite: 'sprites/vespera.json',
+  sprite: 'sprites/hero_base.json',
   portraitSrc: 'textures/portraits/vespera.png',
   appearance: {
     bodyType: 'default',
@@ -1860,11 +1914,12 @@ putJson('manifest.json', {
   maps: ['lantern_square', 'clockwork_bridge', 'obsidian_sanctum'],
   modes: ['adventure'],
   tilesets: ['emberfall'],
-  sprites: ['soraia', 'orin', 'vespera', 'scout', 'chest', 'sundial', 'portal_arch', 'lantern_post'],
+  sprites: ['hero_base', 'soraia', 'orin', 'vespera', 'scout', 'chest', 'sundial', 'portal_arch', 'lantern_post'],
   models: importedModels,
   textures: [
     'textures/emberfall_tiles.png',
     'textures/ui/panel_border.png',
+    'textures/sprites/hero_base.png',
     'textures/sprites/soraia.png',
     'textures/sprites/orin.png',
     'textures/sprites/vespera.png',

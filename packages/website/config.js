@@ -5,7 +5,7 @@ const config = {
   // Environment detection
   environment: (() => {
     const hostname = window.location.hostname;
-    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.includes('local')) {
+    if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.includes('local')) {
       return 'local';
     } else if (hostname.includes('staging') || hostname.includes('netlify.app')) {
       return 'staging';
@@ -19,20 +19,26 @@ const config = {
     local: {
       console: 'console/index.html',
       editor: 'editor/index.html',
+      editorDemo: 'editor/index.html?mode=demo',
       demo: 'console/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
       docs: 'docs.html',
+      apiBase: 'http://localhost:8080/api',
     },
     staging: {
       console: '/packages/console/build/index.html',
       editor: '/packages/editor/build/index.html',
+      editorDemo: '/packages/editor/build/index.html?mode=demo',
       demo: '/packages/console/build/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
       docs: 'docs.html',
+      apiBase: '/api',
     },
     production: {
       console: '/packages/console/build/index.html',
       editor: '/packages/editor/build/index.html',
+      editorDemo: '/packages/editor/build/index.html?mode=demo',
       demo: '/packages/console/build/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
       docs: 'docs.html',
+      apiBase: '/api',
     },
   },
 
@@ -46,11 +52,13 @@ const config = {
     enableAnalytics: false,
     enableEasterEgg: true,
     enableDynamicGames: true,
+    enableEcosystemPortal: true,
   },
 
-  // API endpoints (if needed in future)
+  // API endpoints
   api: {
     games: 'data/games.json',
+    ecosystem: 'data/ecosystem.json',
     docs: 'docs/',
   },
 };

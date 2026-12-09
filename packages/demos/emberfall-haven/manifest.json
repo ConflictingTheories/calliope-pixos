@@ -21,6 +21,7 @@
     "emberfall"
   ],
   "sprites": [
+    "hero_base",
     "soraia",
     "orin",
     "vespera",
@@ -63,6 +64,7 @@
   "textures": [
     "textures/emberfall_tiles.png",
     "textures/ui/panel_border.png",
+    "textures/sprites/hero_base.png",
     "textures/sprites/soraia.png",
     "textures/sprites/orin.png",
     "textures/sprites/vespera.png",
@@ -79,6 +81,7 @@
     "textures/sprites/overlays/hair/hair_flowing.png",
     "textures/sprites/overlays/hair/hair_bob.png",
     "textures/sprites/overlays/eyes/eyes_amber.png",
+    "textures/sprites/overlays/eyes/eyes_emerald.png",
     "textures/sprites/overlays/outfit/outfit_keeper.png",
     "textures/sprites/overlays/outfit/outfit_paladin.png",
     "textures/sprites/overlays/outfit/outfit_scholar.png",
@@ -126,6 +129,7 @@
     "resetToLevel1": false
   },
   "scripts": [
+    "scripts/sprites/hero_base.pxs",
     "scripts/sprites/soraia.pxs",
     "scripts/sprites/orin.pxs",
     "scripts/sprites/vespera.pxs",

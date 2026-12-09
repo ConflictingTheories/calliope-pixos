@@ -52,6 +52,19 @@
     ]
   },
   {
+    "id": "eyes_emerald",
+    "name": "Mana Emerald Eyes",
+    "slot": "eyes",
+    "src": "sprites/overlays/eyes/eyes_emerald.png",
+    "spriteConfig": "sprites/overlays/eyes/eyes_emerald.json",
+    "tint": "#ffffff",
+    "rigProfileId": "rig_96x128_4dir",
+    "tags": [
+      "emberfall",
+      "compatible"
+    ]
+  },
+  {
     "id": "outfit_keeper",
     "name": "Lantern Keeper Tunic",
     "slot": "outfit",

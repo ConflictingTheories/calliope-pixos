@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,18 +7,26 @@ const websiteRoot = resolve(__dirname, '..');
 const repoRoot = resolve(websiteRoot, '..', '..');
 const outDir = resolve(websiteRoot, 'docs');
 
+// Public-facing Creator Documentation ONLY (Editor IDE, Mental Models, PixoScript, Cutscenes, VFX, Portals, Tutorials, FAQ)
 const DOCS_MAP = [
-  ['docs/GETTING_STARTED.md', 'GETTING_STARTED.md'],
-  ['docs/website/00-pixospritz-api.md', '00-pixospritz-api.md'],
-  ['docs/website/TUTORIALS.md', 'TUTORIALS.md'],
-  ['docs/website/FAQ.md', 'FAQ.md'],
-  ['docs/website/EDITOR_GUIDE.md', 'EDITOR_GUIDE.md'],
-  ['docs/scripting/PIXOSCRIPT_REFERENCE.md', 'PIXOSCRIPT_REFERENCE.md'],
-  ['packages/specs/PIXOZINE_FORMAT.md', 'PIXOZINE_FORMAT.md'],
-  ['docs/ROADMAP_RECOMMENDATIONS.md', 'ROADMAP.md'],
+  ['docs/creator/MENTAL_MODELS.md', 'MENTAL_MODELS.md'],
+  ['docs/creator/STUDIO_IDE.md', 'STUDIO_IDE.md'],
+  ['docs/creator/ZONES_AND_PORTALS.md', 'ZONES_AND_PORTALS.md'],
+  ['docs/creator/PIXOSCRIPT_GUIDE.md', 'PIXOSCRIPT_GUIDE.md'],
+  ['docs/creator/CUTSCENES_AND_VFX.md', 'CUTSCENES_AND_VFX.md'],
+  ['docs/creator/TUTORIALS.md', 'TUTORIALS.md'],
+  ['docs/creator/FAQ.md', 'FAQ.md'],
 ];
 
 mkdirSync(outDir, { recursive: true });
+
+// Remove any stale internal/dev docs from packages/website/docs so only creator docs are published
+const allowed = new Set(DOCS_MAP.map(([, destRel]) => destRel));
+for (const entry of readdirSync(outDir)) {
+  if (!allowed.has(entry)) {
+    rmSync(resolve(outDir, entry), { recursive: true, force: true });
+  }
+}
 
 for (const [srcRel, destRel] of DOCS_MAP) {
   const src = resolve(repoRoot, srcRel);
@@ -27,4 +35,4 @@ for (const [srcRel, destRel] of DOCS_MAP) {
   copyFileSync(src, dest);
 }
 
-console.log(`Synced ${DOCS_MAP.length} documentation files to ${outDir}`);
+console.log(`Synced ${DOCS_MAP.length} public creator documentation files to ${outDir}`);
