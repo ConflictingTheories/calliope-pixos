@@ -59,12 +59,34 @@ return s1 .. ":" .. s2 .. ":" .. s3 .. ":" .. tostring(paid_gold) .. ":" .. paid
     expect(() => env.parse(src)).not.toThrow();
 
     const harness = `
+local earned_gold = 0
+local flags = {}
+local last_mode = ""
+local emitted = ""
+local hud_removed = 0
+pixos = {
+  add_gold = function(g) earned_gold = earned_gold + g end,
+  get_flag = function(k) return flags[k] end,
+  set_flag = function(k, v) flags[k] = v end,
+  set_mode = function(m) last_mode = m end,
+  emit = function(evt, _) emitted = evt end,
+  ui = {
+    remove = function(_) hud_removed = hud_removed + 1 end
+  }
+}
 ${src.replace(/return M\s*$/, '')}
-local st = M.create_encounter({ name = "Soraia", hp = 100, mp = 30, atk = 25, def = 10 }, { name = "Wisp", hp = 40, atk = 10, def = 5 })
+local st = M.create_encounter({ name = "Soraia", hp = 100, maxHp = 100, mp = 30, atk = 25, def = 10 }, { name = "Wisp", hp = 40, atk = 10, def = 5, rewardGold = 35, rewardXp = 50 }, { returnMode = "explore" })
+M.player_defend(st)
+M.player_item(st, { healHp = 25, qty = 1 })
 M.player_skill(st, { power = 30, mpCost = 8 })
-return st.outcome .. ":" .. tostring(st.enemy.hp) .. ":" .. tostring(st.player.mp)
+M.finish_encounter(st)
+M.finish_encounter(st)
+
+local st2 = M.create_encounter({ name = "Soraia", hp = 100, atk = 10, def = 5 }, { name = "Slime", hp = 80, atk = 10, def = 5 })
+M.player_flee(st2, 0.1)
+return st.outcome .. ":" .. tostring(st.enemy.hp) .. ":" .. tostring(st.player.mp) .. ":" .. tostring(earned_gold) .. ":" .. tostring(flags.xp) .. ":" .. last_mode .. ":" .. emitted .. ":" .. tostring(hud_removed > 0) .. ":" .. st2.outcome
 `;
-    expect(env.parse(harness).exec()).toBe('victory:0:22');
+    expect(env.parse(harness).exec()).toBe('victory:0:22:35:50:explore:battle:ended:true:fled');
   });
 
   it('World Clock & Farming pack parses, validates JSON, and advances day phases and crop growth', () => {
@@ -82,16 +104,26 @@ return st.outcome .. ":" .. tostring(st.enemy.hp) .. ":" .. tostring(st.player.m
     expect(() => env.parse(src)).not.toThrow();
 
     const harness = `
+local earned_gold = 0
+local earned_items = ""
+pixos = {
+  add_gold = function(amount) earned_gold = earned_gold + amount end,
+  add_item = function(id) earned_items = earned_items .. id end,
+  toast = function(_) end,
+}
 ${src.replace(/return M\s*$/, '')}
 local c = M.create_clock(1, 6, 0)
-M.plant(c, "plot_a", "sunberry", 2)
+M.plant(c, "plot_a", "sunberry", 2, 45)
 M.water(c, "plot_a")
 local phase1 = M.advance_minutes(c, 180)
 M.advance_day(c)
 M.water(c, "plot_a")
 M.advance_day(c)
-return phase1 .. ":" .. tostring(c.day) .. ":" .. tostring(M.can_harvest(c, "plot_a"))
+local ready = M.can_harvest(c, "plot_a")
+local h1 = M.harvest(c, "plot_a")
+local h2 = M.harvest(c, "plot_a")
+return phase1 .. ":" .. tostring(c.day) .. ":" .. tostring(ready) .. ":" .. tostring(h1.crop) .. ":" .. tostring(h1.gold) .. ":" .. tostring(earned_gold) .. ":" .. earned_items .. ":" .. tostring(M.can_harvest(c, "plot_a")) .. ":" .. tostring(h2 == nil)
 `;
-    expect(env.parse(harness).exec()).toBe('day:3:true');
+    expect(env.parse(harness).exec()).toBe('day:3:true:sunberry:45:45:sunberry:false:true');
   });
 });

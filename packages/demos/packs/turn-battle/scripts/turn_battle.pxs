@@ -3,10 +3,17 @@
 
 local M = {}
 
-function M.create_encounter(player, enemy)
+function M.create_encounter(player, enemy, opts)
+  opts = opts or {}
   return {
     turn = 1,
     outcome = "ongoing",
+    defending = false,
+    canFlee = opts.canFlee ~= false,
+    rewardGold = opts.rewardGold or (enemy and enemy.rewardGold) or 0,
+    rewardXp = opts.rewardXp or (enemy and enemy.rewardXp) or 0,
+    returnMode = opts.returnMode or nil,
+    rewardPaid = false,
     player = {
       name = player.name or "Hero",
       hp = player.hp or 100,
@@ -32,6 +39,21 @@ function M.calc_damage(atk, def, power)
   return raw
 end
 
+local function enemy_counter_turn(state)
+  local edmg = M.calc_damage(state.enemy.atk, state.player.def, 8)
+  if state.defending then
+    edmg = math.max(1, math.floor(edmg * 0.5))
+    state.defending = false
+  end
+  state.player.hp = math.max(0, state.player.hp - edmg)
+  if state.player.hp <= 0 then
+    state.outcome = "defeat"
+  else
+    state.turn = state.turn + 1
+  end
+  return edmg
+end
+
 function M.player_skill(state, skill)
   if state.outcome ~= "ongoing" then return state end
   local cost = skill.mpCost or 0
@@ -42,6 +64,7 @@ function M.player_skill(state, skill)
     return state
   end
 
+  state.defending = false
   state.player.mp = state.player.mp - cost
   if (skill.power or 0) < 0 then
     local heal = math.abs(skill.power)
@@ -54,17 +77,101 @@ function M.player_skill(state, skill)
   if state.enemy.hp <= 0 then
     state.outcome = "victory"
   else
-    local edmg = M.calc_damage(state.enemy.atk, state.player.def, 8)
-    state.player.hp = math.max(0, state.player.hp - edmg)
-    if state.player.hp <= 0 then
-      state.outcome = "defeat"
-    else
-      state.turn = state.turn + 1
-    end
+    enemy_counter_turn(state)
   end
 
   M.render_hud(state)
   return state
+end
+
+function M.player_defend(state)
+  if state.outcome ~= "ongoing" then return state end
+  state.defending = true
+  state.player.mp = math.min(state.player.maxMp, state.player.mp + 5)
+  enemy_counter_turn(state)
+  M.render_hud(state)
+  return state
+end
+
+function M.player_item(state, item)
+  if state.outcome ~= "ongoing" then return state end
+  if not item or (item.qty ~= nil and item.qty <= 0) then
+    if pixos and pixos.ui and pixos.ui.toast then
+      pixos.ui.toast("Out of items!", 1.5)
+    end
+    return state
+  end
+
+  state.defending = false
+  if item.qty ~= nil then
+    item.qty = item.qty - 1
+  end
+  if item.healHp and item.healHp > 0 then
+    state.player.hp = math.min(state.player.maxHp, state.player.hp + item.healHp)
+  end
+  if item.healMp and item.healMp > 0 then
+    state.player.mp = math.min(state.player.maxMp, state.player.mp + item.healMp)
+  end
+
+  enemy_counter_turn(state)
+  M.render_hud(state)
+  return state
+end
+
+function M.player_flee(state, roll)
+  if state.outcome ~= "ongoing" then return state end
+  if state.canFlee == false then
+    if pixos and pixos.ui and pixos.ui.toast then
+      pixos.ui.toast("Cannot flee from this battle!", 1.5)
+    end
+    return state
+  end
+  local r = roll
+  if r == nil then r = 0.25 end
+  if r <= 0.6 then
+    state.outcome = "fled"
+    M.clear_hud()
+    return state
+  end
+  enemy_counter_turn(state)
+  M.render_hud(state)
+  return state
+end
+
+function M.clear_hud()
+  if pixos and pixos.ui and pixos.ui.remove then
+    pixos.ui.remove("battle_player_hp")
+    pixos.ui.remove("battle_enemy_hp")
+  end
+end
+
+function M.finish_encounter(state)
+  if not state or state.outcome == "ongoing" then return false end
+  M.clear_hud()
+  if state.outcome == "victory" and not state.rewardPaid then
+    state.rewardPaid = true
+    if pixos then
+      if state.rewardGold > 0 then
+        if pixos.add_gold then
+          pixos.add_gold(state.rewardGold)
+        elseif pixos.get_flag and pixos.set_flag then
+          local cur = tonumber(pixos.get_flag("gold")) or 0
+          pixos.set_flag("gold", cur + state.rewardGold)
+        end
+      end
+      if state.rewardXp > 0 and pixos.get_flag and pixos.set_flag then
+        local curXp = tonumber(pixos.get_flag("xp")) or 0
+        pixos.set_flag("xp", curXp + state.rewardXp)
+      end
+    end
+  end
+  if pixos and pixos.emit then
+    pixos.emit("battle:ended", { outcome = state.outcome, turn = state.turn })
+  end
+  if state.returnMode and pixos and pixos.set_mode then
+    pixos.set_mode(state.returnMode)
+  end
+  return true
 end
 
 function M.render_hud(state)

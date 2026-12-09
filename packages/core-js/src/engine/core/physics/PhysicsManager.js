@@ -199,6 +199,19 @@ export default class PhysicsManager {
     return this.triggerVolumes.delete(key);
   }
 
+  removeTriggerVolumesByPrefix(prefix) {
+    const p = String(prefix || '');
+    if (!p) return 0;
+    let removed = 0;
+    for (const id of Array.from(this.triggerVolumes.keys())) {
+      if (id.startsWith(p)) {
+        this.removeTriggerVolume(id);
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
   /**
    * Clears all bodies, platforms, and trigger volumes.
    */
@@ -307,17 +320,61 @@ export default class PhysicsManager {
   }
 
   /**
-   * Evaluates all scriptable trigger volumes against dynamic bodies.
+   * Collects dynamic physics bodies plus active zone sprites (so contact zones
+   * and trigger volumes fire reliably for avatars/NPCs without manual addBody).
+   * @private
+   */
+  _getTriggerCandidates() {
+    const candidates = [...this.bodies];
+    const seen = new Set(candidates);
+    const zoneSprites = this.engine?.spritz?.world?.currentZone?.spriteList;
+    if (Array.isArray(zoneSprites)) {
+      for (const sprite of zoneSprites) {
+        if (!sprite || seen.has(sprite) || !sprite.pos) continue;
+        seen.add(sprite);
+        if (typeof sprite.getAABB === 'function') {
+          candidates.push(sprite);
+        } else {
+          if (!sprite._contactAABBProxy) {
+            const halfW = Number(sprite.contactRadius) || 0.35;
+            const height = Number(sprite.contactHeight) || 1.0;
+            sprite._contactAABBProxy = {
+              id: sprite.id,
+              entity: sprite,
+              collisionLayer: sprite.collisionLayer ?? CollisionMask.Layers.PLAYER ?? CollisionMask.Layers.DEFAULT,
+              collisionMask: sprite.collisionMask ?? CollisionMask.Layers.ALL,
+              getAABB: () => {
+                const p = sprite.pos;
+                const px = Array.isArray(p) ? Number(p[0]) || 0 : Number(p?.x) || 0;
+                const py = Array.isArray(p) ? Number(p[1]) || 0 : Number(p?.y) || 0;
+                const pz = Array.isArray(p) ? Number(p[2]) || 0 : Number(p?.z) || 0;
+                return new AABB(
+                  new Vector(px - halfW, py - halfW, pz),
+                  new Vector(px + halfW, py + halfW, pz + height)
+                );
+              },
+            };
+          }
+          candidates.push(sprite._contactAABBProxy);
+        }
+      }
+    }
+    return candidates;
+  }
+
+  /**
+   * Evaluates all scriptable trigger volumes against dynamic bodies and zone sprites.
    * @private
    */
   _updateTriggerVolumes() {
     if (this.triggerVolumes.size === 0) return;
+    const candidates = this._getTriggerCandidates();
 
     for (const [id, trigger] of this.triggerVolumes.entries()) {
       const prevSet = this._triggerOccupancy.get(id) || new Set();
       const nextSet = new Set();
 
-      for (const body of this.bodies) {
+      for (const body of candidates) {
         if (!body.getAABB) continue;
         if (trigger.filter && !trigger.filter(body)) continue;
 

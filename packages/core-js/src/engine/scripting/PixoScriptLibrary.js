@@ -1179,15 +1179,21 @@ export default class PixoScriptLibrary {
       set_mode: (name, params) => {
         try {
           debug('PixoScript', 'pixos.set_mode called ->', name, params);
-          const mm = engine.modeManager || engine.spritz?.world?.modeManager;
-          if (mm) {
-            const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
+          const world = engine.world || engine.spritz?.world;
+          const mm = engine.modeManager || world?.modeManager;
+          if (!mm) return;
+          const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
+          const applyMode = () => {
             const zone = engine.spritz?.world?.currentZone || envScope.zone;
             if (!mm.registered?.[name] && zone && typeof zone.loadMode === 'function') {
-              zone.loadMode(name);
-            } else {
-              mm.set(name, p);
+              return zone.loadMode(name);
             }
+            return mm.set(name, p);
+          };
+          if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
+            world._pendingZoneLoad.then(applyMode);
+          } else {
+            applyMode();
           }
         } catch (e) {
           console.warn('set_mode failed', e);

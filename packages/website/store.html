@@ -87,28 +87,28 @@
         </div>
     </footer>
 
-    <!-- Checkout Modal (Account & Guest Checkout w/ Email Receipt + Download Link) -->
+    <!-- Local Preview Unlock Modal (No Live Billing or Email) -->
     <div id="checkoutModal" class="eco-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
         <div class="eco-modal-content">
             <div class="eco-modal-header">
-                <h3 id="checkoutModalTitle">PixoSpritz Store Checkout</h3>
+                <h3 id="checkoutModalTitle">Local Preview Unlock</h3>
                 <button type="button" id="closeCheckoutModal" class="eco-close-btn" aria-label="Close">&times;</button>
             </div>
             <p id="checkoutItemSummary" class="eco-checkout-summary"></p>
             <div class="eco-checkout-options">
                 <div class="eco-panel">
-                    <h4>1. PixoSpritz Account Checkout</h4>
+                    <h4>1. Unlock with Local Demo Account</h4>
                     <p id="checkoutAccountNote" class="eco-muted"></p>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Complete with Account</button>
-                        <a href="creator.html" class="btn btn-outline btn-sm">Sign In / Register</a>
+                        <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Unlock in Local Preview</button>
+                        <a href="creator.html" class="btn btn-outline btn-sm">Open Demo Dashboard</a>
                     </div>
                 </div>
                 <div class="eco-panel">
-                    <h4>2. Guest Checkout (Email Receipt &amp; Download Link)</h4>
+                    <h4>2. Local Guest Preview (No Payment or Email)</h4>
                     <form id="guestCheckoutForm" class="eco-form">
                         <input type="email" id="guestCheckoutEmail" class="eco-input" placeholder="you@example.com" required>
-                        <button type="submit" class="btn btn-secondary btn-sm">Checkout as Guest &amp; Send Receipt</button>
+                        <button type="submit" class="btn btn-secondary btn-sm">Unlock Local Preview</button>
                     </form>
                 </div>
             </div>

@@ -5,78 +5,6 @@ local function ff8_flag(key, defVal)
   return v
 end
 
-local function ff8_update_cats(dt, avatarPos)
-  if not FF8Local.cats then return end
-  for cid, cat in pairs(FF8Local.cats) do
-    local cpos = pixos.get_sprite_pos(cid)
-    if cpos and type(cpos[1]) == 'number' and type(cpos[2]) == 'number' then
-      local follow = ff8_flag(cat.followFlag, false)
-      if follow and avatarPos then
-        local fx = avatarPos[1] - cpos[1]
-        local fy = avatarPos[2] - cpos[2]
-        local fdist = math.sqrt(fx * fx + fy * fy)
-        if fdist > 1.45 then
-          local spd = fdist > 3.0 and 0.085 or 0.055
-          local sx = (fx / fdist) * spd
-          local sy = (fy / fdist) * spd
-          if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
-            pixos.move_sprite(cid, sx, sy)
-            if fdist > 3.0 then pixos.play_sprite_anim(cid, 'run') end
-          elseif pixos.can_walk(cpos[1] + sx, cpos[2], cid) then
-            pixos.move_sprite(cid, sx, 0)
-          elseif pixos.can_walk(cpos[1], cpos[2] + sy, cid) then
-            pixos.move_sprite(cid, 0, sy)
-          end
-        else
-          cat.timer = (cat.timer or 0) - dt
-          if cat.timer <= 0 then
-            cat.idx = (cat.idx % #cat.poses) + 1
-            local nextPose = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, nextPose)
-            cat.timer = 2400
-          end
-        end
-      else
-        cat.timer = (cat.timer or 0) - dt
-        if cat.state == 'wander' then
-          local wx = cat.tx - cpos[1]
-          local wy = cat.ty - cpos[2]
-          local wdist = math.sqrt(wx * wx + wy * wy)
-          if wdist < 0.22 or cat.timer <= 0 then
-            cat.idx = (cat.idx % #cat.poses) + 1
-            cat.state = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, cat.state)
-            cat.timer = 2600 + (cat.idx % 3) * 700
-          else
-            local sx = (wx / wdist) * 0.042
-            local sy = (wy / wdist) * 0.042
-            if pixos.can_walk(cpos[1] + sx, cpos[2] + sy, cid) then
-              pixos.move_sprite(cid, sx, sy)
-            else
-              cat.state = 'idle'
-              pixos.play_sprite_anim(cid, 'idle')
-              cat.timer = 2000
-            end
-          end
-        elseif cat.timer <= 0 then
-          cat.idx = (cat.idx % #cat.poses) + 1
-          if (cat.idx % 2) == 1 then
-            local wpIdx = ((cat.idx + math.floor(cpos[1])) % #cat.home) + 1
-            local wp = cat.home[wpIdx]
-            cat.tx = wp[1]
-            cat.ty = wp[2]
-            cat.state = 'wander'
-            cat.timer = 3200
-          else
-            cat.state = cat.poses[cat.idx]
-            pixos.play_sprite_anim(cid, cat.state)
-            cat.timer = 2400 + (cat.idx % 2) * 800
-          end
-        end
-      end
-    end
-  end
-end
 
 return function(time, params)
   local world = pixos.get_world()
@@ -122,7 +50,8 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
     dmg = FF8Battle.weakness == 'ice' and 260 or 150
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
-    pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
+    local weakTag = FF8Battle.weakness == 'ice' and ' (WEAKNESS!)' or ''
+    pixos.show_banner('BLIZZARD' .. weakTag .. ' ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
   elseif string.find(chosen, 'Thunder', 1, true) then
     local thunderStock = ff8_flag('ff8_thunder', 2)
     if thunderStock <= 0 then
@@ -186,6 +115,7 @@ return function(time, params)
 
   ff8_sync_bars()
   if FF8Battle.enemyHp <= 0 then
+    FF8Battle.phase = 'victory'
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
     pixos.play_sfx('audio/sfx/sfx_victory.wav')
@@ -193,13 +123,36 @@ return function(time, params)
       pixos.set_flag('ff8_has_ifrit', true)
       pixos.set_flag('ifrit_subdued', true)
       pixos.show_banner('GF IFRIT ACQUIRED! SeeD EXAM PASSED!', '#facc15', 2200)
-      pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc')
+      pixos.sync({
+        pixos.play_pxc_cutscene('cutscenes/seed_pass.pxc'),
+        function()
+          pixos.show_battle_results({
+            victory = true,
+            title = 'SeeD Field Exam Passed!',
+            summary = 'GF Ifrit has been subdued and junctioned to Squall.',
+            returnMode = 'explore',
+            rewards = {
+              'GF Ifrit Acquired (+45 Gunblade Crit)',
+              'Press Enter / Esc or Continue to Return'
+            }
+          })
+        end
+      })
     else
       pixos.show_banner('VICTORY! Earned +2 Potions & +4 AP!', '#4ade80', 1500)
       pixos.set_flag('ff8_potions', ff8_flag('ff8_potions', 3) + 2)
+      pixos.show_battle_results({
+        victory = true,
+        title = 'Victory — ' .. FF8Battle.enemyName,
+        summary = 'Enemy defeated cleanly.',
+        returnMode = 'explore',
+        rewards = {
+          '+2 Potions',
+          '+4 AP',
+          'Press Enter / Esc or Continue to Return'
+        }
+      })
     end
-    pixos.reset_hud()
-    pixos.set_mode('explore')
     return
   end
 

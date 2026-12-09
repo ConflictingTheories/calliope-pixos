@@ -796,6 +796,52 @@ export default class Zone extends Loadable {
         Promise.all(this.objects.map(o => this.loadObjectFromZip(o, zip))),
       ]);
 
+      // Contact zones / trigger volumes declared on map.json
+      const triggerSpecs = [
+        ...(Array.isArray(zoneJson.triggerVolumes) ? zoneJson.triggerVolumes : []),
+        ...(Array.isArray(zoneJson.contactZones) ? zoneJson.contactZones : []),
+      ];
+      if (triggerSpecs.length > 0 && this.engine?.physicsManager?.addTriggerVolume) {
+        this.engine.physicsManager.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
+        for (let idx = 0; idx < triggerSpecs.length; idx++) {
+          const tv = triggerSpecs[idx];
+          if (!tv || typeof tv !== 'object') continue;
+          const volId = `zone:${this.id}:${tv.id || `trigger_${idx}`}`;
+          const enterName =
+            typeof tv.trigger === 'string'
+              ? tv.trigger
+              : typeof tv.onEnter === 'string'
+                ? tv.onEnter
+                : null;
+          const exitName = typeof tv.onExit === 'string' ? tv.onExit : null;
+          const enterFn = enterName ? await this.loadTriggerFromZip(enterName, zip) : null;
+          const exitFn = exitName ? await this.loadTriggerFromZip(exitName, zip) : null;
+          const onlyAvatar = tv.onlyAvatar !== false;
+          this.engine.physicsManager.addTriggerVolume({
+            ...tv,
+            id: volId,
+            onEnter: enterFn
+              ? body => {
+                  const sprite = body?.sprite || body;
+                  if (onlyAvatar && sprite?.id !== 'avatar') return;
+                  enterFn(this, sprite);
+                }
+              : typeof tv.onEnter === 'function'
+                ? tv.onEnter
+                : null,
+            onExit: exitFn
+              ? body => {
+                  const sprite = body?.sprite || body;
+                  if (onlyAvatar && sprite?.id !== 'avatar') return;
+                  exitFn(this, sprite);
+                }
+              : typeof tv.onExit === 'function'
+                ? tv.onExit
+                : null,
+          });
+        }
+      }
+
       this.attachTilesetListeners();
 
       // If the loaded map object includes a 'mode' property attempt to load a mode module
@@ -826,6 +872,7 @@ export default class Zone extends Loadable {
     const rm = this.engine?.renderManager;
     rm?.particleManager?.removeByPrefix?.(`zone:${this.id}:`);
     rm?.lightManager?.removeByPrefix?.(`tile:${this.id}:`);
+    this.engine?.physicsManager?.removeTriggerVolumesByPrefix?.(`zone:${this.id}:`);
     if (gl) {
       if (Array.isArray(this.chunks)) {
         for (const chunk of this.chunks) {

@@ -771,6 +771,84 @@ const App = () => {
       group: 'tools',
       run: () => handleRailToolSelectRef.current?.('skybox-editor'),
     });
+    const offWorldOverview = commands.register({
+      id: 'tools.world-overview',
+      title: 'World Overview…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('world-overview'),
+    });
+    const offMapEditor = commands.register({
+      id: 'tools.map-editor',
+      title: 'Map Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('map-editor'),
+    });
+    const offSpriteEditor = commands.register({
+      id: 'tools.sprite-editor',
+      title: 'Sprite Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('sprite-editor'),
+    });
+    const offTilesetEditor = commands.register({
+      id: 'tools.tileset-editor',
+      title: 'Tileset Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('tileset-editor'),
+    });
+    const offTileEditor = commands.register({
+      id: 'tools.tile-editor',
+      title: 'Tile Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('tile-editor'),
+    });
+    const offGeometryEditor = commands.register({
+      id: 'tools.geometry-editor',
+      title: '3D Block Geometry…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('geometry-editor'),
+    });
+    const offScriptEditor = commands.register({
+      id: 'tools.script-editor',
+      title: 'Script Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('script-editor'),
+    });
+    const offCutsceneTool = commands.register({
+      id: 'tools.cutscene-tool',
+      title: 'Cutscene Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('cutscene-tool'),
+    });
+    const offCharacterBuilder = commands.register({
+      id: 'tools.character-builder',
+      title: 'Character Builder…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('character-builder'),
+    });
+    const offRpgDatabaseEditor = commands.register({
+      id: 'tools.rpg-database-editor',
+      title: 'State & World Database…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('rpg-database-editor'),
+    });
+    const offVfxSkillEditor = commands.register({
+      id: 'tools.vfx-skill-editor',
+      title: 'VFX & Skill Editor…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('vfx-skill-editor'),
+    });
+    const offSpriteBaker = commands.register({
+      id: 'tools.sprite-baker',
+      title: '3D Sprite Baker…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('sprite-baker'),
+    });
+    const offAiGenerator = commands.register({
+      id: 'tools.ai-generator',
+      title: 'AI Asset Generator…',
+      group: 'tools',
+      run: () => handleRailToolSelectRef.current?.('ai-generator'),
+    });
     // (UX Phase 2) Shortcut reference (finding A3.1).
     const offShortcuts = commands.register({
       id: 'shell.shortcuts',
@@ -825,6 +903,19 @@ const App = () => {
       offMenuEditor();
       offHudEditor();
       offSkyboxEditor();
+      offWorldOverview();
+      offMapEditor();
+      offSpriteEditor();
+      offTilesetEditor();
+      offTileEditor();
+      offGeometryEditor();
+      offScriptEditor();
+      offCutsceneTool();
+      offCharacterBuilder();
+      offRpgDatabaseEditor();
+      offVfxSkillEditor();
+      offSpriteBaker();
+      offAiGenerator();
       offModeEditor();
       offNetworkEditor();
       offUpdateTracker();
@@ -3566,6 +3657,12 @@ const App = () => {
         }
         return;
       }
+      if (dirtyPathsRef.current.length > 0) {
+        const ok = await confirm(
+          `You have ${dirtyPathsRef.current.length} unsaved file(s). Load "${file.name}" and discard unsaved changes?`
+        );
+        if (!ok) return;
+      }
       try {
         const fs = await loadZipFile(file);
         setTabs([]);
@@ -3579,7 +3676,7 @@ const App = () => {
         toast(`Failed to load package: ${err.message}`);
       }
     },
-    [loadZipFile, toast]
+    [confirm, loadZipFile, toast]
   );
 
   const handleLoadEmberfallHavenDemo = useCallback(async () => {
@@ -4807,6 +4904,12 @@ const App = () => {
 
   const handleLoadTemplate = useCallback(
     async template => {
+      if (dirtyPathsRef.current.length > 0) {
+        const ok = await confirm(
+          `You have ${dirtyPathsRef.current.length} unsaved file(s). Load "${template.name}" and discard unsaved changes?`
+        );
+        if (!ok) return;
+      }
       try {
         const fs = zipService.createZipFileSystem();
         const files = template.files || {};
@@ -4873,7 +4976,7 @@ const App = () => {
         toast(`Failed to load template: ${err.message}`);
       }
     },
-    [toast]
+    [confirm, toast]
   );
 
   const handleCreateBlankProject = useCallback(() => {

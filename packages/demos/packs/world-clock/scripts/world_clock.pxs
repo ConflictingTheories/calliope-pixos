@@ -47,11 +47,12 @@ function M.advance_day(clock)
   return clock.day
 end
 
-function M.plant(clock, plot_id, crop_id, growth_days)
+function M.plant(clock, plot_id, crop_id, growth_days, sell_gold)
   clock.plots[plot_id] = {
     crop = crop_id,
     stage = 0,
     growthDays = growth_days or 3,
+    sellGold = sell_gold or 0,
     watered = false
   }
   return clock.plots[plot_id]
@@ -67,6 +68,31 @@ end
 function M.can_harvest(clock, plot_id)
   local plot = clock.plots[plot_id]
   return plot ~= nil and plot.stage >= plot.growthDays
+end
+
+function M.harvest(clock, plot_id)
+  if not M.can_harvest(clock, plot_id) then return nil end
+  local plot = clock.plots[plot_id]
+  clock.plots[plot_id] = nil
+  local gold = plot.sellGold or 0
+  if pixos then
+    if gold > 0 then
+      if pixos.add_gold then
+        pixos.add_gold(gold)
+      elseif pixos.get_flag and pixos.set_flag then
+        local current = tonumber(pixos.get_flag("gold")) or 0
+        pixos.set_flag("gold", current + gold)
+      end
+    end
+    if pixos.add_item then
+      pixos.add_item(plot.crop)
+    end
+    if pixos.toast then
+      local suffix = gold > 0 and (" (+" .. gold .. "g)") or ""
+      pixos.toast("Harvested " .. plot.crop .. suffix)
+    end
+  end
+  return { crop = plot.crop, gold = gold }
 end
 
 function M.render_hud(clock)

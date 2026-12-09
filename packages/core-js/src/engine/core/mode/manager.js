@@ -109,6 +109,11 @@ export default class ModeManager {
 
     const handlers = this.registered[name] || {};
     this.currentMode = { name, handlers, params };
+    // Clear any stale menu selection from the previous mode so battle clicks
+    // cannot leak into explore mode menus.
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    if (world) world._selectedMenuAction = null;
+    if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
     debug('ModeManager', 'set mode ->', name, params, handlers);
 
     if (handlers.setup) {

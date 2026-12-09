@@ -30,6 +30,7 @@ import Avatar from '../src/engine/core/scene/avatar.js';
 import Mouse from '../src/engine/core/input/mouse.js';
 import RenderManager from '../src/engine/core/render/manager.js';
 import ModeManager from '../src/engine/core/mode/manager.js';
+import PhysicsManager from '../src/engine/core/physics/PhysicsManager.js';
 import { frustum, perspective } from '../src/engine/utils/math/matrix4.js';
 import InputManager from '../src/engine/core/input/manager.js';
 
@@ -406,5 +407,69 @@ Guard: Only initiates may pass.
     im.touch = { isGestureActive: () => false };
     im.update();
     expect(im.isActionPressed('battle')).toBe(true);
+  });
+
+  it('evaluates PhysicsManager contact zones for zone sprites, clears stale menu actions on ModeManager.set, and awaits pending zone loads in pixos.set_mode', async () => {
+    const avatar = { id: 'avatar', pos: { x: 2.5, y: 2.5, z: 0 } };
+    const physicsEngine = {
+      spritz: {
+        world: {
+          currentZone: {
+            spriteList: [avatar],
+          },
+        },
+      },
+    };
+    const pm = new PhysicsManager(physicsEngine);
+    const entered = [];
+    const exited = [];
+    pm.addTriggerVolume({
+      id: 'zone:courtyard:ambush',
+      min: { x: 2, y: 2, z: -1 },
+      max: { x: 4, y: 4, z: 2 },
+      onEnter: body => entered.push(body?.sprite?.id || body?.id),
+      onExit: body => exited.push(body?.sprite?.id || body?.id),
+    });
+    pm._updateTriggerVolumes();
+    expect(entered).toEqual(['avatar']);
+    avatar.pos.x = 10;
+    pm._updateTriggerVolumes();
+    expect(exited).toEqual(['avatar']);
+    pm.removeTriggerVolumesByPrefix('zone:courtyard:');
+    expect(pm.triggerVolumes).toHaveLength(0);
+
+    const modeWorld = { _selectedMenuAction: 'Attack' };
+    const mm = new ModeManager({ world: modeWorld });
+    mm.register('explore', { setup: () => ({}) });
+    await mm.set('explore', {});
+    expect(modeWorld._selectedMenuAction).toBeNull();
+
+    let resolveZoneLoad;
+    const pendingZoneLoad = new Promise(r => {
+      resolveZoneLoad = r;
+    });
+    const loadOrder = [];
+    const asyncWorld = {
+      _pendingZoneLoad: pendingZoneLoad,
+      currentZone: {
+        loadMode: vi.fn(async name => {
+          loadOrder.push(`mode:${name}`);
+        }),
+      },
+      modeManager: { registered: {}, set: vi.fn() },
+    };
+    const interp = new PixoScriptInterpreter({
+      modeManager: asyncWorld.modeManager,
+      world: asyncWorld,
+      spritz: { world: asyncWorld },
+    });
+    interp.initLibrary();
+    const modePromise = interp.run(`pixos.set_mode('tactics')`);
+    await Promise.resolve();
+    expect(loadOrder).toEqual([]);
+    loadOrder.push('zone:loaded');
+    resolveZoneLoad();
+    await modePromise;
+    expect(loadOrder).toEqual(['zone:loaded', 'mode:tactics']);
   });
 });

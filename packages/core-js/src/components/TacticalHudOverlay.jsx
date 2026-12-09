@@ -333,13 +333,86 @@ export default function TacticalHudOverlay({
     [isPreview, onPreviewAction]
   );
 
-  // Keyboard support for Action Menu and (when renderDialogue) Dialogue/Choices
+  const dismissBattleResults = useCallback(() => {
+    if (isPreview) {
+      onPreviewAction?.('dismissResults');
+      return;
+    }
+    const current = activeHudState.battleResults;
+    const cb = current?.onDismiss;
+    setHudState(prev => ({ ...prev, battleResults: null }));
+    try {
+      const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+      if (world?._tacticalHudState) {
+        world._tacticalHudState.battleResults = null;
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('pixos:battle-results-dismissed', {
+            detail: {
+              victory: current?.victory !== false,
+              returnZone: current?.returnZone || null,
+              returnMode: current?.returnMode || null,
+            },
+          })
+        );
+      }
+      if (typeof cb === 'function') {
+        cb();
+        return;
+      }
+      if (current?.returnZone || current?.returnMode) {
+        const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
+        const activeWorld = eng?.spritz?.world || eng?.world || world;
+        const mm = eng?.modeManager || activeWorld?.modeManager;
+        const finishExit = () => {
+          setHudState(DEFAULT_HUD_STATE);
+          if (current.returnMode && mm) {
+            const zone = activeWorld?.currentZone;
+            if (!mm.registered?.[current.returnMode] && zone?.loadMode) {
+              zone.loadMode(current.returnMode);
+            } else {
+              mm.set(current.returnMode, {});
+            }
+          }
+        };
+        if (current.returnZone && activeWorld) {
+          const zip = activeWorld.spritz?.zip || eng?.spritz?.zip || activeWorld.spritz?.bundleZip;
+          const loadPromise =
+            zip && activeWorld.loadZoneFromZip
+              ? activeWorld.loadZoneFromZip(current.returnZone, zip, false, null)
+              : activeWorld.loadZone
+                ? activeWorld.loadZone(current.returnZone)
+                : null;
+          if (loadPromise && typeof loadPromise.then === 'function') {
+            loadPromise.then(finishExit).catch(finishExit);
+          } else {
+            finishExit();
+          }
+        } else {
+          finishExit();
+        }
+      }
+    } catch {
+      // best-effort dismissal
+    }
+  }, [isPreview, onPreviewAction, activeHudState.battleResults]);
+
+  // Keyboard support for Battle Results, Action Menu, and (when renderDialogue) Dialogue/Choices
   useEffect(() => {
     if (isPreview) return undefined;
     const items = Array.isArray(activeHudState.actionMenu?.items)
       ? activeHudState.actionMenu.items
       : [];
     const onKeyDown = e => {
+      if (activeHudState.battleResults) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          dismissBattleResults();
+        }
+        return;
+      }
       if (renderDialogue && activeChoice) {
         const opts = activeChoice.options || [];
         if (e.key === 'ArrowUp' || e.key === 'w') {
@@ -394,6 +467,8 @@ export default function TacticalHudOverlay({
   }, [
     isPreview,
     activeHudState.actionMenu,
+    activeHudState.battleResults,
+    dismissBattleResults,
     menuIndex,
     selectMenuItem,
     renderDialogue,
@@ -417,16 +492,6 @@ export default function TacticalHudOverlay({
   const timerSecs = timerState
     ? String(Math.floor(timerState.seconds % 60)).padStart(2, '0')
     : '00';
-
-  const dismissBattleResults = useCallback(() => {
-    if (isPreview) {
-      onPreviewAction?.('dismissResults');
-      return;
-    }
-    const cb = battleResults?.onDismiss;
-    setHudState(prev => ({ ...prev, battleResults: null }));
-    if (typeof cb === 'function') cb();
-  }, [isPreview, onPreviewAction, battleResults]);
 
   const effectiveTheme = runtimeTheme || theme || null;
   const resolvedTheme = resolveHudTheme(effectiveTheme);

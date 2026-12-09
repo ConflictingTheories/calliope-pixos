@@ -155,10 +155,12 @@ function tactics_check_victory()
         victory = true,
         title = 'Rosewood Bastion Cleared',
         summary = 'The blight has lifted from the sanctum courtyard.',
+        returnZone = 'sunlit_terrace',
+        returnMode = 'explore',
         rewards = {
           'Suncrest Laurel Earned',
           'Aurelia & Bramble +120 EXP',
-          'Press Esc or Return to Explore Garden'
+          'Press Enter / Esc or Continue to Return to Sunlit Terrace'
         }
       })
     end
@@ -217,7 +219,9 @@ function tactics_check_defeat()
     victory = false,
     title = 'Rosewood Bastion — Defeat',
     summary = 'Both knights fell in battle. Retreat to Verdant Sanctum to recover.',
-    rewards = { 'Press Esc to return to Sunlit Terrace' }
+    returnZone = 'sunlit_terrace',
+    returnMode = 'explore',
+    rewards = { 'Press Enter / Esc or Continue to Return to Sunlit Terrace' }
   })
   return true
 end
@@ -293,5 +297,6 @@ pixos.register_mode('tactics', {
     pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
+    pixos.reset_hud()
   end
 })
