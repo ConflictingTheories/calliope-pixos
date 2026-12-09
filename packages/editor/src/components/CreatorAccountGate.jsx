@@ -191,9 +191,9 @@ export default function CreatorAccountGate({
             )}
           </div>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-            Your Online Editor is linked to your PixoSpritz Creator Account. Exports, SVRN/Storefront
-            publishing, and purchased asset packs sync automatically with the Creator Dashboard and
-            Online Console.
+            Your Online Editor is linked to your PixoSpritz Creator Account. Exports, Hub/Storefront
+            publishing (when available), and purchased asset packs sync automatically with the Creator
+            Dashboard and Online Console.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <UIButton variant="ghost" onClick={handleSignOut}>

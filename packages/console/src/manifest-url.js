@@ -37,7 +37,12 @@ export function resolvePackageAssetUrl(url) {
     throw new Error(`Blocked unsafe package URL: "${String(url || '').slice(0, 64)}"`);
   }
   const trimmed = url.trim();
-  if (/^(?:https?:)?\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+  if (
+    /^(?:https?:)?\/\//i.test(trimmed) ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../')
+  ) {
     return trimmed;
   }
   return `/spritz/${trimmed}`;

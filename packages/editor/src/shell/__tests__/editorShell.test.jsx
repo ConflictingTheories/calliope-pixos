@@ -158,7 +158,7 @@ describe('EditorShell interactions', () => {
       renderShell();
 
       expect(screen.getByRole('button', { name: 'Open Package' })).toBeVisible();
-      expect(screen.getByRole('button', { name: 'Play Scene' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Test Zone' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'More editor actions' })).toBeVisible();
       expect(screen.getByRole('dialog', { name: 'Project assets' })).toBeInTheDocument();
       expect(screen.queryByRole('dialog', { name: 'Inspector' })).not.toBeInTheDocument();

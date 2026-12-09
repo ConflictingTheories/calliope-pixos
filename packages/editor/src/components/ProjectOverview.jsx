@@ -232,7 +232,7 @@ export default function ProjectOverview({
               title="Test scene in WebGL engine"
             >
               <Play size={13} aria-hidden="true" />
-              Play Scene
+              Test Zone
             </Button>
           )}
           {onOpenSettings && (

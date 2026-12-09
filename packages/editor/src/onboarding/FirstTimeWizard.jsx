@@ -23,7 +23,7 @@ export default function FirstTimeWizard({
 
   const steps = [
     {
-      title: 'Welcome to Pixospritz!',
+      title: 'Welcome to PixoSpritz Studio',
       content: (
         <>
           <p>
@@ -40,7 +40,7 @@ export default function FirstTimeWizard({
                   onTryDemo();
                 }}
               >
-                Try Elemental Trials
+                Try Verdant Sanctum
               </Button>
             )}
             {onCreateBlank && (

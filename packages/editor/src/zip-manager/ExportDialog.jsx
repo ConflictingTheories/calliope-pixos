@@ -284,7 +284,7 @@ export function ExportDialog({
               disabled={busy}
               style={{ marginRight: 'auto' }}
             >
-              Export SVRN Bundle…
+              Export release bundle…
             </Button>
           )}
           <Button variant="ghost" onClick={onClose} disabled={busy}>

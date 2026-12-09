@@ -403,13 +403,12 @@ const App = () => {
       document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
     }
   }, [toast]);
-  const [showWizard, setShowWizard] = useState(() => {
-    try {
-      return localStorage.getItem('pixospritz_wizard_seen') !== '1';
-    } catch {
-      return false;
-    }
-  });
+  // The welcome tour is no longer auto-shown over the empty state. It lives
+  // behind the Help hub so first-run has exactly one front door.
+  const [showWizard, setShowWizard] = useState(false);
+  const [helpHubOpen, setHelpHubOpen] = useState(false);
+  const [startIntent, setStartIntent] = useState(null);
+  const [showMoreStart, setShowMoreStart] = useState(false);
 
   // Console State
   const consoleState = useConsole();
@@ -506,7 +505,7 @@ const App = () => {
   const [creatorGateReason, setCreatorGateReason] = useState('');
   const [demoModeBadge] = useState(() => isDemoQueryMode());
 
-  // (Publishing vertical) "Publish to SVRN" dialog state.
+  // (Publishing vertical) release-bundle export dialog state.
   const [svrnPublishOpen, setSvrnPublishOpen] = useState(false);
   const [svrnPublishBusy, setSvrnPublishBusy] = useState(false);
   // Project tools state.
@@ -552,7 +551,7 @@ const App = () => {
     });
     const offPublish = commands.register({
       id: 'svrn.publish',
-      title: 'Export SVRN Bundle…',
+      title: 'Export release bundle…',
       group: 'publish',
       run: () => setSvrnPublishOpen(true),
     });
@@ -857,12 +856,12 @@ const App = () => {
         const bundle = await buildSvrnBundle({ repository: toolCore.repository, meta });
         await uploadBundle(bundle, localDownloadTarget);
         toast.success(`Bundle built: ${bundle.filename} (${bundle.manifest.fileCount} files)`, {
-          title: 'Publish to SVRN',
+          title: 'Release bundle exported',
         });
         setSvrnPublishOpen(false);
       } catch (err) {
         toast.error(err && err.message ? err.message : String(err), {
-          title: 'Publish to SVRN failed',
+          title: 'Release bundle export failed',
         });
       } finally {
         setSvrnPublishBusy(false);
@@ -5010,12 +5009,13 @@ const App = () => {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onConsoleExecute={cmd => {
-          consoleState.info(`> ${cmd}`);
-          if (cmd.trim() === 'help') {
-            consoleState.info('Commands: help, clear, state(), validate()');
-          } else if (cmd.trim() === 'clear') {
+          const input = cmd.trim();
+          consoleState.info(`> ${input}`);
+          if (input === 'help') {
+            consoleState.info('Commands: help, clear, state(), tabs(), problems(), validate()');
+          } else if (input === 'clear') {
             consoleState.clear();
-          } else if (cmd.trim() === 'state()') {
+          } else if (input === 'state()') {
             consoleState.info(
               JSON.stringify({
                 package: manifestData?.title || null,
@@ -5025,11 +5025,23 @@ const App = () => {
                 warnings: warningCount,
               })
             );
-          } else if (cmd.trim() === 'validate()') {
+          } else if (input === 'tabs()') {
+            consoleState.info(tabs.map(tab => tab.id).join('\n') || 'No open documents');
+          } else if (input === 'problems()') {
+            consoleState.info(
+              validationIssues.length
+                ? validationIssues
+                    .map(issue => `[${issue.severity || 'issue'}] ${issue.path || 'package'}: ${issue.message}`)
+                    .join('\n')
+                : 'No package or linkage issues detected.'
+            );
+          } else if (input === 'validate()') {
             validatePackage();
             consoleState.info('Package validation triggered.');
           } else {
-            consoleState.debug(`[Scratchpad] Evaluated: ${cmd}`);
+            consoleState.warn(
+              `Unknown command: ${input}. Type help for the command list. (The console does not execute PixoScript yet.)`
+            );
           }
         }}
         onOpenSkyboxEditor={() => handleRailToolSelect('skybox-editor')}
@@ -5130,63 +5142,75 @@ const App = () => {
             </div>
             <h2 className="editor-empty-state__title">Start with a world.</h2>
             <p className="editor-empty-state__desc">
-              Open a spritz (.pxz) package to inspect its maps, scripts, sprites, and connected game
-              systems. Or start with a complete playable example.
+              Play a finished cartridge, or make your own from a template. Everything is local-first:
+              your worlds stay on your machine until you choose to share them.
             </p>
-            <div className="editor-empty-state__actions">
-              <Button
-                appearance="primary"
-                size="lg"
-                onClick={() => zipFileInputRef.current?.click()}
-              >
-                Open package
-              </Button>
-              <Button
-                appearance="default"
-                size="lg"
-                className="editor-empty-state__btn--demo"
+            <div className="editor-start-hero">
+              <button
+                type="button"
+                className="editor-start-card editor-start-card--primary"
                 onClick={handleLoadEmberfallHavenDemo}
               >
-                Try Emberfall Haven (Flagship)
-              </Button>
-              <Button
-                appearance="default"
-                size="lg"
-                className="editor-empty-state__btn--demo"
-                onClick={handleLoadSkywardCitadelDemo}
+                <span className="editor-start-card__kicker">Play a world</span>
+                <strong>Emberfall Haven</strong>
+                <span>
+                  The flagship HD-2D vertical slice. Explore a finished world before you build one.
+                </span>
+              </button>
+              <button
+                type="button"
+                className="editor-start-card"
+                onClick={() => setStartIntent('make')}
               >
-                Try Skyward Citadel (Platformer)
-              </Button>
-              <Button
-                appearance="default"
-                size="lg"
-                className="editor-empty-state__btn--demo"
-                onClick={handleLoadVerdantSanctumDemo}
-              >
-                Try Verdant Sanctum
-              </Button>
-              <Button
-                appearance="default"
-                size="lg"
-                className="editor-empty-state__btn--demo"
-                onClick={handleLoadAetherChroniclesDemo}
-              >
-                Try Aether Chronicles (HD-2D)
-              </Button>
-              <Button appearance="ghost" size="lg" onClick={handleCreateBlankProject}>
-                Create a blank project
-              </Button>
-              <Button
-                appearance="ghost"
-                size="lg"
-                onClick={() => {
-                  setAvatarViewerData(null);
-                  setAvatarViewerOpen(true);
-                }}
-              >
-                Inspect .pxa Avatar
-              </Button>
+                <span className="editor-start-card__kicker">Make a world</span>
+                <strong>Start from a template</strong>
+                <span>Pick a goal-shaped starter and make it yours. No setup, no install.</span>
+              </button>
             </div>
+            <div className="editor-empty-state__secondary">
+              <button
+                type="button"
+                className="editor-empty-state__textbtn"
+                onClick={() => zipFileInputRef.current?.click()}
+              >
+                Open a .pxz package
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="editor-empty-state__textbtn"
+                onClick={() => setShowMoreStart(v => !v)}
+                aria-expanded={showMoreStart}
+              >
+                {showMoreStart ? 'Fewer ways to start' : 'More ways to start'}
+              </button>
+            </div>
+            {showMoreStart && (
+              <div className="editor-empty-state__more">
+                <Button appearance="default" size="md" onClick={handleLoadSkywardCitadelDemo}>
+                  Skyward Citadel (platformer)
+                </Button>
+                <Button appearance="default" size="md" onClick={handleLoadVerdantSanctumDemo}>
+                  Verdant Sanctum (tactical)
+                </Button>
+                <Button appearance="default" size="md" onClick={handleLoadAetherChroniclesDemo}>
+                  Aether Chronicles (HD-2D)
+                </Button>
+                <Button appearance="ghost" size="md" onClick={handleCreateBlankProject}>
+                  New empty project
+                </Button>
+                <Button
+                  appearance="ghost"
+                  size="md"
+                  onClick={() => {
+                    setAvatarViewerData(null);
+                    setAvatarViewerOpen(true);
+                  }}
+                >
+                  Inspect a .pxa avatar
+                </Button>
+              </div>
+            )}
             <div className="editor-empty-state__loop" aria-label="PixoSpritz workflow">
               <div className="editor-empty-state__loop-step">
                 <span className="editor-empty-state__loop-num">01 · World</span>
@@ -5205,31 +5229,36 @@ const App = () => {
               </div>
               <div className="editor-empty-state__loop-step">
                 <span className="editor-empty-state__loop-num">04 · Ship</span>
-                <strong>Playtest &amp; Publish</strong>
+                <strong>Playtest &amp; Export</strong>
                 <span>Test live with Ctrl+T and export a single .pxz package.</span>
               </div>
             </div>
-            <div className="editor-empty-state__quickstart">
-              <h3 className="editor-empty-state__quickstart-title">Or start from a template</h3>
-              <div className="editor-quickstart-grid">
-                {templatesData.templates.map(t => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    className="editor-quickstart-card"
-                    onClick={() => handleLoadTemplate(t)}
-                  >
-                    <div className="editor-quickstart-card__title">
-                      <span className="editor-quickstart-card__icon" aria-hidden="true">
-                        {t.icon || '📄'}
-                      </span>
-                      <span>{t.name}</span>
-                    </div>
-                    <p className="editor-quickstart-card__desc">{t.description}</p>
-                  </button>
-                ))}
+            {startIntent === 'make' && (
+              <div className="editor-empty-state__quickstart">
+                <h3 className="editor-empty-state__quickstart-title">Choose a starting point</h3>
+                <div className="editor-quickstart-grid">
+                  {templatesData.templates.map(t => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      className="editor-quickstart-card"
+                      onClick={() => handleLoadTemplate(t)}
+                    >
+                      <div className="editor-quickstart-card__title">
+                        <span className="editor-quickstart-card__icon" aria-hidden="true">
+                          {t.icon || '📄'}
+                        </span>
+                        <span>{t.name}</span>
+                        {t.difficulty && (
+                          <span className="editor-quickstart-card__level">{t.difficulty}</span>
+                        )}
+                      </div>
+                      <p className="editor-quickstart-card__desc">{t.description}</p>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </EditorShell>

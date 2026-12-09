@@ -20,7 +20,7 @@ const PHASE = {
   ERROR: 'error',
 };
 
-const DEMO_CATALOG_URL = '/demos/catalog.json';
+const DEMO_CATALOG_URL = '../demos/catalog.json';
 
 async function fetchWithProgress(url, onProgress, asBinary = false) {
   const res = await fetch(url);

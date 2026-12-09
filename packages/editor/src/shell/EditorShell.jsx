@@ -392,11 +392,11 @@ export default function EditorShell({
                   size="sm"
                   onClick={handlePlay}
                   disabled={!zip}
-                  title="Play / Test Scene (Ctrl+T)"
-                  aria-label="Play Scene"
+                  title="Test the active zone (Ctrl+T)"
+                  aria-label="Test Zone"
                 >
                   <Play size={13} aria-hidden="true" />
-                  Play
+                  Test Zone
                 </Button>
               )}
               {onPlayGame && (

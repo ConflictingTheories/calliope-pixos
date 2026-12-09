@@ -45,7 +45,7 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
 
   return (
     <Modal
-      title="Export SVRN Bundle"
+      title="Export release bundle"
       onClose={busy ? undefined : handleClose}
       modalStyle={{ width: 'min(100%, 540px)' }}
       footer={
@@ -54,15 +54,16 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
             Cancel
           </Button>
           <Button variant="primary" onClick={handlePublish} disabled={busy}>
-            {busy ? 'Building bundle…' : 'Build .svrn bundle'}
+            {busy ? 'Building bundle…' : 'Export .svrn bundle'}
           </Button>
         </>
       }
     >
       <p style={{ margin: '0 0 12px', color: 'var(--text-secondary, #9a9aa5)', fontSize: 13 }}>
-        Packages the current project as a versioned <code>.svrn</code> bundle (game files + manifest
-        with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and downloads it
-        locally. Direct upload to the SVRN hub will be enabled once the hub launches.
+        Packages the current project as a versioned release bundle (<code>.svrn</code>: game files +
+        manifest with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and
+        downloads it to your machine. Uploading to the PixoSpritz Hub will be enabled once the hub
+        launches.
       </p>
       <Field label="Title" htmlFor="svrn-title" required>
         <Input

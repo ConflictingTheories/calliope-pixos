@@ -12,7 +12,7 @@
  *     console/  <- copied from packages/console/build (when built)
  *     demos/    <- copied from packages/demos
  */
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,3 +75,6 @@ const sharedFontSrc = resolve(repoRoot, 'packages', 'console', 'public', 'pixosp
 if (existsSync(sharedFontSrc)) {
   cpSync(sharedFontSrc, resolve(distDir, 'pixospritz'), { recursive: true });
 }
+
+// Disable Jekyll processing on GitHub Pages so all static assets serve directly
+writeFileSync(resolve(distDir, '.nojekyll'), '');

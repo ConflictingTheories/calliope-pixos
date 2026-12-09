@@ -112,7 +112,7 @@ describe('ProjectOverview component', () => {
       expect(screen.getByText('Tactical RPG Project')).toBeTruthy();
     });
 
-    const playBtn = screen.getByRole('button', { name: /Play Scene/i });
+    const playBtn = screen.getByRole('button', { name: /Test Zone/i });
     fireEvent.click(playBtn);
     expect(onTestScene).toHaveBeenCalledWith('battle');
 

@@ -81,17 +81,36 @@
       .replace(/"/g, '&quot;');
   }
 
+  function resolveSitePath(rawPath) {
+    const val = String(rawPath || '').trim();
+    if (!val) return '';
+    if (/^(?:https?:)?\/\//i.test(val)) return val;
+    if (val.startsWith('/packages/demos/')) return `demos/${val.slice('/packages/demos/'.length)}`;
+    if (val.startsWith('/demos/')) return `demos/${val.slice('/demos/'.length)}`;
+    return val.replace(/^\/+/, '');
+  }
+
+  function resolveConsoleDemoPath(rawPath) {
+    const val = String(rawPath || '').trim();
+    if (!val) return '../demos/emberfall-haven/emberfall-haven.pxz';
+    if (/^(?:https?:)?\/\//i.test(val) || val.startsWith('../') || val.startsWith('./')) return val;
+    if (val.startsWith('/packages/demos/')) return `../demos/${val.slice('/packages/demos/'.length)}`;
+    if (val.startsWith('/demos/')) return `../demos/${val.slice('/demos/'.length)}`;
+    if (val.startsWith('demos/')) return `../${val}`;
+    return val;
+  }
+
   function consolePlayUrl(itemOrManifest) {
     const base = window.PixoSpritzConfig?.current?.console || 'console/index.html';
     if (itemOrManifest && typeof itemOrManifest === 'object') {
       if (itemOrManifest.pxzUrl) {
-        return `${base}?pxz=${encodeURIComponent(itemOrManifest.pxzUrl)}`;
+        return `${base}?pxz=${encodeURIComponent(resolveConsoleDemoPath(itemOrManifest.pxzUrl))}`;
       }
       if (itemOrManifest.manifestUrl) {
-        return `${base}?manifest=${encodeURIComponent(itemOrManifest.manifestUrl)}`;
+        return `${base}?manifest=${encodeURIComponent(resolveConsoleDemoPath(itemOrManifest.manifestUrl))}`;
       }
     }
-    const raw = String(itemOrManifest || '/demos/emberfall-haven/emberfall-haven.pxz');
+    const raw = resolveConsoleDemoPath(itemOrManifest || '../demos/emberfall-haven/emberfall-haven.pxz');
     const param = /\.pxz(\?.*)?$/i.test(raw) ? 'pxz' : 'manifest';
     return `${base}?${param}=${encodeURIComponent(raw)}`;
   }
