@@ -56,6 +56,7 @@ export default class PortalManager {
 
   /**
    * Loads a `universe.json` federation manifest defining worlds and cross-boundary transfer rules.
+   * Supports both `{ id, worlds, defaultTransfer }` and `{ universeId, linkedWorlds, portals }`.
    * @param {object} universeDoc
    */
   loadUniverse(universeDoc) {
@@ -63,15 +64,29 @@ export default class PortalManager {
       this.universe = null;
       return;
     }
+    const worlds = { ...(universeDoc.worlds || {}) };
+    if (Array.isArray(universeDoc.linkedWorlds)) {
+      for (const entry of universeDoc.linkedWorlds) {
+        if (!entry || !entry.worldId) continue;
+        worlds[entry.worldId] = {
+          ...(worlds[entry.worldId] || {}),
+          ...entry,
+        };
+      }
+    }
+    const transferableKeys = Array.isArray(universeDoc.portals?.transferableKeys)
+      ? [...universeDoc.portals.transferableKeys]
+      : [];
     this.universe = {
-      id: universeDoc.id || 'default-universe',
+      id: universeDoc.id || universeDoc.universeId || 'default-universe',
       name: universeDoc.name || 'Shared Universe',
-      worlds: universeDoc.worlds || {},
+      worlds,
       defaultTransfer: {
         inventory: false,
         stats: true,
-        flags: false,
+        flags: transferableKeys.length > 0,
         allowedItems: [],
+        transferableKeys,
         ...(universeDoc.defaultTransfer || {}),
       },
     };

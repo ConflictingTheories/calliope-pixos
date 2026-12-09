@@ -17,6 +17,7 @@
     {
       "worldId": "verdant-sanctum",
       "uri": "pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace",
+      "packageUrl": "../demos/verdant-sanctum/verdant-sanctum.pxz",
       "label": "Verdant Sanctum — Sunlit Terrace"
     }
   ]

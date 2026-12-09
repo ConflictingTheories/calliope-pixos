@@ -16,22 +16,6 @@
     "tags": ["Flagship", "Kenney CC0", "Federated", "Live Cutscenes", "EN/FR"]
   },
   {
-    "id": "balamb-garden",
-    "title": "Balamb Garden — SeeD Exam",
-    "label": "Balamb Garden — SeeD Exam (FF8 Demake)",
-    "author": "PixoSpritz Studio",
-    "version": "1.0.0",
-    "genre": "RPG Demake",
-    "featured": false,
-    "description": "Multi-wing academy exploration inspired by classic PS1-era JRPGs with scripted NPC routines, elevators, and courtyard transitions.",
-    "manifest": "../demos/balamb-garden/manifest.json",
-    "pxzUrl": "../demos/balamb-garden/balamb-garden.pxz",
-    "zones": 6,
-    "uncompressedMB": 3.06,
-    "armReady": true,
-    "tags": ["JRPG", "Multi-Zone", "Dialogues"]
-  },
-  {
     "id": "skyward-citadel",
     "title": "Skyward Citadel",
     "label": "Skyward Citadel (Action Platformer)",

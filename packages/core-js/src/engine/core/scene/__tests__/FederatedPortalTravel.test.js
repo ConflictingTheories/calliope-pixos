@@ -91,4 +91,98 @@ describe('Federated pxz:// portal travel', () => {
     });
     expect(emit).toHaveBeenCalledWith('portal:federated', payload);
   });
+
+  it('loads demo universe.json schema (universeId + linkedWorlds + transferableKeys)', () => {
+    const pm = new PortalManager({});
+    pm.loadUniverse({
+      universeId: 'pixospritz-festival',
+      name: 'PixoSpritz Federated Realms',
+      portals: {
+        allowOutbound: true,
+        allowInbound: true,
+        transferableKeys: ['aether_shards', 'spire_rekindled'],
+      },
+      linkedWorlds: [
+        {
+          worldId: 'verdant-sanctum',
+          uri: 'pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace',
+          packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
+        },
+      ],
+    });
+
+    const dest = pm.resolveDestination({
+      id: 'federated_verdant_sanctum',
+      targetUri: 'pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace',
+    });
+
+    expect(dest).toMatchObject({
+      federated: true,
+      universeId: 'pixospritz-festival',
+      worldId: 'verdant-sanctum',
+      portalId: 'sunlit_terrace',
+      packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
+      transferRules: expect.objectContaining({
+        flags: true,
+        transferableKeys: ['aether_shards', 'spire_rekindled'],
+      }),
+    });
+  });
+
+  it('exposes pixos.travel_portal in PixoScriptLibrary for portal IDs and direct pxz:// URIs', async () => {
+    const { default: PixoScriptLibrary } = await import('../../../scripting/PixoScriptLibrary.js');
+    const emit = vi.fn();
+    const world = {
+      currentZoneId: 'obsidian_sanctum',
+      engine: { _callbackManager: { emit } },
+    };
+    world.portalManager = new PortalManager(world);
+    world.portalManager.loadUniverse({
+      universeId: 'pixospritz-festival',
+      linkedWorlds: [
+        {
+          worldId: 'verdant-sanctum',
+          packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
+        },
+      ],
+    });
+    world.portalManager.registerPortals('obsidian_sanctum', [
+      {
+        id: 'federated_verdant_sanctum',
+        targetUri: 'pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace',
+      },
+    ]);
+    world.avatarManager = new AvatarManager(world);
+    world.avatarManager.createAvatar('characters/soraia');
+    world.avatarManager.avatar.currentMap = 'obsidian_sanctum';
+
+    const fakePixoscript = {
+      Table: class FakeTable {
+        constructor(obj = {}) {
+          Object.assign(this, obj);
+        }
+      },
+      utils: { ensureArray: x => (Array.isArray(x) ? x : [x]) },
+    };
+    const lib = new PixoScriptLibrary(fakePixoscript).getLibrary(
+      { world, spritz: { world }, _callbackManager: { emit } },
+      {}
+    );
+
+    const byId = await lib.travel_portal('federated_verdant_sanctum');
+    expect(byId).toMatchObject({
+      federated: true,
+      worldId: 'verdant-sanctum',
+      portalId: 'sunlit_terrace',
+      packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
+    });
+
+    const byUri = await lib.travel_portal('pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum');
+    expect(byUri).toMatchObject({
+      federated: true,
+      worldId: 'emberfall-haven',
+      portalId: 'obsidian_sanctum',
+    });
+    expect(emit).toHaveBeenCalledTimes(2);
+  });
 });

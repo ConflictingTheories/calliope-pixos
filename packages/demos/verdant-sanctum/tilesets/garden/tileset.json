@@ -1,50 +1,177 @@
 {
   "name": "garden",
   "src": "garden_tiles.png",
-  "sheetSize": [1024, 512],
+  "sheetSize": [
+    1024,
+    512
+  ],
   "tileSize": 64,
-  "bgColor": [18, 32, 24],
+  "bgColor": [
+    18,
+    32,
+    24
+  ],
   "textures": {
-    "GRASS": [0, 0],
-    "WILDFLOWER": [1, 0],
-    "PATH_STONE": [2, 0],
-    "MARBLE_PLAZA": [3, 0],
-    "ROSE_HEDGE": [4, 0],
-    "MOSS_CLIFF": [5, 0],
-    "ROSEWOOD_WALL": [6, 0],
-    "GROTTO_ROCK": [7, 0],
-    "GROTTO_FLOOR": [8, 0],
-    "WOOD_BRIDGE": [9, 0],
-    "STAIR_N": [10, 0],
-    "STAIR_S": [11, 0],
-    "STAIR_E": [12, 0],
-    "STAIR_W": [13, 0],
-    "GEO_EMERALD": [14, 0],
-    "GEO_AMBER": [15, 0],
-    "GEO_AZURE": [0, 1],
-    "KOI_WATER_1": [1, 1],
-    "KOI_WATER_2": [2, 1],
-    "KOI_WATER_3": [3, 1],
-    "KOI_WATER_4": [4, 1],
-    "FOUNTAIN_1": [5, 1],
-    "FOUNTAIN_2": [6, 1],
-    "FOUNTAIN_3": [7, 1],
-    "FOUNTAIN_4": [8, 1],
-    "LANTERN_1": [9, 1],
-    "LANTERN_2": [10, 1],
-    "LANTERN_3": [11, 1],
-    "LANTERN_4": [12, 1],
-    "RUNE_POOL_1": [13, 1],
-    "RUNE_POOL_2": [14, 1],
-    "RUNE_POOL_3": [15, 1],
-    "RUNE_POOL_4": [0, 2],
-    "BRAZIER_1": [1, 2],
-    "BRAZIER_2": [2, 2],
-    "BRAZIER_3": [3, 2],
-    "BRAZIER_4": [4, 2],
-    "SUNDIAL_PAD": [5, 2],
-    "GROTTO_PAD": [6, 2],
-    "BASTION_PAD": [7, 2]
+    "GRASS": [
+      0,
+      0
+    ],
+    "WILDFLOWER": [
+      1,
+      0
+    ],
+    "PATH_STONE": [
+      2,
+      0
+    ],
+    "MARBLE_PLAZA": [
+      3,
+      0
+    ],
+    "ROSE_HEDGE": [
+      4,
+      0
+    ],
+    "MOSS_CLIFF": [
+      5,
+      0
+    ],
+    "ROSEWOOD_WALL": [
+      6,
+      0
+    ],
+    "GROTTO_ROCK": [
+      7,
+      0
+    ],
+    "GROTTO_FLOOR": [
+      8,
+      0
+    ],
+    "WOOD_BRIDGE": [
+      9,
+      0
+    ],
+    "STAIR_N": [
+      10,
+      0
+    ],
+    "STAIR_S": [
+      11,
+      0
+    ],
+    "STAIR_E": [
+      12,
+      0
+    ],
+    "STAIR_W": [
+      13,
+      0
+    ],
+    "GEO_EMERALD": [
+      14,
+      0
+    ],
+    "GEO_AMBER": [
+      15,
+      0
+    ],
+    "GEO_AZURE": [
+      0,
+      1
+    ],
+    "KOI_WATER_1": [
+      1,
+      1
+    ],
+    "KOI_WATER_2": [
+      2,
+      1
+    ],
+    "KOI_WATER_3": [
+      3,
+      1
+    ],
+    "KOI_WATER_4": [
+      4,
+      1
+    ],
+    "FOUNTAIN_1": [
+      5,
+      1
+    ],
+    "FOUNTAIN_2": [
+      6,
+      1
+    ],
+    "FOUNTAIN_3": [
+      7,
+      1
+    ],
+    "FOUNTAIN_4": [
+      8,
+      1
+    ],
+    "LANTERN_1": [
+      9,
+      1
+    ],
+    "LANTERN_2": [
+      10,
+      1
+    ],
+    "LANTERN_3": [
+      11,
+      1
+    ],
+    "LANTERN_4": [
+      12,
+      1
+    ],
+    "RUNE_POOL_1": [
+      13,
+      1
+    ],
+    "RUNE_POOL_2": [
+      14,
+      1
+    ],
+    "RUNE_POOL_3": [
+      15,
+      1
+    ],
+    "RUNE_POOL_4": [
+      0,
+      2
+    ],
+    "BRAZIER_1": [
+      1,
+      2
+    ],
+    "BRAZIER_2": [
+      2,
+      2
+    ],
+    "BRAZIER_3": [
+      3,
+      2
+    ],
+    "BRAZIER_4": [
+      4,
+      2
+    ],
+    "SUNDIAL_PAD": [
+      5,
+      2
+    ],
+    "GROTTO_PAD": [
+      6,
+      2
+    ],
+    "BASTION_PAD": [
+      7,
+      2
+    ]
   },
   "sideTextures": {
     "GRASS": "MOSS_CLIFF",
@@ -66,23 +193,48 @@
   },
   "animations": {
     "KOI_WATER_1": {
-      "frames": ["KOI_WATER_1", "KOI_WATER_2", "KOI_WATER_3", "KOI_WATER_4"],
+      "frames": [
+        "KOI_WATER_1",
+        "KOI_WATER_2",
+        "KOI_WATER_3",
+        "KOI_WATER_4"
+      ],
       "fps": 4
     },
     "FOUNTAIN_1": {
-      "frames": ["FOUNTAIN_1", "FOUNTAIN_2", "FOUNTAIN_3", "FOUNTAIN_4"],
+      "frames": [
+        "FOUNTAIN_1",
+        "FOUNTAIN_2",
+        "FOUNTAIN_3",
+        "FOUNTAIN_4"
+      ],
       "fps": 6
     },
     "LANTERN_1": {
-      "frames": ["LANTERN_1", "LANTERN_2", "LANTERN_3", "LANTERN_4"],
+      "frames": [
+        "LANTERN_1",
+        "LANTERN_2",
+        "LANTERN_3",
+        "LANTERN_4"
+      ],
       "fps": 5
     },
     "RUNE_POOL_1": {
-      "frames": ["RUNE_POOL_1", "RUNE_POOL_2", "RUNE_POOL_3", "RUNE_POOL_4"],
+      "frames": [
+        "RUNE_POOL_1",
+        "RUNE_POOL_2",
+        "RUNE_POOL_3",
+        "RUNE_POOL_4"
+      ],
       "fps": 4
     },
     "BRAZIER_1": {
-      "frames": ["BRAZIER_1", "BRAZIER_2", "BRAZIER_3", "BRAZIER_4"],
+      "frames": [
+        "BRAZIER_1",
+        "BRAZIER_2",
+        "BRAZIER_3",
+        "BRAZIER_4"
+      ],
       "fps": 7
     }
   },
@@ -97,7 +249,11 @@
   },
   "tileLights": {
     "LANTERN_1": {
-      "color": [1, 0.78, 0.36],
+      "color": [
+        1,
+        0.78,
+        0.36
+      ],
       "radius": 4.8,
       "intensity": 1.25,
       "flicker": {
@@ -106,7 +262,11 @@
       }
     },
     "RUNE_POOL_1": {
-      "color": [0.22, 0.92, 1],
+      "color": [
+        0.22,
+        0.92,
+        1
+      ],
       "radius": 5.2,
       "intensity": 1.35,
       "flicker": {
@@ -115,7 +275,11 @@
       }
     },
     "BRAZIER_1": {
-      "color": [1, 0.54, 0.2],
+      "color": [
+        1,
+        0.54,
+        0.2
+      ],
       "radius": 5,
       "intensity": 1.35,
       "flicker": {

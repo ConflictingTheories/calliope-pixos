@@ -91,6 +91,7 @@ export default function SceneTest({
   const [activeMapId, setActiveMapId] = useState(mapId || '');
   const [activeMode, setActiveMode] = useState(mode || '');
   const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null, hud: null });
+  const [federatedNotice, setFederatedNotice] = useState(null);
   const engineRef = useRef(null);
   const runtimeZipRef = useRef(null);
   const disposeRef = useRef(null);
@@ -460,8 +461,22 @@ export default function SceneTest({
       const { path, content } = e.detail || {};
       handleHotReload(path, content);
     };
+    const onFederatedPortal = e => {
+      const detail = e.detail;
+      if (!detail) return;
+      setFederatedNotice({
+        uri: detail.uri || `pxz://${detail.universeId}/${detail.worldId}`,
+        worldId: detail.worldId,
+        portalId: detail.portalId,
+        transferableKeys: detail.transferRules?.transferableKeys || [],
+      });
+    };
     window.addEventListener('pixos:hot-reload-file', onHotReloadEvent);
-    return () => window.removeEventListener('pixos:hot-reload-file', onHotReloadEvent);
+    window.addEventListener('pixos:federated-portal', onFederatedPortal);
+    return () => {
+      window.removeEventListener('pixos:hot-reload-file', onHotReloadEvent);
+      window.removeEventListener('pixos:federated-portal', onFederatedPortal);
+    };
   }, [handleHotReload]);
 
   const handleHudAltClick = useCallback(
@@ -665,6 +680,42 @@ export default function SceneTest({
               hudLayout={manifestMeta.hud}
               controlsHint="WASD: Move · E: Interact · Alt+Click: Inspect · Drag/Q/R: Rotate · Scroll: Zoom · Shift+Esc: Exit"
             />
+            {federatedNotice && (
+              <div
+                role="status"
+                style={{
+                  position: 'absolute',
+                  top: 12,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 40,
+                  background: 'rgba(15, 23, 42, 0.94)',
+                  border: '1px solid #38bdf8',
+                  borderRadius: 8,
+                  padding: '8px 14px',
+                  color: '#f8fafc',
+                  fontSize: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                }}
+              >
+                <span>
+                  <strong>Federated Portal Fired:</strong> <code>{federatedNotice.uri}</code>
+                  {federatedNotice.transferableKeys.length > 0 &&
+                    ` (transfers: ${federatedNotice.transferableKeys.join(', ')})`}
+                </span>
+                <button
+                  type="button"
+                  className="ps-btn-icon"
+                  onClick={() => setFederatedNotice(null)}
+                  title="Dismiss"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
           </div>
 
           {showDevTools && (

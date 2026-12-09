@@ -999,6 +999,7 @@ putJson('universe.json', {
     {
       worldId: 'verdant-sanctum',
       uri: 'pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace',
+      packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
       label: 'Verdant Sanctum — Sunlit Terrace',
     },
   ],
@@ -1863,11 +1864,14 @@ pixos.show_message(
 putTrigger(
   'sprite/federated_portal',
   `pixos.play_sfx('audio/sfx/chime.ogg')
-pixos.ui.toast(pixos.t('toast.federated'), { kind = 'success', durationMs = 2600 })
-pixos.show_message(
-  'Federated Portal URI: pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace (Transfers: aether_shards, spire_rekindled, lantern_charm)',
-  { speaker = 'Federated Archway', portrait = 'textures/portraits/soraia.png' }
+local choice = pixos.show_choice(
+  'Federated Archway (pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace) — Cross into Verdant Sanctum?',
+  { 'Cross into Verdant Sanctum', 'Stay in Emberfall Haven' }
 )
+if choice == 0 then
+  pixos.ui.toast(pixos.t('toast.federated'), { kind = 'success', durationMs = 2400 })
+  pixos.travel_portal('federated_verdant_sanctum')
+end
 `
 );
 

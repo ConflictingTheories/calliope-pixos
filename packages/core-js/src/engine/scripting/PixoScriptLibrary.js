@@ -234,6 +234,66 @@ export default class PixoScriptLibrary {
         }
         return engine.spritz.world.loadZoneFromZip(zoneId, engine.spritz.zip, false);
       },
+      travel_portal: async portalIdOrUri => {
+        const world = engine.world || engine.spritz?.world;
+        if (!world) return null;
+        const raw = toPlainVal(portalIdOrUri);
+        let portal = null;
+        if (typeof raw === 'string') {
+          const trimmed = raw.trim();
+          if (/^pxz:\/\//i.test(trimmed)) {
+            portal = { id: 'script_portal', targetUri: trimmed };
+          } else {
+            const currentZoneId = world.currentZoneId || world.currentZone?.id;
+            portal =
+              world.portalManager?.findPortal?.(currentZoneId, trimmed) ||
+              world.currentZone?.portals?.find?.(p => p.id === trimmed) ||
+              null;
+          }
+        } else if (raw && typeof raw === 'object') {
+          portal = raw;
+        }
+        if (!portal) {
+          console.warn('[PixoScript] travel_portal: portal not found:', raw);
+          return null;
+        }
+        if (world.avatarManager?.travelViaPortal) {
+          return world.avatarManager.travelViaPortal(portal);
+        }
+        const dest = world.portalManager?.resolveDestination?.(portal);
+        if (!dest) return null;
+        if (dest.federated) {
+          let avatarBytes = null;
+          const bundleMgr = engine.avatarBundleManager;
+          if (bundleMgr?.avatarDoc && typeof bundleMgr.exportToBytes === 'function') {
+            try {
+              avatarBytes = await bundleMgr.exportToBytes();
+            } catch {
+              avatarBytes = null;
+            }
+          }
+          const payload = {
+            ...dest,
+            sourceMap: world.currentZoneId || null,
+            sourcePortalId: portal.id || null,
+            avatarBytes,
+          };
+          engine._callbackManager?.emit?.('portal:federated', payload);
+          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('pixos:federated-portal', { detail: payload }));
+          }
+          return payload;
+        }
+        if (dest.targetMap) {
+          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
+          if (zip && world.loadZoneFromZip) {
+            await world.loadZoneFromZip(dest.targetMap, zip, false, dest.transition);
+          } else if (world.loadZone) {
+            await world.loadZone(dest.targetMap);
+          }
+        }
+        return dest;
+      },
 
       /**
        * Register a cutscene definition from Lua. The `steps` parameter

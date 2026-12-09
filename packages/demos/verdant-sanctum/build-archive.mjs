@@ -947,7 +947,14 @@ putJson('universe.json', {
   worldId: 'verdant-sanctum',
   saveNamespace: 'universe:pixospritz-festival/world:verdant-sanctum',
   portals: { allowOutbound: true, allowInbound: true, transferableKeys: ['sunblade_blessing', 'aether_shards', 'spire_rekindled'] },
-  linkedWorlds: [{ worldId: 'emberfall-haven', uri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum', label: 'Emberfall Haven — Obsidian Sanctum' }],
+  linkedWorlds: [
+    {
+      worldId: 'emberfall-haven',
+      uri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum',
+      packageUrl: '../demos/emberfall-haven/emberfall-haven.pxz',
+      label: 'Emberfall Haven — Obsidian Sanctum',
+    },
+  ],
 });
 
 // ---------------------------------------------------------------------------
@@ -1108,6 +1115,13 @@ function buildSunlitTerrace() {
         facing: 'W',
         zones: ['rosewood_bastion'],
         scripts: { onInteract: 'sprite/bastion_portal' },
+      },
+      {
+        id: 'federated_emberfall_gate',
+        type: 'portal_arch',
+        pos: [12, 2, 2],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/federated_emberfall' },
       },
     ],
     scripts: [{ id: 'terrace_init', trigger: 'zone/terrace_load' }],
@@ -1432,6 +1446,7 @@ return function(time, params)
       { id = 'sundial', x = 8, y = 2, prompt = '[E] Inspect Grand Sun-Dial', script = 'sprite/sundial_secret' },
       { id = 'grotto_portal', x = 2, y = 8, prompt = '[E] Enter Secret Whispering Grotto', script = 'sprite/grotto_portal' },
       { id = 'bastion_portal', x = 16, y = 8, prompt = '[E] Cross Bridge -> Rosewood Bastion (Battle)', script = 'sprite/bastion_portal' },
+      { id = 'federated_emberfall_gate', x = 12, y = 2, prompt = '[E] Step into Federated Portal (Emberfall Haven)', script = 'sprite/federated_emberfall' },
     }
   elseif zone == 'whispering_grotto' then
     targets = {
@@ -2083,6 +2098,20 @@ putTrigger(
 pixos.hide_interaction_prompt()
 pixos.set_zone('sunlit_terrace')
 pixos.set_mode('explore')
+`
+);
+
+putTrigger(
+  'sprite/federated_emberfall',
+  `pixos.play_sfx('audio/sfx/chime.ogg')
+local choice = pixos.show_choice(
+  'Federated Archway (pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum) — Cross into Emberfall Haven?',
+  { 'Cross into Emberfall Haven', 'Stay in Verdant Sanctum' }
+)
+if choice == 0 then
+  pixos.hide_interaction_prompt()
+  pixos.travel_portal('federated_emberfall')
+end
 `
 );
 

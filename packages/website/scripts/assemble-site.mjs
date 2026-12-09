@@ -52,6 +52,9 @@ const APP_BUNDLES = [
   { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
+const EXCLUDED_DEMO_DIRS = new Set(['balamb-garden', '__tests__', 'node_modules']);
+const EXCLUDED_DEMO_FILE_RE = /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
+
 for (const bundle of APP_BUNDLES) {
   if (!existsSync(bundle.src)) {
     console.warn(`[assemble-site] Skipping ${bundle.name} (not found at ${bundle.src})`);
@@ -59,7 +62,19 @@ for (const bundle of APP_BUNDLES) {
   }
   cpSync(bundle.src, bundle.dest, {
     recursive: true,
-    filter: src => !src.includes(`${resolve(bundle.src, 'node_modules')}`) && !src.endsWith('.DS_Store'),
+    filter: src => {
+      if (src.includes(`${resolve(bundle.src, 'node_modules')}`) || src.endsWith('.DS_Store')) {
+        return false;
+      }
+      if (bundle.name === 'demos') {
+        const rel = src.slice(bundle.src.length).replace(/^[/\\]/, '');
+        if (!rel) return true;
+        const segments = rel.split(/[/\\]/);
+        if (segments.some(seg => EXCLUDED_DEMO_DIRS.has(seg))) return false;
+        if (EXCLUDED_DEMO_FILE_RE.test(rel)) return false;
+      }
+      return true;
+    },
   });
 }
 

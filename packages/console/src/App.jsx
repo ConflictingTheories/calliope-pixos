@@ -247,10 +247,50 @@ function App() {
     [loadPackage, showError]
   );
 
+  const loadAvatarBytes = useCallback(async (bytes, fallbackName = 'Portable Avatar') => {
+    if (!(bytes instanceof Uint8Array) || bytes.length === 0) return;
+    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    if (!engine?.loadByocAvatar) {
+      pendingAvatarBytesRef.current = bytes;
+      setSaveNotice(`Queued ${fallbackName} (.pxa) — launch a spritz to apply.`);
+      return;
+    }
+    try {
+      const res = await engine.loadByocAvatar(bytes);
+      if (res?.projection?.compatible) {
+        const name = res.loaded?.avatarDoc?.name || fallbackName;
+        setActiveAvatarName(name);
+        setSaveNotice(`Loaded BYOC avatar: ${name}`);
+      } else {
+        setSaveNotice(res?.projection?.reasons?.[0] || 'Avatar incompatible with this spritz.');
+      }
+    } catch (err) {
+      setSaveNotice(`Avatar load failed: ${err?.message || err}`);
+    }
+  }, []);
+
+  const loadLocalAvatarPath = useCallback(
+    async filePath => {
+      const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+      if (!desktop?.readLocalFile || !filePath) return;
+      try {
+        const raw = await desktop.readLocalFile(filePath);
+        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+        await loadAvatarBytes(bytes, basenameOf(filePath));
+      } catch (error) {
+        setSaveNotice(`Desktop avatar read failed: ${error?.message || error}`);
+      }
+    },
+    [loadAvatarBytes]
+  );
+
   useEffect(() => {
     let active = true;
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
     const unsub = desktop?.onLoadGame ? desktop.onLoadGame(p => loadLocalPath(p)) : null;
+    const unsubAvatar = desktop?.onLoadAvatar
+      ? desktop.onLoadAvatar(p => loadLocalAvatarPath(p))
+      : null;
 
     async function boot() {
       if (desktop?.getBundledGame) {
@@ -289,8 +329,9 @@ function App() {
       active = false;
       requestId.current += 1;
       if (typeof unsub === 'function') unsub();
+      if (typeof unsubAvatar === 'function') unsubAvatar();
     };
-  }, [loadLocalPath, loadManifest, loadRemotePackage]);
+  }, [loadLocalAvatarPath, loadLocalPath, loadManifest, loadRemotePackage]);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -421,20 +462,9 @@ function App() {
 
   const handleLoadAvatarFile = async file => {
     if (!file) return;
-    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
-    if (!engine?.loadByocAvatar) {
-      setSaveNotice('Start a spritz before loading a .pxa avatar.');
-      return;
-    }
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const res = await engine.loadByocAvatar(bytes);
-      if (res?.projection?.compatible) {
-        setActiveAvatarName(res.loaded?.avatarDoc?.name || file.name);
-        setSaveNotice(`Loaded BYOC avatar: ${res.loaded?.avatarDoc?.name || file.name}`);
-      } else {
-        setSaveNotice(res?.projection?.reasons?.[0] || 'Avatar incompatible with this spritz.');
-      }
+      await loadAvatarBytes(bytes, file.name);
     } catch (err) {
       setSaveNotice(`Avatar load failed: ${err?.message || err}`);
     }
@@ -459,16 +489,27 @@ function App() {
     const mgr = engine?.avatarBundleManager;
     if (!mgr?.avatarDoc) return;
     const bytes = await mgr.exportToBytes();
+    const avatarId = mgr.avatarDoc.id || 'avatar';
+    const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
+    if (desktop?.writeAvatar) {
+      try {
+        await desktop.writeAvatar(avatarId, bytes, 'pxa');
+        setSaveNotice(`Saved updated ${avatarId}.pxa to Desktop Avatar Library`);
+        return;
+      } catch {
+        // Fall back to browser download
+      }
+    }
     const blob = new Blob([bytes], { type: 'application/zip' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${mgr.avatarDoc.id || 'avatar'}.pxa`;
+    a.download = `${avatarId}.pxa`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setSaveNotice(`Exported updated ${mgr.avatarDoc.id}.pxa`);
+    setSaveNotice(`Exported updated ${avatarId}.pxa`);
   };
 
   function returnToLauncher() {
@@ -491,7 +532,10 @@ function App() {
     event.preventDefault();
     setDragActive(false);
     const file = event.dataTransfer?.files?.[0];
-    if (file && /\.(pxz|zip|svrn)$/i.test(file.name)) {
+    if (!file) return;
+    if (/\.pxa$/i.test(file.name)) {
+      handleLoadAvatarFile(file);
+    } else if (/\.(pxz|zip|svrn)$/i.test(file.name)) {
       loadPackage(file);
     }
   };
