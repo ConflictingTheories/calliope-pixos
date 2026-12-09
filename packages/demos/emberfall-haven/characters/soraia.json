@@ -76,12 +76,6 @@
     }
   ],
   "statuses": [],
-  "skills": [
-    "lantern_flare",
-    "spire_resonance"
-  ],
-  "tags": [
-    "protagonist",
-    "byoc-ready"
-  ]
+  "skills": ["lantern_flare", "spire_resonance"],
+  "tags": ["protagonist", "byoc-ready"]
 }

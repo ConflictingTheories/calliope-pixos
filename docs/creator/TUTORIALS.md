@@ -7,7 +7,7 @@ Hands-on walkthroughs designed entirely around **PixoSpritz Studio** and **PixoS
 ## Tutorial 1: Build Your First Playable Spritz (10 min)
 
 1. Open **PixoSpritz Studio** and click **Make a world**, then choose **Starter Courtyard** (or **New empty project**).
-2. Open **Project Settings** (`Ctrl+K` -> *Project Settings*), give your spritz a title, and confirm `initialZones` includes `main`.
+2. Open **Project Settings** (`Ctrl+K` -> _Project Settings_), give your spritz a title, and confirm `initialZones` includes `main`.
 3. In the **World** perspective, open `maps/main/map.json`:
    - Press `F` (Fill) to lay down grass across the zone.
    - Press `P` (Paint) to draw a stone courtyard path.
@@ -26,7 +26,7 @@ Hands-on walkthroughs designed entirely around **PixoSpritz Studio** and **PixoS
    - **Target Portal**: `gate_in`
 3. In `maps/sanctum/map.json`, add the matching portal `gate_in` pointing back to `main` -> `gate_out`.
 4. Open **World Overview** to see both zones linked on the interactive portal graph.
-5. *(Optional)* To lock the gate behind a key, create `triggers/check_gate.pxs` in the **Code** perspective:
+5. _(Optional)_ To lock the gate behind a key, create `triggers/check_gate.pxs` in the **Code** perspective:
 
 ```lua
 return function(ctx)
@@ -89,7 +89,7 @@ end
 
 ## Tutorial 5: Design a Modular 16-Bit Character & Portable `.pxa` Avatar (15 min)
 
-1. Open *Emberfall Haven* (or your own spritz) in PixoSpritz Studio and switch to **Craft -> Character Designer**.
+1. Open _Emberfall Haven_ (or your own spritz) in PixoSpritz Studio and switch to **Craft -> Character Designer**.
 2. Start from `hero_base` (`48×64` logical modular rig) and mix-and-match **Hair**, **Eyes**, **Outfit**, **Hat**, **Cloak/Wings**, **Weapon**, and **Aura** layers — every layer snaps cleanly to the same pixel grid and walk cycle.
 3. Click **Export `.pxa` Avatar** to bundle your character into a portable BYOC file.
 4. Open **PixoSpritz Console**, launch any BYOC-enabled spritz, click **Saves & Avatar -> Load `.pxa` Avatar**, and see your custom hero walk straight into the world!

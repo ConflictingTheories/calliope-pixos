@@ -241,7 +241,9 @@ describe('EditorShell interactions', () => {
       expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
       expect(callbacks.onToggleConsole).toHaveBeenCalledWith(true);
       expect(screen.getByRole('button', { name: 'Shader Editor' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Multiplayer & Network Settings' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Multiplayer & Network Settings' })
+      ).toBeInTheDocument();
     } finally {
       localStorage.clear();
     }

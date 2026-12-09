@@ -1,6 +1,6 @@
 # Directing Cutscenes (`.pxc`) & Pixel-Art VFX
 
-PixoSpritz includes two tightly integrated storytelling & effects tools right inside the Studio IDE: **SpritzCut 2.0** (`.pxc`) for directing live-world or portrait cutscenes, and the **VFX & Skill Editor** (`.vfx.json`) for authoring crisp native pixel-art effects and screen transitions.
+PixoSpritz includes two tightly integrated storytelling & effects tools right inside **PixoSpritz Studio**: **SpritzCut 2.0** (`.pxc`) for directing live-world or portrait cutscenes, and the **VFX & Skill Editor** (`.vfx.json`) for authoring crisp native pixel-art effects and screen transitions.
 
 ---
 
@@ -30,17 +30,17 @@ wait 400
 
 ### Core SpritzCut Commands
 
-| Command | Purpose |
-| :--- | :--- |
-| `SPEAKER: text` | Standard dialogue box with speaker name and expression |
-| `*SPEAKER: text` | Dramatic character cut-in portrait |
-| `@live3d on / off` | Stage the cutscene directly inside the active 2.5D/3D Zone |
-| `@camera zoom / pan / shake` | Smooth camera rails, tactical zoom-ins, and impact shakes |
-| `@sprite <id> move / anim` | Direct NPC and hero movement or animations on the live map |
-| `@vfx <preset-or-file>` | Fire a native PixoSpritz pixel-art VFX burst or `.vfx.json` timeline |
-| `@transition <type>` | Crisp pixel transitions (`fade`, `iris_in`, `iris_out`, `diamond_wipe`, `pixel_dissolve`, `curtain`) |
-| `@music` / `@sfx` | Play, crossfade, or trigger OGG/WAV audio cues |
-| `wait <ms>` / `waitInput` | Pause for beat timing or wait for player confirmation |
+| Command                      | Purpose                                                                                              |
+| :--------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `SPEAKER: text`              | Standard dialogue box with speaker name and expression                                               |
+| `*SPEAKER: text`             | Dramatic character cut-in portrait                                                                   |
+| `@live3d on / off`           | Stage the cutscene directly inside the active 2.5D/3D Zone                                           |
+| `@camera zoom / pan / shake` | Smooth camera rails, tactical zoom-ins, and impact shakes                                            |
+| `@sprite <id> move / anim`   | Direct NPC and hero movement or animations on the live map                                           |
+| `@vfx <preset-or-file>`      | Fire a native PixoSpritz pixel-art VFX burst or `.vfx.json` timeline                                 |
+| `@transition <type>`         | Crisp pixel transitions (`fade`, `iris_in`, `iris_out`, `diamond_wipe`, `pixel_dissolve`, `curtain`) |
+| `@music` / `@sfx`            | Play, crossfade, or trigger OGG/WAV audio cues                                                       |
+| `wait <ms>` / `waitInput`    | Pause for beat timing or wait for player confirmation                                                |
 
 ---
 
@@ -49,6 +49,7 @@ wait 400
 Open the **VFX & Skill Editor** from the **Craft** perspective to compose multi-layered pixel-art effects on a millisecond timeline without writing code.
 
 ### Built-In Native Pixel-Art Effects
+
 Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor scaled, palette-quantized, and frame-locked to your game's art style):
 
 - **Elemental Bursts**: Fire bursts, ember showers, frost shards, lightning bolts, and mana sparkles

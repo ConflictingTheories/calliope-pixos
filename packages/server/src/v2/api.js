@@ -182,7 +182,10 @@ export default class API {
     // Also broadcast legacy avatar-update for backwards compatibility alongside avatar-delta
     this.zoneHandler.broadcastToZone(
       client.getZoneId(),
-      { type: 'avatar-update', payload: { clientId, avatar: client.getAvatar(), version: result.version } },
+      {
+        type: 'avatar-update',
+        payload: { clientId, avatar: client.getAvatar(), version: result.version },
+      },
       clientId
     );
   }

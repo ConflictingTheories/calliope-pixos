@@ -7,11 +7,7 @@
   "portals": {
     "allowOutbound": true,
     "allowInbound": true,
-    "transferableKeys": [
-      "sunblade_blessing",
-      "aether_shards",
-      "spire_rekindled"
-    ]
+    "transferableKeys": ["sunblade_blessing", "aether_shards", "spire_rekindled"]
   },
   "linkedWorlds": [
     {

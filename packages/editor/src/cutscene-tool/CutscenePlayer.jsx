@@ -293,7 +293,14 @@ function parseScript(text) {
           payload: { ms: parseInt(rest.split(/\s+/)[0], 10) || 300 },
           blocking: true,
         });
-      } else if (cmd === 'vfx' || cmd === 'camera' || cmd === 'hitstop' || cmd === 'damage' || cmd === 'audio' || cmd === 'effect') {
+      } else if (
+        cmd === 'vfx' ||
+        cmd === 'camera' ||
+        cmd === 'hitstop' ||
+        cmd === 'damage' ||
+        cmd === 'audio' ||
+        cmd === 'effect'
+      ) {
         scene.events.push({
           type: cmd,
           payload: { raw: rest, args: bracket || {} },
@@ -1115,7 +1122,13 @@ const CutscenePlayer = forwardRef(
         setZoneBanner(null);
         return;
       }
-      if (ev.type === 'vfx' || ev.type === 'camera' || ev.type === 'hitstop' || ev.type === 'damage' || ev.type === 'effect') {
+      if (
+        ev.type === 'vfx' ||
+        ev.type === 'camera' ||
+        ev.type === 'hitstop' ||
+        ev.type === 'damage' ||
+        ev.type === 'effect'
+      ) {
         setZoneBanner(`✨ @${ev.type} ${ev.payload?.raw || ''}`.trim());
         await waitMs(ev.type === 'hitstop' ? Number(ev.payload?.raw) || 140 : 280);
         setZoneBanner(null);

@@ -858,10 +858,22 @@ function StoryboardEditor({
                 { label: '🔊', cmd: '@do playSfx [name=]', title: 'Play sound' },
                 { label: '🌀', cmd: '@transition ', title: 'Transition' },
                 { label: '🔇', cmd: '@do stopBgm', title: 'Stop music' },
-                { label: '✨', cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]', title: 'Spawn VFX particles' },
-                { label: '🎥', cmd: '@camera zoom [distance=10] [duration=350]', title: 'Camera zoom' },
+                {
+                  label: '✨',
+                  cmd: '@vfx fire [x=5] [y=5] [z=1] [count=48]',
+                  title: 'Spawn VFX particles',
+                },
+                {
+                  label: '🎥',
+                  cmd: '@camera zoom [distance=10] [duration=350]',
+                  title: 'Camera zoom',
+                },
                 { label: '💥', cmd: '@hitstop 140', title: 'Impact hitstop' },
-                { label: '🚩', cmd: '@do setFlag [name=quest_started,value=true]', title: 'Set state flag' },
+                {
+                  label: '🚩',
+                  cmd: '@do setFlag [name=quest_started,value=true]',
+                  title: 'Set state flag',
+                },
                 {
                   label: '🔀',
                   cmd: '@choice "Yes" -> yes_branch | "No" -> no_branch',
@@ -1958,6 +1970,7 @@ StoryboardEditor.propTypes = {
       value: PropTypes.string,
     })
   ),
+  onSelectEvent: PropTypes.func,
 };
 
 CutsceneTool.propTypes = {

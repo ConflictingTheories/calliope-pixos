@@ -319,7 +319,10 @@ export default class PxcPlayer {
     for (const match of rest.matchAll(/\[([^\]]+)\]/g)) {
       Object.assign(args, this.parseBracket(match[1]));
     }
-    const remaining = rest.replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim();
+    const remaining = rest
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
     switch (cmd) {
       case 'backdrop':
@@ -509,14 +512,19 @@ export default class PxcPlayer {
       case 'damage': {
         const parts = remaining.split(/\s+/).filter(Boolean);
         // Support both `@damage 9999 [x=5] [y=5] [kind=crit]` and legacy `@damage x y amount kind`
-        const isSingleAmountForm = parts.length === 1 || (parts.length <= 2 && (args.x !== undefined || args.y !== undefined || args.kind !== undefined));
+        const isSingleAmountForm =
+          parts.length === 1 ||
+          (parts.length <= 2 &&
+            (args.x !== undefined || args.y !== undefined || args.kind !== undefined));
         return {
           type: 'damage',
           x: isSingleAmountForm ? Number(args.x ?? 0) : Number(parts[0] ?? args.x ?? 0),
           y: isSingleAmountForm ? Number(args.y ?? 0) : Number(parts[1] ?? args.y ?? 0),
           amount: isSingleAmountForm
             ? (parts[0] ?? args.amount ?? 0)
-            : (parts[2] !== undefined ? parts[2] : (args.amount ?? 0)),
+            : parts[2] !== undefined
+              ? parts[2]
+              : (args.amount ?? 0),
           kind: args.kind || args.type || (isSingleAmountForm ? parts[1] : parts[3]) || 'damage',
           args,
         };

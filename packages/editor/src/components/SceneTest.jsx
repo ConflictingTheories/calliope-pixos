@@ -765,7 +765,8 @@ export default function SceneTest({
               in <strong>{effectiveModeFromState || 'default'}</strong> mode
             </>
           )}
-          . <strong>Alt+Click</strong> any NPC or portal to inspect it in Studio, or press <strong>Esc</strong> to return.
+          . <strong>Alt+Click</strong> any NPC or portal to inspect it in Studio, or press{' '}
+          <strong>Esc</strong> to return.
         </div>
       </div>
     </div>

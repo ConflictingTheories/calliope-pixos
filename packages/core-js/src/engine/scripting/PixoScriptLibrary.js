@@ -401,7 +401,9 @@ export default class PixoScriptLibrary {
           }
           if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
             window.dispatchEvent(
-              new CustomEvent('pixos:pixel-vfx', { detail: { kind: String(kind || 'fire'), options: o } })
+              new CustomEvent('pixos:pixel-vfx', {
+                detail: { kind: String(kind || 'fire'), options: o },
+              })
             );
           }
           return true;
@@ -421,7 +423,11 @@ export default class PixoScriptLibrary {
             return true;
           }
           if (engine.renderManager?.startTransition) {
-            await engine.renderManager.startTransition({ effect: String(kind), direction, duration });
+            await engine.renderManager.startTransition({
+              effect: String(kind),
+              direction,
+              duration,
+            });
             return true;
           }
           return false;
@@ -461,7 +467,10 @@ export default class PixoScriptLibrary {
 
       play_cutscene: async cutscene => {
         try {
-          if (typeof cutscene === 'string' && (cutscene.endsWith('.pxc') || cutscene.endsWith('.vfx.json'))) {
+          if (
+            typeof cutscene === 'string' &&
+            (cutscene.endsWith('.pxc') || cutscene.endsWith('.vfx.json'))
+          ) {
             const scriptText = await loadPackageText(cutscene);
             if (scriptText) {
               await new Promise(resolve => {

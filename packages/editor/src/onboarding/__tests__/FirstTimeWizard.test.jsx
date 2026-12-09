@@ -13,7 +13,9 @@ describe('FirstTimeWizard', () => {
     const onClose = vi.fn();
     const { unmount } = render(<FirstTimeWizard onClose={onClose} />);
 
-    expect(screen.getByRole('dialog', { name: 'Welcome to PixoSpritz Studio' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Welcome to PixoSpritz Studio' })
+    ).toBeInTheDocument();
     const skip = screen.getByRole('button', { name: 'Skip guide' });
     expect(skip).toBeVisible();
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
@@ -32,7 +34,9 @@ describe('FirstTimeWizard', () => {
     const next = screen.getByRole('button', { name: 'Next' });
     next.focus();
     fireEvent.keyDown(document, { key: 'Tab' });
-    expect(screen.getByRole('button', { name: 'Step 1: Welcome to PixoSpritz Studio' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Step 1: Welcome to PixoSpritz Studio' })
+    ).toHaveFocus();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();

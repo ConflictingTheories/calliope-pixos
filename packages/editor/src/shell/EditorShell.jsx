@@ -695,12 +695,7 @@ export default function EditorShell({
                   >
                     Debug (console)
                   </Button>
-                  <Button
-                    appearance="subtle"
-                    size="sm"
-                    role="menuitem"
-                    onClick={saveCurrentLayout}
-                  >
+                  <Button appearance="subtle" size="sm" role="menuitem" onClick={saveCurrentLayout}>
                     Save current layout
                   </Button>
                   {savedLayout && (

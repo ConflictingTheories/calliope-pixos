@@ -174,20 +174,31 @@ function AIGenerator({
       .checkLocalHealth()
       .then(result => {
         if (cancelled) return;
-        const ok = typeof result === 'boolean' ? result : Boolean(result?.ok ?? result?.available ?? true);
-        setLocalHealth({ checked: true, ok, error: ok ? null : result?.error || 'Local server unreachable' });
+        const ok =
+          typeof result === 'boolean' ? result : Boolean(result?.ok ?? result?.available ?? true);
+        setLocalHealth({
+          checked: true,
+          ok,
+          error: ok ? null : result?.error || 'Local server unreachable',
+        });
       })
       .catch(err => {
         if (cancelled) return;
-        setLocalHealth({ checked: true, ok: false, error: err?.message || 'Local server unreachable' });
+        setLocalHealth({
+          checked: true,
+          ok: false,
+          error: err?.message || 'Local server unreachable',
+        });
       });
     return () => {
       cancelled = true;
     };
   }, [isLocalProvider, configVersion]);
 
-  const providerReady = isConfigured && (!isLocalProvider || !localHealth.checked || localHealth.ok);
-  const showProviderWarning = !isConfigured || (isLocalProvider && localHealth.checked && !localHealth.ok);
+  const providerReady =
+    isConfigured && (!isLocalProvider || !localHealth.checked || localHealth.ok);
+  const showProviderWarning =
+    !isConfigured || (isLocalProvider && localHealth.checked && !localHealth.ok);
 
   // Handle template selection
   const handleSelectTemplate = useCallback(template => {
@@ -342,7 +353,15 @@ function AIGenerator({
       setStatus(null);
       setProgress(null);
     }
-  }, [prompt, modality, providerReady, writeFile, contextFlags, currentDocument, projectRepository]);
+  }, [
+    prompt,
+    modality,
+    providerReady,
+    writeFile,
+    contextFlags,
+    currentDocument,
+    projectRepository,
+  ]);
 
   // Handle retrying only failed assets (conserves tokens)
   const handleRetryFailed = useCallback(async () => {

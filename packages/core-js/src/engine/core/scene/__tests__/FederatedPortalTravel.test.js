@@ -177,7 +177,9 @@ describe('Federated pxz:// portal travel', () => {
       packageUrl: '../demos/verdant-sanctum/verdant-sanctum.pxz',
     });
 
-    const byUri = await lib.travel_portal('pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum');
+    const byUri = await lib.travel_portal(
+      'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum'
+    );
     expect(byUri).toMatchObject({
       federated: true,
       worldId: 'emberfall-haven',

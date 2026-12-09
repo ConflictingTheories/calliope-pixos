@@ -4,20 +4,20 @@ A retro-inspired PS1/PS2-era WebGL2 & OpenGL game engine, visual studio (`packag
 
 ## Packages
 
-| Package                                                  | Description                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [`pixospritz-core`](./packages/core-js)                  | Core WebGL2 game engine, HD-2D camera, audio, cutscenes & `SpritzPlayer`  |
-| [`packages/core-c`](./packages/core-c)                   | Native C / OpenGL / Lua 5.4 runtime (`CMake`, macOS/Linux/ARM targets)    |
-| [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)        |
-| [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                     |
-| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance |
-| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (World, Story, Craft & Code perspectives)           |
-| [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                      |
-| [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                        |
-| [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                    |
-| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                               |
-| [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                       |
-| [`packages/demos`](./packages/demos)                     | Playable showcase packages (`example-spritz`, `aether-chronicles`, etc.)  |
+| Package                                                  | Description                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`pixospritz-core`](./packages/core-js)                  | Core WebGL2 game engine, HD-2D camera, audio, cutscenes & `SpritzPlayer` |
+| [`packages/core-c`](./packages/core-c)                   | Native C / OpenGL / Lua 5.4 runtime (`CMake`, macOS/Linux/ARM targets)   |
+| [`pixoscript`](./packages/script)                        | Sandboxed Lua-compatible scripting parser & VM (`packages/script`)       |
+| [`pixospritz-math`](./packages/math)                     | Shared vector and matrix math library                                    |
+| [`pixospritz-specs`](./packages/specs)                   | Normative `.pxz` / Spritz schemas, validators, migrations & conformance  |
+| [`pixospritz-editor`](./packages/editor)                 | PixoSpritz Studio IDE (World, Story, Craft & Code perspectives)          |
+| [`pixospritz-console`](./packages/console)               | Web `.pxz` / manifest player runtime                                     |
+| [`pixospritz-player-desktop`](./packages/player-desktop) | Electron desktop wrapper & standalone game bundler                       |
+| [`@pixospritz/ui`](./packages/ui)                        | Shared editor design-system primitives                                   |
+| [`pixospritz-server`](./packages/server)                 | WebSocket multiplayer & zone session server                              |
+| [`pixospritz-website`](./packages/website)               | Static marketing site & synced documentation portal                      |
+| [`packages/demos`](./packages/demos)                     | Playable showcase packages (`example-spritz`, `aether-chronicles`, etc.) |
 
 ## Quick Start
 

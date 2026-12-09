@@ -56,45 +56,31 @@
     {
       "id": "weapon",
       "label": "Lantern / Weapon",
-      "categories": [
-        "weapon"
-      ],
+      "categories": ["weapon"],
       "visualSlot": "weapon"
     },
     {
       "id": "body",
       "label": "Tunic / Armor",
-      "categories": [
-        "outfit",
-        "armor"
-      ],
+      "categories": ["outfit", "armor"],
       "visualSlot": "outfit"
     },
     {
       "id": "head",
       "label": "Headgear",
-      "categories": [
-        "hat",
-        "helmet"
-      ],
+      "categories": ["hat", "helmet"],
       "visualSlot": "hat"
     },
     {
       "id": "back",
       "label": "Cloak / Wings",
-      "categories": [
-        "back",
-        "cape"
-      ],
+      "categories": ["back", "cape"],
       "visualSlot": "back"
     },
     {
       "id": "accessory",
       "label": "Charm",
-      "categories": [
-        "accessory",
-        "key_item"
-      ],
+      "categories": ["accessory", "key_item"],
       "visualSlot": "accessory"
     }
   ]

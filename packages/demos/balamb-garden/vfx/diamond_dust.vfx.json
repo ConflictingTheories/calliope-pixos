@@ -7,7 +7,12 @@
   "particles": 72,
   "durationMs": 1300,
   "tracks": [
-    { "id": "dd1", "timeMs": 0, "command": "@camera", "args": "zoom [distance=11] [pitch=28] [duration=300]" },
+    {
+      "id": "dd1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=11] [pitch=28] [duration=300]"
+    },
     { "id": "dd2", "timeMs": 220, "command": "@sprite", "args": "shiva anim [name=skill]" },
     { "id": "dd3", "timeMs": 460, "command": "@vfx", "args": "ice [x=5] [y=5] [z=1] [count=72]" },
     { "id": "dd4", "timeMs": 620, "command": "@hitstop", "args": "140" },

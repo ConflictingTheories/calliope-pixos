@@ -7,10 +7,7 @@
     "spriteConfig": "sprites/overlays/hair/hair_crest.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "hair_flowing",
@@ -20,10 +17,7 @@
     "spriteConfig": "sprites/overlays/hair/hair_flowing.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "hair_bob",
@@ -33,10 +27,7 @@
     "spriteConfig": "sprites/overlays/hair/hair_bob.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "eyes_amber",
@@ -46,10 +37,7 @@
     "spriteConfig": "sprites/overlays/eyes/eyes_amber.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "eyes_emerald",
@@ -59,10 +47,7 @@
     "spriteConfig": "sprites/overlays/eyes/eyes_emerald.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "outfit_keeper",
@@ -72,10 +57,7 @@
     "spriteConfig": "sprites/overlays/outfit/outfit_keeper.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "outfit_paladin",
@@ -85,10 +67,7 @@
     "spriteConfig": "sprites/overlays/outfit/outfit_paladin.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "outfit_scholar",
@@ -98,10 +77,7 @@
     "spriteConfig": "sprites/overlays/outfit/outfit_scholar.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "hat_circlet",
@@ -111,10 +87,7 @@
     "spriteConfig": "sprites/overlays/hat/hat_circlet.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "hat_hood",
@@ -124,10 +97,7 @@
     "spriteConfig": "sprites/overlays/hat/hat_hood.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "back_cloak",
@@ -137,10 +107,7 @@
     "spriteConfig": "sprites/overlays/back/back_cloak.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "back_wings",
@@ -150,10 +117,7 @@
     "spriteConfig": "sprites/overlays/back/back_wings.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "weapon_lantern",
@@ -163,10 +127,7 @@
     "spriteConfig": "sprites/overlays/weapon/weapon_lantern.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "weapon_blade",
@@ -176,10 +137,7 @@
     "spriteConfig": "sprites/overlays/weapon/weapon_blade.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   },
   {
     "id": "aura_ember",
@@ -189,9 +147,6 @@
     "spriteConfig": "sprites/overlays/aura/aura_ember.json",
     "tint": "#ffffff",
     "rigProfileId": "rig_96x128_4dir",
-    "tags": [
-      "emberfall",
-      "compatible"
-    ]
+    "tags": ["emberfall", "compatible"]
   }
 ]

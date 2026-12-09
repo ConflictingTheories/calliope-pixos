@@ -92,7 +92,11 @@ export function validateCatalogListing(listing) {
   }
 
   // Spritz-specific kind check
-  if (listing.packageKind === 'spritz' && listing.spritzKind && !SPRITZ_KINDS.includes(listing.spritzKind)) {
+  if (
+    listing.packageKind === 'spritz' &&
+    listing.spritzKind &&
+    !SPRITZ_KINDS.includes(listing.spritzKind)
+  ) {
     warnings.push(`unrecognized spritzKind "${listing.spritzKind}"`);
   }
 
@@ -161,7 +165,11 @@ export function validateCommunityUniverse(universe) {
  * Builds a normalized catalog index document for a PixoSpritz Hub, Storefront,
  * or self-hosted community repository.
  */
-export function createEcosystemCatalog({ hub = 'PixoSpritz Community Hub', listings = [], universes = [] } = {}) {
+export function createEcosystemCatalog({
+  hub = 'PixoSpritz Community Hub',
+  listings = [],
+  universes = [],
+} = {}) {
   return {
     schemaVersion: ECOSYSTEM_SCHEMA_VERSION,
     hub,

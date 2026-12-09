@@ -94,7 +94,8 @@
     const val = String(rawPath || '').trim();
     if (!val) return '../demos/emberfall-haven/emberfall-haven.pxz';
     if (/^(?:https?:)?\/\//i.test(val) || val.startsWith('../') || val.startsWith('./')) return val;
-    if (val.startsWith('/packages/demos/')) return `../demos/${val.slice('/packages/demos/'.length)}`;
+    if (val.startsWith('/packages/demos/'))
+      return `../demos/${val.slice('/packages/demos/'.length)}`;
     if (val.startsWith('/demos/')) return `../demos/${val.slice('/demos/'.length)}`;
     if (val.startsWith('demos/')) return `../${val}`;
     return val;
@@ -110,7 +111,9 @@
         return `${base}?manifest=${encodeURIComponent(resolveConsoleDemoPath(itemOrManifest.manifestUrl))}`;
       }
     }
-    const raw = resolveConsoleDemoPath(itemOrManifest || '../demos/emberfall-haven/emberfall-haven.pxz');
+    const raw = resolveConsoleDemoPath(
+      itemOrManifest || '../demos/emberfall-haven/emberfall-haven.pxz'
+    );
     const param = /\.pxz(\?.*)?$/i.test(raw) ? 'pxz' : 'manifest';
     return `${base}?${param}=${encodeURIComponent(raw)}`;
   }
@@ -259,7 +262,9 @@
       const current = sel.value;
       const isFilter = sel.id === 'assetUniverseFilter';
       sel.innerHTML =
-        (isFilter ? '<option value="all">All Shared Universes</option>' : '<option value="">Standalone (No Universe)</option>') +
+        (isFilter
+          ? '<option value="all">All Shared Universes</option>'
+          : '<option value="">Standalone (No Universe)</option>') +
         state.universes.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
       if (current) sel.value = current;
     }
@@ -275,14 +280,16 @@
       if (state.assetCategory !== 'all' && item.category !== state.assetCategory) return false;
       if (state.assetUniverse !== 'all' && item.universeId !== state.assetUniverse) return false;
       if (q) {
-        const hay = `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
+        const hay =
+          `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
     if (assets.length === 0) {
-      el.innerHTML = '<div class="loading">No assets match that filter. Try clearing your search.</div>';
+      el.innerHTML =
+        '<div class="loading">No assets match that filter. Try clearing your search.</div>';
       return;
     }
 
@@ -301,7 +308,10 @@
         <p>${esc(item.description)}</p>
         <div class="eco-tags">
           <span class="eco-tag">${esc(item.previewBadge || item.format)}</span>
-          ${(item.tags || []).slice(0, 3).map(t => `<span class="eco-tag">${esc(t)}</span>`).join('')}
+          ${(item.tags || [])
+            .slice(0, 3)
+            .map(t => `<span class="eco-tag">${esc(t)}</span>`)
+            .join('')}
         </div>
         <div class="eco-actions">
           ${
@@ -317,7 +327,9 @@
       .join('');
 
     el.querySelectorAll('[data-checkout-item]').forEach(btn => {
-      btn.addEventListener('click', () => openCheckoutModal(btn.getAttribute('data-checkout-item')));
+      btn.addEventListener('click', () =>
+        openCheckoutModal(btn.getAttribute('data-checkout-item'))
+      );
     });
   }
 
@@ -330,7 +342,8 @@
       if (item.type !== 'game') return false;
       if (state.gameUniverse !== 'all' && item.universeId !== state.gameUniverse) return false;
       if (q) {
-        const hay = `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
+        const hay =
+          `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -369,7 +382,9 @@
       .join('');
 
     el.querySelectorAll('[data-checkout-item]').forEach(btn => {
-      btn.addEventListener('click', () => openCheckoutModal(btn.getAttribute('data-checkout-item')));
+      btn.addEventListener('click', () =>
+        openCheckoutModal(btn.getAttribute('data-checkout-item'))
+      );
     });
   }
 
@@ -410,7 +425,9 @@
     if (profileBio) profileBio.value = user.bio || '';
 
     // My listings
-    const myListings = state.catalog.filter(i => i.creatorId === user.id || i.creatorName === (user.studioName || user.displayName));
+    const myListings = state.catalog.filter(
+      i => i.creatorId === user.id || i.creatorName === (user.studioName || user.displayName)
+    );
     const listingsEl = document.getElementById('creatorListingsList');
     if (listingsEl) {
       listingsEl.innerHTML =
@@ -480,7 +497,8 @@
         accountNote.textContent = `Linked to ${state.session.user.email} — tracks purchase history & permanent redownloads.`;
       } else {
         accountBtn.disabled = true;
-        accountNote.textContent = 'Sign in at the Creator Dashboard to link purchases to your PixoSpritz Account, or use Guest Checkout below.';
+        accountNote.textContent =
+          'Sign in at the Creator Dashboard to link purchases to your PixoSpritz Account, or use Guest Checkout below.';
       }
     }
     modal.classList.add('open');
@@ -501,7 +519,9 @@
         receipt = res.receipt;
       } else {
         if (mode === 'guest' && (!guestEmail || !guestEmail.includes('@'))) {
-          throw new Error('Please enter a valid email address for your guest receipt & download link.');
+          throw new Error(
+            'Please enter a valid email address for your guest receipt & download link.'
+          );
         }
         const orderId = `ord-${Math.random().toString(36).slice(2, 10)}`;
         const dlToken = `dl_${Math.random().toString(36).slice(2, 14)}`;
@@ -541,7 +561,7 @@
         receiptEl.style.display = 'block';
         receiptEl.innerHTML = `
           <h4>${isLive ? `✅ Preview Order Recorded (${esc(receipt.receiptId)})` : '🧪 Local Preview Unlocked'}</h4>
-          <p>${isLive ? `<strong>Reference:</strong> ${esc(receipt.to)}` : '<strong>No charge was made and no email was sent.</strong> Storefront payments open with the PixoSpritz Hub launch.'}</p>
+          <p>${isLive ? `<strong>Reference:</strong> ${esc(receipt.to)}` : '<strong>No charge was made and no email was sent.</strong> Hub payments open with the PixoSpritz Hub launch.'}</p>
           <p class="eco-muted">${esc(receipt.previewText)}</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
             <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download Preview (${esc(item.format)})</a>
@@ -595,7 +615,9 @@
     document.getElementById('closeCheckoutModal')?.addEventListener('click', () => {
       document.getElementById('checkoutModal')?.classList.remove('open');
     });
-    document.getElementById('checkoutAccountBtn')?.addEventListener('click', () => submitCheckout('account'));
+    document
+      .getElementById('checkoutAccountBtn')
+      ?.addEventListener('click', () => submitCheckout('account'));
     document.getElementById('guestCheckoutForm')?.addEventListener('submit', e => {
       e.preventDefault();
       const email = document.getElementById('guestCheckoutEmail')?.value || '';
@@ -607,7 +629,9 @@
       e.preventDefault();
       const email = (document.getElementById('loginEmail')?.value || '').trim();
       const password = document.getElementById('loginPassword')?.value || '';
-      const statusEl = document.getElementById('creatorLoginStatus') || document.getElementById('creatorAuthStatus');
+      const statusEl =
+        document.getElementById('creatorLoginStatus') ||
+        document.getElementById('creatorAuthStatus');
       if (statusEl) statusEl.textContent = '';
       try {
         if (!email || password.length < 6) {
@@ -704,13 +728,17 @@
       e.preventDefault();
       if (!state.session?.user) return;
       const patch = {
-        displayName: document.getElementById('profileDisplayName')?.value || state.session.user.displayName,
+        displayName:
+          document.getElementById('profileDisplayName')?.value || state.session.user.displayName,
         studioName: document.getElementById('profileStudioName')?.value || '',
         bio: document.getElementById('profileBio')?.value || '',
       };
       if (state.apiAvailable) {
         try {
-          const res = await apiFetch('/creator/profile', { method: 'PUT', body: JSON.stringify(patch) });
+          const res = await apiFetch('/creator/profile', {
+            method: 'PUT',
+            body: JSON.stringify(patch),
+          });
           state.session.user = res.profile;
         } catch {
           Object.assign(state.session.user, patch);
@@ -729,7 +757,9 @@
         type: document.getElementById('publishType')?.value || 'asset',
         title: document.getElementById('publishTitle')?.value || '',
         category: document.getElementById('publishCategory')?.value || 'Characters & Avatars',
-        priceCents: Math.round((Number(document.getElementById('publishPrice')?.value || 0) || 0) * 100),
+        priceCents: Math.round(
+          (Number(document.getElementById('publishPrice')?.value || 0) || 0) * 100
+        ),
         universeId: document.getElementById('publishUniverse')?.value || null,
         tags: document.getElementById('publishTags')?.value || 'Community, PixoSpritz',
         description: document.getElementById('publishDesc')?.value || '',
@@ -739,7 +769,10 @@
       let created;
       if (state.apiAvailable) {
         try {
-          const res = await apiFetch('/creator/listings', { method: 'POST', body: JSON.stringify(payload) });
+          const res = await apiFetch('/creator/listings', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
           created = res.listing;
         } catch {
           created = null;
@@ -753,10 +786,14 @@
           creatorName: state.session.user.studioName || state.session.user.displayName,
           format: payload.type === 'game' ? '.pxz' : '.pxpack',
           featured: false,
-          tags: payload.tags.split(',').map(s => s.trim()).filter(Boolean),
+          tags: payload.tags
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean),
           manifestUrl: '/packages/demos/emberfall-haven/manifest.json',
           downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
-          previewBadge: payload.priceCents === 0 ? 'Free Community' : formatPrice(payload.priceCents),
+          previewBadge:
+            payload.priceCents === 0 ? 'Free Community' : formatPrice(payload.priceCents),
           downloads: 0,
         };
         const local = loadLocalOverlay();

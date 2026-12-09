@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildStudioRemixUrl,
-  resolveManifestUrl,
-  resolvePackageAssetUrl,
-} from './manifest-url.js';
+import { buildStudioRemixUrl, resolveManifestUrl, resolvePackageAssetUrl } from './manifest-url.js';
 
 describe('console package URLs', () => {
   it('does not silently load a bundled example when no game was requested', () => {

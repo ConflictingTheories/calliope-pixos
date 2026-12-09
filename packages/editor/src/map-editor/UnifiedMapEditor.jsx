@@ -223,6 +223,8 @@ function UnifiedMapEditor({
   onOpenAsset = null,
   onCreateAsset = null,
   onTestScene = null,
+  onNewNpc = null,
+  onNewPortal = null,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const toast = useToast();
@@ -975,6 +977,45 @@ function UnifiedMapEditor({
           if (idx >= 0) {
             setSelectedSprite(idx);
             setRightPanelOpen(true);
+          }
+          return current;
+        });
+      }
+      const replaceSprites = event?.detail?.replaceSprites;
+      if (Array.isArray(replaceSprites)) {
+        setSprites(replaceSprites);
+        setSelectedSprite(null);
+      }
+      const addSprite = event?.detail?.addSprite;
+      const selectSpriteId = event?.detail?.selectSpriteId;
+      if (addSprite && addSprite.id) {
+        setEditorMode(editorModeMachine, mode === 'portals' ? 'portals' : 'sprites');
+        setSprites(current => {
+          const existingIdx = current.findIndex(s => s?.id === addSprite.id);
+          if (existingIdx >= 0) {
+            setSelectedSprite(existingIdx);
+            setRightPanelOpen(true);
+            return current;
+          }
+          const next = [...current, addSprite];
+          setSelectedSprite(next.length - 1);
+          setRightPanelOpen(true);
+          return next;
+        });
+        if (Array.isArray(addSprite.pos) && addSprite.pos.length >= 2) {
+          setSelectedCell({ x: addSprite.pos[0], y: addSprite.pos[1] });
+        }
+      } else if (selectSpriteId) {
+        setEditorMode(editorModeMachine, 'sprites');
+        setSprites(current => {
+          const idx = current.findIndex(s => s?.id === selectSpriteId);
+          if (idx >= 0) {
+            setSelectedSprite(idx);
+            setRightPanelOpen(true);
+            const target = current[idx];
+            if (Array.isArray(target?.pos) && target.pos.length >= 2) {
+              setSelectedCell({ x: target.pos[0], y: target.pos[1] });
+            }
           }
           return current;
         });
@@ -4230,13 +4271,28 @@ function UnifiedMapEditor({
                           size="sm"
                           appearance="primary"
                           onClick={async () => {
+                            const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
+                            const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
+                            const cz = heights[cy]?.[cx] ?? 0;
+                            if (onNewNpc) {
+                              const mapIdMatch = String(documentPath || entryName || '').match(
+                                /(?:^|\/)maps\/([^/]+)\//
+                              );
+                              onNewNpc({
+                                mapId: mapIdMatch?.[1] || map?.id || '',
+                                x: cx,
+                                y: cy,
+                                z: cz,
+                                initialId: spriteIdInput.trim(),
+                                initialSpriteType: spriteTypeInput,
+                                initialFacing: spriteFacing || 'Down',
+                              });
+                              return;
+                            }
                             const npcId = (spriteIdInput || `npc_${sprites.length + 1}`).trim();
                             const scriptPath = `scripts/${npcId}.pxs`;
                             const chosenType =
                               spriteTypeInput || availableSprites[0] || 'characters/npc';
-                            const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
-                            const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
-                            const cz = heights[cy]?.[cx] ?? 0;
                             const newNpc = {
                               id: npcId,
                               type: chosenType,
@@ -4489,6 +4545,29 @@ function UnifiedMapEditor({
                           portal to link its destination.
                         </span>
                       </div>
+                      {onNewPortal && (
+                        <Button
+                          size="sm"
+                          appearance="primary"
+                          onClick={() => {
+                            const cx = selectedCell?.x ?? Math.floor((cells[0]?.length || 10) / 2);
+                            const cy = selectedCell?.y ?? Math.floor((cells.length || 10) / 2);
+                            const cz = heights[cy]?.[cx] ?? 0;
+                            const mapIdMatch = String(documentPath || entryName || '').match(
+                              /(?:^|\/)maps\/([^/]+)\//
+                            );
+                            onNewPortal({
+                              mapId: mapIdMatch?.[1] || map?.id || '',
+                              x: cx,
+                              y: cy,
+                              z: cz,
+                            });
+                          }}
+                          title="Create a one-way, two-way, or federated portal link"
+                        >
+                          + New Portal (Two-Way / Link)
+                        </Button>
+                      )}
                       <div className="map-editor__field">
                         <label className="map-editor__label">New Portal ID</label>
                         <Input
@@ -5594,6 +5673,8 @@ UnifiedMapEditor.propTypes = {
   onOpenAsset: PropTypes.func,
   onCreateAsset: PropTypes.func,
   onTestScene: PropTypes.func,
+  onNewNpc: PropTypes.func,
+  onNewPortal: PropTypes.func,
 };
 
 export default UnifiedMapEditor;

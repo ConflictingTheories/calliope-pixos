@@ -262,7 +262,11 @@ export default function AvatarArchiveViewer({
                   BYOC Policy
                 </Button>
               )}
-              <Button variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>
+              <Button
+                variant="secondary"
+                size="small"
+                onClick={() => fileInputRef.current?.click()}
+              >
                 Load Another .pxa…
               </Button>
             </div>

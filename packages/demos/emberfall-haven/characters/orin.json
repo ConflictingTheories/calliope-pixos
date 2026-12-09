@@ -37,11 +37,6 @@
   "equipment": {},
   "inventory": [],
   "statuses": [],
-  "skills": [
-    "lantern_flare"
-  ],
-  "tags": [
-    "mentor",
-    "npc"
-  ]
+  "skills": ["lantern_flare"],
+  "tags": ["mentor", "npc"]
 }

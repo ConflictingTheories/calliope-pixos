@@ -3,41 +3,15 @@
   "setup": "setup.pxs",
   "update": "update.pxs",
   "mappings": {
-    "cursor_up": [
-      "w",
-      "ArrowUp"
-    ],
-    "cursor_down": [
-      "s",
-      "ArrowDown"
-    ],
-    "cursor_left": [
-      "a",
-      "ArrowLeft"
-    ],
-    "cursor_right": [
-      "d",
-      "ArrowRight"
-    ],
-    "confirm": [
-      "e",
-      "Enter",
-      " "
-    ],
-    "switch_unit": [
-      "Tab"
-    ],
-    "cam_left": [
-      "q"
-    ],
-    "cam_right": [
-      "r"
-    ],
-    "cam_pitch": [
-      "c"
-    ],
-    "explore": [
-      "Escape"
-    ]
+    "cursor_up": ["w", "ArrowUp"],
+    "cursor_down": ["s", "ArrowDown"],
+    "cursor_left": ["a", "ArrowLeft"],
+    "cursor_right": ["d", "ArrowRight"],
+    "confirm": ["e", "Enter", " "],
+    "switch_unit": ["Tab"],
+    "cam_left": ["q"],
+    "cam_right": ["r"],
+    "cam_pitch": ["c"],
+    "explore": ["Escape"]
   }
 }

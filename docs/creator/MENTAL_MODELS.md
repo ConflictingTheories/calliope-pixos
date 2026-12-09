@@ -19,13 +19,13 @@ Every map, sprite, tileset, cutscene, VFX timeline, State Database table, audio 
 
 ## 2. The Six Core Building Blocks
 
-| Concept | File / Tool in Studio | What It Does |
-| :--- | :--- | :--- |
-| **Zones (Maps)** | `maps/<id>/map.json` · **Map Editor** | A 2.5D/3D grid space with tiles, elevation heights, lights, skyboxes, NPCs, interactive objects, and triggers. |
-| **Portals** | **Portal Editor** & **World Overview** | Doorways and teleporters that connect one Zone to another (or even jump to another creator's spritz via `pxz://`). |
-| **Modes** | `modes/<id>/` · **Mode Editor** | The active ruleset (`explore`, `battle`, `tactics`, `vn`, `puzzle`). Each mode runs `setup.pxs`, `update.pxs`, and optional `teardown.pxs`. |
-| **State & World Database** | `data/*.json` · **State Database** | The universal source of truth for game state: flags, objects, inventory items, factions, quests, save bindings, and story variables. |
-| **Cutscenes & VFX** | `cutscenes/*.pxc`, `vfx/*.vfx.json` | **SpritzCut 2.0** directs dialogue, camera moves, and character acting; the **VFX Editor** stages crisp pixel-art effects and transitions. |
+| Concept                           | File / Tool in Studio                        | What It Does                                                                                                                                        |
+| :-------------------------------- | :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zones (Maps)**                  | `maps/<id>/map.json` · **Map Editor**        | A 2.5D/3D grid space with tiles, elevation heights, lights, skyboxes, NPCs, interactive objects, and triggers.                                      |
+| **Portals**                       | **Portal Editor** & **World Overview**       | Doorways and teleporters that connect one Zone to another (or even jump to another creator's spritz via `pxz://`).                                  |
+| **Modes**                         | `modes/<id>/` · **Mode Editor**              | The active ruleset (`explore`, `battle`, `tactics`, `vn`, `puzzle`). Each mode runs `setup.pxs`, `update.pxs`, and optional `teardown.pxs`.         |
+| **State & World Database**        | `data/*.json` · **State Database**           | The universal source of truth for game state: flags, objects, inventory items, factions, quests, save bindings, and story variables.                |
+| **Cutscenes & VFX**               | `cutscenes/*.pxc`, `vfx/*.vfx.json`          | **SpritzCut 2.0** directs dialogue, camera moves, and character acting; the **VFX Editor** stages crisp pixel-art effects and transitions.          |
 | **Characters & Avatars (`.pxa`)** | `characters/*.json` · **Character Designer** | Modular 48×64 (2× crisp) sprites with swappable hair, eyes, outfits, hats, cloaks, weapons, and auras — exportable as portable `.pxa` BYOC avatars. |
 
 ---

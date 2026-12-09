@@ -167,10 +167,7 @@ export function createStaticHost(options = {}) {
     }
 
     // 3. Playable Demos & Console Catalog (/demos/*, /spritz/demos/*, /packages/demos/*)
-    if (
-      pathname === '/demos/catalog.json' ||
-      pathname === '/spritz/demos/catalog.json'
-    ) {
+    if (pathname === '/demos/catalog.json' || pathname === '/spritz/demos/catalog.json') {
       if (serveFile(req, res, consoleCatalogPath)) return true;
     }
 

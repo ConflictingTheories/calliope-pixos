@@ -2,9 +2,7 @@
 // Works identically when hosted locally via `npm start`, or published as a static bundle (`packages/website/dist`)
 
 const apiBaseDefault =
-  typeof window !== 'undefined' && window.PIXOS_API_BASE
-    ? window.PIXOS_API_BASE
-    : '/api';
+  typeof window !== 'undefined' && window.PIXOS_API_BASE ? window.PIXOS_API_BASE : '/api';
 
 const sharedUrls = {
   home: 'index.html',
@@ -22,7 +20,12 @@ const sharedUrls = {
 const config = {
   environment: (() => {
     const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-    if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.includes('local')) {
+    if (
+      !hostname ||
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.includes('local')
+    ) {
       return 'local';
     } else if (hostname.includes('staging') || hostname.includes('netlify.app')) {
       return 'staging';

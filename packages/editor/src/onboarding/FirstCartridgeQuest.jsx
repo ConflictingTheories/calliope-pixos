@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
-import { QUEST_STEPS, questProgress } from './quest.js';
+import {
+  QUEST_STEPS,
+  TARGET_PROMISE_MINUTES,
+  formatQuestDuration,
+  isUnderTargetPromise,
+  questProgress,
+  timeToFirstExportMs,
+} from './quest.js';
 import './FirstCartridgeQuest.css';
 
 const ACTION_LABELS = {
   openedMap: 'Open zone',
   tested: 'Test Zone',
+  addedNpc: 'New NPC',
+  linkedPortal: 'New Portal',
   exported: 'Export .pxz',
 };
 
@@ -17,6 +26,9 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onActio
   const done = questProgress(quest);
   const complete = Boolean(quest.exported);
   const nextStepId = QUEST_STEPS.find(s => !quest[s.id])?.id || null;
+  const elapsedMs = timeToFirstExportMs(quest);
+  const elapsedText = elapsedMs !== null ? formatQuestDuration(elapsedMs) : null;
+  const underPromise = isUnderTargetPromise(quest);
 
   return (
     <aside className="first-quest" aria-label="Your first cartridge checklist">
@@ -90,7 +102,13 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onActio
           <div className="first-quest__footer">
             {complete ? (
               <>
-                <span>You made a world and shipped it. That is the whole loop.</span>
+                <span>
+                  {elapsedText
+                    ? underPromise
+                      ? `Shipped in ${elapsedText} — under the ${TARGET_PROMISE_MINUTES}-minute promise.`
+                      : `Shipped in ${elapsedText}. That is the whole loop.`
+                    : 'You made a world and shipped it. That is the whole loop.'}
+                </span>
                 <button type="button" onClick={onReset}>
                   Start another
                 </button>
@@ -110,7 +128,11 @@ FirstCartridgeQuest.propTypes = {
     openedMap: PropTypes.bool,
     changed: PropTypes.bool,
     tested: PropTypes.bool,
+    addedNpc: PropTypes.bool,
+    linkedPortal: PropTypes.bool,
     exported: PropTypes.bool,
+    startedAt: PropTypes.number,
+    completedAt: PropTypes.number,
     dismissed: PropTypes.bool,
   }),
   onDismiss: PropTypes.func,

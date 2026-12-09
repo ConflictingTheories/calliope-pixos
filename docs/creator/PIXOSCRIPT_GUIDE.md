@@ -6,7 +6,7 @@
 
 ## 1. Where PixoScript Runs
 
-There are two main places you attach `.pxs` scripts in the Studio IDE:
+There are two main places you attach `.pxs` scripts in **PixoSpritz Studio**:
 
 1. **Object, NPC & Zone Triggers** (`triggers/*.pxs` or `scripts/*.pxs`):
    - `onInteract(ctx)` — Runs when the player presses Interact (`E` / `Space`) facing an NPC or object.

@@ -137,6 +137,13 @@ import { usePackageLoadOrientation } from './shell/usePackageLoadOrientation.js'
 import { useConfirm } from './shared/hooks/useConfirm.jsx';
 import EditorShell from './shell/EditorShell.jsx';
 import { NewFileDialog } from './zip-manager/NewFileDialog.jsx';
+import { NewNpcIntentDialog } from './intents/NewNpcIntentDialog.jsx';
+import { NewRoomIntentDialog } from './intents/NewRoomIntentDialog.jsx';
+import { NewPortalIntentDialog } from './intents/NewPortalIntentDialog.jsx';
+import { NewQuestIntentDialog } from './intents/NewQuestIntentDialog.jsx';
+import { appendPlacedSpriteToMap, applyManifestPatch } from './intents/newNpcIntent.js';
+import { applyRoomManifestPatch, mergeQuestIntoDatabase } from './intents/worldIntents.js';
+import { createIntentTransactionManager } from './intents/intentTransaction.js';
 import { ExportDialog } from './zip-manager/ExportDialog.jsx';
 import templatesData from './data/templates.json';
 import { zipService } from './core/project/zipFsAdapter.js';
@@ -324,6 +331,8 @@ const App = () => {
   // project tools (portals, lights, menu, behavior, scene test).
   const [activeMapData, setActiveMapData] = useState(null);
   const [activeMapPath, setActiveMapPath] = useState(null);
+  const activeMapPathRef = useRef(activeMapPath);
+  activeMapPathRef.current = activeMapPath;
 
   // Godot-style layout: active tool in rail, Studio Perspective, assets panel visibility.
   const [activeTool, setActiveTool] = useState('map-editor');
@@ -568,9 +577,10 @@ const App = () => {
   const pendingMapModeRef = useRef(null);
   useEffect(() => {
     if (!activeMapPath || !pendingMapModeRef.current) return;
-    const mode = pendingMapModeRef.current;
+    const pending = pendingMapModeRef.current;
     pendingMapModeRef.current = null;
-    document.dispatchEvent(new CustomEvent('px:map-mode', { detail: { mode } }));
+    const detail = typeof pending === 'string' ? { mode: pending } : pending;
+    document.dispatchEvent(new CustomEvent('px:map-mode', { detail }));
   }, [activeMapPath]);
   const [lightEditorOpen, setLightEditorOpen] = useState(false);
   const [portalsByMap, setPortalsByMap] = useState({});
@@ -683,9 +693,80 @@ const App = () => {
           toast('Open or create a package first.');
           return;
         }
-        setNewFileInitialTemplate('npc');
-        setNewFileDialogOpen(true);
+        const activePath = activeMapPathRef.current || '';
+        const activeMapMatch = activePath.match(/(?:^|\/)maps\/([^/]+)\//);
+        const defaultMapId =
+          activeMapMatch?.[1] ||
+          manifestDataRef.current?.initialZones?.[0] ||
+          manifestDataRef.current?.maps?.[0] ||
+          '';
+        setNewNpcContext(defaultMapId ? { mapId: defaultMapId } : null);
+        setNewNpcDialogOpen(true);
       },
+    });
+    const offNewRoom = commands.register({
+      id: 'intent.new-room',
+      title: 'New Room / Map (Map + Cells + Optional Portal)…',
+      group: 'world',
+      run: () => {
+        if (!sessionRef.current?.zip) {
+          toast('Open or create a package first.');
+          return;
+        }
+        const activePath = activeMapPathRef.current || '';
+        const activeMapMatch = activePath.match(/(?:^|\/)maps\/([^/]+)\//);
+        const sourceMapId =
+          activeMapMatch?.[1] ||
+          manifestDataRef.current?.initialZones?.[0] ||
+          manifestDataRef.current?.maps?.[0] ||
+          '';
+        setNewRoomContext(sourceMapId ? { sourceMapId } : null);
+        setNewRoomDialogOpen(true);
+      },
+    });
+    const offNewPortal = commands.register({
+      id: 'intent.new-portal',
+      title: 'New Portal / Room Link (One-Way or Two-Way)…',
+      group: 'world',
+      run: () => {
+        if (!sessionRef.current?.zip) {
+          toast('Open or create a package first.');
+          return;
+        }
+        const activePath = activeMapPathRef.current || '';
+        const activeMapMatch = activePath.match(/(?:^|\/)maps\/([^/]+)\//);
+        const defaultMapId =
+          activeMapMatch?.[1] ||
+          manifestDataRef.current?.initialZones?.[0] ||
+          manifestDataRef.current?.maps?.[0] ||
+          '';
+        setNewPortalContext(defaultMapId ? { mapId: defaultMapId } : null);
+        setNewPortalDialogOpen(true);
+      },
+    });
+    const offNewQuest = commands.register({
+      id: 'intent.new-quest',
+      title: 'New Quest (Script + Quest Journal Entry)…',
+      group: 'world',
+      run: () => {
+        if (!sessionRef.current?.zip) {
+          toast('Open or create a package first.');
+          return;
+        }
+        setNewQuestDialogOpen(true);
+      },
+    });
+    const offUndoIntent = commands.register({
+      id: 'intent.undo-last',
+      title: 'Undo Last Intent Action (NPC / Room / Portal / Quest)',
+      group: 'world',
+      run: () => handleUndoLastIntentRef.current?.(),
+    });
+    const offRedoIntent = commands.register({
+      id: 'intent.redo-last',
+      title: 'Redo Last Intent Action (NPC / Room / Portal / Quest)',
+      group: 'world',
+      run: () => handleRedoLastIntentRef.current?.(),
     });
     const offShaderEditor = commands.register({
       id: 'tools.shader-editor',
@@ -922,6 +1003,11 @@ const App = () => {
       offTriggersDrawer();
       offImportAssets();
       offNewNpc();
+      offNewRoom();
+      offNewPortal();
+      offNewQuest();
+      offUndoIntent();
+      offRedoIntent();
       offShortcuts();
       offSave();
       offSaveAll();
@@ -1038,7 +1124,9 @@ const App = () => {
         const bundle = await buildSvrnBundle({ repository: toolCore.repository, meta });
         await uploadBundle(bundle, localDownloadTarget);
         const bundleBytes = bundle?.blob?.size || bundle?.bytes?.byteLength || 0;
-        window.dispatchEvent(new CustomEvent('px:release-exported', { detail: { bytes: bundleBytes } }));
+        window.dispatchEvent(
+          new CustomEvent('px:release-exported', { detail: { bytes: bundleBytes } })
+        );
         toast.success(`Bundle built: ${bundle.filename} (${bundle.manifest.fileCount} files)`, {
           title: 'Release bundle exported',
         });
@@ -1265,7 +1353,8 @@ const App = () => {
           typeof window !== 'undefined' &&
           sceneTestOpenRef.current &&
           typeof content === 'string' &&
-          (/\.(pxs|pxc|vfx\.json)$/i.test(filePath) || /^(data|characters|sprites)\/.*\.json$/i.test(filePath))
+          (/\.(pxs|pxc|vfx\.json)$/i.test(filePath) ||
+            /^(data|characters|sprites)\/.*\.json$/i.test(filePath))
         ) {
           window.dispatchEvent(
             new CustomEvent('pixos:hot-reload-file', { detail: { path: filePath, content } })
@@ -2408,6 +2497,14 @@ const App = () => {
             if (options.open !== false && created && openFileRef.current)
               openFileRef.current(created);
           }}
+          onNewNpc={ctx => {
+            setNewNpcContext(ctx || null);
+            setNewNpcDialogOpen(true);
+          }}
+          onNewPortal={ctx => {
+            setNewPortalContext(ctx || null);
+            setNewPortalDialogOpen(true);
+          }}
           onTestScene={async (spawnOverride = null) => {
             await flushDirtySavesRef.current?.();
             const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
@@ -3293,7 +3390,10 @@ const App = () => {
             /* ignore */
           }
           let companionPxcText = '';
-          if ((!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) && parsedVfx.cutawayScript) {
+          if (
+            (!Array.isArray(parsedVfx.tracks) || parsedVfx.tracks.length === 0) &&
+            parsedVfx.cutawayScript
+          ) {
             const pxcEntry = findEntryByPath(parsedVfx.cutawayScript);
             if (pxcEntry) {
               companionPxcText = (await getData(pxcEntry, true)) || '';
@@ -3305,7 +3405,9 @@ const App = () => {
             <VFXSkillEditor
               key={fullPath}
               documentPath={fullPath}
-              initialSkillName={parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
+              initialSkillName={
+                parsedVfx.name || parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')
+              }
               initialTracks={parsedVfx.tracks || null}
               initialPxcContent={companionPxcText}
               initialMetadata={parsedVfx}
@@ -3740,7 +3842,15 @@ const App = () => {
     const pxzRaw = (params.get('pxz') || '').trim();
     if (!demoId && !pxzRaw) return;
     bootQueryHandledRef.current = true;
-    setRemixSource(demoId || pxzRaw.split(/[?#]/)[0].split('/').pop()?.replace(/\.pxz$/i, '') || 'cartridge');
+    setRemixSource(
+      demoId ||
+        pxzRaw
+          .split(/[?#]/)[0]
+          .split('/')
+          .pop()
+          ?.replace(/\.pxz$/i, '') ||
+        'cartridge'
+    );
     const demoLoaders = {
       'emberfall-haven': handleLoadEmberfallHavenDemo,
       'skyward-citadel': handleLoadSkywardCitadelDemo,
@@ -3882,7 +3992,499 @@ const App = () => {
 
   const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
   const [newFileInitialTemplate, setNewFileInitialTemplate] = useState('pxs');
+  const [newNpcDialogOpen, setNewNpcDialogOpen] = useState(false);
+  const [newNpcContext, setNewNpcContext] = useState(null);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+
+  const availableNpcSprites = useMemo(() => {
+    const set = new Set();
+    if (Array.isArray(manifestData?.sprites)) {
+      manifestData.sprites.forEach(id => {
+        if (id && !String(id).startsWith('objects/') && !String(id).startsWith('furniture/')) {
+          set.add(String(id));
+        }
+      });
+    }
+    for (const filePath of assetCatalog.byPath.keys()) {
+      const match = filePath.match(/^sprites\/(.+)\.json$/);
+      if (match && !match[1].startsWith('objects/') && !match[1].startsWith('furniture/')) {
+        set.add(match[1]);
+      }
+    }
+    return Array.from(set).sort();
+  }, [manifestData, assetCatalog]);
+
+  const availableNpcMaps = useMemo(() => {
+    const set = new Set();
+    if (Array.isArray(manifestData?.maps)) {
+      manifestData.maps.forEach(id => {
+        if (id) set.add(String(id));
+      });
+    }
+    for (const filePath of assetCatalog.byPath.keys()) {
+      const match = filePath.match(/^maps\/([^/]+)\/map\.json$/);
+      if (match) set.add(match[1]);
+    }
+    return Array.from(set).sort();
+  }, [manifestData, assetCatalog]);
+
+  const availableNpcImageAssets = useMemo(() => {
+    return Array.from(assetCatalog.byPath.keys())
+      .filter(filePath => /\.(png|jpe?g|webp|gif)$/i.test(filePath))
+      .sort()
+      .map(path => ({ path }));
+  }, [assetCatalog]);
+
+  const intentTxRef = useRef(null);
+  if (!intentTxRef.current) {
+    intentTxRef.current = createIntentTransactionManager();
+  }
+  useEffect(() => {
+    intentTxRef.current?.clear();
+  }, [zip]);
+
+  const readIntentFile = useCallback(
+    async path => {
+      const entry = findEntryByPath(path);
+      if (!entry) return null;
+      const data = await getData(entry, true);
+      return typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    },
+    [findEntryByPath, getData]
+  );
+
+  const removeIntentFile = useCallback(
+    async path => {
+      if (!zip) return;
+      const entry = findEntryByPath(path);
+      if (entry) {
+        await zip.remove(entry);
+      }
+    },
+    [findEntryByPath, zip]
+  );
+
+  const syncAfterIntentReplay = useCallback(
+    async touchedPaths => {
+      const paths = new Set(touchedPaths || []);
+      if (paths.has('manifest.json')) {
+        const rawManifest = await readIntentFile('manifest.json');
+        if (rawManifest) {
+          try {
+            setManifestData(JSON.parse(rawManifest));
+          } catch {
+            /* ignore malformed manifest */
+          }
+        }
+      }
+      if (activeMapPathRef.current && paths.has(activeMapPathRef.current)) {
+        const rawMap = await readIntentFile(activeMapPathRef.current);
+        if (rawMap) {
+          try {
+            const parsedMap = JSON.parse(rawMap);
+            setActiveMapData(parsedMap);
+            document.dispatchEvent(
+              new CustomEvent('px:map-mode', {
+                detail: {
+                  replaceSprites: Array.isArray(parsedMap.sprites) ? parsedMap.sprites : [],
+                },
+              })
+            );
+          } catch {
+            /* ignore malformed map */
+          }
+        }
+      }
+      refreshPackageView();
+    },
+    [readIntentFile, refreshPackageView]
+  );
+
+  const handleUndoLastIntent = useCallback(async () => {
+    if (!zip || !intentTxRef.current?.canUndo()) {
+      toast('Nothing to undo from recent intent actions.');
+      return;
+    }
+    const undone = await intentTxRef.current.undo({
+      writeFile,
+      removeFile: removeIntentFile,
+    });
+    if (undone) {
+      await syncAfterIntentReplay(undone.changes.map(c => c.path));
+      toast(`Undid: ${undone.label}`);
+    }
+  }, [removeIntentFile, syncAfterIntentReplay, toast, writeFile, zip]);
+
+  const handleRedoLastIntent = useCallback(async () => {
+    if (!zip || !intentTxRef.current?.canRedo()) {
+      toast('Nothing to redo from recent intent actions.');
+      return;
+    }
+    const redone = await intentTxRef.current.redo({
+      writeFile,
+      removeFile: removeIntentFile,
+    });
+    if (redone) {
+      await syncAfterIntentReplay(redone.changes.map(c => c.path));
+      toast(`Redid: ${redone.label}`);
+    }
+  }, [removeIntentFile, syncAfterIntentReplay, toast, writeFile, zip]);
+
+  const handleUndoLastIntentRef = useRef(handleUndoLastIntent);
+  handleUndoLastIntentRef.current = handleUndoLastIntent;
+  const handleRedoLastIntentRef = useRef(handleRedoLastIntent);
+  handleRedoLastIntentRef.current = handleRedoLastIntent;
+
+  const handleExecuteNewNpc = useCallback(
+    async plan => {
+      if (!zip || !plan?.valid) return;
+      const mapPath =
+        plan.placeOnMap && plan.targetMapId ? `maps/${plan.targetMapId}/map.json` : null;
+      const touchedPaths = [
+        plan.spriteFile?.path,
+        plan.scriptFile.path,
+        'manifest.json',
+        mapPath,
+      ].filter(Boolean);
+
+      let placedId = plan.slug;
+      let nextManifest = null;
+      let mapUpdateInfo = null;
+
+      await intentTxRef.current.execute({
+        label: `New NPC "${plan.displayName}"`,
+        touchedPaths,
+        readFile: readIntentFile,
+        writeFile,
+        removeFile: removeIntentFile,
+        apply: async () => {
+          if (plan.spriteFile) {
+            await writeFile(plan.spriteFile.path, plan.spriteFile.content);
+          }
+          await writeFile(plan.scriptFile.path, plan.scriptFile.content);
+          nextManifest = applyManifestPatch(manifestDataRef.current || {}, plan.manifestPatch);
+          await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+
+          if (mapPath) {
+            const mapEntry = findEntryByPath(mapPath);
+            if (mapEntry) {
+              const rawMapText = await getData(mapEntry);
+              const parsedMap =
+                typeof rawMapText === 'string' ? JSON.parse(rawMapText) : rawMapText || {};
+              const { mapData: nextMapData, placedSprite } = appendPlacedSpriteToMap(
+                parsedMap,
+                plan.placedSprite
+              );
+              placedId = placedSprite.id;
+              await writeFile(mapPath, JSON.stringify(nextMapData, null, 2));
+              mapUpdateInfo = { mapEntry, nextMapData, placedSprite };
+            }
+          }
+        },
+      });
+
+      if (nextManifest) setManifestData(nextManifest);
+      if (mapUpdateInfo) {
+        const { mapEntry, nextMapData, placedSprite } = mapUpdateInfo;
+        if (activeMapPathRef.current === mapPath) {
+          setActiveMapData(nextMapData);
+          document.dispatchEvent(
+            new CustomEvent('px:map-mode', {
+              detail: {
+                mode: 'sprites',
+                addSprite: placedSprite,
+                selectSpriteId: placedSprite.id,
+              },
+            })
+          );
+        } else {
+          pendingMapModeRef.current = {
+            mode: 'sprites',
+            selectSpriteId: placedSprite.id,
+          };
+          openFileRef.current?.(mapEntry);
+        }
+      }
+
+      refreshPackageView();
+      bumpQuest('changed');
+      bumpQuest('addedNpc');
+      setNewNpcDialogOpen(false);
+      setNewNpcContext(null);
+      toast(
+        plan.placeOnMap && plan.targetMapId
+          ? `Created NPC "${placedId}" and placed on ${plan.targetMapId}`
+          : `Created NPC "${placedId}" (${plan.scriptFile.path})`
+      );
+    },
+    [
+      bumpQuest,
+      findEntryByPath,
+      getData,
+      readIntentFile,
+      refreshPackageView,
+      removeIntentFile,
+      toast,
+      writeFile,
+      zip,
+    ]
+  );
+
+  const [newRoomDialogOpen, setNewRoomDialogOpen] = useState(false);
+  const [newRoomContext, setNewRoomContext] = useState(null);
+  const [newPortalDialogOpen, setNewPortalDialogOpen] = useState(false);
+  const [newPortalContext, setNewPortalContext] = useState(null);
+  const [newQuestDialogOpen, setNewQuestDialogOpen] = useState(false);
+
+  const availableRoomTilesets = useMemo(() => {
+    const set = new Set();
+    if (Array.isArray(manifestData?.tilesets)) {
+      manifestData.tilesets.forEach(id => {
+        if (id) set.add(String(id));
+      });
+    }
+    for (const filePath of assetCatalog.byPath.keys()) {
+      const match = filePath.match(/^tilesets\/([^/]+)\//);
+      if (match) set.add(match[1]);
+    }
+    return Array.from(set).sort();
+  }, [manifestData, assetCatalog]);
+
+  const handleExecuteNewRoom = useCallback(
+    async plan => {
+      if (!zip || !plan?.valid) return;
+      const sourceMapPath =
+        plan.connectFromMap && plan.sourceMapId && plan.sourcePortalSprite
+          ? `maps/${plan.sourceMapId}/map.json`
+          : null;
+      const touchedPaths = [
+        plan.mapFile.path,
+        plan.cellsFile.path,
+        'manifest.json',
+        sourceMapPath,
+      ].filter(Boolean);
+
+      let nextManifest = null;
+      let sourceUpdate = null;
+
+      await intentTxRef.current.execute({
+        label: `New Room "${plan.displayName}"`,
+        touchedPaths,
+        readFile: readIntentFile,
+        writeFile,
+        removeFile: removeIntentFile,
+        apply: async () => {
+          await writeFile(plan.mapFile.path, plan.mapFile.content);
+          await writeFile(plan.cellsFile.path, plan.cellsFile.content);
+          nextManifest = applyRoomManifestPatch(manifestDataRef.current || {}, plan.manifestPatch);
+          await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+
+          if (sourceMapPath) {
+            const sourceEntry = findEntryByPath(sourceMapPath);
+            if (sourceEntry) {
+              const rawText = await getData(sourceEntry);
+              const parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText || {};
+              const { mapData: nextSourceMap, placedSprite } = appendPlacedSpriteToMap(
+                parsed,
+                plan.sourcePortalSprite
+              );
+              await writeFile(sourceMapPath, JSON.stringify(nextSourceMap, null, 2));
+              sourceUpdate = { nextSourceMap, placedSprite };
+            }
+          }
+        },
+      });
+
+      if (nextManifest) setManifestData(nextManifest);
+      if (sourceUpdate && activeMapPathRef.current === sourceMapPath) {
+        setActiveMapData(sourceUpdate.nextSourceMap);
+        document.dispatchEvent(
+          new CustomEvent('px:map-mode', {
+            detail: {
+              mode: 'portals',
+              addSprite: sourceUpdate.placedSprite,
+              portalId: sourceUpdate.placedSprite.id,
+            },
+          })
+        );
+      }
+
+      refreshPackageView();
+      bumpQuest('changed');
+      if (plan.connectFromMap && plan.sourceMapId) {
+        bumpQuest('linkedPortal');
+      }
+      const createdMapEntry = findEntryByPath(plan.mapFile.path);
+      if (createdMapEntry) {
+        openFileRef.current?.(createdMapEntry);
+      }
+      setNewRoomDialogOpen(false);
+      setNewRoomContext(null);
+      toast(
+        plan.connectFromMap && plan.sourceMapId
+          ? `Created room "${plan.slug}" linked from ${plan.sourceMapId}`
+          : `Created room "${plan.slug}"`
+      );
+    },
+    [
+      bumpQuest,
+      findEntryByPath,
+      getData,
+      readIntentFile,
+      refreshPackageView,
+      removeIntentFile,
+      toast,
+      writeFile,
+      zip,
+    ]
+  );
+
+  const handleExecuteNewPortal = useCallback(
+    async plan => {
+      if (!zip || !plan?.valid) return;
+      const sourceMapPath = `maps/${plan.sourceMapId}/map.json`;
+      const targetMapPath =
+        plan.twoWay && plan.targetMapId && plan.returnPortalSprite
+          ? `maps/${plan.targetMapId}/map.json`
+          : null;
+      const sourceEntry = findEntryByPath(sourceMapPath);
+      if (!sourceEntry) {
+        throw new Error(`Source map "${plan.sourceMapId}" was not found in package.`);
+      }
+
+      let nextSourceMap = null;
+      let placedSource = null;
+      let nextTargetMap = null;
+
+      await intentTxRef.current.execute({
+        label: `New Portal "${plan.portalId}"`,
+        touchedPaths: [sourceMapPath, targetMapPath].filter(Boolean),
+        readFile: readIntentFile,
+        writeFile,
+        removeFile: removeIntentFile,
+        apply: async () => {
+          const rawSource = await getData(sourceEntry);
+          const parsedSource =
+            typeof rawSource === 'string' ? JSON.parse(rawSource) : rawSource || {};
+          const sourceRes = appendPlacedSpriteToMap(parsedSource, plan.sourcePortalSprite);
+          nextSourceMap = sourceRes.mapData;
+          placedSource = sourceRes.placedSprite;
+          await writeFile(sourceMapPath, JSON.stringify(nextSourceMap, null, 2));
+
+          if (targetMapPath) {
+            const targetEntry = findEntryByPath(targetMapPath);
+            if (targetEntry) {
+              const rawTarget = await getData(targetEntry);
+              const parsedTarget =
+                typeof rawTarget === 'string' ? JSON.parse(rawTarget) : rawTarget || {};
+              const targetRes = appendPlacedSpriteToMap(parsedTarget, {
+                ...plan.returnPortalSprite,
+                targetPortal: placedSource.id,
+              });
+              nextTargetMap = targetRes.mapData;
+              await writeFile(targetMapPath, JSON.stringify(nextTargetMap, null, 2));
+            }
+          }
+        },
+      });
+
+      if (nextTargetMap && targetMapPath && activeMapPathRef.current === targetMapPath) {
+        setActiveMapData(nextTargetMap);
+      }
+
+      if (activeMapPathRef.current === sourceMapPath) {
+        setActiveMapData(nextSourceMap);
+        document.dispatchEvent(
+          new CustomEvent('px:map-mode', {
+            detail: {
+              mode: 'portals',
+              addSprite: placedSource,
+              portalId: placedSource.id,
+            },
+          })
+        );
+      } else {
+        pendingMapModeRef.current = {
+          mode: 'portals',
+          portalId: placedSource.id,
+        };
+        openFileRef.current?.(sourceEntry);
+      }
+
+      refreshPackageView();
+      bumpQuest('changed');
+      bumpQuest('linkedPortal');
+      setNewPortalDialogOpen(false);
+      setNewPortalContext(null);
+      toast(
+        plan.twoWay && plan.targetMapId
+          ? `Linked two-way portal "${placedSource.id}" (${plan.sourceMapId} ⇄ ${plan.targetMapId})`
+          : `Created portal "${placedSource.id}" on ${plan.sourceMapId}`
+      );
+    },
+    [
+      bumpQuest,
+      findEntryByPath,
+      getData,
+      readIntentFile,
+      refreshPackageView,
+      removeIntentFile,
+      toast,
+      writeFile,
+      zip,
+    ]
+  );
+
+  const handleExecuteNewQuest = useCallback(
+    async plan => {
+      if (!zip || !plan?.valid) return;
+      let nextManifest = null;
+      await intentTxRef.current.execute({
+        label: `New Quest "${plan.title}"`,
+        touchedPaths: [plan.scriptFile.path, plan.databasePath, 'manifest.json'],
+        readFile: readIntentFile,
+        writeFile,
+        removeFile: removeIntentFile,
+        apply: async () => {
+          await writeFile(plan.scriptFile.path, plan.scriptFile.content);
+          let existingDb = null;
+          const dbEntry = findEntryByPath(plan.databasePath);
+          if (dbEntry) {
+            try {
+              const rawDb = await getData(dbEntry);
+              existingDb = typeof rawDb === 'string' ? JSON.parse(rawDb) : rawDb;
+            } catch {
+              existingDb = null;
+            }
+          }
+          const nextDb = mergeQuestIntoDatabase(existingDb, plan.questRecord);
+          await writeFile(plan.databasePath, JSON.stringify(nextDb, null, 2));
+          nextManifest = applyManifestPatch(manifestDataRef.current || {}, plan.manifestPatch);
+          await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+        },
+      });
+      if (nextManifest) setManifestData(nextManifest);
+      refreshPackageView();
+      bumpQuest('changed');
+      const scriptEntry = findEntryByPath(plan.scriptFile.path);
+      if (scriptEntry) {
+        openFileRef.current?.(scriptEntry);
+      }
+      setNewQuestDialogOpen(false);
+      toast(`Created quest "${plan.title}" (${plan.scriptFile.path})`);
+    },
+    [
+      bumpQuest,
+      findEntryByPath,
+      getData,
+      readIntentFile,
+      refreshPackageView,
+      removeIntentFile,
+      toast,
+      writeFile,
+      zip,
+    ]
+  );
   const [activeSceneMapId, setActiveSceneMapId] = useState(null);
   const [activeSceneModeId, setActiveSceneModeId] = useState(null);
   // Selected mode/shader for editing (null = create new).
@@ -4861,7 +5463,11 @@ const App = () => {
         initialZones: manifestData?.initialZones || [],
         activeTool,
         activeTabId,
-        openTabs: tabsRef.current.map(t => ({ id: t.id, label: t.label, dirty: dirtyPaths.includes(t.id) })),
+        openTabs: tabsRef.current.map(t => ({
+          id: t.id,
+          label: t.label,
+          dirty: dirtyPaths.includes(t.id),
+        })),
         dirtyPaths,
         validationReport,
         assetCount: catalogWithSync.total,
@@ -5322,7 +5928,10 @@ const App = () => {
             consoleState.info(
               validationIssues.length
                 ? validationIssues
-                    .map(issue => `[${issue.severity || 'issue'}] ${issue.path || 'package'}: ${issue.message}`)
+                    .map(
+                      issue =>
+                        `[${issue.severity || 'issue'}] ${issue.path || 'package'}: ${issue.message}`
+                    )
                     .join('\n')
                 : 'No package or linkage issues detected.'
             );
@@ -5402,7 +6011,8 @@ const App = () => {
             }}
           >
             <span>
-              <strong>Remixing {manifestData?.title || remixSource}:</strong> Changes are yours — export anytime to create your own <code>.pxz</code> cartridge.
+              <strong>Remixing {manifestData?.title || remixSource}:</strong> Changes are yours —
+              export anytime to create your own <code>.pxz</code> cartridge.
             </span>
             <button
               type="button"
@@ -5440,7 +6050,10 @@ const App = () => {
           </Suspense>
         ) : (
           <div className="editor-empty-state">
-            <div className="editor-empty-state__eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div
+              className="editor-empty-state__eyebrow"
+              style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}
+            >
               <span>PACKAGE WORKBENCH</span>
               <button
                 type="button"
@@ -5449,8 +6062,12 @@ const App = () => {
                   setCreatorGateOpen(true);
                 }}
                 style={{
-                  background: creatorSession?.user ? 'rgba(78, 205, 196, 0.16)' : 'rgba(255, 107, 157, 0.14)',
-                  border: creatorSession?.user ? '1px solid rgba(78, 205, 196, 0.45)' : '1px solid rgba(255, 107, 157, 0.45)',
+                  background: creatorSession?.user
+                    ? 'rgba(78, 205, 196, 0.16)'
+                    : 'rgba(255, 107, 157, 0.14)',
+                  border: creatorSession?.user
+                    ? '1px solid rgba(78, 205, 196, 0.45)'
+                    : '1px solid rgba(255, 107, 157, 0.45)',
                   color: 'inherit',
                   borderRadius: 999,
                   padding: '2px 10px',
@@ -5468,8 +6085,8 @@ const App = () => {
             </div>
             <h2 className="editor-empty-state__title">Start with a world.</h2>
             <p className="editor-empty-state__desc">
-              Play a finished cartridge, or make your own from a template. Everything is local-first:
-              your worlds stay on your machine until you choose to share them.
+              Play a finished cartridge, or make your own from a template. Everything is
+              local-first: your worlds stay on your machine until you choose to share them.
             </p>
             <div className="editor-start-hero">
               <button
@@ -5627,6 +6244,14 @@ const App = () => {
           onDismiss={dismissQuest}
           onReset={resetQuest}
           onAction={stepId => {
+            const activeMapMatch = (activeMapPathRef.current || '').match(
+              /(?:^|\/)maps\/([^/]+)\//
+            );
+            const defaultMapId =
+              activeMapMatch?.[1] ||
+              manifestDataRef.current?.initialZones?.[0] ||
+              manifestDataRef.current?.maps?.[0] ||
+              '';
             if (stepId === 'openedMap') {
               handleRailToolSelect('map-editor');
             } else if (stepId === 'tested') {
@@ -5635,6 +6260,12 @@ const App = () => {
                 setSceneTestScope('scene');
                 setSceneTestOpen(true);
               });
+            } else if (stepId === 'addedNpc') {
+              setNewNpcContext(defaultMapId ? { mapId: defaultMapId } : null);
+              setNewNpcDialogOpen(true);
+            } else if (stepId === 'linkedPortal') {
+              setNewPortalContext(defaultMapId ? { mapId: defaultMapId } : null);
+              setNewPortalDialogOpen(true);
             } else if (stepId === 'exported') {
               flushDirtySaves().then(() => setExportDialogOpen(true));
             }
@@ -5708,6 +6339,44 @@ const App = () => {
         onCreate={handleCreateFileFromDialog}
         onImportFiles={handleImportFilesToFolder}
       />
+      <NewNpcIntentDialog
+        open={newNpcDialogOpen}
+        onClose={() => {
+          setNewNpcDialogOpen(false);
+          setNewNpcContext(null);
+        }}
+        onSubmit={handleExecuteNewNpc}
+        existingSprites={availableNpcSprites}
+        imageAssets={availableNpcImageAssets}
+        maps={availableNpcMaps}
+        initialContext={newNpcContext}
+      />
+      <NewRoomIntentDialog
+        open={newRoomDialogOpen}
+        onClose={() => {
+          setNewRoomDialogOpen(false);
+          setNewRoomContext(null);
+        }}
+        onSubmit={handleExecuteNewRoom}
+        existingMaps={availableNpcMaps}
+        availableTilesets={availableRoomTilesets}
+        initialContext={newRoomContext}
+      />
+      <NewPortalIntentDialog
+        open={newPortalDialogOpen}
+        onClose={() => {
+          setNewPortalDialogOpen(false);
+          setNewPortalContext(null);
+        }}
+        onSubmit={handleExecuteNewPortal}
+        maps={availableNpcMaps}
+        initialContext={newPortalContext}
+      />
+      <NewQuestIntentDialog
+        open={newQuestDialogOpen}
+        onClose={() => setNewQuestDialogOpen(false)}
+        onSubmit={handleExecuteNewQuest}
+      />
       <ExportDialog
         open={exportDialogOpen}
         onClose={() => setExportDialogOpen(false)}
@@ -5719,7 +6388,9 @@ const App = () => {
         onNavigateFile={path => handleAssetSelect(path)}
         onPublishSvrn={() => {
           if (!creatorSession?.user) {
-            setCreatorGateReason('Sign in to your PixoSpritz Creator Account to publish spritzes to the Storefront.');
+            setCreatorGateReason(
+              'Sign in to your PixoSpritz Creator Account to publish spritzes to PixoSpritz Hub.'
+            );
             setCreatorGateOpen(true);
             return;
           }
@@ -5836,6 +6507,8 @@ const App = () => {
             };
             return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
               setActiveMapData(next);
+              bumpQuest('changed');
+              bumpQuest('linkedPortal');
               setPortalEditorOpen(false);
               toast('Portal added');
             });
@@ -5843,7 +6516,8 @@ const App = () => {
           onUpdate={(portalId, updates) => {
             if (!zip || !activeMapPath) return;
             const mapData = stripMapSidecars(activeMapData);
-            const { x, y, z, targetMap, targetPortal, targetUri, url, ...restUpdates } = updates || {};
+            const { x, y, z, targetMap, targetPortal, targetUri, url, ...restUpdates } =
+              updates || {};
             const next = {
               ...mapData,
               sprites: (mapData.sprites || []).map(s => {

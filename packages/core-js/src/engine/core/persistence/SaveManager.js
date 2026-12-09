@@ -153,7 +153,10 @@ export default class SaveManager {
     let activeCharacterSnapshot = null;
     if (charMgr) {
       const targetCharId =
-        activeByocDoc?.id || avatar.characterId || avatar.id || Array.from(charMgr.characters?.keys?.() || [])[0];
+        activeByocDoc?.id ||
+        avatar.characterId ||
+        avatar.id ||
+        Array.from(charMgr.characters?.keys?.() || [])[0];
       const sheet = targetCharId ? charMgr.getCharacter?.(targetCharId) : null;
       if (sheet && typeof sheet.serialize === 'function') {
         activeCharacterSnapshot = sheet.serialize();
@@ -417,7 +420,10 @@ export default class SaveManager {
       }
 
       // Restore StateRegistry persisted object states
-      if (saveData.stateRegistry && typeof this.engine.stateRegistry?.restoreFromSave === 'function') {
+      if (
+        saveData.stateRegistry &&
+        typeof this.engine.stateRegistry?.restoreFromSave === 'function'
+      ) {
         this.engine.stateRegistry.restoreFromSave(saveData.stateRegistry);
       }
 

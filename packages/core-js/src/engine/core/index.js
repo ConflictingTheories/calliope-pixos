@@ -17,11 +17,7 @@ import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import StateRegistry from './store/StateRegistry.js';
 import PxcPlayer from './cutscene/PxcPlayer.js';
-import {
-  createPixelFrame,
-  clearPixelFrame,
-  blitPixelFrameToCanvas,
-} from './vfx/PixelVfxBuffer.js';
+import { createPixelFrame, clearPixelFrame, blitPixelFrameToCanvas } from './vfx/PixelVfxBuffer.js';
 import { createPixelVfx, createTransition } from './vfx/PixelVfxLibrary.js';
 import Hud from './hud/index.js';
 import RenderManager from './render/manager.js';

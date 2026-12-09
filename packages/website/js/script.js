@@ -101,24 +101,12 @@ function revealOnScroll() {
   });
 }
 
-function animateCards() {
-  const cards = document.querySelectorAll('.game-card, .feature-card, .doc-card');
-
-  cards.forEach((card, index) => {
-    card.style.animationDelay = `${index * 0.1}s`;
-    card.classList.add('reveal');
-  });
-
-  revealOnScroll();
-}
-
 // ============================================
 // Initialize
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize config-based links
   initializeLinks();
-
 
   // Setup scroll reveal
   window.addEventListener('scroll', revealOnScroll);

@@ -61,7 +61,12 @@ import { createStaticHost } from './staticHost.js';
  * and (optionally) the static website, docs, demos, Online Editor, and Online Console.
  * @param {{ store: import('./ecosystemStore.js').EcosystemStore, authenticator: any, serveStatic?: boolean, siteDir?: string }} deps
  */
-export function createEcosystemRouter({ store, authenticator, serveStatic = true, siteDir = null }) {
+export function createEcosystemRouter({
+  store,
+  authenticator,
+  serveStatic = true,
+  siteDir = null,
+}) {
   const handleStatic = serveStatic ? createStaticHost({ siteDir }) : null;
   return async function handleHttpRequest(req, res) {
     setCorsHeaders(res);
@@ -115,7 +120,8 @@ export function createEcosystemRouter({ store, authenticator, serveStatic = true
       // --- CREATOR DASHBOARD & DEVELOPER ACCOUNT ---
       if (req.method === 'GET' && pathname === '/api/creator/dashboard') {
         const user = extractAuthUser(req, authenticator, store);
-        if (!user) return sendJson(res, 401, { error: 'Sign in to access your Creator Dashboard.' });
+        if (!user)
+          return sendJson(res, 401, { error: 'Sign in to access your Creator Dashboard.' });
         return sendJson(res, 200, store.getCreatorDashboard(user.id));
       }
 

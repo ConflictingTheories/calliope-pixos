@@ -1303,7 +1303,6 @@ export default function CharacterBuilderTool({
                   })}
                 </div>
               </section>
-
             </div>
           )}
 
@@ -1660,7 +1659,6 @@ export default function CharacterBuilderTool({
                   </Button>
                 </div>
               </section>
-
             </div>
           )}
         </main>

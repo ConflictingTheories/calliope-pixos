@@ -529,7 +529,7 @@ function drawBaseHumanoidCell(g, spec, dir, frame) {
 function drawOverlayCell(g, slot, style, palette, dir, frame) {
   const { cx } = MANA_RIG;
   const pose = MANA_RIG.getPose(frame);
-  const { bob, stride, sway, footY, headY, torsoTopY, torsoBotY } = pose;
+  const { stride, sway, footY, headY, torsoTopY, torsoBotY } = pose;
   const isSide = dir === 'E';
   const isBack = dir === 'N';
   const faceX = cx + (isSide ? 1 : 0);

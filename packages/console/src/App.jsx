@@ -378,7 +378,9 @@ function App() {
           const res = await engine.loadByocAvatar(bytes);
           if (res?.projection?.compatible) {
             setActiveAvatarName(res.loaded?.avatarDoc?.name || 'Portable Avatar');
-            setSaveNotice(`Avatar carried across portal: ${res.loaded?.avatarDoc?.name || 'Ready'}`);
+            setSaveNotice(
+              `Avatar carried across portal: ${res.loaded?.avatarDoc?.name || 'Ready'}`
+            );
           }
         } catch {
           // Ignore incompatible destination projection
@@ -409,7 +411,9 @@ function App() {
   const filteredCatalog = useMemo(() => {
     if (selectedGenre === 'All') return demoCatalog;
     if (selectedGenre === 'My Library') {
-      return demoCatalog.filter(d => ownedSpritzIds.has(d.id) || ownedSpritzIds.has(`game-${d.id}`));
+      return demoCatalog.filter(
+        d => ownedSpritzIds.has(d.id) || ownedSpritzIds.has(`game-${d.id}`)
+      );
     }
     return demoCatalog.filter(d => d.genre === selectedGenre);
   }, [demoCatalog, selectedGenre, ownedSpritzIds]);
@@ -474,7 +478,9 @@ function App() {
     const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
     if (!engine?.saveManager) return;
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
-    setSaveNotice(ok ? `Saved to Slot ${slotId}${activeAvatarName ? ' + synced .pxa' : ''}` : 'Save failed');
+    setSaveNotice(
+      ok ? `Saved to Slot ${slotId}${activeAvatarName ? ' + synced .pxa' : ''}` : 'Save failed'
+    );
   };
 
   const handleLoadSaveSlot = async slotId => {
@@ -607,8 +613,9 @@ function App() {
                 <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB CARTRIDGE PLAYER</p>
                 <h1 id="launcher-heading">One spritz, every screen</h1>
                 <p className="launcher-copy">
-                  Play public <code>.pxz</code> spritzes and featured promotions right in your browser, or sign in with your{' '}
-                  <strong>PixoSpritz Account</strong> to access your purchased library &amp; portable <code>.pxa</code> avatars.
+                  Play public <code>.pxz</code> spritzes and featured promotions right in your
+                  browser, or sign in with your <strong>PixoSpritz Account</strong> to access your
+                  purchased library &amp; portable <code>.pxa</code> avatars.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -660,13 +667,17 @@ function App() {
                         <span className="hub-genre-tag">{demo.genre || 'Game'}</span>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                           {accountSession?.user && ownedSpritzIds.has(demo.id) && (
-                            <span className="hub-arm-badge" title="Linked to your PixoSpritz Account">
+                            <span
+                              className="hub-arm-badge"
+                              title="Linked to your PixoSpritz Account"
+                            >
                               Owned
                             </span>
                           )}
                           {demo.armReady && (
                             <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
-                              ARM{demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
+                              ARM
+                              {demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
                             </span>
                           )}
                         </div>
@@ -687,7 +698,9 @@ function App() {
                           type="button"
                           className="launcher-button compact"
                           onClick={() =>
-                            demo.pxzUrl ? loadRemotePackage(demo.pxzUrl) : loadManifest(demo.manifest)
+                            demo.pxzUrl
+                              ? loadRemotePackage(demo.pxzUrl)
+                              : loadManifest(demo.manifest)
                           }
                         >
                           Play
@@ -864,7 +877,8 @@ function App() {
                 {accountSession?.user ? (
                   <div>
                     <p className="hub-modal-copy">
-                      Signed in as <strong>{accountSession.user.displayName}</strong> ({accountSession.user.email}).
+                      Signed in as <strong>{accountSession.user.displayName}</strong> (
+                      {accountSession.user.email}).
                       {accountSession.token === 'local-console-token'
                         ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync storefront purchases.'
                         : 'Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.'}
@@ -897,7 +911,8 @@ function App() {
                   <div>
                     <p className="hub-modal-copy">
                       Public spritzes are free to play without an account. Sign in to link purchased{' '}
-                      <code>.pxz</code> spritzes and Creator Storefront content to your Online Console.
+                      <code>.pxz</code> spritzes and Creator Storefront content to your Online
+                      Console.
                     </p>
                     <form
                       onSubmit={async e => {
@@ -908,7 +923,8 @@ function App() {
                           setAccountError('Enter your email/username and password (min 6 chars).');
                           return;
                         }
-                        const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+                        const apiBase =
+                          (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
                         try {
                           const res = await fetch(`${apiBase}/auth/login`, {
                             method: 'POST',
@@ -950,7 +966,9 @@ function App() {
                         required
                         style={{ padding: '8px 10px', borderRadius: 6 }}
                       />
-                      {accountError && <p style={{ color: '#ff6b9d', fontSize: 12, margin: 0 }}>{accountError}</p>}
+                      {accountError && (
+                        <p style={{ color: '#ff6b9d', fontSize: 12, margin: 0 }}>{accountError}</p>
+                      )}
                       <button type="submit" className="launcher-button compact">
                         Sign In
                       </button>
@@ -966,7 +984,11 @@ function App() {
                             username: 'lanternkeeper',
                             displayName: 'Lantern Keeper',
                             studioName: 'Emberfall Workshop',
-                            purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven', 'game-aether-chronicles'],
+                            purchasedItemIds: [
+                              'asset-mana-hero-pack',
+                              'game-emberfall-haven',
+                              'game-aether-chronicles',
+                            ],
                           });
                           setShowAccountModal(false);
                         }}
@@ -1111,20 +1133,40 @@ function App() {
             }}
           />
           {!embedMode && showSaveDrawer && (
-            <div className="console-controls-popover" role="dialog" aria-label="Saves and BYOC Avatar">
+            <div
+              className="console-controls-popover"
+              role="dialog"
+              aria-label="Saves and BYOC Avatar"
+            >
               <strong>Saves &amp; Universal Avatar (.pxa)</strong>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                <button type="button" className="launcher-button compact" onClick={() => handleQuickSaveSlot(1)}>
+                <button
+                  type="button"
+                  className="launcher-button compact"
+                  onClick={() => handleQuickSaveSlot(1)}
+                >
                   Save Slot 1
                 </button>
-                <button type="button" className="launcher-button secondary compact" onClick={() => handleLoadSaveSlot(1)}>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => handleLoadSaveSlot(1)}
+                >
                   Load Slot 1
                 </button>
-                <button type="button" className="launcher-button secondary compact" onClick={() => avatarInputRef.current?.click()}>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => avatarInputRef.current?.click()}
+                >
                   Load .pxa Avatar
                 </button>
                 {activeAvatarName && (
-                  <button type="button" className="launcher-button compact" onClick={handleExportUpdatedPxa}>
+                  <button
+                    type="button"
+                    className="launcher-button compact"
+                    onClick={handleExportUpdatedPxa}
+                  >
                     Export Updated .pxa
                   </button>
                 )}

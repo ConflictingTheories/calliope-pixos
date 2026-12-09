@@ -50,7 +50,10 @@ function resolveSpriteTarget(sprite, zoneId) {
   }
   const spriteId = sprite.spriteId || sprite.id;
   if (typeof spriteId === 'string' && spriteId.trim()) {
-    const clean = spriteId.trim().replace(/^sprites\//i, '').replace(/\.json$/i, '');
+    const clean = spriteId
+      .trim()
+      .replace(/^sprites\//i, '')
+      .replace(/\.json$/i, '');
     return {
       kind: 'sprite',
       label,

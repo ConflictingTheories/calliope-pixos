@@ -56,22 +56,26 @@ export function registerTransition(id, entry) {
 }
 
 export function listPixelVfx() {
-  return Array.from(VFX_REGISTRY.values()).map(({ id, category, label, description, defaultDuration }) => ({
-    id,
-    category,
-    label,
-    description,
-    defaultDuration,
-  }));
+  return Array.from(VFX_REGISTRY.values()).map(
+    ({ id, category, label, description, defaultDuration }) => ({
+      id,
+      category,
+      label,
+      description,
+      defaultDuration,
+    })
+  );
 }
 
 export function listTransitions() {
-  return Array.from(TRANSITION_REGISTRY.values()).map(({ id, label, description, defaultDuration }) => ({
-    id,
-    label,
-    description,
-    defaultDuration,
-  }));
+  return Array.from(TRANSITION_REGISTRY.values()).map(
+    ({ id, label, description, defaultDuration }) => ({
+      id,
+      label,
+      description,
+      defaultDuration,
+    })
+  );
 }
 
 /**
@@ -225,7 +229,15 @@ registerPixelVfx('explosion', {
           const cx = x + c.vx * t;
           const cy = y + c.vy * t + 44 * t * t;
           if (t < 0.9) {
-            drawPixelRect(frame, cx, cy, c.size, c.size, t < 0.35 ? yellow : smoke, t < 0.35 ? glow : 0);
+            drawPixelRect(
+              frame,
+              cx,
+              cy,
+              c.size,
+              c.size,
+              t < 0.35 ? yellow : smoke,
+              t < 0.35 ? glow : 0
+            );
           }
         }
       },

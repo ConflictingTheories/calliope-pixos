@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import PropTypes from 'prop-types';
 import { Modal, Button as UIButton } from '@pixospritz/ui';
 
 const SESSION_KEY = 'pixospritz_account_session';
-const DEFAULT_API_BASE =
-  (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+const DEFAULT_API_BASE = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
 
 export function readCreatorSession() {
   try {
@@ -192,8 +192,8 @@ export default function CreatorAccountGate({
           </div>
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
             Your Online Editor is linked to your PixoSpritz Creator Account. Exports, Hub/Storefront
-            publishing (when available), and purchased asset packs sync automatically with the Creator
-            Dashboard and Online Console.
+            publishing (when available), and purchased asset packs sync automatically with the
+            Creator Dashboard and Online Console.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <UIButton variant="ghost" onClick={handleSignOut}>
@@ -240,7 +240,10 @@ export default function CreatorAccountGate({
             </UIButton>
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <form
+            onSubmit={handleSubmit}
+            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+          >
             {mode === 'register' && (
               <>
                 <input
@@ -248,14 +251,22 @@ export default function CreatorAccountGate({
                   placeholder="Display Name"
                   value={displayName}
                   onChange={e => setDisplayName(e.target.value)}
-                  style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border, #3f3f46)' }}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 6,
+                    border: '1px solid var(--color-border, #3f3f46)',
+                  }}
                 />
                 <input
                   type="text"
                   placeholder="Studio / Collective Name (optional)"
                   value={studioName}
                   onChange={e => setStudioName(e.target.value)}
-                  style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border, #3f3f46)' }}
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: 6,
+                    border: '1px solid var(--color-border, #3f3f46)',
+                  }}
                 />
               </>
             )}
@@ -265,7 +276,11 @@ export default function CreatorAccountGate({
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
-              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border, #3f3f46)' }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 6,
+                border: '1px solid var(--color-border, #3f3f46)',
+              }}
             />
             <input
               type="password"
@@ -273,14 +288,23 @@ export default function CreatorAccountGate({
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
-              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-border, #3f3f46)' }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 6,
+                border: '1px solid var(--color-border, #3f3f46)',
+              }}
             />
             {error && <div style={{ color: '#ff6b9d', fontSize: 12 }}>{error}</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
               <UIButton type="submit" variant="primary" disabled={busy}>
                 {mode === 'register' ? 'Register & Link Editor' : 'Sign In'}
               </UIButton>
-              <UIButton type="button" variant="ghost" disabled={busy} onClick={handleDemoCreatorLogin}>
+              <UIButton
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={handleDemoCreatorLogin}
+              >
                 ⚡ Demo Creator (@lanternkeeper)
               </UIButton>
             </div>
@@ -312,3 +336,11 @@ export default function CreatorAccountGate({
     </Modal>
   );
 }
+
+CreatorAccountGate.propTypes = {
+  open: PropTypes.bool,
+  reason: PropTypes.string,
+  onClose: PropTypes.func,
+  onSessionChange: PropTypes.func,
+  onContinueDemo: PropTypes.func,
+};

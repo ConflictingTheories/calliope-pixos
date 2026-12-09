@@ -54,11 +54,6 @@
   },
   "inventory": [],
   "statuses": [],
-  "skills": [
-    "spire_resonance"
-  ],
-  "tags": [
-    "boss",
-    "warden"
-  ]
+  "skills": ["spire_resonance"],
+  "tags": ["boss", "warden"]
 }

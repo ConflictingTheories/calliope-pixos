@@ -2,41 +2,16 @@
   "name": "The Lantern Spire — Obsidian Sanctum",
   "mode": "adventure",
   "tileset": "emberfall",
-  "bounds": [
-    0,
-    0,
-    16,
-    14
-  ],
+  "bounds": [0, 0, 16, 14],
   "skyboxShader": "night",
   "audioSrc": "audio/music/sanctum_boss.ogg",
   "atmosphere": {
-    "sunDirection": [
-      0.2,
-      -0.3,
-      0.93
-    ],
-    "sunColor": [
-      0.68,
-      0.62,
-      0.96
-    ],
+    "sunDirection": [0.2, -0.3, 0.93],
+    "sunColor": [0.68, 0.62, 0.96],
     "sunIntensity": 0.85,
-    "skyAmbient": [
-      0.24,
-      0.22,
-      0.42
-    ],
-    "groundAmbient": [
-      0.12,
-      0.1,
-      0.18
-    ],
-    "fogColor": [
-      0.12,
-      0.1,
-      0.22
-    ],
+    "skyAmbient": [0.24, 0.22, 0.42],
+    "groundAmbient": [0.12, 0.1, 0.18],
+    "fogColor": [0.12, 0.1, 0.22],
     "fogDensity": 0.22,
     "fogHeightFalloff": 0.35
   },
@@ -44,121 +19,57 @@
     {
       "id": "col_nw",
       "type": "dungeon-column",
-      "pos": [
-        4,
-        3,
-        0
-      ],
-      "useScale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [4, 3, 0],
+      "useScale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_ne",
       "type": "dungeon-column",
-      "pos": [
-        11,
-        3,
-        0
-      ],
-      "useScale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [11, 3, 0],
+      "useScale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_sw",
       "type": "dungeon-column",
-      "pos": [
-        4,
-        9,
-        0
-      ],
-      "useScale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [4, 9, 0],
+      "useScale": [1.1, 1.1, 1.1]
     },
     {
       "id": "col_se",
       "type": "dungeon-column",
-      "pos": [
-        11,
-        9,
-        0
-      ],
-      "useScale": [
-        1.1,
-        1.1,
-        1.1
-      ]
+      "pos": [11, 9, 0],
+      "useScale": [1.1, 1.1, 1.1]
     },
     {
       "id": "sanctum_chest_3d",
       "type": "dungeon-chest",
-      "pos": [
-        2,
-        3,
-        0
-      ],
-      "useScale": [
-        0.95,
-        0.95,
-        0.95
-      ]
+      "pos": [2, 3, 0],
+      "useScale": [0.95, 0.95, 0.95]
     },
     {
       "id": "sanctum_barrel",
       "type": "dungeon-barrel",
-      "pos": [
-        2,
-        10,
-        0
-      ],
-      "useScale": [
-        0.9,
-        0.9,
-        0.9
-      ]
+      "pos": [2, 10, 0],
+      "useScale": [0.9, 0.9, 0.9]
     },
     {
       "id": "shard_sanctum",
       "type": "dungeon-coin",
-      "pos": [
-        8,
-        4,
-        1.35
-      ],
-      "useScale": [
-        0.85,
-        0.85,
-        0.85
-      ]
+      "pos": [8, 4, 1.35],
+      "useScale": [0.85, 0.85, 0.85]
     }
   ],
   "portals": [
     {
       "id": "from_viaduct",
-      "pos": [
-        7,
-        12,
-        0
-      ],
+      "pos": [7, 12, 0],
       "targetMap": "clockwork_bridge",
       "targetPortal": "to_sanctum",
       "transition": "cross"
     },
     {
       "id": "federated_verdant_sanctum",
-      "pos": [
-        13,
-        3,
-        0
-      ],
+      "pos": [13, 3, 0],
       "targetUri": "pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace",
       "transition": "swirl"
     }
@@ -167,21 +78,13 @@
     {
       "id": "avatar",
       "type": "soraia",
-      "pos": [
-        7,
-        11,
-        0
-      ],
+      "pos": [7, 11, 0],
       "facing": "N"
     },
     {
       "id": "warden_vespera",
       "type": "vespera",
-      "pos": [
-        8,
-        5,
-        1
-      ],
+      "pos": [8, 5, 1],
       "facing": "S",
       "faction": "enemy",
       "scripts": {
@@ -191,15 +94,9 @@
     {
       "id": "viaduct_return",
       "type": "portal_arch",
-      "pos": [
-        7,
-        12,
-        0
-      ],
+      "pos": [7, 12, 0],
       "facing": "N",
-      "zones": [
-        "clockwork_bridge"
-      ],
+      "zones": ["clockwork_bridge"],
       "scripts": {
         "onInteract": "sprite/viaduct_return"
       }
@@ -207,11 +104,7 @@
     {
       "id": "federated_gate",
       "type": "portal_arch",
-      "pos": [
-        13,
-        3,
-        0
-      ],
+      "pos": [13, 3, 0],
       "facing": "W",
       "scripts": {
         "onInteract": "sprite/federated_portal"

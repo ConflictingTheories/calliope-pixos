@@ -7,9 +7,19 @@
   "particles": 48,
   "durationMs": 1150,
   "tracks": [
-    { "id": "rz1", "timeMs": 0, "command": "@camera", "args": "zoom [distance=9] [pitch=20] [duration=240]" },
+    {
+      "id": "rz1",
+      "timeMs": 0,
+      "command": "@camera",
+      "args": "zoom [distance=9] [pitch=20] [duration=240]"
+    },
     { "id": "rz2", "timeMs": 160, "command": "@sprite", "args": "squall anim [name=attack]" },
-    { "id": "rz3", "timeMs": 320, "command": "@vfx", "args": "sparks [x=5] [y=5] [z=1] [count=48]" },
+    {
+      "id": "rz3",
+      "timeMs": 320,
+      "command": "@vfx",
+      "args": "sparks [x=5] [y=5] [z=1] [count=48]"
+    },
     { "id": "rz4", "timeMs": 420, "command": "@hitstop", "args": "120" },
     { "id": "rz5", "timeMs": 500, "command": "@damage", "args": "2840 [x=5] [y=5] [kind=crit]" }
   ]

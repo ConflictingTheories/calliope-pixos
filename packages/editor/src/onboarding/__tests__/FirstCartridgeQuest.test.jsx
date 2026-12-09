@@ -7,7 +7,15 @@ describe('FirstCartridgeQuest', () => {
     const onAction = vi.fn();
     render(
       <FirstCartridgeQuest
-        quest={{ openedMap: false, changed: false, tested: false, exported: false, dismissed: false }}
+        quest={{
+          openedMap: false,
+          changed: false,
+          tested: false,
+          addedNpc: false,
+          linkedPortal: false,
+          exported: false,
+          dismissed: false,
+        }}
         onDismiss={vi.fn()}
         onReset={vi.fn()}
         onAction={onAction}
@@ -19,35 +27,108 @@ describe('FirstCartridgeQuest', () => {
     expect(onAction).toHaveBeenCalledWith('openedMap');
   });
 
-  it('advances the action button to Test Zone once the map is edited', () => {
+  it('advances through Test Zone, New NPC, New Portal, and Export .pxz actions', () => {
     const onAction = vi.fn();
-    render(
+    const { rerender } = render(
       <FirstCartridgeQuest
-        quest={{ openedMap: true, changed: true, tested: false, exported: false, dismissed: false }}
+        quest={{
+          openedMap: true,
+          changed: true,
+          tested: false,
+          addedNpc: false,
+          linkedPortal: false,
+          exported: false,
+          dismissed: false,
+        }}
         onDismiss={vi.fn()}
         onReset={vi.fn()}
         onAction={onAction}
       />
     );
 
-    const actionButton = screen.getByRole('button', { name: 'Test Zone' });
-    fireEvent.click(actionButton);
-    expect(onAction).toHaveBeenCalledWith('tested');
+    fireEvent.click(screen.getByRole('button', { name: 'Test Zone' }));
+    expect(onAction).toHaveBeenLastCalledWith('tested');
+
+    rerender(
+      <FirstCartridgeQuest
+        quest={{
+          openedMap: true,
+          changed: true,
+          tested: true,
+          addedNpc: false,
+          linkedPortal: false,
+          exported: false,
+          dismissed: false,
+        }}
+        onDismiss={vi.fn()}
+        onReset={vi.fn()}
+        onAction={onAction}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New NPC' }));
+    expect(onAction).toHaveBeenLastCalledWith('addedNpc');
+
+    rerender(
+      <FirstCartridgeQuest
+        quest={{
+          openedMap: true,
+          changed: true,
+          tested: true,
+          addedNpc: true,
+          linkedPortal: false,
+          exported: false,
+          dismissed: false,
+        }}
+        onDismiss={vi.fn()}
+        onReset={vi.fn()}
+        onAction={onAction}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New Portal' }));
+    expect(onAction).toHaveBeenLastCalledWith('linkedPortal');
+
+    rerender(
+      <FirstCartridgeQuest
+        quest={{
+          openedMap: true,
+          changed: true,
+          tested: true,
+          addedNpc: true,
+          linkedPortal: true,
+          exported: false,
+          dismissed: false,
+        }}
+        onDismiss={vi.fn()}
+        onReset={vi.fn()}
+        onAction={onAction}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Export .pxz' }));
+    expect(onAction).toHaveBeenLastCalledWith('exported');
   });
 
-  it('advances the action button to Export .pxz after testing', () => {
-    const onAction = vi.fn();
+  it('celebrates time-to-first-export under the 30-minute promise once shipped', () => {
     render(
       <FirstCartridgeQuest
-        quest={{ openedMap: true, changed: true, tested: true, exported: false, dismissed: false }}
+        quest={{
+          openedMap: true,
+          changed: true,
+          tested: true,
+          addedNpc: true,
+          linkedPortal: true,
+          exported: true,
+          startedAt: 1_700_000_000_000,
+          completedAt: 1_700_000_372_000,
+          dismissed: false,
+        }}
         onDismiss={vi.fn()}
         onReset={vi.fn()}
-        onAction={onAction}
+        onAction={vi.fn()}
       />
     );
 
-    const actionButton = screen.getByRole('button', { name: 'Export .pxz' });
-    fireEvent.click(actionButton);
-    expect(onAction).toHaveBeenCalledWith('exported');
+    expect(
+      screen.getByText(/Shipped in 6m 12s — under the 30-minute promise\./i)
+    ).toBeInTheDocument();
   });
 });

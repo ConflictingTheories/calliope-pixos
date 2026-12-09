@@ -341,7 +341,10 @@ export default class PhysicsManager {
             sprite._contactAABBProxy = {
               id: sprite.id,
               entity: sprite,
-              collisionLayer: sprite.collisionLayer ?? CollisionMask.Layers.PLAYER ?? CollisionMask.Layers.DEFAULT,
+              collisionLayer:
+                sprite.collisionLayer ??
+                CollisionMask.Layers.PLAYER ??
+                CollisionMask.Layers.DEFAULT,
               collisionMask: sprite.collisionMask ?? CollisionMask.Layers.ALL,
               getAABB: () => {
                 const p = sprite.pos;

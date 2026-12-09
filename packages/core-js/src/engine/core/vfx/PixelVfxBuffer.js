@@ -8,12 +8,7 @@
  * - Deterministic PRNG and 4x4 Bayer ordered dithering for authentic retro effects & transitions
  */
 
-export const BAYER_4X4 = [
-  0, 8, 2, 10,
-  12, 4, 14, 6,
-  3, 11, 1, 9,
-  15, 7, 13, 5,
-];
+export const BAYER_4X4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /**
  * Creates a dual-buffer pixel framebuffer.
@@ -43,7 +38,7 @@ export function clearPixelFrame(frame) {
 
 /** Deterministic Mulberry32 PRNG. */
 export function createRng(seed = 1337) {
-  let a = (Number(seed) >>> 0) || 1;
+  let a = Number(seed) >>> 0 || 1;
   return () => {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
@@ -56,16 +51,19 @@ export function createRng(seed = 1337) {
 /** Packs 8-bit RGBA into little-endian ABGR Uint32. */
 export function packRgba(r, g, b, a = 255) {
   return (
-    ((Math.max(0, Math.min(255, a | 0)) & 0xff) << 24) |
-    ((Math.max(0, Math.min(255, b | 0)) & 0xff) << 16) |
-    ((Math.max(0, Math.min(255, g | 0)) & 0xff) << 8) |
-    (Math.max(0, Math.min(255, r | 0)) & 0xff)
-  ) >>> 0;
+    (((Math.max(0, Math.min(255, a | 0)) & 0xff) << 24) |
+      ((Math.max(0, Math.min(255, b | 0)) & 0xff) << 16) |
+      ((Math.max(0, Math.min(255, g | 0)) & 0xff) << 8) |
+      (Math.max(0, Math.min(255, r | 0)) & 0xff)) >>>
+    0
+  );
 }
 
 /** Parses `#rgb` or `#rrggbb` hex into packed ABGR Uint32 with optional alpha (0-255). */
 export function parseHexColor(hex = '#ffffff', alpha = 255) {
-  const s = String(hex || '#ffffff').trim().replace(/^#/, '');
+  const s = String(hex || '#ffffff')
+    .trim()
+    .replace(/^#/, '');
   let r = 255;
   let g = 255;
   let b = 255;
@@ -100,7 +98,7 @@ function blendOver(dst, src) {
   const r = (((src & 0xff) * sa + (dst & 0xff) * inv) / 255) | 0;
   const g = ((((src >>> 8) & 0xff) * sa + ((dst >>> 8) & 0xff) * inv) / 255) | 0;
   const b = ((((src >>> 16) & 0xff) * sa + ((dst >>> 16) & 0xff) * inv) / 255) | 0;
-  const a = Math.min(255, sa + ((da * inv) / 255) | 0);
+  const a = Math.min(255, (sa + (da * inv) / 255) | 0);
   return packRgba(r, g, b, a);
 }
 
@@ -265,7 +263,14 @@ export function compositePixelFrame(frame, outUint32 = null, { bloomIntensity = 
 /**
  * Blits a PixelFrame onto a 2D canvas context with crisp nearest-neighbor scaling.
  */
-export function blitPixelFrameToCanvas(frame, ctx, destX = 0, destY = 0, destW = null, destH = null) {
+export function blitPixelFrameToCanvas(
+  frame,
+  ctx,
+  destX = 0,
+  destY = 0,
+  destW = null,
+  destH = null
+) {
   if (!ctx || typeof document === 'undefined') return;
   const dw = destW ?? ctx.canvas?.width ?? frame.w;
   const dh = destH ?? ctx.canvas?.height ?? frame.h;

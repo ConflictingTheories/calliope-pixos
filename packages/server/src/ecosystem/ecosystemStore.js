@@ -398,12 +398,15 @@ export class EcosystemStore {
 
   _sanitizeUser(user) {
     if (!user) return null;
-    const { passwordHash: _ignored, ...safe } = user;
+    const safe = { ...user };
+    delete safe.passwordHash;
     return safe;
   }
 
   registerUser({ email, password, username, displayName, studioName = '' }) {
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     const cleanUser = String(username || cleanEmail.split('@')[0] || '')
       .trim()
       .toLowerCase()
@@ -439,7 +442,9 @@ export class EcosystemStore {
   }
 
   authenticateUser({ email, password }) {
-    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanEmail = String(email || '')
+      .trim()
+      .toLowerCase();
     for (const user of this.users.values()) {
       if (user.email === cleanEmail || user.username === cleanEmail) {
         if (verifyPassword(password, user.passwordHash)) {
@@ -472,16 +477,23 @@ export class EcosystemStore {
   }
 
   searchCatalog({ type = '', q = '', category = '', universe = '', featured = '' } = {}) {
-    const query = String(q || '').trim().toLowerCase();
-    const cat = String(category || '').trim().toLowerCase();
-    const uni = String(universe || '').trim().toLowerCase();
+    const query = String(q || '')
+      .trim()
+      .toLowerCase();
+    const cat = String(category || '')
+      .trim()
+      .toLowerCase();
+    const uni = String(universe || '')
+      .trim()
+      .toLowerCase();
     return [...this.catalog.values()].filter(item => {
       if (type && item.type !== type) return false;
       if (featured === 'true' && !item.featured) return false;
       if (cat && cat !== 'all' && item.category.toLowerCase() !== cat) return false;
       if (uni && uni !== 'all' && (item.universeId || '').toLowerCase() !== uni) return false;
       if (query) {
-        const hay = `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
+        const hay =
+          `${item.title} ${item.description} ${item.category} ${item.creatorName} ${(item.tags || []).join(' ')}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
@@ -509,15 +521,21 @@ export class EcosystemStore {
       format: input.format || (type === 'game' ? '.pxz' : '.pxpack'),
       featured: false,
       tags: Array.isArray(input.tags)
-        ? input.tags.map(t => String(t).trim()).filter(Boolean).slice(0, 8)
+        ? input.tags
+            .map(t => String(t).trim())
+            .filter(Boolean)
+            .slice(0, 8)
         : String(input.tags || '')
             .split(',')
             .map(t => t.trim())
             .filter(Boolean)
             .slice(0, 8),
-      description: String(input.description || 'Published via the PixoSpritz Creator Dashboard.').trim(),
+      description: String(
+        input.description || 'Published via the PixoSpritz Creator Dashboard.'
+      ).trim(),
       manifestUrl: input.manifestUrl || null,
-      downloadPath: input.downloadPath || `/community/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
+      downloadPath:
+        input.downloadPath || `/community/uploads/${id}${type === 'game' ? '.pxz' : '.pxpack'}`,
       previewBadge: priceCents === 0 ? 'Free Community' : `$${(priceCents / 100).toFixed(2)}`,
       downloads: 0,
       createdAt: new Date().toISOString(),
@@ -546,9 +564,13 @@ export class EcosystemStore {
     });
 
     const isAccount = mode === 'account' && userId && this.users.has(userId);
-    const cleanGuestEmail = String(guestEmail || '').trim().toLowerCase();
+    const cleanGuestEmail = String(guestEmail || '')
+      .trim()
+      .toLowerCase();
     if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
-      throw new Error('Guest checkout requires a valid email address for receipt & download links.');
+      throw new Error(
+        'Guest checkout requires a valid email address for receipt & download links.'
+      );
     }
 
     const user = isAccount ? this.users.get(userId) : null;
@@ -630,7 +652,14 @@ export class EcosystemStore {
     this._persist();
     return {
       ...record,
-      item: item ? { id: item.id, title: item.title, format: item.format, manifestUrl: item.manifestUrl || null } : null,
+      item: item
+        ? {
+            id: item.id,
+            title: item.title,
+            format: item.format,
+            manifestUrl: item.manifestUrl || null,
+          }
+        : null,
     };
   }
 
@@ -648,7 +677,9 @@ export class EcosystemStore {
         );
         return {
           ...item,
-          redownloadUrl: existingToken ? `/api/downloads/${existingToken.token}` : item.downloadPath,
+          redownloadUrl: existingToken
+            ? `/api/downloads/${existingToken.token}`
+            : item.downloadPath,
         };
       });
 

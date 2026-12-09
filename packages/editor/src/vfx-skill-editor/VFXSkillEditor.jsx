@@ -67,13 +67,23 @@ const VFX_PRESETS = {
     { id: 'v5', timeMs: 440, command: '@damage', args: '12500 [x=5] [y=5] [kind=crit]' },
   ],
   'Pixel Explosion': [
-    { id: 'e1', timeMs: 0, command: '@camera', args: 'zoom [distance=11] [pitch=24] [duration=250]' },
+    {
+      id: 'e1',
+      timeMs: 0,
+      command: '@camera',
+      args: 'zoom [distance=11] [pitch=24] [duration=250]',
+    },
     { id: 'e2', timeMs: 180, command: '@vfx', args: 'explosion [x=5] [y=5] [z=1] [count=64]' },
     { id: 'e3', timeMs: 280, command: '@hitstop', args: '150' },
     { id: 'e4', timeMs: 340, command: '@damage', args: '8400 [x=5] [y=5] [kind=crit]' },
   ],
   'Battle Shatter Entry': [
-    { id: 'b1', timeMs: 0, command: '@transition', args: 'battle_shatter [duration=650] [color=#090d1a] [direction=out]' },
+    {
+      id: 'b1',
+      timeMs: 0,
+      command: '@transition',
+      args: 'battle_shatter [duration=650] [color=#090d1a] [direction=out]',
+    },
     { id: 'b2', timeMs: 200, command: '@vfx', args: 'lightning [x=5] [y=5] [z=1] [count=48]' },
   ],
 };
@@ -147,33 +157,6 @@ function formatBracketArgs(positional = [], params = {}) {
     }
   }
   return parts.join(' ');
-}
-
-function getVfxPalette(kind = 'fire') {
-  const k = String(kind).toLowerCase();
-  if (k.includes('ice') || k.includes('water') || k.includes('frost')) {
-    return ['#e0f2fe', '#7dd3fc', '#0284c7'];
-  }
-  if (
-    k.includes('volt') ||
-    k.includes('thunder') ||
-    k.includes('lightning') ||
-    k.includes('spark')
-  ) {
-    return ['#fef9c3', '#fde047', '#eab308'];
-  }
-  if (k.includes('heal') || k.includes('wind') || k.includes('nature')) {
-    return ['#dcfce7', '#4ade80', '#16a34a'];
-  }
-  if (k.includes('dark') || k.includes('void') || k.includes('shadow')) {
-    return ['#f3e8ff', '#c084fc', '#7e22ce'];
-  }
-  return ['#fef3c7', '#fb923c', '#ef4444'];
-}
-
-function seededRand(seed) {
-  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x);
 }
 
 function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
@@ -873,9 +856,7 @@ export default function VFXSkillEditor({
     setSkillName(nextName);
     setTracks(initialTracksResolved);
     setHistoryState({
-      entries: [
-        { skillName: nextName, tracks: JSON.parse(JSON.stringify(initialTracksResolved)) },
-      ],
+      entries: [{ skillName: nextName, tracks: JSON.parse(JSON.stringify(initialTracksResolved)) }],
       index: 0,
     });
     setSelectedTrackId(null);
@@ -1164,7 +1145,16 @@ export default function VFXSkillEditor({
       <div className="vfx-skill-editor__subbar">
         <div className="vfx-skill-editor__keyframes-add">
           <span className="vfx-skill-editor__subbar-label">Add keyframe</span>
-          {['@camera', '@sprite', '@vfx', '@transition', '@hitstop', '@damage', '@audio', '@effect'].map(cmd => (
+          {[
+            '@camera',
+            '@sprite',
+            '@vfx',
+            '@transition',
+            '@hitstop',
+            '@damage',
+            '@audio',
+            '@effect',
+          ].map(cmd => (
             <Button key={cmd} size="xs" appearance="default" onClick={() => addKeyframe(cmd)}>
               + {cmd}
             </Button>

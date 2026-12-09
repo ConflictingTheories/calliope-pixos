@@ -10,10 +10,7 @@
     "defaultState": {
       "opened": false
     },
-    "tags": [
-      "loot",
-      "interactable"
-    ],
+    "tags": ["loot", "interactable"],
     "script": "scripts/sprite/haven_chest.pxs"
   },
   {
@@ -27,9 +24,7 @@
     "defaultState": {
       "collected": false
     },
-    "tags": [
-      "shard"
-    ],
+    "tags": ["shard"],
     "script": "modes/adventure/update.pxs"
   },
   {
@@ -43,9 +38,7 @@
     "defaultState": {
       "collected": false
     },
-    "tags": [
-      "shard"
-    ],
+    "tags": ["shard"],
     "script": "modes/adventure/update.pxs"
   },
   {
@@ -59,9 +52,7 @@
     "defaultState": {
       "collected": false
     },
-    "tags": [
-      "shard"
-    ],
+    "tags": ["shard"],
     "script": "modes/adventure/update.pxs"
   },
   {
@@ -75,10 +66,7 @@
     "defaultState": {
       "attuned": false
     },
-    "tags": [
-      "federated",
-      "portal"
-    ],
+    "tags": ["federated", "portal"],
     "script": "scripts/sprite/federated_portal.pxs"
   }
 ]
