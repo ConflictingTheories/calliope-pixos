@@ -12,9 +12,12 @@
   const SESSION_KEY = 'pixospritz_account_session';
   const LOCAL_STATE_KEY = 'pixospritz_ecosystem_local_v1';
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialUniverse = urlParams.get('universe') || 'all';
+
   const state = {
     apiAvailable: false,
-    apiBase: window.PixoSpritzConfig?.current?.apiBase || 'http://localhost:8080/api',
+    apiBase: window.PixoSpritzConfig?.current?.apiBase || '/api',
     session: loadSession(),
     announcements: [],
     tutorials: [],
@@ -22,9 +25,9 @@
     catalog: [],
     assetQuery: '',
     assetCategory: 'all',
-    assetUniverse: 'all',
+    assetUniverse: initialUniverse,
     gameQuery: '',
-    gameUniverse: 'all',
+    gameUniverse: initialUniverse,
     activeCheckoutItem: null,
     lastReceipt: null,
   };
@@ -80,7 +83,7 @@
 
   function consolePlayUrl(manifestUrl) {
     const base = window.PixoSpritzConfig?.current?.console || 'console/index.html';
-    return `${base}?manifest=${encodeURIComponent(manifestUrl || '/packages/demos/emberfall-haven/manifest.json')}`;
+    return `${base}?manifest=${encodeURIComponent(manifestUrl || '/demos/emberfall-haven/manifest.json')}`;
   }
 
   async function apiFetch(path, options = {}) {
@@ -195,8 +198,11 @@
         </div>
         <div class="eco-actions">
           <button type="button" class="btn btn-outline btn-sm" data-filter-universe="${esc(u.id)}">
-            Browse Universe Assets &amp; Games
+            Filter Spritzes
           </button>
+          <a class="btn btn-secondary btn-sm" href="store.html?universe=${encodeURIComponent(u.id)}">
+            Universe Assets →
+          </a>
         </div>
       </article>`
       )
@@ -211,7 +217,7 @@
         if (assetSelect) assetSelect.value = uid;
         renderAssetStore();
         renderGameStore();
-        document.getElementById('asset-store')?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('games')?.scrollIntoView({ behavior: 'smooth' });
       });
     });
 
@@ -335,22 +341,26 @@
   }
 
   function renderCreatorDashboard() {
+    const navAccountBtn = document.getElementById('navAccountLink');
+    if (navAccountBtn) {
+      navAccountBtn.textContent = state.session?.user
+        ? `@${state.session.user.username || state.session.user.displayName}`
+        : 'Creator Login';
+    }
+
     const authBox = document.getElementById('creatorAuthView');
     const dashBox = document.getElementById('creatorDashboardView');
-    const navAccountBtn = document.getElementById('navAccountLink');
     if (!authBox || !dashBox) return;
 
     if (!state.session?.user) {
       authBox.style.display = 'grid';
       dashBox.style.display = 'none';
-      if (navAccountBtn) navAccountBtn.textContent = 'Creator Login';
       return;
     }
 
     const user = state.session.user;
     authBox.style.display = 'none';
     dashBox.style.display = 'block';
-    if (navAccountBtn) navAccountBtn.textContent = `@${user.username || user.displayName}`;
 
     const greeting = document.getElementById('creatorGreeting');
     if (greeting) {
@@ -560,6 +570,43 @@
     });
 
     // Creator Login / Demo Login / Register / Logout
+    document.getElementById('creatorLoginForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail')?.value || '';
+      const password = document.getElementById('loginPassword')?.value || '';
+      const statusEl = document.getElementById('creatorAuthStatus');
+      try {
+        if (state.apiAvailable) {
+          const res = await apiFetch('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          });
+          saveSession({ user: res.user, token: res.token });
+        } else {
+          if (!email || password.length < 6) {
+            throw new Error('Enter your email/username and password (min 6 chars).');
+          }
+          saveSession({
+            user: {
+              id: `user-${Date.now().toString(36)}`,
+              email,
+              username: email.split('@')[0],
+              displayName: email.split('@')[0],
+              studioName: '',
+              bio: '',
+              role: 'creator',
+              purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
+            },
+            token: `local-${Date.now().toString(36)}`,
+          });
+        }
+        if (statusEl) statusEl.textContent = '';
+        renderAll();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = err.message;
+      }
+    });
+
     document.getElementById('demoCreatorLoginBtn')?.addEventListener('click', async () => {
       const demoUser = {
         id: 'creator-demo',

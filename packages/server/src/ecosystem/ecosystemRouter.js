@@ -54,11 +54,15 @@ function extractAuthUser(req, authenticator, store) {
   return store.getUserById(authResult.userId);
 }
 
+import { createStaticHost } from './staticHost.js';
+
 /**
- * Creates a Node `http.createServer` request listener for the PixoSpritz Ecosystem API.
- * @param {{ store: import('./ecosystemStore.js').EcosystemStore, authenticator: any }} deps
+ * Creates a Node `http.createServer` request listener for the PixoSpritz Ecosystem API
+ * and (optionally) the static website, docs, demos, Online Editor, and Online Console.
+ * @param {{ store: import('./ecosystemStore.js').EcosystemStore, authenticator: any, serveStatic?: boolean, siteDir?: string }} deps
  */
-export function createEcosystemRouter({ store, authenticator }) {
+export function createEcosystemRouter({ store, authenticator, serveStatic = true, siteDir = null }) {
+  const handleStatic = serveStatic ? createStaticHost({ siteDir }) : null;
   return async function handleHttpRequest(req, res) {
     setCorsHeaders(res);
     if (req.method === 'OPTIONS') {
@@ -184,6 +188,10 @@ export function createEcosystemRouter({ store, authenticator }) {
 
       if (req.method === 'GET' && pathname === '/api/community/tutorials') {
         return sendJson(res, 200, { tutorials: store.listTutorials() });
+      }
+
+      if (!pathname.startsWith('/api/') && handleStatic && handleStatic(req, res, url)) {
+        return;
       }
 
       return sendJson(res, 404, { error: `Unknown endpoint: ${pathname}` });

@@ -84,8 +84,28 @@
 </head>
 
 <body>
-    <nav class="docs-nav" id="docs-nav">
-        <a href="index.html">← Home</a>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <span class="logo">🎮</span>
+                <span class="brand-name">PixoSpritz</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="docs.html" class="nav-link active">Docs &amp; Tutorials</a></li>
+                <li><a href="store.html" class="nav-link">Asset Store</a></li>
+                <li><a href="games.html" class="nav-link">Game Store</a></li>
+                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">Online Editor</a></li>
+                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
+            </ul>
+        </div>
+    </nav>
+    <nav class="docs-nav" id="docs-nav" style="margin-top: 84px;">
         <a href="docs.html?topic=mental-models" data-topic="mental-models">Mental Models</a>
         <a href="docs.html?topic=editor-guide" data-topic="editor-guide">Studio IDE</a>
         <a href="docs.html?topic=zones-portals" data-topic="zones-portals">Zones &amp; Portals</a>
@@ -153,6 +173,9 @@
             }
         });
     </script>
+    <script src="config.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/ecosystem.js"></script>
 </body>
 
 </html>

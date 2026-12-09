@@ -28,16 +28,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Navbar scroll effect
-  window.addEventListener('scroll', () => {
-    const currentScroll = window.pageYOffset;
-
-    if (currentScroll > 100) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
-    }
-  });
+  // Navbar scroll effect (preserve scrolled state on sub-pages)
+  if (navbar && !navbar.classList.contains('scrolled')) {
+    window.addEventListener('scroll', () => {
+      const currentScroll = window.pageYOffset;
+      if (currentScroll > 100) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    });
+  }
 
   // Active nav link based on scroll position
   const sections = document.querySelectorAll('section[id]');
@@ -88,6 +89,7 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 // ============================================
 async function loadGames() {
   const gamesGrid = document.getElementById('gamesGrid');
+  if (!gamesGrid) return;
 
   try {
     const response = await fetch('data/games.json');

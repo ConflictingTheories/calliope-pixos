@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * Assembles a self-contained static publish bundle in `packages/website/dist/`
+ * suitable for deployment to any static host (Netlify, Cloudflare Pages, GitHub Pages, S3)
+ * or serving directly via `PIXOS_SITE_DIR=packages/website/dist npm start`.
+ *
+ * Bundle layout:
+ *   dist/
+ *     index.html, docs.html, store.html, games.html, creator.html, config.js
+ *     assets/, css/, js/, data/, docs/
+ *     editor/   <- copied from packages/editor/build (when built)
+ *     console/  <- copied from packages/console/build (when built)
+ *     demos/    <- copied from packages/demos
+ */
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const websiteRoot = resolve(__dirname, '..');
+const repoRoot = resolve(websiteRoot, '..', '..');
+const distDir = resolve(websiteRoot, 'dist');
+
+rmSync(distDir, { recursive: true, force: true });
+mkdirSync(distDir, { recursive: true });
+
+const STATIC_ENTRIES = [
+  'index.html',
+  'docs.html',
+  'store.html',
+  'games.html',
+  'creator.html',
+  'config.js',
+  'catalog.json',
+  'assets',
+  'css',
+  'js',
+  'data',
+  'docs',
+];
+
+for (const entry of STATIC_ENTRIES) {
+  const src = resolve(websiteRoot, entry);
+  if (existsSync(src)) {
+    cpSync(src, resolve(distDir, entry), { recursive: true });
+  }
+}
+
+const APP_BUNDLES = [
+  { src: resolve(repoRoot, 'packages', 'editor', 'build'), dest: resolve(distDir, 'editor'), name: 'editor' },
+  { src: resolve(repoRoot, 'packages', 'console', 'build'), dest: resolve(distDir, 'console'), name: 'console' },
+  { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
+];
+
+for (const bundle of APP_BUNDLES) {
+  if (!existsSync(bundle.src)) {
+    console.warn(`[assemble-site] Skipping ${bundle.name} (not found at ${bundle.src})`);
+    continue;
+  }
+  cpSync(bundle.src, bundle.dest, {
+    recursive: true,
+    filter: src => !src.includes(`${resolve(bundle.src, 'node_modules')}`) && !src.endsWith('.DS_Store'),
+  });
+}
+
+console.log(`Assembled publishable static site bundle at ${distDir}`);

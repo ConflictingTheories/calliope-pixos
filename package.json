@@ -19,6 +19,8 @@
     "dev": "npm run dev:editor",
     "dev:editor": "npm run dev -w pixospritz-editor",
     "dev:console": "npm run dev -w pixospritz-console",
+    "dev:website": "npm run start:server",
+    "start": "npm run start:server",
     "start:server": "npm run start -w pixospritz-server",
     "start:local-ai": "node tools/local-ai/local-ai-server.mjs",
     "lint": "node scripts/lint-budget.mjs",

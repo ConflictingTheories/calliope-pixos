@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="PixoSpritz Creator Dashboard — Sign in to manage your developer profile, publish asset packs and .pxz spritzes, launch the full Online Editor, and redownload purchases.">
+    <title>Creator Dashboard — PixoSpritz</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <span class="logo">🎮</span>
+                <span class="brand-name">PixoSpritz</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="docs.html" class="nav-link">Docs &amp; Tutorials</a></li>
+                <li><a href="store.html" class="nav-link">Asset Store</a></li>
+                <li><a href="games.html" class="nav-link">Game Store</a></li>
+                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">Online Editor</a></li>
+                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github active">Creator Login</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main style="padding-top: 84px;">
+        <section id="creator" class="section about" style="min-height: calc(100vh - 260px);">
+            <div class="container">
+                <h1 class="section-title">Creator Dashboard &amp; PixoSpritz Account</h1>
+                <p class="section-subtitle">
+                    Manage your developer profile, publish <code>.pxpack</code> assets and <code>.pxz</code> spritzes,
+                    unlock the full Online Editor, and access your permanent purchase library.
+                </p>
+
+                <div id="creatorAuthView" class="eco-auth-grid">
+                    <div class="eco-panel">
+                        <h3>🔑 Sign In to PixoSpritz Account</h3>
+                        <form id="creatorLoginForm" class="eco-form" style="margin-bottom:1.25rem;">
+                            <input type="text" id="loginEmail" class="eco-input" placeholder="Email or Username" required>
+                            <input type="password" id="loginPassword" class="eco-input" placeholder="Password" required>
+                            <button type="submit" class="btn btn-primary">Sign In</button>
+                        </form>
+                        <hr style="border-color:rgba(255,255,255,0.08);margin:1rem 0;">
+                        <p class="eco-muted" style="margin-bottom:0.75rem;">
+                            Want to explore immediately? Sign in with the seeded Demo Creator account:
+                        </p>
+                        <button type="button" id="demoCreatorLoginBtn" class="btn btn-outline btn-sm">
+                            ⚡ Quick Demo Login (@lanternkeeper)
+                        </button>
+                    </div>
+
+                    <div class="eco-panel">
+                        <h3>✨ Create Developer Account</h3>
+                        <form id="creatorRegisterForm" class="eco-form">
+                            <input type="text" id="regDisplayName" class="eco-input" placeholder="Display Name (e.g. Aria Forge)" required>
+                            <input type="text" id="regStudioName" class="eco-input" placeholder="Studio / Collective Name (optional)">
+                            <input type="email" id="regEmail" class="eco-input" placeholder="Email Address" required>
+                            <input type="password" id="regPassword" class="eco-input" placeholder="Password (min 6 chars)" required>
+                            <button type="submit" class="btn btn-secondary">Register &amp; Open Dashboard</button>
+                            <p id="creatorAuthStatus" class="eco-muted"></p>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="creatorDashboardView" style="display:none;">
+                    <div class="eco-dash-bar">
+                        <div id="creatorGreeting"></div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <a href="editor/index.html" target="_blank" class="btn btn-primary btn-sm">🛠️ Open Full Online Editor</a>
+                            <a href="console/index.html" target="_blank" class="btn btn-secondary btn-sm">🎮 Open Online Console</a>
+                            <button type="button" id="creatorLogoutBtn" class="btn btn-outline btn-sm">Sign Out</button>
+                        </div>
+                    </div>
+
+                    <div class="eco-dash-grid">
+                        <div class="eco-panel">
+                            <h3>🚀 Publish Asset or Spritz Listing</h3>
+                            <form id="creatorPublishForm" class="eco-form">
+                                <select id="publishType" class="eco-select">
+                                    <option value="asset">Asset Pack (.pxpack)</option>
+                                    <option value="game">Playable Spritz (.pxz)</option>
+                                </select>
+                                <input type="text" id="publishTitle" class="eco-input" placeholder="Listing Title" required>
+                                <input type="text" id="publishCategory" class="eco-input" placeholder="Category (e.g. Characters & Avatars)" required>
+                                <input type="number" id="publishPrice" class="eco-input" min="0" step="0.50" value="0" placeholder="Price USD (0 for Free)">
+                                <select id="publishUniverse" class="eco-select"></select>
+                                <input type="text" id="publishTags" class="eco-input" placeholder="Tags (comma-separated)">
+                                <textarea id="publishDesc" class="eco-input" rows="2" placeholder="Short description..."></textarea>
+                                <button type="submit" class="btn btn-primary">Publish to Storefront</button>
+                            </form>
+                        </div>
+
+                        <div class="eco-panel">
+                            <h3>👤 Developer Profile</h3>
+                            <form id="creatorProfileForm" class="eco-form">
+                                <input type="text" id="profileDisplayName" class="eco-input" placeholder="Display Name" required>
+                                <input type="text" id="profileStudioName" class="eco-input" placeholder="Studio Name">
+                                <textarea id="profileBio" class="eco-input" rows="2" placeholder="Creator bio..."></textarea>
+                                <button type="submit" class="btn btn-secondary">Save Profile</button>
+                            </form>
+                            <h4 style="margin-top:1.5rem;">📦 My Store Listings</h4>
+                            <div id="creatorListingsList" class="eco-list"></div>
+                        </div>
+                    </div>
+
+                    <div class="eco-panel" style="margin-top:1.5rem;">
+                        <h3>🧾 Purchase History &amp; Permanent Redownloads</h3>
+                        <div id="creatorPurchasesList" class="eco-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>PixoSpritz Creator Portal</h4>
+                    <p>One account across Online Editor, Online Console, Asset Store, and Shared Universes.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Platform</h4>
+                    <ul class="footer-links">
+                        <li><a href="index.html">Marketing Home</a></li>
+                        <li><a href="store.html">Asset Store</a></li>
+                        <li><a href="games.html">Game Store</a></li>
+                        <li><a href="docs.html">Creator Docs</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="config.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/ecosystem.js"></script>
+</body>
+
+</html>

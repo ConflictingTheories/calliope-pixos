@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="PixoSpritz Game Store & Community Showcase — Play .pxz spritzes in the Online Console, discover featured promotions, and explore Shared Universes.">
+    <title>Game Store &amp; Shared Universes — PixoSpritz</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <span class="logo">🎮</span>
+                <span class="brand-name">PixoSpritz</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="docs.html" class="nav-link">Docs &amp; Tutorials</a></li>
+                <li><a href="store.html" class="nav-link">Asset Store</a></li>
+                <li><a href="games.html" class="nav-link active">Game Store</a></li>
+                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">Online Editor</a></li>
+                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main style="padding-top: 84px;">
+        <!-- Game Store Front & Featured Promotions -->
+        <section id="games" class="section games">
+            <div class="container">
+                <h1 class="section-title">Game Store &amp; Online Console Showcase</h1>
+                <p class="section-subtitle">
+                    Play free community <code>.pxz</code> spritzes instantly in the Online Console, or purchase featured
+                    releases linked automatically to your PixoSpritz Account.
+                </p>
+
+                <div class="eco-toolbar">
+                    <input type="search" id="gameSearchInput" class="eco-input"
+                        placeholder="Search playable .pxz spritzes, RPGs, visual novels, dioramas...">
+                    <form id="dynamic-console-form" action="console/index.html" method="get" target="_blank"
+                        style="display:flex;gap:8px;align-items:center;flex:1;min-width:260px;">
+                        <input type="text" name="manifest" class="eco-input"
+                            placeholder="Load custom manifest or .pxz URL in Console..." required>
+                        <button type="submit" class="btn btn-secondary btn-sm">Launch Console</button>
+                    </form>
+                </div>
+
+                <div id="gameStoreGrid" class="eco-grid"></div>
+            </div>
+        </section>
+
+        <!-- Community Shared Universes -->
+        <section id="universes" class="section about">
+            <div class="container">
+                <h2 class="section-title">Community Shared Universes</h2>
+                <p class="section-subtitle">
+                    Collaborate across shared lore, canonical Mana asset packs, and interconnected <code>.pxz</code>
+                    spritzes linked by <code>pxz://</code> portals.
+                </p>
+                <div id="universesGrid" class="eco-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>PixoSpritz Game Store</h4>
+                    <p>Playable <code>.pxz</code> spritzes &amp; community-curated Shared Universes.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Platform</h4>
+                    <ul class="footer-links">
+                        <li><a href="index.html">Marketing Home</a></li>
+                        <li><a href="store.html">Asset Store</a></li>
+                        <li><a href="creator.html">Creator Dashboard</a></li>
+                        <li><a href="console/index.html" target="_blank">Online Console</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Checkout Modal -->
+    <div id="checkoutModal" class="eco-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+        <div class="eco-modal-content">
+            <div class="eco-modal-header">
+                <h3 id="checkoutModalTitle">PixoSpritz Store Checkout</h3>
+                <button type="button" id="closeCheckoutModal" class="eco-close-btn" aria-label="Close">&times;</button>
+            </div>
+            <p id="checkoutItemSummary" class="eco-checkout-summary"></p>
+            <div class="eco-checkout-options">
+                <div class="eco-panel">
+                    <h4>1. PixoSpritz Account Checkout</h4>
+                    <p id="checkoutAccountNote" class="eco-muted"></p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Complete with Account</button>
+                        <a href="creator.html" class="btn btn-outline btn-sm">Sign In / Register</a>
+                    </div>
+                </div>
+                <div class="eco-panel">
+                    <h4>2. Guest Checkout (Email Receipt &amp; Download Link)</h4>
+                    <form id="guestCheckoutForm" class="eco-form">
+                        <input type="email" id="guestCheckoutEmail" class="eco-input" placeholder="you@example.com" required>
+                        <button type="submit" class="btn btn-secondary btn-sm">Checkout as Guest &amp; Send Receipt</button>
+                    </form>
+                </div>
+            </div>
+            <div id="checkoutReceiptBox" class="eco-receipt-box" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/ecosystem.js"></script>
+</body>
+
+</html>

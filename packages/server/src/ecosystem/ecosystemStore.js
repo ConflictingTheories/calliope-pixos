@@ -148,7 +148,7 @@ const DEFAULT_CATALOG = [
     tags: ['Mana', '48x64', 'BYOC', 'Overlays'],
     description:
       'Formalized 48×64 (2× crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.',
-    downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
+    downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
     previewBadge: '48×64 Mana Rig',
     downloads: 1240,
   },
@@ -184,7 +184,7 @@ const DEFAULT_CATALOG = [
     tags: ['Tileset', '3D Props', 'Fantasy', 'Botanical'],
     description:
       'Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for PixoSpritz isometric & 2.5D zones.',
-    downloadPath: '/packages/demos/verdant-sanctum/manifest.json',
+    downloadPath: '/demos/verdant-sanctum/manifest.json',
     previewBadge: '160+ Tiles & Props',
     downloads: 540,
   },
@@ -202,7 +202,7 @@ const DEFAULT_CATALOG = [
     tags: ['Audio', 'OGG', 'Fantasy', 'SFX'],
     description:
       '12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips.',
-    downloadPath: '/packages/demos/emberfall-haven/manifest.json',
+    downloadPath: '/demos/emberfall-haven/manifest.json',
     previewBadge: '12 Loops + 40 SFX',
     downloads: 412,
   },
@@ -220,7 +220,7 @@ const DEFAULT_CATALOG = [
     tags: ['UI', 'Visual Novel', 'Themes', '9-Slice'],
     description:
       'Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and interactive movies.',
-    downloadPath: '/packages/demos/aether-chronicles/manifest.json',
+    downloadPath: '/demos/aether-chronicles/manifest.json',
     previewBadge: '6 UI Themes',
     downloads: 318,
   },
@@ -240,8 +240,8 @@ const DEFAULT_CATALOG = [
     tags: ['Flagship', 'BYOC', 'Mana Art', 'VFX'],
     description:
       'Explore a warm lantern-lit village, customize your Mana-inspired hero live in the Character Designer, and experience native pixel-art VFX & cutscenes.',
-    manifestUrl: '/packages/demos/emberfall-haven/manifest.json',
-    downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
+    manifestUrl: '/demos/emberfall-haven/manifest.json',
+    downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
     previewBadge: 'Free Flagship',
     downloads: 3420,
   },
@@ -259,8 +259,8 @@ const DEFAULT_CATALOG = [
     tags: ['Tactics', '3D Garden', 'Free'],
     description:
       '3D terraced garden and tactical RPG showcase featuring sunlit plateaus, a hidden bioluminescent grotto, and grid-based tactical battles.',
-    manifestUrl: '/packages/demos/verdant-sanctum/manifest.json',
-    downloadPath: '/packages/demos/verdant-sanctum/manifest.json',
+    manifestUrl: '/demos/verdant-sanctum/manifest.json',
+    downloadPath: '/demos/verdant-sanctum/manifest.json',
     previewBadge: 'Free Showcase',
     downloads: 2180,
   },
@@ -278,8 +278,8 @@ const DEFAULT_CATALOG = [
     tags: ['RPG', 'Cutscenes', 'Multi-Zone'],
     description:
       'Multi-zone adventure blending exploration, tactics, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript world triggers.',
-    manifestUrl: '/packages/demos/example-spritz/manifest.json',
-    downloadPath: '/packages/demos/example-spritz/manifest.json',
+    manifestUrl: '/demos/example-spritz/manifest.json',
+    downloadPath: '/demos/example-spritz/manifest.json',
     previewBadge: 'Free Demo',
     downloads: 1890,
   },
@@ -297,8 +297,8 @@ const DEFAULT_CATALOG = [
     tags: ['HD-2D', 'Tactics', 'Premium Spritz'],
     description:
       'HD-2D sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.',
-    manifestUrl: '/packages/demos/aether-chronicles/manifest.json',
-    downloadPath: '/packages/demos/aether-chronicles/manifest.json',
+    manifestUrl: '/demos/aether-chronicles/manifest.json',
+    downloadPath: '/demos/aether-chronicles/manifest.json',
     previewBadge: 'Featured Promotion',
     downloads: 940,
   },

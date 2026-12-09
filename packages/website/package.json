@@ -4,8 +4,8 @@
   "description": "PixoSpritz Website - Marketing and documentation site",
   "type": "module",
   "scripts": {
-    "dev": "npx serve .",
-    "build": "node scripts/sync-docs.mjs"
+    "dev": "node ../server/src/main.js",
+    "build": "node scripts/sync-docs.mjs && node scripts/assemble-site.mjs"
   },
   "files": ["*.html", "assets", "css", "js", "data", "README.md"],
   "keywords": ["pixospritz", "website", "documentation"],

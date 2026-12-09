@@ -1,53 +1,45 @@
-// PixoSpritz Website Configuration
-// Environment-specific settings for local, staging, and production
+// PixoSpritz Platform Configuration
+// Works identically when hosted locally via `npm start`, or published as a static bundle (`packages/website/dist`)
+
+const apiBaseDefault =
+  typeof window !== 'undefined' && window.PIXOS_API_BASE
+    ? window.PIXOS_API_BASE
+    : '/api';
+
+const sharedUrls = {
+  home: 'index.html',
+  docs: 'docs.html',
+  store: 'store.html',
+  games: 'games.html',
+  creator: 'creator.html',
+  console: 'console/index.html',
+  editor: 'editor/index.html',
+  editorDemo: 'editor/index.html?mode=demo',
+  demo: 'console/index.html?manifest=/demos/emberfall-haven/manifest.json',
+  apiBase: apiBaseDefault,
+};
 
 const config = {
-  // Environment detection
   environment: (() => {
-    const hostname = window.location.hostname;
+    const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
     if (!hostname || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.includes('local')) {
       return 'local';
     } else if (hostname.includes('staging') || hostname.includes('netlify.app')) {
       return 'staging';
-    } else {
-      return 'production';
     }
+    return 'production';
   })(),
 
-  // Base URLs for different environments
   urls: {
-    local: {
-      console: 'console/index.html',
-      editor: 'editor/index.html',
-      editorDemo: 'editor/index.html?mode=demo',
-      demo: 'console/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
-      docs: 'docs.html',
-      apiBase: 'http://localhost:8080/api',
-    },
-    staging: {
-      console: '/packages/console/build/index.html',
-      editor: '/packages/editor/build/index.html',
-      editorDemo: '/packages/editor/build/index.html?mode=demo',
-      demo: '/packages/console/build/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
-      docs: 'docs.html',
-      apiBase: '/api',
-    },
-    production: {
-      console: '/packages/console/build/index.html',
-      editor: '/packages/editor/build/index.html',
-      editorDemo: '/packages/editor/build/index.html?mode=demo',
-      demo: '/packages/console/build/index.html?manifest=/packages/demos/emberfall-haven/manifest.json',
-      docs: 'docs.html',
-      apiBase: '/api',
-    },
+    local: { ...sharedUrls },
+    staging: { ...sharedUrls },
+    production: { ...sharedUrls },
   },
 
-  // Get current environment URLs
   get current() {
     return this.urls[this.environment];
   },
 
-  // Feature flags
   features: {
     enableAnalytics: false,
     enableEasterEgg: true,
@@ -55,7 +47,6 @@ const config = {
     enableEcosystemPortal: true,
   },
 
-  // API endpoints
   api: {
     games: 'data/games.json',
     ecosystem: 'data/ecosystem.json',
@@ -63,10 +54,10 @@ const config = {
   },
 };
 
-// Make config globally available
-window.PixoSpritzConfig = config;
+if (typeof window !== 'undefined') {
+  window.PixoSpritzConfig = config;
+}
 
-// Export for modules
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = config;
 }

@@ -7,13 +7,13 @@
     "links": [
       {
         "label": "Play Now",
-        "url": "console/index.html?manifest=/packages/demos/verdant-sanctum/manifest.json",
+        "url": "console/index.html?manifest=/demos/verdant-sanctum/manifest.json",
         "icon": "▶️",
         "external": false
       },
       {
         "label": "View Source",
-        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/verdant-sanctum",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/demos/verdant-sanctum",
         "icon": "📂",
         "external": true
       }
@@ -27,13 +27,13 @@
     "links": [
       {
         "label": "Play Now",
-        "url": "console/index.html?manifest=/packages/demos/example-spritz/manifest.json",
+        "url": "console/index.html?manifest=/demos/example-spritz/manifest.json",
         "icon": "▶️",
         "external": false
       },
       {
         "label": "View Source",
-        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/example-spritz",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/demos/example-spritz",
         "icon": "📂",
         "external": true
       }
@@ -47,13 +47,13 @@
     "links": [
       {
         "label": "Play Now",
-        "url": "console/index.html?manifest=/packages/demos/aether-chronicles/manifest.json",
+        "url": "console/index.html?manifest=/demos/aether-chronicles/manifest.json",
         "icon": "▶️",
         "external": false
       },
       {
         "label": "View Source",
-        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/packages/demos/aether-chronicles",
+        "url": "https://github.com/ConflictingTheories/calliope-pixos/tree/master/demos/aether-chronicles",
         "icon": "📂",
         "external": true
       }
