@@ -31,6 +31,7 @@ import {
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
+import { pickInspectTarget } from './sceneTestInspect.js';
 
 async function readPackageText(zip, path) {
   const entry = typeof zip?.file === 'function' ? zip.file(path) : null;
@@ -68,6 +69,7 @@ export default function SceneTest({
   spawnOverride = null,
   onClose,
   onError,
+  onInspectTarget,
 }) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
@@ -84,7 +86,7 @@ export default function SceneTest({
   const [showDevTools, setShowDevTools] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
-  const [aspectPreset, setAspectPreset] = useState('fit'); // 'fit' | '16:10' | '16:9' | '4:3'
+  const [aspectPreset, setAspectPreset] = useState('4:3'); // 'fit' | '16:10' | '16:9' | '4:3'
   const [fps, setFps] = useState(null);
   const [activeMapId, setActiveMapId] = useState(mapId || '');
   const [activeMode, setActiveMode] = useState(mode || '');
@@ -462,6 +464,25 @@ export default function SceneTest({
     return () => window.removeEventListener('pixos:hot-reload-file', onHotReloadEvent);
   }, [handleHotReload]);
 
+  const handleHudAltClick = useCallback(
+    e => {
+      if (!e.altKey || !onInspectTarget) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const target = pickInspectTarget(
+        engineRef.current,
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+        rect.width,
+        rect.height,
+        activeMapId || mapId || 'main'
+      );
+      onInspectTarget(target);
+    },
+    [activeMapId, mapId, onInspectTarget]
+  );
+
   return (
     <div
       className="ps-modal-overlay ps-scene-test-overlay"
@@ -627,6 +648,7 @@ export default function SceneTest({
               className="ps-scene-test-canvas ps-scene-test-hud"
               width={960}
               height={600}
+              onClick={handleHudAltClick}
               style={{
                 touchAction: 'none',
                 cursor: 'pointer',
@@ -641,7 +663,7 @@ export default function SceneTest({
               renderDialogue={true}
               theme={manifestMeta.theme}
               hudLayout={manifestMeta.hud}
-              controlsHint="WASD: Move · E: Interact · Drag/Q/R: Rotate · Scroll: Zoom · Enter/Click: Select · Shift+Esc: Exit"
+              controlsHint="WASD: Move · E: Interact · Alt+Click: Inspect · Drag/Q/R: Rotate · Scroll: Zoom · Shift+Esc: Exit"
             />
           </div>
 
@@ -691,7 +713,7 @@ export default function SceneTest({
               in <strong>{effectiveModeFromState || 'default'}</strong> mode
             </>
           )}
-          . Press <strong>Esc</strong> or click Stop to return to the editor.
+          . <strong>Alt+Click</strong> any NPC or portal to inspect it in Studio, or press <strong>Esc</strong> to return.
         </div>
       </div>
     </div>
@@ -710,4 +732,5 @@ SceneTest.propTypes = {
   }),
   onClose: PropTypes.func,
   onError: PropTypes.func,
+  onInspectTarget: PropTypes.func,
 };

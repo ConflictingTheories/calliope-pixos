@@ -9,7 +9,7 @@
       "tags": ["beginner", "blank", "starter"],
       "files": {
         "manifest.json": {
-          "title": "New Pixos Game",
+          "title": "My First World",
           "version": "1.0.0",
           "description": "A sunlit 16-bit starter courtyard with a hero, elder NPC, cutscene, and dialogue.",
           "author": "PixoSpritz",
@@ -1558,7 +1558,7 @@
         },
         "modes/tactics/setup.pxs": "-- Tactics mode setup\npixos.register_mode('tactics', { picker = true, setup = function() pixos.camera_hd2d_preset() pixos.show_banner(\"PLAYER TURN\", \"#ef4444\", 1400) return {} end, teardown = function() end })\n",
         "modes/tactics/update.pxs": "-- Tactics mode update\nreturn function(time, params) end\n",
-        "scripts/tactics-battle.pxs": "-- Tactical Battle Controller\npixos.show_dialogue(\"Adell\", \"Watch the Geo Panels, dood! Destroy the Geo Symbol to trigger a chain!\")\n",
+        "scripts/tactics-battle.pxs": "-- Tactical Battle Controller\npixos.show_dialogue(\"Vanguard\", \"Watch the Geo Panels! Shatter the Geo Crystal to trigger a chain!\")\n",
         "scripts/geo-panels.pxs": "-- Geo Panels System\nlocal geo = { red = \"ATK +50%\", blue = \"EXP +100%\", gold = \"WARP\" }\n"
       }
     },
@@ -3616,7 +3616,7 @@
     {
       "id": "space-shooter",
       "name": "Space Shooter",
-      "description": "Star Ocean-inspired orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
+      "description": "Retro-futuristic orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
       "difficulty": "intermediate",
       "icon": "\ud83d\ude80",
       "tags": ["intermediate", "arcade", "action"],

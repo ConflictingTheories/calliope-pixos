@@ -358,7 +358,11 @@
               ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in Console</a>`
               : `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">Buy Spritz (${formatPrice(item.priceCents)})</button>`
           }
-          <a class="btn btn-outline btn-sm" href="${esc(window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo')}" target="_blank">Inspect in Demo Editor</a>
+          <a class="btn btn-outline btn-sm" href="${esc(
+            item.pxzUrl
+              ? `editor/index.html?pxz=${encodeURIComponent(resolveSitePath(item.pxzUrl))}`
+              : window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo'
+          )}" target="_blank">Remix in Studio</a>
         </div>
       </article>`;
       })
@@ -542,7 +546,7 @@
             <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download ${esc(item.title)} (${esc(item.format)})</a>
             ${
               item.type === 'game'
-                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Launch in Online Console</a>`
+                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in PixoSpritz Console</a>`
                 : ''
             }
           </div>`;

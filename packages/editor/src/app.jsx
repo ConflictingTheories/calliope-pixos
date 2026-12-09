@@ -672,6 +672,19 @@ const App = () => {
       group: 'tools',
       run: () => setAssetImportOpen(true),
     });
+    const offNewNpc = commands.register({
+      id: 'intent.new-npc',
+      title: 'New NPC Character (Sprite + Talk Script)…',
+      group: 'world',
+      run: () => {
+        if (!sessionRef.current?.zip) {
+          toast('Open or create a package first.');
+          return;
+        }
+        setNewFileInitialTemplate('npc');
+        setNewFileDialogOpen(true);
+      },
+    });
     const offShaderEditor = commands.register({
       id: 'tools.shader-editor',
       title: 'Shader Editor…',
@@ -815,6 +828,7 @@ const App = () => {
       offUpdateTracker();
       offTriggersDrawer();
       offImportAssets();
+      offNewNpc();
       offShortcuts();
       offSave();
       offSaveAll();
@@ -3615,6 +3629,55 @@ const App = () => {
     }
   }, [handleLoadPackageFile, toast]);
 
+  const bootQueryHandledRef = useRef(false);
+  useEffect(() => {
+    if (bootQueryHandledRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const demoId = (params.get('demo') || '').trim().toLowerCase();
+    const pxzRaw = (params.get('pxz') || '').trim();
+    if (!demoId && !pxzRaw) return;
+    bootQueryHandledRef.current = true;
+    const demoLoaders = {
+      'emberfall-haven': handleLoadEmberfallHavenDemo,
+      'skyward-citadel': handleLoadSkywardCitadelDemo,
+      'verdant-sanctum': handleLoadVerdantSanctumDemo,
+      'aether-chronicles': handleLoadAetherChroniclesDemo,
+    };
+    if (demoId && demoLoaders[demoId]) {
+      demoLoaders[demoId]();
+      return;
+    }
+    if (pxzRaw) {
+      if (
+        /^\s*(javascript|vbscript|data|file):/i.test(pxzRaw) ||
+        (/^[a-z][a-z\d+.-]*:/i.test(pxzRaw) && !/^https?:/i.test(pxzRaw))
+      ) {
+        toast('Blocked unsafe cartridge URL.');
+        return;
+      }
+      (async () => {
+        try {
+          const response = await fetch(pxzRaw);
+          if (!response.ok) throw new Error(`Cartridge request failed (${response.status})`);
+          const blob = await response.blob();
+          const name = decodeURIComponent(
+            pxzRaw.split(/[?#]/)[0].split('/').pop() || 'cartridge.pxz'
+          );
+          await handleLoadPackageFile(new File([blob], name, { type: 'application/zip' }));
+        } catch (err) {
+          toast(`Failed to open cartridge: ${err.message}`);
+        }
+      })();
+    }
+  }, [
+    handleLoadEmberfallHavenDemo,
+    handleLoadSkywardCitadelDemo,
+    handleLoadVerdantSanctumDemo,
+    handleLoadAetherChroniclesDemo,
+    handleLoadPackageFile,
+    toast,
+  ]);
+
   // Hidden file input change -> load the chosen package.
   const handlePackageFileInputChange = useCallback(
     e => {
@@ -3714,6 +3777,7 @@ const App = () => {
   );
 
   const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
+  const [newFileInitialTemplate, setNewFileInitialTemplate] = useState('pxs');
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [activeSceneMapId, setActiveSceneMapId] = useState(null);
   const [activeSceneModeId, setActiveSceneModeId] = useState(null);
@@ -4816,7 +4880,7 @@ const App = () => {
       name: 'Blank Project',
       files: {
         'manifest.json': {
-          title: 'New Pixos Game',
+          title: 'My First World',
           version: '1.0.0',
           description: 'A new PixoSpritz game',
           author: '',
@@ -5395,7 +5459,24 @@ const App = () => {
         onResetQuest={resetQuest}
       />
       {zip && (
-        <FirstCartridgeQuest quest={quest} onDismiss={dismissQuest} onReset={resetQuest} />
+        <FirstCartridgeQuest
+          quest={quest}
+          onDismiss={dismissQuest}
+          onReset={resetQuest}
+          onAction={stepId => {
+            if (stepId === 'openedMap') {
+              handleRailToolSelect('map-editor');
+            } else if (stepId === 'tested') {
+              flushDirtySaves().then(() => {
+                setActiveSceneMapId(null);
+                setSceneTestScope('scene');
+                setSceneTestOpen(true);
+              });
+            } else if (stepId === 'exported') {
+              flushDirtySaves().then(() => setExportDialogOpen(true));
+            }
+          }}
+        />
       )}
       {showWizard && (
         <FirstTimeWizard
@@ -5456,7 +5537,11 @@ const App = () => {
       )}
       <NewFileDialog
         open={newFileDialogOpen}
-        onClose={() => setNewFileDialogOpen(false)}
+        initialTemplate={newFileInitialTemplate}
+        onClose={() => {
+          setNewFileDialogOpen(false);
+          setNewFileInitialTemplate('pxs');
+        }}
         onCreate={handleCreateFileFromDialog}
         onImportFiles={handleImportFilesToFolder}
       />
@@ -5714,6 +5799,31 @@ const App = () => {
           onClose={() => {
             setSceneTestOpen(false);
             setSceneTestSpawnOverride(null);
+          }}
+          onInspectTarget={target => {
+            setSceneTestOpen(false);
+            setSceneTestSpawnOverride(null);
+            if (!target) return;
+            if (target.kind === 'portal') {
+              handleRailToolSelect('portal-editor');
+              toast(`Inspecting portal: ${target.label}`);
+              return;
+            }
+            const entry = target.path ? findEntryByPath(target.path) : null;
+            if (entry) {
+              openPackageAsset(entry);
+              toast(`Inspecting ${target.label} (${target.path})`);
+              return;
+            }
+            const mapFallback = target.zoneId
+              ? findEntryByPath(`maps/${target.zoneId}/map.json`)
+              : null;
+            if (mapFallback) {
+              openPackageAsset(mapFallback);
+              toast(`Opened zone ${target.zoneId} for ${target.label}`);
+            } else {
+              toast(`Could not locate ${target.path || target.label} in this package.`);
+            }
           }}
           onError={err => toast(`Scene test error: ${err.message}`)}
         />

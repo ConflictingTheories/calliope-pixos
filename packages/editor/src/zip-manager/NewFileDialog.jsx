@@ -9,7 +9,7 @@
  * modes, shaders, menus, RPG database, VFX, data, and binary imports).
  */
 
-import { useState, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import {
   Boxes,
@@ -24,6 +24,7 @@ import {
   Palette,
   Sparkles,
   Upload,
+  UserPlus,
   Wand2,
 } from 'lucide-react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
@@ -70,6 +71,71 @@ const TEMPLATES = [
         ],
         manifestPatch: m => ({
           maps: [...new Set([...(m?.maps || []), slug])],
+        }),
+      };
+    },
+  },
+  {
+    value: 'npc',
+    shortLabel: 'NPC Character',
+    label: 'NPC Character (sprite + talk script)',
+    Icon: UserPlus,
+    desc: 'Sprite + talk script wired together',
+    placeholder: 'lantern_keeper',
+    defaultFolder: 'sprites/npc/',
+    ext: '.json',
+    build: rawName => {
+      const slug =
+        rawName
+          .replace(/^sprites\/(?:npc\/)?/i, '')
+          .replace(/\.json$/i, '')
+          .replace(/[^a-z0-9_-]/gi, '_') || 'villager';
+      const displayName = slug
+        .split(/[_-]+/)
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      const cols = Array.from({ length: 4 }, (_, i) => i * 96);
+      const dirs = {
+        S: cols.map(x => [x, 0]),
+        W: cols.map(x => [x, 128]),
+        E: cols.map(x => [x, 256]),
+        N: cols.map(x => [x, 384]),
+      };
+      const scriptPath = `scripts/sprite/${slug}_talk.pxs`;
+      return {
+        primaryPath: `sprites/npc/${slug}.json`,
+        content: JSON.stringify(
+          {
+            type: 'npc',
+            name: displayName,
+            src: `sprites/npc/${slug}.png`,
+            sheetSize: [384, 512],
+            tileSize: [96, 128],
+            worldSize: [1.2, 1.6],
+            defaultAnimation: 'idle',
+            billboard: true,
+            anchor: [0.5, 0.92],
+            interactScript: scriptPath,
+            directions: dirs,
+            frames: { ...dirs, SE: dirs.S, SW: dirs.S, NE: dirs.N, NW: dirs.N },
+            animations: {
+              idle: { frames: [0, 1], speed: 4, loop: true },
+              walk: { frames: [0, 1, 2, 3], speed: 8, loop: true },
+            },
+          },
+          null,
+          2
+        ),
+        extraFiles: [
+          {
+            path: scriptPath,
+            content: `-- ${displayName} dialogue script\npixos.show_dialogue("${displayName}", "Hello, traveler! Welcome to our world.")\n`,
+          },
+        ],
+        manifestPatch: m => ({
+          sprites: [...new Set([...(m?.sprites || []), `npc/${slug}`])],
+          scripts: [...new Set([...(m?.scripts || []), scriptPath])],
         }),
       };
     },
@@ -432,7 +498,7 @@ const TEMPLATES = [
 ];
 
 const TEMPLATE_GROUPS = [
-  { id: 'world', label: 'World', values: ['map'] },
+  { id: 'world', label: 'World', values: ['map', 'npc'] },
   { id: 'story', label: 'Story & RPG', values: ['pxc', 'rpg_db', 'mode', 'menu'] },
   { id: 'craft', label: 'Art & Craft', values: ['sprite', 'tileset', 'vfx'] },
   { id: 'code', label: 'Logic & Systems', values: ['pxs', 'shader', 'json', 'txt'] },
@@ -445,8 +511,14 @@ const BINARY_FOLDERS = [
   { value: 'models/', label: 'models/ (OBJ, MTL, GLTF, GLB)' },
 ];
 
-export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
-  const [template, setTemplate] = useState('pxs');
+export function NewFileDialog({ open, onClose, onCreate, onImportFiles, initialTemplate = 'pxs' }) {
+  const [template, setTemplate] = useState(initialTemplate);
+
+  useEffect(() => {
+    if (open && initialTemplate) {
+      setTemplate(initialTemplate);
+    }
+  }, [open, initialTemplate]);
   const [name, setName] = useState('');
   const [importFolder, setImportFolder] = useState('textures/');
   const [error, setError] = useState(null);
@@ -581,8 +653,8 @@ export function NewFileDialog({ open, onClose, onCreate, onImportFiles }) {
           </p>
         )}
         <p className="new-file-dialog__hint">
-          Maps, modes, and tilesets automatically scaffold their required sidecar files and register
-          in <code>manifest.json</code>.
+          Maps, NPCs, modes, and tilesets automatically scaffold their required sidecar files and
+          register in <code>manifest.json</code>.
         </p>
 
         {onImportFiles && (
@@ -620,6 +692,7 @@ NewFileDialog.propTypes = {
   onClose: PropTypes.func,
   onCreate: PropTypes.func,
   onImportFiles: PropTypes.func,
+  initialTemplate: PropTypes.string,
 };
 
 export default NewFileDialog;

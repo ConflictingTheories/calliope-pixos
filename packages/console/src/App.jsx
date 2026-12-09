@@ -9,6 +9,7 @@ import {
   resolveEmbedMode,
   resolvePackageAssetUrl,
   buildEmbedSnippet,
+  buildStudioRemixUrl,
 } from './manifest-url.js';
 import pkg from '../package.json';
 
@@ -75,6 +76,7 @@ function App() {
   const [progress, setProgress] = useState(null);
   const [problem, setProblem] = useState(null);
   const [manifestUrl, setManifestUrl] = useState(null);
+  const [activePxzUrl, setActivePxzUrl] = useState(null);
   const [manifestOk, setManifestOk] = useState(false);
   const [gameFile, setGameFile] = useState(null);
   const [gameTitle, setGameTitle] = useState('');
@@ -130,6 +132,7 @@ function App() {
       const currentRequest = ++requestId.current;
       setProblem(null);
       setGameFile(null);
+      setActivePxzUrl(null);
       setPhase(PHASE.FETCHING);
       setProgress(null);
       try {
@@ -162,10 +165,11 @@ function App() {
   );
 
   const loadPackage = useCallback(
-    async file => {
+    async (file, sourceUrl = null) => {
       if (!file) return;
       const currentRequest = ++requestId.current;
       setProblem(null);
+      setActivePxzUrl(sourceUrl || null);
       setPhase(PHASE.VALIDATING);
       setProgress(null);
       try {
@@ -216,7 +220,7 @@ function App() {
           type: 'application/x-spritz+zip',
           lastModified: Date.now(),
         });
-        await loadPackage(file);
+        await loadPackage(file, url);
       } catch (error) {
         if (requestId.current === currentRequest) showError(error, 'PACKAGE_FETCH_FAILED');
       }
@@ -421,6 +425,7 @@ function App() {
     requestId.current += 1;
     setProblem(null);
     setManifestUrl(null);
+    setActivePxzUrl(null);
     setManifestOk(false);
     setGameFile(null);
     setGameTitle('');
@@ -505,7 +510,7 @@ function App() {
           <section className="launcher-card" aria-labelledby="launcher-heading">
             <div className="hub-header">
               <div>
-                <p className="launcher-kicker">SPRITZ HUB · ONLINE CONSOLE &amp; GAME STORE FRONT</p>
+                <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB CARTRIDGE PLAYER</p>
                 <h1 id="launcher-heading">One spritz, every screen</h1>
                 <p className="launcher-copy">
                   Play public <code>.pxz</code> spritzes and featured promotions right in your browser, or sign in with your{' '}
@@ -612,6 +617,17 @@ function App() {
                         >
                           Embed
                         </button>
+                        {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) && (
+                          <a
+                            className="launcher-button secondary compact"
+                            href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open this cartridge in PixoSpritz Studio to inspect or remix"
+                          >
+                            Remix in Studio
+                          </a>
+                        )}
                       </div>
                     </article>
                   ))}
@@ -742,7 +758,9 @@ function App() {
                   <div>
                     <p className="hub-modal-copy">
                       Signed in as <strong>{accountSession.user.displayName}</strong> ({accountSession.user.email}).
-                      Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.
+                      {accountSession.token === 'local-console-token'
+                        ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync storefront purchases.'
+                        : 'Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.'}
                     </p>
                     <div className="hub-modal-actions">
                       <button
@@ -943,6 +961,17 @@ function App() {
                 >
                   {isFullscreen ? 'Exit Full' : 'Fullscreen'}
                 </button>
+                {!standaloneMode && activePxzUrl && buildStudioRemixUrl({ pxz: activePxzUrl }) && (
+                  <a
+                    className="launcher-button secondary compact"
+                    href={buildStudioRemixUrl({ pxz: activePxzUrl })}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open this cartridge in PixoSpritz Studio"
+                  >
+                    Remix in Studio
+                  </a>
+                )}
                 {!standaloneMode && (
                   <button
                     type="button"

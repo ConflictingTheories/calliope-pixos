@@ -88,3 +88,13 @@ export function buildEmbedSnippet({
   const src = buildEmbedUrl({ manifest, pxz, origin, pathname });
   return `<iframe src="${escapeHtmlAttr(src)}" title="${escapeHtmlAttr(title)}" width="${Number(width) || 960}" height="${Number(height) || 540}" style="border:0;border-radius:8px;overflow:hidden;" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>`;
 }
+
+export function buildStudioRemixUrl({ pxz, demo, editorPath = '../editor/index.html' } = {}) {
+  if (pxz && isSafePackageUrl(pxz)) {
+    return `${editorPath}?pxz=${encodeURIComponent(pxz.trim())}`;
+  }
+  if (demo && /^[a-z0-9-]+$/i.test(String(demo).trim())) {
+    return `${editorPath}?demo=${encodeURIComponent(String(demo).trim())}`;
+  }
+  return null;
+}

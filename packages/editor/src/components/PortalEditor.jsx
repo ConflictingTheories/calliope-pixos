@@ -29,6 +29,7 @@ export default function PortalEditor({
   portals = [],
   availableMaps = [],
   portalsByMap = {},
+  currentMapId = null,
   onAdd,
   onUpdate,
   onDelete,
@@ -45,24 +46,31 @@ export default function PortalEditor({
   const [newZ, setNewZ] = useState(0);
   const [newTargetMap, setNewTargetMap] = useState('');
   const [newTargetPortal, setNewTargetPortal] = useState('');
+  const [newExternalUrl, setNewExternalUrl] = useState('');
 
   const handleAdd = () => {
     if (!newId.trim()) return;
+    const cleanUrl = newExternalUrl.trim();
     onAdd({
       id: newId.trim(),
-      x: parseInt(newX, 10),
-      y: parseInt(newY, 10),
-      z: parseInt(newZ, 10),
-      targetMap: newTargetMap || null,
-      targetPortal: newTargetPortal || null,
+      x: parseInt(newX, 10) || 0,
+      y: parseInt(newY, 10) || 0,
+      z: parseInt(newZ, 10) || 0,
+      targetMap: cleanUrl ? null : newTargetMap || null,
+      targetPortal: cleanUrl ? null : newTargetPortal || null,
+      ...(cleanUrl ? { url: cleanUrl } : {}),
     });
     setNewId('');
+    setNewExternalUrl('');
     setSelectedId(newId.trim());
   };
 
   const validateLink = portal => {
-    if (!portal.targetMap) return { ok: false, msg: 'No target map' };
-    if (!portal.targetPortal) return { ok: true, msg: 'One-way (uses default spawn)' };
+    if (portal.url && portal.url.trim().toLowerCase().startsWith('pxz://')) {
+      return { ok: true, msg: `Federated: ${portal.url.trim()}` };
+    }
+    if (!portal.targetMap) return { ok: false, msg: 'No target map or pxz:// link' };
+    if (!portal.targetPortal) return { ok: true, msg: `→ ${portal.targetMap} (default spawn)` };
     const targets = portalsByMap[portal.targetMap] || [];
     const found = targets.find(p => p.id === portal.targetPortal);
     if (!found)
@@ -70,7 +78,14 @@ export default function PortalEditor({
         ok: false,
         msg: `Target portal "${portal.targetPortal}" not found in "${portal.targetMap}"`,
       };
-    return { ok: true, msg: `→ ${portal.targetMap}:${portal.targetPortal}` };
+    const coords = `(${found.x ?? 0}, ${found.y ?? 0}, ${found.z ?? 0})`;
+    const isTwoWay = Boolean(
+      found.targetPortal === portal.id && (!currentMapId || found.targetMap === currentMapId)
+    );
+    return {
+      ok: true,
+      msg: `${isTwoWay ? '⇄' : '→'} ${portal.targetMap}:${portal.targetPortal} @ ${coords}`,
+    };
   };
 
   const targetPortals = newTargetMap ? portalsByMap[newTargetMap] || [] : [];
@@ -164,6 +179,14 @@ export default function PortalEditor({
               </select>
             </Field>
           )}
+          <Field label="Or Federated Portal (pxz://)">
+            <Input
+              type="text"
+              value={newExternalUrl}
+              placeholder="pxz://crossroads/hub"
+              onChange={e => setNewExternalUrl(e.target.value)}
+            />
+          </Field>
           <Button variant="primary" onClick={handleAdd} disabled={!newId.trim()}>
             Add Portal
           </Button>
@@ -207,6 +230,20 @@ export default function PortalEditor({
                 </select>
               </Field>
             )}
+            <Field label="Federated Portal (pxz://)">
+              <Input
+                type="text"
+                value={selected.url || ''}
+                placeholder="pxz://crossroads/hub"
+                onChange={e => {
+                  const nextUrl = e.target.value.trim();
+                  onUpdate(selected.id, {
+                    url: nextUrl || undefined,
+                    ...(nextUrl ? { targetMap: null, targetPortal: null } : {}),
+                  });
+                }}
+              />
+            </Field>
             <Button
               variant="danger"
               onClick={async () => {
@@ -229,6 +266,7 @@ PortalEditor.propTypes = {
   portals: PropTypes.array,
   availableMaps: PropTypes.array,
   portalsByMap: PropTypes.object,
+  currentMapId: PropTypes.string,
   onAdd: PropTypes.func,
   onUpdate: PropTypes.func,
   onDelete: PropTypes.func,

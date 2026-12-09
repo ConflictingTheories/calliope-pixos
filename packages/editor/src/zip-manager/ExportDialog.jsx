@@ -406,6 +406,11 @@ export function ExportDialog({
             repository is connected.
           </p>
         )}
+        <p className="export-dialog__note" style={{ marginTop: 4 }}>
+          You own 100% of your original <code>.pxz</code> worlds, art, and scripts. Free for
+          non-commercial &amp; jam releases — see <code>docs/LICENSING_GUIDE.md</code> for
+          commercial terms.
+        </p>
       </div>
     </Modal>
   );

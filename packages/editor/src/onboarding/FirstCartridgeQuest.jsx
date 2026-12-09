@@ -4,12 +4,19 @@ import { CheckCircle2, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
 import { QUEST_STEPS, questProgress } from './quest.js';
 import './FirstCartridgeQuest.css';
 
-export default function FirstCartridgeQuest({ quest, onDismiss, onReset }) {
+const ACTION_LABELS = {
+  openedMap: 'Open zone',
+  tested: 'Test Zone',
+  exported: 'Export .pxz',
+};
+
+export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onAction }) {
   const [collapsed, setCollapsed] = useState(false);
   if (!quest || quest.dismissed) return null;
 
   const done = questProgress(quest);
   const complete = Boolean(quest.exported);
+  const nextStepId = QUEST_STEPS.find(s => !quest[s.id])?.id || null;
 
   return (
     <aside className="first-quest" aria-label="Your first cartridge checklist">
@@ -54,6 +61,8 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset }) {
           <ol className="first-quest__steps">
             {QUEST_STEPS.map(step => {
               const isDone = Boolean(quest[step.id]);
+              const actionLabel =
+                !isDone && step.id === nextStepId && onAction ? ACTION_LABELS[step.id] : null;
               return (
                 <li key={step.id} className={isDone ? 'is-done' : ''}>
                   {isDone ? (
@@ -64,6 +73,15 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset }) {
                   <span>
                     <strong>{step.label}</strong>
                     {!isDone && <small>{step.hint}</small>}
+                    {actionLabel && (
+                      <button
+                        type="button"
+                        className="first-quest__action"
+                        onClick={() => onAction(step.id)}
+                      >
+                        {actionLabel}
+                      </button>
+                    )}
                   </span>
                 </li>
               );
@@ -97,4 +115,5 @@ FirstCartridgeQuest.propTypes = {
   }),
   onDismiss: PropTypes.func,
   onReset: PropTypes.func,
+  onAction: PropTypes.func,
 };

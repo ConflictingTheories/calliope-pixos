@@ -57,14 +57,15 @@ export default defineConfig(() => {
         injectManifest: {
           rollupFormat: 'iife',
           globPatterns: ['./**/*.{js,css,png,ttf,wasm,zip}', './*.{html,ico,png,js,json}'],
-          // Increase limit to 7MB for Monaco Editor (TypeScript worker is ~6MB)
-          maximumFileSizeToCacheInBytes: 7 * 1024 * 1024,
+          // Keep the large Monaco chunk on-demand rather than blocking initial PWA install
+          globIgnores: ['**/monaco-editor-*.js'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         },
         includeManifestIcons: false,
         manifest: {
-          short_name: 'Pixos Editor',
-          name: 'PixoSpritz Editor',
-          description: 'Read, edit and write pixos package files.',
+          short_name: 'PixoSpritz Studio',
+          name: 'PixoSpritz Studio',
+          description: 'Create HD-2D worlds, cutscenes, and portable .pxz cartridges.',
           start_url: './index.html',
           display: 'fullscreen',
           theme_color: '#000000',
