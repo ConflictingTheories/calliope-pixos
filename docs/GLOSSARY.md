@@ -1,0 +1,26 @@
+# PixoSpritz Canonical Glossary
+
+One noun per concept across PixoSpritz Studio, PixoSpritz Console, documentation, templates, error messages, and marketing copy.
+
+| Canonical Term          | Definition                                                                              | Retire / Avoid                                             |
+| ----------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **PixoSpritz**          | The platform and ecosystem                                                              | Pixospritz, Pixos                                          |
+| **PixoSpritz Studio**   | The browser/desktop authoring IDE                                                       | Spritz Studio, Editor, IDE (alone)                         |
+| **Spritz (`.pxz`)**     | The portable archive file format containing a playable world                            | pixozine (as file format), package (in user-facing copy)   |
+| **Cartridge**           | The human-friendly metaphor for a finished `.pxz` spritz                                | Using "cartridge" as a file extension                      |
+| **PixoSpritz Console**  | The web player and hub launcher                                                         | Online Console, Web Player                                 |
+| **PixoSpritz Player**   | The standalone desktop and handheld runtime                                             | Console (for desktop), emulator                            |
+| **PixoSpritz Hub**      | The upcoming online catalog and hosting surface                                         | SVRN (as a public brand), Storefront                       |
+| **PixoScript (`.pxs`)** | The Lua-syntax scripting language for events, triggers, and modes                       | PixosScript, raw Lua (when referring to `pixos.*` scripts) |
+| **SpritzCut (`.pxc`)**  | The live-world cutscene DSL and visual timeline format                                  | Cutscene JSON                                              |
+| **Avatar (`.pxa`)**     | A portable Bring-Your-Own-Character bundle that travels across worlds                   | Character zip                                              |
+| **Zone / Map**          | A playable 2.5D/3D stage inside a spritz (`maps/<id>/`)                                 | Level, room (as schema term)                               |
+| **Portal**              | A link between two zones inside a spritz, or a federated `pxz://` link to another world | Warp, door trigger                                         |
+| **Mode**                | A scriptable gameplay loop (`modes/<name>/{setup,update,teardown}.pxs`)                 | Scene type, engine mode                                    |
+| **Tileset / Tile**      | A palette of 2.5D/3D geometry + texture blocks painted onto a zone grid                 | Spritesheet (for map tiles)                                |
+
+## Documentation Source of Truth
+
+- **Creator docs** live in `docs/creator/` and are synced directly into the website bundle via `packages/website/scripts/sync-docs.mjs`.
+- **Format specifications** live in `docs/specifications/` and `packages/specs/`.
+- **Engine & scripting references** live in `docs/scripting/` and `docs/arm/`.

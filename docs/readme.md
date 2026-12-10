@@ -14,7 +14,7 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to exported `.pxz`.
 - [Creator FAQ](creator/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
 - [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
-- [Local-First AI Generator](ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
+- [Local-First AI Generator](specifications/ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
 
 ## Formats & Specifications
 
