@@ -79,5 +79,5 @@ When ready, use **Export** (Ctrl+K → "Export") to write a single `.pxz` cartri
 ## Next Steps
 
 - Read the [PixoScript Reference](scripting/PIXOSCRIPT_REFERENCE.md) to add custom logic
-- Check the [Pixozine Package Format Spec](../packages/specs/PIXOZINE_FORMAT.md) for declarative behaviors (§10), portals (§9), and schemas
-- Explore the full [Editor Guide](website/EDITOR_GUIDE.md) and [Documentation Index](README.md)
+- Check the [Spritz Package Format Spec](../packages/specs/SPRITZ_FORMAT.md) for declarative behaviors (§10), portals (§9), and schemas
+- Explore the full [Studio IDE Guide](creator/STUDIO_IDE.md) and [Documentation Index](readme.md)

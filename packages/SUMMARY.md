@@ -24,11 +24,11 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/specs` (`pixospritz-specs`)
 
-- Normative `.pxz` / Pixozine v1.1.0 specification (`PIXOZINE_FORMAT.md`), JSON Schemas (`manifest`, `map`, `sprite`, `save`), semantic validators, format migrations, asset-graph builder, `pixozine` CLI, and C header generator.
+- Normative `.pxz` / Spritz v1.1.0 specification (`SPRITZ_FORMAT.md`), JSON Schemas (`manifest`, `map`, `sprite`, `save`), semantic validators, format migrations, asset-graph builder, `spritz` CLI, and C header generator.
 
 ### `packages/editor` (`pixospritz-editor`)
 
-- React 18 + Vite Studio IDE organized into **World**, **Story**, **Craft**, and **Code** Studio Perspectives with multi-document tabs, Command Palette (`Ctrl+K`/`Cmd+K`), Global Search (`Ctrl+P`/`Cmd+P`), `CommandBus` undo/redo, live scene/game playtesting, and `.pxz`/SVRN export.
+- React 18 + Vite Studio IDE organized into **World**, **Story**, **Craft**, and **Code** Studio Perspectives with multi-document tabs, Command Palette (`Ctrl+K`/`Cmd+K`), Global Search (`Ctrl+P`/`Cmd+P`), `CommandBus` undo/redo, live scene/game playtesting, and `.pxz` export.
 
 ### `packages/console` (`pixospritz-console`)
 

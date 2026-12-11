@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
 
-const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|pxpack|zip|svrn|spritz)$/i;
+const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|pxpack|zip|spritz)$/i;
 const MAX_PACKAGE_BYTES = 256 * 1024 * 1024; // 256 MB
 const MAX_SAVE_BYTES = 16 * 1024 * 1024; // 16 MB
 const MAX_AVATAR_BYTES = 32 * 1024 * 1024; // 32 MB
@@ -198,7 +198,7 @@ function buildAppMenu(bundledGame) {
               filters: [
                 {
                   name: 'PixoSpritz Packages',
-                  extensions: ['pxz', 'pxpack', 'zip', 'svrn', 'spritz'],
+                  extensions: ['pxz', 'pxpack', 'zip', 'spritz'],
                 },
               ],
             });
@@ -363,7 +363,7 @@ ipcMain.handle('open-project-dialog', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
     filters: [
-      { name: 'PixoSpritz Projects', extensions: ['pxz', 'pxpack', 'zip', 'svrn', 'spritz'] },
+      { name: 'PixoSpritz Projects', extensions: ['pxz', 'pxpack', 'zip', 'spritz'] },
     ],
   });
   if (result.canceled || result.filePaths.length === 0) return null;
@@ -387,7 +387,6 @@ ipcMain.handle('save-project-file', async (_event, suggestedName, bytes) => {
     filters: [
       { name: 'PixoSpritz Cartridge', extensions: ['pxz'] },
       { name: 'PixoSpritz Pack', extensions: ['pxpack'] },
-      { name: 'SVRN Bundle', extensions: ['svrn'] },
     ],
   });
   if (result.canceled || !result.filePath) return { saved: false };

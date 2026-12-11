@@ -1,9 +1,9 @@
 /**
- * Pixozine semantic validation — P1-06.
+ * PixoSpritz semantic validation — P1-06.
  *
  * Structural validation (P1-03) checks shapes; this module checks meaning:
  * ID uniqueness, reference integrity, entry-point reachability, sane bounds,
- * media declarations, and safe paths.
+ * media declarations, duplicate script trees, and safe paths.
  *
  * All findings are path-addressed with stable codes:
  *   { code, path, message, severity }
@@ -21,6 +21,7 @@ export const SEMANTIC_CODES = {
   MISSING_ASSET: 'missing-asset',
   SUSPICIOUS_BOUNDS: 'suspicious-bounds',
   UNREACHABLE_ASSET: 'unreachable-asset',
+  DUPLICATE_SCRIPT_TREE: 'duplicate-script-tree',
 };
 
 /** Asset-list fields that declare content IDs. */
@@ -164,6 +165,29 @@ export function validateSemantics(manifest, opts = {}) {
           'error',
           `Declared asset "${p}" is not present in the package archive`
         );
+      }
+    }
+  }
+
+  // 4b. Warn when identical script names exist in both triggers/ and scripts/.
+  if (archive) {
+    const scriptNames = new Set();
+    for (const f of archive) {
+      if (f.startsWith('scripts/') && f.endsWith('.pxs')) {
+        scriptNames.add(f.slice('scripts/'.length));
+      }
+    }
+    for (const f of archive) {
+      if (f.startsWith('triggers/') && f.endsWith('.pxs')) {
+        const rel = f.slice('triggers/'.length);
+        if (scriptNames.has(rel)) {
+          push(
+            SEMANTIC_CODES.DUPLICATE_SCRIPT_TREE,
+            f,
+            'warning',
+            `Duplicate script "${rel}" exists in both triggers/ and scripts/; consolidate to triggers/ to avoid drift`
+          );
+        }
       }
     }
   }

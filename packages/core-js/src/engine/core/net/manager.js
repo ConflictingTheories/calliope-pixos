@@ -630,9 +630,21 @@ export default class NetworkManager {
     const prev = this.players.get(clientId) || {};
     const merged = {
       ...prev,
-      ...(delta.x !== undefined ? { x: delta.x } : delta.dx !== undefined ? { x: (prev.x || 0) + delta.dx } : {}),
-      ...(delta.y !== undefined ? { y: delta.y } : delta.dy !== undefined ? { y: (prev.y || 0) + delta.dy } : {}),
-      ...(delta.z !== undefined ? { z: delta.z } : delta.dz !== undefined ? { z: (prev.z || 0) + delta.dz } : {}),
+      ...(delta.x !== undefined
+        ? { x: delta.x }
+        : delta.dx !== undefined
+          ? { x: (prev.x || 0) + delta.dx }
+          : {}),
+      ...(delta.y !== undefined
+        ? { y: delta.y }
+        : delta.dy !== undefined
+          ? { y: (prev.y || 0) + delta.dy }
+          : {}),
+      ...(delta.z !== undefined
+        ? { z: delta.z }
+        : delta.dz !== undefined
+          ? { z: (prev.z || 0) + delta.dz }
+          : {}),
       ...(delta.facing !== undefined ? { facing: delta.facing } : {}),
       ...(delta.animFrame !== undefined ? { animFrame: delta.animFrame } : {}),
     };
@@ -1135,9 +1147,7 @@ export default class NetworkManager {
     const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
     try {
       if (typeof localStorage !== 'undefined') {
-        return JSON.parse(
-          localStorage.getItem(this._getSharedStorageKey(safeCollection)) || '[]'
-        );
+        return JSON.parse(localStorage.getItem(this._getSharedStorageKey(safeCollection)) || '[]');
       }
     } catch (_) {
       /* ignore */

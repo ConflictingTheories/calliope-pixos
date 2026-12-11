@@ -11,8 +11,8 @@
       "id": "ann-ecosystem-launch",
       "date": "2026-12-05",
       "tag": "Ecosystem",
-      "title": "PixoSpritz Game Gallery, Official Asset Store & Live Multiplayer",
-      "summary": "Play every Game Gallery .pxz world for free at launch (including Lantern Plaza Online multiplayer), download free starter .pxpack bundles, or unlock official packs via Stripe Checkout."
+      "title": "PixoSpritz Game Gallery, Starter Asset Packs & Live Multiplayer",
+      "summary": "Play every Game Gallery .pxz world for free (including Lantern Plaza Online multiplayer and Balamb Garden) and download free starter .pxpack bundles for PixoSpritz Studio."
     },
     {
       "id": "ann-spritz-spec",
@@ -67,9 +67,6 @@
       "tagline": "Lantern-lit frontier towns, ancient relics, and modular hero lineages.",
       "curator": "PixoSpritz Studio",
       "license": "Creator-defined — see .pxz NOTICE",
-      "memberCount": 184,
-      "spritzCount": 10,
-      "assetPackCount": 14,
       "featuredSpritzId": "game-emberfall-haven",
       "tags": ["Fantasy", "HD-2D", "RPG", "BYOC Ready"]
     },
@@ -79,9 +76,6 @@
       "tagline": "Sunlit terraced gardens, bioluminescent grottos, and tactical spirit guardians.",
       "curator": "Calliope Collective",
       "license": "Open Shared Universe",
-      "memberCount": 126,
-      "spritzCount": 6,
-      "assetPackCount": 11,
       "featuredSpritzId": "game-verdant-sanctum",
       "tags": ["Tactics", "Diorama", "Botanical", "3D-Pixel"]
     },
@@ -91,9 +85,6 @@
       "tagline": "HD-2D sky ruins, crystalline obelisks, and collaborative episodic visual novels.",
       "curator": "Starlight Guild",
       "license": "Creator-defined — see .pxz NOTICE",
-      "memberCount": 92,
-      "spritzCount": 5,
-      "assetPackCount": 8,
       "featuredSpritzId": "game-aether-chronicles",
       "tags": ["Sci-Fantasy", "Visual Novel", "Cutscenes"]
     }
@@ -115,8 +106,7 @@
       "tags": ["Free", "16-Bit", "48x64", "BYOC"],
       "description": "Formalized 48x64 (2x crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.",
       "downloadPath": "/packs/hero-rig-pack.pxpack",
-      "previewBadge": "Free · 48x64 Rig",
-      "downloads": 1240
+      "previewBadge": "Free · 48x64 Rig"
     },
     {
       "id": "asset-pixel-vfx-grimoire",
@@ -126,16 +116,15 @@
       "creatorId": "creator-studio",
       "creatorName": "PixoSpritz Official",
       "universeId": "uni-emberfall",
-      "priceCents": 900,
+      "priceCents": 0,
       "format": ".pxpack",
       "packageKind": "pack",
       "archiveUrl": "/packs/pixel-vfx-grimoire.pxpack",
       "featured": true,
-      "tags": ["Official", "VFX", "Transitions", "Pixel Art"],
+      "tags": ["Free", "VFX", "Transitions", "Pixel Art"],
       "description": "24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris & diamond wipes) ready for SpritzCut 2.0.",
       "downloadPath": "/packs/pixel-vfx-grimoire.pxpack",
-      "previewBadge": "Official · 24 VFX",
-      "downloads": 865
+      "previewBadge": "Free · 24 VFX"
     },
     {
       "id": "asset-verdant-terrace-tiles",
@@ -145,16 +134,15 @@
       "creatorId": "creator-studio",
       "creatorName": "PixoSpritz Official",
       "universeId": "uni-verdant-isles",
-      "priceCents": 1200,
+      "priceCents": 0,
       "format": ".pxpack",
       "packageKind": "pack",
       "archiveUrl": "/packs/verdant-terrace-tiles.pxpack",
       "featured": true,
-      "tags": ["Official", "Tileset", "3D Props", "Fantasy"],
+      "tags": ["Free", "Tileset", "3D Props", "Fantasy"],
       "description": "Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for PixoSpritz 2.5D zones.",
       "downloadPath": "/packs/verdant-terrace-tiles.pxpack",
-      "previewBadge": "Official · 160+ Tiles",
-      "downloads": 540
+      "previewBadge": "Free · 160+ Tiles"
     },
     {
       "id": "asset-hearth-chiptune-ost",
@@ -172,8 +160,7 @@
       "tags": ["Free", "Audio", "OGG", "SFX"],
       "description": "12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips.",
       "downloadPath": "/packs/hearth-chiptune-ost.pxpack",
-      "previewBadge": "Free · 12 Loops + 40 SFX",
-      "downloads": 412
+      "previewBadge": "Free · 12 Loops + 40 SFX"
     },
     {
       "id": "asset-vn-dialogue-frames",
@@ -191,8 +178,7 @@
       "tags": ["Free", "UI", "Visual Novel", "9-Slice"],
       "description": "Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and interactive movies.",
       "downloadPath": "/packs/vn-dialogue-frames.pxpack",
-      "previewBadge": "Free · 6 UI Themes",
-      "downloads": 318
+      "previewBadge": "Free · 6 UI Themes"
     },
     {
       "id": "game-emberfall-haven",
@@ -210,8 +196,7 @@
       "manifestUrl": "/demos/emberfall-haven/manifest.json",
       "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
       "downloadPath": "/demos/emberfall-haven/emberfall-haven.pxz",
-      "previewBadge": "Free Flagship",
-      "downloads": 3420
+      "previewBadge": "Free Flagship"
     },
     {
       "id": "game-lantern-plaza-mp",
@@ -229,8 +214,7 @@
       "manifestUrl": "/demos/lantern-plaza-mp/manifest.json",
       "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "downloadPath": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "previewBadge": "Free · Live Multiplayer",
-      "downloads": 1620
+      "previewBadge": "Free · Live Multiplayer"
     },
     {
       "id": "game-skyward-citadel",
@@ -248,8 +232,7 @@
       "manifestUrl": "/demos/skyward-citadel/manifest.json",
       "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
       "downloadPath": "/demos/skyward-citadel/skyward-citadel.pxz",
-      "previewBadge": "Free Platformer",
-      "downloads": 1750
+      "previewBadge": "Free Platformer"
     },
     {
       "id": "game-verdant-sanctum",
@@ -267,8 +250,25 @@
       "manifestUrl": "/demos/verdant-sanctum/manifest.json",
       "pxzUrl": "/demos/verdant-sanctum/verdant-sanctum.pxz",
       "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "previewBadge": "Free Showcase",
-      "downloads": 2180
+      "previewBadge": "Free Showcase"
+    },
+    {
+      "id": "game-balamb-garden",
+      "type": "game",
+      "title": "Balamb Garden",
+      "category": "JRPG Showcase Spritz",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-aether-frontier",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["JRPG", "2.5D Diorama", "Cutscenes", "Free"],
+      "description": "Multi-wing academy campus featuring painterly 2.5D diorama architecture, feline cadet sprites, and interactive SpritzCut 2.0 sequences.",
+      "manifestUrl": "/demos/balamb-garden/manifest.json",
+      "pxzUrl": "/demos/balamb-garden/balamb-garden.pxz",
+      "downloadPath": "/demos/balamb-garden/balamb-garden.pxz",
+      "previewBadge": "Free Showcase"
     },
     {
       "id": "game-elemental-trials",
@@ -286,8 +286,7 @@
       "manifestUrl": "/demos/example-spritz/manifest.json",
       "pxzUrl": "/demos/example-spritz/elemental-trials.pxz",
       "downloadPath": "/demos/example-spritz/elemental-trials.pxz",
-      "previewBadge": "Free Demo",
-      "downloads": 1890
+      "previewBadge": "Free Demo"
     },
     {
       "id": "game-aether-chronicles",
@@ -305,8 +304,7 @@
       "manifestUrl": "/demos/aether-chronicles/manifest.json",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
-      "previewBadge": "Free Gallery",
-      "downloads": 940
+      "previewBadge": "Free Gallery"
     }
   ]
 }

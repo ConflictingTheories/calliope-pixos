@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * PixoSpritz Hub Catalog Generator (Roadmap §3.3).
+ * PixoSpritz Hub Catalog Generator.
  *
- * Scans `packages/demos/<id>/manifest.json` and produces a standardized
- * `packages/website/catalog.json` feed consumable by the Web Console,
- * Desktop Player, and handheld Wi-Fi Cartridge Browser.
+ * Scans `packages/demos/<id>/manifest.json` and `packages/demos/packs/<id>/pack.json`
+ * and produces a standardized `packages/website/catalog.json` feed consumable by
+ * the Web Console, Desktop Player, Website, and handheld Wi-Fi Cartridge Browser.
  *
  * Also validates `packages/website/data/ecosystem.json` so every `.pxpack`
  * listing points to an existing schema-valid `.pxpack` archive and every
@@ -23,10 +23,42 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
 const outPath = join(repoRoot, 'packages', 'website', 'catalog.json');
 
+const GENRE_BY_DEMO = {
+  'emberfall-haven': 'Fantasy RPG',
+  'lantern-plaza-mp': 'Multiplayer',
+  'skyward-citadel': 'Platformer',
+  'verdant-sanctum': 'Tactical RPG',
+  'aether-chronicles': 'Sci-Fantasy',
+  'balamb-garden': 'JRPG',
+  'example-spritz': 'Adventure',
+};
+
+const FEATURED_DEMOS = new Set([
+  'emberfall-haven',
+  'lantern-plaza-mp',
+  'skyward-citadel',
+  'verdant-sanctum',
+  'aether-chronicles',
+  'balamb-garden',
+]);
+
 function sha256File(filePath) {
   const hash = createHash('sha256');
   hash.update(readFileSync(filePath));
   return hash.digest('hex');
+}
+
+function getDirSizeBytes(dirPath) {
+  let total = 0;
+  for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === '__tests__' || entry.name.endsWith('.pxz')) {
+      continue;
+    }
+    const full = join(dirPath, entry.name);
+    if (entry.isDirectory()) total += getDirSizeBytes(full);
+    else if (entry.isFile()) total += statSync(full).size;
+  }
+  return total;
 }
 
 function resolveCatalogArchivePath(root, rawUrl) {
@@ -101,10 +133,22 @@ export async function validateEcosystemCatalog({ root = repoRoot } = {}) {
   return { valid: errors.length === 0, errors };
 }
 
+function findDemoArchive(dir, id) {
+  const canonical = join(dir, `${id}.pxz`);
+  if (existsSync(canonical)) return { filename: `${id}.pxz`, fullPath: canonical };
+  const pxzFiles = readdirSync(dir)
+    .filter(f => f.endsWith('.pxz'))
+    .sort();
+  if (pxzFiles.length > 0) {
+    return { filename: pxzFiles[0], fullPath: join(dir, pxzFiles[0]) };
+  }
+  return null;
+}
+
 export function buildCatalog({ root = repoRoot } = {}) {
   const baseDemosDir = join(root, 'packages', 'demos');
   const entries = readdirSync(baseDemosDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && e.name !== 'packs')
+    .filter(e => e.isDirectory() && e.name !== 'packs' && e.name !== 'avatars')
     .map(e => e.name)
     .sort();
 
@@ -115,8 +159,16 @@ export function buildCatalog({ root = repoRoot } = {}) {
     if (!existsSync(manifestPath)) continue;
 
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    const pxzPath = join(dir, `${id}.pxz`);
-    const hasArchive = existsSync(pxzPath);
+    const archive = findDemoArchive(dir, id);
+    const uncompressedBytes = getDirSizeBytes(dir);
+    const uncompressedMB = Number((uncompressedBytes / (1024 * 1024)).toFixed(2));
+    const armReady = uncompressedMB <= 64;
+    const genre = manifest.genre || GENRE_BY_DEMO[id] || 'Game';
+    const tags = Array.isArray(manifest.tags)
+      ? manifest.tags
+      : [genre, ...(Array.isArray(manifest.modes) ? manifest.modes.slice(0, 2) : [])];
+
+    const archiveUrl = archive ? `/packages/demos/${id}/${archive.filename}` : undefined;
 
     cartridges.push({
       id,
@@ -125,19 +177,49 @@ export function buildCatalog({ root = repoRoot } = {}) {
       specVersion: manifest.specVersion || '1.1.0',
       description: manifest.description || '',
       author: manifest.author || 'PixoSpritz',
+      genre,
+      tags,
+      featured: FEATURED_DEMOS.has(id),
       initialZones: Array.isArray(manifest.initialZones) ? manifest.initialZones : [],
       modes: Array.isArray(manifest.modes) ? manifest.modes : [],
       manifestUrl: `/packages/demos/${id}/manifest.json`,
       manifestSha256: sha256File(manifestPath),
-      ...(hasArchive
+      uncompressedMB,
+      armReady,
+      ...(archive
         ? {
-            archiveUrl: `/packages/demos/${id}/${id}.pxz`,
-            archiveBytes: statSync(pxzPath).size,
-            archiveSha256: sha256File(pxzPath),
+            archiveUrl,
+            pxzUrl: archiveUrl,
+            archiveBytes: statSync(archive.fullPath).size,
+            archiveSha256: sha256File(archive.fullPath),
           }
         : {}),
       sourcePath: `packages/demos/${id}`,
     });
+  }
+
+  const packs = [];
+  const packsDir = join(baseDemosDir, 'packs');
+  if (existsSync(packsDir)) {
+    for (const entry of readdirSync(packsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === '__tests__') continue;
+      const packJsonPath = join(packsDir, entry.name, 'pack.json');
+      if (!existsSync(packJsonPath)) continue;
+      try {
+        const packMeta = JSON.parse(readFileSync(packJsonPath, 'utf8'));
+        packs.push({
+          id: packMeta.id || entry.name,
+          title: packMeta.name || packMeta.title || entry.name,
+          version: packMeta.version || '1.0.0',
+          description: packMeta.description || '',
+          format: '.pxpack',
+          sourcePath: `packages/demos/packs/${entry.name}`,
+        });
+      } catch {
+        // skip malformed pack
+      }
+    }
+    packs.sort((a, b) => a.id.localeCompare(b.id));
   }
 
   return {
@@ -145,17 +227,22 @@ export function buildCatalog({ root = repoRoot } = {}) {
     hub: 'PixoSpritz Catalog',
     count: cartridges.length,
     cartridges,
+    packs,
   };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const ecoCheck = await validateEcosystemCatalog();
   if (!ecoCheck.valid) {
-    console.error('[catalog] Ecosystem catalog validation failed:\n  - ' + ecoCheck.errors.join('\n  - '));
+    console.error(
+      '[catalog] Ecosystem catalog validation failed:\n  - ' + ecoCheck.errors.join('\n  - ')
+    );
     process.exit(1);
   }
   const catalog = buildCatalog();
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
-  console.log(`[catalog] Wrote ${catalog.count} cartridges to ${outPath}`);
+  console.log(
+    `[catalog] Wrote ${catalog.count} cartridges and ${catalog.packs.length} packs to ${outPath}`
+  );
 }

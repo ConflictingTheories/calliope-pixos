@@ -39,7 +39,10 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const requestPath = new URL(req.url, 'http://localhost').pathname;
-          if (requestPath === '/demos/catalog.json' || requestPath === '/spritz/demos/catalog.json') {
+          if (
+            requestPath === '/demos/catalog.json' ||
+            requestPath === '/spritz/demos/catalog.json'
+          ) {
             const catalogPath = path.resolve(__dirname, 'public', 'demos', 'catalog.json');
             if (fs.existsSync(catalogPath)) {
               res.setHeader('Content-Type', 'application/json');

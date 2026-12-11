@@ -27,18 +27,8 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "scripts": [
-    "scripts/sprites/traveler.pxs",
-    "scripts/sprites/guide_lyra.pxs",
-    "scripts/zone/plaza_hub_load.pxs",
-    "scripts/zone/duel_courtyard_load.pxs",
-    "scripts/sprite/lyra_welcome.pxs",
-    "scripts/sprite/beacon_west.pxs",
-    "scripts/sprite/beacon_east.pxs",
-    "scripts/sprite/beacon_south.pxs",
-    "scripts/sprite/courtyard_portal.pxs",
-    "scripts/sprite/plaza_return.pxs"
-  ],
+  "scripts": ["scripts/sprites/traveler.pxs", "scripts/sprites/guide_lyra.pxs"],
+  "cutscenes": ["cutscenes/plaza_welcome.pxc"],
   "triggers": [
     "triggers/zone/plaza_hub_load.pxs",
     "triggers/zone/duel_courtyard_load.pxs",

@@ -1,6 +1,6 @@
 # PixoSpritz Documentation Index
 
-Welcome to the authoritative documentation for the **PixoSpritz** game engine, editor studio, and `.pxz` / Pixozine format.
+Welcome to the authoritative documentation for the **PixoSpritz** game engine, editor studio, and `.pxz` Spritz format.
 
 ## Getting Started & Creator Docs
 
@@ -14,14 +14,14 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Multiplayer & Live Sessions](creator/MULTIPLAYER_GUIDE.md) — Configure `manifest.network`, run `pixospritz-server`, and sync avatars and co-op events.
 - [Desktop Suite & Offline Mode](creator/DESKTOP_AND_OFFLINE.md) — Use PixoSpritz Studio + Console Player offline with no account required.
 - [Modding & `.pxpack` Asset Packs](creator/MODDING_AND_PACKS.md) — Remix `.pxz` worlds, import `.pxpack` bundles, and publish free games to the Game Gallery.
-- [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to exported `.pxz`.
+- [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to multiplayer & BYOC avatars.
 - [Creator FAQ](creator/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
 - [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.
 - [Local-First AI Generator](specifications/ai-generator-local-first.md) — Using local Ollama / llama.cpp / LM Studio or opt-in cloud models inside the Code perspective.
 
 ## Formats & Specifications
 
-- [Specifications Index](specifications/README.md) — Canonical `.pxz` / Pixozine archive specification and JSON schemas (`packages/specs`).
+- [Specifications Index](specifications/README.md) — Canonical `.pxz` Spritz archive specification and JSON schemas (`packages/specs`).
 - [SpritzCut DSL (`.pxc`) Reference](specifications/cutscenes.md) — Cutscene syntax for characters, portraits, backdrops, dialogue, cut-ins, transitions, and audio.
 
 ## Scripting (PixoScript / Lua)
@@ -29,9 +29,9 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [PixoScript Engine API Reference](scripting/PIXOSCRIPT_REFERENCE.md) — `pixos.*` runtime API, mode lifecycles (`setup.pxs`, `update.pxs`, `teardown.pxs`), HD-2D tactical camera, Geo Chains, and sandbox rules.
 - [PixoScript Standard Library](scripting/stdlib.md) — Lua base, math, string, table, coroutine, debug, and sandboxed modules.
 
-## Architecture, Parity & Contributing
+## Internal Engineering & Architecture
 
-- [Cross-Platform Engine Parity (JS / C / ARM)](arm/cross-platform-parity.md) — Spec alignment between WebGL2 (`packages/core-js`) and native C/OpenGL (`packages/core-c`).
+- [Internal Engineering Docs](internal/README.md) — Monorepo architecture, `core-js` internals, Studio architecture, cross-platform parity, and contributor workflows.
+- [Cross-Platform Engine Parity (JS / C / ARM)](internal/CROSS_PLATFORM_PARITY.md) — Spec alignment between WebGL2 (`packages/core-js`) and native C/OpenGL (`packages/core-c`).
 - [Package Architecture Summary](../packages/SUMMARY.md) — Overview of every package in the monorepo.
-- [Contribution Guide](contributions/Readme.md) — Workflow, linting, testing, and PR expectations.
-- [Editor UX Audit Archive](audits/EDITOR_UX_AUDIT.md) — Historical UX assessment and Phase 1–3 implementation status.
+- [Contribution Guide](internal/CONTRIBUTING.md) — Workflow, linting, testing, and verification expectations.

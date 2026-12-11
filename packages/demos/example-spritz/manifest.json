@@ -1,13 +1,18 @@
 {
   "title": "The Elemental Trials",
   "version": "1.0.0",
+  "format": "spritz",
+  "formatVersion": "1.1.0",
   "consoleVersion": "1.0.0",
   "supportedConsoleVersions": ">=1.0.0 <2.0.0",
   "description": "A complete showcase of the PixoSpritz engine featuring exploration, combat, puzzles, and an epic quest to save the kingdom.",
-
+  "controls": {
+    "move": "WASD / Arrow Keys",
+    "interact": "Space / Enter",
+    "menu": "Esc / M"
+  },
   "initialZones": ["village-hub"],
   "modes": ["explore", "fight", "debug", "tactics"],
-
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -25,14 +30,11 @@
     "particle-demo",
     "town-village"
   ],
-
   "tilesets": ["common", "sewer", "village"],
-
   "network": {
     "enabled": false,
     "authority": "client"
   },
-
   "sprites": [
     "characters/male",
     "characters/female",
@@ -52,7 +54,6 @@
     "objects/chests/red",
     "objects/chests/blue"
   ],
-
   "objects": [
     "apple",
     "bed",
@@ -65,7 +66,6 @@
     "person",
     "robot"
   ],
-
   "textures": [
     "textures/6bf488141a8a487599953582478eca36.jpeg",
     "textures/98a91fc2e52c4db6a4be147a471e98ca.jpeg",
@@ -117,9 +117,7 @@
     "textures/water_portrait.gif",
     "textures/witch_portrait.gif"
   ],
-
   "fonts": [],
-
   "audio": [
     "audio/opening.mp3",
     "audio/brass-loop.mp3",
@@ -138,7 +136,6 @@
     "audio/organ.mp3",
     "audio/sewer-beat.mp3"
   ],
-
   "cutscenes": [
     "cutscenes/game-intro.pxc",
     "cutscenes/fire-trial.pxc",
@@ -154,14 +151,12 @@
     "cutscenes/showcase-demo.pxc",
     "cutscenes/shakespeare.pxc"
   ],
-
   "shaders": [
     "shaders/glow_effect.pxsl",
     "shaders/water_surface.pxsl",
     "shaders/retro_crt.pxsl",
     "shaders/magic_particle.pxsl"
   ],
-
   "gameFlags": {
     "fire_trial_complete": false,
     "water_trial_complete": false,

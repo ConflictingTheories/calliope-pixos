@@ -55,7 +55,7 @@ describe('tool registry', () => {
       'generate_tileset',
       'generate_audio',
       'generate_script',
-      'create_pixozine_scaffold',
+      'create_spritz_scaffold',
     ]) {
       expect(names).toContain(expected);
     }

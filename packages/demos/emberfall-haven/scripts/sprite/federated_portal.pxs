@@ -1,9 +1,0 @@
-pixos.play_sfx('audio/sfx/chime.ogg')
-local choice = pixos.show_choice(
-  'Federated Archway (pxz://pixospritz-festival/verdant-sanctum#sunlit_terrace) — Cross into Verdant Sanctum?',
-  { 'Cross into Verdant Sanctum', 'Stay in Emberfall Haven' }
-)
-if choice == 0 then
-  pixos.ui.toast(pixos.t('toast.federated'), { kind = 'success', durationMs = 2400 })
-  pixos.travel_portal('federated_verdant_sanctum')
-end

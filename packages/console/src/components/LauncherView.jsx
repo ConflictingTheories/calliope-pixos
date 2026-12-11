@@ -2,9 +2,14 @@ import PropTypes from 'prop-types';
 import EmbedModal from './EmbedModal.jsx';
 import AccountModal from './AccountModal.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
-import { isPlayableCartridgeUrl, isPixoPackFile, SPRITZ_MIME } from '../hooks/useCartridgeLoader.js';
+import {
+  isPlayableCartridgeUrl,
+  isPixoPackFile,
+  SPRITZ_MIME,
+} from '../hooks/useCartridgeLoader.js';
 
 export default function LauncherView({
+  hubAvailable = false,
   accountSession,
   activeAvatarName,
   launcherNotice,
@@ -86,11 +91,13 @@ export default function LauncherView({
                 </button>
               )}
             </div>
-            <button type="button" className="launcher-button compact" onClick={onOpenAccount}>
-              {accountSession?.user
-                ? `@${accountSession.user.username || accountSession.user.displayName} · Library`
-                : 'PixoSpritz Account'}
-            </button>
+            {(hubAvailable || accountSession?.user) && (
+              <button type="button" className="launcher-button compact" onClick={onOpenAccount}>
+                {accountSession?.user
+                  ? `@${accountSession.user.username || accountSession.user.displayName} · Library`
+                  : 'PixoSpritz Account'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -199,17 +206,27 @@ export default function LauncherView({
                     >
                       Embed
                     </button>
-                    {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) && (
-                      <a
-                        className="launcher-button secondary compact"
-                        href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
-                        target="_blank"
-                        rel="noreferrer"
-                        title="Open this cartridge in PixoSpritz Studio to inspect or remix"
-                      >
-                        Remix in Studio
-                      </a>
-                    )}
+                    {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) &&
+                      (typeof window !== 'undefined' && window.pixosDesktop?.openStudioWindow ? (
+                        <button
+                          type="button"
+                          className="launcher-button secondary compact"
+                          onClick={() => window.pixosDesktop.openStudioWindow()}
+                          title="Open PixoSpritz Studio desktop window"
+                        >
+                          Remix in Studio
+                        </button>
+                      ) : (
+                        <a
+                          className="launcher-button secondary compact"
+                          href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open this cartridge in PixoSpritz Studio to inspect or remix"
+                        >
+                          Remix in Studio
+                        </a>
+                      ))}
                   </div>
                 </article>
               ))}
@@ -301,6 +318,7 @@ export default function LauncherView({
 }
 
 LauncherView.propTypes = {
+  hubAvailable: PropTypes.bool,
   accountSession: PropTypes.object,
   activeAvatarName: PropTypes.string,
   launcherNotice: PropTypes.object,

@@ -1,7 +1,7 @@
 {
   "title": "Skyward Citadel",
   "version": "1.0.0",
-  "format": "pixozine",
+  "format": "spritz",
   "formatVersion": "1.1.0",
   "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
   "author": "PixoSpritz",
@@ -50,12 +50,7 @@
   "scripts": [
     "scripts/sprites/hero.pxs",
     "scripts/sprites/lyra_npc.pxs",
-    "scripts/sprites/iron_sentinel.pxs",
-    "scripts/zone/keep_load.pxs",
-    "scripts/sprite/lyra_talk.pxs",
-    "scripts/sprite/treasure_chest.pxs",
-    "scripts/sprite/spire_portal.pxs",
-    "scripts/sprite/keep_return.pxs"
+    "scripts/sprites/iron_sentinel.pxs"
   ],
   "triggers": [
     "triggers/zone/keep_load.pxs",

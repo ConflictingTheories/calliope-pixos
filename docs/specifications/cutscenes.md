@@ -229,6 +229,6 @@ See working cutscenes inside the bundled demos:
 
 ## Related Documentation
 
-- **Editor Guide (Story Perspective -> Cutscene Director)**: [Editor Guide](../website/EDITOR_GUIDE.md)
+- **Studio IDE Guide (Story Perspective -> Cutscene Director)**: [Studio IDE Guide](../creator/STUDIO_IDE.md)
 - **Getting Started**: [Getting Started Guide](../GETTING_STARTED.md)
-- **Pixozine Archive Spec**: [PIXOZINE_FORMAT.md](../../packages/specs/PIXOZINE_FORMAT.md)
+- **Spritz Archive Spec**: [SPRITZ_FORMAT.md](../../packages/specs/SPRITZ_FORMAT.md)

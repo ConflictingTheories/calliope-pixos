@@ -141,11 +141,24 @@ export default class InventoryUI {
     ctx.strokeRect(x, y, this.slotSize, this.slotSize);
 
     if (item) {
-      // Draw item icon (placeholder - would load actual texture)
-      ctx.fillStyle = '#fff';
-      ctx.font = '12px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(item.name.substring(0, 4), x + this.slotSize / 2, y + this.slotSize / 2);
+      const iconImg = this._resolveItemIcon(item);
+      if (iconImg && iconImg.complete && iconImg.naturalWidth > 0) {
+        const pad = 6;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(iconImg, x + pad, y + pad, this.slotSize - pad * 2, this.slotSize - pad * 2);
+      } else {
+        // Fallback badge when item has no icon texture
+        ctx.fillStyle = '#fff';
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          String(item.name || '?').substring(0, 4),
+          x + this.slotSize / 2,
+          y + this.slotSize / 2
+        );
+        ctx.textBaseline = 'alphabetic';
+      }
 
       // Draw quantity if stackable
       if (item.stackable && item.quantity > 1) {
@@ -155,6 +168,32 @@ export default class InventoryUI {
         ctx.fillText(item.quantity.toString(), x + this.slotSize - 2, y + this.slotSize - 2);
       }
     }
+  }
+
+  /**
+   * Resolves an item's icon image via direct reference or ResourceManager cache.
+   * @param {object} item
+   * @returns {HTMLImageElement|HTMLCanvasElement|null}
+   */
+  _resolveItemIcon(item) {
+    if (item.iconImage) return item.iconImage;
+    if (item.texture?.image) return item.texture.image;
+    const iconSrc = item.icon || item.iconPath || item.sprite;
+    if (!iconSrc || typeof iconSrc !== 'string') return null;
+    if (!this._iconCache) this._iconCache = new Map();
+    if (this._iconCache.has(iconSrc)) return this._iconCache.get(iconSrc);
+    const cachedTex = this.engine?.resourceManager?.textures?.[iconSrc];
+    if (cachedTex?.image) {
+      this._iconCache.set(iconSrc, cachedTex.image);
+      return cachedTex.image;
+    }
+    if (typeof Image !== 'undefined') {
+      const img = new Image();
+      img.src = iconSrc;
+      this._iconCache.set(iconSrc, img);
+      return img;
+    }
+    return null;
   }
 
   /**

@@ -1,7 +1,7 @@
 {
   "title": "Verdant Sanctum",
   "version": "1.0.0",
-  "format": "pixozine",
+  "format": "spritz",
   "formatVersion": "1.1.0",
   "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
   "author": "PixoSpritz",
@@ -62,20 +62,6 @@
     "audio/sfx/spell.ogg"
   ],
   "cutscenes": ["cutscenes/sanctum_intro.pxc", "cutscenes/bastion_victory.pxc"],
-  "scripts": [
-    "scripts/zone/terrace_load.pxs",
-    "scripts/zone/grotto_load.pxs",
-    "scripts/zone/bastion_load.pxs",
-    "scripts/sprite/elder_rowan.pxs",
-    "scripts/sprite/bramble_talk.pxs",
-    "scripts/sprite/sundial_secret.pxs",
-    "scripts/sprite/grotto_portal.pxs",
-    "scripts/sprite/bastion_portal.pxs",
-    "scripts/sprite/wisp_keeper.pxs",
-    "scripts/sprite/relic_chest.pxs",
-    "scripts/sprite/terrace_return.pxs",
-    "scripts/sprite/federated_emberfall.pxs"
-  ],
   "triggers": [
     "triggers/zone/terrace_load.pxs",
     "triggers/zone/grotto_load.pxs",

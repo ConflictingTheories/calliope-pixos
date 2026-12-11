@@ -1,4 +1,0 @@
-pixos.show_message(
-  'Tip: Press [Tab] or [M] anytime to open your declarative Radial Lantern Wheel, or [Space] to leap onto elevated viaduct ledges!',
-  { speaker = 'Village Scout', portrait = 'textures/portraits/scout.png' }
-)

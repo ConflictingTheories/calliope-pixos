@@ -1,9 +1,0 @@
-pixos.play_sfx('audio/sfx/chime.ogg')
-local choice = pixos.show_choice(
-  'Federated Archway (pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum) — Cross into Emberfall Haven?',
-  { 'Cross into Emberfall Haven', 'Stay in Verdant Sanctum' }
-)
-if choice == 0 then
-  pixos.hide_interaction_prompt()
-  pixos.travel_portal('federated_emberfall')
-end

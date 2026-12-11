@@ -14,12 +14,7 @@
 import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug } from '../../utils/debug-logger.js';
-import {
-  parsePxcScript,
-  parsePxcCommand,
-  parsePxcBracket,
-  compileVfxToPxc,
-} from './PxcParser.js';
+import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
 
 /**
  * PxcPlayer - .pxc Cutscene Player
@@ -1569,12 +1564,12 @@ export default class PxcPlayer {
       let remaining = targetMs;
       let last = Date.now();
       const tick = () => {
-        if (this.skipRequested || this.playbackMachine.matches("stopped")) {
+        if (this.skipRequested || this.playbackMachine.matches('stopped')) {
           resolve();
           return;
         }
         const now = Date.now();
-        if (!this.playbackMachine.matches("paused")) {
+        if (!this.playbackMachine.matches('paused')) {
           remaining -= Math.max(0, now - last);
         }
         last = now;

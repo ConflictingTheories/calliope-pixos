@@ -20,8 +20,26 @@ import pkg from '../package.json';
 
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 
-const DEMO_CATALOG_URL = '../demos/catalog.json';
-const DEMO_CATALOG_URLS = [DEMO_CATALOG_URL, './demos/catalog.json'];
+const DEMO_CATALOG_URLS = [
+  '../catalog.json',
+  './catalog.json',
+  '../demos/catalog.json',
+  './demos/catalog.json',
+];
+
+function normalizeCatalogEntries(payload) {
+  const raw = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.cartridges)
+      ? payload.cartridges
+      : [];
+  return raw.map(entry => ({
+    ...entry,
+    pxzUrl: entry.pxzUrl || entry.archiveUrl || null,
+    manifest: entry.manifest || entry.manifestUrl || null,
+    genre: entry.genre || entry.category || 'Game',
+  }));
+}
 
 function getStudioUrl() {
   if (typeof window !== 'undefined' && window.PixoSpritzConfig?.current?.editor) {
@@ -61,6 +79,7 @@ function App() {
     }
   });
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [hubAvailable, setHubAvailable] = useState(false);
   const avatarInputRef = useRef(null);
   const persistentAvatarBytesRef = useRef(null);
   const persistentAvatarNameRef = useRef(null);
@@ -249,14 +268,28 @@ function App() {
           const res = await fetch(resolvePackageAssetUrl(candidate));
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (!res.ok || ct.includes('text/html')) continue;
-          const list = await res.json();
-          if (active && Array.isArray(list) && list.length > 0) {
+          const payload = await res.json();
+          const list = normalizeCatalogEntries(payload);
+          if (active && list.length > 0) {
             setDemoCatalog(list);
             return;
           }
         } catch {
           // try next catalog path
         }
+      }
+    })();
+
+    (async () => {
+      const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+      try {
+        const res = await fetch(`${apiBase}/store/catalog?type=game`);
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (active && res.ok && ct.includes('application/json')) {
+          setHubAvailable(true);
+        }
+      } catch {
+        // Static/offline mode — Hub account features stay hidden
       }
     })();
 
@@ -324,7 +357,7 @@ function App() {
   }, [demoCatalog, loadRemotePackage]);
 
   const ownedSpritzIds = useMemo(() => {
-    const set = new Set(['emberfall-haven', 'game-emberfall-haven']);
+    const set = new Set();
     for (const id of accountSession?.user?.purchasedItemIds || []) {
       set.add(id);
       set.add(String(id).replace(/^game-/, ''));
@@ -468,18 +501,18 @@ function App() {
     setSaveNotice(`Exported updated ${avatarId}.pxa`);
   };
 
-  const returnToLauncher = useCallback(() => {
-    // Sync updated .pxa bytes before leaving the game so avatar carries across worlds
+  const returnToLauncher = useCallback(async () => {
+    // Await .pxa export before tearing down the engine so avatar state carries across worlds
     const mgr = engineRef.current?.avatarBundleManager;
     if (mgr?.avatarDoc && typeof mgr.exportToBytes === 'function') {
-      mgr
-        .exportToBytes()
-        .then(bytes => {
-          if (bytes instanceof Uint8Array && bytes.length > 0) {
-            persistentAvatarBytesRef.current = bytes;
-          }
-        })
-        .catch(() => {});
+      try {
+        const bytes = await mgr.exportToBytes();
+        if (bytes instanceof Uint8Array && bytes.length > 0) {
+          persistentAvatarBytesRef.current = bytes;
+        }
+      } catch {
+        // Proceed back to launcher even if avatar export fails
+      }
     }
     resetCartridge();
     setShowControls(false);
@@ -598,6 +631,7 @@ function App() {
 
       {phase === PHASE.READY && !manifestOk && (
         <LauncherView
+          hubAvailable={hubAvailable}
           accountSession={accountSession}
           activeAvatarName={activeAvatarName}
           launcherNotice={launcherNotice}
@@ -645,6 +679,7 @@ function App() {
           frameRef={frameRef}
           version={pkg.version}
           gameTitle={gameTitle}
+          activeManifest={activeManifest}
           viewport={viewport}
           manifestUrl={manifestUrl}
           activePxzUrl={activePxzUrl}

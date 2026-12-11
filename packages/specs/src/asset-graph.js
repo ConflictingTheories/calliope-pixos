@@ -1,5 +1,5 @@
 /**
- * Pixozine deterministic asset graph — P1-07.
+ * PixoSpritz deterministic asset graph — P1-07.
  *
  * Indexes every declared asset ID and file path from a manifest into a
  * deterministic graph: nodes sorted by ID, FNV-1a content hashes, inbound

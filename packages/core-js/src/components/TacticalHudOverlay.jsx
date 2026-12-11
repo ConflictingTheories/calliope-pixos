@@ -497,7 +497,10 @@ export default function TacticalHudOverlay({
       if (!target || typeof target !== 'object') return false;
       const tag = target.tagName;
       const editable =
-        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target.isContentEditable);
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target.isContentEditable);
       if (!editable) return false;
       const container = containerRef?.current;
       if (container && typeof container.contains === 'function' && container.contains(target)) {
@@ -722,8 +725,7 @@ export default function TacticalHudOverlay({
             const spPct = u.maxSp > 0 ? Math.max(0, Math.min(100, (u.sp / u.maxSp) * 100)) : 0;
             const stamPct =
               u.maxStamina > 0 ? Math.max(0, Math.min(100, (u.stamina / u.maxStamina) * 100)) : 0;
-            const isEnemy =
-              u.faction === 'enemy' || u.team === 'enemy' || Boolean(u.isEnemy);
+            const isEnemy = u.faction === 'enemy' || u.team === 'enemy' || Boolean(u.isEnemy);
             return (
               <div key={u.id} className={`pixos-hud-unit-card ${isEnemy ? 'enemy' : ''}`}>
                 <div className="pixos-hud-unit-header">

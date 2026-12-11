@@ -62,13 +62,13 @@ function generateBackdropPlaceholder(name) {
  * Keeps editor preview 100% aligned with pixospritz-core PxcPlayer syntax.
  */
 function parseScript(text) {
-  const coreEvents = parsePxcScript(text || "");
+  const coreEvents = parsePxcScript(text || '');
   const scene = { meta: {}, chars: {}, resources: [], events: [] };
 
   const adaptEvent = ev => {
     if (!ev) return;
     switch (ev.type) {
-      case "char":
+      case 'char':
         scene.chars[ev.name] = {
           ...(ev.options || {}),
           sprite: ev.sprite || ev.options?.sprite,
@@ -77,110 +77,114 @@ function parseScript(text) {
         if (ev.sprite) scene.resources.push(ev.sprite);
         if (ev.portrait) scene.resources.push(ev.portrait);
         return;
-      case "backdrop":
+      case 'backdrop':
         if (ev.url) scene.resources.push(ev.url);
         scene.events.push({
-          type: "backdrop",
-          payload: { file: ev.url || "", options: ev.options || {} },
+          type: 'backdrop',
+          payload: { file: ev.url || '', options: ev.options || {} },
           blocking: Boolean(ev.options?.blocking),
         });
         return;
-      case "dialogue":
+      case 'dialogue':
         scene.events.push({
-          type: ev.isCutin ? "cutin" : "dialogue",
+          type: ev.isCutin ? 'cutin' : 'dialogue',
           actor: ev.actor,
-          payload: { text: ev.text || "", meta: ev.meta || {} },
+          payload: { text: ev.text || '', meta: ev.meta || {} },
           blocking: true,
         });
         return;
-      case "action":
+      case 'action':
         scene.events.push({
-          type: "action",
+          type: 'action',
           actor: ev.actor,
           payload: { verb: ev.verb, args: ev.args || {} },
           blocking: Boolean(ev.args?.blocking),
         });
         return;
-      case "hook":
+      case 'hook':
         if (ev.args?.name) scene.resources.push(ev.args.name);
         scene.events.push({
-          type: "hook",
+          type: 'hook',
           payload: { hook: ev.action, args: ev.args || {} },
           blocking: Boolean(ev.args?.blocking),
         });
         return;
-      case "transition":
+      case 'transition':
         scene.events.push({
-          type: "transition",
-          payload: { name: ev.effect || "fade", params: ev.options || {} },
+          type: 'transition',
+          payload: { name: ev.effect || 'fade', params: ev.options || {} },
           blocking: !(ev.options && ev.options.nonblocking),
         });
         return;
-      case "mode":
+      case 'mode':
         scene.meta.mode = ev.mode;
-        scene.events.push({ type: "mode", payload: { mode: ev.mode }, blocking: false });
+        scene.events.push({ type: 'mode', payload: { mode: ev.mode }, blocking: false });
         return;
-      case "live3d":
-        if (ev.enabled) scene.meta.mode = "live";
+      case 'live3d':
+        if (ev.enabled) scene.meta.mode = 'live';
         scene.events.push({
-          type: "mode",
-          payload: { mode: ev.enabled ? "live" : "backdrop" },
+          type: 'mode',
+          payload: { mode: ev.enabled ? 'live' : 'backdrop' },
           blocking: false,
         });
         return;
-      case "label":
-        scene.events.push({ type: "label", payload: { name: ev.name }, blocking: false });
+      case 'label':
+        scene.events.push({ type: 'label', payload: { name: ev.name }, blocking: false });
         return;
-      case "goto":
-        scene.events.push({ type: "goto", payload: { target: ev.target }, blocking: false });
+      case 'goto':
+        scene.events.push({ type: 'goto', payload: { target: ev.target }, blocking: false });
         return;
-      case "choice":
-        scene.events.push({ type: "choice", payload: { options: ev.options || [] }, blocking: true });
-        return;
-      case "sprite":
+      case 'choice':
         scene.events.push({
-          type: "sprite",
-          actor: ev.targetId || "",
-          payload: { subcmd: ev.subcmd || "", params: ev.params || [], args: ev.args || {} },
+          type: 'choice',
+          payload: { options: ev.options || [] },
           blocking: true,
         });
         return;
-      case "zone":
+      case 'sprite':
         scene.events.push({
-          type: "zone",
-          payload: { zoneId: ev.zoneId || "", options: ev.options || {} },
+          type: 'sprite',
+          actor: ev.targetId || '',
+          payload: { subcmd: ev.subcmd || '', params: ev.params || [], args: ev.args || {} },
           blocking: true,
         });
         return;
-      case "bubble":
+      case 'zone':
         scene.events.push({
-          type: "bubble",
-          actor: ev.spriteId || "",
-          payload: { text: ev.text || "", duration: ev.duration || 2200 },
+          type: 'zone',
+          payload: { zoneId: ev.zoneId || '', options: ev.options || {} },
+          blocking: true,
+        });
+        return;
+      case 'bubble':
+        scene.events.push({
+          type: 'bubble',
+          actor: ev.spriteId || '',
+          payload: { text: ev.text || '', duration: ev.duration || 2200 },
           blocking: false,
         });
         return;
-      case "wait":
+      case 'wait':
         scene.events.push({
-          type: "wait",
+          type: 'wait',
           payload: { ms: Number(ev.duration) || 200 },
           blocking: true,
         });
         return;
-      case "waitInput":
-        scene.events.push({ type: "waitInput", payload: {}, blocking: true });
+      case 'waitInput':
+        scene.events.push({ type: 'waitInput', payload: {}, blocking: true });
         return;
-      case "end":
-        scene.events.push({ type: "end", payload: {}, blocking: false });
+      case 'end':
+        scene.events.push({ type: 'end', payload: {}, blocking: false });
         return;
-      case "parallel":
+      case 'parallel':
         for (const sub of ev.events || []) adaptEvent(sub);
         return;
-      case "text":
+      case 'text':
         scene.events.push({
-          type: "dialogue",
-          actor: ev.args?.speaker || ev.args?.actor || "",
-          payload: { text: ev.raw || "", meta: ev.args || {} },
+          type: 'dialogue',
+          actor: ev.args?.speaker || ev.args?.actor || '',
+          payload: { text: ev.raw || '', meta: ev.args || {} },
           blocking: true,
         });
         return;
@@ -188,7 +192,7 @@ function parseScript(text) {
         scene.events.push({
           type: ev.type,
           payload: {
-            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(" "),
+            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(' '),
             args: ev.args || ev.options || {},
           },
           blocking: false,

@@ -11,7 +11,11 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { createPixelFrame, clearPixelFrame, blitPixelFrameToCanvas } from '../vfx/PixelVfxBuffer.js';
+import {
+  createPixelFrame,
+  clearPixelFrame,
+  blitPixelFrameToCanvas,
+} from '../vfx/PixelVfxBuffer.js';
 import { createPixelVfx, createTransition } from '../vfx/PixelVfxLibrary.js';
 
 /**
@@ -105,7 +109,9 @@ export default class PixelVfxOverlayRenderer {
         options.z !== undefined ||
         (Number.isFinite(options.x) &&
           Number.isFinite(options.y) &&
-          Boolean(this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat))
+          Boolean(
+            this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat
+          ))
       ) {
         anchor = {
           space: 'world',
@@ -117,7 +123,11 @@ export default class PixelVfxOverlayRenderer {
       }
     }
     const entry = { fx, kind, type: 'vfx', anchor };
-    if (anchor && this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat) {
+    if (
+      anchor &&
+      this.engine.renderManager?.camera?.uViewMat &&
+      this.engine.renderManager?.uProjMat
+    ) {
       const hudW = Math.max(1, this.engine.hudCanvas?.width || this.engine.width || 320);
       const hudH = Math.max(1, this.engine.hudCanvas?.height || this.engine.height || 180);
       const targetH = 180;

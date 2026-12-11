@@ -1,1 +1,0 @@
-pixos.ui.toast('Entered Duel Courtyard — remote players in this zone appear automatically.', { kind = 'info', durationMs = 2400 })

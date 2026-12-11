@@ -276,7 +276,8 @@ export function importTiledMap(tmjInput, options = {}) {
     if (!ts) return;
     const localId = gid - ts.firstgid;
     ts.usedTileIds.add(localId);
-    const tileKey = isMultiTileset && ts.index > 0 ? `${ts.tilesetId}:T_${localId}` : `T_${localId}`;
+    const tileKey =
+      isMultiTileset && ts.index > 0 ? `${ts.tilesetId}:T_${localId}` : `T_${localId}`;
     cells[gy][gx] = tileKey;
     const flags = decodeFlipFlags(rawGid);
     if (flags) {

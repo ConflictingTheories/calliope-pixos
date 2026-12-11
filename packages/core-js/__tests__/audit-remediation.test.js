@@ -101,7 +101,10 @@ describe('Core-JS Audit Remediation Regressions', () => {
       net.updateAvatarPosition({ id: 'p1', pos: { x: 2, y: 2, z: 0 } });
       expect(sent.filter(m => m.type === 'update-avatar').length).toBe(1);
 
-      net.sendAction({ actionType: 'InteractAction', params: { targetId: 'npc-1' } }, { id: 'player-1' });
+      net.sendAction(
+        { actionType: 'InteractAction', params: { targetId: 'npc-1' } },
+        { id: 'player-1' }
+      );
       const actionMsg = sent.find(m => m.type === 'action');
       expect(actionMsg?.payload?.action).toBe('interactaction');
     });

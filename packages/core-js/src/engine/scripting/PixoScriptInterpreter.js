@@ -12,7 +12,10 @@
 \*                                                 */
 
 import PixoScriptLibrary from '@Engine/scripting/PixoScriptLibrary.js';
-import ScriptBoundary, { resolvePolicy, SANDBOX_BUDGETS } from '@Engine/scripting/ScriptBoundary.js';
+import ScriptBoundary, {
+  resolvePolicy,
+  SANDBOX_BUDGETS,
+} from '@Engine/scripting/ScriptBoundary.js';
 import { createApiAdapter, FORBIDDEN_PATTERNS } from '@Engine/scripting/script-api.js';
 import * as pixoscript from 'pixoscript';
 

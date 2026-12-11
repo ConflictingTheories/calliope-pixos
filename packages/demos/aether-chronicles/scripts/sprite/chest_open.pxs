@@ -1,8 +1,0 @@
--- Sanctuary Chest
-if not pixos.get_flag("sanctuary_chest_opened") then
-  pixos.set_flag("sanctuary_chest_opened", true)
-  pixos.play_sfx("audio/sfx/chime.ogg")
-  pixos.show_dialogue("Treasure Chest", "Obtained Precursor Eco Core & 3x Aether Potions!")
-else
-  pixos.show_dialogue("Treasure Chest", "The chest is empty.")
-end

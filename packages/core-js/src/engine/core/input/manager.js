@@ -448,28 +448,49 @@ export default class InputManager {
       if (this.isActionActive(action)) {
         // Map action names to avatar methods
         switch (action) {
-          case 'menu':
-            // todo -- need to find a way to pass in params with actions
+          case 'menu': {
+            const menuId = actions.menu?.menuId || 'main';
+            if (this.engine?.menuManager?.openMenu && this.engine.menuManager.menus?.[menuId]) {
+              this.engine.menuManager.openMenu(menuId);
+              return null;
+            }
+            if (this.engine?.hud?.inventoryUI?.toggle && actions.menu?.openInventory) {
+              this.engine.hud.inventoryUI.toggle();
+              return null;
+            }
+            const customItems = actions.menu?.items;
+            if (customItems && typeof customItems === 'object') {
+              return avatar.openMenu(customItems, Object.keys(customItems));
+            }
             return avatar.openMenu(
               {
-                main: {
-                  text: 'Close Menu',
-                  x: 100,
-                  y: 100,
-                  w: 150,
-                  h: 75,
-                  colours: {
-                    top: '#333',
-                    bottom: '#777',
-                    background: '#999',
-                  },
+                resume: {
+                  text: 'Resume',
+                  x: 80,
+                  y: 80,
+                  w: 180,
+                  h: 44,
+                  colours: { top: '#1e293b', bottom: '#334155', background: '#0f172a' },
                   trigger: menu => {
                     menu.completed = true;
                   },
                 },
+                inventory: {
+                  text: 'Inventory',
+                  x: 80,
+                  y: 132,
+                  w: 180,
+                  h: 44,
+                  colours: { top: '#1e293b', bottom: '#334155', background: '#0f172a' },
+                  trigger: menu => {
+                    menu.completed = true;
+                    this.engine?.hud?.inventoryUI?.toggle?.();
+                  },
+                },
               },
-              ['main']
+              ['resume', 'inventory']
             );
+          }
           case 'chat':
             return new ActionLoader(
               this.engine,

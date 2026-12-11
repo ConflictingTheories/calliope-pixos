@@ -64,9 +64,20 @@ export default defineConfig(() => {
             }
             if (rel) {
               const filePath = path.resolve(demosRoot, rel);
-              if (filePath.startsWith(`${demosRoot}${path.sep}`) && fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+              if (
+                filePath.startsWith(`${demosRoot}${path.sep}`) &&
+                fs.existsSync(filePath) &&
+                fs.lstatSync(filePath).isFile()
+              ) {
                 const ext = path.extname(filePath).toLowerCase();
-                res.setHeader('Content-Type', ext === '.pxz' ? 'application/x-pixozine+zip' : ext === '.json' ? 'application/json' : 'application/octet-stream');
+                res.setHeader(
+                  'Content-Type',
+                  ext === '.pxz'
+                    ? 'application/x-pixozine+zip'
+                    : ext === '.json'
+                      ? 'application/json'
+                      : 'application/octet-stream'
+                );
                 if (req.method === 'HEAD') {
                   res.statusCode = 200;
                   res.end();
@@ -82,6 +93,7 @@ export default defineConfig(() => {
       },
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: null,
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.js',
@@ -105,13 +117,13 @@ export default defineConfig(() => {
           categories: ['utilities'],
           icons: [
             {
-              src: '/assets/icons/icon-512x512.png',
+              src: './assets/icons/icon-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/assets/icons/icon-192x192.png',
+              src: './assets/icons/icon-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',

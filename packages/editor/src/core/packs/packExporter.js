@@ -70,10 +70,11 @@ export function categorizeProjectPaths(paths) {
     const meta = PACK_CATEGORIES[category];
     const baseName = clean.split('/').pop() || clean;
     const stem = baseName.replace(/\.[^.]+$/, '');
-    const idSlug = stem
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
-      .replace(/^-|-$/g, '') || 'asset';
+    const idSlug =
+      stem
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-|-$/g, '') || 'asset';
 
     const entry =
       meta.idFrom === 'path'
@@ -85,10 +86,11 @@ export function categorizeProjectPaths(paths) {
 
   if (mapGroups.size > 0) {
     contents.templates = [...mapGroups.entries()].map(([mapId, files]) => ({
-      id: mapId
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/^-|-$/g, '') || 'map-template',
+      id:
+        mapId
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-|-$/g, '') || 'map-template',
       name: mapId,
       files: files.sort(),
     }));

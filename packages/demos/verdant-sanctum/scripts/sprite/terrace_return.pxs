@@ -1,4 +1,0 @@
-pixos.play_sfx('audio/sfx/chime.ogg')
-pixos.hide_interaction_prompt()
-pixos.set_zone('sunlit_terrace')
-pixos.set_mode('explore')

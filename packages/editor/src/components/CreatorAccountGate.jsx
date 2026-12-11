@@ -81,16 +81,6 @@ export default function CreatorAccountGate({
   const handleDemoCreatorLogin = async () => {
     setBusy(true);
     setError('');
-    const fallbackUser = {
-      id: 'creator-demo',
-      email: 'creator@pixospritz.dev',
-      username: 'lanternkeeper',
-      displayName: 'Lantern Keeper',
-      studioName: 'Emberfall Workshop',
-      role: 'creator',
-      verifiedCreator: true,
-      purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
-    };
     try {
       const res = await fetch(`${DEFAULT_API_BASE}/auth/login`, {
         method: 'POST',
@@ -100,14 +90,18 @@ export default function CreatorAccountGate({
       if (res.ok) {
         const data = await res.json();
         applySession({ user: data.user, token: data.token });
+        onClose?.();
       } else {
-        applySession({ user: fallbackUser, token: 'local-demo-token' });
+        setError(
+          'PixoSpritz Hub is unavailable. Continue in Public Demo Mode for full local authoring.'
+        );
       }
     } catch {
-      applySession({ user: fallbackUser, token: 'local-demo-token' });
+      setError(
+        'Cannot reach PixoSpritz Hub right now. Continue in Public Demo Mode for full local authoring.'
+      );
     } finally {
       setBusy(false);
-      onClose?.();
     }
   };
 
@@ -136,26 +130,14 @@ export default function CreatorAccountGate({
         onClose?.();
         return;
       }
-      if (mode === 'login' && res.status === 401) {
-        setError(data.error || 'Invalid email or password.');
-        return;
-      }
-      throw new Error(data.error || 'Server offline');
+      setError(
+        data.error ||
+          (mode === 'login' ? 'Invalid email or password.' : 'Unable to register account.')
+      );
     } catch {
-      // Offline / static fallback creates a local PixoSpritz creator session
-      applySession({
-        user: {
-          id: `user-${Date.now().toString(36)}`,
-          email,
-          username: email.split('@')[0],
-          displayName: displayName || email.split('@')[0],
-          studioName,
-          role: 'creator',
-          purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
-        },
-        token: `local-${Date.now().toString(36)}`,
-      });
-      onClose?.();
+      setError(
+        'Unable to reach PixoSpritz Hub. You can continue working locally in Public Demo Mode without signing in.'
+      );
     } finally {
       setBusy(false);
     }

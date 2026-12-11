@@ -160,8 +160,7 @@ export const TOOLS = [
     title: 'Tileset Atlas',
     load: () => import('../tileset-editor/TilesetEditor.jsx'),
     matches: n =>
-      /(?:^|\/)tileset\.json$/i.test(n) ||
-      /(?:^|\/)tilesets\/[^/]+\/tileset\.json$/i.test(n),
+      /(?:^|\/)tileset\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/tileset\.json$/i.test(n),
     chunk: 'tool-tileset',
   }),
   defineTool({
@@ -176,24 +175,21 @@ export const TOOLS = [
     title: '3D Block Geometry',
     load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
     matches: n =>
-      /(?:^|\/)geometry\.json$/i.test(n) ||
-      /(?:^|\/)tilesets\/[^/]+\/geometry\.json$/i.test(n),
+      /(?:^|\/)geometry\.json$/i.test(n) || /(?:^|\/)tilesets\/[^/]+\/geometry\.json$/i.test(n),
     chunk: 'tool-geometry',
   }),
   defineTool({
     id: 'sprite-editor',
     title: 'Sprite Editor',
     load: () => import('../sprite-editor/index.jsx'),
-    matches: n =>
-      /(?:^|\/)sprites\/.+\.json$/i.test(n) || /(?:^|\/)sprite\.json$/i.test(n),
+    matches: n => /(?:^|\/)sprites\/.+\.json$/i.test(n) || /(?:^|\/)sprite\.json$/i.test(n),
     chunk: 'tool-sprite',
   }),
   defineTool({
     id: 'menu-editor',
     title: 'Menu Editor',
     load: () => import('../menu-editor/MenuEditorTool.jsx'),
-    matches: n =>
-      /(?:^|\/)menus\/.+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
+    matches: n => /(?:^|\/)menus\/.+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
     chunk: 'tool-menu',
   }),
   defineTool({
@@ -208,8 +204,7 @@ export const TOOLS = [
     id: 'hud-editor',
     title: 'HUD & UI Studio',
     load: () => import('../hud-editor/index.jsx'),
-    matches: n =>
-      /(?:^|\/)hud\.json$/i.test(n) || /(?:^|\/)(?:hud|ui)\/.+\.json$/i.test(n),
+    matches: n => /(?:^|\/)hud\.json$/i.test(n) || /(?:^|\/)(?:hud|ui)\/.+\.json$/i.test(n),
     chunk: 'tool-hud',
   }),
   defineTool({
@@ -250,8 +245,13 @@ export const TOOLS = [
 /** JSON files fall back to the script editor when no specialist matches. */
 export const FALLBACK_TOOL_ID = 'script-editor';
 
+const TOOL_ID_ALIASES = {
+  'project-overview': 'world-overview',
+};
+
 export function getTool(id) {
-  return TOOLS.find(t => t.id === id) || null;
+  const canonical = TOOL_ID_ALIASES[id] || id;
+  return TOOLS.find(t => t.id === canonical) || null;
 }
 
 /**

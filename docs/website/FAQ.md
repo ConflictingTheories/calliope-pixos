@@ -13,7 +13,7 @@ PixoSpritz uses the **PixoSpritz Dual License** (see the root `LICENSE` file):
 
 ## What platforms are supported?
 
-Games packaged as `.pxz` (Pixozine v1.1.0) bundles run in modern WebGL2 browsers via the PixoSpritz Console (`packages/console`), on macOS, Windows, and Linux desktops via the Electron desktop wrapper (`packages/player-desktop`), and natively on Linux & ARM handhelds (such as the Anbernic RG353V) via the C / OpenGL ES / Lua 5.4 runtime (`packages/core-c`).
+Games packaged as `.pxz` (Spritz v1.1.0) bundles run in modern WebGL2 browsers via the PixoSpritz Console (`packages/console`), on macOS, Windows, and Linux desktops via the Electron desktop wrapper (`packages/player-desktop`), and natively on Linux & ARM handhelds (such as the Anbernic RG353V) via the C / OpenGL ES / Lua 5.4 runtime (`packages/core-c`).
 
 ## Do I need to be a programmer?
 

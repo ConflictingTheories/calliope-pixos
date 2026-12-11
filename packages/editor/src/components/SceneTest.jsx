@@ -681,17 +681,23 @@ export default function SceneTest({
               onTouchStart={e => {
                 const eng = engineRef.current;
                 if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mousedown'));
+                eng.inputManager.mouse.mouseEvent(
+                  normalizePointerEvent(e, hudRef.current, 'mousedown')
+                );
               }}
               onTouchMove={e => {
                 const eng = engineRef.current;
                 if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mousemove'));
+                eng.inputManager.mouse.mouseEvent(
+                  normalizePointerEvent(e, hudRef.current, 'mousemove')
+                );
               }}
               onTouchEnd={e => {
                 const eng = engineRef.current;
                 if (!eng?.inputManager?.mouse) return;
-                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mouseup'));
+                eng.inputManager.mouse.mouseEvent(
+                  normalizePointerEvent(e, hudRef.current, 'mouseup')
+                );
               }}
               style={{
                 touchAction: 'none',

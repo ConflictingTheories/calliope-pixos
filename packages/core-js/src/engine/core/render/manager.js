@@ -83,138 +83,138 @@ export default class RenderManager {
   constructor(engine) {
     /** @type {import('../index.js').default} */
     this.engine = engine;
-      /** @type {boolean} */
-      this.fullscreen = engine.fullscreen;
+    /** @type {boolean} */
+    this.fullscreen = engine.fullscreen;
 
-      // Matrices
-      /** @type {Float32Array} */
-      this.uProjMat = create();
-      /** @type {Float32Array} */
-      this.uModelMat = create();
-      /** @type {Float32Array} */
-      this.normalMatrix = create3();
-      /** @type {Array<[Float32Array, Float32Array]>} */
-      this.modelViewMatrixStack = [];
+    // Matrices
+    /** @type {Float32Array} */
+    this.uProjMat = create();
+    /** @type {Float32Array} */
+    this.uModelMat = create();
+    /** @type {Float32Array} */
+    this.normalMatrix = create3();
+    /** @type {Array<[Float32Array, Float32Array]>} */
+    this.modelViewMatrixStack = [];
 
-      // Properties
-      /** @type {Vector} */
-      this.scale = new Vector(1, 1, 1);
-      /** @type {boolean} */
-      this.initializedWebGl = false;
+    // Properties
+    /** @type {Vector} */
+    this.scale = new Vector(1, 1, 1);
+    /** @type {boolean} */
+    this.initializedWebGl = false;
 
-      // Explicit WebGL context lifecycle state machine.
-      // uninitialized -> initialized -> contextLost <-> contextRestored -> disposed
-      /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
-      this.contextLifecycle = createMachine({
-        initial: 'uninitialized',
-        states: {
-          uninitialized: {
-            on: { INIT_OK: { target: 'initialized' } },
-          },
-          initialized: {
-            on: {
-              CONTEXT_LOST: { target: 'contextLost' },
-              DISPOSE: { target: 'disposed' },
-            },
-          },
-          contextLost: {
-            on: {
-              CONTEXT_RESTORED: { target: 'contextRestored' },
-              DISPOSE: { target: 'disposed' },
-            },
-          },
-          contextRestored: {
-            entry: () => {
-              // After context restore, all WebGL resources (shaders, FBOs,
-              // textures, programs) are invalid and must be re-created.
-              // Mark as uninitialized so the next init() call rebuilds them.
-              this.initializedWebGl = false;
-            },
-            on: {
-              INIT_OK: { target: 'initialized' },
-              DISPOSE: { target: 'disposed' },
-            },
-          },
-          disposed: {},
+    // Explicit WebGL context lifecycle state machine.
+    // uninitialized -> initialized -> contextLost <-> contextRestored -> disposed
+    /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
+    this.contextLifecycle = createMachine({
+      initial: 'uninitialized',
+      states: {
+        uninitialized: {
+          on: { INIT_OK: { target: 'initialized' } },
         },
-      });
+        initialized: {
+          on: {
+            CONTEXT_LOST: { target: 'contextLost' },
+            DISPOSE: { target: 'disposed' },
+          },
+        },
+        contextLost: {
+          on: {
+            CONTEXT_RESTORED: { target: 'contextRestored' },
+            DISPOSE: { target: 'disposed' },
+          },
+        },
+        contextRestored: {
+          entry: () => {
+            // After context restore, all WebGL resources (shaders, FBOs,
+            // textures, programs) are invalid and must be re-created.
+            // Mark as uninitialized so the next init() call rebuilds them.
+            this.initializedWebGl = false;
+          },
+          on: {
+            INIT_OK: { target: 'initialized' },
+            DISPOSE: { target: 'disposed' },
+          },
+        },
+        disposed: {},
+      },
+    });
 
-      // Effects
-      /** @type {string[]} */
-      this.effects = [];
-      /** @type {Object.<string, WebGLProgram>} */
-      this.effectPrograms = {};
-      /** @type {WebGLFramebuffer|null} */
-      this.framebuffer = null; // Framebuffer for off-screen rendering (e.g., picker)
+    // Effects
+    /** @type {string[]} */
+    this.effects = [];
+    /** @type {Object.<string, WebGLProgram>} */
+    this.effectPrograms = {};
+    /** @type {WebGLFramebuffer|null} */
+    this.framebuffer = null; // Framebuffer for off-screen rendering (e.g., picker)
 
-      // Picker State - true when rendering for object picking
-      /** @type {boolean} */
-      this.isPickerPass = false;
+    // Picker State - true when rendering for object picking
+    /** @type {boolean} */
+    this.isPickerPass = false;
 
-      // Transition Manager
-      /** @type {TransitionManager} */
-      this.transitionManager = new TransitionManager(this);
+    // Transition Manager
+    /** @type {TransitionManager} */
+    this.transitionManager = new TransitionManager(this);
 
-      // Shader Manager
-      /** @type {ShaderManager} */
-      this.shaderManager = new ShaderManager(this);
+    // Shader Manager
+    /** @type {ShaderManager} */
+    this.shaderManager = new ShaderManager(this);
 
-      /** @type {{tilesDrawn: number, spritesDrawn: number, objectsDrawn: number}} */
-      this.debug = {
-        tilesDrawn: 0,
-        spritesDrawn: 0,
-        objectsDrawn: 0,
-      };
+    /** @type {{tilesDrawn: number, spritesDrawn: number, objectsDrawn: number}} */
+    this.debug = {
+      tilesDrawn: 0,
+      spritesDrawn: 0,
+      objectsDrawn: 0,
+    };
 
-      /** @type {RenderStats} Render resource instrumentation (P4-05). */
-      this.stats = new RenderStats();
+    /** @type {RenderStats} Render resource instrumentation (P4-05). */
+    this.stats = new RenderStats();
 
-      // Camera
-      /** @type {CameraManager} */
-      this.cameraManager = new CameraManager(this);
-      /** @type {import('./camera.js').Camera} */
-      this.camera = this.cameraManager.camera;
-      this.camera.setCamera(); // Initialize camera view matrix for legacy compatibility
+    // Camera
+    /** @type {CameraManager} */
+    this.cameraManager = new CameraManager(this);
+    /** @type {import('./camera.js').Camera} */
+    this.camera = this.cameraManager.camera;
+    this.camera.setCamera(); // Initialize camera view matrix for legacy compatibility
 
-      // Initialize camera effects after camera is created
-      this.cameraEffects = new CameraEffects(this.camera);
+    // Initialize camera effects after camera is created
+    this.cameraEffects = new CameraEffects(this.camera);
 
-      // Lights
-      /** @type {LightManager} */
-      this.lightManager = new LightManager(this);
+    // Lights
+    /** @type {LightManager} */
+    this.lightManager = new LightManager(this);
 
-      // Skybox
-      /** @type {SkyboxManager} */
-      this.skyboxManager = new SkyboxManager(this);
+    // Skybox
+    /** @type {SkyboxManager} */
+    this.skyboxManager = new SkyboxManager(this);
 
-      // Particle system
-      /** @type {ParticleManager} */
-      this.particleManager = new ParticleManager(this);
+    // Particle system
+    /** @type {ParticleManager} */
+    this.particleManager = new ParticleManager(this);
 
-      // Level of Detail manager for performance optimization
-      /** @type {LODManager} */
-      this.lodManager = new LODManager(this);
+    // Level of Detail manager for performance optimization
+    /** @type {LODManager} */
+    this.lodManager = new LODManager(this);
 
-      // Frustum culling for performance optimization
-      /** @type {FrustumCuller} */
-      this.frustumCuller = new FrustumCuller(this);
+    // Frustum culling for performance optimization
+    /** @type {FrustumCuller} */
+    this.frustumCuller = new FrustumCuller(this);
 
-      // Instanced rendering for sprite batching (reduces draw calls)
-      /** @type {InstancedRenderer} */
-      this.instancedRenderer = new InstancedRenderer(this);
+    // Instanced rendering for sprite batching (reduces draw calls)
+    /** @type {InstancedRenderer} */
+    this.instancedRenderer = new InstancedRenderer(this);
 
-      // Texture atlas for batched rendering
-      /** @type {TextureAtlas} */
-      this.textureAtlas = new TextureAtlas(this);
+    // Texture atlas for batched rendering
+    /** @type {TextureAtlas} */
+    this.textureAtlas = new TextureAtlas(this);
 
-      // Camera effects already initialized above (line 142)
+    // Camera effects already initialized above (line 142)
 
-      // Particle shader program
-      /** @type {WebGLProgram|null} */
-      this.particleShaderProgram = null;
+    // Particle shader program
+    /** @type {WebGLProgram|null} */
+    this.particleShaderProgram = null;
 
-      /** @type {WebGLProgram|null} */
-      this.shaderProgram = null; // The main shader program for rendering game objects
+    /** @type {WebGLProgram|null} */
+    this.shaderProgram = null; // The main shader program for rendering game objects
 
     // Effect Manager for post-processing
     /** @type {EffectManager} */

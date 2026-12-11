@@ -73,7 +73,7 @@ a handler runs; `runTool(name, args, ctx)` returns a uniform
 Tools: `bake_3d_sprite`, `generate_sprite`, `generate_sprite_config`,
 `generate_spritesheet_image`, `generate_portrait`, `generate_tileset`,
 `generate_audio`, `generate_script`, `generate_cutscene`,
-`create_pixozine_scaffold`, `list_project_assets`, plus specialist tools
+`create_spritz_scaffold`, `list_project_assets`, plus specialist tools
 `generate_story_arc`, `generate_dialogue`, `generate_map_level`,
 `generate_3d_object`, `generate_overlay_sheet`, `generate_character_build`,
 `generate_sfx`, `generate_music`, `generate_network_config`, and

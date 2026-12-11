@@ -3,7 +3,7 @@
 **Version:** 1.0.0  
 **Last Updated:** 2026
 
-> **Sandbox Notice:** Published `.pxz` / Pixozine scripts execute under PixoSpritz's sandbox-by-default policy across both the JS Worker boundary (`packages/core-js`) and the C/Lua 5.4 runtime (`packages/core-c`). Unsafe OS/filesystem/native-loader functions (`os.execute`, `os.remove`, `io.popen`, host filesystem `io.*`, `package.loadlib`, native module searchers, and arbitrary host `debug.*` inspection) are disabled unless explicitly capability-granted by the host. Use the `pixos.*` API documented in [`PIXOSCRIPT_REFERENCE.md`](PIXOSCRIPT_REFERENCE.md) for game state, dialogue, saves, audio, and zone operations.
+> **Sandbox Notice:** Published `.pxz` Spritz scripts execute under PixoSpritz's sandbox-by-default policy across both the JS Worker boundary (`packages/core-js`) and the C/Lua 5.4 runtime (`packages/core-c`). Unsafe OS/filesystem/native-loader functions (`os.execute`, `os.remove`, `io.popen`, host filesystem `io.*`, `package.loadlib`, native module searchers, and arbitrary host `debug.*` inspection) are disabled unless explicitly capability-granted by the host. Use the `pixos.*` API documented in [`PIXOSCRIPT_REFERENCE.md`](PIXOSCRIPT_REFERENCE.md) for game state, dialogue, saves, audio, and zone operations.
 
 ---
 

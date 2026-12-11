@@ -246,6 +246,51 @@ export class CommandBus {
     return { ok: true };
   }
 
+  registerService(name, value) {
+    if (!this.services) this.services = new Map();
+    if (this.services instanceof Map) {
+      this.services.set(name, value);
+    } else {
+      this.services[name] = value;
+    }
+    return this;
+  }
+
+  unregisterService(name) {
+    if (!this.services) return;
+    if (this.services instanceof Map) {
+      this.services.delete(name);
+    } else {
+      delete this.services[name];
+    }
+  }
+
+  getService(name) {
+    if (!this.services) return undefined;
+    return this.services instanceof Map ? this.services.get(name) : this.services[name];
+  }
+
+  /**
+   * Cross-tool asset navigation helper (ED-07).
+   * Resolves a package path to its target tool via the registered opener
+   * service or emits an `open-asset-reference` event so the EditorShell
+   * routes directly to the owning editor tool.
+   * @param {string} assetPath
+   * @param {object} [options]
+   */
+  openAssetReference(assetPath, options = {}) {
+    if (!assetPath || typeof assetPath !== 'string') return false;
+    const normalized = assetPath.replace(/^\/+/, '');
+    const handler = this.getService('openAssetReference');
+    if (typeof handler === 'function') {
+      handler(normalized, options);
+      this.emit('open-asset-reference', { path: normalized, options });
+      return true;
+    }
+    this.emit('open-asset-reference', { path: normalized, options });
+    return true;
+  }
+
   get canUndo() {
     if (this.undoHandler && typeof this.undoHandler.canUndo === 'function') {
       return this.undoHandler.canUndo();

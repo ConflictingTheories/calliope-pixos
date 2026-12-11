@@ -922,4 +922,4 @@ interface ItemDefinition {
 
 ---
 
-_For the PixoScript API reference, see [PixoScript Reference](./PIXOSCRIPT_REFERENCE.md) (synced alongside this page) or [`docs/scripting/PIXOSCRIPT_REFERENCE.md`](../scripting/PIXOSCRIPT_REFERENCE.md)._
+_For the PixoScript API reference, see [`docs/scripting/PIXOSCRIPT_REFERENCE.md`](../scripting/PIXOSCRIPT_REFERENCE.md)._

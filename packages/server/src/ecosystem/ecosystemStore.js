@@ -23,330 +23,41 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(derived, expected);
 }
 
-const DEFAULT_ANNOUNCEMENTS = [
-  {
-    id: 'ann-mana-rig-v2',
-    date: '2026-12-08',
-    tag: 'Release',
-    title: 'Formalized 48×64 Modular Character Rig & Native Pixel-Art VFX Engine',
-    summary:
-      'All PixoSpritz Character Designer layers now share a formalized 48×64 (2× crisp) pixel-art rig with 4-tone hue-shifted ramps, alongside our zero-dependency dual-buffer pixel-art VFX & Transitions engine.',
-  },
-  {
-    id: 'ann-ecosystem-launch',
-    date: '2026-12-05',
-    tag: 'Ecosystem',
-    title: 'PixoSpritz Creator Accounts, Asset Store & Shared Universes Preview',
-    summary:
-      'Publish .pxz spritzes and .pxpack asset bundles directly from the Creator Dashboard, buy assets via Account or Guest Checkout, and collaborate inside Community Shared Universes.',
-  },
-  {
-    id: 'ann-spritz-spec',
-    date: '2026-11-28',
-    tag: 'Spec',
-    title: 'Introducing the .pxz Spritz Package & Unified State Database',
-    summary:
-      'Every PixoSpritz creation — games, visual novels, interactive movies, dioramas, and puzzles — is now a unified .pxz spritz backed by the universal State & World Database and portable .pxa avatars.',
-  },
-];
+import { fileURLToPath } from 'node:url';
 
-const DEFAULT_TUTORIALS = [
-  {
-    id: 'tut-first-spritz',
-    level: 'Beginner',
-    duration: '10 min',
-    category: 'Mental Models & Studio',
-    title: 'Build Your First Spritz & Link Two Zones with Portals',
-    summary:
-      'Learn the PixoSpritz mental model, paint two zones in the World perspective, wire a door portal, and playtest live with Ctrl+T.',
-    href: 'docs.html?topic=zones-portals',
-  },
-  {
-    id: 'tut-event-scripting',
-    level: 'Beginner',
-    duration: '12 min',
-    category: 'PixoScript (.pxs)',
-    title: 'Script NPC Events, Flags & Locked Gates in PixoScript',
-    summary:
-      'Use the State Database and clean Lua-style pixos.* commands to build dialogue choices, keys, quests, and gated portals.',
-    href: 'docs.html?topic=scripting',
-  },
-  {
-    id: 'tut-pixel-vfx',
-    level: 'Intermediate',
-    duration: '15 min',
-    category: 'Cutscenes & VFX',
-    title: 'Direct SpritzCut 2.0 Cutscenes & Native Pixel-Art VFX',
-    summary:
-      'Combine camera rails, dialogue beats, pixel-art spell bursts, hit flashes, and iris wipes in the Studio Cutscene & VFX editors.',
-    href: 'docs.html?topic=cutscenes-vfx',
-  },
-  {
-    id: 'tut-mana-avatars',
-    level: 'Intermediate',
-    duration: '15 min',
-    category: 'Studio & Avatars',
-    title: 'Design Modular Pixel Characters & Portable .pxa Avatars',
-    summary:
-      'Build modular characters in the Studio Character Designer and follow all five hands-on creator walkthroughs.',
-    href: 'docs.html?topic=tutorials',
-  },
-];
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SHARED_ECOSYSTEM_JSON = path.resolve(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'website',
+  'data',
+  'ecosystem.json'
+);
 
-const DEFAULT_UNIVERSES = [
-  {
-    id: 'uni-emberfall',
-    name: 'Emberfall Chronicles',
-    tagline: 'Lantern-lit frontier towns, ancient relics, and modular hero lineages.',
-    curator: 'PixoSpritz Studio',
-    license: 'CC-BY-SA Community Canon',
-    memberCount: 184,
-    spritzCount: 9,
-    assetPackCount: 14,
-    featuredSpritzId: 'game-emberfall-haven',
-    tags: ['Fantasy', '16-Bit', 'RPG', 'BYOC Ready'],
-  },
-  {
-    id: 'uni-verdant-isles',
-    name: 'Verdant Sanctum Isles',
-    tagline: 'Sunlit terraced gardens, bioluminescent grottos, and tactical spirit guardians.',
-    curator: 'Calliope Collective',
-    license: 'Open Shared Universe',
-    memberCount: 126,
-    spritzCount: 6,
-    assetPackCount: 11,
-    featuredSpritzId: 'game-verdant-sanctum',
-    tags: ['Tactics', 'Diorama', 'Botanical', '3D-Pixel'],
-  },
-  {
-    id: 'uni-aether-frontier',
-    name: 'Aether Frontier',
-    tagline: 'HD-2D sky ruins, crystalline obelisks, and collaborative episodic visual novels.',
-    curator: 'Starlight Guild',
-    license: 'Creator Revenue Share',
-    memberCount: 92,
-    spritzCount: 5,
-    assetPackCount: 8,
-    featuredSpritzId: 'game-aether-chronicles',
-    tags: ['Sci-Fantasy', 'Visual Novel', 'Cutscenes'],
-  },
-];
+function loadSharedEcosystemSeed() {
+  try {
+    if (fs.existsSync(SHARED_ECOSYSTEM_JSON)) {
+      const parsed = JSON.parse(fs.readFileSync(SHARED_ECOSYSTEM_JSON, 'utf8'));
+      return {
+        announcements: Array.isArray(parsed.announcements) ? parsed.announcements : [],
+        tutorials: Array.isArray(parsed.tutorials) ? parsed.tutorials : [],
+        universes: Array.isArray(parsed.universes) ? parsed.universes : [],
+        catalog: Array.isArray(parsed.catalog) ? parsed.catalog : [],
+      };
+    }
+  } catch (err) {
+    console.warn('[EcosystemStore] Failed to load shared ecosystem.json:', err.message);
+  }
+  return { announcements: [], tutorials: [], universes: [], catalog: [] };
+}
 
-const DEFAULT_CATALOG = [
-  // --- ASSET STORE FRONT ---
-  {
-    id: 'asset-mana-hero-pack',
-    type: 'asset',
-    title: 'Modular Hero Overlay Pack (48×64)',
-    category: 'Characters & Avatars',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxpack',
-    featured: true,
-    tags: ['16-Bit', '48x64', 'BYOC', 'Overlays'],
-    description:
-      'Formalized 48×64 (2× crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.',
-    downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
-    previewBadge: '48×64 Modular Rig',
-    downloads: 1240,
-  },
-  {
-    id: 'asset-pixel-vfx-grimoire',
-    type: 'asset',
-    title: 'Elemental Pixel-Art VFX & Transitions Grimoire',
-    category: 'VFX & Shaders',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 900,
-    format: '.pxpack',
-    featured: true,
-    tags: ['VFX', 'Transitions', 'Native Engine', 'Pixel Art'],
-    description:
-      '24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris & diamond wipes) ready for SpritzCut 2.0.',
-    downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
-    previewBadge: '24 Native VFX',
-    downloads: 865,
-  },
-  {
-    id: 'asset-verdant-terrace-tiles',
-    type: 'asset',
-    title: 'Verdant Sanctum Terrace & Grotto Tileset',
-    category: 'Tilesets & Props',
-    creatorId: 'creator-calliope',
-    creatorName: 'Calliope Collective',
-    universeId: 'uni-verdant-isles',
-    priceCents: 1200,
-    format: '.pxpack',
-    featured: true,
-    tags: ['Tileset', '3D Props', 'Fantasy', 'Botanical'],
-    description:
-      'Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for PixoSpritz isometric & 2.5D zones.',
-    downloadPath: '/demos/verdant-sanctum/verdant-sanctum.pxz',
-    previewBadge: '160+ Tiles & Props',
-    downloads: 540,
-  },
-  {
-    id: 'asset-hearth-chiptune-ost',
-    type: 'asset',
-    title: 'Emberfall Hearth & Tavern Audio Pack',
-    category: 'Audio & SFX',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxpack',
-    featured: false,
-    tags: ['Free', 'Audio', 'OGG', 'Fantasy', 'SFX'],
-    description:
-      '12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips — free launch pack.',
-    downloadPath: '/demos/skyward-citadel/skyward-citadel.pxz',
-    previewBadge: 'Free · 12 Loops + 40 SFX',
-    downloads: 412,
-  },
-  {
-    id: 'asset-vn-dialogue-frames',
-    type: 'asset',
-    title: 'Storybook Spritz UI & Dialogue Frames',
-    category: 'UI & Themes',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-aether-frontier',
-    priceCents: 0,
-    format: '.pxpack',
-    featured: false,
-    tags: ['Free', 'UI', 'Visual Novel', 'Themes', '9-Slice'],
-    description:
-      'Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and RPGs — free launch pack.',
-    downloadPath: '/demos/aether-chronicles/aether-chronicles.pxz',
-    previewBadge: 'Free · 6 UI Themes',
-    downloads: 318,
-  },
-
-  // --- GAME / SPRITZ STORE FRONT ---
-  {
-    id: 'game-emberfall-haven',
-    type: 'game',
-    title: 'Emberfall Haven',
-    category: 'Fantasy RPG Spritz',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxz',
-    featured: true,
-    tags: ['Flagship', 'BYOC', '16-Bit Art', 'VFX'],
-    description:
-      'Explore a warm lantern-lit village, customize your modular pixel hero live in the Character Designer, and experience native pixel-art VFX & cutscenes.',
-    manifestUrl: '/demos/emberfall-haven/manifest.json',
-    pxzUrl: '/demos/emberfall-haven/emberfall-haven.pxz',
-    downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
-    previewBadge: 'Free Flagship',
-    downloads: 3420,
-  },
-  {
-    id: 'game-skyward-citadel',
-    type: 'game',
-    title: 'Skyward Citadel',
-    category: 'Action Platformer Spritz',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxz',
-    featured: true,
-    tags: ['2.5D Physics', 'Platformer', 'Castle Kit', 'Free'],
-    description:
-      'High-altitude 2.5D platforming across stone battlements and sky bridges with Kenney Castle Kit landmarks and studio OGG soundscapes.',
-    manifestUrl: '/demos/skyward-citadel/manifest.json',
-    pxzUrl: '/demos/skyward-citadel/skyward-citadel.pxz',
-    downloadPath: '/demos/skyward-citadel/skyward-citadel.pxz',
-    previewBadge: 'Free Platformer',
-    downloads: 1750,
-  },
-  {
-    id: 'game-verdant-sanctum',
-    type: 'game',
-    title: 'Verdant Sanctum',
-    category: 'Tactical RPG Spritz',
-    creatorId: 'creator-calliope',
-    creatorName: 'Calliope Collective',
-    universeId: 'uni-verdant-isles',
-    priceCents: 0,
-    format: '.pxz',
-    featured: true,
-    tags: ['Tactics', '3D Garden', 'Free'],
-    description:
-      '3D terraced garden and tactical RPG showcase featuring sunlit plateaus, a hidden bioluminescent grotto, and grid-based tactical battles.',
-    manifestUrl: '/demos/verdant-sanctum/manifest.json',
-    pxzUrl: '/demos/verdant-sanctum/verdant-sanctum.pxz',
-    downloadPath: '/demos/verdant-sanctum/verdant-sanctum.pxz',
-    previewBadge: 'Free Showcase',
-    downloads: 2180,
-  },
-  {
-    id: 'game-elemental-trials',
-    type: 'game',
-    title: 'The Elemental Trials',
-    category: 'Adventure Spritz',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxz',
-    featured: false,
-    tags: ['RPG', 'Cutscenes', 'Multi-Zone'],
-    description:
-      'Multi-zone adventure blending exploration, tactics, SpritzCut 2.0 cutscenes, custom shaders, and PixoScript world triggers.',
-    manifestUrl: '/demos/example-spritz/manifest.json',
-    pxzUrl: '/demos/example-spritz/elemental-trials.pxz',
-    downloadPath: '/demos/example-spritz/elemental-trials.pxz',
-    previewBadge: 'Free Demo',
-    downloads: 1890,
-  },
-  {
-    id: 'game-aether-chronicles',
-    type: 'game',
-    title: 'Aether Chronicles: Eco Bastion',
-    category: 'Sci-Fantasy Spritz',
-    creatorId: 'creator-starlight',
-    creatorName: 'Starlight Guild',
-    universeId: 'uni-aether-frontier',
-    priceCents: 0,
-    format: '.pxz',
-    featured: true,
-    tags: ['HD-2D', 'Tactics', 'Free'],
-    description:
-      'HD-2D sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.',
-    manifestUrl: '/demos/aether-chronicles/manifest.json',
-    pxzUrl: '/demos/aether-chronicles/aether-chronicles.pxz',
-    downloadPath: '/demos/aether-chronicles/aether-chronicles.pxz',
-    previewBadge: 'Free Showcase',
-    downloads: 940,
-  },
-  {
-    id: 'game-lantern-plaza-mp',
-    type: 'game',
-    title: 'Lantern Plaza: Co-Op Commons (Multiplayer)',
-    category: 'Multiplayer Co-Op Spritz',
-    creatorId: 'creator-studio',
-    creatorName: 'PixoSpritz Studio',
-    universeId: 'uni-emberfall',
-    priceCents: 0,
-    format: '.pxz',
-    featured: true,
-    tags: ['Multiplayer', 'WebSocket', 'Co-Op', 'Free'],
-    description:
-      'Real-time networked multiplayer showcase featuring live avatar sync, zone travel, emotes, and a shared lantern-beacon co-op ritual.',
-    manifestUrl: '/demos/lantern-plaza-mp/manifest.json',
-    pxzUrl: '/demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
-    downloadPath: '/demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
-    previewBadge: 'Free · Live Multiplayer',
-    downloads: 615,
-  },
-];
+const SHARED_SEED = loadSharedEcosystemSeed();
+const DEFAULT_ANNOUNCEMENTS = SHARED_SEED.announcements;
+const DEFAULT_TUTORIALS = SHARED_SEED.tutorials;
+const DEFAULT_UNIVERSES = SHARED_SEED.universes;
+const DEFAULT_CATALOG = SHARED_SEED.catalog;
 
 export class EcosystemStore {
   constructor(options = {}) {
@@ -382,7 +93,7 @@ export class EcosystemStore {
         role: 'creator',
         verifiedCreator: true,
         passwordHash: hashPassword('pixospritz'),
-        purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
+        purchasedItemIds: ['asset-hero-rig-pack', 'game-emberfall-haven'],
         createdAt: '2026-12-01T00:00:00.000Z',
       });
     }
@@ -473,7 +184,7 @@ export class EcosystemStore {
       role: 'creator',
       verifiedCreator: false,
       passwordHash: hashPassword(password),
-      purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
+      purchasedItemIds: ['asset-hero-rig-pack', 'game-emberfall-haven'],
       createdAt: new Date().toISOString(),
     };
     this.users.set(id, record);
@@ -604,8 +315,8 @@ export class EcosystemStore {
 
     if (listing.universeId && this.universes.has(listing.universeId)) {
       const uni = this.universes.get(listing.universeId);
-      if (type === 'game') uni.spritzCount += 1;
-      else uni.assetPackCount += 1;
+      if (type === 'game') uni.spritzCount = (uni.spritzCount || 0) + 1;
+      else uni.assetPackCount = (uni.assetPackCount || 0) + 1;
     }
 
     this._persist();

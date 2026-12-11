@@ -109,7 +109,11 @@ export function validatePackArchive(zipFiles, packJson) {
     });
   }
 
-  if (!packJson.contents || typeof packJson.contents !== 'object' || Array.isArray(packJson.contents)) {
+  if (
+    !packJson.contents ||
+    typeof packJson.contents !== 'object' ||
+    Array.isArray(packJson.contents)
+  ) {
     issues.push({
       code: 'missing-pack-contents',
       path: 'contents',

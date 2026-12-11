@@ -65,7 +65,7 @@ const HudEditorTool = getTool('hud-editor').component;
 const RPGDatabaseEditor = getTool('rpg-database-editor').component;
 const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
-const ProjectOverview = getTool('project-overview').component;
+const ProjectOverview = getTool('world-overview').component;
 const TilesetEditor = getTool('tileset-editor').component;
 const ModeEditor = getTool('mode-editor').component;
 const ShaderEditor = getTool('shader-editor').component;
@@ -1084,8 +1084,6 @@ const App = () => {
   useEffect(() => {
     activeTabIdRef.current = activeTabId;
   }, [activeTabId]);
-
-
 
   // (UX Phase 1) Dirty-dot indicators from the project store.
   useEffect(() => {
@@ -3791,9 +3789,7 @@ const App = () => {
           throw new Error(`Cartridge URL "${resolved}" returned HTML instead of a .pxz archive.`);
         }
         const blob = await response.blob();
-        const name = decodeURIComponent(
-          resolved.split(/[?#]/)[0].split('/').pop() || fallbackName
-        );
+        const name = decodeURIComponent(resolved.split(/[?#]/)[0].split('/').pop() || fallbackName);
         await handleLoadPackageFile(new File([blob], name, { type: 'application/zip' }));
       } catch (err) {
         toast(`Failed to open cartridge: ${err.message}`);
@@ -3803,11 +3799,17 @@ const App = () => {
   );
 
   const handleLoadLanternPlazaDemo = useCallback(() => {
-    return handleLoadRemoteCartridge('../demos/lantern-plaza-mp/lantern-plaza-mp.pxz', 'lantern-plaza-mp.pxz');
+    return handleLoadRemoteCartridge(
+      '../demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
+      'lantern-plaza-mp.pxz'
+    );
   }, [handleLoadRemoteCartridge]);
 
   const handleLoadElementalTrialsDemo = useCallback(() => {
-    return handleLoadRemoteCartridge('../demos/example-spritz/elemental-trials.pxz', 'elemental-trials.pxz');
+    return handleLoadRemoteCartridge(
+      '../demos/example-spritz/elemental-trials.pxz',
+      'elemental-trials.pxz'
+    );
   }, [handleLoadRemoteCartridge]);
 
   const [remixSource, setRemixSource] = useState(null);
@@ -3970,6 +3972,17 @@ const App = () => {
     },
     [findEntryByPath, openPackageAsset, toast]
   );
+
+  // Register cross-tool asset navigation on the shared CommandBus (ED-07).
+  useEffect(() => {
+    if (!bus || typeof bus.registerService !== 'function') return undefined;
+    bus.registerService('openAssetReference', (assetPath, opts) => {
+      handleAssetLink(assetPath, assetPath, opts);
+    });
+    return () => {
+      bus.unregisterService?.('openAssetReference');
+    };
+  }, [bus, handleAssetLink]);
 
   const [newFileDialogOpen, setNewFileDialogOpen] = useState(false);
   const [newFileInitialTemplate, setNewFileInitialTemplate] = useState('pxs');

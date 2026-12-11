@@ -79,7 +79,7 @@ Organized around four focused **Studio Perspectives**:
 
 ### Documentation
 
-Browse [docs/README.md](./docs/README.md) for guides, the [Spritz Package Format Spec v1.1.0](./packages/specs/PIXOZINE_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
+Browse [docs/readme.md](./docs/readme.md) for guides, the [Spritz Package Format Spec v1.1.0](./packages/specs/SPRITZ_FORMAT.md), and the [PixoScript Reference](./docs/scripting/PIXOSCRIPT_REFERENCE.md).
 
 ## License
 

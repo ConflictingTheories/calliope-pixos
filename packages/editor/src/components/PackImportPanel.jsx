@@ -278,24 +278,24 @@ export default function PackImportPanel({
             </div>
           )}
 
-          <Button
-            variant="primary"
-            disabled={busy || !plan?.writes.length}
-            onClick={handleImport}
-          >
+          <Button variant="primary" disabled={busy || !plan?.writes.length} onClick={handleImport}>
             Import selected
           </Button>
         </div>
       )}
 
       {error && (
-        <div style={{ color: 'var(--color-error, #ff7b72)', fontSize: 12, display: 'flex', gap: 6 }}>
+        <div
+          style={{ color: 'var(--color-error, #ff7b72)', fontSize: 12, display: 'flex', gap: 6 }}
+        >
           <AlertTriangle size={14} />
           <span>{error}</span>
         </div>
       )}
       {result && (
-        <div style={{ color: 'var(--color-success, #3fb950)', fontSize: 12, display: 'flex', gap: 6 }}>
+        <div
+          style={{ color: 'var(--color-success, #3fb950)', fontSize: 12, display: 'flex', gap: 6 }}
+        >
           <CheckCircle2 size={14} />
           <span>{result}</span>
         </div>

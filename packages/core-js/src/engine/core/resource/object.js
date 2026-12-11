@@ -118,14 +118,14 @@ export default class ModelObject extends Loadable {
       if (minZ == null || v[2] < minZ) minZ = v[2];
     }
 
-    // normalize x, y to fit in tile (todo)
-    let size = new Vector(maxX - minX, maxZ - minZ, maxY - minY);
+    // Normalize model footprint to fit a 1x1 tile safely (guarding against zero-extent axes)
+    const sx = Math.max(0.001, (maxX ?? 1) - (minX ?? 0));
+    const sy = Math.max(0.001, (maxY ?? 1) - (minY ?? 0));
+    const sz = Math.max(0.001, (maxZ ?? 1) - (minZ ?? 0));
+    const size = new Vector(sx, sz, sy);
     this.size = size;
-    this.scale = new Vector(
-      1 / Math.max(size.x, size.z),
-      1 / Math.max(size.x, size.z),
-      1 / Math.max(size.x, size.z)
-    );
+    const norm = 1 / Math.max(size.x, size.y, 0.001);
+    this.scale = new Vector(norm, norm, norm);
     if (instanceData.useScale) this.scale = instanceData.useScale;
     this.drawOffset = new Vector(0.5, 0.5, 0);
 

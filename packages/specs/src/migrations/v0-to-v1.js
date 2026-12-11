@@ -1,5 +1,5 @@
 /**
- * Migration: pre-versioned manifest -> pixozine format 1.0.0 (P1-04).
+ * Migration: pre-versioned manifest -> spritz format 1.0.0 (P1-04).
  *
  * Pre-1.0 manifests have no `format` / `formatVersion` fields. This migration
  * is pure: it never mutates its input and always returns a new object.
@@ -7,7 +7,7 @@
 export const from = '0.0.0';
 export const to = '1.0.0';
 export const description =
-  'Stamp pre-versioned manifests as pixozine format 1.0.0 and normalize legacy field shapes.';
+  'Stamp pre-versioned manifests as spritz format 1.0.0 and normalize legacy field shapes.';
 
 function deepClone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -20,7 +20,7 @@ function deepClone(value) {
 export function migrate(manifest) {
   const out = deepClone(manifest);
 
-  if (out.format === undefined) out.format = 'pixozine';
+  if (out.format === undefined) out.format = 'spritz';
   out.formatVersion = '1.0.0';
 
   // Legacy: initialZones as a single string -> array.

@@ -118,19 +118,7 @@
     "scripts/sprites/soraia.pxs",
     "scripts/sprites/orin.pxs",
     "scripts/sprites/vespera.pxs",
-    "scripts/sprites/scout.pxs",
-    "scripts/zone/lantern_square_load.pxs",
-    "scripts/zone/clockwork_bridge_load.pxs",
-    "scripts/zone/obsidian_sanctum_load.pxs",
-    "scripts/sprite/orin_talk.pxs",
-    "scripts/sprite/scout_talk.pxs",
-    "scripts/sprite/haven_chest.pxs",
-    "scripts/sprite/viaduct_portal.pxs",
-    "scripts/sprite/haven_return.pxs",
-    "scripts/sprite/sanctum_portal.pxs",
-    "scripts/sprite/viaduct_return.pxs",
-    "scripts/sprite/vespera_duel.pxs",
-    "scripts/sprite/federated_portal.pxs"
+    "scripts/sprites/scout.pxs"
   ],
   "triggers": [
     "triggers/zone/lantern_square_load.pxs",

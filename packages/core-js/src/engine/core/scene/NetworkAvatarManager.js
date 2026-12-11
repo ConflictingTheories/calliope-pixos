@@ -285,7 +285,10 @@ export default class NetworkAvatarManager {
         }
       })
       .catch(err => {
-        console.warn(`[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`, err);
+        console.warn(
+          `[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`,
+          err
+        );
       });
   }
 

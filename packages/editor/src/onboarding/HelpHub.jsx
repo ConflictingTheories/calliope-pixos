@@ -32,7 +32,10 @@ const WHATS_NEW = [
     'Global search (Ctrl+P)',
     'Find dialogue, flags, functions and file names across the whole package.',
   ],
-  ['Release bundle export', 'Package a versioned .svrn release bundle from the Export dialog.'],
+  [
+    'Spritz package export',
+    'Package a portable .pxz cartridge or .pxpack asset pack from the Export dialog.',
+  ],
   [
     'Coach marks',
     'Each tool explains itself the first time you open it, and can replay the tip on demand.',

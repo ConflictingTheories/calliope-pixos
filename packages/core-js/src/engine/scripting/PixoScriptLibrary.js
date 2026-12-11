@@ -12,13 +12,16 @@
 \*                                                 */
 
 import { EventLoader } from '@Engine/utils/loaders/index.js';
-import PxcPlayer from '@Engine/core/cutscene/PxcPlayer.js';
 import { debug } from '@Engine/utils/debug-logger.js';
-import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
 import { createCharacterBindings } from '@Engine/scripting/bindings/characterBindings.js';
 import { createHudBindings } from '@Engine/scripting/bindings/hudBindings.js';
 import { createRenderBindings } from '@Engine/scripting/bindings/cameraVfxBindings.js';
+import { createStateSaveBindings } from '@Engine/scripting/bindings/stateSaveBindings.js';
+import { createAudioBindings } from '@Engine/scripting/bindings/audioBindings.js';
+import { createCutsceneBindings } from '@Engine/scripting/bindings/cutsceneBindings.js';
+import { createDialogueBindings } from '@Engine/scripting/bindings/dialogueBindings.js';
+import { createZoneBindings } from '@Engine/scripting/bindings/zoneBindings.js';
 
 /**
  * Maps friendly key names used by game scripts to KeyboardEvent.key values.
@@ -115,26 +118,16 @@ export default class PixoScriptLibrary {
       // passed in scope
       ...envScope,
       // core functions
-      get_caller: () => {
-        return envScope._this;
-      },
-      get_subject: () => {
-        return envScope.subject;
-      },
-      get_map: () => {
-        return envScope.map || envScope.zone;
-      },
-      get_zone: () => {
-        return envScope.map || envScope.zone;
-      },
-      get_world: () => {
-        return engine.spritz.world;
-      },
+      get_caller: () => envScope._this,
+      get_subject: () => envScope.subject,
+      get_map: () => envScope.map || envScope.zone,
+      get_zone: () => envScope.map || envScope.zone,
+      get_world: () => engine.spritz.world,
+
       // network functions
       send_action: (payload, asAction = false) => {
         const { networkManager } = engine;
-        const plain =
-          payload && typeof payload.toObject === 'function' ? payload.toObject() : payload;
+        const plain = toPlainVal(payload);
         if (networkManager && networkManager.ws && plain) {
           const sent = networkManager.sendAction(plain);
           if (asAction) return () => Promise.resolve(sent);
@@ -143,442 +136,8 @@ export default class PixoScriptLibrary {
         if (asAction) return () => Promise.resolve(false);
         return false;
       },
-      // flag functions
-      all_flags: (action = false) => {
-        const flags = engine.store.all();
-        if (action) return () => Promise.resolve(flags);
-        return flags;
-      },
-      has_flag: (key, action = false) => {
-        debug('PixoScript', 'checking flag via lua', key, action);
-        let hasFlag = false;
-        if (engine.store?.has) {
-          hasFlag = engine.store.has(key) ? Boolean(engine.store.get(key)) : false;
-        } else if (engine.store?.store) {
-          hasFlag = Boolean(engine.store.store[key]);
-        } else if (engine.store?.get) {
-          try {
-            hasFlag = Boolean(engine.store.get(key));
-          } catch {
-            hasFlag = false;
-          }
-        }
-        if (action) return () => Promise.resolve(hasFlag);
-        return hasFlag;
-      },
-      set_flag: (key, value, action = false) => {
-        debug('PixoScript', 'setting flag via lua', key, action);
-        const flagValue = value && typeof value.toObject === 'function' ? value.toObject() : value;
-        const flag = engine.store.set(key, flagValue);
-        if (action) return () => Promise.resolve(flag);
-        return flag;
-      },
-      add_flag: (key, value, action = false) => {
-        debug('PixoScript', 'adding flag via lua', key, action);
-        const flagValue = value && typeof value.toObject === 'function' ? value.toObject() : value;
-        engine.store.add(key, flagValue);
-        if (action) return () => Promise.resolve(true);
-        return true;
-      },
-      add_gold: (amount, action = false) => {
-        debug('PixoScript', 'adding gold via lua', amount);
-        const current = engine.store?.has('gold') ? Number(engine.store.get('gold') || 0) : 0;
-        const delta = Number(amount || 0);
-        const next = current + delta;
-        engine.store.set('gold', next);
-        if (action) return () => Promise.resolve(next);
-        return next;
-      },
-      add_item: (itemId, action = false) => {
-        debug('PixoScript', 'adding item via lua', itemId);
-        const id = String(itemId);
-        let inv = [];
-        if (engine.store?.has('inventory')) {
-          const cur = engine.store.get('inventory');
-          inv = Array.isArray(cur) ? [...cur] : [];
-        }
-        if (!inv.includes(id)) inv.push(id);
-        engine.store.set('inventory', inv);
-        if (action) return () => Promise.resolve(inv);
-        return inv;
-      },
-      get_flag: (key, action = false) => {
-        debug('PixoScript', 'getting flag via lua', key, action);
-        let flag;
-        if (engine.store?.has) {
-          flag = engine.store.has(key) ? engine.store.get(key) : undefined;
-        } else if (engine.store?.get) {
-          try {
-            flag = engine.store.get(key);
-          } catch {
-            flag = undefined;
-          }
-        }
-        if (action) return () => Promise.resolve(flag);
-        return flag;
-      },
-      // world functions
-      close_menu: () => {
-        const world = engine.spritz?.world;
-        const menuEvent = world?.eventList?.find(
-          event => event.type === 'menu' && !event.completed
-        );
-        if (menuEvent) {
-          menuEvent.completed = true;
-          menuEvent.unhookListener?.();
-        }
-        engine.hud?.clearTextboxCache?.();
-        if (world) world.isPaused = false;
-      },
-      remove_all_zones: () => {
-        debug('PixoScript', 'removing all zones via lua');
-        return engine.spritz.world.removeAllZones();
-      },
-      load_zone_from_zip: (z, zip) => {
-        debug('PixoScript', 'loading zone from zip via lua', {
-          world: engine.spritz.world,
-          z,
-          zip,
-        });
-        // When loading zones via Lua we allow the world to manage screen
-        // transitions. Passing `undefined` (or omitting the parameter) causes
-        // World.loadZoneFromZip() to use its default transition settings
-        // (typically a fade in/out). This keeps portal transitions consistent
-        // with other zone loads while still avoiding duplicate fades when the
-        // engine is already transitioning. The world implementation guards
-        // against overlapping transitions via the renderManager.isTransitioning
-        // flag and skips transitions if the zone is already cached.
-        return engine.spritz.world.loadZoneFromZip(z, zip, false);
-      },
-      load_zone: zone => {
-        const requested = zone && typeof zone.toObject === 'function' ? zone.toObject() : zone;
-        const zoneId = Array.isArray(requested) ? requested[0] : requested;
-        if (typeof zoneId !== 'string' || !zoneId) {
-          throw new TypeError('pixos.load_zone expects a zone ID or a non-empty list of zone IDs');
-        }
-        return engine.spritz.world.loadZoneFromZip(zoneId, engine.spritz.zip, false);
-      },
-      travel_portal: async portalIdOrUri => {
-        const world = engine.world || engine.spritz?.world;
-        if (!world) return null;
-        const raw = toPlainVal(portalIdOrUri);
-        let portal = null;
-        if (typeof raw === 'string') {
-          const trimmed = raw.trim();
-          if (/^pxz:\/\//i.test(trimmed)) {
-            portal = { id: 'script_portal', targetUri: trimmed };
-          } else {
-            const currentZoneId = world.currentZoneId || world.currentZone?.id;
-            portal =
-              world.portalManager?.findPortal?.(currentZoneId, trimmed) ||
-              world.currentZone?.portals?.find?.(p => p.id === trimmed) ||
-              null;
-          }
-        } else if (raw && typeof raw === 'object') {
-          portal = raw;
-        }
-        if (!portal) {
-          console.warn('[PixoScript] travel_portal: portal not found:', raw);
-          return null;
-        }
-        if (world.avatarManager?.travelViaPortal) {
-          return world.avatarManager.travelViaPortal(portal);
-        }
-        const dest = world.portalManager?.resolveDestination?.(portal);
-        if (!dest) return null;
-        if (dest.federated) {
-          let avatarBytes = null;
-          const bundleMgr = engine.avatarBundleManager;
-          if (bundleMgr?.avatarDoc && typeof bundleMgr.exportToBytes === 'function') {
-            try {
-              avatarBytes = await bundleMgr.exportToBytes();
-            } catch {
-              avatarBytes = null;
-            }
-          }
-          const payload = {
-            ...dest,
-            sourceMap: world.currentZoneId || null,
-            sourcePortalId: portal.id || null,
-            avatarBytes,
-          };
-          engine._callbackManager?.emit?.('portal:federated', payload);
-          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('pixos:federated-portal', { detail: payload }));
-          }
-          return payload;
-        }
-        if (dest.targetMap) {
-          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-          if (zip && world.loadZoneFromZip) {
-            await world.loadZoneFromZip(dest.targetMap, zip, false, dest.transition);
-          } else if (world.loadZone) {
-            await world.loadZone(dest.targetMap);
-          }
-        }
-        return dest;
-      },
 
-      /**
-       * Register a cutscene definition from Lua. The `steps` parameter
-       * should be a Lua table (array-like) whose entries are tables with
-       * step definitions (type, effect, direction, duration, zone, etc.).
-       * These tables are converted to plain JS objects and stored under
-       * the provided name. Once registered, call pixos.start_cutscene(name)
-       * to play it. If a cutscene with the same name already exists it
-       * will be replaced.
-       *
-       * Example Lua:
-       *   pixos.register_cutscene("intro", {
-       *     { type = 'transition', effect = 'fade', direction = 'out', duration = 500 },
-       *     { type = 'load_zone', zone = 'village', effect = 'fade', duration = 500 },
-       *     { type = 'transition', effect = 'fade', direction = 'in', duration = 500 },
-       *   })
-       * @param {string} name
-       * @param {table} steps
-       */
-      register_cutscene: (name, steps) => {
-        try {
-          // Convert Lua table to JS array of step objects
-          const arr = this.pixoscript.utils.ensureArray(steps.toObject());
-          const jsSteps = arr.map(item => {
-            // `item` may be a Lua Table; convert to JS object
-            return item && typeof item.toObject === 'function' ? item.toObject() : item;
-          });
-          engine.cutsceneManager.register(name, jsSteps);
-        } catch (e) {
-          console.warn('Failed to register cutscene from Lua', e);
-        }
-      },
-
-      /**
-       * Start a pre-registered cutscene by name. Returns immediately. The
-       * cutscene will run asynchronously. Use pixos.skip_cutscene() to
-       * cancel the currently playing cutscene.
-       * @param {string} name
-       */
-      start_cutscene: name => {
-        try {
-          engine.cutsceneManager.start(name);
-        } catch (e) {
-          console.warn('Failed to start cutscene', name, e);
-        }
-      },
-
-      /**
-       * Skip the currently active cutscene, if any. Clears the cutscene
-       * queue immediately. Safe to call even if no cutscene is running.
-       */
-      skip_cutscene: () => {
-        try {
-          engine.cutsceneManager.skip();
-        } catch (e) {
-          console.warn('Failed to skip cutscene', e);
-        }
-      },
-
-      /**
-       * Set the backdrop for the current cutscene.
-       * @param {string} backdrop - The backdrop label to set.
-       */
-      set_backdrop: backdrop => {
-        try {
-          engine.cutsceneManager.setBackdrop({ backdrop });
-        } catch (e) {
-          console.warn('Failed to set backdrop', e);
-        }
-      },
-
-      /**
-       * Show a cutout in the current cutscene.
-       * @param {string} sprite - The sprite ID.
-       * @param {string} cutout - The cutout label.
-       * @param {string} [position='left'] - The position ('left' or 'right').
-       */
-      show_cutout: (sprite, cutout, position = 'left') => {
-        try {
-          engine.cutsceneManager.showCutout({ sprite, cutout, position });
-        } catch (e) {
-          console.warn('Failed to show cutout', e);
-        }
-      },
-
-      /**
-       * Play a cutscene by name. Supports both:
-       * 1. Pre-registered cutscene names (registered via register_cutscene)
-       * 2. File paths to .pxc cutscene files
-       *
-       * Returns a function that can be yielded in a Lua script.
-       *
-       * Example Lua:
-       *   pixos.sync({ pixos.play_cutscene('intro') })
-       *   pixos.sync({ pixos.play_cutscene('cutscenes/opening.pxc') })
-       *
-       * @param {string} cutscene - Cutscene name or file path
-       * @returns {function} Async function that resolves when cutscene completes
-       */
-      play_pixel_vfx: (kind, opts) => {
-        try {
-          const o = toPlainVal(opts) || {};
-          if (typeof engine.playPixelVfx === 'function') {
-            return engine.playPixelVfx(String(kind || 'fire'), o);
-          }
-          if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-            window.dispatchEvent(
-              new CustomEvent('pixos:pixel-vfx', {
-                detail: { kind: String(kind || 'fire'), options: o },
-              })
-            );
-          }
-          return true;
-        } catch (e) {
-          console.warn('[play_pixel_vfx] failed:', e);
-          return false;
-        }
-      },
-
-      play_transition: async (kind = 'bayer_fade', opts) => {
-        try {
-          const o = toPlainVal(opts) || {};
-          const duration = Number(o.duration ?? 600);
-          const direction = o.direction || 'out';
-          if (typeof engine.playPixelTransition === 'function') {
-            await engine.playPixelTransition(String(kind), { ...o, duration, direction });
-            return true;
-          }
-          if (engine.renderManager?.startTransition) {
-            await engine.renderManager.startTransition({
-              effect: String(kind),
-              direction,
-              duration,
-            });
-            return true;
-          }
-          return false;
-        } catch (e) {
-          console.warn('[play_transition] failed:', e);
-          return false;
-        }
-      },
-
-      play_vfx: async vfxPathOrDef => {
-        try {
-          const raw = toPlainVal(vfxPathOrDef);
-          const player = new PxcPlayer(engine);
-          if (typeof raw === 'string') {
-            const text = await loadPackageText(raw);
-            if (text) {
-              if (raw.toLowerCase().endsWith('.vfx.json')) {
-                await player.playVfxTimeline(JSON.parse(text));
-              } else {
-                await player.playCutscene(text);
-              }
-              return true;
-            }
-            console.warn('[play_vfx] Failed to load VFX file:', raw);
-            return false;
-          }
-          if (raw && typeof raw === 'object') {
-            await player.playVfxTimeline(raw);
-            return true;
-          }
-          return false;
-        } catch (e) {
-          console.error('[play_vfx] Error playing VFX:', e);
-          return false;
-        }
-      },
-
-      play_cutscene: async cutscene => {
-        try {
-          if (
-            typeof cutscene === 'string' &&
-            (cutscene.endsWith('.pxc') || cutscene.endsWith('.vfx.json'))
-          ) {
-            const scriptText = await loadPackageText(cutscene);
-            if (scriptText) {
-              await new Promise(resolve => {
-                const player = new PxcPlayer(engine, {
-                  onEnd: () => resolve(),
-                });
-                const run = cutscene.endsWith('.vfx.json')
-                  ? player.playVfxTimeline(JSON.parse(scriptText))
-                  : player.playCutscene(scriptText);
-                run.catch(() => resolve());
-              });
-            } else {
-              console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
-            }
-          } else if (engine.cutsceneManager && engine.cutsceneManager.isRegistered?.(cutscene)) {
-            engine.cutsceneManager.start(cutscene);
-            await new Promise(resolve => {
-              const poll = () => {
-                if (!engine.cutsceneManager.isRunning()) {
-                  resolve();
-                } else {
-                  setTimeout(poll, 30);
-                }
-              };
-              poll();
-            });
-          } else if (envScope.zone?.playCutscene) {
-            await envScope.zone.playCutscene(cutscene);
-          } else {
-            console.warn('[play_cutscene] Cutscene not found:', cutscene);
-          }
-        } catch (e) {
-          console.error('[play_cutscene] Error playing cutscene:', e);
-        }
-      },
-
-      /**
-       * Run an ad-hoc cutscene defined by a Lua table of steps via the unified
-       * pause-aware CutsceneManager pipeline (CJ-01).
-       */
-      run_cutscene: steps => {
-        return () => {
-          try {
-            const arr = this.pixoscript.utils.ensureArray(steps.toObject());
-            const jsSteps = arr.map(item => {
-              return item && typeof item.toObject === 'function' ? item.toObject() : item;
-            });
-            return engine.cutsceneManager.runSteps(jsSteps);
-          } catch (e) {
-            console.warn('Failed to run cutscene', e);
-            return Promise.resolve();
-          }
-        };
-      },
-      run_transition: (effect = 'fade', direction = 'out', duration = 500) => {
-        return () => {
-          return new Promise(resolve => {
-            const rm = engine.renderManager;
-            if (!rm) {
-              resolve();
-              return;
-            }
-            rm.startTransition({ effect, direction, duration }).then(() => resolve());
-          });
-        };
-      },
-      sprite_dialogue: (spriteId, dialogue, options = {}) => {
-        return () =>
-          new Promise(resolve => {
-            debug('PixoScript', 'playing dialogue via lua', {
-              zone: envScope.zone,
-              spriteId,
-              dialogue,
-            });
-            options.onClose = () => resolve();
-            return envScope.zone.spriteDialogue(spriteId, dialogue, options).then(() => {
-              debug('PixoScript', 'played dialogue via lua', {
-                zone: envScope.zone,
-                spriteId,
-                dialogue,
-              });
-            });
-          });
-      },
+      // sprite movement & positioning
       get_sprite_pos: spriteId => {
         try {
           const world = engine.world || engine.spritz?.world;
@@ -587,7 +146,6 @@ export default class PixoScriptLibrary {
             world.spriteDict?.[spriteId] || world.currentZone?.getSpriteById?.(spriteId);
           if (!sprite || !sprite.pos) return undefined;
           const p = sprite.pos;
-          // pos can be array [x,y,z] or object {x,y,z}
           const arr = Array.isArray(p) ? p : [p.x, p.y, p.z];
           return new this.pixoscript.Table(arr);
         } catch (e) {
@@ -621,7 +179,6 @@ export default class PixoScriptLibrary {
         }
       },
       move_sprite: (spriteId, location, running) => {
-        // Support relative (dx, dy) step calls from mode update loops
         if (typeof location === 'number' && typeof running === 'number') {
           try {
             const world = engine.world || engine.spritz?.world;
@@ -681,123 +238,16 @@ export default class PixoScriptLibrary {
               });
           });
       },
-      load_scripts: scripts => {
-        debug('PixoScript', 'loading scripts via lua', { scripts, envScope });
-        return envScope.zone.loadScripts(scripts);
-      },
-      reload_scripts: () => {
-        debug('PixoScript', 'reloading zone scripts via lua');
-        if (envScope.zone && typeof envScope.zone.loadScripts === 'function') {
-          return envScope.zone.loadScripts(true);
-        }
-      },
-
-      /**
-       * Play a .pxc cutscene file
-       * Returns a function that resolves when cutscene completes
-       *
-       * Example:
-       *   pixos.sync({ pixos.play_pxc_cutscene('cutscenes/intro.pxc') })
-       */
-      play_pxc_cutscene: async (filePath, options = {}) => {
-        const optsObj =
-          options && typeof options.toObject === 'function' ? options.toObject() : options || {};
-        try {
-          const scriptText = await loadPackageText(filePath);
-          if (!scriptText) {
-            console.error('[PixoScript] Failed to load cutscene:', filePath);
-            return;
-          }
-          await new Promise(resolve => {
-            const callbacks = {
-              onDialogueShow:
-                optsObj.onDialogueShow ||
-                (data => {
-                  debug('PxcPlayer', 'Dialogue:', data.actor, data.text);
-                }),
-              onBackdropChange:
-                optsObj.onBackdropChange ||
-                (url => {
-                  debug('PxcPlayer', 'Backdrop:', url);
-                }),
-              onEnd: () => {
-                debug('PxcPlayer', 'Cutscene ended');
-                if (optsObj.onEnd) optsObj.onEnd();
-                resolve();
-              },
-            };
-            const player = new PxcPlayer(engine, callbacks);
-            player.playCutscene(scriptText).catch(e => {
-              console.error('[PixoScript] Error playing .pxc cutscene:', e);
-              resolve();
-            });
-          });
-        } catch (e) {
-          console.error('[PixoScript] Error playing .pxc cutscene:', e);
-        }
-      },
-
-      /**
-       * Play inline .pxc cutscene script
-       * Returns a function that resolves when cutscene completes
-       *
-       * Example:
-       *   local script = [[
-       *     @backdrop textures/room.gif
-       *     HERO: [expression=smile] Hello!
-       *     waitInput
-       *     @end
-       *   ]]
-       *   pixos.sync({ pixos.play_pxc_script(script) })
-       */
-      play_pxc_script: (scriptText, options = {}) => {
-        return () =>
-          new Promise(resolve => {
-            try {
-              debug('PixoScript', 'Playing inline .pxc script');
-
-              const callbacks = {
-                onDialogueShow:
-                  options.onDialogueShow ||
-                  (data => {
-                    debug('PxcPlayer', 'Dialogue:', data.actor, data.text);
-                  }),
-                onBackdropChange:
-                  options.onBackdropChange ||
-                  ((url, opts) => {
-                    debug('PxcPlayer', 'Backdrop:', url);
-                  }),
-                onEnd: () => {
-                  debug('PxcPlayer', 'Cutscene ended');
-                  if (options.onEnd) options.onEnd();
-                  resolve();
-                },
-              };
-
-              const player = new PxcPlayer(engine, callbacks);
-              player.playCutscene(scriptText).catch(e => {
-                console.error('[PixoScript] Error playing inline .pxc script:', e);
-                resolve();
-              });
-            } catch (e) {
-              console.error('[PixoScript] Error playing inline .pxc script:', e);
-              resolve();
-            }
-          });
-      },
 
       // camera functions
-      // ...
       set_camera: () => {
         engine.renderManager.camera.setCamera();
       },
-      get_camera_vector: () => {
-        return engine.renderManager.camera.cameraTarget;
-      },
+      get_camera_vector: () => engine.renderManager.camera.cameraTarget,
       look_at: (pos, trgt, up) => {
-        let position = this.pixoscript.utils.ensureArray(pos.toObject());
-        let target = this.pixoscript.utils.ensureArray(trgt.toObject());
-        let upDir = this.pixoscript.utils.ensureArray(up.toObject());
+        const position = this.pixoscript.utils.ensureArray(pos.toObject());
+        const target = this.pixoscript.utils.ensureArray(trgt.toObject());
+        const upDir = this.pixoscript.utils.ensureArray(up.toObject());
         engine.renderManager.camera.lookAt(position, target, upDir);
       },
       pan_camera: (from, to, duration) => {
@@ -808,23 +258,13 @@ export default class PixoScriptLibrary {
               new EventLoader(
                 engine,
                 'camera',
-                [
-                  'pan',
-                  {
-                    from: from,
-                    to: to,
-                    duration: duration,
-                  },
-                ],
+                ['pan', { from, to, duration }],
                 engine.spritz.world,
-                async () => {
-                  resolve();
-                }
+                async () => resolve()
               )
             );
           });
       },
-
       _pan: (direction, radians = Math.PI / 4) => {
         if (direction === 'CCW') {
           engine.renderManager.camera.panCCW(this.pixoscript.utils.coerceToNumber(radians));
@@ -846,28 +286,9 @@ export default class PixoScriptLibrary {
           engine.renderManager.camera.tiltCW(this.pixoscript.utils.coerceToNumber(radians));
         }
       },
-
-      /**
-       * Focus camera on a target position with support for different camera modes.
-       * Returns a function that can be yielded in a Lua script.
-       *
-       * Example Lua:
-       *   pixos.sync({ pixos.focus_camera({ x = 10, y = 10, z = 0 }, { mode = 'isometric', duration = 1.0 }) })
-       *   pixos.focus_camera({ x = 5, y = 5, z = 0 }, { mode = 'top-down', instant = true })
-       *
-       * @param {table} target - Target position { x, y, z }
-       * @param {table} options - Options: mode ('orbital', 'top-down', 'isometric', 'fps'), duration, distance, yaw, pitch, bind, instant
-       * @returns {function} Async function that resolves when focus completes
-       */
       focus_camera: (target, options = {}) => {
-        const targetObj =
-          target && typeof target.toObject === 'function'
-            ? target.toObject()
-            : target || { x: 0, y: 0, z: 0 };
-        const opts =
-          options && typeof options.toObject === 'function' ? options.toObject() : options || {};
-
-        // If instant, apply immediately
+        const targetObj = toPlainVal(target) || { x: 0, y: 0, z: 0 };
+        const opts = toPlainVal(options) || {};
         if (opts.instant) {
           const camera = engine.renderManager.camera;
           const Vector = engine.utils.Vector;
@@ -875,8 +296,6 @@ export default class PixoScriptLibrary {
           if (opts.distance !== undefined) camera.cameraDistance = opts.distance;
           if (opts.yaw !== undefined) camera.yaw = opts.yaw;
           if (opts.pitch !== undefined) camera.pitch = opts.pitch;
-
-          // Handle mode presets
           if (opts.mode === 'top-down') {
             camera.pitch = Math.PI / 2 - 0.01;
           } else if (opts.mode === 'isometric') {
@@ -885,12 +304,9 @@ export default class PixoScriptLibrary {
           } else if (opts.mode === 'fps') {
             camera.cameraDistance = 0.1;
           }
-
           camera.updateViewFromAngles();
           return () => Promise.resolve();
         }
-
-        // Animated transition via camera event
         return () =>
           new Promise(resolve => {
             debug('PixoScript', 'focusing camera via lua', { target: targetObj, options: opts });
@@ -912,28 +328,14 @@ export default class PixoScriptLibrary {
                   },
                 ],
                 engine.spritz.world,
-                async () => {
-                  resolve();
-                }
+                async () => resolve()
               )
             );
           });
       },
-
-      /**
-       * Zoom camera in or out.
-       *
-       * Example Lua:
-       *   pixos.zoom_camera(5.0) -- zoom to distance 5
-       *   pixos.zoom_camera(-2.0, true) -- zoom delta (closer by 2)
-       *
-       * @param {number} value - Zoom value (distance or delta)
-       * @param {boolean} isDelta - If true, value is delta; if false, absolute distance
-       */
       zoom_camera: (value, isDelta = false) => {
         const camera = engine.renderManager.camera;
         const numValue = this.pixoscript.utils.coerceToNumber(value);
-
         if (isDelta) {
           camera.zoom(numValue);
         } else {
@@ -941,12 +343,6 @@ export default class PixoScriptLibrary {
           camera.updateViewFromAngles();
         }
       },
-
-      /**
-       * Get current camera state for debugging or state management.
-       *
-       * @returns {table} Camera state: { target, position, yaw, pitch, distance, direction }
-       */
       get_camera_state: () => {
         const camera = engine.renderManager.camera;
         return new this.pixoscript.Table({
@@ -962,31 +358,39 @@ export default class PixoScriptLibrary {
           direction: camera.cameraDir,
         });
       },
+      bind_camera: target => {
+        try {
+          const world = engine.world || engine.spritz?.world;
+          if (!world) return;
+          const targetId = typeof target === 'string' ? target : target?.id;
+          if (targetId) {
+            world._cameraTarget = targetId;
+            const camera = engine.renderManager?.camera;
+            if (camera) camera.setMode('fixed');
+          }
+        } catch (e) {
+          console.warn('bind_camera failed', e);
+        }
+      },
 
       // input functions
       bind_action: (action, inputType, inputValue) => {
         try {
-          if (engine.inputManager) {
-            engine.inputManager.bindAction(action, inputType, inputValue);
-          }
+          engine.inputManager?.bindAction(action, inputType, inputValue);
         } catch (e) {
           console.warn('bind_action failed', e);
         }
       },
       unbind_action: (action, inputType) => {
         try {
-          if (engine.inputManager) {
-            engine.inputManager.unbindAction(action, inputType);
-          }
+          engine.inputManager?.unbindAction(action, inputType);
         } catch (e) {
           console.warn('unbind_action failed', e);
         }
       },
       register_action_hook: (action, hook) => {
         try {
-          if (engine.inputManager) {
-            engine.inputManager.registerActionHook(action, hook);
-          }
+          engine.inputManager?.registerActionHook(action, hook);
         } catch (e) {
           console.warn('register_action_hook failed', e);
         }
@@ -1023,96 +427,42 @@ export default class PixoScriptLibrary {
           return null;
         }
       },
-
-      // audio functions
-      play_sound: (src, loop = false) => {
+      input_pressed: key => {
         try {
-          debug('PixoScript', `play_sound: ${src}, loop: ${loop}`);
-          if (engine.audioSystem && typeof engine.audioSystem.play === 'function') {
-            return engine.audioSystem.play(src, { channel: 'sfx', loop: Boolean(loop) });
+          const kb = engine.inputManager?.keyboard;
+          if (kb) {
+            if (kb.wasKeyPressed(key)) return true;
+            if (kb.wasCodePressed(normalizeKeyName(key))) return true;
           }
-          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-          if (loader) {
-            const instance = loader.load(src, loop);
-            instance.playAudio();
-          }
-        } catch (e) {
-          console.warn('pixos.play_sound failed', e);
+          const gp = engine.inputManager?.gamepad;
+          if (gp) return gp.keyPressed(key);
+          return false;
+        } catch {
+          return false;
         }
       },
-      play_music: (src, opts) => {
+      input_down: key => {
         try {
-          const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
-          debug('PixoScript', `play_music: ${src}`);
-          // Prefer AudioSystem (WebAudio-based) over legacy AudioLoader
-          if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
-            return engine.audioSystem.playMusic(src, o);
+          const kb = engine.inputManager?.keyboard;
+          if (kb) {
+            if (kb.isKeyPressed(key)) return true;
+            if (kb.isCodePressed(normalizeKeyName(key))) return true;
           }
-          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-          if (loader) {
-            const instance = loader.load(src, true);
-            instance.playAudio();
-          }
-        } catch (e) {
-          console.warn('pixos.play_music failed', e);
-        }
-        return null;
-      },
-      stop_music: (fadeOut = 1.5) => {
-        try {
-          // Prefer AudioSystem over legacy AudioLoader
-          if (engine.audioSystem && typeof engine.audioSystem.stopMusic === 'function') {
-            return engine.audioSystem.stopMusic(fadeOut);
-          }
-          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-          if (loader && loader.instances) {
-            Object.values(loader.instances).forEach(track => {
-              track.pauseAudio();
-            });
-          }
-        } catch (e) {
-          console.warn('pixos.stop_music failed', e);
-        }
-        return null;
-      },
-      stop_audio: src => {
-        try {
-          if (engine.audioSystem) {
-            if (typeof engine.audioSystem.stop === 'function' && src) {
-              engine.audioSystem.stop(src);
-            } else if (typeof engine.audioSystem.stopChannel === 'function') {
-              engine.audioSystem.stopChannel('sfx');
-            }
-          }
-          const loader = engine.resourceManager?.audioLoader || engine.audioLoader;
-          if (loader && loader.instances && loader.instances[src]) {
-            loader.instances[src].pauseAudio();
-          }
-        } catch (e) {
-          console.warn('pixos.stop_audio failed', e);
-        }
-      },
-      set_volume: volume => {
-        try {
-          const v = Math.max(0, Math.min(1, Number(volume) || 0));
-          if (engine.audioSystem && typeof engine.audioSystem.setMasterVolume === 'function') {
-            engine.audioSystem.setMasterVolume(v);
-          } else {
-            debug('PixoScript', 'set_volume: AudioSystem not available', v);
-          }
-        } catch (e) {
-          console.warn('pixos.set_volume failed', e);
+          const gp = engine.inputManager?.gamepad;
+          if (gp) return gp.keyDown(key);
+          return false;
+        } catch {
+          return false;
         }
       },
 
-      // Effect functions
+      // effect & particle functions
       set_effect: (name, active, params) => {
         try {
           const em = engine.renderManager && engine.renderManager.effectManager;
           if (em && typeof em.enableEffect === 'function') {
             if (active) {
-              const pObj =
-                params && typeof params.toObject === 'function' ? params.toObject() : params;
+              const pObj = toPlainVal(params);
               if (pObj && typeof em.setEffectParams === 'function') {
                 em.setEffectParams(name, pObj);
               }
@@ -1127,11 +477,61 @@ export default class PixoScriptLibrary {
           console.warn('pixos.set_effect failed', e);
         }
       },
+      set_skybox_shader: async shaderName => {
+        if (engine.renderManager?.skyboxManager?.setSkyboxShader) {
+          await engine.renderManager.skyboxManager.setSkyboxShader(shaderName);
+        }
+      },
+      emit_particles: (posTbl, cfgTbl) => {
+        try {
+          const pos = this.pixoscript.utils.ensureArray(toPlainVal(posTbl) || [0, 0, 0]);
+          const cfg = { ...(toPlainVal(cfgTbl) || {}) };
+          for (const vecKey of ['color', 'gravity', 'velocity', 'area']) {
+            if (cfg[vecKey] != null) {
+              cfg[vecKey] = this.pixoscript.utils.ensureArray(toPlainVal(cfg[vecKey]));
+            }
+          }
+          if (engine.renderManager?.particleManager) {
+            const presetCfg = cfg.preset
+              ? engine.renderManager.particleManager.preset(cfg.preset) || {}
+              : {};
+            engine.renderManager.particleManager.emit(pos, { ...presetCfg, ...cfg });
+          }
+        } catch (e) {
+          console.warn('emit_particles failed', e);
+        }
+      },
+      create_particles: (posTbl, presetName) => {
+        try {
+          const pos = this.pixoscript.utils.ensureArray(toPlainVal(posTbl) || [0, 0, 0]);
+          const preset = presetName || null;
+          if (engine.renderManager?.particleManager) {
+            const cfg = preset ? engine.renderManager.particleManager.preset(preset) : {};
+            engine.renderManager.particleManager.emit(pos, cfg || {});
+          }
+        } catch (e) {
+          console.warn('create_particles failed', e);
+        }
+      },
+      clear_particles: () => {
+        try {
+          if (engine.renderManager?.particleManager) {
+            engine.renderManager.particleManager.particles = [];
+          }
+        } catch (e) {
+          console.warn('clear_particles failed', e);
+        }
+      },
+      get_particle_count: () => {
+        try {
+          return engine.renderManager?.particleManager?.particles?.length ?? 0;
+        } catch (e) {
+          console.warn('get_particle_count failed', e);
+          return 0;
+        }
+      },
 
-      // sprite functions
-      // ...
-
-      // math functions
+      // math & table utilities
       vector: tbl => {
         const plain = toPlainVal(tbl);
         const arr = this.pixoscript.utils.ensureArray(plain || []);
@@ -1140,32 +540,19 @@ export default class PixoScriptLibrary {
           : [plain?.x ?? 0, plain?.y ?? 0, plain?.z ?? 0];
         return new engine.utils.Vector(x, y, z);
       },
-      vec_sub: (a, b) => {
-        return a.sub(b);
-      },
-
-      // misc utils & functions
+      vec_sub: (a, b) => a.sub(b),
       sync: async p => {
-        const items = p && typeof p.toObject === 'function' ? p.toObject() : p;
+        const items = toPlainVal(p);
         const list = Array.isArray(items) ? items : Object.values(items || {});
         for (const a of list) {
           if (typeof a === 'function') await a();
           else if (a && typeof a.then === 'function') await a;
         }
       },
-      as_obj: tbl => {
-        return toPlainVal(tbl);
-      },
-      as_array: tbl => {
-        if (tbl == null) return [];
-        return this.pixoscript.utils.ensureArray(toPlainVal(tbl));
-      },
-      as_table: obj => {
-        return toLuaVal(obj) || new this.pixoscript.Table();
-      },
-      log: msg => {
-        debug('PixoScript', msg);
-      },
+      as_obj: tbl => toPlainVal(tbl),
+      as_array: tbl => (tbl == null ? [] : this.pixoscript.utils.ensureArray(toPlainVal(tbl))),
+      as_table: obj => toLuaVal(obj) || new this.pixoscript.Table(),
+      log: msg => debug('PixoScript', msg),
       to: (obj, tbl) => {
         if (!obj || typeof obj !== 'object' || tbl == null) return;
         const plain = toPlainVal(tbl);
@@ -1174,18 +561,39 @@ export default class PixoScriptLibrary {
           obj[key] = value;
         }
       },
-      /** Mode API - allow Lua scripts to change or query current mode (uses canonical engine.modeManager) */
+      from: (obj, key) => {
+        if (obj == null) return undefined;
+        let val;
+        if (typeof obj.get === 'function') val = obj.get(key);
+        else if (typeof obj.toObject === 'function') val = obj.toObject()?.[key];
+        else val = obj[key];
+        if (val === null) return undefined;
+        return Array.isArray(val) ? new this.pixoscript.Table(val) : val;
+      },
+      length: tbl => {
+        if (!tbl) return 0;
+        if (typeof tbl.length === 'number') return tbl.length;
+        if (typeof tbl.toObject === 'function') {
+          const obj = tbl.toObject();
+          return Array.isArray(obj) ? obj.length : Object.keys(obj || {}).length;
+        }
+        return typeof tbl === 'object' ? Object.keys(tbl).length : 0;
+      },
+      callback_finish: success => {
+        debug('PixoScript', 'callback finish', { success });
+        if (envScope.finish) envScope.finish(success > 0);
+      },
+
+      // Mode API
       set_mode: (name, params) => {
         try {
           debug('PixoScript', 'pixos.set_mode called ->', name, params);
           const world = engine.world || engine.spritz?.world;
           const mm = engine.modeManager || world?.modeManager;
           if (!mm) return;
-          const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
+          const p = toPlainVal(params);
           const applyMode = (fromPendingZone = false) => {
-            if (fromPendingZone && mm.getMode?.() === name && p === undefined) {
-              return;
-            }
+            if (fromPendingZone && mm.getMode?.() === name && p === undefined) return;
             const zone = engine.spritz?.world?.currentZone || envScope.zone;
             if (!mm.registered?.[name] && zone && typeof zone.loadMode === 'function') {
               return zone.loadMode(name);
@@ -1205,16 +613,31 @@ export default class PixoScriptLibrary {
         try {
           const mm = engine.modeManager || engine.spritz?.world?.modeManager;
           return mm ? mm.getMode() : null;
-        } catch (e) {
+        } catch {
           return null;
+        }
+      },
+      switch_mode: modeName => {
+        try {
+          const world = engine.world || engine.spritz?.world;
+          const mm = engine.modeManager || world?.modeManager;
+          if (!mm) return;
+          if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
+            world._pendingZoneLoad.then(() => {
+              if (mm.getMode?.() !== modeName) mm.set(modeName);
+            });
+          } else {
+            mm.set(modeName);
+          }
+        } catch (e) {
+          console.warn('switch_mode failed', e);
         }
       },
       set_mode_mappings: (name, params) => {
         try {
           debug('PixoScript', 'pixos.set_mode_mappings called ->', name, params);
-          if (engine && engine.inputManager) {
-            const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
-            engine.inputManager.setModeMappings(name, p);
+          if (engine?.inputManager) {
+            engine.inputManager.setModeMappings(name, toPlainVal(params));
           }
         } catch (e) {
           console.warn('set_mode_mappings failed', e);
@@ -1230,10 +653,7 @@ export default class PixoScriptLibrary {
           const mm = engine.modeManager || engine.spritz?.world?.modeManager;
           if (!mm) return;
           const h = {};
-          const asObj =
-            handlers && typeof handlers.toObject === 'function'
-              ? handlers.toObject()
-              : handlers || {};
+          const asObj = toPlainVal(handlers) || {};
           if (asObj.setup) h.setup = asObj.setup;
           if (asObj.update) h.update = asObj.update;
           if (asObj.teardown) h.teardown = asObj.teardown;
@@ -1246,287 +666,8 @@ export default class PixoScriptLibrary {
           console.warn('register_mode failed', e);
         }
       },
-      from: (obj, key) => {
-        if (obj == null) return undefined;
-        let val;
-        if (typeof obj.get === 'function') {
-          val = obj.get(key);
-        } else if (typeof obj.toObject === 'function') {
-          val = obj.toObject()?.[key];
-        } else {
-          val = obj[key];
-        }
-        if (val === null) return undefined;
-        return Array.isArray(val) ? new this.pixoscript.Table(val) : val;
-      },
-      length: tbl => {
-        if (!tbl) return 0;
-        if (typeof tbl.length === 'number') return tbl.length;
-        if (typeof tbl.toObject === 'function') {
-          const obj = tbl.toObject();
-          return Array.isArray(obj) ? obj.length : Object.keys(obj || {}).length;
-        }
-        return typeof tbl === 'object' ? Object.keys(tbl).length : 0;
-      },
-      callback_finish: success => {
-        debug('PixoScript', 'callback finish', { success });
-        if (envScope.finish) {
-          envScope.finish(success > 0);
-        }
-      },
-      // Save/Load API
-      save: async (slotId, name, action = false) => {
-        try {
-          const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
-          const saveName = name || `Slot ${slot}`;
-          const result = await engine.saveManager.saveGame(slot, saveName);
-          if (action) {
-            return () => Promise.resolve(result);
-          }
-          return result;
-        } catch (e) {
-          console.warn('pixos.save failed', e);
-          if (action) {
-            return () => Promise.resolve(false);
-          }
-          return false;
-        }
-      },
-      load: async (slotId, action = false) => {
-        try {
-          const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
-          const result = await engine.saveManager.loadGame(slot);
-          if (action) {
-            return () => Promise.resolve(result);
-          }
-          return result;
-        } catch (e) {
-          console.warn('pixos.load failed', e);
-          if (action) {
-            return () => Promise.resolve(false);
-          }
-          return false;
-        }
-      },
-      delete_save: async (slotId, action = false) => {
-        try {
-          const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
-          const result = await engine.saveManager.deleteSave(slot);
-          if (action) {
-            return () => Promise.resolve(result);
-          }
-          return result;
-        } catch (e) {
-          console.warn('pixos.delete_save failed', e);
-          if (action) {
-            return () => Promise.resolve(false);
-          }
-          return false;
-        }
-      },
-      has_save: async (slotId, action = false) => {
-        try {
-          const slot = typeof slotId === 'number' ? slotId : parseInt(slotId) || 1;
-          const result = await engine.saveManager.hasSave(slot);
-          if (action) {
-            return () => Promise.resolve(result);
-          }
-          return result;
-        } catch (e) {
-          console.warn('pixos.has_save failed', e);
-          if (action) {
-            return () => Promise.resolve(false);
-          }
-          return false;
-        }
-      },
-      get_save_slots: () => {
-        try {
-          const slots = engine.saveManager.getSlots();
-          return toLuaVal(
-            slots.map(slot => ({
-              id: slot.id,
-              name: slot.name,
-              timestamp: slot.timestamp,
-              zone: slot.zone,
-              gameId: slot.gameId,
-              version: slot.version,
-            }))
-          );
-        } catch (e) {
-          console.warn('pixos.get_save_slots failed', e);
-          return new this.pixoscript.Table();
-        }
-      },
-      quick_save: async (action = false) => {
-        try {
-          const result = await engine.saveManager.quickSave();
-          if (action) {
-            return () => Promise.resolve(result);
-          }
-          return result;
-        } catch (e) {
-          console.warn('pixos.quick_save failed', e);
-          if (action) {
-            return () => Promise.resolve(false);
-          }
-          return false;
-        }
-      },
-      // skybox shader switching
-      set_skybox_shader: async shaderName => {
-        if (engine.renderManager?.skyboxManager?.setSkyboxShader) {
-          await engine.renderManager.skyboxManager.setSkyboxShader(shaderName);
-        }
-      },
-      // particle system
-      emit_particles: (posTbl, cfgTbl) => {
-        try {
-          const rawPos =
-            posTbl && typeof posTbl.toObject === 'function'
-              ? posTbl.toObject()
-              : posTbl || [0, 0, 0];
-          const pos = this.pixoscript.utils.ensureArray(rawPos);
-          const rawCfg =
-            cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
-          const cfg = { ...rawCfg };
-          for (const vecKey of ['color', 'gravity', 'velocity', 'area']) {
-            if (cfg[vecKey] != null) {
-              cfg[vecKey] = this.pixoscript.utils.ensureArray(toPlainVal(cfg[vecKey]));
-            }
-          }
-          if (engine.renderManager && engine.renderManager.particleManager) {
-            const presetCfg = cfg.preset
-              ? engine.renderManager.particleManager.preset(cfg.preset) || {}
-              : {};
-            engine.renderManager.particleManager.emit(pos, { ...presetCfg, ...cfg });
-          }
-        } catch (e) {
-          console.warn('emit_particles failed', e);
-        }
-      },
-      create_particles: (posTbl, presetName) => {
-        try {
-          const rawPos =
-            posTbl && typeof posTbl.toObject === 'function'
-              ? posTbl.toObject()
-              : posTbl || [0, 0, 0];
-          const pos = this.pixoscript.utils.ensureArray(rawPos);
-          const preset = presetName || null;
-          if (engine.renderManager && engine.renderManager.particleManager) {
-            const cfg = preset ? engine.renderManager.particleManager.preset(preset) : {};
-            engine.renderManager.particleManager.emit(pos, cfg || {});
-          }
-        } catch (e) {
-          console.warn('create_particles failed', e);
-        }
-      },
-      clear_particles: () => {
-        try {
-          if (engine.renderManager && engine.renderManager.particleManager) {
-            engine.renderManager.particleManager.particles = [];
-          }
-        } catch (e) {
-          console.warn('clear_particles failed', e);
-        }
-      },
-      get_particle_count: () => {
-        try {
-          if (engine.renderManager && engine.renderManager.particleManager) {
-            return engine.renderManager.particleManager.particles.length;
-          }
-          return 0;
-        } catch (e) {
-          console.warn('get_particle_count failed', e);
-          return 0;
-        }
-      },
-      // Battle UI helpers (for tactical demos)
-      highlight_units: (units, style) => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          if (!world) return;
-          const zone = world.getZoneById(world.currentZoneId);
-          if (!zone) return;
-          // Store highlighted unit IDs for renderer
-          zone._highlightedUnits = units;
-          zone._highlightStyle = style || 'targetable';
-        } catch (e) {
-          console.warn('highlight_units failed', e);
-        }
-      },
-      highlight_tiles: (tiles, style) => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          if (!world) return;
-          const zone = world.getZoneById(world.currentZoneId);
-          if (!zone) return;
-          const arr = tiles && typeof tiles.toObject === 'function' ? tiles.toObject() : tiles;
-          const list = Array.isArray(arr) ? arr : Object.values(arr || {});
-          zone._highlightedTiles = list;
-          zone._highlightStyle = style || 'move';
-          const colors = {
-            move: [0.3, 0.8, 0.3, 0.5],
-            targetable: [0.8, 0.3, 0.3, 0.5],
-            targeted: [1.0, 0.2, 0.2, 0.7],
-          };
-          zone._highlight = colors[style] || colors.move;
-          if (typeof zone.setTileOverlay === 'function') {
-            const layer = style === 'targetable' || style === 'targeted' ? 2 : 1;
-            const val = style === 'targeted' ? 240 : 180;
-            zone.setTileOverlay(layer, list, val);
-          }
-        } catch (e) {
-          console.warn('highlight_tiles failed', e);
-        }
-      },
-      clear_highlight: () => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          if (!world) return;
-          const zone = world.getZoneById(world.currentZoneId);
-          if (!zone) return;
-          zone._highlightedUnits = null;
-          zone._highlightedTiles = null;
-          zone.clearTileOverlay?.(1);
-          zone.clearTileOverlay?.(2);
-        } catch (e) {
-          console.warn('clear_highlight failed', e);
-        }
-      },
-      // Pathfinding: expose engine A* to scripts
-      // Returns array of {x, y} grid coordinates, or empty array if no path
-      find_path: (startX, startY, endX, endY) => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          const empty = () => new this.pixoscript.Table([]);
-          if (!world) return empty();
-          const zone = world.getZoneById(world.currentZoneId);
-          if (!zone) return empty();
-          // Create pathfinder for this zone (lightweight, no caching needed)
-          const pathfinder = new Pathfinder(zone);
-          // Pathfinder uses world coords; convert grid to world
-          // For grid-based games, assume 1:1 mapping (tile size = 1 unit)
-          const path = pathfinder.findPath(startX, startY, endX, endY, {
-            allowDiagonal: false, // Tactical RPGs typically use 4-directional
-            smoothPath: false, // Keep grid-aligned for turn-based
-          });
-          if (!path) return empty();
-          // Convert back to grid coords as {x, y} tables.
-          // Must be pixoscript Tables: Lua #/ipairs cannot read native JS arrays.
-          // Pathfinder returns cell-center world coords (+0.5); floor() inverts
-          // worldToGrid's floor(), while round() would shift cells by one.
-          return new this.pixoscript.Table(
-            path.map(p => new this.pixoscript.Table({ x: Math.floor(p[0]), y: Math.floor(p[1]) }))
-          );
-        } catch (e) {
-          console.warn('find_path failed', e);
-          return new this.pixoscript.Table([]);
-        }
-      },
-      // Event system: expose CallbackManager to scripts
-      // on_event(eventName, callback) - callback receives event data table
-      // emit_event(eventName, data) - data is a Lua table (optional)
+
+      // Event system
       on_event: (eventName, callback, opts = {}) => {
         try {
           if (!engine._callbackManager) {
@@ -1585,56 +726,11 @@ export default class PixoScriptLibrary {
           if (!engine._callbackManager) {
             engine._callbackManager = new CallbackManager(engine);
           }
-          const jsData = data && data.toObject ? data.toObject() : data || {};
+          const jsData = toPlainVal(data) || {};
           return engine._callbackManager.emit(eventName, jsData);
         } catch (e) {
           console.warn('emit_event failed', e);
           return null;
-        }
-      },
-      // Demo-required APIs
-      load_map: mapId => {
-        // Fire-and-forget: start the async load, don't block the script.
-        // PixoScript (Lua) can't await Promises, so we initiate the load
-        // and return immediately. The zone's mode auto-activates on load.
-        try {
-          const requested =
-            mapId && typeof mapId.toObject === 'function' ? mapId.toObject() : mapId;
-          const zoneId = Array.isArray(requested) ? requested[0] : requested;
-          if (typeof zoneId !== 'string' || !zoneId) {
-            console.warn('load_map: invalid mapId', mapId);
-            return;
-          }
-          const world = engine.world || engine.spritz?.world;
-          if (!world) {
-            console.warn('load_map: no world');
-            return;
-          }
-          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-          if (zip && world.loadZoneFromZip) {
-            // Pass null transitionParams: transitions await the render loop,
-            // which deadlocks when load_map is called from a script update
-            // handler (which runs inside that same loop).
-            const p = world
-              .loadZoneFromZip(zoneId, zip, false, null)
-              .catch(e => console.warn('load_map failed', e))
-              .finally(() => {
-                if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
-              });
-            world._pendingZoneLoad = p;
-          } else if (world.loadZone) {
-            const p = world
-              .loadZone(zoneId)
-              .catch(e => console.warn('load_map failed', e))
-              .finally(() => {
-                if (world._pendingZoneLoad === p) world._pendingZoneLoad = null;
-              });
-            world._pendingZoneLoad = p;
-          } else {
-            console.warn('load_map: no zone loader available');
-          }
-        } catch (e) {
-          console.warn('load_map failed', e);
         }
       },
       show_hud: hudId => {
@@ -1642,190 +738,38 @@ export default class PixoScriptLibrary {
           const world = engine.world || engine.spritz?.world;
           if (!world) return;
           world._activeHud = hudId;
-          // HUD rendering is handled by the player's UI layer
         } catch (e) {
           console.warn('show_hud failed', e);
         }
       },
-      show_message: (msg, meta) => {
-        return new Promise(resolve => {
-          try {
-            const world = engine.world || engine.spritz?.world;
-            if (typeof window !== 'undefined' && world) {
-              window.__pixosWorld = world;
-            }
-            if (!world) {
-              debug('Message', msg);
-              resolve();
-              return;
-            }
-            const rawMeta = meta && typeof meta.toObject === 'function' ? meta.toObject() : meta;
-            const info = rawMeta && typeof rawMeta === 'object' ? rawMeta : {};
-            if (!world._dialogUIActive) {
-              if (typeof world.clearPendingMessage === 'function') world.clearPendingMessage();
-              else world._pendingMessage = null;
-              resolve();
-              return;
-            }
-            let settled = false;
-            const done = () => {
-              if (settled) return;
-              settled = true;
-              resolve();
-            };
-            const entry = {
-              text: String(msg ?? ''),
-              speaker: info.speaker || null,
-              portrait: info.portrait || null,
-              resolve: () => {
-                if (typeof world.clearPendingMessage === 'function') {
-                  world.clearPendingMessage();
-                } else {
-                  world._pendingMessage = null;
-                }
-                done();
-              },
-            };
-            if (typeof world.setPendingMessage === 'function') {
-              world.setPendingMessage(entry);
-            } else {
-              world._pendingMessage = entry;
-            }
-          } catch (e) {
-            console.warn('show_message failed', e);
-            resolve();
-          }
-        });
-      },
-      switch_mode: modeName => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          const mm = engine.modeManager || world?.modeManager;
-          if (!mm) return;
-          if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
-            world._pendingZoneLoad.then(() => {
-              if (mm.getMode?.() !== modeName) mm.set(modeName);
-            });
-          } else {
-            mm.set(modeName);
-          }
-        } catch (e) {
-          console.warn('switch_mode failed', e);
-        }
-      },
-      input_pressed: key => {
-        try {
-          // Pressed-this-frame semantics: true only on the frame the key
-          // went down, not while held. Check keyboard first, then gamepad.
-          const kb = engine.inputManager?.keyboard;
-          if (kb) {
-            if (kb.wasKeyPressed(key)) return true;
-            if (kb.wasCodePressed(normalizeKeyName(key))) return true;
-          }
-          const gp = engine.inputManager?.gamepad;
-          if (gp) {
-            return gp.keyPressed(key);
-          }
-          return false;
-        } catch (e) {
-          return false;
-        }
-      },
-      input_down: key => {
-        try {
-          const kb = engine.inputManager?.keyboard;
-          if (kb) {
-            if (kb.isKeyPressed(key)) return true;
-            if (kb.isCodePressed(normalizeKeyName(key))) return true;
-          }
-          const gp = engine.inputManager?.gamepad;
-          if (gp) {
-            return gp.keyDown(key);
-          }
-          return false;
-        } catch (e) {
-          return false;
-        }
-      },
-      bind_camera: target => {
-        try {
-          const world = engine.world || engine.spritz?.world;
-          if (!world) return;
-          // target can be a sprite object or sprite ID
-          const targetId = typeof target === 'string' ? target : target?.id;
-          if (targetId) {
-            world._cameraTarget = targetId;
-            const camera = engine.renderManager?.camera;
-            if (camera) camera.setMode('fixed');
-          }
-        } catch (e) {
-          console.warn('bind_camera failed', e);
-        }
-      },
-      show_choice: (prompt, options) => {
-        return new Promise(resolve => {
-          try {
-            const world = engine.world || engine.spritz?.world;
-            // Expose world globally for dialog UI
-            if (typeof window !== 'undefined' && world) {
-              window.__pixosWorld = world;
-            }
-            if (!world) {
-              debug('Choice', prompt, options);
-              resolve(0);
-              return;
-            }
-            const rawOptions =
-              options && typeof options.toObject === 'function' ? options.toObject() : options;
-            const plainOptions = Array.isArray(rawOptions)
-              ? rawOptions.map(o =>
-                  o && typeof o.toObject === 'function' ? o.toObject() : String(o ?? '')
-                )
-              : Object.values(rawOptions || {}).map(o =>
-                  o && typeof o.toObject === 'function' ? o.toObject() : String(o ?? '')
-                );
-            debug('Choice', prompt, plainOptions);
-            if (!world._dialogUIActive) {
-              if (typeof world.clearPendingChoice === 'function') world.clearPendingChoice(0);
-              else world._pendingChoice = null;
-              resolve(0);
-              return;
-            }
-            let settled = false;
-            const done = idx => {
-              if (settled) return;
-              settled = true;
-              resolve(idx);
-            };
-            const entry = {
-              prompt: String(prompt ?? ''),
-              options: plainOptions,
-              resolve: index => {
-                if (typeof world.clearPendingChoice === 'function') {
-                  world.clearPendingChoice(index);
-                } else {
-                  world._pendingChoice = null;
-                }
-                done(index);
-              },
-            };
-            if (typeof world.setPendingChoice === 'function') {
-              world.setPendingChoice(entry);
-            } else {
-              world._pendingChoice = entry;
-            }
-          } catch (e) {
-            console.warn('show_choice failed', e);
-            resolve(0);
-          }
-        });
-      },
     };
 
-    // Aliases and compatibility helpers used by demo scripts
-    lib.play_bgm = src => lib.play_music(src);
-    lib.stop_bgm = () => lib.stop_music();
-    lib.play_sfx = (src, loop = false) => lib.play_sound(src, loop);
+    // Compose domain binding modules (CJ-03)
+    Object.assign(
+      lib,
+      createStateSaveBindings({ engine, pixoscript: this.pixoscript, toPlainVal, toLuaVal }),
+      createAudioBindings({ engine, toPlainVal }),
+      createCutsceneBindings({
+        engine,
+        envScope,
+        pixoscript: this.pixoscript,
+        toPlainVal,
+        loadPackageText,
+      }),
+      createDialogueBindings({ engine, envScope, toPlainVal }),
+      createZoneBindings({
+        engine,
+        envScope,
+        pixoscript: this.pixoscript,
+        toPlainVal,
+        toLuaVal,
+        lib,
+      }),
+      createHudBindings({ engine, pixoscript: this.pixoscript, toPlainVal }),
+      createRenderBindings({ engine, toPlainVal, toLuaVal })
+    );
+
+    // Aliases and sprite/script helpers
     lib.get_current_zone = () => lib.get_zone();
     lib.get_avatar = () => {
       const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
@@ -1835,8 +779,6 @@ export default class PixoScriptLibrary {
       const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
       return zone?.spriteList?.find(s => s.id === id) || null;
     };
-    lib.highlight_tile = (x, y, color) => lib.highlight_tiles([{ x, y }], color);
-    lib.clear_tile_highlights = () => lib.clear_highlight();
     lib.wait = ms => new Promise(resolve => setTimeout(resolve, Number(ms) || 0));
     lib.delay = ms => lib.wait(ms);
     lib.set_interval = (fn, ms) => {
@@ -1851,43 +793,8 @@ export default class PixoScriptLibrary {
         engine._scriptIntervals = engine._scriptIntervals.filter(t => t !== id);
       }
     };
-    lib.transition_zone = (zoneId, effect = 'fade', duration = 450, targetPos = null) => {
-      const world = engine.world || engine.spritz?.world;
-      if (!world || !zoneId) return;
-      const rm = engine.renderManager;
-      const dur = Math.max(0, Number(duration) || 450);
-      const run = async () => {
-        try {
-          if (rm?.startTransition && effect && effect !== 'none') {
-            await rm.startTransition({ effect, direction: 'out', duration: Math.round(dur / 2) });
-          }
-          const zip = world.spritz?.zip || engine.spritz?.zip || world.spritz?.bundleZip;
-          if (zip && world.loadZoneFromZip) {
-            await world.loadZoneFromZip(zoneId, zip, false, null);
-          } else if (world.loadZone) {
-            await world.loadZone(zoneId);
-          }
-          const pos =
-            targetPos && typeof targetPos.toObject === 'function'
-              ? targetPos.toObject()
-              : targetPos;
-          if (pos && (pos.x !== undefined || Array.isArray(pos))) {
-            const tx = Array.isArray(pos) ? pos[0] : pos.x;
-            const ty = Array.isArray(pos) ? pos[1] : pos.y;
-            const tz = Array.isArray(pos) ? pos[2] : pos.z;
-            lib.set_sprite_pos('avatar', tx, ty, tz);
-          }
-          if (rm?.startTransition && effect && effect !== 'none') {
-            await rm.startTransition({ effect, direction: 'in', duration: Math.round(dur / 2) });
-          }
-        } catch (e) {
-          console.warn('pixos.transition_zone failed:', zoneId, e);
-        }
-      };
-      return run();
-    };
     lib.move_to = (spriteId, x, y, opts = {}) => {
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      const o = toPlainVal(opts) || {};
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
       if (zone && typeof zone.moveSprite === 'function') {
@@ -1900,96 +807,8 @@ export default class PixoScriptLibrary {
     lib.once = (eventName, callback) => lib.on_event(eventName, callback, { once: true });
     lib.off = (eventNameOrId, maybeCallback) => lib.off_event(eventNameOrId, maybeCallback);
     lib.emit = (eventName, data) => lib.emit_event(eventName, data);
-    lib.get_state = key => lib.get_flag(key);
-    lib.set_state = (key, val) => {
-      if (key && typeof key === 'object') {
-        key.state = val;
-        return val;
-      }
-      return lib.set_flag(key, val);
-    };
-    lib.set = (key, val) => lib.set_flag(key, val);
-    lib.add_inventory = item => {
-      const world = engine.world || engine.spritz?.world;
-      if (world?.inventory?.add) return world.inventory.add(item);
-      if (engine.store) {
-        const cur = lib.get_flag('inventory') || [];
-        return lib.set_flag('inventory', [...(Array.isArray(cur) ? cur : []), item]);
-      }
-      return true;
-    };
-    lib.add_to_inventory = item => lib.add_inventory(item);
-    lib.open_menu = menuId => {
-      const zone = envScope.map || envScope.zone || engine.spritz?.world?.currentZone;
-      if (zone?.openMenu) zone.openMenu(menuId);
-    };
-    lib.show_dialogue = (textOrSpeaker, optsOrText, maybeOpts) => {
-      const opts =
-        maybeOpts && typeof maybeOpts === 'object'
-          ? typeof maybeOpts.toObject === 'function'
-            ? maybeOpts.toObject()
-            : maybeOpts
-          : optsOrText && typeof optsOrText === 'object'
-            ? typeof optsOrText.toObject === 'function'
-              ? optsOrText.toObject()
-              : optsOrText
-            : null;
-      if (typeof optsOrText === 'string') {
-        return lib.show_message(optsOrText, {
-          speaker: String(textOrSpeaker || ''),
-          portrait: opts?.portrait || null,
-        });
-      }
-      if (opts && (opts.speaker || opts.portrait)) {
-        return lib.show_message(String(textOrSpeaker || ''), {
-          speaker: opts.speaker || null,
-          portrait: opts.portrait || null,
-        });
-      }
-      return lib.show_message(String(textOrSpeaker || ''));
-    };
-    lib.hide_dialogue = () => {
-      const world = engine.world || engine.spritz?.world;
-      if (world) {
-        world._pendingDialogue = null;
-        if (typeof world.clearPendingMessage === 'function') {
-          world.clearPendingMessage();
-        } else {
-          world._pendingMessage = null;
-        }
-        if (typeof world.clearPendingChoice === 'function') {
-          world.clearPendingChoice(0);
-        } else {
-          world._pendingChoice = null;
-        }
-      }
-    };
     lib.is_input_locked = () => Boolean(engine.isGameplayLocked?.());
     lib.hide_hud = () => engine.hud?.clearHud?.();
-    lib.show_notification = msg => lib.show_message(String(msg || ''));
-    Object.assign(
-      lib,
-      createHudBindings({ engine, pixoscript: this.pixoscript, toPlainVal }),
-      createRenderBindings({ engine, toPlainVal, toLuaVal })
-    );
-    lib.set_zone = mapId => lib.load_map(mapId);
-    lib.can_walk = (x, y, ignoreSpriteId = 'avatar') => {
-      const world = engine.world || engine.spritz?.world;
-      const zone = world?.currentZone || envScope.zone || envScope.map;
-      if (!zone) return false;
-      if (typeof zone.canWalk === 'function') return zone.canWalk(x, y, ignoreSpriteId);
-      if (typeof zone.isWalkable === 'function') {
-        return Boolean(zone.isWalkable(x, y, undefined, ignoreSpriteId));
-      }
-      return true;
-    };
-    lib.get_cell_height = (x, y) => {
-      const world = engine.world || engine.spritz?.world;
-      const zone = world?.currentZone || envScope.zone || envScope.map;
-      if (!zone || typeof zone.getHeight !== 'function') return 0;
-      const h = zone.getHeight(Number(x) + 0.5, Number(y) + 0.5);
-      return typeof h === 'number' && !Number.isNaN(h) ? h : 0;
-    };
     lib.set_sprite_facing = (spriteId, facing) => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
@@ -2010,7 +829,7 @@ export default class PixoScriptLibrary {
       const zone = world?.currentZone || envScope.zone || envScope.map;
       const spr = zone?.getSpriteById?.(spriteId) || world?.spriteDict?.[spriteId];
       if (!spr) return;
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      const o = toPlainVal(opts) || {};
       if (spr.animations && spr.animations[animName] && spr.playAnimation) {
         spr.playAnimation(animName, o);
       } else if (spr.setAnimation) {
@@ -2031,115 +850,13 @@ export default class PixoScriptLibrary {
       const carrier = zone?.getSpriteById?.(carrierId);
       const carried = carrier?.releaseCarriedUnit?.();
       if (!carried) return false;
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
+      const o = toPlainVal(opts) || {};
       carried.arcMoveTo?.({ x: Number(tx), y: Number(ty) }, o);
       return true;
     };
-    lib.set_tile_overlay = (layer, tiles, value = 255) => {
-      const zone = engine.spritz?.world?.currentZone;
-      if (!zone?.setTileOverlay) return;
-      const arr = tiles && typeof tiles.toObject === 'function' ? tiles.toObject() : tiles;
-      const list = Array.isArray(arr) ? arr : Object.values(arr || {});
-      const ch = layer === undefined || layer === null ? 1 : Number(layer);
-      zone.setTileOverlay(ch, list, value);
-    };
-    lib.clear_tile_overlay = layer => {
-      const ch = layer === undefined || layer === null ? 1 : Number(layer);
-      engine.spritz?.world?.currentZone?.clearTileOverlay?.(ch);
-    };
 
-    lib.get_hovered_tile = () => {
-      return toLuaVal(engine.inputManager?.mouse?.hoveredTile || null);
-    };
-    lib.get_clicked_tile = () => {
-      return toLuaVal(engine.inputManager?.mouse?.clickedTile || null);
-    };
-    lib.consume_clicked_tile = () => {
-      const mouse = engine.inputManager?.mouse;
-      const t = mouse?.clickedTile || null;
-      if (mouse) mouse.clickedTile = null;
-      return toLuaVal(t);
-    };
-
-    lib.resolve_geo_chain = (symbolId, x, y, label = 'CHAIN') => {
-      const zone = engine.spritz?.world?.currentZone;
-      if (!zone?.geoSystem) return null;
-      const res = zone.geoSystem.resolveGeoChain(symbolId, x, y);
-      if (res.comboCount > 0) {
-        engine.hud?.damagePopups?.showCombo(res.comboCount, label || 'CHAIN');
-      }
-      return toLuaVal(res);
-    };
-    lib.get_geo_effects_at = (x, y) => {
-      const zone = engine.spritz?.world?.currentZone;
-      return toLuaVal(zone?.geoSystem ? zone.geoSystem.getActiveEffectsAt(x, y) : []);
-    };
-    lib.build_procedural_zone = (zoneId, specTable) => {
-      const spec =
-        specTable && typeof specTable.toObject === 'function' ? specTable.toObject() : specTable;
-      const world = engine.spritz?.world;
-      const baseZone = world?.currentZone;
-      if (!world || !spec || !baseZone) return false;
-      if (typeof baseZone.disposeChunks === 'function') {
-        baseZone.disposeChunks();
-      } else if (Array.isArray(baseZone.chunks)) {
-        const gl = engine.gl;
-        if (gl) {
-          for (const ch of baseZone.chunks) {
-            if (ch?.vPos?.buffer) gl.deleteBuffer(ch.vPos.buffer);
-            if (ch?.vTex?.buffer) gl.deleteBuffer(ch.vTex.buffer);
-            if (ch?.vNorm?.buffer) gl.deleteBuffer(ch.vNorm.buffer);
-            if (ch?.vAO?.buffer) gl.deleteBuffer(ch.vAO.buffer);
-            if (ch?.vEmissive?.buffer) gl.deleteBuffer(ch.vEmissive.buffer);
-          }
-        }
-        baseZone.chunks = [];
-      }
-      baseZone.id = zoneId || baseZone.id;
-      if (Array.isArray(spec.cells)) baseZone.cells = spec.cells;
-      if (Array.isArray(spec.heights)) baseZone.heights = spec.heights;
-      if (spec.bounds) baseZone.bounds = spec.bounds;
-      baseZone.size = [
-        baseZone.bounds[2] - baseZone.bounds[0],
-        baseZone.bounds[3] - baseZone.bounds[1],
-      ];
-      baseZone.onTilesetDefinitionLoaded?.();
-      if (spec.attributes && baseZone.geoSystem) {
-        baseZone.geoSystem.loadFromAttributes(spec.attributes);
-      }
-      return true;
-    };
-    lib.crossfade_music = (src, opts) => {
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
-      if (engine.audioSystem && typeof engine.audioSystem.playMusic === 'function') {
-        return engine.audioSystem.playMusic(src, { fadeIn: 1.5, fadeOut: 1.5, ...o });
-      }
-      debug('PixoScript', 'crossfade_music: AudioSystem not available', src);
-      return null;
-    };
-    lib.run_scene = sceneActions => {
-      const raw =
-        sceneActions && typeof sceneActions.toObject === 'function'
-          ? sceneActions.toObject()
-          : sceneActions;
-      const list = Array.isArray(raw) ? raw : Object.values(raw || {});
-      for (const act of list) {
-        const a = act && typeof act.toObject === 'function' ? act.toObject() : act;
-        if (!a) continue;
-        if (a.action === 'dialogue' && Array.isArray(a.args)) {
-          const lines = a.args[0];
-          const text = Array.isArray(lines)
-            ? lines.join('\n')
-            : Object.values(lines || {}).join('\n');
-          if (text) lib.show_message(text);
-        }
-      }
-    };
     const executePackageScript = async (pathCandidates, paramsArg) => {
-      const params =
-        paramsArg && typeof paramsArg.toObject === 'function'
-          ? paramsArg.toObject()
-          : paramsArg || {};
+      const params = toPlainVal(paramsArg) || {};
       let scriptText = null;
       for (const candidate of pathCandidates) {
         scriptText = await loadPackageText(candidate);
@@ -2183,44 +900,7 @@ export default class PixoScriptLibrary {
       });
     };
 
-    const toPlain = toPlainVal;
     Object.assign(lib, createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }));
-
-    // ---- 2.5D Scriptable Trigger Volumes ----
-    lib.add_trigger_volume = spec => {
-      if (!engine.physicsManager?.addTriggerVolume) return null;
-      const s = toPlain(spec) || {};
-      return engine.physicsManager.addTriggerVolume(s);
-    };
-    lib.remove_trigger_volume = id => {
-      return engine.physicsManager?.removeTriggerVolume?.(id) ?? false;
-    };
-
-    // ---- Audio Loop Points, Layered Stems & Localization (`locales/<lang>.json`) ----
-    lib.register_track_meta = (url, meta) => {
-      engine.audioSystem?.registerTrackMetadata?.(url, toPlain(meta) || {});
-    };
-    lib.play_stems = (groupId, stems, opts) => {
-      return engine.audioSystem?.playStems?.(groupId, toPlain(stems) || {}, toPlain(opts) || {});
-    };
-    lib.set_stem_weight = (groupId, stemName, weight, fadeSec = 0.5) => {
-      return engine.audioSystem?.setStemWeight?.(groupId, stemName, weight, fadeSec) ?? false;
-    };
-    lib.stop_stems = (groupId, fadeOut = 1.0) => {
-      engine.audioSystem?.stopStems?.(groupId, fadeOut);
-    };
-    lib.t = (key, params) => {
-      return engine.localization?.t?.(key, toPlain(params) || {}) ?? String(key ?? '');
-    };
-    lib.set_locale = lang => engine.localization?.setLocale?.(lang) ?? lang;
-    lib.get_locale = () => engine.localization?.getLocale?.() ?? 'en';
-    lib.load_locale = async lang => {
-      const zip = engine.spritz?.zip || engine.world?.spritz?.zip;
-      if (!engine.localization || !zip) return false;
-      return engine.localization.loadFromZip(zip, lang);
-    };
-
-
 
     return new this.pixoscript.Table(lib);
   };

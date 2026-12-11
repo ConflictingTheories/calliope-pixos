@@ -25,27 +25,29 @@
  */
 
 /**
- * Base sync provider. Subclass and override push/pull for a real backend.
+ * Base sync provider. Defaults to a safe local-only adapter (no-op push, null pull)
+ * so offline games never hit uncaught not-implemented errors. Subclass and override
+ * push/pull to connect a remote account backend.
  * The default merge is union-by-id with earliest-timestamp-wins.
  */
 export class TrophySyncProvider {
   /**
    * Push the local unlocked set to the remote.
-   * @param {string} gameId
-   * @param {UnlockedTrophy[]} unlocked
+   * @param {string} _gameId
+   * @param {UnlockedTrophy[]} _unlocked
    * @returns {Promise<void>}
    */
-  async push(gameId, unlocked) {
-    throw new Error('TrophySyncProvider.push: not implemented');
+  async push(_gameId, _unlocked) {
+    // Default local-only no-op; override in remote backend subclasses.
   }
 
   /**
    * Pull the remote unlocked set for this game + identity.
-   * @param {string} gameId
-   * @returns {Promise<UnlockedTrophy[]|null>} remote set, or null if unavailable.
+   * @param {string} _gameId
+   * @returns {Promise<UnlockedTrophy[]|null>} remote set, or null if local-only/unavailable.
    */
-  async pull(gameId) {
-    throw new Error('TrophySyncProvider.pull: not implemented');
+  async pull(_gameId) {
+    return null;
   }
 
   /**

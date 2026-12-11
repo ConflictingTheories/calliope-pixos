@@ -8,15 +8,16 @@
  *   3. unit tests     (vitest)
  *   4. ordered build  (scripts/build.mjs)
  *   5. contracts      (package manifest checks)
- *   6. secret scan    (hardcoded-secret patterns in tracked source)
+ *   6. conformance    (packages/specs conformance runner)
+ *   7. markdown-links (relative Markdown link check across README.md and docs/)
+ *   8. secret scan    (hardcoded-secret patterns in tracked source)
  *
  * Usage: node scripts/verify.mjs
  * (Also wired as `npm run verify`.)
  */
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { spawnSync, execSync } from 'node:child_process';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,6 +36,54 @@ function sh(label, cmd, args) {
   console.log(`[verify] OK ${label}`);
 }
 
+// Relative Markdown link checker across README.md and docs/ (DOC-01).
+function markdownLinkCheck() {
+  console.log('[verify] STEP markdown-links');
+  const mdFiles = execSync('git ls-files README.md "docs/**/*.md"', { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f && existsSync(join(root, f)));
+  const extraMd = execSync('find docs -name "*.md" 2>/dev/null || true', {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter(Boolean);
+  const allMd = [...new Set([...mdFiles, ...extraMd])];
+  const broken = [];
+  const linkRe = /!?\[[^\]]*\]\(([^)]+)\)/g;
+
+  for (const relFile of allMd) {
+    const absFile = join(root, relFile);
+    const text = readFileSync(absFile, 'utf8')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`]+`/g, '');
+    let m;
+    while ((m = linkRe.exec(text)) !== null) {
+      const rawTarget = m[1].trim().split(/\s+/)[0];
+      if (
+        !rawTarget ||
+        rawTarget.startsWith('#') ||
+        /^(https?:|mailto:|data:|pxz:|javascript:)/i.test(rawTarget)
+      ) {
+        continue;
+      }
+      const cleanTarget = rawTarget.split('#')[0].split('?')[0];
+      if (!cleanTarget) continue;
+      const targetPath = resolve(dirname(absFile), cleanTarget);
+      if (!existsSync(targetPath)) {
+        broken.push(`${relFile} -> ${rawTarget}`);
+      }
+    }
+  }
+
+  if (broken.length) {
+    console.error('[verify] FAILED markdown-links — broken relative links:');
+    for (const b of broken) console.error('  - ' + b);
+    process.exit(1);
+  }
+  console.log(`[verify] OK markdown-links (${allMd.length} files)`);
+}
+
 // Static secret scan over tracked text files.
 function secretScan() {
   console.log('[verify] STEP secret-scan');
@@ -50,7 +99,12 @@ function secretScan() {
   const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' })
     .split('\n')
     .filter((f) => f && f !== 'scripts/verify.mjs')
-    .filter((f) => !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(f));
+    .filter(
+      (f) =>
+        !/node_modules|\/dist\/|\/build\/|\.min\.(js|css)|\.png$|\.jpg$|\.mp3$|\.zip$|\.gz$/.test(
+          f
+        )
+    );
   const hits = [];
   for (const f of files) {
     let text;
@@ -77,5 +131,6 @@ sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);
 sh('conformance', 'node', ['packages/specs/conformance/runner.js']);
+markdownLinkCheck();
 secretScan();
 console.log('[verify] ALL GATES PASSED');

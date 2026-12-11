@@ -60,11 +60,13 @@ describe('PixoSpritz Ecosystem API', () => {
   test('serves public asset & game catalogs, universes, announcements, and tutorials', async () => {
     const assetsRes = await invokeRoute(router, { url: '/api/store/catalog?type=asset&q=modular' });
     expect(assetsRes.status).toBe(200);
-    expect(assetsRes.json.items.some(i => i.id === 'asset-mana-hero-pack')).toBe(true);
+    expect(assetsRes.json.items.some(i => i.id === 'asset-hero-rig-pack')).toBe(true);
+    expect(assetsRes.json.items.every(i => i.downloadPath.endsWith('.pxpack'))).toBe(true);
 
     const gamesRes = await invokeRoute(router, { url: '/api/store/catalog?type=game' });
     expect(gamesRes.status).toBe(200);
     expect(gamesRes.json.items.some(i => i.id === 'game-emberfall-haven')).toBe(true);
+    expect(gamesRes.json.items.some(i => i.id === 'game-balamb-garden')).toBe(true);
 
     const uniRes = await invokeRoute(router, { url: '/api/community/universes' });
     expect(uniRes.json.universes.length).toBeGreaterThanOrEqual(3);

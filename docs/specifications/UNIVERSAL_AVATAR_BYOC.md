@@ -4,7 +4,7 @@
 
 ## Concept: A Portable D&D Character Across Every PixoSpritz World
 
-A **`.pxa` (Pixozine Avatar)** is a self-contained local character archive that combines a player's **visual identity, accumulated wardrobe/armor/hairstyles, earned items, learned skills, and isolated per-world save logs**. Players can maintain multiple `.pxa` files for different personas (e.g., a serious knight, a chaos mage, a cozy explorer) and bring them into any opt-in BYOC game.
+A **`.pxa` (PixoSpritz Universal Avatar)** is a self-contained local character archive that combines a player's **visual identity, accumulated wardrobe/armor/hairstyles, earned items, learned skills, and isolated per-world save logs**. Players can maintain multiple `.pxa` files for different personas (e.g., a serious knight, a chaos mage, a cozy explorer) and bring them into any opt-in BYOC game.
 
 ## Archive Layout (`.pxa`)
 

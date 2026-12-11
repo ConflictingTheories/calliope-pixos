@@ -1,7 +1,7 @@
 {
   "title": "Balamb Garden — SeeD Exam",
   "version": "1.0.0",
-  "format": "pixozine",
+  "format": "spritz",
   "formatVersion": "1.1.0",
   "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
   "author": "PixoSpritz",
@@ -116,7 +116,6 @@
     "cutscenes/vfx_diamond_dust.pxc",
     "cutscenes/vfx_hellfire.pxc"
   ],
-  "scripts": [],
   "triggers": [
     "triggers/zone/balamb_garden_load.pxs",
     "triggers/zone/overworld_load.pxs",

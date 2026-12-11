@@ -1,7 +1,7 @@
 {
   "title": "Aether Chronicles: Eco Bastion",
   "version": "1.0.0",
-  "format": "pixozine",
+  "format": "spritz",
   "formatVersion": "1.1.0",
   "description": "An original HD-2D tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
   "author": "PixoSpritz",
@@ -37,16 +37,6 @@
     "audio/music/spire_battle.ogg",
     "audio/sfx/chime.ogg",
     "audio/sfx/hit.ogg"
-  ],
-  "scripts": [
-    "scripts/zone/sanctuary_load.pxs",
-    "scripts/zone/spire_load.pxs",
-    "scripts/sprite/fountain_particles.pxs",
-    "scripts/sprite/torch_particles.pxs",
-    "scripts/sprite/lyra_talk.pxs",
-    "scripts/sprite/pip_talk.pxs",
-    "scripts/sprite/chest_open.pxs",
-    "scripts/sprite/portal_warp.pxs"
   ],
   "cutscenes": ["cutscenes/sanctuary_intro.pxc", "cutscenes/spire_victory.pxc"],
   "settings": {

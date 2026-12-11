@@ -844,17 +844,16 @@ export default class Zone extends Loadable {
 
       this.attachTilesetListeners();
 
-      // If the loaded map object includes a 'mode' property attempt to load a mode module
-      // todo - look into whether this should be updated or moved - not sure if the zone should control the mode like this.
-      // in some cases, it makes sense, but I feel like if multiple zones are loaded, there could be conflicts, and the idea of
-      // the zone controlling gameplay could be confusing in some cases, but for "battle zones" it kind of makes sense - but this could
-      // be done via scripts - so possibly something which could be fully scripted instead of this kind of logic - and instead
-      // I will likely move this to the world object - and then it will be the 'initial' mode.
+      // Initial mode is owned by World (manifest.modes / world.initialMode); a zone's
+      // optional `mode` field acts as an explicit zone-level override unless deferred.
       if (!options?.deferMode) {
-        try {
-          if (this.mode) await this.loadMode(this.mode);
-        } catch (e) {
-          console.warn('zone mode load failed', e);
+        const targetMode = this.mode || this.world?.initialMode || null;
+        if (targetMode) {
+          try {
+            await this.loadMode(targetMode);
+          } catch (e) {
+            console.warn('zone mode load failed', e);
+          }
         }
       }
 
@@ -1699,14 +1698,15 @@ export default class Zone extends Loadable {
   };
 
   /**
-   * Checks input.
-   * @param {number} time - The time.
+   * Polls gamepad and active-mode input hooks with configurable throttle.
+   * @param {number} time - The current frame timestamp.
    */
   checkInput = async time => {
-    if (time <= this.lastKey + 200) return;
-    this.engine.inputManager?.gamepad?.checkInput();
+    const throttleMs = this.inputThrottleMs ?? 16;
+    if (time <= this.lastKey + throttleMs) return;
+    this.engine.inputManager?.gamepad?.checkInput?.();
+    this.engine.inputManager?.handleInput?.(time);
     this.lastKey = time;
-    // todo - look into hooks - game modes (allow for scripting keymaps)
   };
 
   /**

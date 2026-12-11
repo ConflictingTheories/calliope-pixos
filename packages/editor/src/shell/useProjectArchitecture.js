@@ -23,11 +23,7 @@ import { reportSaveOk, reportSaveError, reportSaveProgress } from './saveStatus.
  */
 export function deriveProjectId(manifestData, hasZip) {
   if (!hasZip) return null;
-  const raw =
-    manifestData?.id ||
-    manifestData?.slug ||
-    manifestData?.title ||
-    'untitled-spritz';
+  const raw = manifestData?.id || manifestData?.slug || manifestData?.title || 'untitled-spritz';
   return (
     String(raw)
       .trim()
@@ -43,10 +39,7 @@ export function deriveProjectId(manifestData, hasZip) {
  * @param {{ sessionRef: React.MutableRefObject<object>, manifestData: object|null, hasZip: boolean }} params
  */
 export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
-  const projectId = useMemo(
-    () => deriveProjectId(manifestData, hasZip),
-    [manifestData, hasZip]
-  );
+  const projectId = useMemo(() => deriveProjectId(manifestData, hasZip), [manifestData, hasZip]);
   const projectIdRef = useRef(projectId);
   projectIdRef.current = projectId;
 

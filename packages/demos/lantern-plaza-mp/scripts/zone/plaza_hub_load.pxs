@@ -1,1 +1,0 @@
-pixos.ui.toast('Welcome to Lantern Plaza Online! Open a second tab to see live multiplayer sync.', { kind = 'info', durationMs = 2800 })

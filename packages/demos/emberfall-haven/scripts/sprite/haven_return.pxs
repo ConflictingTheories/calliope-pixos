@@ -1,3 +1,0 @@
-pixos.play_sfx('audio/sfx/door.ogg')
-pixos.set_stem_weight('haven_bgm', 'tension', 0.0, 0.8)
-pixos.transition_zone('lantern_square', 'fade', 420)

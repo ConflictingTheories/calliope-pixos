@@ -179,7 +179,13 @@ export function parsePxcCommand(line) {
 
     case 'audio': {
       const auParts = remaining.split(/\s+/);
-      return { type: 'audio', subcmd: auParts[0], target: auParts[1], params: auParts.slice(2), args };
+      return {
+        type: 'audio',
+        subcmd: auParts[0],
+        target: auParts[1],
+        params: auParts.slice(2),
+        args,
+      };
     }
 
     case 'set': {
@@ -258,7 +264,8 @@ export function parsePxcCommand(line) {
           : dmgParts[2] !== undefined
             ? dmgParts[2]
             : (args.amount ?? 0),
-        kind: args.kind || args.type || (isSingleAmountForm ? dmgParts[1] : dmgParts[3]) || 'damage',
+        kind:
+          args.kind || args.type || (isSingleAmountForm ? dmgParts[1] : dmgParts[3]) || 'damage',
         args,
       };
     }

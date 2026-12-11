@@ -320,10 +320,8 @@ export const Direction = {
     return 'S';
   },
 
-  // adjust draw offset based on rotation position
+  // Adjust draw offset based on camera facing direction
   drawOffset(vec, camera = 'N') {
-    // return vec;
-    // todo -- needs work
     switch (camera) {
       case 'NE':
         return vec.cross(new Vector(Math.sin(degToRad(315)), 2 * Math.cos(degToRad(315)), 0));
@@ -346,9 +344,10 @@ export const Direction = {
     }
   },
 
-  // object sequence rotation (TODO)
+  // Map canonical Direction bitmask or cardinal string to [rx, ry, rz] Euler degrees
   objectSequence(dir) {
-    switch (dir) {
+    const norm = Direction.normalize(dir);
+    switch (norm) {
       case Direction.Right:
         return [0, 90, 0];
       case Direction.Up:

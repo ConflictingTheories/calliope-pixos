@@ -165,3 +165,120 @@ export function ProgressBar({ progress, className = '' }) {
     </div>
   );
 }
+
+// Panel (ED-05 shared surface container)
+export function Panel({ title, headerActions, className = '', children, ...props }) {
+  return (
+    <section className={`ps-panel${className ? ` ${className}` : ''}`} {...props}>
+      {(title || headerActions) && (
+        <header className="ps-panel-header">
+          {title && <h3 className="ps-panel-title">{title}</h3>}
+          {headerActions && <div className="ps-panel-actions">{headerActions}</div>}
+        </header>
+      )}
+      <div className="ps-panel-body">{children}</div>
+    </section>
+  );
+}
+
+// Tabs (ED-05 accessible shared tab strip)
+export function Tabs({ items = [], activeKey, onChange, className = '', ariaLabel = 'Tabs' }) {
+  return (
+    <div
+      className={`ps-tabs${className ? ` ${className}` : ''}`}
+      role="tablist"
+      aria-label={ariaLabel}
+    >
+      {items.map(item => {
+        const isActive = item.key === activeKey;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            disabled={item.disabled}
+            className={`ps-tab${isActive ? ' ps-tab-active' : ''}`}
+            onClick={() => onChange?.(item.key)}
+          >
+            {item.icon && <span className="ps-tab-icon">{item.icon}</span>}
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Tooltip (ED-05 lightweight shared tooltip wrapper)
+export function Tooltip({ text, className = '', children }) {
+  return (
+    <span className={`ps-tooltip${className ? ` ${className}` : ''}`} title={text}>
+      {children}
+    </span>
+  );
+}
+
+// IconButton (ED-05 icon-only accessible button)
+export function IconButton({
+  label,
+  size = 'medium',
+  active = false,
+  className = '',
+  children,
+  ...props
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`ps-icon-btn ps-icon-btn-${size}${active ? ' ps-icon-btn-active' : ''}${className ? ` ${className}` : ''}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+// Divider (ED-05 horizontal or vertical separator)
+export function Divider({ vertical = false, className = '' }) {
+  return (
+    <div
+      role="separator"
+      aria-orientation={vertical ? 'vertical' : 'horizontal'}
+      className={`ps-divider${vertical ? ' ps-divider-vertical' : ''}${className ? ` ${className}` : ''}`}
+    />
+  );
+}
+
+// Toast (ED-05 notification banner)
+export function Toast({ variant = 'info', message, onDismiss, className = '' }) {
+  if (!message) return null;
+  return (
+    <div
+      role="status"
+      className={`ps-toast ps-toast-${variant}${className ? ` ${className}` : ''}`}
+    >
+      <span className="ps-toast-message">{message}</span>
+      {onDismiss && (
+        <button type="button" className="ps-toast-close" aria-label="Dismiss" onClick={onDismiss}>
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ToolInspectorLayout (ED-05 canonical 2-column stage + inspector layout)
+export function ToolInspectorLayout({ toolbar, stage, inspector, className = '' }) {
+  return (
+    <div className={`ps-tool-layout${className ? ` ${className}` : ''}`}>
+      {toolbar && <div className="ps-tool-toolbar">{toolbar}</div>}
+      <div className="ps-tool-body">
+        <div className="ps-tool-stage">{stage}</div>
+        {inspector && <aside className="ps-tool-inspector">{inspector}</aside>}
+      </div>
+    </div>
+  );
+}

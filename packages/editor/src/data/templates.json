@@ -5,7 +5,7 @@
       "name": "Starter Courtyard",
       "description": "A ready-to-run 2.5D courtyard with a hero, an elder NPC, dialogue and a cutscene. The best first project.",
       "difficulty": "beginner",
-      "icon": "\ud83d\udcc4",
+      "icon": "📄",
       "tags": ["beginner", "blank", "starter"],
       "files": {
         "manifest.json": {
@@ -40,6 +40,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/starter/tileset.json": {
@@ -296,15 +301,15 @@
               "id": "sunlight",
               "type": "directional",
               "pos": [8, 6, 8],
-              "color": [1.0, 0.95, 0.85],
-              "intensity": 1.0,
+              "color": [1, 0.95, 0.85],
+              "intensity": 1,
               "enabled": true
             },
             {
               "id": "lantern_1",
               "type": "point",
               "pos": [11, 5, 2],
-              "color": [1.0, 0.78, 0.45],
+              "color": [1, 0.78, 0.45],
               "intensity": 1.2,
               "range": 6,
               "enabled": true
@@ -611,7 +616,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -697,7 +702,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -729,7 +734,7 @@
       "name": "Tactical Grid RPG",
       "description": "Isometric tactical RPG arena with 16-bit unit sprites, Geo Panels, elevation pillars, and battle scripts.",
       "difficulty": "advanced",
-      "icon": "\u2694\ufe0f",
+      "icon": "⚔️",
       "tags": ["tactics", "rpg", "Tactical", "tile-effects"],
       "files": {
         "manifest.json": {
@@ -764,6 +769,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/netherworld_tactics/tileset.json": {
@@ -1040,7 +1050,7 @@
               "id": "crimson_glow",
               "type": "point",
               "pos": [6, 5, 4],
-              "color": [1.0, 0.45, 0.55],
+              "color": [1, 0.45, 0.55],
               "intensity": 1.3,
               "range": 10,
               "enabled": true
@@ -1049,7 +1059,7 @@
               "id": "geo_light",
               "type": "point",
               "pos": [8, 3, 2],
-              "color": [0.35, 0.65, 1.0],
+              "color": [0.35, 0.65, 1],
               "intensity": 1.1,
               "range": 5,
               "enabled": true
@@ -1280,7 +1290,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -1366,7 +1376,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -1452,7 +1462,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -1538,7 +1548,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -1569,7 +1579,7 @@
       "name": "Hello, World!",
       "description": "A cozy 16-bit village plaza to walk around, explore water tiles, and greet your guide.",
       "difficulty": "beginner",
-      "icon": "\ud83d\udc4b",
+      "icon": "👋",
       "tags": ["beginner", "tutorial", "starter"],
       "files": {
         "manifest.json": {
@@ -1598,6 +1608,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/village_starter/tileset.json": {
@@ -1854,8 +1869,8 @@
               "id": "plaza_sun",
               "type": "directional",
               "pos": [8, 6, 8],
-              "color": [1.0, 0.96, 0.88],
-              "intensity": 1.0,
+              "color": [1, 0.96, 0.88],
+              "intensity": 1,
               "enabled": true
             }
           ],
@@ -2160,7 +2175,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -2246,7 +2261,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -2275,7 +2290,7 @@
       "name": "Dialog Sequence",
       "description": "Branching NPC conversations with 16-bit portraits, warm lantern lighting, and SpritzCut cutscenes.",
       "difficulty": "beginner",
-      "icon": "\ud83d\udcac",
+      "icon": "💬",
       "tags": ["beginner", "dialogue", "cutscene"],
       "files": {
         "manifest.json": {
@@ -2310,6 +2325,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/town_twilight/tileset.json": {
@@ -2575,7 +2595,7 @@
               "id": "torch_nw",
               "type": "point",
               "pos": [3, 3, 2.5],
-              "color": [1.0, 0.72, 0.35],
+              "color": [1, 0.72, 0.35],
               "intensity": 1.4,
               "range": 6,
               "enabled": true
@@ -2584,7 +2604,7 @@
               "id": "torch_ne",
               "type": "point",
               "pos": [12, 3, 2.5],
-              "color": [1.0, 0.72, 0.35],
+              "color": [1, 0.72, 0.35],
               "intensity": 1.4,
               "range": 6,
               "enabled": true
@@ -2891,7 +2911,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -2977,7 +2997,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           },
@@ -3008,7 +3028,7 @@
       "name": "Pixel Art Challenge",
       "description": "Studio gallery showcasing 16-bit 4-directional sprite animations and custom marble tilesets.",
       "difficulty": "intermediate",
-      "icon": "\ud83c\udfa8",
+      "icon": "🎨",
       "tags": ["intermediate", "pixel-art", "sprites"],
       "files": {
         "manifest.json": {
@@ -3037,6 +3057,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/gallery_studio/tileset.json": {
@@ -3286,7 +3311,7 @@
               "id": "spotlight",
               "type": "point",
               "pos": [8, 6, 5],
-              "color": [1.0, 0.98, 0.92],
+              "color": [1, 0.98, 0.92],
               "intensity": 1.5,
               "range": 10,
               "enabled": true
@@ -3593,7 +3618,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -3620,7 +3645,7 @@
       "name": "Space Shooter",
       "description": "Retro-futuristic orbital flight deck with 16-bit starfighter sprites and arcade scripts.",
       "difficulty": "intermediate",
-      "icon": "\ud83d\ude80",
+      "icon": "🚀",
       "tags": ["intermediate", "arcade", "action"],
       "files": {
         "manifest.json": {
@@ -3649,6 +3674,11 @@
             "autosave": true,
             "autosaveInterval": 300,
             "quicksave": true
+          },
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "interact": "Space / E",
+            "menu": "Esc / M"
           }
         },
         "tilesets/starfield/tileset.json": {
@@ -3898,7 +3928,7 @@
               "id": "nebula_glow",
               "type": "point",
               "pos": [8, 9, 6],
-              "color": [0.4, 0.75, 1.0],
+              "color": [0.4, 0.75, 1],
               "intensity": 1.4,
               "range": 14,
               "enabled": true
@@ -4313,7 +4343,7 @@
             },
             "walk": {
               "frames": [0, 1, 2, 3],
-              "speed": 7.0,
+              "speed": 7,
               "loop": true
             }
           }
@@ -4336,25 +4366,492 @@
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset() return {} end, teardown = function() end })\n",
         "modes/explore/update.pxs": "-- Explore mode update\nreturn function(time, params) end\n"
       }
+    },
+    {
+      "id": "action-platformer",
+      "name": "Action Platformer",
+      "icon": "🏃",
+      "difficulty": "Intermediate",
+      "description": "2.5D multi-elevation platformer with rising terrain ledges, jump/move controls, VFX pickups, and an intro cutscene.",
+      "files": {
+        "manifest.json": {
+          "title": "Skyward Platformer Starter",
+          "version": "1.0.0",
+          "description": "A 2.5D action-platformer starter with multi-elevation terrain, jump physics, and collectible crystals.",
+          "author": "PixoSpritz Templates",
+          "format": "spritz",
+          "formatVersion": "1.1.0",
+          "initialZones": ["sky-course"],
+          "maps": ["sky-course"],
+          "modes": ["platformer"],
+          "tilesets": ["sky"],
+          "sprites": ["avatar", "crystal"],
+          "cutscenes": ["cutscenes/intro.pxc"],
+          "controls": {
+            "move": "WASD / Arrow Keys",
+            "jump": "Space",
+            "dash": "Shift",
+            "menu": "Esc"
+          }
+        },
+        "tilesets/sky/tileset.json": {
+          "name": "sky",
+          "src": "starter_tiles.png",
+          "sheetSize": [256, 256],
+          "tileSize": 32,
+          "bgColor": [20, 24, 38],
+          "textures": {
+            "FLOOR": [0, 0],
+            "COBBLE": [1, 0],
+            "WALL": [2, 0],
+            "WATER": [3, 0],
+            "GEO_RED": [4, 0],
+            "GEO_BLUE": [5, 0],
+            "GEO_GOLD": [6, 0],
+            "GEO_GREEN": [7, 0]
+          }
+        },
+        "tilesets/sky/geometry.json": {
+          "FLAT": {
+            "type": 15,
+            "vertices": [
+              [
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
+              ],
+              [
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 1],
+                [1, 1],
+                [1, 0]
+              ],
+              [
+                [0, 1],
+                [1, 0],
+                [0, 0]
+              ]
+            ]
+          },
+          "FLAT_BLOCKED": {
+            "type": 0,
+            "vertices": [
+              [
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 0, 0]
+              ],
+              [
+                [0, 1, 0],
+                [1, 0, 0],
+                [0, 0, 0]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 1],
+                [1, 1],
+                [1, 0]
+              ],
+              [
+                [0, 1],
+                [1, 0],
+                [0, 0]
+              ]
+            ]
+          },
+          "WALL_T": {
+            "type": 0,
+            "vertices": [
+              [
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 0, 1]
+              ],
+              [
+                [0, 0, 0],
+                [1, 0, 1],
+                [0, 0, 1]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1]
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1]
+              ]
+            ]
+          },
+          "WALL_B": {
+            "type": 0,
+            "vertices": [
+              [
+                [0, 1, 0],
+                [1, 1, 0],
+                [1, 1, 1]
+              ],
+              [
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 1, 1]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1]
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1]
+              ]
+            ]
+          },
+          "WALL_L": {
+            "type": 0,
+            "vertices": [
+              [
+                [0, 0, 0],
+                [0, 1, 0],
+                [0, 1, 1]
+              ],
+              [
+                [0, 0, 0],
+                [0, 1, 1],
+                [0, 0, 1]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1]
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1]
+              ]
+            ]
+          },
+          "WALL_R": {
+            "type": 0,
+            "vertices": [
+              [
+                [1, 0, 0],
+                [1, 1, 0],
+                [1, 1, 1]
+              ],
+              [
+                [1, 0, 0],
+                [1, 1, 1],
+                [1, 0, 1]
+              ]
+            ],
+            "surfaces": [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1]
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1]
+              ]
+            ]
+          }
+        },
+        "tilesets/sky/tiles.json": {
+          "FLOOR": ["FLAT", "FLOOR", 0],
+          "COBBLE": ["FLAT", "COBBLE", 0],
+          "WATER": ["FLAT_BLOCKED", "WATER", -0.25],
+          "WALL": [
+            "WALL_T",
+            "WALL",
+            1,
+            "WALL_B",
+            "WALL",
+            1,
+            "WALL_L",
+            "WALL",
+            1,
+            "WALL_R",
+            "WALL",
+            1,
+            "FLAT",
+            "WALL",
+            1
+          ],
+          "PILLAR": [
+            "WALL_T",
+            "WALL",
+            2,
+            "WALL_B",
+            "WALL",
+            2,
+            "WALL_L",
+            "WALL",
+            2,
+            "WALL_R",
+            "WALL",
+            2,
+            "FLAT",
+            "GEO_GOLD",
+            2
+          ],
+          "GEO_RED": ["FLAT", "GEO_RED", 0],
+          "GEO_BLUE": ["FLAT", "GEO_BLUE", 0],
+          "GEO_GOLD": ["FLAT", "GEO_GOLD", 0],
+          "GEO_GREEN": ["FLAT", "GEO_GREEN", 0]
+        },
+        "textures/tileset.png": "data:image/png;base64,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",
+        "textures/sprites/avatar.png": "data:image/png;base64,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",
+        "sprites/avatar.json": {
+          "type": "sprite",
+          "src": "textures/sprites/avatar.png",
+          "sheetSize": [128, 128],
+          "tileSize": [32, 32],
+          "hotspotOffset": [0, 0, 0],
+          "defaultAnimation": "idle",
+          "frames": {
+            "S": [[0, 0]],
+            "N": [[0, 32]],
+            "E": [[0, 64]],
+            "W": [[0, 96]]
+          },
+          "animations": {
+            "idle": {
+              "frameTime": 220,
+              "loop": true,
+              "frames": {
+                "S": [[0, 0]],
+                "N": [[0, 32]],
+                "E": [[0, 64]],
+                "W": [[0, 96]]
+              }
+            }
+          }
+        },
+        "sprites/crystal.json": {
+          "type": "sprite",
+          "src": "textures/sprites/avatar.png",
+          "sheetSize": [128, 128],
+          "tileSize": [32, 32],
+          "hotspotOffset": [0, 0, 0],
+          "defaultAnimation": "idle",
+          "frames": {
+            "S": [[32, 0]],
+            "N": [[32, 0]],
+            "E": [[32, 0]],
+            "W": [[32, 0]]
+          }
+        },
+        "maps/sky-course/map.json": {
+          "id": "sky-course",
+          "name": "Sky Course",
+          "bounds": [0, 0, 12, 8],
+          "mode": "platformer",
+          "tileset": "sky",
+          "sprites": [
+            {
+              "id": "avatar",
+              "type": "avatar",
+              "pos": [1, 4, 0],
+              "bindCamera": true,
+              "facing": "E"
+            },
+            {
+              "id": "crystal_1",
+              "type": "crystal",
+              "pos": [6, 4, 1],
+              "trigger": "triggers/collect_crystal.pxs"
+            },
+            {
+              "id": "crystal_2",
+              "type": "crystal",
+              "pos": [10, 4, 2],
+              "trigger": "triggers/collect_crystal.pxs"
+            }
+          ],
+          "portals": [],
+          "lights": [
+            {
+              "id": "sun",
+              "pos": [6, 4, 8],
+              "color": [1, 0.96, 0.86],
+              "radius": 18,
+              "density": 1
+            }
+          ],
+          "objects": []
+        },
+        "maps/sky-course/cells.json": [
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ],
+          [
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS",
+            "GRASS"
+          ]
+        ],
+        "maps/sky-course/heights.json": [
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
+        ],
+        "modes/platformer/mode.json": {
+          "name": "platformer",
+          "setup": "setup.pxs",
+          "update": "update.pxs"
+        },
+        "modes/platformer/setup.pxs": "-- Platformer mode setup\nfunction onStart()\n  pixos.set_flag(\"crystals\", 0)\n  pixos.play_cutscene(\"cutscenes/intro.pxc\")\nend\n",
+        "modes/platformer/update.pxs": "-- Platformer mode per-frame movement & jump\nfunction onUpdate(dt)\n  local dx, dy = 0, 0\n  if pixos.input_down(\"right\") or pixos.input_down(\"d\") then dx = 0.12 end\n  if pixos.input_down(\"left\") or pixos.input_down(\"a\") then dx = -0.12 end\n  if pixos.input_down(\"down\") or pixos.input_down(\"s\") then dy = 0.12 end\n  if pixos.input_down(\"up\") or pixos.input_down(\"w\") then dy = -0.12 end\n  if dx ~= 0 or dy ~= 0 then pixos.move_sprite(\"avatar\", dx, dy) end\nend\n",
+        "triggers/collect_crystal.pxs": "-- Collectible sky crystal\nlocal count = (pixos.get_flag(\"crystals\") or 0) + 1\npixos.set_flag(\"crystals\", count)\npixos.play_pixel_vfx(\"sparkle\", { count = 24 })\npixos.show_message(\"Collected Sky Crystal (\" .. tostring(count) .. \"/2)!\")\n",
+        "cutscenes/intro.pxc": "# Sky Course Intro\n@transition iris_in [duration=500]\n@camera zoom [distance=12] [duration=600]\nNARRATOR: Leap across the rising ledges and gather both Sky Crystals!\n@end\n"
+      }
     }
   ],
   "categories": [
     {
       "id": "beginner",
       "name": "Beginner",
-      "icon": "\ud83c\udf31",
+      "icon": "🌱",
       "description": "Great starting points for learning PixoSpritz"
     },
     {
       "id": "intermediate",
       "name": "Intermediate",
-      "icon": "\u26a1",
+      "icon": "⚡",
       "description": "Multi-system demos and arcade prototypes"
     },
     {
       "id": "advanced",
       "name": "Advanced",
-      "icon": "\ud83d\udd25",
+      "icon": "🔥",
       "description": "Full tactical RPG & engine showcases"
     }
   ]

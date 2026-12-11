@@ -5,10 +5,34 @@ import ErrorBoundary from './ErrorBoundary.jsx';
 import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
 
+const DEFAULT_CONTROLS = [
+  { action: 'Move', binding: 'WASD / Arrow Keys / Gamepad D-Pad' },
+  { action: 'Interact / Confirm', binding: 'E / Enter / Space' },
+  { action: 'Camera Rotate / Pitch', binding: 'Q / R · C' },
+  { action: 'Menu / Back', binding: 'Escape' },
+];
+
+function resolveControlsList(manifest) {
+  if (Array.isArray(manifest?.controls) && manifest.controls.length > 0) {
+    return manifest.controls.map(item => ({
+      action: item.action || item.label || 'Action',
+      binding: item.binding || item.keys || '',
+    }));
+  }
+  if (manifest?.controls && typeof manifest.controls === 'object') {
+    const entries = Object.entries(manifest.controls);
+    if (entries.length > 0) {
+      return entries.map(([action, binding]) => ({ action, binding: String(binding) }));
+    }
+  }
+  return DEFAULT_CONTROLS;
+}
+
 export default function PlayingView({
   frameRef,
   version,
   gameTitle,
+  activeManifest,
   viewport,
   manifestUrl,
   activePxzUrl,
@@ -136,23 +160,40 @@ export default function PlayingView({
                   >
                     Controls Help
                   </button>
-                  {remixUrl && (
-                    <a
-                      role="menuitem"
-                      className="console-more-item"
-                      href={remixUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setShowMoreMenu(false)}
-                    >
-                      Remix in Studio ↗
-                    </a>
-                  )}
+                  {remixUrl &&
+                    (typeof window !== 'undefined' && window.pixosDesktop?.openStudioWindow ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="console-more-item"
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          window.pixosDesktop.openStudioWindow();
+                        }}
+                      >
+                        Remix in Studio ↗
+                      </button>
+                    ) : (
+                      <a
+                        role="menuitem"
+                        className="console-more-item"
+                        href={remixUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setShowMoreMenu(false)}
+                      >
+                        Remix in Studio ↗
+                      </a>
+                    ))}
                 </div>
               )}
             </div>
             {!standaloneMode && (
-              <button type="button" className="launcher-button compact" onClick={onReturnToLauncher}>
+              <button
+                type="button"
+                className="launcher-button compact"
+                onClick={onReturnToLauncher}
+              >
                 Library
               </button>
             )}
@@ -216,22 +257,12 @@ export default function PlayingView({
             </button>
           </div>
           <ul>
-            <li>
-              <span>Move</span>
-              <span>WASD / Arrow Keys / Gamepad D-Pad</span>
-            </li>
-            <li>
-              <span>Interact / Confirm</span>
-              <span>E / Enter / Space</span>
-            </li>
-            <li>
-              <span>Camera Rotate / Pitch</span>
-              <span>Q / R · C</span>
-            </li>
-            <li>
-              <span>Menu / Back</span>
-              <span>Escape</span>
-            </li>
+            {resolveControlsList(activeManifest).map((row, idx) => (
+              <li key={`${row.action}-${idx}`}>
+                <span>{row.action}</span>
+                <span>{row.binding}</span>
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -261,6 +292,7 @@ PlayingView.propTypes = {
   frameRef: PropTypes.object,
   version: PropTypes.string.isRequired,
   gameTitle: PropTypes.string,
+  activeManifest: PropTypes.object,
   viewport: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }).isRequired,
   manifestUrl: PropTypes.string,
   activePxzUrl: PropTypes.string,

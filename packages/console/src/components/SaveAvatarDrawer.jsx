@@ -59,11 +59,7 @@ export default function SaveAvatarDrawer({
             <div className="save-slot-time">{formatTimestamp(autosaveMeta.timestamp)}</div>
           </div>
           <div className="save-slot-actions">
-            <button
-              type="button"
-              className="launcher-button compact"
-              onClick={() => onLoadSlot(0)}
-            >
+            <button type="button" className="launcher-button compact" onClick={() => onLoadSlot(0)}>
               Load
             </button>
             <button

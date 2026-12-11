@@ -6,7 +6,7 @@ import {
   buildEmbedSnippet,
 } from './manifest-url.js';
 
-describe('Pixozine Hub embed and cartridge URLs', () => {
+describe('PixoSpritz Hub embed and cartridge URLs', () => {
   it('resolves pxz cartridge URLs and embed chromeless mode', () => {
     expect(resolvePxzUrl('')).toBeNull();
     expect(resolvePxzUrl('?pxz=')).toBeNull();

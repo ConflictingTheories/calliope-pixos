@@ -4,7 +4,7 @@ The normative format specifications and JSON Schemas live in [`packages/specs`](
 
 ## Normative References
 
-- [Pixozine Package Format v1.1.0 (`PIXOZINE_FORMAT.md`)](../../packages/specs/PIXOZINE_FORMAT.md) — `.pxz` archive layout, `manifest.json`, compatibility/migration rules, semantic validation rules, sandbox trust policy, portals, behaviors, and GLTF models.
+- [Spritz Package Format v1.1.0 (`SPRITZ_FORMAT.md`)](../../packages/specs/SPRITZ_FORMAT.md) — `.pxz` archive layout, `manifest.json`, compatibility/migration rules, semantic validation rules, sandbox trust policy, portals, behaviors, and GLTF models.
 - [Shared Specs Package (`packages/specs/README.md`)](../../packages/specs/README.md) — JSON Schemas (`manifest.schema.json`, `map.schema.json`, `sprite.schema.json`, `save.schema.json`), math/camera specifications, constants, and C header code generation.
 
 ## Subsystem DSL References

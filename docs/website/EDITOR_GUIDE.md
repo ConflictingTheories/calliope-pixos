@@ -358,7 +358,7 @@ The left Assets drawer shows the project files grouped by category:
 ### Getting Help
 
 - **Documentation**: Check [API Reference](./00-pixospritz-api.md)
-- **Tutorials**: See [Tutorials](./TUTORIALS.md)
+- **Tutorials**: See [Creator Tutorials](../creator/TUTORIALS.md)
 - **GitHub Issues**: Report bugs on GitHub
 - **Community**: Join Discord/Forum for support
 

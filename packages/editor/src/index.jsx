@@ -31,3 +31,12 @@ root.render(
     </ToastProvider>
   </React.StrictMode>
 );
+
+// Best-effort offline service worker registration (ignores disallowed/incognito contexts).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // Service workers may be disabled by browser policy or embedded contexts; ignore.
+    });
+  });
+}

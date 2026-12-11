@@ -1,5 +1,5 @@
 /**
- * Pixozine format compatibility policy — P1-02 (decided 2026-10-06).
+ * PixoSpritz format compatibility policy — P1-02 (decided 2026-10-06).
  *
  * DECIDED POLICY (Kyle, 2026-10-06):
  * - The format is BACKWARDS COMPATIBLE and EVOLVABLE.

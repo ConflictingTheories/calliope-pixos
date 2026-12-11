@@ -94,23 +94,23 @@ export default class SkyboxManager {
   }
 
   /**
-   * Creates a default cubemap (placeholder, replace with actual cubemap loading).
+   * Creates a clean atmospheric gradient fallback cubemap (zenith, horizon, ground)
+   * when no custom cubemap texture faces are supplied.
    * @returns {WebGLTexture} The cubemap texture.
    */
   createDefaultCubeMap() {
     const gl = this.gl;
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
-    // Fill each face with a solid color for now
+    // Atmospheric twilight palette instead of debug RGB faces
     const faceInfos = [
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, color: [255, 0, 0, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, color: [0, 255, 0, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, color: [0, 0, 255, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, color: [255, 255, 0, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, color: [0, 255, 255, 255] },
-      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, color: [255, 0, 255, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_X, color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_X, color: [30, 41, 59, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Y, color: [15, 23, 42, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, color: [10, 14, 26, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_POSITIVE_Z, color: [35, 48, 70, 255] },
+      { target: gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, color: [26, 36, 54, 255] },
     ];
-    // set colours as cubemap textures
     faceInfos.forEach(faceInfo => {
       const { target, color } = faceInfo;
       const data = new Uint8Array(color);
@@ -120,6 +120,37 @@ export default class SkyboxManager {
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
+  }
+
+  /**
+   * Uploads 6 cubemap face images ({ posX, negX, posY, negY, posZ, negZ }) to the active cubemap texture.
+   * @param {Object<string, TexImageSource>} faces
+   * @returns {WebGLTexture|null}
+   */
+  loadCubeMapFaces(faces) {
+    if (!this.gl || !faces) return null;
+    const gl = this.gl;
+    const texture = this.cubeMap || gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
+    const map = [
+      [gl.TEXTURE_CUBE_MAP_POSITIVE_X, faces.posX],
+      [gl.TEXTURE_CUBE_MAP_NEGATIVE_X, faces.negX],
+      [gl.TEXTURE_CUBE_MAP_POSITIVE_Y, faces.posY],
+      [gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, faces.negY],
+      [gl.TEXTURE_CUBE_MAP_POSITIVE_Z, faces.posZ],
+      [gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, faces.negZ],
+    ];
+    for (const [target, img] of map) {
+      if (img) {
+        gl.texImage2D(target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      }
+    }
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.cubeMap = texture;
     return texture;
   }
 

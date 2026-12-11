@@ -96,7 +96,7 @@ export default function AccountModal({
                   throw new Error(data.error || 'Account server is offline');
                 } catch {
                   setError(
-                    'Account server is offline in this static preview. Use Local Demo Library below to preview.'
+                    'PixoSpritz Hub server is currently unreachable. Public cartridges remain free to play offline.'
                   );
                 }
               }}
@@ -123,29 +123,6 @@ export default function AccountModal({
                 Sign In
               </button>
             </form>
-            <div className="hub-modal-actions">
-              <button
-                type="button"
-                className="launcher-button secondary compact"
-                onClick={() => {
-                  onSignIn({
-                    id: 'creator-demo',
-                    email: 'preview@local.invalid',
-                    username: 'lanternkeeper',
-                    displayName: 'Lantern Keeper',
-                    studioName: 'Emberfall Workshop',
-                    purchasedItemIds: [
-                      'game-emberfall-haven',
-                      'game-skyward-citadel',
-                      'game-aether-chronicles',
-                    ],
-                  });
-                  onClose();
-                }}
-              >
-                Explore Demo Library (Local Preview)
-              </button>
-            </div>
           </div>
         )}
       </div>
