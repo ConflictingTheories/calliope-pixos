@@ -34,16 +34,19 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
   const [config, setConfig] = useState({ ...DEFAULT_NETWORK });
   const [testStatus, setTestStatus] = useState(null);
   const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     setConfig({ ...DEFAULT_NETWORK, ...(network || {}) });
     setTestStatus(null);
     setError('');
+    setDirty(false);
   }, [network]);
 
   const update = (key, value) => {
     setConfig(prev => ({ ...prev, [key]: value }));
     setError('');
+    setDirty(true);
   };
 
   const handleTestConnection = () => {
@@ -97,9 +100,17 @@ export default function NetworkEditor({ network, onSave, onClose, embedded = fal
       maxPlayers: Math.max(1, Math.min(64, Number(config.maxPlayers) || 8)),
       reconnectIntervalMs: Math.max(500, Number(config.reconnectIntervalMs) || 3000),
     });
+    setDirty(false);
   };
 
   saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: 'network-editor', dirty } })
+    );
+  }, [embedded, dirty]);
 
   useEffect(() => {
     if (!embedded) return undefined;

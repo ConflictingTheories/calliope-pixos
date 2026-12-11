@@ -196,13 +196,18 @@
   height: 100%;
   background: #4ecdc4;
   border-radius: 2px;
-  animation: loading 1.5s ease-in-out infinite;
+  transition: width 160ms ease;
+}
+
+.loading-progress.is-indeterminate {
+  width: 40%;
+  animation: loading 1.4s ease-in-out infinite;
 }
 
 @keyframes loading {
-  0% { width: 0%; }
-  50% { width: 70%; }
-  100% { width: 100%; }
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(120%); }
+  100% { transform: translateX(260%); }
 }
 
 .loading-text {
@@ -330,7 +335,7 @@
   background: #dc2626;
 }
 
-.error-box button {
+.error-box button:not(.error-btn) {
   background: #ef4444;
   color: white;
   border: none;
@@ -342,7 +347,7 @@
   text-transform: uppercase;
 }
 
-.error-box button:hover {
+.error-box button:not(.error-btn):hover {
   background: #dc2626;
 }
 /* P4-09: typed error panel for invalid packages */

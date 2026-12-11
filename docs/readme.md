@@ -11,6 +11,9 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 - [Zones, Maps & Portals](creator/ZONES_AND_PORTALS.md) — Sculpt 2.5D/3D zones, link portals on the World graph, and configure `pxz://` federated portals.
 - [PixoScript Guide](creator/PIXOSCRIPT_GUIDE.md) — Creator guide to `.pxs` triggers, State DB flags, dialogue, and mode hooks.
 - [Cutscenes & Pixel-Art VFX](creator/CUTSCENES_AND_VFX.md) — Direct SpritzCut 2.0 (`.pxc`) timelines and dual-buffer pixel-art VFX.
+- [Multiplayer & Live Sessions](creator/MULTIPLAYER_GUIDE.md) — Configure `manifest.network`, run `pixospritz-server`, and sync avatars and co-op events.
+- [Desktop Suite & Offline Mode](creator/DESKTOP_AND_OFFLINE.md) — Use PixoSpritz Studio + Console Player offline with no account required.
+- [Modding & `.pxpack` Asset Packs](creator/MODDING_AND_PACKS.md) — Remix `.pxz` worlds, import `.pxpack` bundles, and publish free games to the Game Gallery.
 - [Creator Tutorials](creator/TUTORIALS.md) — Step-by-step project walkthroughs from first zone to exported `.pxz`.
 - [Creator FAQ](creator/FAQ.md) — Licensing, platforms, desktop packaging, and scripting overview.
 - [Core JavaScript API Reference](website/00-pixospritz-api.md) — `GLEngine`, `SpritzPlayer`, rendering, world, audio, physics, cutscenes, and networking.

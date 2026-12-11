@@ -3,12 +3,14 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import PixosClient from 'pixospritz-core';
 import SpritzPlayer from '@Spritz/player.js';
 import ErrorBoundary from './components/ErrorBoundary';
+import SaveAvatarDrawer from './components/SaveAvatarDrawer.jsx';
+import EmbedModal from './components/EmbedModal.jsx';
+import AccountModal from './components/AccountModal.jsx';
 import {
   resolveManifestUrl,
   resolvePxzUrl,
   resolveEmbedMode,
   resolvePackageAssetUrl,
-  buildEmbedSnippet,
   buildStudioRemixUrl,
 } from './manifest-url.js';
 import pkg from '../package.json';
@@ -22,10 +24,18 @@ const PHASE = {
 };
 
 const DEMO_CATALOG_URL = '../demos/catalog.json';
+const DEMO_CATALOG_URLS = [DEMO_CATALOG_URL, './demos/catalog.json'];
+const PIXOZINE_MIME = 'application/x-pixozine+zip';
 
 async function fetchWithProgress(url, onProgress, asBinary = false) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Fetch failed: ${res.status} ${res.statusText}`);
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('text/html')) {
+    throw new Error(
+      `Expected ${asBinary ? 'a .pxz archive' : 'JSON manifest'} at "${url}", but received HTML (404/fallback).`
+    );
+  }
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || typeof res.body.getReader !== 'function') {
     return asBinary ? res.arrayBuffer() : res.text();
@@ -44,12 +54,18 @@ async function fetchWithProgress(url, onProgress, asBinary = false) {
   return asBinary ? blob.arrayBuffer() : blob.text();
 }
 
-function resolveViewportDimensions(manifest) {
+export function resolveViewportDimensions(manifest) {
+  const res = manifest?.settings?.resolution;
+  if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
+    return { width: Number(res[0]), height: Number(res[1]) };
+  }
   const display = manifest?.display || {};
   if (Number(display.width) > 0 && Number(display.height) > 0) {
     return { width: Number(display.width), height: Number(display.height) };
   }
-  const ratio = String(display.aspectRatio || manifest?.aspectRatio || '16:9').trim();
+  const ratio = String(
+    manifest?.settings?.aspectRatio || display.aspectRatio || manifest?.aspectRatio || '16:9'
+  ).trim();
   const match = ratio.match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
   if (match) {
     const rw = parseFloat(match[1]);
@@ -77,6 +93,7 @@ function App() {
   const [problem, setProblem] = useState(null);
   const [manifestUrl, setManifestUrl] = useState(null);
   const [activePxzUrl, setActivePxzUrl] = useState(null);
+  const [activeManifest, setActiveManifest] = useState(null);
   const [manifestOk, setManifestOk] = useState(false);
   const [gameFile, setGameFile] = useState(null);
   const [gameTitle, setGameTitle] = useState('');
@@ -99,6 +116,7 @@ function App() {
   const [copiedEmbed, setCopiedEmbed] = useState(false);
   const [activeAvatarName, setActiveAvatarName] = useState(null);
   const [showSaveDrawer, setShowSaveDrawer] = useState(false);
+  const [saveSlots, setSaveSlots] = useState([]);
   const [saveNotice, setSaveNotice] = useState('');
   const [accountSession, setAccountSession] = useState(() => {
     try {
@@ -109,13 +127,29 @@ function App() {
     }
   });
   const [showAccountModal, setShowAccountModal] = useState(false);
-  const [accountEmail, setAccountEmail] = useState('');
-  const [accountPassword, setAccountPassword] = useState('');
-  const [accountError, setAccountError] = useState('');
   const avatarInputRef = useRef(null);
   const pendingAvatarBytesRef = useRef(null);
+  const engineRef = useRef(null);
+  const mutedRef = useRef(muted);
+  const dragDepthRef = useRef(0);
   const requestId = useRef(0);
   const frameRef = useRef(null);
+
+  mutedRef.current = muted;
+
+  const refreshSaveSlots = useCallback(engineOverride => {
+    const engine = engineOverride || engineRef.current;
+    if (!engine?.saveManager) {
+      setSaveSlots([]);
+      return;
+    }
+    try {
+      engine.saveManager.loadMetadata?.();
+      setSaveSlots(engine.saveManager.getSlots?.() || []);
+    } catch {
+      setSaveSlots([]);
+    }
+  }, []);
 
   const showError = useCallback((error, code = 'LOAD_FAILED') => {
     setProblem({
@@ -131,6 +165,7 @@ function App() {
       const url = rawUrl.trim();
       if (!url) return;
       const currentRequest = ++requestId.current;
+      engineRef.current = null;
       setProblem(null);
       setGameFile(null);
       setActivePxzUrl(null);
@@ -153,6 +188,7 @@ function App() {
         const prepared = SpritzPlayer.prepareManifest(manifest);
         if (requestId.current !== currentRequest) return;
         setManifestUrl(url);
+        setActiveManifest(prepared.manifest);
         setGameTitle(prepared.manifest.title || url);
         setViewport(resolveViewportDimensions(prepared.manifest));
         setManifestOk(true);
@@ -169,6 +205,7 @@ function App() {
     async (file, sourceUrl = null) => {
       if (!file) return;
       const currentRequest = ++requestId.current;
+      engineRef.current = null;
       setProblem(null);
       setActivePxzUrl(sourceUrl || null);
       setPhase(PHASE.VALIDATING);
@@ -187,6 +224,7 @@ function App() {
         }
         setManifestUrl(null);
         setGameFile(file);
+        setActiveManifest(report.manifest || null);
         setGameTitle(report.title || file.name);
         if (report.manifest) {
           setViewport(resolveViewportDimensions(report.manifest));
@@ -218,7 +256,7 @@ function App() {
         );
         if (requestId.current !== currentRequest) return;
         const file = new File([buffer], basenameOf(url), {
-          type: 'application/x-spritz+zip',
+          type: PIXOZINE_MIME,
           lastModified: Date.now(),
         });
         await loadPackage(file, url);
@@ -236,7 +274,7 @@ function App() {
       try {
         const bytes = await desktop.readLocalFile(filePath);
         const file = new File([bytes], basenameOf(filePath), {
-          type: 'application/x-spritz+zip',
+          type: PIXOZINE_MIME,
           lastModified: Date.now(),
         });
         await loadPackage(file);
@@ -247,14 +285,8 @@ function App() {
     [loadPackage, showError]
   );
 
-  const loadAvatarBytes = useCallback(async (bytes, fallbackName = 'Portable Avatar') => {
-    if (!(bytes instanceof Uint8Array) || bytes.length === 0) return;
-    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
-    if (!engine?.loadByocAvatar) {
-      pendingAvatarBytesRef.current = bytes;
-      setSaveNotice(`Queued ${fallbackName} (.pxa) — launch a spritz to apply.`);
-      return;
-    }
+  const applyAvatarToEngine = useCallback(async (engine, bytes, fallbackName = 'Portable Avatar') => {
+    if (!engine?.loadByocAvatar || !(bytes instanceof Uint8Array) || bytes.length === 0) return;
     try {
       const res = await engine.loadByocAvatar(bytes);
       if (res?.projection?.compatible) {
@@ -268,6 +300,40 @@ function App() {
       setSaveNotice(`Avatar load failed: ${err?.message || err}`);
     }
   }, []);
+
+  const loadAvatarBytes = useCallback(
+    async (bytes, fallbackName = 'Portable Avatar') => {
+      if (!(bytes instanceof Uint8Array) || bytes.length === 0) return;
+      const engine = engineRef.current;
+      if (!engine?.loadByocAvatar) {
+        pendingAvatarBytesRef.current = bytes;
+        setSaveNotice(`Queued ${fallbackName} (.pxa) — launch a spritz to apply.`);
+        return;
+      }
+      await applyAvatarToEngine(engine, bytes, fallbackName);
+    },
+    [applyAvatarToEngine]
+  );
+
+  const handleEngineReady = useCallback(
+    engine => {
+      engineRef.current = engine;
+      if (!engine) return;
+      const sys = engine.audioSystem;
+      if (sys?.setChannelMuted && mutedRef.current) {
+        sys.setChannelMuted('master', true);
+        sys.setChannelMuted('music', true);
+        sys.setChannelMuted('sfx', true);
+      }
+      refreshSaveSlots(engine);
+      if (pendingAvatarBytesRef.current) {
+        const bytes = pendingAvatarBytesRef.current;
+        pendingAvatarBytesRef.current = null;
+        applyAvatarToEngine(engine, bytes, 'Portable Avatar');
+      }
+    },
+    [applyAvatarToEngine, refreshSaveSlots]
+  );
 
   const loadLocalAvatarPath = useCallback(
     async filePath => {
@@ -313,16 +379,33 @@ function App() {
       }
       const url = resolveManifestUrl();
       if (!active) return;
-      if (url) await loadManifest(url);
-      else setPhase(PHASE.READY);
+      if (url) {
+        if (/\.(pxz|zip|svrn)(\?.*)?$/i.test(url)) {
+          await loadRemotePackage(url);
+        } else {
+          await loadManifest(url);
+        }
+      } else {
+        setPhase(PHASE.READY);
+      }
     }
 
-    fetch(resolvePackageAssetUrl(DEMO_CATALOG_URL))
-      .then(res => (res.ok ? res.json() : []))
-      .then(list => {
-        if (active && Array.isArray(list)) setDemoCatalog(list);
-      })
-      .catch(() => {});
+    (async () => {
+      for (const candidate of DEMO_CATALOG_URLS) {
+        try {
+          const res = await fetch(resolvePackageAssetUrl(candidate));
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (!res.ok || ct.includes('text/html')) continue;
+          const list = await res.json();
+          if (active && Array.isArray(list) && list.length > 0) {
+            setDemoCatalog(list);
+            return;
+          }
+        } catch {
+          // try next catalog path
+        }
+      }
+    })();
 
     boot();
     return () => {
@@ -340,6 +423,33 @@ function App() {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Dismiss controls popover on Escape
+  useEffect(() => {
+    if (!showControls) return undefined;
+    const onKeyDown = e => {
+      if (e.key === 'Escape') setShowControls(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showControls]);
+
+  // Honor manifest.saveConfig.autosave when configured
+  useEffect(() => {
+    const saveCfg = activeManifest?.saveConfig;
+    if (!manifestOk || !saveCfg?.autosave) return undefined;
+    const intervalSec = Math.max(15, Number(saveCfg.autosaveInterval) || 300);
+    const timer = setInterval(() => {
+      const engine = engineRef.current;
+      if (engine?.saveManager?.saveGame) {
+        engine.saveManager
+          .saveGame(0, 'Autosave')
+          .then(() => refreshSaveSlots(engine))
+          .catch(() => {});
+      }
+    }, intervalSec * 1000);
+    return () => clearInterval(timer);
+  }, [manifestOk, activeManifest, refreshSaveSlots]);
 
   // Federated pxz:// portal handoff: resolve target cartridge & carry over active .pxa avatar
   useEffect(() => {
@@ -362,35 +472,6 @@ function App() {
     window.addEventListener('pixos:federated-portal', onFederatedPortal);
     return () => window.removeEventListener('pixos:federated-portal', onFederatedPortal);
   }, [demoCatalog, loadRemotePackage]);
-
-  // Re-attach carried-over .pxa avatar once the destination cartridge engine mounts
-  useEffect(() => {
-    if (phase !== PHASE.READY || !manifestOk || !pendingAvatarBytesRef.current) return undefined;
-    let attempts = 0;
-    const timer = setInterval(async () => {
-      attempts += 1;
-      const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
-      if (engine?.loadByocAvatar) {
-        clearInterval(timer);
-        const bytes = pendingAvatarBytesRef.current;
-        pendingAvatarBytesRef.current = null;
-        try {
-          const res = await engine.loadByocAvatar(bytes);
-          if (res?.projection?.compatible) {
-            setActiveAvatarName(res.loaded?.avatarDoc?.name || 'Portable Avatar');
-            setSaveNotice(
-              `Avatar carried across portal: ${res.loaded?.avatarDoc?.name || 'Ready'}`
-            );
-          }
-        } catch {
-          // Ignore incompatible destination projection
-        }
-      } else if (attempts >= 25) {
-        clearInterval(timer);
-      }
-    }, 200);
-    return () => clearInterval(timer);
-  }, [phase, manifestOk, gameFile]);
 
   const ownedSpritzIds = useMemo(() => {
     const set = new Set(['emberfall-haven', 'game-emberfall-haven']);
@@ -432,7 +513,7 @@ function App() {
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
-    const sys = typeof window !== 'undefined' ? window.__pixosEngine?.audioSystem : null;
+    const sys = engineRef.current?.audioSystem;
     if (sys?.setChannelMuted) {
       sys.setChannelMuted('master', next);
       sys.setChannelMuted('music', next);
@@ -475,24 +556,32 @@ function App() {
   };
 
   const handleQuickSaveSlot = async slotId => {
-    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    const engine = engineRef.current;
     if (!engine?.saveManager) return;
     const ok = await engine.saveManager.saveGame(slotId, `Slot ${slotId}`);
+    refreshSaveSlots(engine);
     setSaveNotice(
       ok ? `Saved to Slot ${slotId}${activeAvatarName ? ' + synced .pxa' : ''}` : 'Save failed'
     );
   };
 
   const handleLoadSaveSlot = async slotId => {
-    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
+    const engine = engineRef.current;
     if (!engine?.saveManager) return;
     const ok = await engine.saveManager.loadGame(slotId);
-    setSaveNotice(ok ? `Loaded Slot ${slotId}` : `No save in Slot ${slotId}`);
+    setSaveNotice(ok ? `Loaded Slot ${slotId}` : `No valid save in Slot ${slotId}`);
+  };
+
+  const handleDeleteSaveSlot = async slotId => {
+    const engine = engineRef.current;
+    if (!engine?.saveManager) return;
+    const ok = await engine.saveManager.deleteSave(slotId);
+    refreshSaveSlots(engine);
+    setSaveNotice(ok ? `Deleted Slot ${slotId}` : `Failed to delete Slot ${slotId}`);
   };
 
   const handleExportUpdatedPxa = async () => {
-    const engine = typeof window !== 'undefined' ? window.__pixosEngine : null;
-    const mgr = engine?.avatarBundleManager;
+    const mgr = engineRef.current?.avatarBundleManager;
     if (!mgr?.avatarDoc) return;
     const bytes = await mgr.exportToBytes();
     const avatarId = mgr.avatarDoc.id || 'avatar';
@@ -518,24 +607,40 @@ function App() {
     setSaveNotice(`Exported updated ${avatarId}.pxa`);
   };
 
-  function returnToLauncher() {
+  const returnToLauncher = useCallback(() => {
     requestId.current += 1;
+    engineRef.current = null;
     setProblem(null);
     setManifestUrl(null);
     setActivePxzUrl(null);
+    setActiveManifest(null);
     setManifestOk(false);
     setGameFile(null);
     setGameTitle('');
     setProgress(null);
     setShowControls(false);
     setShowSaveDrawer(false);
+    setSaveSlots([]);
     setActiveAvatarName(null);
     setSaveNotice('');
     setPhase(PHASE.READY);
-  }
+  }, []);
+
+  const handleDragEnter = event => {
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDragActive(true);
+  };
+
+  const handleDragLeave = event => {
+    event.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragActive(false);
+  };
 
   const handleDrop = event => {
     event.preventDefault();
+    dragDepthRef.current = 0;
     setDragActive(false);
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
@@ -547,17 +652,16 @@ function App() {
   };
 
   const loading = phase === PHASE.FETCHING || phase === PHASE.VALIDATING || phase === PHASE.IDLE;
-  const showProgress = progress !== null ? progress : phase === PHASE.FETCHING ? 15 : 90;
+  const isIndeterminate = progress === null;
+  const maxSaveSlots = Number(activeManifest?.saveConfig?.slots) || 3;
   const isChromeless = standaloneMode || embedMode;
 
   return (
     <div
       className={`App${isChromeless ? ' is-standalone' : ''}${embedMode ? ' is-embed' : ''}${dragActive ? ' is-drag-active' : ''}`}
-      onDragOver={e => {
-        e.preventDefault();
-        setDragActive(true);
-      }}
-      onDragLeave={() => setDragActive(false)}
+      onDragEnter={handleDragEnter}
+      onDragOver={e => e.preventDefault()}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {loading && (
@@ -567,10 +671,14 @@ function App() {
             <span className="logo-spritz">Spritz</span>
           </div>
           <div className="loading-bar">
-            <div className="loading-progress" style={{ width: `${showProgress}%` }} />
+            <div
+              className={`loading-progress${isIndeterminate ? ' is-indeterminate' : ''}`}
+              style={isIndeterminate ? undefined : { width: `${progress}%` }}
+            />
           </div>
           <div className="loading-text">
-            {phase === PHASE.FETCHING && 'FETCHING CARTRIDGE...'}
+            {phase === PHASE.FETCHING &&
+              (progress !== null ? `FETCHING CARTRIDGE... ${progress}%` : 'FETCHING CARTRIDGE...')}
             {phase === PHASE.VALIDATING && 'VALIDATING GAME PACKAGE...'}
             {phase === PHASE.IDLE && 'INITIALIZING CONSOLE...'}
           </div>
@@ -753,11 +861,11 @@ function App() {
                 </span>
                 <span>
                   <strong>Open a local .pxz cartridge</strong>
-                  <small>Select or drag-and-drop any .pxz or .zip file</small>
+                  <small>Select or drag-and-drop any .pxz, .svrn, or .zip file</small>
                 </span>
                 <input
                   type="file"
-                  accept=".pxz,.zip,application/zip"
+                  accept=".pxz,.zip,.svrn,application/x-pixozine+zip,application/zip"
                   onChange={event => loadPackage(event.target.files?.[0])}
                 />
               </label>
@@ -793,214 +901,28 @@ function App() {
             </div>
           </section>
 
-          {embedModalItem && (
-            <div
-              className="hub-modal-backdrop"
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Embed ${embedModalItem.title || embedModalItem.label}`}
-              onClick={() => setEmbedModalItem(null)}
-            >
-              <div className="hub-modal" onClick={e => e.stopPropagation()}>
-                <div className="hub-modal-header">
-                  <strong>Embed “{embedModalItem.title || embedModalItem.label}”</strong>
-                  <button
-                    type="button"
-                    className="launcher-button secondary compact"
-                    onClick={() => setEmbedModalItem(null)}
-                  >
-                    Close
-                  </button>
-                </div>
-                <p className="hub-modal-copy">
-                  Paste this snippet into any blog, itch.io page, or static site for a chromeless
-                  16:9 playable widget:
-                </p>
-                <pre className="hub-embed-code">
-                  {buildEmbedSnippet({
-                    title: embedModalItem.title || embedModalItem.label,
-                    manifest: embedModalItem.manifest,
-                  })}
-                </pre>
-                <div className="hub-modal-actions">
-                  <button
-                    type="button"
-                    className="launcher-button compact"
-                    onClick={() =>
-                      handleCopyEmbed(
-                        buildEmbedSnippet({
-                          title: embedModalItem.title || embedModalItem.label,
-                          manifest: embedModalItem.manifest,
-                        })
-                      )
-                    }
-                  >
-                    {copiedEmbed ? 'Copied!' : 'Copy <iframe> snippet'}
-                  </button>
-                  <button
-                    type="button"
-                    className="launcher-button secondary compact"
-                    onClick={() => {
-                      const url = new URL(window.location.href);
-                      url.search = embedModalItem.pxzUrl
-                        ? `?pxz=${encodeURIComponent(embedModalItem.pxzUrl)}`
-                        : `?manifest=${encodeURIComponent(embedModalItem.manifest)}`;
-                      handleCopyEmbed(url.toString());
-                    }}
-                  >
-                    Copy playable link
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          <EmbedModal
+            item={embedModalItem}
+            copied={copiedEmbed}
+            onCopy={handleCopyEmbed}
+            onClose={() => setEmbedModalItem(null)}
+          />
 
-          {showAccountModal && (
-            <div
-              className="hub-modal-backdrop"
-              role="dialog"
-              aria-modal="true"
-              aria-label="PixoSpritz Account"
-              onClick={() => setShowAccountModal(false)}
-            >
-              <div className="hub-modal" onClick={e => e.stopPropagation()}>
-                <div className="hub-modal-header">
-                  <strong>PixoSpritz Account &amp; Purchased Library</strong>
-                  <button
-                    type="button"
-                    className="launcher-button secondary compact"
-                    onClick={() => setShowAccountModal(false)}
-                  >
-                    Close
-                  </button>
-                </div>
-                {accountSession?.user ? (
-                  <div>
-                    <p className="hub-modal-copy">
-                      Signed in as <strong>{accountSession.user.displayName}</strong> (
-                      {accountSession.user.email}).
-                      {accountSession.token === 'local-console-token'
-                        ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync storefront purchases.'
-                        : 'Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.'}
-                    </p>
-                    <div className="hub-modal-actions">
-                      <button
-                        type="button"
-                        className="launcher-button compact"
-                        onClick={() => {
-                          setSelectedGenre('My Library');
-                          setShowAccountModal(false);
-                        }}
-                      >
-                        View My Library
-                      </button>
-                      <button
-                        type="button"
-                        className="launcher-button secondary compact"
-                        onClick={() => {
-                          signInAccount(null);
-                          setSelectedGenre('All');
-                          setShowAccountModal(false);
-                        }}
-                      >
-                        Sign Out
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="hub-modal-copy">
-                      Public spritzes are free to play without an account. Sign in to link purchased{' '}
-                      <code>.pxz</code> spritzes and Creator Storefront content to your Online
-                      Console.
-                    </p>
-                    <form
-                      onSubmit={async e => {
-                        e.preventDefault();
-                        setAccountError('');
-                        const clean = accountEmail.trim();
-                        if (!clean || accountPassword.length < 6) {
-                          setAccountError('Enter your email/username and password (min 6 chars).');
-                          return;
-                        }
-                        const apiBase =
-                          (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
-                        try {
-                          const res = await fetch(`${apiBase}/auth/login`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ email: clean, password: accountPassword }),
-                          });
-                          const data = await res.json().catch(() => ({}));
-                          if (res.ok && data.user) {
-                            signInAccount(data.user, data.token);
-                            setShowAccountModal(false);
-                            return;
-                          }
-                          if (res.status === 401) {
-                            setAccountError(data.error || 'Invalid email or password.');
-                            return;
-                          }
-                          throw new Error(data.error || 'Account server is offline');
-                        } catch {
-                          setAccountError(
-                            'Account server is offline in this static preview. Use Local Demo Library below to preview.'
-                          );
-                        }
-                      }}
-                      style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}
-                    >
-                      <input
-                        type="text"
-                        placeholder="Email or username"
-                        value={accountEmail}
-                        onChange={e => setAccountEmail(e.target.value)}
-                        required
-                        style={{ padding: '8px 10px', borderRadius: 6 }}
-                      />
-                      <input
-                        type="password"
-                        placeholder="Password"
-                        value={accountPassword}
-                        onChange={e => setAccountPassword(e.target.value)}
-                        required
-                        style={{ padding: '8px 10px', borderRadius: 6 }}
-                      />
-                      {accountError && (
-                        <p style={{ color: '#ff6b9d', fontSize: 12, margin: 0 }}>{accountError}</p>
-                      )}
-                      <button type="submit" className="launcher-button compact">
-                        Sign In
-                      </button>
-                    </form>
-                    <div className="hub-modal-actions">
-                      <button
-                        type="button"
-                        className="launcher-button secondary compact"
-                        onClick={() => {
-                          signInAccount({
-                            id: 'creator-demo',
-                            email: 'preview@local.invalid',
-                            username: 'lanternkeeper',
-                            displayName: 'Lantern Keeper',
-                            studioName: 'Emberfall Workshop',
-                            purchasedItemIds: [
-                              'asset-mana-hero-pack',
-                              'game-emberfall-haven',
-                              'game-aether-chronicles',
-                            ],
-                          });
-                          setShowAccountModal(false);
-                        }}
-                      >
-                        Explore Demo Library (Local Preview)
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          <AccountModal
+            open={showAccountModal}
+            accountSession={accountSession}
+            onSignIn={signInAccount}
+            onViewLibrary={() => {
+              setSelectedGenre('My Library');
+              setShowAccountModal(false);
+            }}
+            onSignOut={() => {
+              signInAccount(null);
+              setSelectedGenre('All');
+              setShowAccountModal(false);
+            }}
+            onClose={() => setShowAccountModal(false)}
+          />
 
           <p className="launcher-footnote">
             Packages are validated before opening. Scripts run only after the game starts.
@@ -1048,7 +970,14 @@ function App() {
                 <button
                   type="button"
                   className="launcher-button secondary compact"
-                  onClick={() => setShowSaveDrawer(v => !v)}
+                  onClick={() => {
+                    setShowControls(false);
+                    setShowSaveDrawer(v => {
+                      const next = !v;
+                      if (next) refreshSaveSlots();
+                      return next;
+                    });
+                  }}
                   aria-expanded={showSaveDrawer}
                   title="Save Slots & BYOC .pxa Universal Avatar"
                 >
@@ -1057,7 +986,10 @@ function App() {
                 <button
                   type="button"
                   className="launcher-button secondary compact"
-                  onClick={() => setShowControls(v => !v)}
+                  onClick={() => {
+                    setShowSaveDrawer(false);
+                    setShowControls(v => !v);
+                  }}
                   aria-expanded={showControls}
                 >
                   Controls
@@ -1133,50 +1065,31 @@ function App() {
             }}
           />
           {!embedMode && showSaveDrawer && (
-            <div
-              className="console-controls-popover"
-              role="dialog"
-              aria-label="Saves and BYOC Avatar"
-            >
-              <strong>Saves &amp; Universal Avatar (.pxa)</strong>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="launcher-button compact"
-                  onClick={() => handleQuickSaveSlot(1)}
-                >
-                  Save Slot 1
-                </button>
-                <button
-                  type="button"
-                  className="launcher-button secondary compact"
-                  onClick={() => handleLoadSaveSlot(1)}
-                >
-                  Load Slot 1
-                </button>
-                <button
-                  type="button"
-                  className="launcher-button secondary compact"
-                  onClick={() => avatarInputRef.current?.click()}
-                >
-                  Load .pxa Avatar
-                </button>
-                {activeAvatarName && (
-                  <button
-                    type="button"
-                    className="launcher-button compact"
-                    onClick={handleExportUpdatedPxa}
-                  >
-                    Export Updated .pxa
-                  </button>
-                )}
-              </div>
-              {saveNotice && <p style={{ margin: '8px 0 0', fontSize: 12 }}>{saveNotice}</p>}
-            </div>
+            <SaveAvatarDrawer
+              slots={saveSlots}
+              maxSlots={maxSaveSlots}
+              activeAvatarName={activeAvatarName}
+              saveNotice={saveNotice}
+              onSaveSlot={handleQuickSaveSlot}
+              onLoadSlot={handleLoadSaveSlot}
+              onDeleteSlot={handleDeleteSaveSlot}
+              onTriggerAvatarPicker={() => avatarInputRef.current?.click()}
+              onExportPxa={handleExportUpdatedPxa}
+              onClose={() => setShowSaveDrawer(false)}
+            />
           )}
           {!embedMode && showControls && (
             <div className="console-controls-popover" role="dialog" aria-label="Game controls">
-              <strong>Controls</strong>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong>Controls</strong>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => setShowControls(false)}
+                >
+                  Close
+                </button>
+              </div>
               <ul>
                 <li>
                   <span>Move</span>
@@ -1202,7 +1115,7 @@ function App() {
             className="screen-container"
             style={{ aspectRatio: `${viewport.width} / ${viewport.height}` }}
           >
-            <ErrorBoundary>
+            <ErrorBoundary onReset={returnToLauncher}>
               <PixosClient
                 key={gameFile ? `${gameFile.name}-${gameFile.lastModified}` : manifestUrl}
                 width={viewport.width}
@@ -1210,6 +1123,7 @@ function App() {
                 manifest={manifestUrl ? resolvePackageAssetUrl(manifestUrl) : null}
                 zipData={gameFile}
                 showTouchControls={touchPadMode}
+                onEngineReady={handleEngineReady}
               />
             </ErrorBoundary>
           </div>

@@ -3,15 +3,20 @@ const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
 
-const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|zip|svrn|spritz)$/i;
+const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|pxpack|zip|svrn|spritz)$/i;
 const MAX_PACKAGE_BYTES = 256 * 1024 * 1024; // 256 MB
 const MAX_SAVE_BYTES = 16 * 1024 * 1024; // 16 MB
 const MAX_AVATAR_BYTES = 32 * 1024 * 1024; // 32 MB
 
 let mainWindow = null;
+let studioWindow = null;
 let rendererReady = false;
 let pendingOpenPath = null;
 let pendingAvatarPath = null;
+let activeMode =
+  process.argv.includes('--studio') || process.env.PIXOS_DESKTOP_MODE === 'studio'
+    ? 'studio'
+    : 'console';
 
 /**
  * Explicit allowlist of local file paths the user has authorized this session
@@ -66,6 +71,53 @@ function resolveConsoleEntry() {
   return null;
 }
 
+function resolveStudioEntry() {
+  const packaged = process.resourcesPath
+    ? path.join(process.resourcesPath, 'studio', 'index.html')
+    : null;
+  if (packaged && fs.existsSync(packaged)) return { type: 'file', target: packaged };
+
+  const workspaceBuild = path.join(__dirname, '..', 'editor', 'build', 'index.html');
+  if (fs.existsSync(workspaceBuild)) return { type: 'file', target: workspaceBuild };
+
+  if (process.env.PIXOS_STUDIO_URL) {
+    try {
+      const parsed = new URL(process.env.PIXOS_STUDIO_URL);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return { type: 'url', target: parsed.toString() };
+      }
+    } catch {
+      // Ignore malformed URL
+    }
+  }
+  return null;
+}
+
+function resolveEntryForMode(mode) {
+  return mode === 'studio' ? resolveStudioEntry() : resolveConsoleEntry();
+}
+
+function loadEntryIntoWindow(win, mode) {
+  const entry = resolveEntryForMode(mode);
+  if (entry?.type === 'file') {
+    win.loadFile(entry.target);
+    return true;
+  }
+  if (entry?.type === 'url') {
+    win.loadURL(entry.target);
+    return true;
+  }
+  const cmd = mode === 'studio' ? 'npm run build:editor' : 'npm run build:console';
+  const label = mode === 'studio' ? 'PixoSpritz Studio' : 'PixoSpritz Console';
+  const html = `
+    <!doctype html><html><body style="font-family:monospace;background:#0a0a12;color:#e8e8f0;padding:40px">
+      <h2>${label} Build Missing</h2>
+      <p>Run <code>${cmd}</code> in the repository root before launching ${label} in Desktop Offline Mode.</p>
+    </body></html>`;
+  win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  return false;
+}
+
 function deliverFileToRenderer(filePath) {
   const authorized = authorizeLocalPath(filePath);
   if (!authorized) return;
@@ -110,32 +162,10 @@ function getAvatarsDir() {
   return dir;
 }
 
-function createWindow() {
-  const bundledGame = findBundledGame();
-  const iconPath = path.join(__dirname, 'icon.png');
-  const windowOptions = {
-    width: 1280,
-    height: 800,
-    autoHideMenuBar: Boolean(bundledGame),
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      preload: path.join(__dirname, 'preload.cjs'),
-    },
-    title: bundledGame ? 'PixoSpritz Game' : 'PixoSpritz Player',
-  };
-  if (fs.existsSync(iconPath)) {
-    windowOptions.icon = iconPath;
-  }
-
-  mainWindow = new BrowserWindow(windowOptions);
-  rendererReady = false;
-
-  // Lock down popups and unexpected top-level navigations
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
-    const entry = resolveConsoleEntry();
+function lockDownWindowNavigation(win, getMode) {
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    const entry = resolveEntryForMode(getMode());
     const allowedOrigin = entry?.type === 'url' ? new URL(entry.target).origin : null;
     try {
       const parsed = new URL(targetUrl);
@@ -148,6 +178,155 @@ function createWindow() {
       event.preventDefault();
     }
   });
+}
+
+function buildAppMenu(bundledGame) {
+  if (bundledGame) {
+    Menu.setApplicationMenu(null);
+    return;
+  }
+  const template = [
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'Open Game / Project (.pxz)…',
+          accelerator: 'CmdOrCtrl+O',
+          click: async () => {
+            const result = await dialog.showOpenDialog(mainWindow, {
+              properties: ['openFile'],
+              filters: [
+                {
+                  name: 'PixoSpritz Packages',
+                  extensions: ['pxz', 'pxpack', 'zip', 'svrn', 'spritz'],
+                },
+              ],
+            });
+            if (!result.canceled && result.filePaths.length > 0) {
+              deliverFileToRenderer(result.filePaths[0]);
+            }
+          },
+        },
+        {
+          label: 'Load Character Avatar (.pxa)…',
+          accelerator: 'CmdOrCtrl+Shift+O',
+          click: async () => {
+            const result = await dialog.showOpenDialog(mainWindow, {
+              properties: ['openFile'],
+              filters: [{ name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] }],
+            });
+            if (!result.canceled && result.filePaths.length > 0) {
+              const authorized = authorizeLocalPath(result.filePaths[0]);
+              if (authorized && mainWindow && rendererReady) {
+                mainWindow.webContents.send('load-avatar', authorized);
+              }
+            }
+          },
+        },
+        { type: 'separator' },
+        { role: 'quit' },
+      ],
+    },
+    {
+      label: 'Mode',
+      submenu: [
+        {
+          label: 'PixoSpritz Studio (Offline Editor)',
+          type: 'radio',
+          checked: activeMode === 'studio',
+          accelerator: 'CmdOrCtrl+1',
+          click: () => switchWindowMode('studio'),
+        },
+        {
+          label: 'PixoSpritz Console (Offline Player)',
+          type: 'radio',
+          checked: activeMode === 'console',
+          accelerator: 'CmdOrCtrl+2',
+          click: () => switchWindowMode('console'),
+        },
+        { type: 'separator' },
+        {
+          label: 'Open Studio in New Window',
+          click: () => openStudioWindow(),
+        },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [{ role: 'togglefullscreen' }, { role: 'toggledevtools' }],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function switchWindowMode(mode) {
+  const next = mode === 'studio' ? 'studio' : 'console';
+  activeMode = next;
+  if (mainWindow) {
+    rendererReady = false;
+    mainWindow.setTitle(
+      next === 'studio'
+        ? 'PixoSpritz Studio (Offline Desktop)'
+        : 'PixoSpritz Console Player (Offline Desktop)'
+    );
+    loadEntryIntoWindow(mainWindow, next);
+  }
+  buildAppMenu(findBundledGame());
+  return activeMode;
+}
+
+function openStudioWindow() {
+  if (studioWindow && !studioWindow.isDestroyed()) {
+    studioWindow.focus();
+    return true;
+  }
+  studioWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
+    },
+    title: 'PixoSpritz Studio (Offline Desktop)',
+  });
+  lockDownWindowNavigation(studioWindow, () => 'studio');
+  loadEntryIntoWindow(studioWindow, 'studio');
+  studioWindow.on('closed', () => {
+    studioWindow = null;
+  });
+  return true;
+}
+
+function createWindow() {
+  const bundledGame = findBundledGame();
+  if (bundledGame) activeMode = 'console';
+  const iconPath = path.join(__dirname, 'icon.png');
+  const windowOptions = {
+    width: activeMode === 'studio' ? 1440 : 1280,
+    height: activeMode === 'studio' ? 900 : 800,
+    autoHideMenuBar: Boolean(bundledGame),
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
+    },
+    title: bundledGame
+      ? 'PixoSpritz Game'
+      : activeMode === 'studio'
+        ? 'PixoSpritz Studio (Offline Desktop)'
+        : 'PixoSpritz Console Player (Offline Desktop)',
+  };
+  if (fs.existsSync(iconPath)) {
+    windowOptions.icon = iconPath;
+  }
+
+  mainWindow = new BrowserWindow(windowOptions);
+  rendererReady = false;
+
+  lockDownWindowNavigation(mainWindow, () => activeMode);
 
   mainWindow.webContents.on('did-finish-load', () => {
     rendererReady = true;
@@ -161,75 +340,61 @@ function createWindow() {
     }
   });
 
-  const entry = resolveConsoleEntry();
-  if (entry?.type === 'file') {
-    mainWindow.loadFile(entry.target);
-  } else if (entry?.type === 'url') {
-    mainWindow.loadURL(entry.target);
-  } else {
-    const html = `
-      <!doctype html><html><body style="font-family:monospace;background:#0a0a12;color:#e8e8f0;padding:40px">
-        <h2>PixoSpritz Console Build Missing</h2>
-        <p>Run <code>npm run build:console</code> in the repository root before launching the desktop player.</p>
-      </body></html>`;
-    mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-  }
-
-  if (bundledGame) {
-    Menu.setApplicationMenu(null);
-  } else {
-    const template = [
-      {
-        label: 'File',
-        submenu: [
-          {
-            label: 'Open Game…',
-            accelerator: 'CmdOrCtrl+O',
-            click: async () => {
-              const result = await dialog.showOpenDialog(mainWindow, {
-                properties: ['openFile'],
-                filters: [
-                  { name: 'PixoSpritz Packages', extensions: ['pxz', 'zip', 'svrn', 'spritz'] },
-                ],
-              });
-              if (!result.canceled && result.filePaths.length > 0) {
-                deliverFileToRenderer(result.filePaths[0]);
-              }
-            },
-          },
-          {
-            label: 'Load Character Avatar (.pxa)…',
-            accelerator: 'CmdOrCtrl+Shift+O',
-            click: async () => {
-              const result = await dialog.showOpenDialog(mainWindow, {
-                properties: ['openFile'],
-                filters: [{ name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] }],
-              });
-              if (!result.canceled && result.filePaths.length > 0) {
-                const authorized = authorizeLocalPath(result.filePaths[0]);
-                if (authorized && mainWindow && rendererReady) {
-                  mainWindow.webContents.send('load-avatar', authorized);
-                }
-              }
-            },
-          },
-          { type: 'separator' },
-          { role: 'quit' },
-        ],
-      },
-      {
-        label: 'View',
-        submenu: [{ role: 'togglefullscreen' }, { role: 'toggledevtools' }],
-      },
-    ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  }
+  loadEntryIntoWindow(mainWindow, activeMode);
+  buildAppMenu(bundledGame);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
     rendererReady = false;
   });
 }
+
+ipcMain.handle('get-app-mode', () => activeMode);
+ipcMain.handle('switch-mode', (_event, mode) => switchWindowMode(mode));
+ipcMain.handle('open-studio-window', () => openStudioWindow());
+ipcMain.handle('open-console-window', (_event, filePath) => {
+  switchWindowMode('console');
+  if (filePath) deliverFileToRenderer(filePath);
+  return true;
+});
+
+ipcMain.handle('open-project-dialog', async () => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    filters: [
+      { name: 'PixoSpritz Projects', extensions: ['pxz', 'pxpack', 'zip', 'svrn', 'spritz'] },
+    ],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  const authorized = authorizeLocalPath(result.filePaths[0]);
+  return authorized ? { path: authorized } : null;
+});
+
+ipcMain.handle('save-project-file', async (_event, suggestedName, bytes) => {
+  const targetWin = BrowserWindow.getFocusedWindow() || mainWindow;
+  if (!targetWin) return { saved: false };
+  const buf = Buffer.isBuffer(bytes)
+    ? bytes
+    : bytes instanceof Uint8Array
+      ? Buffer.from(bytes)
+      : Buffer.from(String(bytes ?? ''), 'utf8');
+  if (buf.length > MAX_PACKAGE_BYTES) {
+    throw new Error(`Project exceeds maximum size limit (${MAX_PACKAGE_BYTES} bytes).`);
+  }
+  const result = await dialog.showSaveDialog(targetWin, {
+    defaultPath: String(suggestedName || 'project.pxz'),
+    filters: [
+      { name: 'PixoSpritz Cartridge', extensions: ['pxz'] },
+      { name: 'PixoSpritz Pack', extensions: ['pxpack'] },
+      { name: 'SVRN Bundle', extensions: ['svrn'] },
+    ],
+  });
+  if (result.canceled || !result.filePath) return { saved: false };
+  await fs.promises.writeFile(result.filePath, buf);
+  authorizeLocalPath(result.filePath);
+  return { saved: true, path: result.filePath };
+});
 
 ipcMain.handle('get-bundled-game', () => {
   const gamePath = findBundledGame();

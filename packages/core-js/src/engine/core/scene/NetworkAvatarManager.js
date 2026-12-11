@@ -179,23 +179,39 @@ export default class NetworkAvatarManager {
 
   removeRemoteAvatar(clientId) {
     const avatar = this.remoteAvatars.get(clientId);
-    if (avatar) {
-      try {
-        if (avatar.zone) {
-          // remove by id if possible
-          const idToRemove = avatar.id || (avatar.objId ? avatar.objId : null);
-          if (idToRemove) avatar.zone.removeSprite(idToRemove);
-          else avatar.zone.removeSprite(avatar);
-        }
-      } catch (e) {
-        try {
-          if (avatar.zone) avatar.zone.removeSprite(avatar);
-        } catch (e2) {
-          /* ignore */
-        }
+    if (!avatar) return;
+    try {
+      if (avatar.zone) {
+        const idToRemove = avatar.id || (avatar.objId ? avatar.objId : null);
+        if (idToRemove) avatar.zone.removeSprite(idToRemove);
+        else avatar.zone.removeSprite(avatar);
       }
-      this.remoteAvatars.delete(clientId);
+    } catch (e) {
+      try {
+        if (avatar.zone) avatar.zone.removeSprite(avatar);
+      } catch (e2) {
+        /* ignore */
+      }
     }
+    if (this.world?.spriteDict && avatar.id) {
+      delete this.world.spriteDict[avatar.id];
+    }
+    if (Array.isArray(this.world?.spriteList)) {
+      const idx = this.world.spriteList.indexOf(avatar);
+      if (idx !== -1) this.world.spriteList.splice(idx, 1);
+    }
+    const gl = this.engine?.gl;
+    if (gl) {
+      if (avatar.vertexPosBuf) gl.deleteBuffer(avatar.vertexPosBuf);
+      if (avatar.vertexTexBuf) gl.deleteBuffer(avatar.vertexTexBuf);
+      if (avatar.speechVerBuf) gl.deleteBuffer(avatar.speechVerBuf);
+      if (avatar.speechTexBuf) gl.deleteBuffer(avatar.speechTexBuf);
+    }
+    avatar.vertexPosBuf = null;
+    avatar.vertexTexBuf = null;
+    avatar.speechVerBuf = null;
+    avatar.speechTexBuf = null;
+    this.remoteAvatars.delete(clientId);
   }
 
   updateRemoteAvatar(clientId, avatarData) {
@@ -212,9 +228,9 @@ export default class NetworkAvatarManager {
       if (typeof avatar.setPosition === 'function') {
         avatar.setPosition(avatarData.x, avatarData.y, avatarData.z);
       } else if (avatar.pos) {
-        avatar.pos.x = avatarData.x;
-        avatar.pos.y = avatarData.y;
-        avatar.pos.z = avatarData.z || avatar.pos.z;
+        avatar.pos.x = avatarData.x ?? avatar.pos.x;
+        avatar.pos.y = avatarData.y ?? avatar.pos.y;
+        avatar.pos.z = avatarData.z ?? avatar.pos.z;
       }
       if (typeof avatar.updateState === 'function') {
         avatar.updateState(avatarData);
@@ -248,15 +264,29 @@ export default class NetworkAvatarManager {
 
   applyRemoteAction(clientId, action, params, spriteId) {
     const avatar = this.remoteAvatars.get(clientId);
-    if (avatar) {
-      if (typeof avatar.performAction === 'function') {
-        avatar.performAction(action, params);
-      } else {
-        console.warn(
-          `[NetworkAvatar] performAction not implemented for ${clientId}, action: ${action}`
-        );
+    if (!avatar) return;
+    if (typeof avatar.performAction === 'function') {
+      avatar.performAction(action, params);
+      return;
+    }
+    const world = this.world;
+    if (world && typeof world.actionFactory === 'function') {
+      const ActionCtor = world.actionFactory(action);
+      if (ActionCtor && typeof avatar.addAction === 'function') {
+        const inst = new ActionCtor(avatar, ...Object.values(params || {}));
+        avatar.addAction(inst);
+        return;
       }
     }
+    import('@Engine/utils/loaders/ActionLoader.js')
+      .then(({ ActionLoader }) => {
+        if (ActionLoader) {
+          new ActionLoader(this.engine, action, params || {}, avatar, () => {});
+        }
+      })
+      .catch(err => {
+        console.warn(`[NetworkAvatar] failed to dispatch remote action ${action} for ${clientId}:`, err);
+      });
   }
 
   /**

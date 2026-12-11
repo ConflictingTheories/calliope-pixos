@@ -1,0 +1,75 @@
+{
+  "title": "Lantern Plaza Online",
+  "version": "1.0.0",
+  "format": "spritz",
+  "kind": "game",
+  "formatVersion": "1.1.0",
+  "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
+  "author": "PixoSpritz",
+  "initialZones": ["plaza_hub"],
+  "maps": ["plaza_hub", "duel_courtyard"],
+  "modes": ["multiplayer"],
+  "tilesets": ["plaza"],
+  "sprites": ["traveler", "guide_lyra", "lantern_post", "portal_arch"],
+  "textures": [
+    "textures/plaza_tiles.png",
+    "textures/sprites/traveler.png",
+    "textures/sprites/guide_lyra.png",
+    "textures/sprites/lantern_post.png",
+    "textures/sprites/portal_arch.png",
+    "textures/portraits/traveler.png",
+    "textures/portraits/guide_lyra.png"
+  ],
+  "audio": [
+    "audio/music/haven_base.ogg",
+    "audio/sfx/chime.ogg",
+    "audio/sfx/door.ogg",
+    "audio/sfx/select.ogg",
+    "audio/sfx/bell.ogg"
+  ],
+  "scripts": [
+    "scripts/sprites/traveler.pxs",
+    "scripts/sprites/guide_lyra.pxs",
+    "scripts/zone/plaza_hub_load.pxs",
+    "scripts/zone/duel_courtyard_load.pxs",
+    "scripts/sprite/lyra_welcome.pxs",
+    "scripts/sprite/beacon_west.pxs",
+    "scripts/sprite/beacon_east.pxs",
+    "scripts/sprite/beacon_south.pxs",
+    "scripts/sprite/courtyard_portal.pxs",
+    "scripts/sprite/plaza_return.pxs"
+  ],
+  "triggers": [
+    "triggers/zone/plaza_hub_load.pxs",
+    "triggers/zone/duel_courtyard_load.pxs",
+    "triggers/sprite/lyra_welcome.pxs",
+    "triggers/sprite/beacon_west.pxs",
+    "triggers/sprite/beacon_east.pxs",
+    "triggers/sprite/beacon_south.pxs",
+    "triggers/sprite/courtyard_portal.pxs",
+    "triggers/sprite/plaza_return.pxs"
+  ],
+  "network": {
+    "enabled": true,
+    "url": "ws://localhost:8080",
+    "authority": "server",
+    "maxPlayers": 16,
+    "tickRate": 20
+  },
+  "theme": {
+    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
+    "panelBg": "rgba(16, 20, 34, 0.92)",
+    "panelBorder": "#38bdf8",
+    "accentColor": "#fbbf24",
+    "textColor": "#f8fafc",
+    "mutedTextColor": "#94a3b8",
+    "borderRadius": 10
+  },
+  "settings": {
+    "resolution": [1280, 720],
+    "fullscreen": false,
+    "musicVolume": 0.7,
+    "sfxVolume": 0.85,
+    "language": "en"
+  }
+}

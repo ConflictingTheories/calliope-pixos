@@ -133,6 +133,9 @@ export default class Keyboard {
       e.preventDefault();
     }
 
+    inst.shift = e.shiftKey;
+    if (inst.engine?.isGameplayLocked?.()) return;
+
     const c = String.fromCharCode(e.keyCode).toLowerCase();
     if (inst.activeKeys.indexOf(c) < 0) {
       inst.activeKeys.push(c);
@@ -142,13 +145,14 @@ export default class Keyboard {
     }
     if (!inst.justPressedKeys) inst.justPressedKeys = [];
     if (!inst.justPressedCodes) inst.justPressedCodes = [];
-    if (inst.justPressedKeys.indexOf(c) < 0) {
-      inst.justPressedKeys.push(c);
+    if (!e.repeat) {
+      if (inst.justPressedKeys.indexOf(c) < 0) {
+        inst.justPressedKeys.push(c);
+      }
+      if (inst.justPressedCodes.indexOf(e.key) < 0) {
+        inst.justPressedCodes.push(e.key);
+      }
     }
-    if (inst.justPressedCodes.indexOf(e.key) < 0) {
-      inst.justPressedCodes.push(e.key);
-    }
-    inst.shift = e.shiftKey;
     try {
       (inst.hooks || []).forEach(h => h(e, 'down'));
     } catch (err) {
@@ -163,19 +167,27 @@ export default class Keyboard {
    * @param {KeyboardEvent} e - The keyboard event.
    */
   onKeyUp(e) {
+    const inst = Keyboard._instance;
+    if (!inst) return;
     const c = String.fromCharCode(e.keyCode).toLowerCase();
-    let index = Keyboard._instance.activeKeys.indexOf(c);
+    let index = inst.activeKeys.indexOf(c);
     if (index > -1) {
-      Keyboard._instance.activeKeys.splice(index, 1);
+      inst.activeKeys.splice(index, 1);
     }
-    // Remove from activeCodes as well
-    index = Keyboard._instance.activeCodes.indexOf(e.key);
-    if (index > -1) {
-      Keyboard._instance.activeCodes.splice(index, 1);
+    // Remove from activeCodes (also clear opposite case so Shift+release never leaves a stuck key)
+    const codesToClear =
+      typeof e.key === 'string' && e.key.length === 1
+        ? [e.key, e.key.toLowerCase(), e.key.toUpperCase()]
+        : [e.key];
+    for (const code of codesToClear) {
+      index = inst.activeCodes.indexOf(code);
+      if (index > -1) {
+        inst.activeCodes.splice(index, 1);
+      }
     }
-    Keyboard._instance.shift = e.shiftKey;
+    inst.shift = e.shiftKey;
     try {
-      (Keyboard._instance.hooks || []).forEach(h => h(e, 'up'));
+      (inst.hooks || []).forEach(h => h(e, 'up'));
     } catch (err) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('Error in keyboard hook (keyup):', err);

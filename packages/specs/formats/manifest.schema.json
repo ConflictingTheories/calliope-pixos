@@ -364,8 +364,47 @@
       },
       "description": "Item IDs that can be transferred between compatible games"
     },
+    "network": {
+      "type": "object",
+      "description": "Real-time multiplayer WebSocket synchronization configuration for PixoSpritz Server.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable live multiplayer server connection on game load."
+        },
+        "url": {
+          "type": "string",
+          "description": "WebSocket endpoint URL for multiplayer synchronization."
+        },
+        "authority": {
+          "type": "string",
+          "enum": ["client", "server", "hybrid"],
+          "default": "server",
+          "description": "State authority model for avatar sync and shared world events."
+        },
+        "allowedHosts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional allowlist of server hostnames permitted for this package."
+        },
+        "maxPlayers": {
+          "type": "integer",
+          "minimum": 2,
+          "default": 16
+        },
+        "tickRate": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 20
+        }
+      },
+      "additionalProperties": false
+    },
     "multiplayer": {
       "type": "object",
+      "description": "Legacy multiplayer configuration alias (prefer network).",
       "properties": {
         "enabled": {
           "type": "boolean",

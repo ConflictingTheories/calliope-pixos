@@ -28,6 +28,8 @@ export default class DeclarativeHudManager {
     this.toasts = [];
     /** @type {Map<string, { resolve: Function, onSelect?: Function }>} */
     this._menuResolvers = new Map();
+    /** @type {Map<string, any>} Last menu selection per menu ID for non-blocking polling */
+    this._lastMenuSelections = new Map();
     /** @type {Set<Function>} */
     this._listeners = new Set();
     /** @type {Map<string, any>} */
@@ -170,6 +172,31 @@ export default class DeclarativeHudManager {
   }
 
   /**
+   * Returns true if at least one visible declarative menu is currently open.
+   * @returns {boolean}
+   */
+  hasOpenMenu() {
+    for (const w of this.widgets.values()) {
+      if (w.type === 'menu' && w.visible !== false) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Returns and clears the most recent selection made in a declarative menu.
+   * Allows non-blocking Lua update loops to poll menu results without awaiting JS Promises.
+   * @param {string} id
+   * @returns {any|null}
+   */
+  consumeMenuSelection(id) {
+    const key = String(id || 'default_menu');
+    if (!this._lastMenuSelections.has(key)) return null;
+    const val = this._lastMenuSelections.get(key);
+    this._lastMenuSelections.delete(key);
+    return val;
+  }
+
+  /**
    * Displays a declarative radial, grid, or list menu.
    * Returns a Promise that resolves with the selected item's value/label (or null on cancel).
    * @param {string} id
@@ -178,6 +205,17 @@ export default class DeclarativeHudManager {
    */
   showMenu(id, spec = {}) {
     const menuId = String(id || 'default_menu');
+    const prevEntry = this._menuResolvers.get(menuId);
+    if (prevEntry) {
+      this._menuResolvers.delete(menuId);
+      try {
+        prevEntry.resolve(null);
+      } catch {
+        // Ignore stale resolver errors
+      }
+    }
+    this._lastMenuSelections.delete(menuId);
+
     const rawItems = Array.isArray(spec.items) ? spec.items : Object.values(spec.items || {});
     const items = rawItems.map((item, idx) => {
       if (typeof item === 'string' || typeof item === 'number') {
@@ -205,6 +243,10 @@ export default class DeclarativeHudManager {
       visible: true,
     };
     this.widgets.set(menuId, widget);
+    this.engine?.uiFocus?.push(`menu:declarative:${menuId}`, {
+      blocksGameplay: true,
+      blocksPicker: true,
+    });
     this._emit();
 
     return new Promise(resolve => {
@@ -238,7 +280,11 @@ export default class DeclarativeHudManager {
       }
     }
     const result = chosen ? chosen.value : null;
+    if (chosen) {
+      this._lastMenuSelections.set(menuId, result);
+    }
     this.widgets.delete(menuId);
+    this.engine?.uiFocus?.pop(`menu:declarative:${menuId}`);
     const entry = this._menuResolvers.get(menuId);
     this._menuResolvers.delete(menuId);
     this._emit();
@@ -313,13 +359,26 @@ export default class DeclarativeHudManager {
     const w = this.widgets.get(String(id));
     if (!w) return false;
     w.visible = Boolean(visible);
+    if (w.type === 'menu') {
+      const focusId = `menu:declarative:${w.id}`;
+      if (w.visible) {
+        this.engine?.uiFocus?.push(focusId, { blocksGameplay: true, blocksPicker: true });
+      } else {
+        this.engine?.uiFocus?.pop(focusId);
+      }
+    }
     this._emit();
     return true;
   }
 
   remove(id) {
     const key = String(id);
+    const widget = this.widgets.get(key);
     const existed = this.widgets.delete(key);
+    this._lastMenuSelections.delete(key);
+    if (widget?.type === 'menu') {
+      this.engine?.uiFocus?.pop(`menu:declarative:${key}`);
+    }
     if (this._menuResolvers.has(key)) {
       const entry = this._menuResolvers.get(key);
       this._menuResolvers.delete(key);
@@ -334,10 +393,16 @@ export default class DeclarativeHudManager {
       clearTimeout(timer);
     }
     this._toastTimers.clear();
+    for (const w of this.widgets.values()) {
+      if (w.type === 'menu') {
+        this.engine?.uiFocus?.pop(`menu:declarative:${w.id}`);
+      }
+    }
     for (const entry of this._menuResolvers.values()) {
       entry.resolve(null);
     }
     this._menuResolvers.clear();
+    this._lastMenuSelections.clear();
     this.widgets.clear();
     this.toasts = [];
     this._emit();

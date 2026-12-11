@@ -28,24 +28,44 @@ export default class DamagePopupManager {
   }
 
   /**
-   * Spawns a bouncing damage/heal/status popup at 3D world position (x, y, z).
+   * Spawns a bouncing damage/heal/status popup at 3D world position (x, y, z) or on a sprite (`opts.targetId`).
    * @param {number} x
    * @param {number} y
    * @param {number|string} value
-   * @param {object} [opts] - { z, type: 'damage'|'crit'|'heal'|'sp'|'miss'|'nick', label }
+   * @param {object} [opts] - { z, targetId, tileCenter, type: 'damage'|'crit'|'heal'|'sp'|'miss'|'nick', label }
    */
   spawn(x, y, value, opts = {}) {
     const type = opts.type || 'damage';
-    const zone = this.engine?.spritz?.world?.currentZone;
-    const z =
-      opts.z !== undefined
-        ? opts.z
-        : zone?.getHeight
-          ? zone.getHeight(x + 0.5, y + 0.5) + 1.0
-          : 1.0;
+    const world = this.engine?.spritz?.world || this.engine?.world;
+    const zone = world?.currentZone;
+    let wx = Number(x) || 0;
+    let wy = Number(y) || 0;
+    let wz = opts.z;
+
+    if (opts.targetId) {
+      const spr =
+        zone?.getSpriteById?.(opts.targetId) || world?.spriteDict?.[opts.targetId] || null;
+      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
+        const yawDeg = this.engine?.renderManager?.camera?.getEffectiveYawDeg?.();
+        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
+        wx = cx;
+        wy = cy;
+        if (wz === undefined) wz = cz + 0.45;
+      } else if (spr?.pos) {
+        wx = (Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x) + 0.5;
+        wy = (Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y) + 0.5;
+        const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
+        if (wz === undefined) wz = (Number.isFinite(baseZ) ? baseZ : 0) + 1.0;
+      }
+    } else if (opts.tileCenter !== false && Number.isInteger(wx) && Number.isInteger(wy)) {
+      wx += 0.5;
+      wy += 0.5;
+    }
+
+    const z = wz !== undefined ? wz : zone?.getHeight ? zone.getHeight(wx, wy) + 1.0 : 1.0;
     this.popups.push({
-      x,
-      y,
+      x: wx,
+      y: wy,
       z,
       text: type === 'miss' ? 'MISS!' : type === 'nick' ? 'NICK!' : String(value),
       label: opts.label || (type === 'crit' ? 'CRITICAL!' : ''),
@@ -53,6 +73,15 @@ export default class DamagePopupManager {
       elapsed: 0,
       duration: opts.durationMs ?? 1250,
     });
+  }
+
+  /**
+   * Clears all active popups and banners (e.g., on zone transition).
+   */
+  clear() {
+    this.popups = [];
+    this.banner = null;
+    this.comboBanner = null;
   }
 
   /**

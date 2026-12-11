@@ -12,7 +12,23 @@
 \*                                                 */
 
 import PixoScriptLibrary from '@Engine/scripting/PixoScriptLibrary.js';
+import ScriptBoundary, { resolvePolicy, SANDBOX_BUDGETS } from '@Engine/scripting/ScriptBoundary.js';
+import { createApiAdapter, FORBIDDEN_PATTERNS } from '@Engine/scripting/script-api.js';
 import * as pixoscript from 'pixoscript';
+
+// Host-escape patterns that must never execute even in in-process virtual-FS mode
+// (excludes PixoScript's own virtual-FS `require('module')` when virtual scripts are registered).
+const IN_PROCESS_FORBIDDEN_PATTERNS = FORBIDDEN_PATTERNS.filter(
+  re => String(re) !== String(/\brequire\s*\(/)
+);
+
+function scanHostEscapePatterns(source) {
+  const hits = [];
+  for (const re of IN_PROCESS_FORBIDDEN_PATTERNS) {
+    if (re.test(source)) hits.push(String(re));
+  }
+  return { ok: hits.length === 0, hits };
+}
 
 export default class PixoScriptInterpreter {
   constructor(engine) {
@@ -24,7 +40,53 @@ export default class PixoScriptInterpreter {
     this.library = null;
     // Cache for loaded scripts (simulated filesystem)
     this._scriptCache = new Map();
+    // Sandbox & capability policy state (CORE-01, §5)
+    this.policy =
+      engine?.scriptPolicy ||
+      resolvePolicy(engine?.spritz?.manifest?.capabilities || [], engine?.hostGrants || {});
+    this.hostHandlers = engine?.scriptHostHandlers || {};
+    this.timeoutMs = SANDBOX_BUDGETS.timeoutMs;
+    this.scriptBoundary = engine?.scriptBoundary || null;
   }
+
+  /**
+   * Configure capability policy and optional ScriptBoundary for this interpreter.
+   * @param {string[]} declaredCapabilities
+   * @param {object} [hostGrants]
+   * @param {object} [options]
+   */
+  configurePolicy = (declaredCapabilities = [], hostGrants = {}, options = {}) => {
+    this.policy = resolvePolicy(declaredCapabilities, hostGrants);
+    if (options.hostHandlers) this.hostHandlers = options.hostHandlers;
+    if (typeof options.timeoutMs === 'number' && options.timeoutMs > 0) {
+      this.timeoutMs = options.timeoutMs;
+    }
+    if (options.scriptBoundary) {
+      this.scriptBoundary = options.scriptBoundary;
+    }
+    if (this.env) {
+      this._applyCapabilityPolicy(this.env);
+    }
+    return this.policy;
+  };
+
+  _applyCapabilityPolicy = env => {
+    if (!env) return;
+    const declared = this.policy?.granted || [];
+    const TableCtor = this.pixoscript?.Table;
+    if (typeof TableCtor === 'function') {
+      // Apply default-deny to non-granted Lua stdlibs while keeping virtual-FS package/require intact.
+      const savedPackage = env._G?.get?.('package');
+      createApiAdapter(env, TableCtor, declared, this.hostHandlers);
+      if (savedPackage !== undefined && typeof env.loadLib === 'function') {
+        try {
+          env.loadLib('package', savedPackage);
+        } catch {
+          /* best effort */
+        }
+      }
+    }
+  };
 
   setScope = scope => {
     this.scope = scope;
@@ -69,6 +131,16 @@ export default class PixoScriptInterpreter {
   };
 
   createEnv = () => {
+    // Refresh policy from engine if manifest was loaded after construction
+    if (this.engine?.scriptPolicy) {
+      this.policy = this.engine.scriptPolicy;
+    } else if (this.engine?.spritz?.manifest?.capabilities) {
+      this.policy = resolvePolicy(
+        this.engine.spritz.manifest.capabilities,
+        this.engine.hostGrants || {}
+      );
+    }
+
     // Create config with virtual filesystem handlers
     const config = {
       PIXOSCRIPT_PATH: './?.pxs;./?/init.pxs',
@@ -88,6 +160,7 @@ export default class PixoScriptInterpreter {
     };
 
     this.env = this.pixoscript.createEnv(config);
+    this._applyCapabilityPolicy(this.env);
     return this.env;
   };
 
@@ -98,29 +171,88 @@ export default class PixoScriptInterpreter {
   };
 
   /**
-   * Executes a PixoScript chunk. Automatically uses async coroutine-yielding mode
-   * for scripts that call yielding APIs (`wait`, `move_to`, `play_cutscene`,
-   * `show_choice`, `transition_zone`, etc.) so creators can write linear scripts
-   * without `pixos.sync`, while keeping 60Hz `register_mode` hooks zero-overhead
-   * and synchronous. Pass `{ async: true }` or `{ sync: true }` to override.
+   * Execute a standalone script inside the Web Worker ScriptBoundary (§5).
+   * Used when a script does not require live synchronous `pixos.*` host bindings
+   * or when explicitly invoked with `{ sandbox: true }`.
    * @param {string} script
-   * @param {{ sync?: boolean, async?: boolean }} [opts]
+   * @param {{ capabilities?: string[], timeoutMs?: number }} [opts]
+   */
+  runSandboxed = async (script, opts = {}) => {
+    let boundary = this.scriptBoundary || this.engine?.scriptBoundary || null;
+    let ephemeral = false;
+    if (!boundary && typeof Worker !== 'undefined') {
+      boundary = new ScriptBoundary({
+        createWorker: () =>
+          new Worker(new URL('./script-worker.js', import.meta.url), { type: 'module' }),
+        timeoutMs: opts.timeoutMs ?? this.timeoutMs,
+        hostHandlers: this.hostHandlers,
+      });
+      ephemeral = true;
+    }
+    if (!boundary) {
+      throw new Error('[PixoScript] ScriptBoundary worker is unavailable in this environment');
+    }
+    try {
+      const capabilities = Array.isArray(opts.capabilities)
+        ? opts.capabilities
+        : this.policy?.granted || [];
+      const res = await boundary.execute({ script, capabilities });
+      if (!res.ok) {
+        const err = new Error(res.message || `Sandboxed script failed (${res.code || 'error'})`);
+        err.code = res.code || 'sandbox-error';
+        throw err;
+      }
+      return res.value;
+    } finally {
+      if (ephemeral) {
+        await boundary.dispose();
+      }
+    }
+  };
+
+  /**
+   * Executes a PixoScript chunk. Automatically enforces the §5 capability policy,
+   * forbidden-pattern screening, and delegates pure/explicitly sandboxed scripts
+   * to `ScriptBoundary` when available. Uses async coroutine-yielding mode for
+   * scripts that call yielding APIs (`wait`, `move_to`, `play_cutscene`, etc.).
+   * @param {string} script
+   * @param {{ sync?: boolean, async?: boolean, sandbox?: boolean, capabilities?: string[], timeoutMs?: number }} [opts]
    */
   run = async (script, opts = {}) => {
+    const source = String(script ?? '');
+
+    // Defense-in-depth forbidden-pattern scan (§5)
+    const scan = scanHostEscapePatterns(source);
+    if (!scan.ok) {
+      const err = new Error(
+        `[PixoScript] Script blocked by sandbox policy (forbidden patterns: ${scan.hits.join(', ')})`
+      );
+      err.code = 'forbidden';
+      throw err;
+    }
+
+    // Route through Web Worker ScriptBoundary when requested or when a worker
+    // boundary is attached and the script does not depend on synchronous host `pixos.*` APIs.
+    const usesHostPixos = /\bpixos\b/.test(source);
+    const activeBoundary = this.scriptBoundary || this.engine?.scriptBoundary || null;
+    if (opts.sandbox === true || (activeBoundary && !usesHostPixos && opts.sandbox !== false)) {
+      return this.runSandboxed(source, opts);
+    }
+
     if (!this.env) this.createEnv();
     if (!this.library) this.initLibrary();
     const hasYieldingCall =
       /\bpixos\.(wait|delay|move_to|play_cutscene|play_pxc_cutscene|play_pxc_script|show_choice|show_message|show_dialogue|transition_zone|run_cutscene|run_transition|focus_camera|pan_camera|sprite_dialogue|ui\.menu)\b/.test(
-        script
+        source
       );
-    const isModeRegistrar = /\bpixos\.register_mode\b/.test(script);
+    const isModeRegistrar = /\bpixos\.register_mode\b/.test(source);
     const useAsync =
       opts.async === true || (opts.sync !== true && hasYieldingCall && !isModeRegistrar);
     try {
       if (useAsync && typeof this.env.parseAsync === 'function') {
-        return await this.env.parseAsync(script).exec();
+        return await this.env.parseAsync(source).exec();
       }
-      return await this.env.parse(script).exec();
+      return await this.env.parse(source).exec();
     } catch (e) {
       console.error('[PixoScript] Runtime Error:', e.message);
 
@@ -128,7 +260,7 @@ export default class PixoScriptInterpreter {
       const match = e.message && typeof e.message === 'string' ? e.message.match(/:(\d+):/) : null;
       if (match) {
         const lineNum = parseInt(match[1]);
-        const lines = script.split('\n');
+        const lines = source.split('\n');
         console.error(`Error at line ${lineNum}:`);
 
         // Print context (previous line, error line, next line)

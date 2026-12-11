@@ -225,6 +225,7 @@ function UnifiedMapEditor({
   onTestScene = null,
   onNewNpc = null,
   onNewPortal = null,
+  onRegisterUndoHandler = null,
 }) {
   const { confirm, ConfirmDialog } = useConfirm();
   const toast = useToast();
@@ -450,6 +451,35 @@ function UnifiedMapEditor({
   const historyIndexRef = useRef(-1);
   const undoRef = useRef(null);
   const redoRef = useRef(null);
+  // Human-readable label for the most recent undoable map action, set by
+  // pushHistory (e.g. 'Paint tiles', 'Map edit').  Exposed to the shell bus
+  // so the undo button can show "Undo: Paint tiles".
+  const lastUndoLabelRef = useRef('Map edit');
+  const onRegisterRef = useRef(onRegisterUndoHandler);
+  onRegisterRef.current = onRegisterUndoHandler;
+
+  // Register this editor's undo/redo as the active shell handler so Ctrl+Z
+  // targets the map document while this editor is mounted.  Cleared on
+  // unmount so the shell command stack resumes.
+  useEffect(() => {
+    const handler = {
+      undo: () => {
+        const fn = undoRef.current;
+        return typeof fn === 'function' ? fn() : false;
+      },
+      redo: () => {
+        const fn = redoRef.current;
+        return typeof fn === 'function' ? fn() : false;
+      },
+      getUndoLabel: () => lastUndoLabelRef.current || 'Map edit',
+      getRedoLabel: () => lastUndoLabelRef.current || 'Map edit',
+      canUndo: () => historyIndexRef.current > 0,
+      canRedo: () =>
+        historyRef.current != null && historyIndexRef.current < historyRef.current.length - 1,
+    };
+    onRegisterRef.current?.(handler);
+    return () => onRegisterRef.current?.(null);
+  }, []);
 
   useEffect(() => {
     if (!mapPathRef.current) return;
@@ -2738,6 +2768,7 @@ function UnifiedMapEditor({
       triggers: JSON.parse(JSON.stringify(extras.triggers ?? triggers)),
       lights: JSON.parse(JSON.stringify(extras.lights ?? lights)),
     };
+    lastUndoLabelRef.current = options.label || 'Map edit';
     const prevHistory = historyRef.current;
     const prevIndex = historyIndexRef.current;
     let newHistory;
@@ -5675,6 +5706,7 @@ UnifiedMapEditor.propTypes = {
   onTestScene: PropTypes.func,
   onNewNpc: PropTypes.func,
   onNewPortal: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 export default UnifiedMapEditor;

@@ -6,6 +6,10 @@ return function(time, params)
     ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
   end
 
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
@@ -14,10 +18,6 @@ return function(time, params)
     pixos.hide_interaction_prompt()
     pixos.set_zone('rosewood_bastion')
     pixos.set_mode('tactics')
-    return
-  end
-
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
     return
   end
 

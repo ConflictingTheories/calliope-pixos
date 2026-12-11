@@ -16,7 +16,9 @@ import PxcPlayer from '@Engine/core/cutscene/PxcPlayer.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 import Pathfinder from '@Engine/core/scene/Pathfinder.js';
 import CallbackManager from '@Engine/scripting/CallbackManager.js';
-import DeclarativeHudManager from '@Engine/core/ui/DeclarativeHudManager.js';
+import { createCharacterBindings } from '@Engine/scripting/bindings/characterBindings.js';
+import { createHudBindings } from '@Engine/scripting/bindings/hudBindings.js';
+import { createRenderBindings } from '@Engine/scripting/bindings/cameraVfxBindings.js';
 
 /**
  * Maps friendly key names used by game scripts to KeyboardEvent.key values.
@@ -177,6 +179,28 @@ export default class PixoScriptLibrary {
         engine.store.add(key, flagValue);
         if (action) return () => Promise.resolve(true);
         return true;
+      },
+      add_gold: (amount, action = false) => {
+        debug('PixoScript', 'adding gold via lua', amount);
+        const current = engine.store?.has('gold') ? Number(engine.store.get('gold') || 0) : 0;
+        const delta = Number(amount || 0);
+        const next = current + delta;
+        engine.store.set('gold', next);
+        if (action) return () => Promise.resolve(next);
+        return next;
+      },
+      add_item: (itemId, action = false) => {
+        debug('PixoScript', 'adding item via lua', itemId);
+        const id = String(itemId);
+        let inv = [];
+        if (engine.store?.has('inventory')) {
+          const cur = engine.store.get('inventory');
+          inv = Array.isArray(cur) ? [...cur] : [];
+        }
+        if (!inv.includes(id)) inv.push(id);
+        engine.store.set('inventory', inv);
+        if (action) return () => Promise.resolve(inv);
+        return inv;
       },
       get_flag: (key, action = false) => {
         debug('PixoScript', 'getting flag via lua', key, action);
@@ -1192,7 +1216,10 @@ export default class PixoScriptLibrary {
           const mm = engine.modeManager || world?.modeManager;
           if (!mm) return;
           const p = params && typeof params.toObject === 'function' ? params.toObject() : params;
-          const applyMode = () => {
+          const applyMode = (fromPendingZone = false) => {
+            if (fromPendingZone && mm.getMode?.() === name && p === undefined) {
+              return;
+            }
             const zone = engine.spritz?.world?.currentZone || envScope.zone;
             if (!mm.registered?.[name] && zone && typeof zone.loadMode === 'function') {
               return zone.loadMode(name);
@@ -1200,9 +1227,9 @@ export default class PixoScriptLibrary {
             return mm.set(name, p);
           };
           if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
-            world._pendingZoneLoad.then(applyMode);
+            world._pendingZoneLoad.then(() => applyMode(true));
           } else {
-            applyMode();
+            applyMode(false);
           }
         } catch (e) {
           console.warn('set_mode failed', e);
@@ -1389,12 +1416,19 @@ export default class PixoScriptLibrary {
       // particle system
       emit_particles: (posTbl, cfgTbl) => {
         try {
-          const pos =
+          const rawPos =
             posTbl && typeof posTbl.toObject === 'function'
               ? posTbl.toObject()
               : posTbl || [0, 0, 0];
-          const cfg =
+          const pos = this.pixoscript.utils.ensureArray(rawPos);
+          const rawCfg =
             cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
+          const cfg = { ...rawCfg };
+          for (const vecKey of ['color', 'gravity', 'velocity', 'area']) {
+            if (cfg[vecKey] != null) {
+              cfg[vecKey] = this.pixoscript.utils.ensureArray(toPlainVal(cfg[vecKey]));
+            }
+          }
           if (engine.renderManager && engine.renderManager.particleManager) {
             const presetCfg = cfg.preset
               ? engine.renderManager.particleManager.preset(cfg.preset) || {}
@@ -1407,10 +1441,11 @@ export default class PixoScriptLibrary {
       },
       create_particles: (posTbl, presetName) => {
         try {
-          const pos =
+          const rawPos =
             posTbl && typeof posTbl.toObject === 'function'
               ? posTbl.toObject()
               : posTbl || [0, 0, 0];
+          const pos = this.pixoscript.utils.ensureArray(rawPos);
           const preset = presetName || null;
           if (engine.renderManager && engine.renderManager.particleManager) {
             const cfg = preset ? engine.renderManager.particleManager.preset(preset) : {};
@@ -1660,18 +1695,35 @@ export default class PixoScriptLibrary {
             }
             const rawMeta = meta && typeof meta.toObject === 'function' ? meta.toObject() : meta;
             const info = rawMeta && typeof rawMeta === 'object' ? rawMeta : {};
-            world._pendingMessage = {
+            if (!world._dialogUIActive) {
+              if (typeof world.clearPendingMessage === 'function') world.clearPendingMessage();
+              else world._pendingMessage = null;
+              resolve();
+              return;
+            }
+            let settled = false;
+            const done = () => {
+              if (settled) return;
+              settled = true;
+              resolve();
+            };
+            const entry = {
               text: String(msg ?? ''),
               speaker: info.speaker || null,
               portrait: info.portrait || null,
               resolve: () => {
-                world._pendingMessage = null;
-                resolve();
+                if (typeof world.clearPendingMessage === 'function') {
+                  world.clearPendingMessage();
+                } else {
+                  world._pendingMessage = null;
+                }
+                done();
               },
             };
-            if (!world._dialogUIActive) {
-              world._pendingMessage = null;
-              resolve();
+            if (typeof world.setPendingMessage === 'function') {
+              world.setPendingMessage(entry);
+            } else {
+              world._pendingMessage = entry;
             }
           } catch (e) {
             console.warn('show_message failed', e);
@@ -1685,7 +1737,9 @@ export default class PixoScriptLibrary {
           const mm = engine.modeManager || world?.modeManager;
           if (!mm) return;
           if (world?._pendingZoneLoad && typeof world._pendingZoneLoad.then === 'function') {
-            world._pendingZoneLoad.then(() => mm.set(modeName));
+            world._pendingZoneLoad.then(() => {
+              if (mm.getMode?.() !== modeName) mm.set(modeName);
+            });
           } else {
             mm.set(modeName);
           }
@@ -1746,7 +1800,7 @@ export default class PixoScriptLibrary {
         return new Promise(resolve => {
           try {
             const world = engine.world || engine.spritz?.world;
-            // Expose world globally for dialog UI polling
+            // Expose world globally for dialog UI
             if (typeof window !== 'undefined' && world) {
               window.__pixosWorld = world;
             }
@@ -1764,20 +1818,35 @@ export default class PixoScriptLibrary {
               : Object.values(rawOptions || {}).map(o =>
                   o && typeof o.toObject === 'function' ? o.toObject() : String(o ?? '')
                 );
-            // Store choice with resolver for UI layer
-            world._pendingChoice = {
+            debug('Choice', prompt, plainOptions);
+            if (!world._dialogUIActive) {
+              if (typeof world.clearPendingChoice === 'function') world.clearPendingChoice(0);
+              else world._pendingChoice = null;
+              resolve(0);
+              return;
+            }
+            let settled = false;
+            const done = idx => {
+              if (settled) return;
+              settled = true;
+              resolve(idx);
+            };
+            const entry = {
               prompt: String(prompt ?? ''),
               options: plainOptions,
               resolve: index => {
-                world._pendingChoice = null;
-                resolve(index);
+                if (typeof world.clearPendingChoice === 'function') {
+                  world.clearPendingChoice(index);
+                } else {
+                  world._pendingChoice = null;
+                }
+                done(index);
               },
             };
-            debug('Choice', prompt, plainOptions);
-            // If no UI layer, resolve with first option
-            if (!world._dialogUIActive) {
-              world._pendingChoice = null;
-              resolve(0);
+            if (typeof world.setPendingChoice === 'function') {
+              world.setPendingChoice(entry);
+            } else {
+              world._pendingChoice = entry;
             }
           } catch (e) {
             console.warn('show_choice failed', e);
@@ -1917,119 +1986,27 @@ export default class PixoScriptLibrary {
       const world = engine.world || engine.spritz?.world;
       if (world) {
         world._pendingDialogue = null;
-        world._pendingMessage = null;
+        if (typeof world.clearPendingMessage === 'function') {
+          world.clearPendingMessage();
+        } else {
+          world._pendingMessage = null;
+        }
+        if (typeof world.clearPendingChoice === 'function') {
+          world.clearPendingChoice(0);
+        } else {
+          world._pendingChoice = null;
+        }
       }
     };
+    lib.is_input_locked = () => Boolean(engine.isGameplayLocked?.());
     lib.hide_hud = () => engine.hud?.clearHud?.();
     lib.show_notification = msg => lib.show_message(String(msg || ''));
-    const emitHudEvent = (type, payload) => {
-      const world = engine.world || engine.spritz?.world;
-      if (world) {
-        if (typeof window !== 'undefined') window.__pixosWorld = world;
-        world._tacticalHudState = world._tacticalHudState || {};
-        world._tacticalHudState[type] = payload;
-      }
-      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('pixos:tactical-hud', { detail: { type, payload } }));
-      }
-    };
-
-    lib.show_interaction_prompt = (msg, label) => {
-      const text =
-        msg && typeof msg === 'object'
-          ? `${label || 'Interact'}: ${msg.name || msg.id || 'Object'}`
-          : String(msg || '');
-      emitHudEvent('interactionPrompt', { visible: true, text });
-    };
-    lib.hide_interaction_prompt = () => emitHudEvent('interactionPrompt', { visible: false });
-    lib.reset_hud = () => emitHudEvent('reset', {});
-    lib.set_hud_theme = themeOrPreset => {
-      if (typeof themeOrPreset === 'string') {
-        emitHudEvent('theme', { theme: { preset: themeOrPreset } });
-        return;
-      }
-      const themeObj =
-        themeOrPreset && typeof themeOrPreset.toObject === 'function'
-          ? themeOrPreset.toObject()
-          : themeOrPreset;
-      emitHudEvent('theme', { theme: themeObj && typeof themeObj === 'object' ? themeObj : null });
-    };
-    lib.reset_hud_theme = () => emitHudEvent('themeReset', {});
-    lib.set_hud_timer = (label, seconds) => {
-      emitHudEvent('timer', {
-        visible: true,
-        label: String(label || 'TIME'),
-        seconds: Math.max(0, Number(seconds) || 0),
-      });
-    };
-    lib.clear_hud_timer = () => emitHudEvent('timer', { visible: false });
-    lib.show_action_menu = options => {
-      const opts = options && typeof options.toObject === 'function' ? options.toObject() : options;
-      emitHudEvent('actionMenu', { visible: true, options: opts });
-    };
-    lib.hide_action_menu = () => emitHudEvent('actionMenu', { visible: false });
-    lib.consume_menu_action = () => {
-      const world = engine.world || engine.spritz?.world;
-      const action =
-        world?._selectedMenuAction ||
-        (typeof window !== 'undefined' ? window.__pixosSelectedMenuAction : null) ||
-        null;
-      if (world) world._selectedMenuAction = null;
-      if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
-      return action;
-    };
-    lib.show_damage_number = (x, y, dmg, opts) => {
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
-      engine.hud?.damagePopups?.spawn(Number(x) || 0, Number(y) || 0, dmg, o);
-    };
-    lib.show_combo = (count, title) => {
-      engine.hud?.damagePopups?.showCombo(Number(count) || 1, title || 'COMBO');
-    };
-    lib.show_banner = (text, color, durationMs) => {
-      engine.hud?.damagePopups?.showBanner(
-        String(text || ''),
-        color || '#3b82f6',
-        durationMs ?? 1400
-      );
-    };
-    lib.show_battle_results = results => {
-      const r = results && typeof results.toObject === 'function' ? results.toObject() : results;
-      emitHudEvent('battleResults', { visible: true, results: r });
-    };
-    lib.update_health_bar = (unitId, hp, maxHp) => {
-      emitHudEvent('unitHealth', { unitId, hp, maxHp });
-    };
-    lib.update_mp_bar = (unitId, sp, maxSp) => {
-      emitHudEvent('unitSp', { unitId, sp, maxSp });
-    };
-    lib.update_stamina_bar = (unitId, val, maxVal) => {
-      emitHudEvent('unitStamina', { unitId, val, maxVal });
-    };
-    lib.update_turn_order = list => {
-      const l = list && typeof list.toObject === 'function' ? list.toObject() : list;
-      emitHudEvent('turnOrder', l);
-    };
-    lib.screen_shake = (intensity = 0.25, duration = 220) => {
-      const ce = engine.renderManager?.cameraEffects;
-      if (ce && typeof ce.startShake === 'function') {
-        ce.startShake({
-          intensity: Number(intensity) || 0.25,
-          duration: (Number(duration) || 220) / 1000,
-        });
-      }
-    };
-    lib.hit_stop = (ms = 80) => engine.hitStop?.(ms);
-    lib.set_time_scale = (scale = 1.0, durationMs = 0) => engine.setTimeScale?.(scale, durationMs);
-    lib.camera_snap_yaw = (deltaDeg = 90) => engine.renderManager?.camera?.snapYaw?.(deltaDeg);
-    lib.camera_cycle_pitch = () => engine.renderManager?.camera?.cyclePitchPreset?.();
-    lib.camera_push_cutaway = opts => {
-      const o = opts && typeof opts.toObject === 'function' ? opts.toObject() : opts || {};
-      engine.renderManager?.camera?.pushCutaway?.(o);
-    };
-    lib.camera_pop_cutaway = (durationMs = 280) =>
-      engine.renderManager?.camera?.popCutaway?.(durationMs);
+    Object.assign(
+      lib,
+      createHudBindings({ engine, pixoscript: this.pixoscript, toPlainVal }),
+      createRenderBindings({ engine, toPlainVal, toLuaVal })
+    );
     lib.set_zone = mapId => lib.load_map(mapId);
-    lib.camera_hd2d_preset = () => engine.renderManager?.camera?.applyHD2DPreset?.();
     lib.can_walk = (x, y, ignoreSpriteId = 'avatar') => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
@@ -2104,28 +2081,7 @@ export default class PixoScriptLibrary {
       const ch = layer === undefined || layer === null ? 1 : Number(layer);
       engine.spritz?.world?.currentZone?.clearTileOverlay?.(ch);
     };
-    lib.camera_orbit = (dYaw = 0, dPitch = 0) => {
-      engine.renderManager?.camera?.orbitBy?.(Number(dYaw) || 0, Number(dPitch) || 0);
-    };
-    lib.camera_pan = (dx = 0, dy = 0) => {
-      engine.renderManager?.camera?.panBy?.(Number(dx) || 0, Number(dy) || 0);
-    };
-    lib.camera_zoom = (delta = 0) => {
-      engine.renderManager?.camera?.zoom?.(Number(delta) || 0);
-    };
-    lib.get_camera_yaw = () => {
-      return engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
-    };
-    lib.camera_move_relative = (dx = 0, dy = 0) => {
-      const yawDeg = engine.renderManager?.camera?.getEffectiveYawDeg?.() ?? 0;
-      const rad = (yawDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      // Transform camera-screen (dx = right, dy = down) into world XY step
-      const wx = cos * dx - sin * dy;
-      const wy = sin * dx + cos * dy;
-      return toLuaVal({ x: Math.round(wx), y: Math.round(wy), fx: wx, fy: wy });
-    };
+
     lib.get_hovered_tile = () => {
       return toLuaVal(engine.inputManager?.mouse?.hoveredTile || null);
     };
@@ -2138,95 +2094,7 @@ export default class PixoScriptLibrary {
       if (mouse) mouse.clickedTile = null;
       return toLuaVal(t);
     };
-    lib.set_atmosphere = cfgTbl => {
-      const cfg =
-        cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
-      const zone = engine.spritz?.world?.currentZone;
-      if (zone?.applyAtmosphere) {
-        zone.atmosphere = cfg;
-        zone.applyAtmosphere(cfg);
-      }
-    };
-    lib.set_fog = fogTbl => {
-      const fog =
-        fogTbl && typeof fogTbl.toObject === 'function' ? fogTbl.toObject() : fogTbl || {};
-      const rm = engine.renderManager;
-      if (!rm) return;
-      rm.fogEnabled = fog.enabled !== undefined ? Boolean(fog.enabled) : true;
-      if (fog.color) rm.fogColor = Array.isArray(fog.color) ? fog.color : Object.values(fog.color);
-      if (fog.near !== undefined) rm.fogNear = Number(fog.near);
-      if (fog.far !== undefined) rm.fogFar = Number(fog.far);
-      rm.fogConfig = {
-        enabled: rm.fogEnabled,
-        color: rm.fogColor,
-        near: rm.fogNear,
-        far: rm.fogFar,
-      };
-    };
-    lib.add_emitter = (id, cfgTbl) => {
-      const cfg =
-        cfgTbl && typeof cfgTbl.toObject === 'function' ? cfgTbl.toObject() : cfgTbl || {};
-      return engine.renderManager?.particleManager?.addEmitter?.(String(id), cfg);
-    };
-    lib.remove_emitter = id => {
-      engine.renderManager?.particleManager?.removeEmitter?.(String(id));
-    };
-    lib.add_light = (id, cfgTbl) => {
-      const lm = engine.renderManager?.lightManager;
-      if (!lm) return false;
-      const cfg = toPlainVal(cfgTbl) || {};
-      const pos = Array.isArray(cfg.pos) ? cfg.pos : cfg.position || [0, 0, 2];
-      const color = Array.isArray(cfg.color) ? cfg.color : [1, 1, 1];
-      lm.addLight(
-        String(id),
-        pos,
-        color,
-        cfg.attenuation || [1, 0.14, 0.03],
-        cfg.direction || [0, 0, -1],
-        cfg.density ?? cfg.intensity ?? 1,
-        cfg.scatteringCoefficients || [0.1, 0.1, 0.1],
-        cfg.enabled !== false,
-        cfg.flicker || null
-      );
-      return true;
-    };
-    lib.update_light = (id, patchTbl) => {
-      const lm = engine.renderManager?.lightManager;
-      if (!lm) return false;
-      const patch = toPlainVal(patchTbl) || {};
-      if (typeof lm.updateLight === 'function') {
-        return lm.updateLight(String(id), patch);
-      }
-      const light = lm.lights?.[String(id)];
-      if (!light) return false;
-      Object.assign(light, patch);
-      return true;
-    };
-    lib.remove_light = id => {
-      const lm = engine.renderManager?.lightManager;
-      if (!lm) return false;
-      if (typeof lm.removeLight === 'function') {
-        lm.removeLight(String(id));
-        return true;
-      }
-      if (lm.lights && String(id) in lm.lights) {
-        delete lm.lights[String(id)];
-        return true;
-      }
-      return false;
-    };
-    lib.set_post_effect = (name, paramsTbl) => {
-      const em = engine.renderManager?.effectManager;
-      if (!em || typeof em.applyEffect !== 'function') return false;
-      em.applyEffect(String(name), toPlainVal(paramsTbl) || {});
-      return true;
-    };
-    lib.clear_post_effects = () => {
-      const em = engine.renderManager?.effectManager;
-      if (!em || typeof em.clearEffects !== 'function') return false;
-      em.clearEffects();
-      return true;
-    };
+
     lib.resolve_geo_chain = (symbolId, x, y, label = 'CHAIN') => {
       const zone = engine.spritz?.world?.currentZone;
       if (!zone?.geoSystem) return null;
@@ -2349,154 +2217,8 @@ export default class PixoScriptLibrary {
       });
     };
 
-    // ---- Modular Sprite Overlay & Character / Inventory / Status Bindings ----
-    const toPlain = val => (val && typeof val.toObject === 'function' ? val.toObject() : val);
-    const getCharMgr = () => {
-      const world = engine.world || engine.spritz?.world;
-      return world?.characters || null;
-    };
-
-    lib.set_sprite_layer = (spriteId, slot, defOrSrc, tint) => {
-      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
-      if (!sprite || typeof sprite.setLayer !== 'function') return false;
-      const plain = toPlain(defOrSrc);
-      const def =
-        typeof plain === 'string'
-          ? { src: plain, ...(tint ? { tint } : {}) }
-          : { ...(plain || {}), ...(tint ? { tint } : {}) };
-      return sprite.setLayer(slot, def);
-    };
-
-    lib.remove_sprite_layer = (spriteId, slot) => {
-      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
-      return sprite && typeof sprite.removeLayer === 'function' ? sprite.removeLayer(slot) : false;
-    };
-
-    lib.set_sprite_tint = (spriteId, slotOrTint, maybeTint) => {
-      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
-      if (!sprite) return false;
-      if (maybeTint !== undefined && typeof sprite.setLayerTint === 'function') {
-        return sprite.setLayerTint(slotOrTint, maybeTint);
-      }
-      if (typeof sprite.setStatusTint === 'function') {
-        sprite.setStatusTint(slotOrTint);
-        return true;
-      }
-      return false;
-    };
-
-    lib.set_sprite_layer_visible = (spriteId, slot, visible) => {
-      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
-      return sprite && typeof sprite.setLayerVisible === 'function'
-        ? sprite.setLayerVisible(slot, Boolean(visible))
-        : false;
-    };
-
-    lib.create_character = spec => {
-      const mgr = getCharMgr();
-      if (!mgr) return null;
-      return mgr.createCharacter(toPlain(spec) || {});
-    };
-
-    lib.get_character = charId => {
-      const mgr = getCharMgr();
-      return mgr ? mgr.getCharacter(charId) : null;
-    };
-
-    lib.bind_character_sprite = (charId, spriteId) => {
-      const mgr = getCharMgr();
-      const sprite = typeof spriteId === 'string' ? lib.get_sprite(spriteId) : spriteId;
-      return mgr && sprite ? mgr.bindSprite(charId, sprite) : false;
-    };
-
-    lib.set_appearance = (charId, patch) => {
-      const sheet = lib.get_character(charId);
-      if (!sheet) return false;
-      sheet.setAppearance(toPlain(patch) || {});
-      return true;
-    };
-
-    lib.get_character_stats = charId => {
-      const sheet = lib.get_character(charId);
-      return sheet ? toLuaVal(sheet.getDerivedStats()) : null;
-    };
-
-    lib.give_item = (charId, itemOrId, qty = 1) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.giveItem(toPlain(itemOrId), Number(qty) || 1) : false;
-    };
-
-    lib.remove_item = (charId, itemId, qty = 1) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.removeItem(itemId, Number(qty) || 1) : false;
-    };
-
-    lib.has_item = (charId, itemId, qty = 1) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.hasItem(itemId, Number(qty) || 1) : false;
-    };
-
-    lib.equip_item = (charId, slotId, itemOrId) => {
-      const sheet = lib.get_character(charId);
-      return toLuaVal(sheet ? sheet.equip(slotId, toPlain(itemOrId)) : { ok: false });
-    };
-
-    lib.unequip_item = (charId, slotId) => {
-      const sheet = lib.get_character(charId);
-      return toLuaVal(sheet ? sheet.unequip(slotId) : { ok: false });
-    };
-
-    lib.use_item = (charId, itemId) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.useItem(itemId, { engine }) : false;
-    };
-
-    lib.apply_status = (charId, statusOrId, opts) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.applyStatus(toPlain(statusOrId), toPlain(opts) || {}) : null;
-    };
-
-    lib.remove_status = (charId, statusId) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.removeStatus(statusId) : false;
-    };
-
-    lib.has_status = (charId, statusId) => {
-      const sheet = lib.get_character(charId);
-      return sheet ? sheet.hasStatus(statusId) : false;
-    };
-
-    lib.tick_statuses = charId => {
-      const mgr = getCharMgr();
-      if (!mgr) return null;
-      if (charId) {
-        const sheet = mgr.getCharacter(charId);
-        return sheet ? sheet.tickTurn() : null;
-      }
-      return mgr.tickTurnAll();
-    };
-
-    // ---- Declarative Genre-Agnostic HUD API (`pixos.ui`) ----
-    const getUiMgr = () => {
-      if (!engine.uiManager) {
-        engine.uiManager = new DeclarativeHudManager(engine);
-      }
-      return engine.uiManager;
-    };
-    lib.ui = new this.pixoscript.Table({
-      meter: (id, spec) => getUiMgr().setMeter(id, toPlain(spec) || {}),
-      counter: (id, spec) => getUiMgr().setCounter(id, toPlain(spec) || {}),
-      panel: (id, spec) => getUiMgr().setPanel(id, toPlain(spec) || {}),
-      menu: (id, spec) => getUiMgr().showMenu(id, toPlain(spec) || {}),
-      select_menu: (id, indexOrValue) => getUiMgr().selectMenuItem(id, indexOrValue),
-      hide_menu: id => getUiMgr().hideMenu(id),
-      toast: (msg, opts) => getUiMgr().toast(msg, toPlain(opts) || {}),
-      dismiss_toast: id => getUiMgr().dismissToast(id),
-      set_visible: (id, visible) => getUiMgr().setVisible(id, visible),
-      remove: id => getUiMgr().remove(id),
-      clear: () => getUiMgr().clear(),
-      snapshot: () => new this.pixoscript.Table(getUiMgr().getSnapshot()),
-    });
+    const toPlain = toPlainVal;
+    Object.assign(lib, createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }));
 
     // ---- 2.5D Scriptable Trigger Volumes ----
     lib.add_trigger_volume = spec => {
@@ -2532,41 +2254,7 @@ export default class PixoScriptLibrary {
       return engine.localization.loadFromZip(zip, lang);
     };
 
-    // ---- Universal State Database (`StateRegistry`) Bindings ----
-    lib.get_object_def = id => {
-      const def = engine.stateRegistry?.getObjectDef?.(String(id || ''));
-      return def ? toLuaVal(def) : null;
-    };
-    lib.get_object_state = id => {
-      const st = engine.stateRegistry?.getObjectState?.(String(id || ''));
-      return st ? toLuaVal(st) : null;
-    };
-    lib.set_object_state = (id, patch) => {
-      const next = engine.stateRegistry?.setObjectState?.(String(id || ''), toPlain(patch));
-      return next ? toLuaVal(next) : null;
-    };
-    lib.get_flag_def = id => {
-      const def = engine.stateRegistry?.getFlagDef?.(String(id || ''));
-      return def ? toLuaVal(def) : null;
-    };
-    lib.get_item_def = id => {
-      const def = engine.stateRegistry?.getItemDef?.(String(id || ''));
-      return def ? toLuaVal(def) : null;
-    };
 
-    // ---- Universal Avatar (.pxa) & BYOC Progression Bindings ----
-    lib.get_byoc_avatar = () => {
-      const proj = engine.avatarBundleManager?.activeProjection;
-      return proj ? toLuaVal(proj) : null;
-    };
-    lib.commit_byoc_save = (saveStateTbl, ctxTbl) => {
-      if (!engine.avatarBundleManager?.avatarDoc) return false;
-      const manifest = engine.spritz?.manifest || {};
-      const state = toPlain(saveStateTbl) || {};
-      const ctx = toPlain(ctxTbl) || {};
-      engine.avatarBundleManager.commitSave(manifest, state, ctx);
-      return true;
-    };
 
     return new this.pixoscript.Table(lib);
   };

@@ -416,8 +416,27 @@ export class BridgedProjectRepository extends ProjectRepository {
     );
   }
 
-  async importProject(_bytes) {
-    throw new Error('BridgedProjectRepository.importProject: not implemented');
+  async importProject(bytes) {
+    const data = await toBytes(bytes);
+    const archive = await JSZip.loadAsync(data);
+    const incomingPaths = Object.keys(archive.files)
+      .filter(p => !archive.files[p].dir)
+      .sort();
+    const incomingSet = new Set(incomingPaths);
+
+    if (typeof this.delegates.remove === 'function') {
+      const existing = await this.delegates.list('');
+      for (const path of existing) {
+        if (!incomingSet.has(path)) {
+          await this.delegates.remove(path);
+        }
+      }
+    }
+
+    for (const path of incomingPaths) {
+      const entryBytes = new Uint8Array(await archive.file(path).async('uint8array'));
+      await this.delegates.write(path, entryBytes);
+    }
   }
 
   async getInfo() {

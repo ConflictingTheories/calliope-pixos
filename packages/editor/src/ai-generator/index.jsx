@@ -196,9 +196,10 @@ function AIGenerator({
   }, [isLocalProvider, configVersion]);
 
   const providerReady =
-    isConfigured && (!isLocalProvider || !localHealth.checked || localHealth.ok);
+    isConfigured && (!isLocalProvider || (localHealth.checked && localHealth.ok));
   const showProviderWarning =
     !isConfigured || (isLocalProvider && localHealth.checked && !localHealth.ok);
+  const providerNotProbed = isLocalProvider && !localHealth.checked;
 
   // Handle template selection
   const handleSelectTemplate = useCallback(template => {
@@ -610,10 +611,14 @@ function AIGenerator({
                 <Button
                   appearance="primary"
                   onClick={handleGenerate}
-                  disabled={loading || !prompt.trim()}
+                  disabled={loading || !prompt.trim() || !providerReady}
                   loading={loading}
                 >
-                  {modality === 'game' ? '🎮 Generate Game' : 'Generate'}
+                  {providerNotProbed
+                    ? 'Checking local model server…'
+                    : modality === 'game'
+                      ? '🎮 Generate Game'
+                      : 'Generate'}
                 </Button>
               </div>
 

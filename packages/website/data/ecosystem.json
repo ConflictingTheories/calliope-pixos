@@ -1,7 +1,7 @@
 {
   "announcements": [
     {
-      "id": "ann-mana-rig-v2",
+      "id": "ann-character-rig-v2",
       "date": "2026-12-08",
       "tag": "Release",
       "title": "Formalized 48x64 Modular Character Rig & Native Pixel-Art VFX Engine",
@@ -11,8 +11,8 @@
       "id": "ann-ecosystem-launch",
       "date": "2026-12-05",
       "tag": "Ecosystem",
-      "title": "PixoSpritz Creator Accounts, Asset Store & Shared Universes",
-      "summary": "Preview the upcoming Creator Dashboard for .pxz spritzes and .pxpack asset bundles, browse local-preview catalog items, and explore Community Shared Universes."
+      "title": "PixoSpritz Game Gallery, Official Asset Store & Live Multiplayer",
+      "summary": "Play every Game Gallery .pxz world for free at launch (including Lantern Plaza Online multiplayer), download free starter .pxpack bundles, or unlock official packs via Stripe Checkout."
     },
     {
       "id": "ann-spritz-spec",
@@ -51,13 +51,13 @@
       "href": "docs.html?topic=cutscenes-vfx"
     },
     {
-      "id": "tut-mana-avatars",
+      "id": "tut-multiplayer",
       "level": "Intermediate",
       "duration": "15 min",
-      "category": "Studio & Avatars",
-      "title": "Design 16-Bit Modular Characters & Portable .pxa Avatars",
-      "summary": "Build modular characters in the Studio Character Designer and follow all five hands-on creator walkthroughs.",
-      "href": "docs.html?topic=tutorials"
+      "category": "Multiplayer & Networking",
+      "title": "Build Real-Time Multiplayer Worlds with WebSocket Sync",
+      "summary": "Configure manifest.network, sync live avatars across zones, and script cooperative server events using Lantern Plaza Online as a template.",
+      "href": "docs.html?topic=multiplayer"
     }
   ],
   "universes": [
@@ -66,9 +66,9 @@
       "name": "Emberfall Chronicles",
       "tagline": "Lantern-lit frontier towns, ancient relics, and modular hero lineages.",
       "curator": "PixoSpritz Studio",
-      "license": "CC-BY-SA Community Canon",
+      "license": "Creator-defined — see .pxz NOTICE",
       "memberCount": 184,
-      "spritzCount": 9,
+      "spritzCount": 10,
       "assetPackCount": 14,
       "featuredSpritzId": "game-emberfall-haven",
       "tags": ["Fantasy", "HD-2D", "RPG", "BYOC Ready"]
@@ -90,7 +90,7 @@
       "name": "Aether Frontier",
       "tagline": "HD-2D sky ruins, crystalline obelisks, and collaborative episodic visual novels.",
       "curator": "Starlight Guild",
-      "license": "Creator Revenue Share",
+      "license": "Creator-defined — see .pxz NOTICE",
       "memberCount": 92,
       "spritzCount": 5,
       "assetPackCount": 8,
@@ -100,20 +100,20 @@
   ],
   "catalog": [
     {
-      "id": "asset-mana-hero-pack",
+      "id": "asset-hero-rig-pack",
       "type": "asset",
       "title": "Modular 48x64 Hero Overlay Pack",
       "category": "Characters & Avatars",
       "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
+      "creatorName": "PixoSpritz Official",
       "universeId": "uni-emberfall",
       "priceCents": 0,
       "format": ".pxpack",
       "featured": true,
-      "tags": ["16-Bit", "48x64", "BYOC", "Overlays"],
+      "tags": ["Free", "16-Bit", "48x64", "BYOC"],
       "description": "Formalized 48x64 (2x crisp) base hero rig plus 14 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, sword, and aura sheets.",
       "downloadPath": "/demos/emberfall-haven/emberfall-haven.pxz",
-      "previewBadge": "48x64 Modular Rig",
+      "previewBadge": "Free · 48x64 Rig",
       "downloads": 1240
     },
     {
@@ -122,15 +122,15 @@
       "title": "Elemental Pixel-Art VFX & Transitions Grimoire",
       "category": "VFX & Shaders",
       "creatorId": "creator-studio",
-      "creatorName": "PixoSpritz Studio",
+      "creatorName": "PixoSpritz Official",
       "universeId": "uni-emberfall",
       "priceCents": 900,
       "format": ".pxpack",
       "featured": true,
-      "tags": ["VFX", "Transitions", "Native Engine", "Pixel Art"],
+      "tags": ["Official", "VFX", "Transitions", "Pixel Art"],
       "description": "24 native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris & diamond wipes) ready for SpritzCut 2.0.",
       "downloadPath": "/demos/emberfall-haven/emberfall-haven.pxz",
-      "previewBadge": "24 Native VFX",
+      "previewBadge": "Official · 24 VFX",
       "downloads": 865
     },
     {
@@ -138,16 +138,16 @@
       "type": "asset",
       "title": "Verdant Sanctum Terrace & Grotto Tileset",
       "category": "Tilesets & Props",
-      "creatorId": "creator-calliope",
-      "creatorName": "Calliope Collective",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
       "universeId": "uni-verdant-isles",
       "priceCents": 1200,
       "format": ".pxpack",
       "featured": true,
-      "tags": ["Tileset", "3D Props", "Fantasy", "Botanical"],
+      "tags": ["Official", "Tileset", "3D Props", "Fantasy"],
       "description": "Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for PixoSpritz 2.5D zones.",
       "downloadPath": "/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "previewBadge": "160+ Tiles & Props",
+      "previewBadge": "Official · 160+ Tiles",
       "downloads": 540
     },
     {
@@ -155,16 +155,16 @@
       "type": "asset",
       "title": "Emberfall Hearth & Tavern Audio Pack",
       "category": "Audio & SFX",
-      "creatorId": "creator-starlight",
-      "creatorName": "Starlight Guild",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
       "universeId": "uni-emberfall",
-      "priceCents": 700,
+      "priceCents": 0,
       "format": ".pxpack",
       "featured": false,
-      "tags": ["Audio", "OGG", "Fantasy", "SFX"],
+      "tags": ["Free", "Audio", "OGG", "SFX"],
       "description": "12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips.",
       "downloadPath": "/demos/skyward-citadel/skyward-citadel.pxz",
-      "previewBadge": "12 Loops + 40 SFX",
+      "previewBadge": "Free · 12 Loops + 40 SFX",
       "downloads": 412
     },
     {
@@ -172,16 +172,16 @@
       "type": "asset",
       "title": "Storybook Spritz UI & Dialogue Frames",
       "category": "UI & Themes",
-      "creatorId": "creator-starlight",
-      "creatorName": "Starlight Guild",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Official",
       "universeId": "uni-aether-frontier",
-      "priceCents": 500,
+      "priceCents": 0,
       "format": ".pxpack",
       "featured": false,
-      "tags": ["UI", "Visual Novel", "Themes", "9-Slice"],
+      "tags": ["Free", "UI", "Visual Novel", "9-Slice"],
       "description": "Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and interactive movies.",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
-      "previewBadge": "6 UI Themes",
+      "previewBadge": "Free · 6 UI Themes",
       "downloads": 318
     },
     {
@@ -202,6 +202,44 @@
       "downloadPath": "/demos/emberfall-haven/emberfall-haven.pxz",
       "previewBadge": "Free Flagship",
       "downloads": 3420
+    },
+    {
+      "id": "game-lantern-plaza-mp",
+      "type": "game",
+      "title": "Lantern Plaza Online (Multiplayer)",
+      "category": "Multiplayer Spritz",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-emberfall",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["Multiplayer", "WebSocket", "Co-op", "Free"],
+      "description": "Real-time networked plaza and duel courtyard powered by PixoSpritz server sync — see live remote avatars, light cooperative lantern beacons, and emote together.",
+      "manifestUrl": "/demos/lantern-plaza-mp/manifest.json",
+      "pxzUrl": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+      "downloadPath": "/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+      "previewBadge": "Free · Live Multiplayer",
+      "downloads": 1620
+    },
+    {
+      "id": "game-skyward-citadel",
+      "type": "game",
+      "title": "Skyward Citadel",
+      "category": "Action Platformer Spritz",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-emberfall",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["2.5D Physics", "Platformer", "Castle Kit", "Free"],
+      "description": "High-altitude 2.5D platforming across stone battlements and sky bridges with Kenney Castle Kit landmarks and studio OGG soundscapes.",
+      "manifestUrl": "/demos/skyward-citadel/manifest.json",
+      "pxzUrl": "/demos/skyward-citadel/skyward-citadel.pxz",
+      "downloadPath": "/demos/skyward-citadel/skyward-citadel.pxz",
+      "previewBadge": "Free Platformer",
+      "downloads": 1750
     },
     {
       "id": "game-verdant-sanctum",
@@ -249,15 +287,15 @@
       "creatorId": "creator-starlight",
       "creatorName": "Starlight Guild",
       "universeId": "uni-aether-frontier",
-      "priceCents": 499,
+      "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["HD-2D", "Tactics", "Featured Promo"],
+      "tags": ["HD-2D", "Tactics", "Free Gallery"],
       "description": "HD-2D sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.",
       "manifestUrl": "/demos/aether-chronicles/manifest.json",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",
-      "previewBadge": "Featured Promotion",
+      "previewBadge": "Free Gallery",
       "downloads": 940
     }
   ]

@@ -111,6 +111,17 @@ export default class Hud {
     const active = this.engine?.menuManager?.getActive?.();
     const ctx = this.ctx;
     if (!active || !ctx) return;
+    const theme = this.engine?.spritz?.manifest?.theme || this.engine?.manifest?.theme || {};
+    const panelBg = theme.panelBg || 'rgba(12, 16, 28, 0.92)';
+    const panelBorder = theme.panelBorder || theme.accent || '#4ecdc4';
+    const accent = theme.accent || '#4ecdc4';
+    const textColor = theme.text || '#ffffff';
+    const textMuted = theme.textMuted || '#c0c4d4';
+    const fontFamily = theme.fontFamily || 'Inter, system-ui, sans-serif';
+    const titleFont = theme.titleFont || fontFamily;
+    const cursorSymbol = theme.cursorSymbol || '▸';
+    const selectionBg = theme.selectionBg || 'rgba(78, 205, 196, 0.2)';
+
     const items = Array.isArray(active.items) ? active.items : [];
     const cw = ctx.canvas?.width || 640;
     const ch = ctx.canvas?.height || 480;
@@ -122,33 +133,33 @@ export default class Hud {
     const y = Math.floor((ch - boxH) / 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(12, 16, 28, 0.92)';
-    ctx.strokeStyle = '#4ecdc4';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = panelBg;
+    ctx.strokeStyle = panelBorder;
+    ctx.lineWidth = Number(theme.borderWidth) || 2;
     ctx.fillRect(x, y, boxW, boxH);
     ctx.strokeRect(x, y, boxW, boxH);
 
     if (active.title) {
-      ctx.font = 'bold 16px Inter, system-ui, sans-serif';
-      ctx.fillStyle = '#4ecdc4';
+      ctx.font = `bold 16px ${titleFont}`;
+      ctx.fillStyle = accent;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(active.title, x + boxW / 2, y + 20);
     }
 
-    ctx.font = '14px Inter, system-ui, sans-serif';
+    ctx.font = `14px ${fontFamily}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     items.forEach((item, idx) => {
       const iy = y + headerH + idx * rowH;
       const selected = idx === active.selection;
       if (selected) {
-        ctx.fillStyle = 'rgba(78, 205, 196, 0.2)';
+        ctx.fillStyle = selectionBg;
         ctx.fillRect(x + 8, iy, boxW - 16, rowH - 4);
       }
-      ctx.fillStyle = selected ? '#ffffff' : '#c0c4d4';
+      ctx.fillStyle = item.enabled === false ? textMuted : selected ? textColor : textMuted;
       ctx.fillText(
-        `${selected ? '▸ ' : '  '}${item.label || item.id}`,
+        `${selected ? `${cursorSymbol} ` : '  '}${item.label || item.id}`,
         x + 16,
         iy + (rowH - 4) / 2
       );

@@ -54,8 +54,10 @@ export default class SaveManager {
         if (Array.isArray(parsed)) {
           const filtered = scoped ? parsed : parsed.filter(s => !s?.gameId || s.gameId === gameId);
           this.slots = filtered.map(s => new SaveSlot(String(s.id), s));
+          return;
         }
       }
+      this.slots = [];
     } catch (e) {
       console.error('Failed to load save metadata:', e);
       this.slots = [];
@@ -97,7 +99,21 @@ export default class SaveManager {
       const canvas = this.engine.canvas;
       if (!canvas) return null;
 
-      // Convert canvas to base64 PNG
+      // Re-render current frame synchronously before readback because WebGL2
+      // contexts created with preserveDrawingBuffer: false clear the buffer after compositing.
+      if (
+        this.engine.gl &&
+        this.engine.spritz?.loaded &&
+        typeof this.engine.spritz?.render === 'function'
+      ) {
+        try {
+          this.engine.renderManager?.clearScreen?.();
+          this.engine.spritz.render(this.engine, performance.now());
+        } catch {
+          // Fall back to direct readback if synchronous draw is unavailable
+        }
+      }
+
       return canvas.toDataURL('image/png');
     } catch (e) {
       console.warn('Failed to capture screenshot:', e);
@@ -323,7 +339,7 @@ export default class SaveManager {
    * @param {number} slotId - The ID of the slot to load from.
    * @returns {Promise<boolean>}
    */
-  async loadGame(slotId) {
+  async loadGame(slotId, options = {}) {
     try {
       const gameId = this._getGameId();
       const slotKey = String(slotId);
@@ -375,9 +391,19 @@ export default class SaveManager {
         const dataWithoutChecksum = { ...saveData };
         delete dataWithoutChecksum.checksum;
         const currentChecksum = await this.generateChecksum(dataWithoutChecksum);
-        if (currentChecksum !== storedChecksum) {
-          console.warn('Save data checksum mismatch - data may be corrupted');
-          // Continue anyway, but warn user
+        if (currentChecksum && currentChecksum !== storedChecksum) {
+          console.warn(
+            'Save data checksum mismatch - refusing corrupted save unless allowCorrupted is set'
+          );
+          this.engine?._callbackManager?.emit?.('save:corrupted', {
+            slotId,
+            gameId,
+            expected: storedChecksum,
+            actual: currentChecksum,
+          });
+          if (!options.allowCorrupted) {
+            return false;
+          }
         }
       }
 
@@ -483,9 +509,13 @@ export default class SaveManager {
       const slotKey = String(slotId);
       const db = this.engine.database || this.engine.db;
       const desktopBridge = typeof window !== 'undefined' ? window.pixosDesktop : null;
-      if (!db?.db && !desktopBridge?.readSave) {
+      if (!db?.db && !desktopBridge?.readSave && !desktopBridge?.deleteSave) {
         console.error('Database not initialized');
         return false;
+      }
+
+      if (desktopBridge?.deleteSave) {
+        await desktopBridge.deleteSave(`${gameId}__${slotKey}`);
       }
 
       if (db?.db?.saves) {

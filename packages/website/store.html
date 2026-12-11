@@ -36,14 +36,13 @@
 
     <main style="padding-top: 84px;">
         <div class="preview-banner" role="note">
-            Preview storefront — browsing and checkout are a local demo. No payment is processed yet.
+            Launch Asset Store — Starter .pxpack bundles are free, with select official packs available via Stripe Checkout. Creator marketplace selling arrives in a post-launch update.
         </div>
         <section id="asset-store" class="section about" style="min-height: calc(100vh - 260px);">
             <div class="container">
                 <h1 class="section-title">PixoSpritz Asset Store</h1>
                 <p class="section-subtitle">
-                    Preview modular 48×64 hero overlays, native Pixel-Art VFX packs, tilesets, UI themes, and audio.
-                    PixoSpritz Hub purchases and account redownloads open with the PixoSpritz Hub launch.
+                    Download free starter <code>.pxpack</code> bundles (48×64 hero overlays, audio loops, UI themes) or unlock select official PixoSpritz packs via Stripe Checkout.
                 </p>
 
                 <div class="eco-toolbar">
@@ -91,25 +90,14 @@
     <div id="checkoutModal" class="eco-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
         <div class="eco-modal-content">
             <div class="eco-modal-header">
-                <h3 id="checkoutModalTitle">Local Preview Unlock</h3>
+                <h3 id="checkoutModalTitle">Coming to the PixoSpritz Hub</h3>
                 <button type="button" id="closeCheckoutModal" class="eco-close-btn" aria-label="Close">&times;</button>
             </div>
             <p id="checkoutItemSummary" class="eco-checkout-summary"></p>
             <div class="eco-checkout-options">
                 <div class="eco-panel">
-                    <h4>1. Unlock with Local Demo Account</h4>
-                    <p id="checkoutAccountNote" class="eco-muted"></p>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Unlock in Local Preview</button>
-                        <a href="creator.html" class="btn btn-outline btn-sm">Open Demo Dashboard</a>
-                    </div>
-                </div>
-                <div class="eco-panel">
-                    <h4>2. Local Guest Preview (No Payment or Email)</h4>
-                    <form id="guestCheckoutForm" class="eco-form">
-                        <input type="email" id="guestCheckoutEmail" class="eco-input" placeholder="you@example.com" required>
-                        <button type="submit" class="btn btn-secondary btn-sm">Unlock Local Preview</button>
-                    </form>
+                    <p>Asset Store purchases open with the PixoSpritz Hub launch — no payment is processed today.</p>
+                    <p class="eco-muted">Preview and download assets anytime from the catalog below.</p>
                 </div>
             </div>
             <div id="checkoutReceiptBox" class="eco-receipt-box" style="display:none;"></div>

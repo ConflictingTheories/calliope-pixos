@@ -118,6 +118,10 @@ export default class NetworkManager {
       };
       this.ws.onopen = () => {
         debug('NetworkManager', 'WebSocket connection established');
+        this.engine?.eventSystem?.emit?.('net:connected', { url });
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('pixos:net-connected', { detail: { url } }));
+        }
         finish();
       };
 
@@ -128,6 +132,12 @@ export default class NetworkManager {
       this.ws.onclose = () => {
         debug('NetworkManager', 'WebSocket connection closed');
         this.ws = null;
+        this.players.clear();
+        this.engine?.spritz?.world?.networkAvatarManager?.clear?.();
+        this.engine?.eventSystem?.emit?.('net:disconnected', { url });
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('pixos:net-disconnected', { detail: { url } }));
+        }
         finish();
       };
 
@@ -172,6 +182,14 @@ export default class NetworkManager {
   /**
    * Disconnects the WebSocket connection.
    */
+  /**
+   * Returns true when the WebSocket is open and ready to send.
+   * @returns {boolean}
+   */
+  isConnected() {
+    return Boolean(this.ws && this.ws.readyState === WebSocket.OPEN);
+  }
+
   disconnect() {
     if (this.ws) {
       this.ws.onopen = null;
@@ -186,6 +204,7 @@ export default class NetworkManager {
       this.ws = null;
     }
     this.players.clear();
+    this.engine?.spritz?.world?.networkAvatarManager?.clear?.();
     this._session = null;
   }
 
@@ -242,6 +261,18 @@ export default class NetworkManager {
           break;
         case 'avatar-update':
           this.handleAvatarUpdate(data.payload);
+          break;
+        case 'avatar-delta':
+          this.handleAvatarDelta(data.payload || data);
+          break;
+        case 'avatar-update-rejected':
+          this.handleAvatarUpdateRejected(data.payload || data);
+          break;
+        case 'zone-state-request':
+          this.handleZoneStateRequest(data.payload || data);
+          break;
+        case 'error':
+          this.handleServerError(data.payload || data);
           break;
         case 'action':
           this.handleAction(data.payload);
@@ -332,21 +363,19 @@ export default class NetworkManager {
    */
   joinZone(zoneId) {
     this.zoneId = zoneId;
-    const avatar = this.engine.spritz.world.getAvatar();
-    const avatarData = avatar.getAvatarData();
+    const avatar = this.engine?.spritz?.world?.getAvatar?.();
+    const avatarData = avatar?.getAvatarData ? avatar.getAvatarData() : avatar || {};
     // Build a safe, plain avatar payload to avoid circular refs (DOM/React objects may be attached)
     const cleanAvatarData = {
-      id: avatarData.id || avatar.objId || avatar.id || 'avatar',
+      id: avatarData.id || avatar?.objId || avatar?.id || 'avatar',
       templateLoaded: !!avatarData.templateLoaded,
       animFrame: avatarData.animFrame || 0,
       facing: avatarData.facing || 0,
       fixed: !!avatarData.fixed,
       isSelected: !!avatarData.isSelected,
-      // simple position
-      x: avatar && avatar.pos ? avatar.pos.x : (avatarData.pos && avatarData.pos.x) || 0,
-      y: avatar && avatar.pos ? avatar.pos.y : (avatarData.pos && avatarData.pos.y) || 0,
-      z: avatar && avatar.pos ? avatar.pos.z : (avatarData.pos && avatarData.pos.z) || 0,
-      // include small useful bits, but avoid large or circular objects
+      x: avatar?.pos?.x ?? avatarData.pos?.x ?? 0,
+      y: avatar?.pos?.y ?? avatarData.pos?.y ?? 0,
+      z: avatar?.pos?.z ?? avatarData.pos?.z ?? 0,
       drawOffset: avatarData.drawOffset
         ? { x: avatarData.drawOffset.x, y: avatarData.drawOffset.y }
         : undefined,
@@ -484,43 +513,60 @@ export default class NetworkManager {
    * @param {object} sprite - The sprite performing the action.
    */
   sendAction(action, sprite) {
+    const actionType = String(
+      action?.actionType ||
+        action?.constructor?.actionType ||
+        action?.type ||
+        action?.constructor?.name ||
+        'unknown'
+    ).toLowerCase();
     if (this.authority === 'server') {
       const data = {
-        action: action.constructor.name.toLowerCase(),
-        params: action.params,
-        spriteId: sprite.id,
+        action: actionType,
+        params: action?.params,
+        spriteId: sprite?.id,
       };
       this.send('action', data);
     } else {
       // Client authority: handle locally and broadcast
       this.handleAction({
         clientId: this.clientId,
-        action: action.constructor.name.toLowerCase(),
-        params: action.params,
-        spriteId: sprite.id,
+        action: actionType,
+        params: action?.params,
+        spriteId: sprite?.id,
       });
     }
   }
 
   /**
-   * Updates the client's avatar position on the server.
+   * Updates the client's avatar position on the server, respecting manifest.network.tickRate.
    * @param {object} avatar - The avatar sprite.
+   * @param {{ force?: boolean }} [options]
    */
-  updateAvatarPosition(avatar) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      const data = {
-        avatar: {
-          id: avatar.id,
-          x: avatar.pos.x,
-          y: avatar.pos.y,
-          z: avatar.pos.z,
-          facing: avatar.facing,
-        },
-      };
-      // Remove circular references
-      const cleanData = JSON.parse(JSON.stringify(data));
-      this.send('update-avatar', cleanData);
+  updateAvatarPosition(avatar, options = {}) {
+    if (!avatar?.pos) return;
+    if (!this.isConnected()) return;
+    const rawRate = Number(this.engine?.spritz?.manifest?.network?.tickRate);
+    if (!options.force && Number.isFinite(rawRate) && rawRate > 0) {
+      const clampedHz = Math.max(1, Math.min(60, rawRate));
+      const minIntervalMs = 1000 / clampedHz;
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (this._lastAvatarSendAt != null && now - this._lastAvatarSendAt < minIntervalMs) {
+        return;
+      }
+      this._lastAvatarSendAt = now;
     }
+    this.send('update-avatar', {
+      avatar: {
+        id: avatar.id || 'avatar',
+        x: Number(avatar.pos.x) || 0,
+        y: Number(avatar.pos.y) || 0,
+        z: Number(avatar.pos.z) || 0,
+        facing: avatar.facing ?? 0,
+        animFrame: avatar.animFrame ?? 0,
+        zoneId: this.zoneId,
+      },
+    });
   }
 
   /**
@@ -538,11 +584,10 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId and players.
    */
   handleZoneJoined(payload) {
-    debug('NetworkManager', `Joined zone ${payload.zoneId} with players:`, payload.players);
-    // Create avatars for existing players in the zone
-    payload.players.forEach(playerData => this.handlePlayerJoined({ client: playerData }));
-    // Request zone state from server to sync all sprites
-    this.send('zone-state-request', { zoneId: payload.zoneId });
+    debug('NetworkManager', `Joined zone ${payload?.zoneId} with players:`, payload?.players);
+    const players = Array.isArray(payload?.players) ? payload.players : [];
+    players.forEach(playerData => this.handlePlayerJoined({ client: playerData }));
+    this.send('zone-state-request', { zoneId: payload?.zoneId });
   }
 
   getZoneSprites(zoneId) {
@@ -565,8 +610,77 @@ export default class NetworkManager {
    * @param {object} payload - The payload containing zoneId.
    */
   handleZoneChange(payload) {
-    debug('NetworkManager', `Change zone ${payload.zoneId}`);
-    // Handle zone changes to state - this could be from triggers in other zones
+    const nextZoneId = payload?.zoneId || null;
+    debug('NetworkManager', `Change zone ${nextZoneId}`);
+    if (nextZoneId) {
+      this.zoneId = nextZoneId;
+    }
+    this.engine?.eventSystem?.emit?.('net:zone-change', payload || {});
+  }
+
+  /**
+   * Handles incremental avatar delta updates from the server (CORE-05).
+   * @param {object} payload
+   */
+  handleAvatarDelta(payload) {
+    if (!payload) return;
+    const clientId = payload.clientId;
+    if (!clientId || clientId === this.clientId) return;
+    const delta = payload.delta || payload.avatar || payload;
+    const prev = this.players.get(clientId) || {};
+    const merged = {
+      ...prev,
+      ...(delta.x !== undefined ? { x: delta.x } : delta.dx !== undefined ? { x: (prev.x || 0) + delta.dx } : {}),
+      ...(delta.y !== undefined ? { y: delta.y } : delta.dy !== undefined ? { y: (prev.y || 0) + delta.dy } : {}),
+      ...(delta.z !== undefined ? { z: delta.z } : delta.dz !== undefined ? { z: (prev.z || 0) + delta.dz } : {}),
+      ...(delta.facing !== undefined ? { facing: delta.facing } : {}),
+      ...(delta.animFrame !== undefined ? { animFrame: delta.animFrame } : {}),
+    };
+    this.handleAvatarUpdate({ clientId, avatar: merged });
+  }
+
+  /**
+   * Reconciles local avatar position when the server rejects an authoritative update (CORE-05).
+   * @param {object} payload
+   */
+  handleAvatarUpdateRejected(payload) {
+    debug('NetworkManager', 'Avatar update rejected by server:', payload);
+    const authPos = payload?.authoritative || payload?.position || payload?.avatar || payload;
+    const world = this.engine?.spritz?.world;
+    const avatar = world?.avatarManager?.avatar || world?.getAvatar?.();
+    if (avatar?.pos && authPos) {
+      if (typeof authPos.x === 'number') avatar.pos.x = authPos.x;
+      if (typeof authPos.y === 'number') avatar.pos.y = authPos.y;
+      if (typeof authPos.z === 'number') avatar.pos.z = authPos.z;
+      if (authPos.facing !== undefined) avatar.facing = authPos.facing;
+    }
+    this.engine?.eventSystem?.emit?.('net:avatar-rejected', payload || {});
+  }
+
+  /**
+   * Surfaces server-originated error frames to eventSystem and UI (CORE-05).
+   * @param {object} payload
+   */
+  handleServerError(payload) {
+    const message = payload?.message || payload?.error || 'Network server error';
+    console.warn('[NetworkManager] Server error:', message, payload);
+    this.engine?.eventSystem?.emit?.('net:error', payload || { message });
+    this.engine?.uiManager?.showToast?.({
+      title: 'Network Error',
+      message: String(message),
+      kind: 'error',
+    });
+  }
+
+  /**
+   * Responds to a server zone-state-request when operating as zone state provider (CORE-05).
+   * @param {object} payload
+   */
+  handleZoneStateRequest(payload) {
+    const zoneId = payload?.zoneId || this.zoneId;
+    if (!zoneId) return;
+    const sprites = this.getZoneSprites(zoneId);
+    this.send('zone-state', { zoneId, sprites });
   }
 
   /**
@@ -943,7 +1057,7 @@ export default class NetworkManager {
     }
     try {
       if (typeof localStorage !== 'undefined') {
-        const key = `pixos_shared_${safeCollection}`;
+        const key = this._getSharedStorageKey(safeCollection);
         const existing = JSON.parse(localStorage.getItem(key) || '[]');
         existing.push(entry);
         localStorage.setItem(key, JSON.stringify(existing.slice(-20)));
@@ -952,6 +1066,14 @@ export default class NetworkManager {
       /* ignore */
     }
     return entry;
+  }
+
+  _getSharedStorageKey(safeCollection) {
+    const gameId = String(this.engine?.spritz?.manifest?.id || 'default').replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_'
+    );
+    return `pixos_shared_${gameId}_${safeCollection}`;
   }
 
   /**
@@ -987,7 +1109,10 @@ export default class NetworkManager {
     const items = Array.isArray(payload?.items) ? payload.items : [];
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(`pixos_shared_${safeCollection}`, JSON.stringify(items.slice(-20)));
+        localStorage.setItem(
+          this._getSharedStorageKey(safeCollection),
+          JSON.stringify(items.slice(-20))
+        );
       }
     } catch {
       // Ignore storage quota or private-mode errors
@@ -1010,7 +1135,9 @@ export default class NetworkManager {
     const safeCollection = String(collection || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
     try {
       if (typeof localStorage !== 'undefined') {
-        return JSON.parse(localStorage.getItem(`pixos_shared_${safeCollection}`) || '[]');
+        return JSON.parse(
+          localStorage.getItem(this._getSharedStorageKey(safeCollection)) || '[]'
+        );
       }
     } catch (_) {
       /* ignore */

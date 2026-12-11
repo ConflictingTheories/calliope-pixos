@@ -76,7 +76,10 @@ export const TOOLS = [
     id: 'cutscene-tool',
     title: 'Cutscene Tool',
     load: () => import('../cutscene-tool/index.jsx'),
-    matches: n => n.endsWith('.pxc') || (n.endsWith('.json') && n.includes('cutscene')),
+    matches: n =>
+      n.endsWith('.pxc') ||
+      /(?:^|\/)cutscenes\/[^/]+\.json$/i.test(n) ||
+      /(?:^|\/)cutscene\.json$/i.test(n),
     chunk: 'tool-cutscene',
   }),
   defineTool({
@@ -146,7 +149,9 @@ export const TOOLS = [
     id: 'map-editor',
     title: 'Map Editor',
     load: () => import('../map-editor/UnifiedMapEditor.jsx'),
-    matches: n => n.endsWith('.json') && n.includes('map'),
+    matches: n =>
+      /(?:^|\/)maps\/[^/]+\/(?:map|cells|heights|attributes)\.json$/i.test(n) ||
+      /(?:^|\/)map\.json$/i.test(n),
     chunk: 'tool-map',
   }),
   defineTool({
@@ -154,12 +159,8 @@ export const TOOLS = [
     title: 'Tileset Atlas',
     load: () => import('../tileset-editor/TilesetEditor.jsx'),
     matches: n =>
-      n === 'tileset.json' ||
-      n.endsWith('/tileset.json') ||
-      (n.endsWith('.json') &&
-        n.includes('tileset') &&
-        !n.endsWith('tiles.json') &&
-        !n.endsWith('geometry.json')),
+      /(?:^|\/)tileset\.json$/i.test(n) ||
+      /(?:^|\/)tilesets\/[^/]+\/tileset\.json$/i.test(n),
     chunk: 'tool-tileset',
   }),
   defineTool({
@@ -174,24 +175,33 @@ export const TOOLS = [
     title: '3D Block Geometry',
     load: () => import('../geometry-editor/GeometryEditor3D.jsx'),
     matches: n =>
-      n === 'geometry.json' ||
-      n.endsWith('/geometry.json') ||
-      (n.endsWith('.json') && n.includes('geometry')),
+      /(?:^|\/)geometry\.json$/i.test(n) ||
+      /(?:^|\/)tilesets\/[^/]+\/geometry\.json$/i.test(n),
     chunk: 'tool-geometry',
   }),
   defineTool({
     id: 'sprite-editor',
     title: 'Sprite Editor',
     load: () => import('../sprite-editor/index.jsx'),
-    matches: n => n.endsWith('.json') && n.includes('sprite'),
+    matches: n =>
+      /(?:^|\/)sprites\/[^/]+(?:\/sprite)?\.json$/i.test(n) ||
+      /(?:^|\/)sprite\.json$/i.test(n),
     chunk: 'tool-sprite',
   }),
   defineTool({
     id: 'menu-editor',
     title: 'Menu Editor',
     load: () => import('../menu-editor/MenuEditorTool.jsx'),
-    matches: n => n.endsWith('.json') && (n.includes('menu') || n.endsWith('menus.json')),
+    matches: n =>
+      /(?:^|\/)menus\/[^/]+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
     chunk: 'tool-menu',
+  }),
+  defineTool({
+    id: 'mode-editor',
+    title: 'Mode Editor',
+    load: () => import('../components/ModeEditor.jsx'),
+    matches: n => /(?:^|\/)modes\/[^/]+\.json$/i.test(n) || /(?:^|\/)modes\.json$/i.test(n),
+    chunk: 'tool-mode',
   }),
   defineTool({
     id: 'hud-editor',
@@ -199,6 +209,27 @@ export const TOOLS = [
     load: () => import('../hud-editor/index.jsx'),
     matches: () => false,
     chunk: 'tool-hud',
+  }),
+  defineTool({
+    id: 'shader-editor',
+    title: 'Shader Editor',
+    load: () => import('../components/ShaderEditor.jsx'),
+    matches: n => /\.(?:glsl|vert|frag)$/i.test(n),
+    chunk: 'tool-shader',
+  }),
+  defineTool({
+    id: 'network-editor',
+    title: 'Network Editor',
+    load: () => import('../components/NetworkEditor.jsx'),
+    matches: n => /(?:^|\/)network\.json$/i.test(n),
+    chunk: 'tool-network',
+  }),
+  defineTool({
+    id: 'update-tracker',
+    title: 'Update Tracker',
+    load: () => import('../components/UpdateTracker.jsx'),
+    matches: () => false,
+    chunk: 'tool-updates',
   }),
   defineTool({
     id: 'ai-generator',
@@ -219,6 +250,7 @@ export const FALLBACK_TOOL_ID = 'script-editor';
 
 const TOOL_ALIASES = {
   'geometry-editor-3d': 'geometry-editor',
+  'world-overview': 'project-overview',
 };
 
 export function getTool(id) {

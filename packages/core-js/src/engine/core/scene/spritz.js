@@ -36,11 +36,10 @@ export default class Spritz {
       // todo - make more dynamic and support for custom effects
     };
     this.effectPrograms = {};
-
-    if (!Spritz._instance) {
-      Spritz._instance = this;
-    }
-    return Spritz._instance;
+    this.engine = null;
+    this.world = null;
+    this.zip = null;
+    this.loaded = false;
   }
 
   /**
@@ -49,10 +48,10 @@ export default class Spritz {
    */
   init = async engine => {
     // game Engine & Timing
-    Spritz._instance.engine = engine;
+    this.engine = engine;
     // Init Game Engine Components
-    const world = new World(Spritz._instance, 'spritz');
-    Spritz._instance.world = world;
+    const world = new World(this, 'spritz');
+    this.world = world;
     // Load Zones - TODO - Add injection / Props to make more Dynamic
     world.zoneList.forEach(z => z.runWhenLoaded(() => debug('Spritz', 'loading...done')));
     // show start menu
@@ -70,8 +69,7 @@ export default class Spritz {
           bottom: '#777',
           background: '#999',
         },
-        onOpen: menu => {
-          // tood - needs a way to trigger on open
+        onOpen: () => {
           this.isPaused = true;
         },
         trigger: menu => {
@@ -91,7 +89,7 @@ export default class Spritz {
    * @returns {Promise<object>} The loaded manifest
    */
   loadSpritzManifest = async src => {
-    const world = Spritz._instance.world;
+    const world = this.world;
     if (!world) {
       throw new Error('loadSpritzManifest: world not initialized. Call init() first.');
     }
@@ -127,7 +125,7 @@ export default class Spritz {
    * @returns {Promise<object>} The created avatar
    */
   loadAvatar = async (src, zoneId) => {
-    const world = Spritz._instance.world;
+    const world = this.world;
     if (!world) {
       throw new Error('loadAvatar: world not initialized. Call init() first.');
     }
@@ -157,7 +155,7 @@ export default class Spritz {
    * @returns {Promise<void>}
    */
   exportAvatar = async () => {
-    const world = Spritz._instance.world;
+    const world = this.world;
     if (!world) {
       throw new Error('exportAvatar: world not initialized. Call init() first.');
     }
@@ -200,7 +198,7 @@ export default class Spritz {
    */
   update = now => {
     // Build
-    Spritz._instance.world.tickOuter(now);
+    this.world?.tickOuter(now);
   };
 
   /**
@@ -210,13 +208,7 @@ export default class Spritz {
    */
   render = (engine, now) => {
     // Draw Frame
-    Spritz._instance.world.draw(engine);
-
-    // effect rendering - ex) blur depth of field -- todo - revisit
-    // Object.keys(this.effects).map((id) => {
-    //   Spritz._instance.engine.renderManager.activateShaderEffectProgram(id);
-    //   this.effectPrograms[id]?.draw();
-    // });
+    this.world?.draw(engine);
   };
 
   /**
@@ -224,7 +216,7 @@ export default class Spritz {
    * @param {*} e
    */
   onKeyEvent = e => {
-    const kb = Spritz._instance.engine?.inputManager?.keyboard;
+    const kb = this.engine?.inputManager?.keyboard;
     if (!kb) return;
     if (e.type === 'keydown') {
       kb.onKeyDown(e);
@@ -245,7 +237,7 @@ export default class Spritz {
       case 'touchmove':
       case 'touchcancel':
       default: {
-        const gp = Spritz._instance?.engine?.inputManager?.gamepad;
+        const gp = this.engine?.inputManager?.gamepad;
         if (gp && typeof gp.listen === 'function') {
           try {
             gp.listen(e);

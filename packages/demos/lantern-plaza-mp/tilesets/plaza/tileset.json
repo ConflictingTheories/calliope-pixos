@@ -1,0 +1,56 @@
+{
+  "name": "plaza",
+  "src": "plaza_tiles.png",
+  "sheetSize": [1024, 512],
+  "tileSize": 64,
+  "bgColor": [20, 24, 38],
+  "textures": {
+    "GRASS": [0, 0],
+    "COBBLESTONE": [2, 0],
+    "MARBLE_PLAZA": [3, 0],
+    "CASTLE_WALL": [6, 0],
+    "RUNE_PAD": [15, 0],
+    "WATER_1": [1, 1],
+    "WATER_2": [2, 1],
+    "WATER_3": [3, 1],
+    "WATER_4": [4, 1],
+    "LANTERN_1": [9, 1],
+    "LANTERN_2": [10, 1],
+    "LANTERN_3": [11, 1],
+    "LANTERN_4": [12, 1],
+    "SANCTUM_FLOOR": [5, 2]
+  },
+  "sideTextures": {
+    "GRASS": "CASTLE_WALL",
+    "COBBLESTONE": "CASTLE_WALL",
+    "MARBLE_PLAZA": "CASTLE_WALL",
+    "RUNE_PAD": "CASTLE_WALL",
+    "SANCTUM_FLOOR": "CASTLE_WALL"
+  },
+  "animations": {
+    "WATER_1": {
+      "frames": ["WATER_1", "WATER_2", "WATER_3", "WATER_4"],
+      "fps": 4
+    },
+    "LANTERN_1": {
+      "frames": ["LANTERN_1", "LANTERN_2", "LANTERN_3", "LANTERN_4"],
+      "fps": 5
+    }
+  },
+  "emissive": {
+    "LANTERN_1": 1,
+    "RUNE_PAD": 0.85
+  },
+  "tileLights": {
+    "LANTERN_1": {
+      "color": [1, 0.8, 0.38],
+      "radius": 5,
+      "intensity": 1.35
+    },
+    "RUNE_PAD": {
+      "color": [0.35, 0.9, 1],
+      "radius": 4,
+      "intensity": 1
+    }
+  }
+}

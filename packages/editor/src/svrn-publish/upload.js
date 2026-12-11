@@ -80,17 +80,64 @@ export const localDownloadTarget = {
 };
 
 /**
- * Future hub target. The `upload` implementation is intentionally a stub:
- * when the SVRN hub exists, replace the throw with the real client call
- * (POST the bytes + manifest to the hub ingestion endpoint, report
- * progress via onProgress, resolve with the canonical bundle URL).
+ * Returns true when the given upload target is ready to perform an upload.
+ * Remote hub targets report false until explicitly enabled with a valid HTTP(S)
+ * endpoint so UI surfaces can gate or disable remote publishing cleanly.
  */
-export function createHubTarget({ endpoint = null } = {}) {
+export function isHubTargetAvailable(target) {
+  if (!target) return false;
+  if (target.name !== 'svrn-hub') return typeof target.upload === 'function';
+  return Boolean(target.available);
+}
+
+/**
+ * Hub upload target. Requires both a valid HTTP(S) `endpoint` and `enabled: true`
+ * (or an explicit `fetchImpl`) before attempting network ingestion; otherwise
+ * `available` is false and `upload()` throws `SvrnHubNotAvailableError`.
+ */
+export function createHubTarget({
+  endpoint = null,
+  enabled = false,
+  headers = {},
+  fetchImpl = null,
+} = {}) {
+  const cleanEndpoint = typeof endpoint === 'string' ? endpoint.trim() : '';
+  const hasEndpoint = /^https?:\/\//i.test(cleanEndpoint);
+  const available = hasEndpoint && (Boolean(enabled) || typeof fetchImpl === 'function');
   return {
     name: 'svrn-hub',
-    endpoint,
-    async upload() {
-      throw new SvrnHubNotAvailableError();
+    endpoint: cleanEndpoint || null,
+    available,
+    async upload({ bytes, manifest, filename, onProgress }) {
+      if (!available) {
+        throw new SvrnHubNotAvailableError();
+      }
+      const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch : null);
+      if (!doFetch) {
+        throw new SvrnHubNotAvailableError('Fetch API unavailable for SVRN hub upload.');
+      }
+      onProgress?.(0.1);
+      const res = await doFetch(cleanEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': BUNDLE_MIME,
+          'X-Pixos-Filename': filename || 'bundle.svrn',
+          'X-Pixos-Package-Id': String(manifest?.id || manifest?.name || ''),
+          ...headers,
+        },
+        body: bytes,
+      });
+      if (!res.ok) {
+        throw new Error(`SVRN hub upload failed: ${res.status} ${res.statusText}`);
+      }
+      onProgress?.(1);
+      const payload = await res.json().catch(() => ({}));
+      return {
+        url: payload.url || null,
+        id: payload.id || null,
+        local: false,
+        filename,
+      };
     },
   };
 }

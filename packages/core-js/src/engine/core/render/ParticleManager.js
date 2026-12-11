@@ -129,18 +129,64 @@ export default class ParticleManager {
   };
 
   /**
-   * Updates instance buffers with current particle data.
-   * @returns {number} Number of particles to render.
+   * Normalizes a 3D vector from JS Array, Vector, {x,y,z}, or Lua 1-indexed table {1,2,3}.
+   * @private
    */
-  updateInstanceBuffers = () => {
-    const gl = this.engine.gl;
-    if (!gl || !this.particles.length) return 0;
+  _toVec3 = (val, fallback = [0, 0, 0]) => {
+    if (val == null) return [...fallback];
+    if (Array.isArray(val)) {
+      return [
+        Number(val[0] ?? fallback[0]) || 0,
+        Number(val[1] ?? fallback[1]) || 0,
+        Number(val[2] ?? fallback[2]) || 0,
+      ];
+    }
+    if (typeof val.toArray === 'function') {
+      return this._toVec3(val.toArray(), fallback);
+    }
+    if (typeof val === 'object') {
+      if ('x' in val || 'y' in val || 'z' in val) {
+        return [
+          Number(val.x ?? fallback[0]) || 0,
+          Number(val.y ?? fallback[1]) || 0,
+          Number(val.z ?? fallback[2]) || 0,
+        ];
+      }
+      if ('1' in val || '2' in val || '3' in val) {
+        return [
+          Number(val['1'] ?? fallback[0]) || 0,
+          Number(val['2'] ?? fallback[1]) || 0,
+          Number(val['3'] ?? fallback[2]) || 0,
+        ];
+      }
+      if ('0' in val) {
+        return [
+          Number(val['0'] ?? fallback[0]) || 0,
+          Number(val['1'] ?? fallback[1]) || 0,
+          Number(val['2'] ?? fallback[2]) || 0,
+        ];
+      }
+    }
+    return [...fallback];
+  };
 
-    const count = Math.min(this.particles.length, this.maxInstances);
-
-    // Sort particles back-to-front for proper alpha blending
-    const cameraPos = this.renderManager.camera.cameraPosition;
-    const sortedParticles = [...this.particles].sort((a, b) => {
+  /**
+   * Sorts particles back-to-front using camera view-space depth (vz ascending = farthest first).
+   * Falls back to cameraPosition distance if no view matrix is available.
+   * @private
+   */
+  _sortBackToFront = () => {
+    const cam = this.renderManager?.camera;
+    const v = cam?.uViewMat;
+    if (v && v.length >= 16) {
+      return [...this.particles].sort((a, b) => {
+        const vzA = v[2] * a.pos[0] + v[6] * a.pos[1] + v[10] * a.pos[2] + v[14];
+        const vzB = v[2] * b.pos[0] + v[6] * b.pos[1] + v[10] * b.pos[2] + v[14];
+        return vzA - vzB;
+      });
+    }
+    const cameraPos = cam?.cameraPosition || { x: 0, y: 0, z: 0 };
+    return [...this.particles].sort((a, b) => {
       const distA =
         Math.pow(a.pos[0] - cameraPos.x, 2) +
         Math.pow(a.pos[1] - cameraPos.y, 2) +
@@ -151,6 +197,18 @@ export default class ParticleManager {
         Math.pow(b.pos[2] - cameraPos.z, 2);
       return distB - distA;
     });
+  };
+
+  /**
+   * Updates instance buffers with current particle data.
+   * @returns {number} Number of particles to render.
+   */
+  updateInstanceBuffers = () => {
+    const gl = this.engine.gl;
+    if (!gl || !this.particles.length) return 0;
+
+    const count = Math.min(this.particles.length, this.maxInstances);
+    const sortedParticles = this._sortBackToFront();
 
     // Fill instance arrays
     for (let i = 0; i < count; i++) {
@@ -235,11 +293,7 @@ export default class ParticleManager {
    * @returns {void}
    */
   emit = (position = [0, 0, 0], config = {}) => {
-    let pos = Array.isArray(position)
-      ? position
-      : position.toArray
-        ? position.toArray()
-        : [0, 0, 0];
+    let pos = this._toVec3(position, [0, 0, 0]);
     const x = pos[0] || 0;
     const y = pos[1] || 0;
     const zOffset = pos[2] || 0;
@@ -270,9 +324,13 @@ export default class ParticleManager {
       config
     );
 
-    const ax = c.area?.[0] ?? 0;
-    const ay = c.area?.[1] ?? 0;
-    const az = c.area?.[2] ?? 0;
+    const color = this._toVec3(c.color, [1.0, 0.7, 0.2]);
+    const gravity = this._toVec3(c.gravity, [0, 0, -0.00098]);
+    const baseV = c.velocity ? this._toVec3(c.velocity, [0, 0, 0]) : [0, 0, 0];
+    const area = c.area ? this._toVec3(c.area, [0, 0, 0]) : null;
+    const ax = area?.[0] ?? 0;
+    const ay = area?.[1] ?? 0;
+    const az = area?.[2] ?? 0;
 
     for (let i = 0; i < c.count; i++) {
       if (this.particles.length >= this.maxInstances) break;
@@ -283,7 +341,6 @@ export default class ParticleManager {
       const rx = (Math.random() * 2 - 1) * c.spread;
       const ry = (Math.random() * 2 - 1) * c.spread;
       const rz = (Math.random() * 2 - 1) * c.spread;
-      const baseV = c.velocity || [0, 0, 0];
       const vx = (baseV[0] || 0) + rx * c.speed * (0.5 + Math.random() * 1.5);
       const vy = (baseV[1] || 0) + ry * c.speed * (0.5 + Math.random() * 1.5);
       const vz = (baseV[2] || 0) + rz * c.speed * (0.5 + Math.random() * 1.5);
@@ -294,8 +351,8 @@ export default class ParticleManager {
         life: c.life * (0.8 + Math.random() * 0.4),
         age: 0,
         size: c.size * (0.8 + Math.random() * 0.6),
-        color: c.color,
-        gravity: c.gravity,
+        color,
+        gravity,
         drag: c.drag,
         sway: c.sway || 0,
         phase: Math.random() * Math.PI * 2,
@@ -589,19 +646,8 @@ export default class ParticleManager {
     gl.enableVertexAttribArray(shader.aVertexPosition);
     gl.enableVertexAttribArray(shader.aTextureCoord);
 
-    // Sort particles back-to-front based on distance from camera
-    const cameraPos = rm.camera.cameraPosition;
-    const sortedParticles = [...this.particles].sort((a, b) => {
-      const distA =
-        Math.pow(a.pos[0] - cameraPos.x, 2) +
-        Math.pow(a.pos[1] - cameraPos.y, 2) +
-        Math.pow(a.pos[2] - cameraPos.z, 2);
-      const distB =
-        Math.pow(b.pos[0] - cameraPos.x, 2) +
-        Math.pow(b.pos[1] - cameraPos.y, 2) +
-        Math.pow(b.pos[2] - cameraPos.z, 2);
-      return distB - distA; // Back to front
-    });
+    // Sort particles back-to-front in camera view space
+    const sortedParticles = this._sortBackToFront();
 
     for (const p of sortedParticles) {
       rm.mvPushMatrix();
@@ -657,6 +703,7 @@ export default class ParticleManager {
   clear = () => {
     this.particles = [];
     this.emitters.clear();
+    this.lastUpdateTime = null;
   };
 
   /**

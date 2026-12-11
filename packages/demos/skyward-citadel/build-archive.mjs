@@ -81,14 +81,26 @@ for (const prop of OBJ_PROPS) {
   copyIfPresent(path.join(PLATFORMER_OBJ, `${prop}.mtl`), `models/${prop}.mtl`);
 }
 copyIfPresent(path.join(PLATFORMER_OBJ, 'Textures/colormap.png'), 'models/Textures/colormap.png');
-copyIfPresent(path.join(CASTLE_OBJ, 'Textures/colormap.png'), 'models/Textures/castle_colormap.png');
+copyIfPresent(
+  path.join(CASTLE_OBJ, 'Textures/colormap.png'),
+  'models/Textures/castle_colormap.png'
+);
 for (const prop of ['tower-hexagon-roof', 'gate', 'flag-banner-long']) {
-  if (copyIfPresent(path.join(CASTLE_OBJ, prop + '.obj'), 'models/castle-' + prop + '.obj', txt => txt.replace('mtllib ' + prop + '.mtl', 'mtllib castle-' + prop + '.mtl'))) {
+  if (
+    copyIfPresent(path.join(CASTLE_OBJ, prop + '.obj'), 'models/castle-' + prop + '.obj', txt =>
+      txt.replace('mtllib ' + prop + '.mtl', 'mtllib castle-' + prop + '.mtl')
+    )
+  ) {
     importedModels.push('models/castle-' + prop + '.obj');
   }
-  copyIfPresent(path.join(CASTLE_OBJ, prop + '.mtl'), 'models/castle-' + prop + '.mtl', txt => txt.replace(/Textures\/colormap\.png/g, 'Textures/castle_colormap.png'));
+  copyIfPresent(path.join(CASTLE_OBJ, prop + '.mtl'), 'models/castle-' + prop + '.mtl', txt =>
+    txt.replace(/Textures\/colormap\.png/g, 'Textures/castle_colormap.png')
+  );
 }
-copyIfPresent(path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'), 'textures/ui/panel_border.png');
+copyIfPresent(
+  path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'),
+  'textures/ui/panel_border.png'
+);
 
 const GLB_CHARS = ['character-female-a.glb', 'character-male-a.glb'];
 const discoveredCharClips = {};
@@ -568,9 +580,19 @@ function buildSunlitKeep() {
       fogHeightFalloff: 0.28,
     },
     objects: [
-      { id: 'keep_tower_ne', type: 'castle-tower-hexagon-roof', pos: [16, 2, 2], useScale: [1.05, 1.05, 1.05] },
+      {
+        id: 'keep_tower_ne',
+        type: 'castle-tower-hexagon-roof',
+        pos: [16, 2, 2],
+        useScale: [1.05, 1.05, 1.05],
+      },
       { id: 'keep_gate_spire', type: 'castle-gate', pos: [14, 2, 2], useScale: [0.95, 0.95, 0.95] },
-      { id: 'keep_banner_w', type: 'castle-flag-banner-long', pos: [5, 2, 1], useScale: [0.95, 0.95, 0.95] },
+      {
+        id: 'keep_banner_w',
+        type: 'castle-flag-banner-long',
+        pos: [5, 2, 1],
+        useScale: [0.95, 0.95, 0.95],
+      },
       { id: 'tree_nw', type: 'tree', pos: [2, 11, 0], useScale: [0.9, 0.9, 0.9] },
       { id: 'tree_se', type: 'tree', pos: [15, 11, 0], useScale: [0.95, 0.95, 0.95] },
       { id: 'crate_1', type: 'crate', pos: [5, 6, 0], useScale: [0.7, 0.7, 0.7] },
@@ -662,8 +684,18 @@ function buildSkySpire() {
     skyboxShader: 'sunset',
     audioSrc: 'audio/music/skyward_theme.ogg',
     objects: [
-      { id: 'summit_tower', type: 'castle-tower-hexagon-roof', pos: [9, 2, 0], useScale: [1.1, 1.1, 1.1] },
-      { id: 'summit_banner', type: 'castle-flag-banner-long', pos: [3, 2, 0], useScale: [1.0, 1.0, 1.0] },
+      {
+        id: 'summit_tower',
+        type: 'castle-tower-hexagon-roof',
+        pos: [9, 2, 0],
+        useScale: [1.1, 1.1, 1.1],
+      },
+      {
+        id: 'summit_banner',
+        type: 'castle-flag-banner-long',
+        pos: [3, 2, 0],
+        useScale: [1.0, 1.0, 1.0],
+      },
       { id: 'summit_flag', type: 'flag', pos: [5, 2, 1], useScale: [1.0, 1.0, 1.0] },
       { id: 'summit_jewel', type: 'jewel', pos: [6, 3, 1.2], useScale: [0.85, 0.85, 0.85] },
     ],
@@ -791,14 +823,13 @@ putFile(
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
-
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
-    return
-  end
 
   if Platformer.attackTimer > 0 then Platformer.attackTimer = math.max(0, Platformer.attackTimer - 16.67) end
   if Platformer.interactCool > 0 then Platformer.interactCool = math.max(0, Platformer.interactCool - 16.67) end
@@ -877,6 +908,7 @@ return function(time, params)
     Platformer.attackTimer = 280
     platformer_set_anim('attack')
     pixos.play_sfx('audio/sfx/slash.ogg')
+    pixos.play_pixel_vfx('slash', { targetId = 'avatar' })
     pixos.emit_particles({ px, py, Platformer.z + 0.8 }, {
       count = 16, life = 350, speed = 0.08, size = 0.12, color = { 0.45, 0.85, 1.0 }
     })
@@ -887,6 +919,7 @@ return function(time, params)
         enemy.hp = math.max(0, enemy.hp - dmg)
         enemy.hitCool = 320
         pixos.play_sprite_anim(enemy.id, 'hit')
+        pixos.play_pixel_vfx('slash', { targetId = enemy.id })
         pixos.show_damage_number(enemy.x, enemy.y, dmg, { type = sprinting and 'crit' or 'damage' })
         pixos.update_health_bar(enemy.name, enemy.hp, enemy.maxHp)
         pixos.screen_shake(0.22, 140)
@@ -967,6 +1000,7 @@ return function(time, params)
               Platformer.hp = Platformer.maxHp
               pixos.set_flag('platformer_hp', Platformer.hp)
               pixos.update_health_bar('Hero', Platformer.hp, Platformer.maxHp)
+              pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
               pixos.show_damage_number(px, py, 50, { type = 'heal' })
             end
           end

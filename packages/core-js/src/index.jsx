@@ -28,10 +28,11 @@ class Pixos extends Component {
       updated: Date.now(),
       zipData: props.zipData,
       manifest: props.manifest,
+      networkString: props.networkString,
     };
   }
 
-  // Update world on Edit - convert to static lifecycle method
+  // Update world on Edit - instantiate a fresh SpritzProvider when source props change (CORE-14)
   static getDerivedStateFromProps(nextProps, prevState) {
     if (
       JSON.stringify(prevState.networkString) !== JSON.stringify(nextProps.networkString) ||
@@ -39,6 +40,7 @@ class Pixos extends Component {
       prevState.manifest !== nextProps.manifest
     ) {
       return {
+        spritz: new SpritzProvider(),
         networkString: nextProps.networkString,
         zipData: nextProps.zipData,
         manifest: nextProps.manifest,
@@ -73,6 +75,8 @@ class Pixos extends Component {
           manifest={this.state.manifest}
           controlsHint={this.props.controlsHint}
           showTouchControls={this.props.showTouchControls}
+          onEngineReady={this.props.onEngineReady}
+          onErrorDismiss={this.props.onErrorDismiss}
         />
       </div>
     );
@@ -95,15 +99,18 @@ export {
   multiplyColors,
   compositeLayersToCanvas,
 } from './engine/core/scene/SpriteLayerStack.js';
+export { normalizePointerEvent } from './engine/core/input/normalizePointerEvent.js';
 
 Pixos.propTypes = {
   zipData: PropTypes.any,
-  manifest: PropTypes.object,
+  manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   networkString: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   width: PropTypes.number,
   height: PropTypes.number,
-  controlsHint: PropTypes.bool,
-  showTouchControls: PropTypes.bool,
+  controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
+  showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
+  onEngineReady: PropTypes.func,
+  onErrorDismiss: PropTypes.func,
 };
 
 export default Pixos;

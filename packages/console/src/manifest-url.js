@@ -4,6 +4,8 @@ export function isSafePackageUrl(raw) {
   if (typeof raw !== 'string') return false;
   const trimmed = raw.trim();
   if (!trimmed || UNSAFE_SCHEME_RE.test(trimmed)) return false;
+  // Block protocol-relative URLs (e.g. //evil.example/pkg.pxz)
+  if (trimmed.startsWith('//')) return false;
   if (/^[a-z][a-z\d+.-]*:/i.test(trimmed)) {
     return /^https?:/i.test(trimmed);
   }

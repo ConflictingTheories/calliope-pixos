@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "src": "sprites/portal_arch.png",
+  "sheetSize": [96, 64],
+  "tileSize": [48, 64],
+  "worldSize": [1, 1.35],
+  "defaultAnimation": "idle",
+  "billboard": true,
+  "blocking": false,
+  "anchor": [0.5, 0.9],
+  "frames": {
+    "S": [
+      [0, 0],
+      [48, 0]
+    ],
+    "W": [
+      [0, 0],
+      [48, 0]
+    ],
+    "E": [
+      [0, 0],
+      [48, 0]
+    ],
+    "N": [
+      [0, 0],
+      [48, 0]
+    ]
+  },
+  "animations": {
+    "idle": {
+      "frames": [0, 1],
+      "speed": 3,
+      "loop": true
+    },
+    "lit": {
+      "frames": [1],
+      "speed": 4,
+      "loop": true
+    }
+  }
+}

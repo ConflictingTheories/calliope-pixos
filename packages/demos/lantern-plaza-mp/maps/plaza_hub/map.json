@@ -1,0 +1,77 @@
+{
+  "name": "Lantern Plaza Online — Central Hub",
+  "mode": "multiplayer",
+  "tileset": "plaza",
+  "bounds": [0, 0, 16, 14],
+  "skyboxShader": "sunset",
+  "audioSrc": "audio/music/haven_base.ogg",
+  "portals": [
+    {
+      "id": "to_courtyard",
+      "pos": [13, 7, 0],
+      "targetMap": "duel_courtyard",
+      "targetPortal": "from_plaza",
+      "transition": "fade"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "traveler",
+      "pos": [7, 7, 0],
+      "facing": "S"
+    },
+    {
+      "id": "guide_lyra",
+      "type": "guide_lyra",
+      "pos": [8, 5, 0],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/lyra_welcome"
+      }
+    },
+    {
+      "id": "beacon_west",
+      "type": "lantern_post",
+      "pos": [4, 4, 0],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/beacon_west"
+      }
+    },
+    {
+      "id": "beacon_east",
+      "type": "lantern_post",
+      "pos": [11, 4, 0],
+      "facing": "S",
+      "scripts": {
+        "onInteract": "sprite/beacon_east"
+      }
+    },
+    {
+      "id": "beacon_south",
+      "type": "lantern_post",
+      "pos": [8, 9, 0],
+      "facing": "N",
+      "scripts": {
+        "onInteract": "sprite/beacon_south"
+      }
+    },
+    {
+      "id": "courtyard_portal",
+      "type": "portal_arch",
+      "pos": [13, 7, 0],
+      "facing": "W",
+      "zones": ["duel_courtyard"],
+      "scripts": {
+        "onInteract": "sprite/courtyard_portal"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "plaza_init",
+      "trigger": "zone/plaza_hub_load"
+    }
+  ]
+}

@@ -138,8 +138,10 @@ export function createStaticHost(options = {}) {
       const rel = pathname.slice('/editor/'.length) || 'index.html';
       const file = safeResolve(editorDir, rel);
       if (file && serveFile(req, res, file)) return true;
-      const fallback = safeResolve(editorDir, 'index.html');
-      if (fallback && serveFile(req, res, fallback)) return true;
+      if (!path.extname(rel)) {
+        const fallback = safeResolve(editorDir, 'index.html');
+        if (fallback && serveFile(req, res, fallback)) return true;
+      }
       return false;
     }
 
@@ -148,8 +150,10 @@ export function createStaticHost(options = {}) {
       const rel = pathname.slice('/console/'.length) || 'index.html';
       const file = safeResolve(consoleDir, rel);
       if (file && serveFile(req, res, file)) return true;
-      const fallback = safeResolve(consoleDir, 'index.html');
-      if (fallback && serveFile(req, res, fallback)) return true;
+      if (!path.extname(rel)) {
+        const fallback = safeResolve(consoleDir, 'index.html');
+        if (fallback && serveFile(req, res, fallback)) return true;
+      }
       return false;
     }
 

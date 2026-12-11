@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -49,6 +50,36 @@ export default defineConfig(() => {
     },
     plugins: [
       react(),
+      {
+        name: 'serve-editor-demos',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const reqPath = new URL(req.url, 'http://localhost').pathname;
+            const demosRoot = path.resolve(__dirname, '../demos');
+            let rel = null;
+            if (reqPath.startsWith('/packages/demos/')) {
+              rel = decodeURIComponent(reqPath.slice('/packages/demos/'.length));
+            } else if (reqPath.startsWith('/demos/')) {
+              rel = decodeURIComponent(reqPath.slice('/demos/'.length));
+            }
+            if (rel) {
+              const filePath = path.resolve(demosRoot, rel);
+              if (filePath.startsWith(`${demosRoot}${path.sep}`) && fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
+                const ext = path.extname(filePath).toLowerCase();
+                res.setHeader('Content-Type', ext === '.pxz' ? 'application/x-pixozine+zip' : ext === '.json' ? 'application/json' : 'application/octet-stream');
+                if (req.method === 'HEAD') {
+                  res.statusCode = 200;
+                  res.end();
+                  return;
+                }
+                res.end(fs.readFileSync(filePath));
+                return;
+              }
+            }
+            next();
+          });
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         strategies: 'injectManifest',

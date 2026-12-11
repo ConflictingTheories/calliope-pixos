@@ -28,6 +28,7 @@ export const PERSPECTIVES = [
     tools: [
       'cutscene-tool',
       'character-builder',
+      'avatar-viewer',
       'rpg-database-editor',
       'mode-editor',
       'menu-editor',
@@ -73,8 +74,25 @@ export const ADVANCED_TOOLS = new Set([
   'update-tracker',
 ]);
 
-/** Tools that render their own built-in inspector and suppress Shell's auto-inspector. */
-export const TOOLS_WITH_OWN_INSPECTOR = new Set(['map-editor', 'hud-editor']);
+/** Tools that render their own built-in inspector/sidebars and suppress Shell's auto-inspector. */
+export const TOOLS_WITH_OWN_INSPECTOR = new Set([
+  'world-overview',
+  'map-editor',
+  'hud-editor',
+  'sprite-editor',
+  'sprite-baker',
+  'tileset-editor',
+  'tile-editor',
+  'geometry-editor',
+  'cutscene-tool',
+  'character-builder',
+  'rpg-database-editor',
+  'vfx-skill-editor',
+  'menu-editor',
+  'mode-editor',
+  'shader-editor',
+  'network-editor',
+]);
 
 /** Normalize legacy/registry tool aliases onto canonical rail IDs. */
 export function normalizeToolId(toolId) {

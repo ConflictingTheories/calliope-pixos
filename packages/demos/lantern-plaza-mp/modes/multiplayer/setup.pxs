@@ -1,0 +1,42 @@
+-- Lantern Plaza Online Multiplayer Mode Setup
+PlazaMP = PlazaMP or {
+  speed = 0.095,
+  interactCool = 0,
+  emoteCool = 0,
+  beaconsLit = 0,
+  anim = 'idle',
+  lastPrompt = nil,
+}
+
+function plaza_set_anim(name)
+  if PlazaMP.anim ~= name then
+    PlazaMP.anim = name
+    pixos.play_sprite_anim('avatar', name)
+  end
+end
+
+function plaza_refresh_hud()
+  pixos.ui.counter('beacons', { label = 'Co-op Beacons Lit', value = PlazaMP.beaconsLit, icon = '🔥' })
+  pixos.ui.panel('mp_status', {
+    title = 'Lantern Plaza Online',
+    lines = {
+      'WASD Move · E Interact · 1/2/3 Emotes',
+      'Light all 3 plaza beacons together!'
+    }
+  })
+end
+
+pixos.register_mode('multiplayer', {
+  picker = true,
+  setup = function(params)
+    PlazaMP.anim = 'idle'
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    plaza_refresh_hud()
+    pixos.show_interaction_prompt('WASD Move | E Interact | 1 Wave | 2 Cheer | 3 Flare')
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_interaction_prompt()
+  end
+})

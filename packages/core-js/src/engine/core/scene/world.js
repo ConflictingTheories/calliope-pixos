@@ -84,6 +84,10 @@ export default class World {
     this.isPaused = true;
     if (typeof window !== 'undefined') {
       window.__pixosWorld = this;
+      this._dialogUIActive = Boolean(window.__pixosDialogUIMounted);
+      if (typeof CustomEvent !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('pixos:world-ready', { detail: { world: this } }));
+      }
     }
     /** @type {PortalManager} */
     this.portalManager = new PortalManager(this);
@@ -255,6 +259,19 @@ export default class World {
    * @param {object} [transitionParams={ effect: 'cross', duration: 500 }] - Transition parameters.
    * @returns {Promise<Zone>} The loaded zone.
    */
+  _cleanupZoneTransients = () => {
+    const engine = this.engine;
+    const rm = engine?.renderManager;
+    if (rm?.particleManager) {
+      rm.particleManager.particles = [];
+    }
+    if (Array.isArray(engine?._activePixelEffects)) {
+      engine._activePixelEffects = engine._activePixelEffects.filter(e => e.type === 'transition');
+    }
+    engine?.hud?.damagePopups?.clear?.();
+    rm?.camera?.resetForZoneTransition?.();
+  };
+
   loadZoneFromZip = async (
     zoneId,
     zip,
@@ -262,6 +279,7 @@ export default class World {
     transitionParams = { effect: 'cross', duration: 500 }
   ) => {
     return this._withTransition(transitionParams, async () => {
+      this._cleanupZoneTransients();
       if (!skipCache && this.zoneDict[zoneId]) {
         const cached = this.zoneDict[zoneId];
         cached._active = true;
@@ -367,6 +385,7 @@ export default class World {
     transitionParams = { effect: 'cross', duration: 500 }
   ) => {
     return this._withTransition(transitionParams, async () => {
+      this._cleanupZoneTransients();
       if (!skipCache && this.zoneDict[zoneId]) {
         const cached = this.zoneDict[zoneId];
         cached._active = true;
@@ -442,11 +461,16 @@ export default class World {
   _withTransition = async (transitionParams, fn) => {
     const engine = this.engine;
     let useTransition = false;
-    if (transitionParams && engine?.renderManager) {
+    const isEngineRunning = !engine?.lifecycle || engine.lifecycle.matches('running');
+    const isSpritzLoaded = this.spritz?.loaded !== false;
+    if (transitionParams && engine?.renderManager && isEngineRunning && isSpritzLoaded) {
       const rm = engine.renderManager;
+      const tm = rm.transitionManager || rm;
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const timeSinceLast = now - (rm.transitionStartTime + rm.transitionDuration);
-      if (!rm.isTransitioning && timeSinceLast > 100) {
+      const start = Number(tm.transitionStartTime) || 0;
+      const dur = Number(tm.transitionDuration) || 0;
+      const timeSinceLast = start === 0 ? Infinity : now - (start + dur);
+      if (!tm.isTransitioning && timeSinceLast > 100) {
         useTransition = true;
       }
     }
@@ -516,12 +540,135 @@ export default class World {
   };
 
   /**
+   * Emits an immediate dialog/choice state event so UI overlays update in 0ms
+   * without waiting for a polling interval.
+   */
+  _emitDialogUpdate = () => {
+    if (typeof window !== 'undefined') {
+      window.__pixosWorld = this;
+      if (typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('pixos:dialog-update', {
+            detail: {
+              message: this._pendingMessage || null,
+              choice: this._pendingChoice || null,
+            },
+          })
+        );
+      }
+    }
+  };
+
+  /**
+   * Sets a pending modal message safely: resolves any previously active message
+   * so no awaiting script coroutine can ever hang, pushes the 'dialogue' focus lock,
+   * and emits an immediate UI update.
+   */
+  setPendingMessage = entry => {
+    const prev = this._pendingMessage;
+    if (prev && prev !== entry && typeof prev.resolve === 'function') {
+      this._pendingMessage = null;
+      try {
+        prev.resolve();
+      } catch {
+        // best-effort resolution of superseded message
+      }
+    }
+    if (!entry) {
+      this._pendingMessage = null;
+      this.engine?.uiFocus?.pop?.('dialogue');
+      this._emitDialogUpdate();
+      return;
+    }
+    let resolved = false;
+    const rawResolve = entry.resolve;
+    const wrapped = {
+      ...entry,
+      resolve: () => {
+        if (resolved) return;
+        resolved = true;
+        if (this._pendingMessage === wrapped) {
+          this._pendingMessage = null;
+          this.engine?.uiFocus?.pop?.('dialogue');
+          this._emitDialogUpdate();
+        }
+        if (typeof rawResolve === 'function') rawResolve();
+      },
+    };
+    this._pendingMessage = wrapped;
+    this.engine?.uiFocus?.push?.('dialogue');
+    this._emitDialogUpdate();
+  };
+
+  clearPendingMessage = () => {
+    if (this._pendingMessage?.resolve) {
+      this._pendingMessage.resolve();
+    } else {
+      this._pendingMessage = null;
+      this.engine?.uiFocus?.pop?.('dialogue');
+      this._emitDialogUpdate();
+    }
+  };
+
+  /**
+   * Sets a pending modal choice safely: resolves any previously active choice
+   * with 0 so no awaiting script coroutine can ever hang, pushes the 'choice'
+   * focus lock, and emits an immediate UI update.
+   */
+  setPendingChoice = entry => {
+    const prev = this._pendingChoice;
+    if (prev && prev !== entry && typeof prev.resolve === 'function') {
+      this._pendingChoice = null;
+      try {
+        prev.resolve(0);
+      } catch {
+        // best-effort resolution of superseded choice
+      }
+    }
+    if (!entry) {
+      this._pendingChoice = null;
+      this.engine?.uiFocus?.pop?.('choice');
+      this._emitDialogUpdate();
+      return;
+    }
+    let resolved = false;
+    const rawResolve = entry.resolve;
+    const wrapped = {
+      ...entry,
+      resolve: idx => {
+        if (resolved) return;
+        resolved = true;
+        if (this._pendingChoice === wrapped) {
+          this._pendingChoice = null;
+          this.engine?.uiFocus?.pop?.('choice');
+          this._emitDialogUpdate();
+        }
+        if (typeof rawResolve === 'function') rawResolve(idx);
+      },
+    };
+    this._pendingChoice = wrapped;
+    this.engine?.uiFocus?.push?.('choice');
+    this._emitDialogUpdate();
+  };
+
+  clearPendingChoice = (index = 0) => {
+    if (this._pendingChoice?.resolve) {
+      this._pendingChoice.resolve(index);
+    } else {
+      this._pendingChoice = null;
+      this.engine?.uiFocus?.pop?.('choice');
+      this._emitDialogUpdate();
+    }
+  };
+
+  /**
    * Process behavior hooks for all objects in active zones.
    * - onUpdate: every frame for objects with behaviors
    * - onInteract: when player presses interact near object (handled via input)
    * - onEnter/onExit: when avatar moves (tracked via position)
    */
   processBehaviorHooks = time => {
+    if (this.engine?.isGameplayLocked?.()) return;
     const avatar = this.avatarManager?.avatar;
     if (!avatar) return;
 
@@ -540,41 +687,31 @@ export default class World {
     const ctx = {
       world: this,
       avatar,
-      showMessage: async msg => {
-        // Use the pixos.show_message API which is wired to DialogUI
-        const world = this;
-        if (world) {
-          world._pendingMessage = {
-            text: msg,
-            resolve: () => {
-              world._pendingMessage = null;
-            },
-          };
-          if (typeof window !== 'undefined') {
-            window.__pixosWorld = world;
+      showMessage: msg =>
+        new Promise(resolve => {
+          this.setPendingMessage({
+            text: String(msg ?? ''),
+            resolve,
+          });
+          if (!this._dialogUIActive) {
+            this.clearPendingMessage();
           }
-        }
-        debug('Behavior', msg);
-      },
-      showDialog: async opts => {
-        const world = this;
-        const prompt = typeof opts === 'string' ? opts : opts.prompt || opts.text;
-        const options = opts.options || opts.choices || ['OK'];
-        if (world) {
-          world._pendingChoice = {
-            prompt,
+          debug('Behavior', msg);
+        }),
+      showDialog: opts =>
+        new Promise(resolve => {
+          const prompt = typeof opts === 'string' ? opts : opts?.prompt || opts?.text || '';
+          const options = opts?.options || opts?.choices || ['OK'];
+          this.setPendingChoice({
+            prompt: String(prompt),
             options,
-            resolve: idx => {
-              world._pendingChoice = null;
-            },
-          };
-          if (typeof window !== 'undefined') {
-            window.__pixosWorld = world;
+            resolve,
+          });
+          if (!this._dialogUIActive) {
+            this.clearPendingChoice(0);
           }
-        }
-        debug('Behavior Dialog', opts);
-        return 0;
-      },
+          debug('Behavior Dialog', opts);
+        }),
       giveItem: item => {
         if (avatar.inventory) avatar.inventory.push(item);
       },

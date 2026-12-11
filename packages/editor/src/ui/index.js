@@ -1,12 +1,26 @@
 /**
  * PixoSpritz Editor UI Components
  *
- * Custom component library replacing rsuite dependency.
- * Lightweight, dependency-free components styled for the editor.
+ * Canonical primitives (Button, Input, Modal, Field, EmptyState, Badge,
+ * Spinner, ProgressBar) are sourced from `@pixospritz/ui`.
+ * Editor-specific layout and data widgets remain exported below for
+ * backwards compatibility while callers consolidate on `@pixospritz/ui`.
  */
 
 // Theme (canonical design tokens live in design-system.css)
 import '../design-system/design-system.css';
+
+// Canonical @pixospritz/ui primitives
+export {
+  Modal,
+  Field,
+  EmptyState,
+  Spinner,
+  ProgressBar,
+  Button as UIButton,
+  Input as UIInput,
+  Badge as UIBadge,
+} from '@pixospritz/ui';
 
 // Layout
 export { Panel } from './layout/Panel';
@@ -14,7 +28,7 @@ export { Container } from './layout/Container';
 export { Row, Col } from './layout/Grid';
 export { Divider } from './layout/Divider';
 
-// Buttons
+// Buttons (legacy editor-styled wrappers)
 export { Button } from './buttons/Button';
 export { ButtonGroup } from './buttons/ButtonGroup';
 export { ButtonToolbar } from './buttons/ButtonToolbar';

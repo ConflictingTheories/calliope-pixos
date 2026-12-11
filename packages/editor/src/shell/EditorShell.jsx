@@ -41,6 +41,8 @@ import {
   Sun,
   Terminal,
   Trash2,
+  Undo,
+  Redo,
 } from 'lucide-react';
 import { Button } from '../ui';
 import { useToast } from '../shared/components/Toast.jsx';
@@ -65,6 +67,12 @@ export default function EditorShell({
   onSaveAll,
   autosaveEnabled = false,
   onToggleAutosave,
+  onUndo,
+  onRedo,
+  canUndo = false,
+  canRedo = false,
+  undoLabel = null,
+  redoLabel = null,
   onExport,
   onPlay,
   onPlayGame,
@@ -348,7 +356,9 @@ export default function EditorShell({
       if (!target) return;
       onSelectTab?.(target.id);
       requestAnimationFrame(() => {
-        document.getElementById(tabDomId(target.id))?.focus();
+        if (typeof document !== 'undefined') {
+          document.getElementById(tabDomId(target.id))?.focus();
+        }
       });
     },
     [tabs, onSelectTab, tabDomId]
@@ -522,6 +532,32 @@ export default function EditorShell({
           )}
 
           <span className="editor-shell__header__divider" aria-hidden="true" />
+          {onUndo && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={onUndo}
+              disabled={!zip || !canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label={`Undo${undoLabel ? `: ${undoLabel}` : ''}`}
+            >
+              <Undo size={14} aria-hidden="true" />
+              Undo{undoLabel ? `: ${undoLabel}` : ''}
+            </Button>
+          )}
+          {onRedo && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={onRedo}
+              disabled={!zip || !canRedo}
+              title="Redo (Ctrl+Shift+Z)"
+              aria-label={`Redo${redoLabel ? `: ${redoLabel}` : ''}`}
+            >
+              <Redo size={14} aria-hidden="true" />
+              Redo{redoLabel ? `: ${redoLabel}` : ''}
+            </Button>
+          )}
           {onSave && (
             <Button
               appearance="subtle"
@@ -1295,6 +1331,12 @@ EditorShell.propTypes = {
   onSaveAll: PropTypes.func,
   autosaveEnabled: PropTypes.bool,
   onToggleAutosave: PropTypes.func,
+  onUndo: PropTypes.func,
+  onRedo: PropTypes.func,
+  canUndo: PropTypes.bool,
+  canRedo: PropTypes.bool,
+  undoLabel: PropTypes.string,
+  redoLabel: PropTypes.string,
   onExport: PropTypes.func,
   onPlay: PropTypes.func,
   onPlayGame: PropTypes.func,

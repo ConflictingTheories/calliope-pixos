@@ -13,6 +13,10 @@ export class MenuManager {
     this.selection = 0;
   }
 
+  _getWorld() {
+    return this.engine?.spritz?.world || this.engine?.world || null;
+  }
+
   /**
    * Register a menu definition.
    * @param {object} menu - { id, title, items: [{ id, label, action }] }
@@ -34,10 +38,14 @@ export class MenuManager {
     }
     this.activeMenu = menu;
     this.selection = 0;
-    // Notify UI layer
-    if (this.engine.world) {
-      this.engine.world._activeMenu = menu;
+    const world = this._getWorld();
+    if (world) {
+      world._activeMenu = menu;
     }
+    this.engine?.uiFocus?.push?.('menu-manager', {
+      blocksGameplay: true,
+      blocksPicker: true,
+    });
   }
 
   /**
@@ -45,9 +53,12 @@ export class MenuManager {
    */
   hide() {
     this.activeMenu = null;
-    if (this.engine.world) {
-      this.engine.world._activeMenu = null;
+    this.selection = 0;
+    const world = this._getWorld();
+    if (world) {
+      world._activeMenu = null;
     }
+    this.engine?.uiFocus?.pop?.('menu-manager');
   }
 
   /**
@@ -55,16 +66,17 @@ export class MenuManager {
    * @param {number} dir - -1 for up, 1 for down
    */
   moveSelection(dir) {
-    if (!this.activeMenu) return;
+    if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return;
     const count = this.activeMenu.items.length;
-    this.selection = (this.selection + dir + count) % count;
+    if (count <= 0) return;
+    this.selection = (((this.selection + dir) % count) + count) % count;
   }
 
   /**
    * Activate the selected item.
    */
   select() {
-    if (!this.activeMenu) return null;
+    if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return null;
     const item = this.activeMenu.items[this.selection];
     if (!item) return null;
 

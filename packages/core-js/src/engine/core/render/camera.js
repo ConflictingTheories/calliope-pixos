@@ -121,7 +121,9 @@ export class Camera {
    * Only active when mode is 'free'. Games can override or disable by setting mode.
    */
   handleFreeInput = () => {
-    const kb = this.renderingManager?.engine?.keyboard;
+    const engine = this.renderingManager?.engine;
+    if (engine?.isGameplayLocked?.()) return;
+    const kb = engine?.inputManager?.keyboard || engine?.keyboard;
     if (!kb || !kb.activeCodes) return;
 
     const codes = kb.activeCodes.map(c => (c || '').toString().toLowerCase());
@@ -196,6 +198,30 @@ export class Camera {
   };
 
   /**
+   * Maps an effective camera yaw angle in degrees (matching Direction.adjustCameraDirection)
+   * to one of the 8 cardinal/intercardinal camera directions.
+   * @param {number} yawDeg
+   * @returns {string}
+   */
+  getCameraDirFromYaw = yawDeg => {
+    const normYaw = (((Number(yawDeg) || 0) % 360) + 360) % 360;
+    const dirs = ['N', 'NW', 'W', 'SW', 'S', 'SE', 'E', 'NE'];
+    return dirs[Math.round(normYaw / 45) % 8];
+  };
+
+  /**
+   * Resets transient rig/cutaway/orbit state on zone transitions so the new zone's
+   * camera never remains stuck in a previous cutscene or flies across empty void.
+   */
+  resetForZoneTransition = () => {
+    this._rigManaged = false;
+    this._orbitMode = null;
+    this._rigTween = null;
+    this._cutawayStack = [];
+    this._snapNextFollow = true;
+  };
+
+  /**
    * Sets the camera position and angle to default values.
    */
   setCamera = () => {
@@ -209,9 +235,17 @@ export class Camera {
         const tx = sprite.pos.x ?? 8;
         const ty = sprite.pos.y ?? 8;
         const tz = (sprite.pos.z ?? 0) - 1;
-        this.cameraPosition.x += (tx - this.cameraPosition.x) * 0.14;
-        this.cameraPosition.y += (ty - this.cameraPosition.y) * 0.14;
-        this.cameraPosition.z += (tz - this.cameraPosition.z) * 0.14;
+        const dist = Math.hypot(tx - this.cameraPosition.x, ty - this.cameraPosition.y);
+        if (this._snapNextFollow || dist > 12) {
+          this.cameraPosition.x = tx;
+          this.cameraPosition.y = ty;
+          this.cameraPosition.z = tz;
+          this._snapNextFollow = false;
+        } else {
+          this.cameraPosition.x += (tx - this.cameraPosition.x) * 0.14;
+          this.cameraPosition.y += (ty - this.cameraPosition.y) * 0.14;
+          this.cameraPosition.z += (tz - this.cameraPosition.z) * 0.14;
+        }
       }
     }
 
@@ -254,13 +288,10 @@ export class Camera {
     negate(this.cameraPosition, this.cameraOffset);
     translate(this.uViewMat, this.uViewMat, this.cameraOffset.toArray());
 
-    // Update cameraDir based on active yaw for 8-direction sprite facing
-    const normYaw = ((yawDeg % 360) + 360) % 360;
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    const oct = Math.round(normYaw / 45) % 8;
+    // Update cameraDir consistently with Direction.adjustCameraDirection
     this.cameraDir =
       this._legacyYawTarget !== undefined || this._legacyYawDeg !== undefined
-        ? dirs[oct]
+        ? this.getCameraDirFromYaw(yawDeg)
         : Direction.adjustCameraDirection(this.cameraVector);
   };
 
@@ -310,8 +341,8 @@ export class Camera {
     const yawRad = degToRad(this.getEffectiveYawDeg());
     const c = Math.cos(yawRad);
     const s = Math.sin(yawRad);
-    const wx = c * dx - s * dy;
-    const wy = s * dx + c * dy;
+    const wx = c * dx + s * dy;
+    const wy = -s * dx + c * dy;
     if (this._rigManaged) {
       this.cameraTarget.x += wx;
       this.cameraTarget.y += wy;
@@ -532,21 +563,11 @@ export class Camera {
     const up = new Vector(0, 0, 1);
     this.lookAt(pos, target, up);
 
-    // Update cameraDir and cameraVector for sprite rendering
-    // Convert yaw (radians) to 8-directional facing
-    // yaw = 0 is East (+X), increases counter-clockwise
-    let yawDeg = ((this.yaw * 180) / Math.PI) % 360;
-    if (yawDeg < 0) yawDeg += 360;
-
-    // Map yaw to 8 directions (N, NE, E, SE, S, SW, W, NW)
-    // Adjust so 0° = North, 90° = West, 180° = South, 270° = East
-    let adjustedYaw = (90 - yawDeg + 360) % 360;
-    let octant = Math.round(adjustedYaw / 45) % 8;
-
-    const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    this.cameraDir = directions[octant];
-
-    // Update cameraVector for legacy compatibility
+    // Update cameraDir consistently from the live view matrix's effective yaw
+    const effYawDeg = this.getEffectiveYawDeg();
+    const normYaw = ((effYawDeg % 360) + 360) % 360;
+    const octant = Math.round(normYaw / 45) % 8;
+    this.cameraDir = this.getCameraDirFromYaw(effYawDeg);
     this.cameraVector.z = octant;
   };
 
@@ -786,6 +807,9 @@ export class Camera {
    * Applies HD-2D diorama projection defaults (26° FOV, 26-unit camera distance, 1..160 Z range).
    */
   applyHD2DPreset = () => {
+    this._rigManaged = false;
+    this._orbitMode = null;
+    this._rigTween = null;
     this.fov = 34;
     this._legacyPitchTarget = 42;
     this._legacyZoomDist = -16.5;

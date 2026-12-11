@@ -27,6 +27,12 @@ class ErrorBoundary extends React.Component {
   }
 
   handleReturnToMenu = () => {
+    try {
+      // eslint-disable-next-line react/prop-types
+      this.props.onReset?.();
+    } catch {
+      // best-effort host reset before clearing boundary state
+    }
     this.setState({ hasError: false, error: null, errorInfo: null });
   };
 

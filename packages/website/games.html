@@ -36,15 +36,15 @@
 
     <main style="padding-top: 84px;">
         <div class="preview-banner" role="note">
-            Preview game store — featured worlds are playable demos. Purchases are not live yet.
+            Community Game Gallery — All .pxz games are free to play at launch. Creators can publish their worlds for free via Creator Accounts.
         </div>
-        <!-- Game Store Front & Featured Promotions -->
+        <!-- Game Gallery & Featured Showcase -->
         <section id="games" class="section games">
             <div class="container">
-                <h1 class="section-title">Game Store &amp; PixoSpritz Console Showcase</h1>
+                <h1 class="section-title">Game Gallery &amp; PixoSpritz Console Showcase</h1>
                 <p class="section-subtitle">
-                    Play featured <code>.pxz</code> spritzes instantly in the PixoSpritz Console, or click
-                    <strong>Remix in Studio</strong> to open any world and make it yours.
+                    Play free flagship RPGs, tactical adventures, and live multiplayer <code>.pxz</code> spritzes instantly in the PixoSpritz Console — or click
+                    <strong>Remix in Studio</strong> to open any world and mod it yourself.
                 </p>
 
                 <div class="eco-toolbar">
@@ -95,29 +95,19 @@
         </div>
     </footer>
 
-    <!-- Checkout Modal -->
+    <!-- Preview / Waitlist Modal (no checkout — Hub payments not yet live) -->
     <div id="checkoutModal" class="eco-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
         <div class="eco-modal-content">
             <div class="eco-modal-header">
-                <h3 id="checkoutModalTitle">PixoSpritz Store Checkout</h3>
+                <h3 id="checkoutModalTitle">Coming to the PixoSpritz Hub</h3>
                 <button type="button" id="closeCheckoutModal" class="eco-close-btn" aria-label="Close">&times;</button>
             </div>
             <p id="checkoutItemSummary" class="eco-checkout-summary"></p>
             <div class="eco-checkout-options">
                 <div class="eco-panel">
-                    <h4>1. PixoSpritz Account Checkout</h4>
-                    <p id="checkoutAccountNote" class="eco-muted"></p>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <button type="button" id="checkoutAccountBtn" class="btn btn-primary btn-sm">Complete with Account</button>
-                        <a href="creator.html" class="btn btn-outline btn-sm">Sign In / Register</a>
-                    </div>
-                </div>
-                <div class="eco-panel">
-                    <h4>2. Guest Checkout (Email Receipt &amp; Download Link)</h4>
-                    <form id="guestCheckoutForm" class="eco-form">
-                        <input type="email" id="guestCheckoutEmail" class="eco-input" placeholder="you@example.com" required>
-                        <button type="submit" class="btn btn-secondary btn-sm">Checkout as Guest &amp; Send Receipt</button>
-                    </form>
+                    <p>Purchases, cloud sync, and storefront publishing open with the PixoSpritz Hub launch.</p>
+                    <p class="eco-muted">No payment is processed today. Cartridges you build in Studio remain yours to
+                        export and share anytime.</p>
                 </div>
             </div>
             <div id="checkoutReceiptBox" class="eco-receipt-box" style="display:none;"></div>

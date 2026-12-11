@@ -47,27 +47,8 @@ function ff8_enemy_strike()
   pixos.play_sfx('audio/sfx/sfx_fire.wav')
   pixos.screen_shake(0.28, 220)
   local dmg = FF8Battle.enemyAtk + (FF8Battle.turn % 2 == 0 and 18 or 0)
-  local nextHp = math.max(0, ff8_flag('ff8_hp', 520) - dmg)
+  local nextHp = math.max(1, ff8_flag('ff8_hp', 520) - dmg)
   pixos.set_flag('ff8_hp', nextHp)
-  if nextHp <= 0 then
-    FF8Battle.phase = 'defeat'
-    local recoverHp = math.max(1, math.floor(ff8_flag('ff8_max_hp', 520) * 0.5))
-    pixos.set_flag('ff8_hp', recoverHp)
-    pixos.hide_interaction_prompt()
-    ff8_sync_bars()
-    pixos.show_banner('PARTY FALLEN — Retreating to recover...', '#ef4444', 1800)
-    pixos.show_battle_results({
-      victory = false,
-      title = 'Party Fallen',
-      summary = 'Squall fell in battle and retreated to recover half HP.',
-      returnMode = 'explore',
-      rewards = {
-        'Recovered to ' .. tostring(recoverHp) .. ' HP',
-        'Press Enter / Esc or Continue to Return'
-      }
-    })
-    return
-  end
   pixos.show_banner(FF8Battle.enemyName .. ' casts Fire Strike! -' .. tostring(dmg) .. ' HP', '#fb923c', 1100)
   FF8Battle.turn = FF8Battle.turn + 1
   ff8_open_battle_menu()

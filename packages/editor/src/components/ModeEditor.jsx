@@ -58,6 +58,7 @@ export default function ModeEditor({
   const [loadError, setLoadError] = useState('');
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const loadToken = useRef(0);
 
   const loadMode = useCallback(
@@ -69,6 +70,7 @@ export default function ModeEditor({
       setName(normalized?.name || '');
       setErrors({});
       setLoadError('');
+      setDirty(false);
 
       if (!normalized) {
         setSetupScript('');
@@ -145,6 +147,7 @@ export default function ModeEditor({
     setSaving(true);
     try {
       await onSave?.(getValue(), editing);
+      setDirty(false);
       return true;
     } catch (error) {
       setLoadError(`Could not save mode: ${error.message}`);
@@ -155,6 +158,13 @@ export default function ModeEditor({
   };
 
   saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: 'mode-editor', dirty } })
+    );
+  }, [embedded, dirty]);
 
   useEffect(() => {
     if (!embedded) return undefined;
@@ -281,6 +291,7 @@ export default function ModeEditor({
               onChange={event => {
                 setName(event.target.value);
                 setErrors({});
+                setDirty(true);
               }}
               onBlur={() => setErrors(validate())}
               placeholder="explore"
@@ -320,7 +331,10 @@ export default function ModeEditor({
               className="ps-input ps-code"
               aria-label="Mode setup script"
               value={setupScript}
-              onChange={event => setSetupScript(event.target.value)}
+              onChange={event => {
+                setSetupScript(event.target.value);
+                setDirty(true);
+              }}
               placeholder="-- Setup runs once when this mode becomes active."
               spellCheck={false}
               disabled={loadingScripts}
@@ -349,7 +363,10 @@ export default function ModeEditor({
               className="ps-input ps-code"
               aria-label="Mode update script"
               value={updateScript}
-              onChange={event => setUpdateScript(event.target.value)}
+              onChange={event => {
+                setUpdateScript(event.target.value);
+                setDirty(true);
+              }}
               placeholder="-- Update runs repeatedly while this mode is active."
               spellCheck={false}
               disabled={loadingScripts}
@@ -378,7 +395,10 @@ export default function ModeEditor({
               className="ps-input ps-code"
               aria-label="Mode teardown script"
               value={teardownScript}
-              onChange={event => setTeardownScript(event.target.value)}
+              onChange={event => {
+                setTeardownScript(event.target.value);
+                setDirty(true);
+              }}
               placeholder="-- Teardown runs once when this mode ends (optional)."
               spellCheck={false}
               disabled={loadingScripts}

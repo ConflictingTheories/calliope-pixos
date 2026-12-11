@@ -292,6 +292,7 @@ export default class Sprite extends Loadable {
     if (typeof this.worldScale === 'number' && this.worldScale > 0) {
       normTile = [normTile[0] * this.worldScale, normTile[1] * this.worldScale];
     }
+    this._worldSize = normTile;
 
     // vertices
     let verts = [
@@ -494,19 +495,21 @@ export default class Sprite extends Loadable {
       let frames = dirMap[sequence];
       let mirrorX = false;
 
-      if (!frames && mirrorFlag) {
-        if (sequence === 'SW' && dirMap['SE']) {
+      if (!frames) {
+        const horizontalMirror = {
+          SW: 'SE',
+          SE: 'SW',
+          NW: 'NE',
+          NE: 'NW',
+          W: 'E',
+          E: 'W',
+        }[sequence];
+        if (horizontalMirror && dirMap[horizontalMirror]) {
+          frames = dirMap[horizontalMirror];
+          mirrorX = true;
+        } else if (mirrorFlag && sequence === 'S' && dirMap['SE']) {
           frames = dirMap['SE'];
-          mirrorX = true;
-        } else if (sequence === 'NW' && dirMap['NE']) {
-          frames = dirMap['NE'];
-          mirrorX = true;
-        } else if (sequence === 'W' && dirMap['E']) {
-          frames = dirMap['E'];
-          mirrorX = true;
-        } else if (sequence === 'S' && dirMap['SE']) {
-          frames = dirMap['SE'];
-        } else if (sequence === 'N' && dirMap['NE']) {
+        } else if (mirrorFlag && sequence === 'N' && dirMap['NE']) {
           frames = dirMap['NE'];
         }
       }
@@ -620,6 +623,56 @@ export default class Sprite extends Loadable {
       new Vector(...[0, 0, 2]).toArray(),
       new Vector(...[2, 0, 2]).toArray(),
     ].flat(3);
+  };
+
+  /**
+   * Computes the world-space visual center of this sprite's billboarded quad,
+   * matching the exact transform applied in draw() so VFX & popups align at any camera yaw.
+   * @param {number} [yawDeg]
+   * @returns {[number, number, number]}
+   */
+  getVisualCenterWorldPos = yawDeg => {
+    const px = Array.isArray(this.pos) ? (this.pos[0] ?? 0) : (this.pos?.x ?? 0);
+    const py = Array.isArray(this.pos) ? (this.pos[1] ?? 0) : (this.pos?.y ?? 0);
+    const pz = Array.isArray(this.pos) ? (this.pos[2] ?? 0) : (this.pos?.z ?? 0);
+    const w =
+      this._worldSize?.[0] ?? (Array.isArray(this.worldSize) ? Number(this.worldSize[0]) || 1 : 1);
+    const h =
+      this._worldSize?.[1] ?? (Array.isArray(this.worldSize) ? Number(this.worldSize[1]) || 1 : 1);
+    const rm = this.engine?.renderManager;
+    const camDir = rm?.camera?.cameraDir || 'N';
+    let ox = 0;
+    let oy = 0;
+    let oz = 0;
+    if (this.drawOffset && typeof this.drawOffset === 'object') {
+      const vec = this.drawOffset.toArray
+        ? this.drawOffset
+        : (this.drawOffset[camDir] ?? this.drawOffset['N']);
+      if (vec?.toArray) {
+        [ox, oy, oz] = vec.toArray();
+      } else if (Array.isArray(vec)) {
+        [ox, oy, oz] = vec;
+      }
+    }
+    const localX = w * 0.5 + ox;
+    const localY = oy;
+    const localZ = h * 0.5 + oz;
+    if (this.fixed) {
+      return [px + localX, py + localY, pz + localZ];
+    }
+    const effYaw =
+      typeof yawDeg === 'number'
+        ? yawDeg
+        : typeof rm?.camera?.getEffectiveYawDeg === 'function'
+          ? rm.camera.getEffectiveYawDeg()
+          : (rm?.camera?.cameraAngle || 0) * (rm?.camera?.cameraVector?.z || 0);
+    // Sprite.draw rotates by degToRad(effYaw) around [0, 0, -1] (i.e. -effYaw around +Z) about pivot [0.5, 0.5, 0]
+    const rad = degToRad(-effYaw);
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const rx = localX - 0.5;
+    const ry = localY - 0.5;
+    return [px + 0.5 + (c * rx - s * ry), py + 0.5 + (s * rx + c * ry), pz + localZ];
   };
 
   /**
@@ -842,12 +895,7 @@ export default class Sprite extends Loadable {
       // Use the same drawOffset handling as above
       translate(rm.uModelMat, rm.uModelMat, drawOffsetArr);
       translate(rm.uModelMat, rm.uModelMat, this.pos.toArray());
-      rotate(
-        rm.uModelMat,
-        rm.uModelMat,
-        degToRad(rm.camera.cameraAngle * rm.camera.cameraVector.z),
-        [0, 0, -1]
-      );
+      rotate(rm.uModelMat, rm.uModelMat, degToRad(yawDeg), [0, 0, -1]);
 
       // Bind texture for speech bubble
       rm.bindBuffer(this.speechVerBuf, rm.shaderProgram.aVertexPosition);

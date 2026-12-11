@@ -33,6 +33,7 @@ import TrophyManager from './trophies/TrophyManager.js';
 import AudioSystem from './audio/AudioSystem.js';
 import DeclarativeHudManager from './ui/DeclarativeHudManager.js';
 import MenuManager from './ui/MenuManager.js';
+import UiFocusManager from './ui/UiFocusManager.js';
 import CallbackManager from '../scripting/CallbackManager.js';
 import LocalizationManager from './i18n/LocalizationManager.js';
 import AvatarBundleManager from './character/AvatarBundleManager.js';
@@ -166,6 +167,9 @@ export default class GLEngine {
 
     /** @type {AudioSystem} */
     this.audioSystem = new AudioSystem(this);
+
+    /** @type {UiFocusManager} Centralized modal/overlay input focus stack */
+    this.uiFocus = new UiFocusManager(this);
 
     /** @type {DeclarativeHudManager} Scriptable data-driven HUD layer (`pixos.ui`) */
     this.uiManager = new DeclarativeHudManager(this);
@@ -326,13 +330,160 @@ export default class GLEngine {
   }
 
   /**
+   * Returns true when a modal UI overlay, dialogue, choice, or cutscene holds focus
+   * and should suppress gameplay movement, actions, and world triggers.
+   * @returns {boolean}
+   */
+  isGameplayLocked() {
+    return Boolean(this.uiFocus?.isGameplayLocked?.());
+  }
+
+  /**
+   * Returns true when 3D scene picking (canvas clicks) should be suppressed.
+   * @returns {boolean}
+   */
+  isPickerLocked() {
+    return Boolean(this.uiFocus?.isPickerLocked?.());
+  }
+
+  /**
+   * Projects a 3D world position `(wx, wy, wz)` into 2D pixel coordinates within
+   * a viewport of size `(viewportW, viewportH)` using the active camera view and
+   * projection matrices.
+   * @param {number} wx
+   * @param {number} wy
+   * @param {number} wz
+   * @param {number} [viewportW]
+   * @param {number} [viewportH]
+   * @returns {{ x: number, y: number, visible: boolean }|null}
+   */
+  projectWorldToScreen(wx, wy, wz, viewportW, viewportH) {
+    const rm = this.renderManager;
+    const cam = rm?.camera;
+    if (!rm || !cam || !cam.uViewMat || !rm.uProjMat) return null;
+    const w = viewportW || this.hudCanvas?.width || this.width || 320;
+    const h = viewportH || this.hudCanvas?.height || this.height || 180;
+    const v = cam.uViewMat;
+    const p = rm.uProjMat;
+    const vx = v[0] * wx + v[4] * wy + v[8] * wz + v[12];
+    const vy = v[1] * wx + v[5] * wy + v[9] * wz + v[13];
+    const vz = v[2] * wx + v[6] * wy + v[10] * wz + v[14];
+    const vw = v[3] * wx + v[7] * wy + v[11] * wz + v[15];
+
+    const cx = p[0] * vx + p[4] * vy + p[8] * vz + p[12] * vw;
+    const cy = p[1] * vx + p[5] * vy + p[9] * vz + p[13] * vw;
+    const cw = p[3] * vx + p[7] * vy + p[11] * vz + p[15] * vw;
+
+    if (!Number.isFinite(cw) || cw <= 0.0001) {
+      return { x: w * 0.5, y: h * 0.5, visible: false };
+    }
+    const ndcX = cx / cw;
+    const ndcY = cy / cw;
+    return {
+      x: (ndcX * 0.5 + 0.5) * w,
+      y: (0.5 - ndcY * 0.5) * h,
+      visible: ndcX >= -1.4 && ndcX <= 1.4 && ndcY >= -1.4 && ndcY <= 1.4,
+    };
+  }
+
+  /**
+   * Resolves a pixel VFX anchor into 2D coordinates inside the pixel VFX frame.
+   * @private
+   */
+  _resolvePixelVfxAnchor(entry, frameW, frameH) {
+    const anchor = entry?.anchor;
+    if (!anchor || anchor.space === 'screen') return { visible: true, projected: false };
+    const world = this.spritz?.world || this.world;
+    const zone = world?.currentZone;
+    let wx = anchor.wx;
+    let wy = anchor.wy;
+    let wz = anchor.wz;
+    if (anchor.targetId) {
+      const spr =
+        zone?.getSpriteById?.(anchor.targetId) || world?.spriteDict?.[anchor.targetId] || null;
+      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
+        const yawDeg = this.renderManager?.camera?.getEffectiveYawDeg?.();
+        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
+        wx = cx;
+        wy = cy;
+        wz = cz + (Number.isFinite(anchor.zOffset) ? anchor.zOffset : 0);
+      } else if (spr?.pos) {
+        wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
+        wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
+        const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
+        wz = (Number.isFinite(baseZ) ? baseZ : 0) + (anchor.zOffset ?? 0.65);
+      }
+    }
+    if (!Number.isFinite(wx) || !Number.isFinite(wy)) {
+      return { visible: true, projected: false };
+    }
+    if (!Number.isFinite(wz)) {
+      const h = zone?.getHeight?.(wx + 0.5, wy + 0.5);
+      wz = (Number.isFinite(h) ? h : 0) + (anchor.zOffset ?? 0.55);
+    }
+    const proj = this.projectWorldToScreen(wx, wy, wz, frameW, frameH);
+    if (!proj) return { visible: true, projected: false };
+    return { x: proj.x, y: proj.y, visible: proj.visible, projected: true };
+  }
+
+  /**
    * Spawns a native dual-buffer pixel-art VFX onto the engine overlay.
+   * Positional effects automatically project 3D world coordinates (`x, y, z` or `worldPos`)
+   * or follow a moving sprite (`targetId`/`spriteId`) each frame unless `space: 'screen'`.
    * @param {string} kind
    * @param {object} [options]
    */
   playPixelVfx(kind, options = {}) {
     const fx = createPixelVfx(kind, options);
-    this._activePixelEffects.push({ fx, kind, type: 'vfx' });
+    const normalizedKind = String(kind || 'fire').toLowerCase();
+    const isScreenKind = normalizedKind === 'rain' || normalizedKind === 'embers';
+    const explicitScreen = options.space === 'screen' || options.screen === true;
+    const targetId = options.targetId || options.spriteId || null;
+    const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
+    let anchor = null;
+    if (!isScreenKind && !explicitScreen) {
+      if (targetId) {
+        anchor = {
+          space: 'world',
+          targetId: String(targetId),
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : undefined,
+        };
+      } else if (wp && wp.length >= 2) {
+        anchor = {
+          space: 'world',
+          wx: Number(wp[0]),
+          wy: Number(wp[1]),
+          wz: wp[2] !== undefined ? Number(wp[2]) : undefined,
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+        };
+      } else if (
+        options.space === 'world' ||
+        options.z !== undefined ||
+        (Number.isFinite(options.x) &&
+          Number.isFinite(options.y) &&
+          Boolean(this.renderManager?.camera?.uViewMat && this.renderManager?.uProjMat))
+      ) {
+        anchor = {
+          space: 'world',
+          wx: Number(options.x),
+          wy: Number(options.y),
+          wz: options.z !== undefined ? Number(options.z) : undefined,
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+        };
+      }
+    }
+    const entry = { fx, kind, type: 'vfx', anchor };
+    if (anchor && this.renderManager?.camera?.uViewMat && this.renderManager?.uProjMat) {
+      const hudW = Math.max(1, this.hudCanvas?.width || this.width || 320);
+      const hudH = Math.max(1, this.hudCanvas?.height || this.height || 180);
+      const targetH = 180;
+      const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
+      const resolved = this._resolvePixelVfxAnchor(entry, targetW, targetH);
+      if (resolved.projected && typeof fx.setPosition === 'function') {
+        fx.setPosition(resolved.x, resolved.y);
+      }
+    }
+    this._activePixelEffects.push(entry);
     this._callbackManager?.emit?.('vfx:pixel', { kind, options });
     return fx;
   }
@@ -345,9 +496,22 @@ export default class GLEngine {
   async playPixelTransition(kind = 'bayer_fade', options = {}) {
     const durationSec = (Number(options.duration ?? 600) || 600) / 1000;
     const tr = createTransition(kind, { ...options, duration: durationSec });
-    this._activePixelEffects.push({ fx: tr, kind, type: 'transition' });
+    const entry = { fx: tr, kind, type: 'transition', _resolve: null };
+    this._activePixelEffects.push(entry);
     this._callbackManager?.emit?.('transition:pixel', { kind, options });
-    return new Promise(resolve => setTimeout(resolve, Math.max(0, Math.round(durationSec * 1000))));
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        entry._resolve = null;
+        resolve();
+      };
+      entry._resolve = finish;
+      const fallbackMs = Math.max(50, Math.round(durationSec * 1000) + 120);
+      const fallbackTimer = setTimeout(finish, fallbackMs);
+    });
   }
 
   /**
@@ -385,9 +549,9 @@ export default class GLEngine {
         throw new Error('Gamepad: unable to initialize Mobile Canvas');
       }
 
-      // Make HUD same size as canvas
-      ctx.canvas.width = gl.canvas.clientWidth;
-      ctx.canvas.height = gl.canvas.clientHeight;
+      // Make HUD same size as canvas (fall back to configured dimensions if hidden)
+      ctx.canvas.width = gl.canvas.clientWidth || gl.canvas.width || this.width;
+      ctx.canvas.height = gl.canvas.clientHeight || gl.canvas.height || this.height;
 
       /** @type {WebGL2RenderingContext} */
       this.gl = gl;
@@ -439,15 +603,7 @@ export default class GLEngine {
 
       // Input devices (gamepad, keyboard, mouse, touch) are accessed via `this.inputManager`.
 
-      // Initialize network if enabled
-      if (spritz.manifest?.network?.enabled) {
-        await this.networkManager.connect(spritz.manifest.network.url);
-        if (spritz.manifest.network.authority) {
-          this.networkManager.setAuthority(spritz.manifest.network.authority);
-        }
-      }
-
-      // Initialize Spritz game
+      // Initialize Spritz game (SpritzPlayer owns manifest validation and allowlist-enforced network connect)
       await spritz.init(this);
 
       // Create and configure debug overlays. These overlays display
@@ -507,7 +663,11 @@ export default class GLEngine {
     // issued a select action this frame. getSelectedObject() only consumes
     // the pixel on select, so an unconditional picking render was a wasted
     // full scene draw every frame (P1-09).
-    if (this.modeManager.hasPicker() && this.inputManager.isActionPressed('select')) {
+    if (
+      !this.isPickerLocked() &&
+      this.modeManager.hasPicker() &&
+      this.inputManager.isActionPressed('select')
+    ) {
       try {
         // Enable picker shader - Optimized with 1x1 pixel framebuffer
         this.renderManager.activatePickerShaderProgram();
@@ -598,24 +758,42 @@ export default class GLEngine {
 
     // Render active native dual-buffer pixel-art VFX & transitions onto HUD canvas
     if (this._activePixelEffects.length > 0 && this.ctx && this.hudCanvas) {
-      if (!this._pixelVfxFrame) {
-        this._pixelVfxFrame = createPixelFrame(320, 180);
+      const hudW = Math.max(1, this.hudCanvas.width || this.width || 320);
+      const hudH = Math.max(1, this.hudCanvas.height || this.height || 180);
+      const targetH = 180;
+      const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
+      if (
+        !this._pixelVfxFrame ||
+        this._pixelVfxFrame.w !== targetW ||
+        this._pixelVfxFrame.h !== targetH
+      ) {
+        this._pixelVfxFrame = createPixelFrame(targetW, targetH);
       }
       clearPixelFrame(this._pixelVfxFrame);
       for (const entry of this._activePixelEffects) {
         entry.fx.update(rawDelta);
+        const resolved = this._resolvePixelVfxAnchor(
+          entry,
+          this._pixelVfxFrame.w,
+          this._pixelVfxFrame.h
+        );
+        if (!resolved.visible) continue;
+        if (resolved.projected && typeof entry.fx.setPosition === 'function') {
+          entry.fx.setPosition(resolved.x, resolved.y);
+        }
         entry.fx.draw(this._pixelVfxFrame, 'back');
         entry.fx.draw(this._pixelVfxFrame, 'front');
       }
-      this._activePixelEffects = this._activePixelEffects.filter(e => !e.fx.done());
-      blitPixelFrameToCanvas(
-        this._pixelVfxFrame,
-        this.ctx,
-        0,
-        0,
-        this.hudCanvas.width,
-        this.hudCanvas.height
-      );
+      const remaining = [];
+      for (const entry of this._activePixelEffects) {
+        if (entry.fx.done()) {
+          entry._resolve?.();
+        } else {
+          remaining.push(entry);
+        }
+      }
+      this._activePixelEffects = remaining;
+      blitPixelFrameToCanvas(this._pixelVfxFrame, this.ctx, 0, 0, hudW, hudH);
     }
 
     // Draw active CameraEffects screen fade / flash overlays onto the 2D HUD canvas
@@ -786,9 +964,25 @@ export default class GLEngine {
     this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
     this.menuManager?.hide?.();
+    this.uiFocus?.clear?.();
     this.saveManager?.dispose?.();
     this.networkManager?.disconnect?.();
-    this.spritz?.world?.currentZone?.dispose?.();
+    const disposedZones = new Set();
+    for (const zone of this.spritz?.world?.zoneList || []) {
+      if (zone && !disposedZones.has(zone)) {
+        disposedZones.add(zone);
+        zone.dispose?.();
+      }
+    }
+    const activeZone = this.spritz?.world?.currentZone;
+    if (activeZone && !disposedZones.has(activeZone)) {
+      activeZone.dispose?.();
+    }
+    for (const entry of this._activePixelEffects) {
+      entry?._resolve?.();
+    }
+    this._activePixelEffects = [];
+    this._pixelVfxFrame = null;
     this.resourceManager?.resetGlCaches?.();
     this.renderManager?.dispose?.();
     detachDebugOverlays(this);
@@ -938,16 +1132,19 @@ export default class GLEngine {
    * @param {number|null} [pitch=null] - The pitch of the speech (0 to 2).
    */
   speechSynthesis(text, voice = null, lang = 'en', rate = null, volume = null, pitch = null) {
+    if (!this.voice || typeof window === 'undefined' || !window.speechSynthesis) {
+      return;
+    }
     /** @type {SpeechSynthesisUtterance} */
-    let speech = this.voice;
+    const speech = this.voice;
     /** @type {SpeechSynthesisVoice[]} */
-    let voices = window.speechSynthesis.getVoices() ?? [];
+    const voices = window.speechSynthesis.getVoices?.() ?? [];
     // Set voice
-    speech.voice = voice || voices[0];
-    if (rate) speech.rate = rate;
-    if (volume) speech.volume = volume;
-    if (pitch) speech.pitch = pitch;
-    speech.text = text;
+    if (voice || voices[0]) speech.voice = voice || voices[0];
+    if (rate != null) speech.rate = rate;
+    if (volume != null) speech.volume = volume;
+    if (pitch != null) speech.pitch = pitch;
+    speech.text = String(text ?? '');
     speech.lang = lang;
     // Speak
     window.speechSynthesis.speak(speech);

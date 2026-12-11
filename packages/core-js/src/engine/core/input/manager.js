@@ -234,7 +234,40 @@ export default class InputManager {
     this.virtualActions = {};
   }
 
+  /**
+   * Flushes transient edge-triggered inputs (just-pressed keys, action edges,
+   * clicked tiles, and virtual actions) so opening or dismissing a modal UI
+   * cannot leak its trigger key/click into the next gameplay frame.
+   */
+  flushTransientInput() {
+    this.actionStates = {};
+    this.actionPressed = {};
+    this.virtualActions = {};
+    if (this.keyboard) {
+      if (Array.isArray(this.keyboard.justPressedKeys)) this.keyboard.justPressedKeys.length = 0;
+      if (Array.isArray(this.keyboard.justPressedCodes)) this.keyboard.justPressedCodes.length = 0;
+    }
+    if (this.mouse) {
+      this.mouse.clickedTile = null;
+      this.mouse.consumeClick?.('left');
+      this.mouse.consumeClick?.('right');
+    }
+  }
+
   update() {
+    if (this.engine?.isGameplayLocked?.()) {
+      for (const action in this.actionStates) {
+        this.actionStates[action] = false;
+        this.actionPressed[action] = false;
+      }
+      if (this.keyboard) {
+        if (Array.isArray(this.keyboard.justPressedKeys)) this.keyboard.justPressedKeys.length = 0;
+        if (Array.isArray(this.keyboard.justPressedCodes))
+          this.keyboard.justPressedCodes.length = 0;
+      }
+      return;
+    }
+
     const activeMode = this.engine?.modeManager?.getMode?.() || this.currentMode;
     const modeMappings =
       this.mappings[activeMode] || this.mappings[this.currentMode] || this.mappings['default'];
@@ -406,8 +439,9 @@ export default class InputManager {
    * @returns {ActionLoader|null} Action to perform or null.
    */
   getAvatarAction(avatar) {
+    if (this.engine?.isGameplayLocked?.()) return null;
     const modeMappings = this.mappings[this.currentMode] || this.mappings['default'];
-    const actions = { ...this.mappings['default'].actions, ...modeMappings.actions };
+    const actions = { ...this.mappings['default']?.actions, ...modeMappings?.actions };
 
     // Check for other actions based on mappings
     for (const action in actions) {

@@ -193,17 +193,17 @@ const DEFAULT_CATALOG = [
     type: 'asset',
     title: 'Emberfall Hearth & Tavern Audio Pack',
     category: 'Audio & SFX',
-    creatorId: 'creator-starlight',
-    creatorName: 'Starlight Guild',
+    creatorId: 'creator-studio',
+    creatorName: 'PixoSpritz Studio',
     universeId: 'uni-emberfall',
-    priceCents: 700,
+    priceCents: 0,
     format: '.pxpack',
     featured: false,
-    tags: ['Audio', 'OGG', 'Fantasy', 'SFX'],
+    tags: ['Free', 'Audio', 'OGG', 'Fantasy', 'SFX'],
     description:
-      '12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips.',
+      '12 seamless fantasy OGG loops plus 40 retro-crisp UI chimes, spell impacts, and dialogue voice blips — free launch pack.',
     downloadPath: '/demos/skyward-citadel/skyward-citadel.pxz',
-    previewBadge: '12 Loops + 40 SFX',
+    previewBadge: 'Free · 12 Loops + 40 SFX',
     downloads: 412,
   },
   {
@@ -211,17 +211,17 @@ const DEFAULT_CATALOG = [
     type: 'asset',
     title: 'Storybook Spritz UI & Dialogue Frames',
     category: 'UI & Themes',
-    creatorId: 'creator-starlight',
-    creatorName: 'Starlight Guild',
+    creatorId: 'creator-studio',
+    creatorName: 'PixoSpritz Studio',
     universeId: 'uni-aether-frontier',
-    priceCents: 500,
+    priceCents: 0,
     format: '.pxpack',
     featured: false,
-    tags: ['UI', 'Visual Novel', 'Themes', '9-Slice'],
+    tags: ['Free', 'UI', 'Visual Novel', 'Themes', '9-Slice'],
     description:
-      'Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and interactive movies.',
+      'Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels and RPGs — free launch pack.',
     downloadPath: '/demos/aether-chronicles/aether-chronicles.pxz',
-    previewBadge: '6 UI Themes',
+    previewBadge: 'Free · 6 UI Themes',
     downloads: 318,
   },
 
@@ -245,6 +245,26 @@ const DEFAULT_CATALOG = [
     downloadPath: '/demos/emberfall-haven/emberfall-haven.pxz',
     previewBadge: 'Free Flagship',
     downloads: 3420,
+  },
+  {
+    id: 'game-skyward-citadel',
+    type: 'game',
+    title: 'Skyward Citadel',
+    category: 'Action Platformer Spritz',
+    creatorId: 'creator-studio',
+    creatorName: 'PixoSpritz Studio',
+    universeId: 'uni-emberfall',
+    priceCents: 0,
+    format: '.pxz',
+    featured: true,
+    tags: ['2.5D Physics', 'Platformer', 'Castle Kit', 'Free'],
+    description:
+      'High-altitude 2.5D platforming across stone battlements and sky bridges with Kenney Castle Kit landmarks and studio OGG soundscapes.',
+    manifestUrl: '/demos/skyward-citadel/manifest.json',
+    pxzUrl: '/demos/skyward-citadel/skyward-citadel.pxz',
+    downloadPath: '/demos/skyward-citadel/skyward-citadel.pxz',
+    previewBadge: 'Free Platformer',
+    downloads: 1750,
   },
   {
     id: 'game-verdant-sanctum',
@@ -294,17 +314,37 @@ const DEFAULT_CATALOG = [
     creatorId: 'creator-starlight',
     creatorName: 'Starlight Guild',
     universeId: 'uni-aether-frontier',
-    priceCents: 499,
+    priceCents: 0,
     format: '.pxz',
     featured: true,
-    tags: ['HD-2D', 'Tactics', 'Premium Spritz'],
+    tags: ['HD-2D', 'Tactics', 'Free'],
     description:
       'HD-2D sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.',
     manifestUrl: '/demos/aether-chronicles/manifest.json',
     pxzUrl: '/demos/aether-chronicles/aether-chronicles.pxz',
     downloadPath: '/demos/aether-chronicles/aether-chronicles.pxz',
-    previewBadge: 'Featured Promotion',
+    previewBadge: 'Free Showcase',
     downloads: 940,
+  },
+  {
+    id: 'game-lantern-plaza-mp',
+    type: 'game',
+    title: 'Lantern Plaza: Co-Op Commons (Multiplayer)',
+    category: 'Multiplayer Co-Op Spritz',
+    creatorId: 'creator-studio',
+    creatorName: 'PixoSpritz Studio',
+    universeId: 'uni-emberfall',
+    priceCents: 0,
+    format: '.pxz',
+    featured: true,
+    tags: ['Multiplayer', 'WebSocket', 'Co-Op', 'Free'],
+    description:
+      'Real-time networked multiplayer showcase featuring live avatar sync, zone travel, emotes, and a shared lantern-beacon co-op ritual.',
+    manifestUrl: '/demos/lantern-plaza-mp/manifest.json',
+    pxzUrl: '/demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
+    downloadPath: '/demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
+    previewBadge: 'Free · Live Multiplayer',
+    downloads: 615,
   },
 ];
 
@@ -507,8 +547,28 @@ export class EcosystemStore {
     const title = String(input.title || '').trim();
     if (!title) throw new Error('Listing title is required.');
 
+    const requestedPrice = Math.max(0, Math.round(Number(input.priceCents ?? 0) || 0));
+    const isAdmin = user.role === 'admin';
+
+    // Launch policy: creators can freely publish games to the Game Gallery.
+    // No creator selling at launch — only platform admin may list official .pxpack assets.
+    if (type === 'game' && requestedPrice > 0) {
+      const err = new Error(
+        'All Game Gallery submissions are free at launch. Creator monetization arrives in a post-launch update.'
+      );
+      err.statusCode = 403;
+      throw err;
+    }
+    if (type === 'asset' && !isAdmin) {
+      const err = new Error(
+        'Creator asset pack sales are not enabled at launch. Creators can freely publish games to the Game Gallery today.'
+      );
+      err.statusCode = 403;
+      throw err;
+    }
+
     const id = `${type}-${crypto.randomUUID().slice(0, 8)}`;
-    const priceCents = Math.max(0, Math.round(Number(input.priceCents ?? 0) || 0));
+    const priceCents = type === 'game' ? 0 : requestedPrice;
     const listing = {
       id,
       type,
@@ -643,9 +703,127 @@ export class EcosystemStore {
     return order;
   }
 
+  /**
+   * Creates a pending order for paid Stripe Checkout items. Entitlements and
+   * download tokens are ONLY minted once `fulfillOrder()` is called from a
+   * verified Stripe webhook.
+   */
+  createPendingStripeOrder({ itemIds = [], mode = 'guest', userId = null, guestEmail = '' }) {
+    const uniqueIds = [...new Set(Array.isArray(itemIds) ? itemIds : [itemIds])].filter(Boolean);
+    if (uniqueIds.length === 0) {
+      throw new Error('At least one store item is required for checkout.');
+    }
+    const items = uniqueIds.map(id => {
+      const item = this.catalog.get(id);
+      if (!item) throw new Error(`Catalog item not found: ${id}`);
+      return item;
+    });
+    const isAccount = mode === 'account' && userId && this.users.has(userId);
+    const user = isAccount ? this.users.get(userId) : null;
+    const cleanGuestEmail = String(guestEmail || '')
+      .trim()
+      .toLowerCase();
+    if (!isAccount && (!cleanGuestEmail || !cleanGuestEmail.includes('@'))) {
+      throw new Error('A valid email address is required for your receipt and download links.');
+    }
+    const recipientEmail = isAccount ? user.email : cleanGuestEmail;
+    const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
+    const orderId = `ord-${crypto.randomUUID().slice(0, 10)}`;
+    const now = new Date().toISOString();
+    const order = {
+      id: orderId,
+      status: totalCents > 0 ? 'pending_payment' : 'paid',
+      paymentProvider: totalCents > 0 ? 'stripe' : 'free',
+      stripeSessionId: null,
+      mode: isAccount ? 'account' : 'guest',
+      userId: isAccount ? user.id : null,
+      email: recipientEmail,
+      items: items.map(i => ({
+        id: i.id,
+        type: i.type,
+        title: i.title,
+        priceCents: i.priceCents,
+        format: i.format,
+      })),
+      totalCents,
+      downloadLinks: [],
+      receipt: null,
+      createdAt: now,
+    };
+    this.orders.set(orderId, order);
+    this._persist();
+    return { order, items };
+  }
+
+  /**
+   * Marks a pending Stripe order as paid (idempotent) and issues signed
+   * 24-hour download tokens + account entitlements.
+   */
+  fulfillOrder(orderId, stripeMeta = {}) {
+    const order = this.orders.get(orderId);
+    if (!order) return null;
+    if (order.status === 'paid' && order.downloadLinks?.length > 0) {
+      return order;
+    }
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const downloadLinks = order.items.map(line => {
+      const catalogItem = this.catalog.get(line.id);
+      const token = `dl_${crypto.randomBytes(16).toString('hex')}`;
+      const tokenRecord = {
+        token,
+        orderId: order.id,
+        itemId: line.id,
+        title: line.title,
+        format: line.format,
+        downloadPath: catalogItem?.downloadPath || null,
+        ownerUserId: order.userId || null,
+        recipientEmail: order.email,
+        downloadsUsed: 0,
+        expiresAt,
+        createdAt: now,
+      };
+      this.downloadTokens.set(token, tokenRecord);
+      return {
+        itemId: line.id,
+        title: line.title,
+        format: line.format,
+        token,
+        expiresAt,
+        url: `/api/downloads/${token}`,
+      };
+    });
+    if (order.userId && this.users.has(order.userId)) {
+      const user = this.users.get(order.userId);
+      const owned = new Set(user.purchasedItemIds || []);
+      for (const line of order.items) owned.add(line.id);
+      user.purchasedItemIds = [...owned];
+    }
+    order.status = 'paid';
+    order.paidAt = now;
+    if (stripeMeta.stripeSessionId) order.stripeSessionId = stripeMeta.stripeSessionId;
+    if (stripeMeta.paymentIntentId) order.stripePaymentIntentId = stripeMeta.paymentIntentId;
+    order.downloadLinks = downloadLinks;
+    order.receipt = {
+      receiptId: `rcpt-${order.id.slice(4)}`,
+      to: order.email,
+      subject: `Your PixoSpritz Receipt & Download Links (${order.id})`,
+      sentAt: now,
+      deliveryMode: order.userId ? 'account-and-email' : 'guest-email',
+      totalCents: order.totalCents,
+      downloadLinks,
+      previewText: `Thank you for supporting PixoSpritz! Order ${order.id} includes ${order.items.map(i => i.title).join(', ')}.`,
+    };
+    this._persist();
+    return order;
+  }
+
   resolveDownloadToken(token) {
     const record = this.downloadTokens.get(token);
     if (!record) return null;
+    if (record.expiresAt && Date.parse(record.expiresAt) < Date.now()) {
+      return null;
+    }
     record.downloadsUsed += 1;
     const item = this.catalog.get(record.itemId);
     if (item) item.downloads = (item.downloads || 0) + 1;

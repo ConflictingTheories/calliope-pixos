@@ -42,14 +42,54 @@
 // Built-in declarative behaviors
 const BUILT_IN_BEHAVIORS = {
   /**
-   * Wander: NPC moves randomly within radius.
+   * Wander: NPC moves randomly within radius around its spawn origin.
    */
   wander: {
-    defaults: { radius: 3, speed: 1, pauseChance: 0.3 },
+    defaults: { radius: 3, speed: 1, pauseChance: 0.3, intervalMs: 1200 },
     onUpdate(obj, config, ctx) {
-      // Simplified: implemented by engine's movement system
-      // Config is passed to the object's AI controller
-      obj._wanderConfig = { ...this.defaults, ...config };
+      const cfg = { ...this.defaults, ...config };
+      obj._wanderConfig = cfg;
+      if (!obj.pos) return;
+
+      if (!obj._wanderOrigin) {
+        obj._wanderOrigin = { x: obj.pos.x ?? 0, y: obj.pos.y ?? 0 };
+      }
+
+      const now = ctx?.now ?? Date.now();
+      if (obj._wanderNextAt && now < obj._wanderNextAt) return;
+      obj._wanderNextAt = now + Math.max(150, Number(cfg.intervalMs) || 1200);
+
+      const rand = typeof ctx?.random === 'function' ? ctx.random : Math.random;
+      if (rand() < (cfg.pauseChance ?? 0.3)) return;
+
+      const dirs = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      const [dx, dy] = dirs[Math.floor(rand() * dirs.length)];
+      const step = Math.max(0.25, Number(cfg.speed) || 1);
+      const nextX = (obj.pos.x ?? 0) + dx * step;
+      const nextY = (obj.pos.y ?? 0) + dy * step;
+
+      const distFromOrigin = Math.hypot(nextX - obj._wanderOrigin.x, nextY - obj._wanderOrigin.y);
+      if (distFromOrigin > (Number(cfg.radius) || 3)) return;
+
+      const walkable =
+        typeof ctx?.isWalkable === 'function'
+          ? ctx.isWalkable(nextX, nextY, obj)
+          : typeof obj.zone?.isWalkable === 'function'
+            ? obj.zone.isWalkable(Math.round(nextX), Math.round(nextY))
+            : true;
+      if (!walkable) return;
+
+      if (typeof ctx?.moveTo === 'function') {
+        ctx.moveTo(obj, nextX, nextY, step);
+      } else {
+        obj.pos.x = nextX;
+        obj.pos.y = nextY;
+      }
     },
   },
 
@@ -101,6 +141,14 @@ const BUILT_IN_BEHAVIORS = {
       obj._triggerFired = true;
       if (cfg.onEnter) {
         ctx.runScript(cfg.onEnter, { obj });
+      }
+    },
+    onExit(obj, config, ctx) {
+      const cfg = { ...this.defaults, ...config };
+      if (cfg.once && obj._triggerExitFired) return;
+      obj._triggerExitFired = true;
+      if (cfg.onExit) {
+        ctx.runScript(cfg.onExit, { obj });
       }
     },
   },

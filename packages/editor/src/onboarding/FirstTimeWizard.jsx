@@ -1,7 +1,44 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button } from '../ui';
+import { createMachine } from '../shared/state-machine.js';
+import { useMachine } from '../shared/hooks/useMachine.js';
 import './FirstTimeWizard.css';
+
+function createWizardMachine(stepCount) {
+  const states = {};
+  for (let i = 0; i < stepCount; i++) {
+    const on = {};
+    if (i < stepCount - 1) {
+      on.NEXT = {
+        target: `step${i + 1}`,
+        action: ctx => {
+          ctx.step = i + 1;
+        },
+      };
+    }
+    if (i > 0) {
+      on.PREV = {
+        target: `step${i - 1}`,
+        action: ctx => {
+          ctx.step = i - 1;
+        },
+      };
+    }
+    on.GOTO = {
+      target: (_ctx, idx) => `step${Math.max(0, Math.min(stepCount - 1, Number(idx) || 0))}`,
+      action: (ctx, idx) => {
+        ctx.step = Math.max(0, Math.min(stepCount - 1, Number(idx) || 0));
+      },
+    };
+    states[`step${i}`] = { on };
+  }
+  return createMachine({
+    initial: 'step0',
+    context: { step: 0 },
+    states,
+  });
+}
 
 export default function FirstTimeWizard({
   onClose,
@@ -10,7 +47,10 @@ export default function FirstTimeWizard({
   onOpenPackage,
   onOpenShortcuts,
 }) {
-  const [step, setStep] = useState(0);
+  const wizardMachine = useMemo(() => createWizardMachine(4), []);
+  const { context: wizardCtx, send: sendWizard } = useMachine(wizardMachine);
+  const step = wizardCtx.step;
+  const setStep = idx => sendWizard('GOTO', idx);
   const [checklist, setChecklist] = useState({
     openedWorld: false,
     paintedMap: false,

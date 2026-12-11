@@ -1,5 +1,5 @@
 {
-  "description": "Desktop player for PixoSpritz games (Electron)",
+  "description": "Offline Desktop PixoSpritz Studio + Console Player (Electron)",
   "devDependencies": { "electron": "^28.0.0", "electron-builder": "^24.0.0" },
   "main": "main.cjs",
   "name": "pixospritz-player-desktop",
@@ -8,7 +8,9 @@
     "dist:linux": "electron-builder --linux",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
-    "start": "electron ."
+    "start": "electron .",
+    "start:console": "electron . --console",
+    "start:studio": "electron . --studio"
   },
   "version": "1.0.1"
 }

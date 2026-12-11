@@ -4,6 +4,20 @@ return function(time, params)
   if world and pixos.from(world, 'isPaused') then return end
   if Tactics.cursorCool > 0 then Tactics.cursorCool = math.max(0, Tactics.cursorCool - 16.67) end
 
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
+  if Tactics.moveAnim then
+    tactics_step_move_anim(16.67)
+    return
+  end
+
+  if Tactics.phase == 'enemy' then
+    tactics_step_enemy_phase(16.67)
+    return
+  end
+
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
@@ -20,9 +34,6 @@ return function(time, params)
     return
   end
 
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
-    return
-  end
   if Tactics.phase ~= 'player' then return end
 
   local unit = Tactics.units[Tactics.activeId]

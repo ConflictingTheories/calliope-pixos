@@ -64,6 +64,22 @@
     "tags": ["HD-2D", "Mini Dungeon", "Kenney CC0"]
   },
   {
+    "id": "lantern-plaza-mp",
+    "title": "Lantern Plaza Online (Multiplayer)",
+    "label": "Lantern Plaza Online (Multiplayer Co-Op)",
+    "author": "PixoSpritz Studio",
+    "version": "1.0.0",
+    "genre": "Multiplayer Co-Op",
+    "featured": true,
+    "description": "Real-time networked plaza and duel courtyard powered by PixoSpritz WebSocket sync with live remote avatars, emotes, and cooperative lantern beacons.",
+    "manifest": "../demos/lantern-plaza-mp/manifest.json",
+    "pxzUrl": "../demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+    "zones": 2,
+    "uncompressedMB": 0.62,
+    "armReady": true,
+    "tags": ["Multiplayer", "WebSocket", "Co-Op"]
+  },
+  {
     "id": "example-spritz",
     "title": "The Elemental Trials",
     "label": "The Elemental Trials",

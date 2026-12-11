@@ -81,10 +81,8 @@ export default class RenderManager {
    * @returns {RenderManager} The singleton instance.
    */
   constructor(engine) {
-    if (!RenderManager._instance) {
-      RenderManager._instance = this;
-      /** @type {import('../index.js').default} */
-      this.engine = engine;
+    /** @type {import('../index.js').default} */
+    this.engine = engine;
       /** @type {boolean} */
       this.fullscreen = engine.fullscreen;
 
@@ -218,35 +216,9 @@ export default class RenderManager {
       /** @type {WebGLProgram|null} */
       this.shaderProgram = null; // The main shader program for rendering game objects
 
-      // Effect Manager for post-processing
-      /** @type {EffectManager} */
-      this.effectManager = new EffectManager(this);
-    } else if (engine) {
-      // Singleton reuse: track the live engine so init()/render read the
-      // current WebGL context instead of a stale canvas (StrictMode, players).
-      const inst = RenderManager._instance;
-      inst.engine = engine;
-      if (inst.shaderManager) inst.shaderManager.engine = engine;
-      if (inst.cameraManager) inst.cameraManager.engine = engine;
-      if (inst.lightManager) inst.lightManager.engine = engine;
-      if (inst.skyboxManager) {
-        inst.skyboxManager.engine = engine;
-        inst.skyboxManager.gl = engine.gl;
-      }
-      if (inst.particleManager) inst.particleManager.engine = engine;
-      if (inst.lodManager) inst.lodManager.engine = engine;
-      if (inst.instancedRenderer) inst.instancedRenderer.engine = engine;
-      if (inst.textureAtlas) inst.textureAtlas.engine = engine;
-      if (inst.transitionManager) {
-        inst.transitionManager.engine = engine;
-        inst.transitionManager.gl = engine.gl;
-      }
-      if (inst.effectManager) {
-        inst.effectManager.engine = engine;
-        inst.effectManager.gl = engine.gl;
-      }
-    }
-    return RenderManager._instance;
+    // Effect Manager for post-processing
+    /** @type {EffectManager} */
+    this.effectManager = new EffectManager(this);
   }
 
   /**
@@ -260,19 +232,28 @@ export default class RenderManager {
     // Context loss/recovery instrumentation (P4-05). GPU resources must be
     // re-created after a restore; the counters make silent losses visible.
     if (gl.canvas && typeof gl.canvas.addEventListener === 'function') {
-      gl.canvas.addEventListener('webglcontextlost', e => {
+      if (this._contextCanvas && this._onContextLost) {
+        this._contextCanvas.removeEventListener('webglcontextlost', this._onContextLost);
+      }
+      if (this._contextCanvas && this._onContextRestored) {
+        this._contextCanvas.removeEventListener('webglcontextrestored', this._onContextRestored);
+      }
+      this._contextCanvas = gl.canvas;
+      this._onContextLost = e => {
         e.preventDefault();
         this.stats.trackContextLost();
         this.contextLifecycle.send({ type: 'CONTEXT_LOST' });
-      });
-      gl.canvas.addEventListener('webglcontextrestored', () => {
+      };
+      this._onContextRestored = () => {
         this.stats.trackContextRestored();
         this.contextLifecycle.send({ type: 'CONTEXT_RESTORED' });
-      });
+      };
+      gl.canvas.addEventListener('webglcontextlost', this._onContextLost);
+      gl.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
     }
 
-    // Configure GL
-    gl.clearColor(0, 1.0, 0, 1.0);
+    // Configure GL (dark viewport background matching engine default)
+    gl.clearColor(0.04, 0.04, 0.07, 1.0);
     gl.clearDepth(1.0);
     gl.enable(gl.DEPTH_TEST); // Enable depth testing
     gl.depthFunc(gl.LEQUAL); // Near things obscure far things
@@ -452,10 +433,14 @@ export default class RenderManager {
 
     gl.linkProgram(particleShaderProgram);
     if (!gl.getProgramParameter(particleShaderProgram, gl.LINK_STATUS)) {
-      throw new Error(
-        `WebGL unable to initialize the particle shader program: ${gl.getProgramInfoLog(particleShaderProgram)}`
-      );
+      const log = gl.getProgramInfoLog(particleShaderProgram);
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+      gl.deleteProgram(particleShaderProgram);
+      throw new Error(`WebGL unable to initialize the particle shader program: ${log}`);
     }
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
 
     // Get attribute locations (don't enable them here - enable during render)
     particleShaderProgram.aVertexPosition = gl.getAttribLocation(
@@ -713,9 +698,8 @@ export default class RenderManager {
     if (!this.camera.uViewMat) {
       this.camera.uViewMat = create();
     }
-    // TODO: Investigate why projectionMatrix[5] is multiplied by -1. This often indicates
-    // a coordinate system mismatch (e.g., WebGL's Y-up vs. a different convention).
-    // It might be a workaround that could be resolved by adjusting camera or model matrices.
+    // PixoSpritz uses a Z-up world with top-down screen-Y orientation; inverting clip Y
+    // aligns tile/sprite projection with the 2D HUD and picker coordinates.
     this.uProjMat[5] *= -1;
   };
 
@@ -773,8 +757,8 @@ export default class RenderManager {
 
   /**
    * Applies a 1x1 pixel frustum for optimized object picking.
-   * Narrows the view to a single pixel under the mouse cursor.
-   * TODO: This functionality needs to be thoroughly tested and potentially refined as it's marked as "not working" in `activatePickerShaderProgram`.
+   * Narrows the view to a single pixel under the mouse cursor while matching
+   * the Y-inverted clip space used by {@link initProjection}.
    * @returns {void}
    */
   applyPixelFrustum = () => {
@@ -851,7 +835,7 @@ export default class RenderManager {
         target?.requestFullscreen?.();
         this.fullscreen = Boolean(target);
       } catch (e) {
-        if (process.env.NODE_ENV === 'development') {
+        if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
           console.warn('Failed to enter fullscreen:', e);
         }
       }
@@ -859,7 +843,7 @@ export default class RenderManager {
       try {
         document.exitFullscreen();
       } catch (e) {
-        if (process.env.NODE_ENV === 'development') {
+        if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
           console.warn('Failed to exit fullscreen:', e);
         }
       }
@@ -1110,6 +1094,18 @@ export default class RenderManager {
    */
   dispose = () => {
     const gl = this.engine?.gl;
+    if (this._contextCanvas) {
+      if (this._onContextLost) {
+        this._contextCanvas.removeEventListener('webglcontextlost', this._onContextLost);
+      }
+      if (this._onContextRestored) {
+        this._contextCanvas.removeEventListener('webglcontextrestored', this._onContextRestored);
+      }
+    }
+    this._contextCanvas = null;
+    this._onContextLost = null;
+    this._onContextRestored = null;
+
     this.particleManager?.dispose?.();
     this.effectManager?.dispose?.();
     this.skyboxManager?.dispose?.();
@@ -1119,15 +1115,22 @@ export default class RenderManager {
     this.lightManager?.dispose?.();
     this.textureAtlas?.dispose?.();
     if (gl) {
+      if (this.framebuffer) gl.deleteFramebuffer(this.framebuffer);
       if (this.pickerFBO) gl.deleteFramebuffer(this.pickerFBO);
       if (this.pickerTexture) gl.deleteTexture(this.pickerTexture);
       if (this.pickerDepthBuffer) gl.deleteRenderbuffer(this.pickerDepthBuffer);
     }
+    this.framebuffer = null;
     this.pickerFBO = null;
     this.pickerTexture = null;
     this.pickerDepthBuffer = null;
     this.shaderProgram = null;
     this.particleShaderProgram = null;
     this.effectPrograms = {};
+    this.initializedWebGl = false;
+    this.contextLifecycle?.send?.({ type: 'DISPOSE' });
+    if (RenderManager._instance === this) {
+      RenderManager._instance = null;
+    }
   };
 }

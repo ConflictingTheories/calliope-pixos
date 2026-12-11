@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/debug-logger.js';
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
+import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
 
@@ -86,7 +87,7 @@ export default function SceneTest({
   const [showDevTools, setShowDevTools] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
-  const [aspectPreset, setAspectPreset] = useState('4:3'); // 'fit' | '16:10' | '16:9' | '4:3'
+  const [aspectPreset, setAspectPreset] = useState('16:9'); // 'fit' | '16:10' | '16:9' | '4:3'
   const [fps, setFps] = useState(null);
   const [activeMapId, setActiveMapId] = useState(mapId || '');
   const [activeMode, setActiveMode] = useState(mode || '');
@@ -130,16 +131,21 @@ export default function SceneTest({
     };
   }, [status, paused]);
 
-  // Escape key closes Play mode (unless dialogue/menu is open; Shift+Escape always exits)
+  // Escape key closes Play mode (unless dialogue/menu/cutscene/results is open; Shift+Escape always exits)
   useEffect(() => {
     const onKey = e => {
       if (e.key === 'Escape') {
+        if (e.repeat) return;
         if (!e.shiftKey) {
+          if (e.defaultPrevented) return;
           const w = typeof window !== 'undefined' ? window.__pixosWorld : null;
           if (
+            engineRef.current?.isGameplayLocked?.() ||
             w?._pendingMessage ||
             w?._pendingChoice ||
-            document.querySelector('.pixos-hud-action-menu')
+            document.querySelector(
+              '.pixos-hud-action-menu, .pixos-hud-battle-results, .pixos-ui-menu, .pixos-hud-dialogue'
+            )
           ) {
             return;
           }
@@ -190,10 +196,10 @@ export default function SceneTest({
     const nextMuted = !muted;
     setMuted(nextMuted);
     const audio = engineRef.current?.audioSystem;
-    if (audio) {
-      if (typeof audio.setMuted === 'function') audio.setMuted(nextMuted);
-      else if (typeof audio.setMasterVolume === 'function')
-        audio.setMasterVolume(nextMuted ? 0 : 1);
+    if (audio && typeof audio.setChannelMuted === 'function') {
+      audio.setChannelMuted('master', nextMuted);
+      audio.setChannelMuted('music', nextMuted);
+      audio.setChannelMuted('sfx', nextMuted);
     }
   }, [muted]);
 
@@ -298,6 +304,13 @@ export default function SceneTest({
               .map(m => (typeof m === 'string' ? m : m?.id || m?.name))
               .filter(Boolean);
             if (!cancelled) {
+              const res = parsedManifest.settings?.resolution;
+              if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
+                const ratio = Number(res[0]) / Number(res[1]);
+                if (Math.abs(ratio - 16 / 9) < 0.08) setAspectPreset('16:9');
+                else if (Math.abs(ratio - 16 / 10) < 0.08) setAspectPreset('16:10');
+                else if (Math.abs(ratio - 4 / 3) < 0.08) setAspectPreset('4:3');
+              }
               setManifestMeta({
                 maps: mapList,
                 modes: modeList,
@@ -665,6 +678,21 @@ export default function SceneTest({
               width={960}
               height={600}
               onClick={handleHudAltClick}
+              onTouchStart={e => {
+                const eng = engineRef.current;
+                if (!eng?.inputManager?.mouse) return;
+                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mousedown'));
+              }}
+              onTouchMove={e => {
+                const eng = engineRef.current;
+                if (!eng?.inputManager?.mouse) return;
+                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mousemove'));
+              }}
+              onTouchEnd={e => {
+                const eng = engineRef.current;
+                if (!eng?.inputManager?.mouse) return;
+                eng.inputManager.mouse.mouseEvent(normalizePointerEvent(e, hudRef.current, 'mouseup'));
+              }}
               style={{
                 touchAction: 'none',
                 cursor: 'pointer',
@@ -679,6 +707,8 @@ export default function SceneTest({
               renderDialogue={true}
               theme={manifestMeta.theme}
               hudLayout={manifestMeta.hud}
+              engine={engineRef.current}
+              containerRef={stageRef}
               controlsHint="WASD: Move · E: Interact · Alt+Click: Inspect · Drag/Q/R: Rotate · Scroll: Zoom · Shift+Esc: Exit"
             />
             {federatedNotice && (

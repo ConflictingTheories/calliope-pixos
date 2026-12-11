@@ -106,7 +106,18 @@ function addBox(verts, surfs, x0, y0, z0, x1, y1, z1, skipBottom = true) {
   pushQuad(verts, surfs, [x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], 0, 0, vMax, hMax);
   pushQuad(verts, surfs, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], 0, 0, vMax, hMax);
   if (!skipBottom) {
-    pushQuad(verts, surfs, [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], 0, 0, uMax, vMax);
+    pushQuad(
+      verts,
+      surfs,
+      [x0, y1, z0],
+      [x1, y1, z0],
+      [x1, y0, z0],
+      [x0, y0, z0],
+      0,
+      0,
+      uMax,
+      vMax
+    );
   }
 }
 
@@ -170,8 +181,22 @@ function buildFountainStoneGeometry() {
 function buildFountainWaterGeometry() {
   const verts = [];
   const surfs = [];
-  pushQuad(verts, surfs, [0.18, 0.18, 0.38], [0.82, 0.18, 0.38], [0.82, 0.82, 0.38], [0.18, 0.82, 0.38]);
-  pushQuad(verts, surfs, [0.28, 0.28, 0.97], [0.72, 0.28, 0.97], [0.72, 0.72, 0.97], [0.28, 0.72, 0.97]);
+  pushQuad(
+    verts,
+    surfs,
+    [0.18, 0.18, 0.38],
+    [0.82, 0.18, 0.38],
+    [0.82, 0.82, 0.38],
+    [0.18, 0.82, 0.38]
+  );
+  pushQuad(
+    verts,
+    surfs,
+    [0.28, 0.28, 0.97],
+    [0.72, 0.28, 0.97],
+    [0.72, 0.72, 0.97],
+    [0.28, 0.72, 0.97]
+  );
   return { type: 0, vertices: verts, surfaces: surfs };
 }
 
@@ -651,7 +676,12 @@ for (const id of ['squall', 'quistis', 'zell', 'selphie', 'cadet_m', 'cadet_f'])
     billboard: true,
     anchor: [0.5, 0.92],
     hotspotOffset: [0.5, 0.5, 0],
-    drawOffset: { S: [-0.08, -0.08, 0], W: [-0.08, -0.08, 0], E: [-0.08, -0.08, 0], N: [-0.08, -0.08, 0] },
+    drawOffset: {
+      S: [-0.08, -0.08, 0],
+      W: [-0.08, -0.08, 0],
+      E: [-0.08, -0.08, 0],
+      N: [-0.08, -0.08, 0],
+    },
     directions: { S: frames.S, W: frames.W, E: frames.E, N: frames.N },
     frames,
     animations: {
@@ -868,7 +898,7 @@ putFile(
       // Energetic rhythmic FF8 battle ostinato
       const riff = [220.0, 220.0, 261.63, 293.66, 329.63, 293.66, 261.63, 246.94];
       const f = riff[Math.floor(t * 4) % riff.length];
-      const beat = ((t * 4) % 1) < 0.08 ? 0.14 : 0;
+      const beat = (t * 4) % 1 < 0.08 ? 0.14 : 0;
       return (
         (Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(6 * Math.PI * f * t)) *
           0.16 *
@@ -896,7 +926,11 @@ putFile(
     durationSec: 0.42,
     renderSample: t => {
       const freq = 420 + t * 980;
-      return (Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(4 * Math.PI * freq * t)) * 0.28 * Math.exp(-t * 4);
+      return (
+        (Math.sin(2 * Math.PI * freq * t) + 0.3 * Math.sin(4 * Math.PI * freq * t)) *
+        0.28 *
+        Math.exp(-t * 4)
+      );
     },
   })
 );
@@ -904,7 +938,8 @@ putFile(
   'audio/sfx/sfx_fire.wav',
   encodeWav({
     durationSec: 0.35,
-    renderSample: t => Math.sin(2 * Math.PI * (240 + Math.sin(t * 90) * 80) * t) * 0.32 * Math.exp(-t * 5.5),
+    renderSample: t =>
+      Math.sin(2 * Math.PI * (240 + Math.sin(t * 90) * 80) * t) * 0.32 * Math.exp(-t * 5.5),
   })
 );
 putFile(
@@ -912,14 +947,17 @@ putFile(
   encodeWav({
     durationSec: 0.36,
     renderSample: t =>
-      (Math.sin(2 * Math.PI * 1120 * t) + 0.5 * Math.sin(2 * Math.PI * 1680 * t)) * 0.28 * Math.exp(-t * 6.5),
+      (Math.sin(2 * Math.PI * 1120 * t) + 0.5 * Math.sin(2 * Math.PI * 1680 * t)) *
+      0.28 *
+      Math.exp(-t * 6.5),
   })
 );
 putFile(
   'audio/sfx/sfx_thunder.wav',
   encodeWav({
     durationSec: 0.32,
-    renderSample: t => Math.sin(2 * Math.PI * (110 + Math.sin(t * 240) * 60) * t) * 0.4 * Math.exp(-t * 9),
+    renderSample: t =>
+      Math.sin(2 * Math.PI * (110 + Math.sin(t * 240) * 60) * t) * 0.4 * Math.exp(-t * 9),
   })
 );
 putFile(
@@ -937,7 +975,8 @@ putFile(
   encodeWav({
     durationSec: 0.36,
     renderSample: t => {
-      const env = Math.sin(Math.min(1, t / 0.08) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.08) * 6.5);
+      const env =
+        Math.sin(Math.min(1, t / 0.08) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.08) * 6.5);
       const pitch = 780 + Math.sin((t / 0.36) * Math.PI) * 320 - t * 220;
       const formant = Math.sin(2 * Math.PI * pitch * t) + 0.32 * Math.sin(4 * Math.PI * pitch * t);
       return formant * 0.24 * env;
@@ -949,7 +988,8 @@ putFile(
   encodeWav({
     durationSec: 0.38,
     renderSample: t => {
-      const env = Math.sin(Math.min(1, t / 0.09) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.09) * 5.8);
+      const env =
+        Math.sin(Math.min(1, t / 0.09) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.09) * 5.8);
       const pitch = 520 + Math.sin((t / 0.38) * Math.PI) * 210 - t * 140;
       const formant = Math.sin(2 * Math.PI * pitch * t) + 0.38 * Math.sin(4 * Math.PI * pitch * t);
       return formant * 0.26 * env;
@@ -996,7 +1036,12 @@ function buildBalambGardenMap() {
 
       // Northern Quad Fountain Courtyard & Overlook Deck (height 1 terrace)
       if (y >= 1 && y <= 4 && x >= 1 && x <= W - 2) {
-        tile = x >= 8 && x <= 13 ? 'GARDEN_MARBLE' : x >= 5 && x <= 16 ? 'GARDEN_QUAD_GRASS' : 'GARDEN_WOOD_DECK';
+        tile =
+          x >= 8 && x <= 13
+            ? 'GARDEN_MARBLE'
+            : x >= 5 && x <= 16
+              ? 'GARDEN_QUAD_GRASS'
+              : 'GARDEN_WOOD_DECK';
         z = 1;
       }
       if ((x === 5 || x === 16) && y >= 2 && y <= 3) {
@@ -1087,36 +1132,165 @@ function buildBalambGardenMap() {
       fogHeightFalloff: 0.28,
     },
     lights: [
-      { id: 'hall_dir_cyan', pos: [10.5, 11.5, 1.9], color: [0.24, 0.54, 0.62], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
-      { id: 'hall_lamp_nw', pos: [8.5, 8.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'hall_lamp_ne', pos: [13.5, 8.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'hall_lamp_sw', pos: [8.5, 16.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'hall_lamp_se', pos: [13.5, 16.5, 1.5], color: [0.55, 0.42, 0.22], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'quad_fountain_glow', pos: [10.5, 2.5, 2.2], color: [0.24, 0.54, 0.62], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
+      {
+        id: 'hall_dir_cyan',
+        pos: [10.5, 11.5, 1.9],
+        color: [0.24, 0.54, 0.62],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.03, 0.04],
+      },
+      {
+        id: 'hall_lamp_nw',
+        pos: [8.5, 8.5, 1.5],
+        color: [0.55, 0.42, 0.22],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'hall_lamp_ne',
+        pos: [13.5, 8.5, 1.5],
+        color: [0.55, 0.42, 0.22],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'hall_lamp_sw',
+        pos: [8.5, 16.5, 1.5],
+        color: [0.55, 0.42, 0.22],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'hall_lamp_se',
+        pos: [13.5, 16.5, 1.5],
+        color: [0.55, 0.42, 0.22],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'quad_fountain_glow',
+        pos: [10.5, 2.5, 2.2],
+        color: [0.24, 0.54, 0.62],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.03, 0.04],
+      },
     ],
     emitters: [
       { id: 'garden_halo_pollen', preset: 'pollen', pos: [10.5, 11.5, 2.2], rate: 5, radius: 6 },
-      { id: 'quad_fountain_spray', preset: 'fountain', pos: [10.5, 2.5, 2.0], rate: 8, radius: 1.5 },
+      {
+        id: 'quad_fountain_spray',
+        preset: 'fountain',
+        pos: [10.5, 2.5, 2.0],
+        rate: 8,
+        radius: 1.5,
+      },
       { id: 'quad_petals', preset: 'petals', pos: [6.0, 2.5, 2.4], rate: 5, radius: 5 },
     ],
     objects: [
-      { id: 'garden_ring_3d', type: 'garden_directory_ring', pos: [10.5, 11.5, 0.05], useScale: [1.35, 1.35, 1.35] },
+      {
+        id: 'garden_ring_3d',
+        type: 'garden_directory_ring',
+        pos: [10.5, 11.5, 0.05],
+        useScale: [1.35, 1.35, 1.35],
+      },
       { id: 'quad_pine_w', type: 'world_pine', pos: [3.2, 2.2, 1.0], useScale: [0.85, 0.85, 0.85] },
-      { id: 'quad_pine_e', type: 'world_pine', pos: [18.2, 2.2, 1.0], useScale: [0.85, 0.85, 0.85] },
+      {
+        id: 'quad_pine_e',
+        type: 'world_pine',
+        pos: [18.2, 2.2, 1.0],
+        useScale: [0.85, 0.85, 0.85],
+      },
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [10, 15, 0], facing: 'N' },
-      { id: 'quistis', type: 'quistis', pos: [11, 9, 0], facing: 'S', cutscene: 'cutscenes/garden_morning.pxc', scripts: { onInteract: 'sprite/quistis_brief' } },
-      { id: 'zell', type: 'zell', pos: [5, 12, 0], facing: 'E', scripts: { onInteract: 'sprite/zell_banter' } },
-      { id: 'selphie', type: 'selphie', pos: [16, 12, 0], facing: 'W', scripts: { onInteract: 'sprite/selphie_tour' } },
-      { id: 'cadet_m', type: 'cadet_m', pos: [4, 9, 0], facing: 'S', scripts: { onInteract: 'sprite/triple_triad' } },
-      { id: 'cadet_f', type: 'cadet_f', pos: [12, 4, 1], facing: 'S', scripts: { onInteract: 'sprite/cadet_junction' } },
-      { id: 'tuxedo_cat', type: 'tuxedo_cat', pos: [8, 13, 0], facing: 'E', scripts: { onInteract: 'sprite/tuxedo_cat_interact' } },
-      { id: 'orange_tabby_cat', type: 'orange_tabby_cat', pos: [13, 13, 0], facing: 'W', scripts: { onInteract: 'sprite/orange_tabby_cat_interact' } },
-      { id: 'draw_cure', type: 'draw_point', pos: [7, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/draw_cure' } },
-      { id: 'save_garden', type: 'save_point', pos: [14, 3, 1], facing: 'S', scripts: { onInteract: 'sprite/save_heal' } },
-      { id: 'dir_kiosk', type: 'directory_kiosk', pos: [10, 12, 0], facing: 'S', scripts: { onInteract: 'sprite/directory_kiosk' } },
-      { id: 'exit_to_overworld', type: 'zone_portal', pos: [10, 18, 0], facing: 'S', zones: ['balamb_overworld'], targetPortal: 'portal_garden', targetFacing: 'E', transition: { effect: 'fade', duration: 500 }, scripts: { onInteract: 'sprite/to_overworld' } },
+      {
+        id: 'quistis',
+        type: 'quistis',
+        pos: [11, 9, 0],
+        facing: 'S',
+        cutscene: 'cutscenes/garden_morning.pxc',
+        scripts: { onInteract: 'sprite/quistis_brief' },
+      },
+      {
+        id: 'zell',
+        type: 'zell',
+        pos: [5, 12, 0],
+        facing: 'E',
+        scripts: { onInteract: 'sprite/zell_banter' },
+      },
+      {
+        id: 'selphie',
+        type: 'selphie',
+        pos: [16, 12, 0],
+        facing: 'W',
+        scripts: { onInteract: 'sprite/selphie_tour' },
+      },
+      {
+        id: 'cadet_m',
+        type: 'cadet_m',
+        pos: [4, 9, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/triple_triad' },
+      },
+      {
+        id: 'cadet_f',
+        type: 'cadet_f',
+        pos: [12, 4, 1],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/cadet_junction' },
+      },
+      {
+        id: 'tuxedo_cat',
+        type: 'tuxedo_cat',
+        pos: [8, 13, 0],
+        facing: 'E',
+        scripts: { onInteract: 'sprite/tuxedo_cat_interact' },
+      },
+      {
+        id: 'orange_tabby_cat',
+        type: 'orange_tabby_cat',
+        pos: [13, 13, 0],
+        facing: 'W',
+        scripts: { onInteract: 'sprite/orange_tabby_cat_interact' },
+      },
+      {
+        id: 'draw_cure',
+        type: 'draw_point',
+        pos: [7, 3, 1],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/draw_cure' },
+      },
+      {
+        id: 'save_garden',
+        type: 'save_point',
+        pos: [14, 3, 1],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/save_heal' },
+      },
+      {
+        id: 'dir_kiosk',
+        type: 'directory_kiosk',
+        pos: [10, 12, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/directory_kiosk' },
+      },
+      {
+        id: 'exit_to_overworld',
+        type: 'zone_portal',
+        pos: [10, 18, 0],
+        facing: 'S',
+        zones: ['balamb_overworld'],
+        targetPortal: 'portal_garden',
+        targetFacing: 'E',
+        transition: { effect: 'fade', duration: 500 },
+        scripts: { onInteract: 'sprite/to_overworld' },
+      },
       { id: 'garden_fountain', type: 'prop_fountain_statue', pos: [10, 2, 1], facing: 'S' },
       { id: 'palm_w', type: 'prop_potted_palm', pos: [4, 2, 1], facing: 'S' },
       { id: 'palm_e', type: 'prop_potted_palm', pos: [17, 2, 1], facing: 'S' },
@@ -1220,26 +1394,111 @@ function buildBalambOverworldMap() {
       fogHeightFalloff: 0.24,
     },
     lights: [
-      { id: 'ow_garden_halo', pos: [4.2, 3.2, 1.8], color: [0.26, 0.56, 0.65], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.03, 0.04] },
-      { id: 'ow_town_glow', pos: [3.4, 9.5, 1.5], color: [0.58, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'ow_cavern_glow', pos: [21.0, 5.4, 1.8], color: [0.62, 0.28, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.03, 0.02, 0.01] },
+      {
+        id: 'ow_garden_halo',
+        pos: [4.2, 3.2, 1.8],
+        color: [0.26, 0.56, 0.65],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.03, 0.04],
+      },
+      {
+        id: 'ow_town_glow',
+        pos: [3.4, 9.5, 1.5],
+        color: [0.58, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'ow_cavern_glow',
+        pos: [21.0, 5.4, 1.8],
+        color: [0.62, 0.28, 0.1],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.03, 0.02, 0.01],
+      },
     ],
     objects: [
-      { id: 'garden_ext_landmark', type: 'balamb_garden_ext', pos: [4.2, 3.2, 0.05], useScale: [1.4, 1.4, 1.4] },
-      { id: 'balamb_town_landmark', type: 'balamb_town_ext', pos: [3.2, 9.0, 0.05], useScale: [1.25, 1.25, 1.25] },
-      { id: 'fire_cavern_landmark', type: 'fire_cavern_arch', pos: [21.0, 5.2, 1.0], useScale: [1.35, 1.35, 1.35] },
+      {
+        id: 'garden_ext_landmark',
+        type: 'balamb_garden_ext',
+        pos: [4.2, 3.2, 0.05],
+        useScale: [1.4, 1.4, 1.4],
+      },
+      {
+        id: 'balamb_town_landmark',
+        type: 'balamb_town_ext',
+        pos: [3.2, 9.0, 0.05],
+        useScale: [1.25, 1.25, 1.25],
+      },
+      {
+        id: 'fire_cavern_landmark',
+        type: 'fire_cavern_arch',
+        pos: [21.0, 5.2, 1.0],
+        useScale: [1.35, 1.35, 1.35],
+      },
       { id: 'ow_pine_1', type: 'world_pine', pos: [10.0, 3.2, 0.0], useScale: [1.0, 1.0, 1.0] },
       { id: 'ow_pine_2', type: 'world_pine', pos: [12.5, 4.4, 0.0], useScale: [1.1, 1.1, 1.1] },
       { id: 'ow_pine_3', type: 'world_pine', pos: [14.2, 2.8, 0.0], useScale: [0.95, 0.95, 0.95] },
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [6, 5, 0], facing: 'E' },
-      { id: 'quistis', type: 'quistis', pos: [7, 6, 0], facing: 'S', scripts: { onInteract: 'sprite/quistis_brief' } },
-      { id: 'draw_thunder', type: 'draw_point', pos: [12, 5, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_thunder' } },
-      { id: 'bite_bug_patrol', type: 'bite_bug', pos: [13, 9, 0], facing: 'W', faction: 'enemy', scripts: { onInteract: 'sprite/ow_skirmish' } },
-      { id: 'portal_garden', type: 'zone_portal', pos: [5, 5, 0], facing: 'S', zones: ['balamb_garden'], targetPortal: 'exit_to_overworld', targetFacing: 'N', transition: { effect: 'fade', duration: 500 }, scripts: { onInteract: 'sprite/to_garden' } },
-      { id: 'portal_town', type: 'zone_portal', pos: [4, 10, 0], facing: 'N', zones: ['balamb_town'], targetPortal: 'portal_town_exit', targetFacing: 'S', transition: { effect: 'cross', duration: 500 }, scripts: { onInteract: 'sprite/to_balamb_town' } },
-      { id: 'portal_cavern', type: 'zone_portal', pos: [20, 6, 1], facing: 'W', zones: ['fire_cavern'], targetPortal: 'portal_cavern_exit', targetFacing: 'E', transition: { effect: 'swirl', duration: 600 }, scripts: { onInteract: 'sprite/to_fire_cavern' } },
+      {
+        id: 'quistis',
+        type: 'quistis',
+        pos: [7, 6, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/quistis_brief' },
+      },
+      {
+        id: 'draw_thunder',
+        type: 'draw_point',
+        pos: [12, 5, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/draw_thunder' },
+      },
+      {
+        id: 'bite_bug_patrol',
+        type: 'bite_bug',
+        pos: [13, 9, 0],
+        facing: 'W',
+        faction: 'enemy',
+        scripts: { onInteract: 'sprite/ow_skirmish' },
+      },
+      {
+        id: 'portal_garden',
+        type: 'zone_portal',
+        pos: [5, 5, 0],
+        facing: 'S',
+        zones: ['balamb_garden'],
+        targetPortal: 'exit_to_overworld',
+        targetFacing: 'N',
+        transition: { effect: 'fade', duration: 500 },
+        scripts: { onInteract: 'sprite/to_garden' },
+      },
+      {
+        id: 'portal_town',
+        type: 'zone_portal',
+        pos: [4, 10, 0],
+        facing: 'N',
+        zones: ['balamb_town'],
+        targetPortal: 'portal_town_exit',
+        targetFacing: 'S',
+        transition: { effect: 'cross', duration: 500 },
+        scripts: { onInteract: 'sprite/to_balamb_town' },
+      },
+      {
+        id: 'portal_cavern',
+        type: 'zone_portal',
+        pos: [20, 6, 1],
+        facing: 'W',
+        zones: ['fire_cavern'],
+        targetPortal: 'portal_cavern_exit',
+        targetFacing: 'E',
+        transition: { effect: 'swirl', duration: 600 },
+        scripts: { onInteract: 'sprite/to_fire_cavern' },
+      },
       { id: 'ow_pine_bb_1', type: 'prop_pine_tree', pos: [9, 3, 0], facing: 'S' },
       { id: 'ow_cypress_bb_1', type: 'prop_cypress_tree', pos: [7, 4, 0], facing: 'S' },
       { id: 'ow_cypress_bb_2', type: 'prop_cypress_tree', pos: [15, 5, 0], facing: 'S' },
@@ -1324,27 +1583,106 @@ function buildBalambTownMap() {
       fogHeightFalloff: 0.26,
     },
     lights: [
-      { id: 'town_lamp_nw', pos: [5.5, 4.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'town_lamp_ne', pos: [14.5, 4.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'town_lamp_sw', pos: [6.5, 9.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'town_lamp_se', pos: [12.5, 9.5, 1.8], color: [0.6, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
-      { id: 'town_ship_glow', pos: [14.8, 12.6, 1.6], color: [0.62, 0.46, 0.24], attenuation: [0.85, 0.55, 0.35], density: 0.85, scatteringCoefficients: [0.03, 0.02, 0.02] },
+      {
+        id: 'town_lamp_nw',
+        pos: [5.5, 4.5, 1.8],
+        color: [0.6, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'town_lamp_ne',
+        pos: [14.5, 4.5, 1.8],
+        color: [0.6, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'town_lamp_sw',
+        pos: [6.5, 9.5, 1.8],
+        color: [0.6, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'town_lamp_se',
+        pos: [12.5, 9.5, 1.8],
+        color: [0.6, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
+      {
+        id: 'town_ship_glow',
+        pos: [14.8, 12.6, 1.6],
+        color: [0.62, 0.46, 0.24],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.85,
+        scatteringCoefficients: [0.03, 0.02, 0.02],
+      },
     ],
     emitters: [
       { id: 'harbor_fireflies', preset: 'fireflies', pos: [9.5, 8.5, 1.6], rate: 5, radius: 6 },
       { id: 'harbor_spray', preset: 'water', pos: [10.0, 13.5, 0.8], rate: 4, radius: 4 },
     ],
     objects: [
-      { id: 'town_hotel_building', type: 'balamb_town_ext', pos: [4.2, 2.2, 0.05], useScale: [1.3, 1.3, 1.3] },
-      { id: 'harbor_caravel', type: 'balamb_harbor_ship', pos: [14.8, 12.8, 0.05], useScale: [1.6, 1.6, 1.6] },
+      {
+        id: 'town_hotel_building',
+        type: 'balamb_town_ext',
+        pos: [4.2, 2.2, 0.05],
+        useScale: [1.3, 1.3, 1.3],
+      },
+      {
+        id: 'harbor_caravel',
+        type: 'balamb_harbor_ship',
+        pos: [14.8, 12.8, 0.05],
+        useScale: [1.6, 1.6, 1.6],
+      },
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [9, 5, 0], facing: 'S' },
-      { id: 'harbor_triad', type: 'cadet_m', pos: [9, 11, 0], facing: 'N', scripts: { onInteract: 'sprite/harbor_triad' } },
-      { id: 'town_host', type: 'cadet_f', pos: [6, 6, 0], facing: 'E', scripts: { onInteract: 'sprite/town_innkeeper' } },
-      { id: 'draw_town', type: 'draw_point', pos: [15, 7, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_cure' } },
-      { id: 'save_town', type: 'save_point', pos: [4, 8, 0], facing: 'E', scripts: { onInteract: 'sprite/save_heal' } },
-      { id: 'portal_town_exit', type: 'zone_portal', pos: [9, 3, 0], facing: 'S', zones: ['balamb_overworld'], targetPortal: 'portal_town', targetFacing: 'N', transition: { effect: 'cross', duration: 500 }, scripts: { onInteract: 'sprite/to_overworld' } },
+      {
+        id: 'harbor_triad',
+        type: 'cadet_m',
+        pos: [9, 11, 0],
+        facing: 'N',
+        scripts: { onInteract: 'sprite/harbor_triad' },
+      },
+      {
+        id: 'town_host',
+        type: 'cadet_f',
+        pos: [6, 6, 0],
+        facing: 'E',
+        scripts: { onInteract: 'sprite/town_innkeeper' },
+      },
+      {
+        id: 'draw_town',
+        type: 'draw_point',
+        pos: [15, 7, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/draw_cure' },
+      },
+      {
+        id: 'save_town',
+        type: 'save_point',
+        pos: [4, 8, 0],
+        facing: 'E',
+        scripts: { onInteract: 'sprite/save_heal' },
+      },
+      {
+        id: 'portal_town_exit',
+        type: 'zone_portal',
+        pos: [9, 3, 0],
+        facing: 'S',
+        zones: ['balamb_overworld'],
+        targetPortal: 'portal_town',
+        targetFacing: 'N',
+        transition: { effect: 'cross', duration: 500 },
+        scripts: { onInteract: 'sprite/to_overworld' },
+      },
       { id: 'streetlamp_nw', type: 'prop_streetlamp', pos: [5, 4, 0], facing: 'S' },
       { id: 'streetlamp_ne', type: 'prop_streetlamp', pos: [14, 4, 0], facing: 'S' },
       { id: 'streetlamp_sw', type: 'prop_streetlamp', pos: [6, 9, 0], facing: 'S' },
@@ -1447,26 +1785,108 @@ function buildFireCavernMap() {
       fogHeightFalloff: 0.25,
     },
     lights: [
-      { id: 'fc_brazier_nw', pos: [3.5, 5.5, 1.4], color: [0.65, 0.34, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.16, amount: 0.14 } },
-      { id: 'fc_brazier_sw', pos: [3.5, 10.5, 1.4], color: [0.65, 0.34, 0.1], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.16, amount: 0.14 } },
-      { id: 'fc_magma_center', pos: [9.0, 7.5, 1.2], color: [0.65, 0.26, 0.08], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.12, amount: 0.12 } },
-      { id: 'fc_dais_nw', pos: [14.5, 4.5, 2.2], color: [0.65, 0.36, 0.12], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.15, amount: 0.13 } },
-      { id: 'fc_ifrit_aura', pos: [16.5, 7.5, 2.4], color: [0.65, 0.28, 0.08], attenuation: [0.85, 0.55, 0.35], density: 0.9, scatteringCoefficients: [0.04, 0.02, 0.01], flicker: { speed: 0.18, amount: 0.16 } },
+      {
+        id: 'fc_brazier_nw',
+        pos: [3.5, 5.5, 1.4],
+        color: [0.65, 0.34, 0.1],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.04, 0.02, 0.01],
+        flicker: { speed: 0.16, amount: 0.14 },
+      },
+      {
+        id: 'fc_brazier_sw',
+        pos: [3.5, 10.5, 1.4],
+        color: [0.65, 0.34, 0.1],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.04, 0.02, 0.01],
+        flicker: { speed: 0.16, amount: 0.14 },
+      },
+      {
+        id: 'fc_magma_center',
+        pos: [9.0, 7.5, 1.2],
+        color: [0.65, 0.26, 0.08],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.04, 0.02, 0.01],
+        flicker: { speed: 0.12, amount: 0.12 },
+      },
+      {
+        id: 'fc_dais_nw',
+        pos: [14.5, 4.5, 2.2],
+        color: [0.65, 0.36, 0.12],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.04, 0.02, 0.01],
+        flicker: { speed: 0.15, amount: 0.13 },
+      },
+      {
+        id: 'fc_ifrit_aura',
+        pos: [16.5, 7.5, 2.4],
+        color: [0.65, 0.28, 0.08],
+        attenuation: [0.85, 0.55, 0.35],
+        density: 0.9,
+        scatteringCoefficients: [0.04, 0.02, 0.01],
+        flicker: { speed: 0.18, amount: 0.16 },
+      },
     ],
     emitters: [
       { id: 'cavern_embers_1', preset: 'embers', pos: [9.0, 7.0, 1.4], rate: 8, radius: 6 },
       { id: 'cavern_embers_2', preset: 'embers', pos: [16.0, 7.5, 2.2], rate: 9, radius: 4 },
     ],
     objects: [
-      { id: 'cavern_inner_arch', type: 'fire_cavern_arch', pos: [1.5, 7.0, 0.0], useScale: [1.15, 1.15, 1.15] },
+      {
+        id: 'cavern_inner_arch',
+        type: 'fire_cavern_arch',
+        pos: [1.5, 7.0, 0.0],
+        useScale: [1.15, 1.15, 1.15],
+      },
     ],
     sprites: [
       { id: 'avatar', type: 'squall', pos: [2, 7, 0], facing: 'E' },
-      { id: 'draw_blizzard', type: 'draw_point', pos: [4, 3, 0], facing: 'S', scripts: { onInteract: 'sprite/draw_blizzard' } },
-      { id: 'save_cavern', type: 'save_point', pos: [4, 11, 0], facing: 'N', scripts: { onInteract: 'sprite/save_heal' } },
-      { id: 'bomb_guard', type: 'bomb', pos: [9, 7, 0], facing: 'W', faction: 'enemy', scripts: { onInteract: 'sprite/cavern_bomb' } },
-      { id: 'ifrit', type: 'ifrit', pos: [16, 7, 1], facing: 'W', faction: 'enemy', cutscene: 'cutscenes/ifrit_challenge.pxc', scripts: { onInteract: 'sprite/ifrit_duel' } },
-      { id: 'portal_cavern_exit', type: 'zone_portal', pos: [1, 7, 0], facing: 'E', zones: ['balamb_overworld'], targetPortal: 'portal_cavern', targetFacing: 'W', transition: { effect: 'swirl', duration: 600 }, scripts: { onInteract: 'sprite/to_overworld' } },
+      {
+        id: 'draw_blizzard',
+        type: 'draw_point',
+        pos: [4, 3, 0],
+        facing: 'S',
+        scripts: { onInteract: 'sprite/draw_blizzard' },
+      },
+      {
+        id: 'save_cavern',
+        type: 'save_point',
+        pos: [4, 11, 0],
+        facing: 'N',
+        scripts: { onInteract: 'sprite/save_heal' },
+      },
+      {
+        id: 'bomb_guard',
+        type: 'bomb',
+        pos: [9, 7, 0],
+        facing: 'W',
+        faction: 'enemy',
+        scripts: { onInteract: 'sprite/cavern_bomb' },
+      },
+      {
+        id: 'ifrit',
+        type: 'ifrit',
+        pos: [16, 7, 1],
+        facing: 'W',
+        faction: 'enemy',
+        cutscene: 'cutscenes/ifrit_challenge.pxc',
+        scripts: { onInteract: 'sprite/ifrit_duel' },
+      },
+      {
+        id: 'portal_cavern_exit',
+        type: 'zone_portal',
+        pos: [1, 7, 0],
+        facing: 'E',
+        zones: ['balamb_overworld'],
+        targetPortal: 'portal_cavern',
+        targetFacing: 'W',
+        transition: { effect: 'swirl', duration: 600 },
+        scripts: { onInteract: 'sprite/to_overworld' },
+      },
       { id: 'brazier_nw', type: 'prop_cavern_brazier', pos: [3, 5, 0], facing: 'S' },
       { id: 'brazier_sw', type: 'prop_cavern_brazier', pos: [3, 10, 0], facing: 'N' },
       { id: 'brazier_dais_n', type: 'prop_cavern_brazier', pos: [14, 4, 1], facing: 'W' },
@@ -1488,20 +1908,82 @@ buildFireCavernMap();
 // 8. Editor-Linked Characters, RPG Database, VFX & Cutscenes
 // ---------------------------------------------------------------------------
 putJson('data/classes.json', [
-  { id: 'seed_gunblade', name: 'SeeD Specialist', hpBase: 480, mpBase: 80, atk: 34, def: 18, spd: 14 },
-  { id: 'seed_instructor', name: 'Garden Instructor', hpBase: 420, mpBase: 120, atk: 24, def: 16, spd: 15 },
+  {
+    id: 'seed_gunblade',
+    name: 'SeeD Specialist',
+    hpBase: 480,
+    mpBase: 80,
+    atk: 34,
+    def: 18,
+    spd: 14,
+  },
+  {
+    id: 'seed_instructor',
+    name: 'Garden Instructor',
+    hpBase: 420,
+    mpBase: 120,
+    atk: 24,
+    def: 16,
+    spd: 15,
+  },
   { id: 'seed_brawler', name: 'Martial Cadet', hpBase: 510, mpBase: 60, atk: 32, def: 20, spd: 16 },
-  { id: 'garden_committee', name: 'Festival Cadet', hpBase: 390, mpBase: 110, atk: 22, def: 15, spd: 17 },
+  {
+    id: 'garden_committee',
+    name: 'Festival Cadet',
+    hpBase: 390,
+    mpBase: 110,
+    atk: 22,
+    def: 15,
+    spd: 17,
+  },
 ]);
 
 putJson('data/skills.json', [
-  { id: 'renzokuken', name: 'Renzokuken', mpCost: 0, power: 2.2, type: 'physical', vfxScript: 'vfx/renzokuken.vfx.json', cutawayScript: 'cutscenes/vfx_renzokuken.pxc' },
-  { id: 'blizzard', name: 'Blizzard', mpCost: 8, power: 1.65, element: 'ice', vfxScript: 'vfx/diamond_dust.vfx.json' },
-  { id: 'fire', name: 'Fire', mpCost: 8, power: 1.5, element: 'fire', vfxScript: 'vfx/hellfire.vfx.json' },
+  {
+    id: 'renzokuken',
+    name: 'Renzokuken',
+    mpCost: 0,
+    power: 2.2,
+    type: 'physical',
+    vfxScript: 'vfx/renzokuken.vfx.json',
+    cutawayScript: 'cutscenes/vfx_renzokuken.pxc',
+  },
+  {
+    id: 'blizzard',
+    name: 'Blizzard',
+    mpCost: 8,
+    power: 1.65,
+    element: 'ice',
+    vfxScript: 'vfx/diamond_dust.vfx.json',
+  },
+  {
+    id: 'fire',
+    name: 'Fire',
+    mpCost: 8,
+    power: 1.5,
+    element: 'fire',
+    vfxScript: 'vfx/hellfire.vfx.json',
+  },
   { id: 'thunder', name: 'Thunder', mpCost: 8, power: 1.55, element: 'lightning' },
   { id: 'cure', name: 'Cure', mpCost: 6, power: 1.8, type: 'heal' },
-  { id: 'gf_shiva', name: 'GF Shiva — Diamond Dust', mpCost: 18, power: 2.75, element: 'ice', vfxScript: 'vfx/diamond_dust.vfx.json', cutawayScript: 'cutscenes/vfx_diamond_dust.pxc' },
-  { id: 'gf_ifrit', name: 'GF Ifrit — Hellfire', mpCost: 20, power: 2.9, element: 'fire', vfxScript: 'vfx/hellfire.vfx.json', cutawayScript: 'cutscenes/vfx_hellfire.pxc' },
+  {
+    id: 'gf_shiva',
+    name: 'GF Shiva — Diamond Dust',
+    mpCost: 18,
+    power: 2.75,
+    element: 'ice',
+    vfxScript: 'vfx/diamond_dust.vfx.json',
+    cutawayScript: 'cutscenes/vfx_diamond_dust.pxc',
+  },
+  {
+    id: 'gf_ifrit',
+    name: 'GF Ifrit — Hellfire',
+    mpCost: 20,
+    power: 2.9,
+    element: 'fire',
+    vfxScript: 'vfx/hellfire.vfx.json',
+    cutawayScript: 'cutscenes/vfx_hellfire.pxc',
+  },
 ]);
 
 putJson('data/items.json', [
@@ -1531,10 +2013,42 @@ putJson('data/stages.json', [
 ]);
 
 for (const c of [
-  { id: 'squall', name: 'Squall Leonhart', classId: 'seed_gunblade', outfitId: 'seed_cadet_coat', sprite: 'sprites/squall.json', portraitSrc: 'textures/portraits/squall.png', skills: ['renzokuken', 'blizzard', 'cure', 'gf_shiva'] },
-  { id: 'quistis', name: 'Quistis Trepe', classId: 'seed_instructor', outfitId: 'instructor_attire', sprite: 'sprites/quistis.json', portraitSrc: 'textures/portraits/quistis.png', skills: ['thunder', 'cure', 'gf_shiva'] },
-  { id: 'zell', name: 'Zell Dincht', classId: 'seed_brawler', outfitId: 'garden_uniform', sprite: 'sprites/zell.json', portraitSrc: 'textures/portraits/zell.png', skills: ['fire', 'cure'] },
-  { id: 'selphie', name: 'Selphie Tilmitt', classId: 'garden_committee', outfitId: 'garden_uniform', sprite: 'sprites/selphie.json', portraitSrc: 'textures/portraits/selphie.png', skills: ['cure', 'thunder'] },
+  {
+    id: 'squall',
+    name: 'Squall Leonhart',
+    classId: 'seed_gunblade',
+    outfitId: 'seed_cadet_coat',
+    sprite: 'sprites/squall.json',
+    portraitSrc: 'textures/portraits/squall.png',
+    skills: ['renzokuken', 'blizzard', 'cure', 'gf_shiva'],
+  },
+  {
+    id: 'quistis',
+    name: 'Quistis Trepe',
+    classId: 'seed_instructor',
+    outfitId: 'instructor_attire',
+    sprite: 'sprites/quistis.json',
+    portraitSrc: 'textures/portraits/quistis.png',
+    skills: ['thunder', 'cure', 'gf_shiva'],
+  },
+  {
+    id: 'zell',
+    name: 'Zell Dincht',
+    classId: 'seed_brawler',
+    outfitId: 'garden_uniform',
+    sprite: 'sprites/zell.json',
+    portraitSrc: 'textures/portraits/zell.png',
+    skills: ['fire', 'cure'],
+  },
+  {
+    id: 'selphie',
+    name: 'Selphie Tilmitt',
+    classId: 'garden_committee',
+    outfitId: 'garden_uniform',
+    sprite: 'sprites/selphie.json',
+    portraitSrc: 'textures/portraits/selphie.png',
+    skills: ['cure', 'thunder'],
+  },
 ]) {
   putJson(`characters/${c.id}.json`, c);
 }
@@ -1897,13 +2411,13 @@ return function(time, params)
     FF8Local.cooldown = math.max(0, FF8Local.cooldown - 16.67)
   end
 
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
-
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
-    return
-  end
 
   if pixos.is_action_pressed('menu') or (FF8Local.menuOpen and pixos.is_action_pressed('cancel')) then
     if FF8Local.menuOpen then
@@ -2314,12 +2828,12 @@ return function(time, params)
   if world and pixos.from(world, 'isPaused') then return end
   local dt = (type(time) == 'number' and time > 0 and time < 120) and time or 16.67
 
-  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
-  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
-
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
     return
   end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
 
   if pixos.is_action_pressed('explore') then
     pixos.hide_action_menu()
@@ -2336,6 +2850,7 @@ return function(time, params)
   local dmg = 0
   if chosen == 'Gunblade Trigger (Attack)' then
     pixos.play_sfx('audio/sfx/sfx_gunblade.wav')
+    pixos.play_pixel_vfx('slash', { targetId = FF8Battle.enemyId })
     pixos.hit_stop(75)
     pixos.screen_shake(0.3, 180)
     local critBonus = ff8_flag('ff8_has_ifrit', false) and 45 or 0
@@ -2351,6 +2866,7 @@ return function(time, params)
     end
     pixos.set_flag('ff8_blizzard', blizzardStock - 1)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
+    pixos.play_pixel_vfx('ice', { targetId = FF8Battle.enemyId })
     dmg = FF8Battle.weakness == 'ice' and 260 or 150
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('BLIZZARD (WEAKNESS!) ' .. tostring(dmg) .. ' DMG', '#60a5fa', 1100)
@@ -2363,6 +2879,7 @@ return function(time, params)
     end
     pixos.set_flag('ff8_thunder', thunderStock - 1)
     pixos.play_sfx('audio/sfx/sfx_thunder.wav')
+    pixos.play_pixel_vfx('lightning', { targetId = FF8Battle.enemyId })
     dmg = 175
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('THUNDER! ' .. tostring(dmg) .. ' DMG', '#facc15', 1100)
@@ -2375,12 +2892,14 @@ return function(time, params)
     end
     pixos.set_flag('ff8_mp', mp - 18)
     pixos.play_sfx('audio/sfx/sfx_blizzard.wav')
+    pixos.play_pixel_vfx('ice', { targetId = FF8Battle.enemyId })
     pixos.screen_shake(0.4, 300)
     dmg = FF8Battle.weakness == 'ice' and 420 or 260
     FF8Battle.enemyHp = math.max(0, FF8Battle.enemyHp - dmg)
     pixos.show_banner('GF SHIVA — DIAMOND DUST! ' .. tostring(dmg) .. ' DMG!', '#93c5fd', 1400)
   elseif string.find(chosen, 'Draw Magic', 1, true) then
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
     pixos.set_flag('ff8_blizzard', ff8_flag('ff8_blizzard', 4) + 3)
     pixos.set_flag('ff8_cure', ff8_flag('ff8_cure', 4) + 2)
     pixos.show_banner('DRAWN +3 Blizzard, +2 Cure to Junction Stock!', '#2dd4bf', 1200)
@@ -2393,6 +2912,7 @@ return function(time, params)
     end
     pixos.set_flag('ff8_cure', cureStock - 1)
     pixos.play_sfx('audio/sfx/sfx_draw.wav')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
     local maxHp = ff8_flag('ff8_max_hp', 520)
     pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 240))
     pixos.show_banner('CURE! +240 HP', '#4ade80', 1100)
@@ -2404,6 +2924,7 @@ return function(time, params)
       return
     end
     pixos.set_flag('ff8_potions', potions - 1)
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
     local maxHp = ff8_flag('ff8_max_hp', 520)
     pixos.set_flag('ff8_hp', math.min(maxHp, ff8_flag('ff8_hp', 520) + 200))
     pixos.show_banner('POTION! +200 HP', '#4ade80', 1100)
@@ -2835,7 +3356,9 @@ putJson('manifest.json', {
     'save_point',
     'directory_kiosk',
     'zone_portal',
-    ...MID_PROP_IDS.filter(p => !['draw_point', 'save_point', 'directory_kiosk', 'zone_portal'].includes(p)),
+    ...MID_PROP_IDS.filter(
+      p => !['draw_point', 'save_point', 'directory_kiosk', 'zone_portal'].includes(p)
+    ),
     ...TALL_PROP_IDS,
   ],
   models: importedModels,

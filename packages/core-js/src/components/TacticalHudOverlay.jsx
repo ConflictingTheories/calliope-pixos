@@ -55,7 +55,21 @@ export default function TacticalHudOverlay({
   previewState = null,
   onPreviewAction = null,
   showTouchControls = false,
+  engine = null,
+  containerRef = null,
 }) {
+  const getEngine = useCallback(
+    () => engine || (typeof window !== 'undefined' ? window.__pixosEngine : null),
+    [engine]
+  );
+  const getWorld = useCallback(() => {
+    const eng = engine || (typeof window !== 'undefined' ? window.__pixosEngine : null);
+    return (
+      eng?.spritz?.world ||
+      eng?.world ||
+      (typeof window !== 'undefined' ? window.__pixosWorld : null)
+    );
+  }, [engine]);
   const isPreview = Boolean(previewState);
   const [touchOverride, setTouchOverride] = useState(null);
   const [activeVirtualKeys, setActiveVirtualKeys] = useState({});
@@ -66,6 +80,7 @@ export default function TacticalHudOverlay({
   const [portraitSrc, setPortraitSrc] = useState(null);
   const [choice, setChoice] = useState(null);
   const [choiceIndex, setChoiceIndex] = useState(0);
+  const [declMenuIndex, setDeclMenuIndex] = useState(0);
   const [declarativeUi, setDeclarativeUi] = useState({
     meters: [],
     counters: [],
@@ -97,7 +112,7 @@ export default function TacticalHudOverlay({
       setPortraitSrc(portraitCacheRef.current[raw]);
       return;
     }
-    const zip = typeof window !== 'undefined' ? window.__pixosWorld?.spritz?.zip : null;
+    const zip = getWorld()?.spritz?.zip || getEngine()?.spritz?.zip || null;
     if (zip && typeof zip.file === 'function') {
       const clean = raw.replace(/^\/+/, '');
       const entry =
@@ -126,7 +141,23 @@ export default function TacticalHudOverlay({
     return () => {
       cancelled = true;
     };
-  }, [activeMessage?.portrait]);
+  }, [activeMessage?.portrait, getEngine, getWorld]);
+
+  // Revoke cached portrait blob URLs on unmount to avoid memory leaks.
+  useEffect(() => {
+    const cache = portraitCacheRef.current;
+    return () => {
+      for (const url of Object.values(cache)) {
+        if (typeof url === 'string' && url.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (isPreview) return undefined;
@@ -243,13 +274,16 @@ export default function TacticalHudOverlay({
     setRuntimeTheme(null);
   }, [theme]);
 
-  // Poll world state for dialogue/choices when enabled (e.g. inside Editor SceneTest)
+  // Sync world state for dialogue/choices reactively via engine prop and pixos:dialog-update / pixos:world-ready events.
   useEffect(() => {
     if (!renderDialogue || isPreview) return undefined;
-    const id = setInterval(() => {
+    if (typeof window !== 'undefined') {
+      window.__pixosDialogUIMounted = true;
+    }
+    const syncFromWorld = () => {
       try {
-        const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
-        if (!world) return;
+        const world = getWorld();
+        if (!world) return false;
         world._dialogUIActive = true;
         if (world._pendingMessage) {
           setMessage(prev => (prev === world._pendingMessage ? prev : world._pendingMessage));
@@ -265,12 +299,56 @@ export default function TacticalHudOverlay({
         } else {
           setChoice(prev => (prev ? null : prev));
         }
+        return true;
       } catch {
-        // Ignore polling errors while world initializes
+        return false;
       }
-    }, 80);
-    return () => clearInterval(id);
-  }, [renderDialogue, isPreview]);
+    };
+    const onDialogUpdate = () => {
+      syncFromWorld();
+    };
+    window.addEventListener('pixos:dialog-update', onDialogUpdate);
+    window.addEventListener('pixos:world-ready', onDialogUpdate);
+    syncFromWorld();
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.__pixosDialogUIMounted = false;
+      }
+      window.removeEventListener('pixos:dialog-update', onDialogUpdate);
+      window.removeEventListener('pixos:world-ready', onDialogUpdate);
+    };
+  }, [renderDialogue, isPreview, getWorld]);
+
+  // Synchronize HUD modal overlays with the engine's centralized UiFocusManager.
+  useEffect(() => {
+    if (isPreview) return undefined;
+    const uiFocus = getEngine()?.uiFocus || null;
+    if (!uiFocus) return undefined;
+    if (activeHudState.battleResults) {
+      uiFocus.push('hud:battle-results', { blocksGameplay: true, blocksPicker: true });
+    } else {
+      uiFocus.pop('hud:battle-results');
+    }
+    const hasActionMenu =
+      Array.isArray(activeHudState.actionMenu?.items) && activeHudState.actionMenu.items.length > 0;
+    if (hasActionMenu) {
+      uiFocus.push('hud:action-menu', { blocksGameplay: false, blocksPicker: true });
+    } else {
+      uiFocus.pop('hud:action-menu');
+    }
+    return () => {
+      uiFocus.pop('hud:battle-results');
+      uiFocus.pop('hud:action-menu');
+    };
+  }, [isPreview, activeHudState.battleResults, activeHudState.actionMenu, getEngine]);
+
+  // Reset declarative menu cursor whenever the active menu stack changes.
+  const topDeclarativeMenuId = declarativeUi.menus?.length
+    ? declarativeUi.menus[declarativeUi.menus.length - 1].id
+    : null;
+  useEffect(() => {
+    setDeclMenuIndex(0);
+  }, [topDeclarativeMenuId]);
 
   const selectMenuItem = useCallback(
     item => {
@@ -278,7 +356,7 @@ export default function TacticalHudOverlay({
         onPreviewAction?.('menu', item);
         return;
       }
-      const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+      const world = getWorld();
       if (world) {
         world._selectedMenuAction = item;
       }
@@ -292,7 +370,7 @@ export default function TacticalHudOverlay({
       );
       setHudState(prev => ({ ...prev, actionMenu: null }));
     },
-    [isPreview, onPreviewAction, activeHudState.actionMenu]
+    [isPreview, onPreviewAction, activeHudState.actionMenu, getWorld]
   );
 
   const dismissMessage = useCallback(() => {
@@ -301,7 +379,7 @@ export default function TacticalHudOverlay({
       return;
     }
     try {
-      const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+      const world = getWorld();
       if (world?._pendingMessage?.resolve) {
         world._pendingMessage.resolve();
         world._pendingMessage = null;
@@ -310,7 +388,7 @@ export default function TacticalHudOverlay({
       // ignore
     }
     setMessage(null);
-  }, [isPreview, onPreviewAction]);
+  }, [isPreview, onPreviewAction, getWorld]);
 
   const selectChoice = useCallback(
     idx => {
@@ -320,7 +398,7 @@ export default function TacticalHudOverlay({
         return;
       }
       try {
-        const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+        const world = getWorld();
         if (world?._pendingChoice?.resolve) {
           world._pendingChoice.resolve(idx);
           world._pendingChoice = null;
@@ -330,7 +408,7 @@ export default function TacticalHudOverlay({
       }
       setChoice(null);
     },
-    [isPreview, onPreviewAction]
+    [isPreview, onPreviewAction, getWorld]
   );
 
   const dismissBattleResults = useCallback(() => {
@@ -342,7 +420,7 @@ export default function TacticalHudOverlay({
     const cb = current?.onDismiss;
     setHudState(prev => ({ ...prev, battleResults: null }));
     try {
-      const world = typeof window !== 'undefined' ? window.__pixosWorld : null;
+      const world = getWorld();
       if (world?._tacticalHudState) {
         world._tacticalHudState.battleResults = null;
       }
@@ -362,7 +440,7 @@ export default function TacticalHudOverlay({
         return;
       }
       if (current?.returnZone || current?.returnMode) {
-        const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
+        const eng = getEngine();
         const activeWorld = eng?.spritz?.world || eng?.world || world;
         const mm = eng?.modeManager || activeWorld?.modeManager;
         const finishExit = () => {
@@ -396,69 +474,156 @@ export default function TacticalHudOverlay({
     } catch {
       // best-effort dismissal
     }
-  }, [isPreview, onPreviewAction, activeHudState.battleResults]);
+  }, [isPreview, onPreviewAction, activeHudState.battleResults, getEngine, getWorld]);
 
-  // Keyboard support for Battle Results, Action Menu, and (when renderDialogue) Dialogue/Choices
+  // Keyboard support for Battle Results, Declarative Menus, Action Menu, and Dialogue/Choices.
+  // Capture-phase listener stops propagation for all gameplay keys while a modal overlay is open.
   useEffect(() => {
     if (isPreview) return undefined;
     const items = Array.isArray(activeHudState.actionMenu?.items)
       ? activeHudState.actionMenu.items
       : [];
+    const declMenus = Array.isArray(declarativeUi.menus) ? declarativeUi.menus : [];
+    const topDeclMenu = declMenus.length > 0 ? declMenus[declMenus.length - 1] : null;
+
+    const swallowModalKey = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^F\d+$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    const isExternalEditableTarget = target => {
+      if (!target || typeof target !== 'object') return false;
+      const tag = target.tagName;
+      const editable =
+        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target.isContentEditable);
+      if (!editable) return false;
+      const container = containerRef?.current;
+      if (container && typeof container.contains === 'function' && container.contains(target)) {
+        return false;
+      }
+      return true;
+    };
+
     const onKeyDown = e => {
+      // Never hijack keystrokes while the user is typing in a host form field outside the player.
+      if (isExternalEditableTarget(e.target)) return;
       if (activeHudState.battleResults) {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          dismissBattleResults();
+          if (!e.repeat) dismissBattleResults();
+        } else {
+          swallowModalKey(e);
         }
         return;
       }
       if (renderDialogue && activeChoice) {
         const opts = activeChoice.options || [];
-        if (e.key === 'ArrowUp' || e.key === 'w') {
+        const maxIdx = Math.max(0, opts.length - 1);
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
           e.preventDefault();
           e.stopPropagation();
           setChoiceIndex(i => Math.max(0, i - 1));
-        } else if (e.key === 'ArrowDown' || e.key === 's') {
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
           e.preventDefault();
           e.stopPropagation();
-          setChoiceIndex(i => Math.min(opts.length - 1, i + 1));
+          setChoiceIndex(i => Math.min(maxIdx, i + 1));
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          selectChoice(choiceIndex);
+          if (!e.repeat) selectChoice(Math.max(0, Math.min(maxIdx, choiceIndex)));
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          selectChoice(0);
+          if (!e.repeat) selectChoice(0);
+        } else {
+          swallowModalKey(e);
         }
         return;
       }
       if (renderDialogue && activeMessage) {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape' || e.key === 'e') {
+        if (
+          e.key === 'Enter' ||
+          e.key === ' ' ||
+          e.key === 'Escape' ||
+          e.key === 'e' ||
+          e.key === 'E'
+        ) {
           e.preventDefault();
           e.stopPropagation();
-          dismissMessage();
+          if (!e.repeat) dismissMessage();
+        } else {
+          swallowModalKey(e);
+        }
+        return;
+      }
+      if (topDeclMenu) {
+        const dItems = Array.isArray(topDeclMenu.items) ? topDeclMenu.items : [];
+        const eng = getEngine();
+        if (
+          e.key === 'ArrowUp' ||
+          e.key === 'w' ||
+          e.key === 'W' ||
+          e.key === 'ArrowLeft' ||
+          e.key === 'a' ||
+          e.key === 'A'
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (dItems.length > 0) {
+            setDeclMenuIndex(i => (i - 1 + dItems.length) % dItems.length);
+          }
+        } else if (
+          e.key === 'ArrowDown' ||
+          e.key === 's' ||
+          e.key === 'S' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'd' ||
+          e.key === 'D'
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (dItems.length > 0) {
+            setDeclMenuIndex(i => (i + 1) % dItems.length);
+          }
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) {
+            const safeIdx = Math.max(0, Math.min(dItems.length - 1, declMenuIndex));
+            if (dItems[safeIdx] && !dItems[safeIdx].disabled) {
+              eng?.uiManager?.selectMenuItem(topDeclMenu.id, safeIdx);
+            }
+          }
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) eng?.uiManager?.hideMenu(topDeclMenu.id);
+        } else {
+          swallowModalKey(e);
         }
         return;
       }
       if (items.length > 0) {
-        if (e.key === 'ArrowUp' || e.key === 'w') {
+        const safeMenuIndex = Math.max(0, Math.min(items.length - 1, menuIndex));
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
           e.preventDefault();
           e.stopPropagation();
           setMenuIndex(i => (i - 1 + items.length) % items.length);
-        } else if (e.key === 'ArrowDown' || e.key === 's') {
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
           e.preventDefault();
           e.stopPropagation();
           setMenuIndex(i => (i + 1) % items.length);
         } else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          selectMenuItem(items[menuIndex]);
+          if (!e.repeat) selectMenuItem(items[safeMenuIndex]);
         } else if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          selectMenuItem('__cancel__');
+          if (!e.repeat) selectMenuItem('__cancel__');
         }
       }
     };
@@ -468,6 +633,8 @@ export default function TacticalHudOverlay({
     isPreview,
     activeHudState.actionMenu,
     activeHudState.battleResults,
+    declarativeUi.menus,
+    declMenuIndex,
     dismissBattleResults,
     menuIndex,
     selectMenuItem,
@@ -477,6 +644,8 @@ export default function TacticalHudOverlay({
     choiceIndex,
     dismissMessage,
     selectChoice,
+    containerRef,
+    getEngine,
   ]);
 
   const unitList = Object.values(activeHudState.units || {});
@@ -554,10 +723,7 @@ export default function TacticalHudOverlay({
             const stamPct =
               u.maxStamina > 0 ? Math.max(0, Math.min(100, (u.stamina / u.maxStamina) * 100)) : 0;
             const isEnemy =
-              u.faction === 'enemy' ||
-              u.team === 'enemy' ||
-              Boolean(u.isEnemy) ||
-              /enemy|sentinel|boss|foe/i.test(u.id);
+              u.faction === 'enemy' || u.team === 'enemy' || Boolean(u.isEnemy);
             return (
               <div key={u.id} className={`pixos-hud-unit-card ${isEnemy ? 'enemy' : ''}`}>
                 <div className="pixos-hud-unit-header">
@@ -605,6 +771,8 @@ export default function TacticalHudOverlay({
           className="pixos-hud-action-menu pixos-themed-panel"
           role="menu"
           aria-label="Action Menu"
+          onMouseDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
         >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-action-title">
@@ -645,6 +813,8 @@ export default function TacticalHudOverlay({
           className="pixos-hud-dialogue pixos-themed-panel"
           role="dialog"
           aria-modal="true"
+          onMouseDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
           onClick={dismissMessage}
         >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
@@ -675,7 +845,13 @@ export default function TacticalHudOverlay({
       )}
 
       {resolvedLayout.dialogue.enabled !== false && renderDialogue && activeChoice && (
-        <div className="pixos-hud-dialogue pixos-themed-panel" role="dialog" aria-modal="true">
+        <div
+          className="pixos-hud-dialogue pixos-themed-panel"
+          role="dialog"
+          aria-modal="true"
+          onMouseDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
+        >
           <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
           <div className="pixos-hud-dialogue-speaker">Choose an Action</div>
           <div className="pixos-hud-dialogue-text">{activeChoice.prompt}</div>
@@ -697,7 +873,13 @@ export default function TacticalHudOverlay({
       )}
 
       {resolvedLayout.resultsCard.enabled !== false && battleResults && (
-        <div className="pixos-hud-battle-results" role="dialog" aria-label="Summary">
+        <div
+          className="pixos-hud-battle-results"
+          role="dialog"
+          aria-label="Summary"
+          onMouseDown={e => e.stopPropagation()}
+          onPointerDown={e => e.stopPropagation()}
+        >
           <div
             className={`pixos-hud-battle-card pixos-themed-panel ${
               battleResults.victory === false ? 'is-defeat' : 'is-victory'
@@ -798,41 +980,53 @@ export default function TacticalHudOverlay({
         </div>
       )}
 
-      {declarativeUi.menus?.map(menu => (
-        <div
-          key={menu.id}
-          className={`pixos-ui-menu pixos-ui-menu--${menu.layout} pixos-themed-panel`}
-          role="menu"
-          aria-label={menu.title || menu.id}
-        >
-          <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
-          {menu.title && <div className="pixos-ui-menu-title">{menu.title}</div>}
+      {declarativeUi.menus?.map((menu, mIdx) => {
+        const isTopMenu = mIdx === declarativeUi.menus.length - 1;
+        return (
           <div
-            className="pixos-ui-menu-items"
-            style={
-              menu.layout === 'grid'
-                ? { gridTemplateColumns: `repeat(${menu.columns || 2}, minmax(0, 1fr))` }
-                : undefined
-            }
+            key={menu.id}
+            className={`pixos-ui-menu pixos-ui-menu--${menu.layout} pixos-themed-panel`}
+            role="menu"
+            aria-label={menu.title || menu.id}
+            onMouseDown={e => e.stopPropagation()}
+            onPointerDown={e => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
           >
-            {menu.items.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={item.disabled}
-                className="pixos-hud-action-btn"
-                onClick={() => {
-                  const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
-                  eng?.uiManager?.selectMenuItem(menu.id, idx);
-                }}
-              >
-                {item.icon ? `${item.icon} ` : ''}
-                {item.label}
-              </button>
-            ))}
+            <PanelOrnaments ornament={resolvedTheme.cornerOrnament} />
+            {menu.title && <div className="pixos-ui-menu-title">{menu.title}</div>}
+            <div
+              className="pixos-ui-menu-items"
+              style={
+                menu.layout === 'grid'
+                  ? { gridTemplateColumns: `repeat(${menu.columns || 2}, minmax(0, 1fr))` }
+                  : undefined
+              }
+            >
+              {menu.items.map((item, idx) => {
+                const isActive = isTopMenu && idx === declMenuIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={item.disabled}
+                    className={`pixos-hud-action-btn ${isActive ? 'active' : ''}`}
+                    onMouseEnter={() => isTopMenu && setDeclMenuIndex(idx)}
+                    onClick={() => {
+                      getEngine()?.uiManager?.selectMenuItem(menu.id, idx);
+                    }}
+                  >
+                    <span>
+                      {item.icon ? `${item.icon} ` : ''}
+                      {item.label}
+                    </span>
+                    {isActive && <span className="pixos-hud-action-cursor">{cursorGlyph}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {declarativeUi.toasts?.length > 0 && (
         <div className="pixos-ui-toasts" role="status">
@@ -868,8 +1062,7 @@ export default function TacticalHudOverlay({
                 setActiveVirtualKeys(prev =>
                   prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
                 );
-                const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
-                eng?.inputManager?.setVirtualAction?.(btn.action, pressed);
+                getEngine()?.inputManager?.setVirtualAction?.(btn.action, pressed);
                 if (pressed && renderDialogue && activeChoice) {
                   const opts = activeChoice.options || [];
                   if (btn.action === 'move_up') setChoiceIndex(i => Math.max(0, i - 1));
@@ -918,8 +1111,7 @@ export default function TacticalHudOverlay({
                 setActiveVirtualKeys(prev =>
                   prev[btn.action] === pressed ? prev : { ...prev, [btn.action]: pressed }
                 );
-                const eng = typeof window !== 'undefined' ? window.__pixosEngine : null;
-                eng?.inputManager?.setVirtualAction?.(btn.action, pressed);
+                getEngine()?.inputManager?.setVirtualAction?.(btn.action, pressed);
                 if (pressed && btn.action === 'interact') {
                   if (renderDialogue && activeChoice) selectChoice(choiceIndex);
                   else if (renderDialogue && activeMessage) dismissMessage();
@@ -975,4 +1167,6 @@ TacticalHudOverlay.propTypes = {
   previewState: PropTypes.object,
   onPreviewAction: PropTypes.func,
   showTouchControls: PropTypes.bool,
+  engine: PropTypes.object,
+  containerRef: PropTypes.shape({ current: PropTypes.any }),
 };

@@ -1,0 +1,21 @@
+-- Auto-generated PixoScript sprite declaration for "guide_lyra"
+-- Linked from 3D Sprite Baker (3 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["guide_lyra"] = {
+  id = "guide_lyra",
+  config = "sprites/guide_lyra.json",
+  texture = "textures/sprites/guide_lyra.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle"
+  }
+}
+
+function play_guide_lyra_action(actionName)
+  local decl = SPRITE_DECLARATIONS["guide_lyra"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("guide_lyra", anim)
+  end
+  return anim
+end

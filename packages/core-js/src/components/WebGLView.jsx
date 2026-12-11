@@ -16,8 +16,9 @@ import PropTypes from 'prop-types';
 
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
+import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
 import TacticalHudOverlay, { themeToCssVars } from './TacticalHudOverlay.jsx';
-//
+
 const WebGLView = ({
   width,
   height,
@@ -28,6 +29,8 @@ const WebGLView = ({
   manifest,
   controlsHint,
   showTouchControls = 'auto',
+  onEngineReady,
+  onErrorDismiss,
 }) => {
   const canvasClass = classNameProp || legacyClass || 'pixos';
   // Canvas
@@ -36,154 +39,38 @@ const WebGLView = ({
   const gamepadRef = useRef();
   const fileRef = useRef();
   const mmRef = useRef();
+  const containerRef = useRef(null);
 
   const engineRef = useRef(null);
+  const onEngineReadyRef = useRef(onEngineReady);
+  onEngineReadyRef.current = onEngineReady;
 
   const [error, setError] = useState(null);
+  const [bootAttempt, setBootAttempt] = useState(0);
+  const [engineInstance, setEngineInstance] = useState(null);
   const [manifestTheme, setManifestTheme] = useState(() => manifest?.theme || null);
 
   // keyboard & touch - use wrapper functions to guard against uninitialized engine
   const onKeyEvent = e => {
     try {
       if (SpritzProvider && SpritzProvider.onKeyEvent) SpritzProvider.onKeyEvent(e);
-    } catch (err) {
+    } catch {
       // swallow until engine initialized
     }
   };
 
   /**
-   * Handles touch/mouse events with proper coordinate transformation.
-   * The canvas element may be scaled via CSS to fit the viewport, but its
-   * internal resolution (width/height attributes) can differ from the display
-   * size (getBoundingClientRect). This function computes the correct canvas
-   * coordinates by accounting for the scale difference and any offset.
+   * Handles touch/mouse events with proper coordinate transformation via shared helper.
    */
   const onTouchEvent = e => {
     try {
       const canvas = hudRef.current;
-      if (!canvas) {
-        if (SpritzProvider && SpritzProvider.onTouchEvent) SpritzProvider.onTouchEvent(e);
-        return;
-      }
-
-      const rect = canvas.getBoundingClientRect();
-
-      // Handle both mouse and touch events
-      let clientX, clientY;
-      if (e.touches && e.touches.length > 0) {
-        clientX = e.touches[0].clientX;
-        clientY = e.touches[0].clientY;
-      } else if (e.changedTouches && e.changedTouches.length > 0) {
-        clientX = e.changedTouches[0].clientX;
-        clientY = e.changedTouches[0].clientY;
-      } else {
-        clientX = e.clientX;
-        clientY = e.clientY;
-      }
-
-      // Calculate scale factors between internal canvas size and displayed size
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-
-      // Calculate position relative to canvas with proper scaling
-      const canvasX = (clientX - rect.left) * scaleX;
-      const canvasY = (clientY - rect.top) * scaleY;
-
-      // Create adjusted event with canvas-relative coordinates and native Event methods/flags
-      const adjustedEvent = {
-        ...e,
-        type: e.type,
-        button: e.button,
-        buttons: e.buttons,
-        ctrlKey: e.ctrlKey,
-        shiftKey: e.shiftKey,
-        metaKey: e.metaKey,
-        altKey: e.altKey,
-        preventDefault: () => e.preventDefault?.(),
-        stopPropagation: () => e.stopPropagation?.(),
-        clientX: clientX,
-        clientY: clientY,
-        // Pre-computed canvas coordinates for the engine
-        canvasX: canvasX,
-        canvasY: canvasY,
-        pageX: canvasX + rect.left,
-        pageY: canvasY + rect.top,
-        _canvasRect: rect,
-        _scaleX: scaleX,
-        _scaleY: scaleY,
-      };
-
-      if (SpritzProvider && SpritzProvider.onTouchEvent) {
+      const adjustedEvent = normalizePointerEvent(e, canvas);
+      if (adjustedEvent && SpritzProvider && SpritzProvider.onTouchEvent) {
         SpritzProvider.onTouchEvent(adjustedEvent);
       }
     } catch (err) {
       console.warn('onTouchEvent error:', err);
-    }
-  };
-
-  /**
-   * Handles touch/mouse events for gamepad canvas with proper coordinate transformation.
-   */
-  const onGamepadTouchEvent = e => {
-    try {
-      const canvas = gamepadRef.current;
-      if (!canvas) {
-        return;
-      }
-
-      const rect = canvas.getBoundingClientRect();
-
-      // Handle both mouse and touch events
-      let clientX, clientY;
-      if (e.touches && e.touches.length > 0) {
-        clientX = e.touches[0].clientX;
-        clientY = e.touches[0].clientY;
-      } else if (e.changedTouches && e.changedTouches.length > 0) {
-        clientX = e.changedTouches[0].clientX;
-        clientY = e.changedTouches[0].clientY;
-      } else {
-        clientX = e.clientX;
-        clientY = e.clientY;
-      }
-
-      // Calculate scale factors between internal canvas size and displayed size
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-
-      // Calculate position relative to canvas with proper scaling
-      const canvasX = (clientX - rect.left) * scaleX;
-      const canvasY = (clientY - rect.top) * scaleY;
-
-      // Create adjusted event with canvas-relative coordinates and native Event methods/flags
-      const adjustedEvent = {
-        ...e,
-        type: e.type,
-        button: e.button,
-        buttons: e.buttons,
-        ctrlKey: e.ctrlKey,
-        shiftKey: e.shiftKey,
-        metaKey: e.metaKey,
-        altKey: e.altKey,
-        preventDefault: () => e.preventDefault?.(),
-        stopPropagation: () => e.stopPropagation?.(),
-        clientX: clientX,
-        clientY: clientY,
-        // Pre-computed canvas coordinates for the engine
-        canvasX: canvasX,
-        canvasY: canvasY,
-        pageX: canvasX + rect.left,
-        pageY: canvasY + rect.top,
-        _canvasRect: rect,
-        _scaleX: scaleX,
-        _scaleY: scaleY,
-      };
-
-      const activeEngine = engineRef.current;
-      if (activeEngine && activeEngine.inputManager && activeEngine.inputManager.gamepad) {
-        activeEngine.inputManager.gamepad.listen(adjustedEvent);
-      }
-    } catch (err) {
-      console.warn('onGamepadTouchEvent error:', err);
     }
   };
 
@@ -225,10 +112,6 @@ const WebGLView = ({
   }
 
   useEffect(() => {
-    // NOTE: React effects must be synchronous. The engine bootstrap is async,
-    // so it lives in an inner function; the effect returns the real cleanup.
-    // Returning a Promise here (useEffect(async () => ...)) makes React treat
-    // the Promise as the destroy function and throws "destroy is not a function".
     let cancelled = false;
     let engine = null;
     let resizeObserver = null;
@@ -244,6 +127,8 @@ const WebGLView = ({
         const mipmap = mmRef.current;
         const gamepad = gamepadRef.current;
         const fileUpload = fileRef.current;
+
+        if (!canvas || !hud) return;
 
         // Webgl Engine
         engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
@@ -281,7 +166,6 @@ const WebGLView = ({
           resizeObserver = new ResizeObserver(entries => {
             for (const entry of entries) {
               if (entry.target === canvas || entry.target === hud) {
-                // Notify engine of resize
                 if (engine && engine.handleResize) {
                   engine.handleResize();
                 }
@@ -293,9 +177,7 @@ const WebGLView = ({
         }
 
         // Add native event listeners with { passive: false } to allow preventDefault
-        // These must be native listeners, not React synthetic events
         const hudEl = hud;
-        const gamepadEl = gamepad;
         if (hudEl) {
           hudEl.addEventListener('touchstart', onTouchEvent, { passive: false });
           hudEl.addEventListener('touchmove', onTouchEvent, { passive: false });
@@ -306,15 +188,8 @@ const WebGLView = ({
           hudEl.addEventListener('mousemove', onTouchEvent, { passive: false });
         }
 
-        if (gamepadEl) {
-          gamepadEl.addEventListener('touchstart', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('touchmove', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('touchend', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('touchcancel', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('mousedown', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('mouseup', onGamepadTouchEvent, { passive: false });
-          gamepadEl.addEventListener('mousemove', onGamepadTouchEvent, { passive: false });
-        }
+        setEngineInstance(engine);
+        onEngineReadyRef.current?.(engine);
 
         // render loop
         setManifestTheme(
@@ -331,7 +206,6 @@ const WebGLView = ({
     };
 
     const hudEl = hudRef.current;
-    const gamepadEl = gamepadRef.current;
 
     boot();
 
@@ -343,7 +217,6 @@ const WebGLView = ({
         resizeObserver.disconnect();
       }
 
-      // Remove native event listeners using captured elements
       if (hudEl) {
         hudEl.removeEventListener('touchstart', onTouchEvent);
         hudEl.removeEventListener('touchmove', onTouchEvent);
@@ -354,19 +227,10 @@ const WebGLView = ({
         hudEl.removeEventListener('mousemove', onTouchEvent);
       }
 
-      if (gamepadEl) {
-        gamepadEl.removeEventListener('touchstart', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('touchmove', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('touchend', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('touchcancel', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('mousedown', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('mouseup', onGamepadTouchEvent);
-        gamepadEl.removeEventListener('mousemove', onGamepadTouchEvent);
-      }
-
+      setEngineInstance(null);
       if (engine) engine.close();
     };
-  }, [SpritzProvider, manifest, zipData]);
+  }, [SpritzProvider, manifest, zipData, bootAttempt]);
 
   // Keep the error panel after all hooks so changing error state never changes
   // the number or order of hooks rendered by this component.
@@ -397,7 +261,14 @@ const WebGLView = ({
           <p style={{ margin: 0, color: '#a0a0b0', fontSize: 14 }}>{error.message}</p>
         </div>
         <button
-          onClick={() => setError(null)}
+          onClick={() => {
+            setError(null);
+            if (typeof onErrorDismiss === 'function') {
+              onErrorDismiss(error);
+            } else {
+              setBootAttempt(n => n + 1);
+            }
+          }}
           style={{
             padding: '8px 16px',
             background: '#ececf1',
@@ -443,6 +314,7 @@ const WebGLView = ({
       }}
     >
       <div
+        ref={containerRef}
         style={{
           position: 'relative',
           padding: 0,
@@ -498,6 +370,8 @@ const WebGLView = ({
           {/* Hidden legacy gamepad canvas kept for InputManager.gamepad compatibility */}
           <canvas style={{ display: 'none' }} ref={gamepadRef} width={320} height={180} />
           <TacticalHudOverlay
+            engine={engineInstance}
+            containerRef={containerRef}
             renderDialogue
             controlsHint={controlsHint}
             theme={manifestTheme || manifest?.theme}
@@ -520,9 +394,11 @@ WebGLView.propTypes = {
   className: PropTypes.string,
   class: PropTypes.string,
   zipData: PropTypes.any,
-  manifest: PropTypes.string,
-  controlsHint: PropTypes.string,
+  manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
   showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
+  onEngineReady: PropTypes.func,
+  onErrorDismiss: PropTypes.func,
 };
 
 export default WebGLView;

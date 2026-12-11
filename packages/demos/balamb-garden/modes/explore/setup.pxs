@@ -42,13 +42,6 @@ FF8_SPRITE_SCRIPTS = {
   orange_tabby_cat = 'sprite/orange_tabby_cat_interact'
 }
 
-local FF8_ZONE_BGM = {
-  balamb_garden = 'audio/music/bgm_balamb_garden.wav',
-  fire_cavern = 'audio/music/bgm_fire_cavern.wav',
-  balamb_overworld = 'audio/music/bgm_overworld.wav',
-  balamb_town = 'audio/music/bgm_overworld.wav'
-}
-
 pixos.register_mode('explore', {
   picker = true,
   setup = function(params)
@@ -76,15 +69,9 @@ pixos.register_mode('explore', {
 
     FF8Local.menuOpen = false
     FF8Local.walkTarget = nil
-    FF8Local.cooldown = 600
     pixos.reset_hud()
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
-    local world = pixos.get_world()
-    local zid = world and pixos.from(world, 'currentZoneId') or nil
-    if zid and FF8_ZONE_BGM[zid] then
-      pixos.play_bgm(FF8_ZONE_BGM[zid])
-    end
     pixos.set_effect('bloom', true, { uThreshold = 0.9, uIntensity = 0.14, uRadius = 1.4 })
     pixos.set_effect('vignette', true, { uIntensity = 0.16, uSoftness = 0.72 })
     pixos.hide_action_menu()

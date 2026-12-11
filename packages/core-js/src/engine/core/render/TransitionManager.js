@@ -50,6 +50,9 @@ export default class TransitionManager {
    * @returns {Promise<void>} Resolves when the transition has completed.
    */
   start(params = {}) {
+    if (this.engine?.lifecycle && !this.engine.lifecycle.matches('running')) {
+      return Promise.resolve();
+    }
     const { effect = 'fade', direction = 'out', duration = 1000 } = params;
 
     const schedule = () => {
@@ -118,7 +121,7 @@ export default class TransitionManager {
     this.initProgram(effect);
     const trans = this.transitionGL[effect];
     if (!trans) {
-      if (process.env.NODE_ENV === 'development') {
+      if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
         console.warn(`Transition effect "${effect}" program not found.`);
       }
       return;
@@ -129,6 +132,12 @@ export default class TransitionManager {
     const blendEnabled = gl.isEnabled(gl.BLEND);
     const prevBlendSrc = gl.getParameter(gl.BLEND_SRC_RGB);
     const prevBlendDst = gl.getParameter(gl.BLEND_DST_RGB);
+
+    // Ensure transition renders directly onto the default framebuffer at full viewport size
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (gl.canvas && gl.canvas.width > 0 && gl.canvas.height > 0) {
+      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    }
 
     // Draw the quad
     gl.useProgram(trans.program);
@@ -141,7 +150,8 @@ export default class TransitionManager {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     gl.uniform1f(trans.uProgress, progress);
-    gl.uniform1i(trans.uDirection, this.transitionDirection === 'out' ? 1 : 0);
+    // Transition fragment shaders declare `uniform float uDirection;` where >0.5 means 'in' (clearing black)
+    gl.uniform1f(trans.uDirection, this.transitionDirection === 'in' ? 1.0 : 0.0);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 

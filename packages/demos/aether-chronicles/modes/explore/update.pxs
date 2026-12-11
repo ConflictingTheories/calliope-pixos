@@ -3,6 +3,10 @@ return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
 
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
   if ExploreState.cooldown > 0 then
     ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
   end
@@ -45,24 +49,41 @@ return function(time, params)
     })
   end
 
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
-    return
-  end
-
   local pos = pixos.get_sprite_pos('kael')
   if pos then
     local dx, dy = 0, 0
     local spd = ExploreState.speed
-    if pixos.is_action_held('move_up') then dy = -spd
-    elseif pixos.is_action_held('move_down') then dy = spd end
-    if pixos.is_action_held('move_left') then dx = -spd
-    elseif pixos.is_action_held('move_right') then dx = spd end
+    if pixos.is_action_held('move_up') then dy = -1
+    elseif pixos.is_action_held('move_down') then dy = 1 end
+    if pixos.is_action_held('move_left') then dx = -1
+    elseif pixos.is_action_held('move_right') then dx = 1 end
 
+    local moved = false
     if dx ~= 0 or dy ~= 0 then
-      local nx, ny = pos[1] + dx, pos[2] + dy
-      if pixos.can_walk(nx, ny, 'kael') then
-        pixos.move_sprite('kael', dx, dy)
+      local rel = pixos.camera_move_relative(dx, dy)
+      local rfx = (rel and pixos.from(rel, 'fx')) or dx
+      local rfy = (rel and pixos.from(rel, 'fy')) or dy
+      local mag = math.sqrt(rfx * rfx + rfy * rfy)
+      if mag > 0.001 then
+        local sx = (rfx / mag) * spd
+        local sy = (rfy / mag) * spd
+        if pixos.can_walk(pos[1] + sx, pos[2] + sy, 'kael') then
+          pixos.move_sprite('kael', sx, sy)
+          moved = true
+        elseif pixos.can_walk(pos[1] + sx, pos[2], 'kael') then
+          pixos.move_sprite('kael', sx, 0)
+          moved = true
+        elseif pixos.can_walk(pos[1], pos[2] + sy, 'kael') then
+          pixos.move_sprite('kael', 0, sy)
+          moved = true
+        end
       end
+    end
+
+    local nextAnim = moved and 'walk' or 'idle'
+    if ExploreState.anim ~= nextAnim then
+      ExploreState.anim = nextAnim
+      pixos.play_sprite_anim('kael', nextAnim)
     end
 
     -- Contextual interaction prompt based on proximity

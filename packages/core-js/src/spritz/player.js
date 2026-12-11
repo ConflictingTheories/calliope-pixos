@@ -13,7 +13,6 @@
 
 // Shaders
 import DynamicSpritz from '@Engine/dynamic/spritz.js';
-import SpritzBase from '@Engine/core/scene/spritz.js';
 import World from '@Engine/core/scene/world.js';
 import Zone from '@Engine/core/scene/zone.js';
 import JSZip from 'jszip';
@@ -22,7 +21,9 @@ import Resources from '@Engine/utils/resources.js';
 import { validateManifest } from 'pixospritz-specs/validator';
 import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateSemantics } from 'pixospritz-specs/semantic';
-import { buildAssetGraph } from 'pixospritz-specs/asset-graph';
+import { buildAssetGraph, fnv1a } from 'pixospritz-specs/asset-graph';
+import { resolvePolicy } from '@Engine/scripting/script-policy.js';
+import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
 import RemotePackage from '../engine/utils/RemotePackage.js';
 
 /**
@@ -40,28 +41,20 @@ export class PackageValidationError extends Error {
 }
 
 /**
- * SpritzPlayer — the PixoSpritz `.pxz` spritz package player (P1-09).
- *
- * Every load path validates the manifest with the shared specs validator
- * and migrates it to the canonical format BEFORE any scene is created.
- * `inspectArchive` provides an inspection mode that never executes scripts.
- *
- * A spritz (`.pxz`) can be a game, movie, puzzle, diorama, visual novel,
- * or any interactive experience.
- */
-/**
- * Find a zip.js FS entry by archive-relative path.
+ * Find a zip.js FS entry by archive-relative path with directory boundary enforcement.
  * @param {Object} zip - zip.js FS instance (has .root with .children tree)
  * @param {string} target - archive-relative path, e.g. "maps/base/map.json"
  * @returns {Object|null} the matching entry or null
  */
 function findZipEntry(zip, target) {
   if (!zip || !zip.root) return null;
+  const cleanTarget = String(target || '').replace(/^\/+/, '');
+  if (!cleanTarget) return null;
   const walk = (node, prefix = '') => {
     for (const child of node?.children || []) {
       const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
-      const p = child.fullName?.includes('/') ? child.fullName : parentPath;
-      if (p === target || p.endsWith(target)) return child;
+      const p = (child.fullName?.includes('/') ? child.fullName : parentPath).replace(/^\/+/, '');
+      if (p === cleanTarget || p.endsWith(`/${cleanTarget}`)) return child;
       if (child.directory) {
         const res = walk(child, parentPath);
         if (res) return res;
@@ -262,6 +255,20 @@ export default class SpritzPlayer extends DynamicSpritz {
   }
 
   /**
+   * Configures capability policy, trophies, and game-scoped save metadata once a
+   * validated manifest is mounted (CORE-01, CORE-06, CORE-11).
+   */
+  _configureManifestSubsystems = manifest => {
+    if (!this.engine || !manifest) return;
+    this.engine.scriptPolicy = resolvePolicy(
+      manifest.capabilities || [],
+      this.engine.hostGrants || {}
+    );
+    this.engine.trophyManager?.loadFromManifest?.(manifest);
+    this.engine.saveManager?.loadMetadata?.();
+  };
+
+  /**
    * Validated manifest-URL load: fetch -> validate/migrate -> scene creation.
    * @param {string} url - URL to manifest.json
    */
@@ -289,21 +296,30 @@ export default class SpritzPlayer extends DynamicSpritz {
 
     const basePath = url.substring(0, url.lastIndexOf('/'));
     Resources.setBasePath(basePath);
-    SpritzBase._instance.zip = RemotePackage;
+    this.zip = RemotePackage;
     const manifest = prepared.manifest;
 
-    if (manifest.network && manifest.network.url) {
+    this._configureManifestSubsystems(manifest);
+
+    if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
       debug('PixozinePlayer', 'Network connection found -- attempting connection');
-      this.engine.networkManager.connect(manifest.network.url);
+      if (manifest.network.authority) {
+        this.engine.networkManager.setAuthority(manifest.network.authority);
+      }
+      await this.engine.networkManager.connect(manifest.network.url, {
+        allowedHosts: manifest.network.allowedHosts,
+      });
     }
 
-    const world = new World(SpritzBase._instance, 'dynamic');
-    SpritzBase._instance.world = world;
+    const world = new World(this, 'dynamic');
+    this.world = world;
+    await this.engine?.stateRegistry?.loadFromZip?.(RemotePackage);
+    await this._loadUniverseFromZip(world, RemotePackage);
     for (const zone of manifest.initialZones) {
-      await world.loadZone(zone, true, false, { effect: 'cross', duration: 500 });
+      await world.loadZone(zone, true, false, null);
     }
     world.isPaused = false;
-    SpritzBase._instance.loaded = true;
+    this.loaded = true;
   };
 
   /**
@@ -326,7 +342,7 @@ export default class SpritzPlayer extends DynamicSpritz {
    */
   loadValidatedZip = async (file, menu) => {
     const zip = await JSZip.loadAsync(file);
-    SpritzBase._instance.zip = zip;
+    this.zip = zip;
 
     const entry = zip.file('manifest.json');
     if (!entry) {
@@ -345,22 +361,29 @@ export default class SpritzPlayer extends DynamicSpritz {
     const manifest = prepared.manifest;
     debug('PixozinePlayer', `Zip manifest valid (${prepared.migration})`, manifest.title);
 
-    if (manifest.network && manifest.network.url) {
-      this.engine.networkManager.connect(manifest.network.url);
+    this._configureManifestSubsystems(manifest);
+
+    if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
+      if (manifest.network.authority) {
+        this.engine.networkManager.setAuthority(manifest.network.authority);
+      }
+      await this.engine.networkManager.connect(manifest.network.url, {
+        allowedHosts: manifest.network.allowedHosts,
+      });
     }
 
     await this.engine?.stateRegistry?.loadFromZip?.(zip);
-    const world = SpritzBase._instance.world;
+    const world = this.world;
     await this._loadUniverseFromZip(world, zip);
     for (const zone of manifest.initialZones) {
-      await world.loadZoneFromZip(zone, zip, true, { effect: 'cross', duration: 500 });
+      await world.loadZoneFromZip(zone, zip, true, null);
     }
     world.isPaused = false;
     if (menu) {
       menu.completed = true;
       menu.unhookListener?.();
     }
-    SpritzBase._instance.loaded = true;
+    this.loaded = true;
   };
 
   /**
@@ -379,10 +402,10 @@ export default class SpritzPlayer extends DynamicSpritz {
   };
 
   init = async engine => {
-    SpritzBase._instance.loaded = false;
-    SpritzBase._instance.engine = engine;
-    SpritzBase._instance.world = new World(SpritzBase._instance, 'dynamic');
-    const world = SpritzBase._instance.world;
+    this.loaded = false;
+    this.engine = engine;
+    this.world = new World(this, 'dynamic');
+    const world = this.world;
 
     // Manifest-URL path: validated load.
     if (
@@ -416,15 +439,23 @@ export default class SpritzPlayer extends DynamicSpritz {
         const manifest = SpritzPlayer.prepareManifest(this.bundleGame.manifest).manifest;
         this.validatedManifest = manifest;
         this.manifest = manifest;
-        SpritzBase._instance.zip = zip;
+        this.zip = zip;
+        this._configureManifestSubsystems(manifest);
         await engine.stateRegistry?.loadFromZip?.(zip);
         await this._loadUniverseFromZip(world, zip);
-        if (manifest.network?.url) engine.networkManager.connect(manifest.network.url);
+        if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
+          if (manifest.network.authority) {
+            engine.networkManager.setAuthority(manifest.network.authority);
+          }
+          await engine.networkManager.connect(manifest.network.url, {
+            allowedHosts: manifest.network.allowedHosts,
+          });
+        }
         for (const zoneId of manifest.initialZones) {
-          await world.loadZoneFromZip(zoneId, zip, true, { effect: 'cross', duration: 500 });
+          await world.loadZoneFromZip(zoneId, zip, true, null);
         }
         world.isPaused = false;
-        SpritzBase._instance.loaded = true;
+        this.loaded = true;
       } catch (e) {
         if (engine.triggerError) engine.triggerError(e);
       }
@@ -435,13 +466,16 @@ export default class SpritzPlayer extends DynamicSpritz {
     // Bypasses the file-upload dialog and loads the zone directly.
     if (this.bundleZip && this.bundleMap) {
       try {
-        const world = SpritzBase._instance.world;
+        const world = this.world;
         const { id: mapId, mapJson, cellsJson } = this.bundleMap;
 
         // zip.js FS -> JSZip-compatible file() API. Preserve text and binary
         // reads because maps load textures, sprites, audio and model data too.
         const adapter = asPackageZip(this.bundleZip);
-        SpritzBase._instance.zip = adapter;
+        this.zip = adapter;
+        if (this.manifest) {
+          this._configureManifestSubsystems(this.manifest);
+        }
 
         const z = new Zone(mapId, world);
         await z.loadZoneFromZip(mapJson, cellsJson, adapter, true, { deferMode: true });
@@ -452,7 +486,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         // Play any zone audio
         if (z.audio) z.audio.playAudio();
         world.isPaused = false;
-        SpritzBase._instance.loaded = true;
+        this.loaded = true;
       } catch (e) {
         debug('PixozinePlayer', 'Bundle load failed:', e.message);
         if (engine.triggerError) engine.triggerError(e);
@@ -510,7 +544,8 @@ export default class SpritzPlayer extends DynamicSpritz {
    * @param {HTMLElement} el - DOM element to mount into
    * @param {ArrayBuffer|Uint8Array} bundleData - Raw .spritz bundle bytes
    * @param {object} [options] - Mount options
-   * @param {string} [options.manifestHash] - Expected SHA-256 hash for verification
+   * @param {string} [options.manifestHash] - Expected §8 manifest hash (8-char FNV-1a or 64-char SHA-256)
+   * @param {string} [options.archiveSha256] - Optional expected full-archive SHA-256 hash
    * @param {number} [options.width=480] - Viewport width
    * @param {number} [options.height=640] - Viewport height
    * @returns {Promise<{ player: SpritzPlayer, engine: GLEngine, manifest: object, dispose: Function }>}
@@ -522,26 +557,63 @@ export default class SpritzPlayer extends DynamicSpritz {
     const width = options.width || 480;
     const height = options.height || 640;
 
-    // Verify hash if provided
-    if (options.manifestHash) {
-      const hash = await crypto.subtle.digest('SHA-256', bundleData);
+    // Optional full-archive SHA-256 verification
+    if (options.archiveSha256) {
+      const bytes = bundleData instanceof Uint8Array ? bundleData : new Uint8Array(bundleData);
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
       const hex = Array.from(new Uint8Array(hash))
         .map(b => b.toString(16).padStart(2, '0'))
         .join('');
-      const expected = options.manifestHash.replace(/^sha256:/, '');
+      const expected = String(options.archiveSha256)
+        .trim()
+        .toLowerCase()
+        .replace(/^sha256:/, '');
       if (hex !== expected) {
-        throw new Error(`mountBundle: hash mismatch (expected ${expected}, got ${hex})`);
+        throw new Error(`mountBundle: archive hash mismatch (expected ${expected}, got ${hex})`);
       }
     }
 
-    // Load and validate the bundle
+    // Load archive and extract manifest before verifying §8 manifestHash
     const zip = await JSZip.loadAsync(bundleData);
     const manifestEntry = zip.file('manifest.json') || zip.file('spritz.json');
     if (!manifestEntry) {
       throw new Error('mountBundle: bundle has no manifest.json');
     }
 
-    const rawManifest = JSON.parse(await manifestEntry.async('string'));
+    const manifestText = await manifestEntry.async('string');
+
+    // Verify §8 bundle.manifestHash (8-char hex FNV-1a or 64-char hex SHA-256 of manifest)
+    if (options.manifestHash) {
+      const expected = String(options.manifestHash)
+        .trim()
+        .toLowerCase()
+        .replace(/^(sha256|fnv1a):/, '');
+      if (/^[0-9a-f]{8}$/.test(expected)) {
+        const actual = fnv1a(manifestText);
+        if (actual !== expected) {
+          throw new Error(
+            `mountBundle: manifest FNV-1a hash mismatch (expected ${expected}, got ${actual})`
+          );
+        }
+      } else if (/^[0-9a-f]{64}$/.test(expected)) {
+        const manifestBytes = new TextEncoder().encode(manifestText);
+        const hash = await crypto.subtle.digest('SHA-256', manifestBytes);
+        const actual = Array.from(new Uint8Array(hash))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+        if (actual !== expected) {
+          throw new Error(
+            `mountBundle: manifest SHA-256 hash mismatch (expected ${expected}, got ${actual})`
+          );
+        }
+      } else {
+        throw new Error(
+          `mountBundle: invalid manifestHash format "${options.manifestHash}" (expected 8-char FNV-1a or 64-char SHA-256 hex)`
+        );
+      }
+    }
+
+    const rawManifest = JSON.parse(manifestText);
     const prepared = SpritzPlayer.prepareManifest(rawManifest);
 
     // Create canvases (main, hud, mipmap, gamepad)
@@ -606,18 +678,19 @@ export default class SpritzPlayer extends DynamicSpritz {
     // Initialize engine with player
     await engine.init(player);
 
-    // Set up input listeners on hud canvas
+    // Set up input listeners on hud canvas with shared coordinate normalization
     const onKey = e => {
       try {
         if (player.onKeyEvent) player.onKeyEvent(e);
-      } catch (err) {
+      } catch {
         /* ignore */
       }
     };
     const onTouch = e => {
       try {
-        if (player.onTouchEvent) player.onTouchEvent(e);
-      } catch (err) {
+        const adjusted = normalizePointerEvent(e, hudCanvas);
+        if (adjusted && player.onTouchEvent) player.onTouchEvent(adjusted);
+      } catch {
         /* ignore */
       }
     };

@@ -264,3 +264,46 @@ Supported:
 - Animations: translation, rotation, scale keyframes
 
 Not supported: morph targets, extensions.
+
+## §12 Multiplayer & Live Sessions (v1.1.0)
+
+Packages can opt into real-time multiplayer synchronization via the `network` block in `manifest.json`:
+
+```json
+{
+  "network": {
+    "enabled": true,
+    "url": "ws://localhost:8080",
+    "authority": "server",
+    "maxPlayers": 16,
+    "tickRate": 20
+  }
+}
+```
+
+| Field          | Required | Description                                                               |
+| -------------- | -------- | ------------------------------------------------------------------------- |
+| `enabled`      | no       | Defaults to `false`. When `true`, `SpritzPlayer` connects before loading. |
+| `url`          | yes\*    | WebSocket server endpoint (\*required when `enabled` is `true`).          |
+| `authority`    | no       | `"server"` (default), `"client"`, or `"hybrid"`.                          |
+| `allowedHosts` | no       | Optional hostname allowlist checked before connecting.                    |
+| `maxPlayers`   | no       | Maximum concurrent players per zone instance (default `16`).              |
+| `tickRate`     | no       | Position/state sync rate in Hz (default `20`, range `1..60`).             |
+
+When connected, `NetworkManager` synchronizes zone membership (`join-zone` / `zone-joined`), avatar transforms (`update-avatar` / `avatar-updated`), custom gameplay actions (`action` / `custom-event`), and shared session state (`shared-data-*`). Disconnecting or switching zones cleanly disposes all remote avatar GPU buffers.
+
+## §13 Asset Packs (`.pxpack`, v1.1.0)
+
+An **asset pack** (`.pxpack`, ZIP archive with `pack.json`) bundles reusable sprites, 48×64 modular character overlays, tilesets, 3D props, audio loops, pixel-art VFX presets, or UI themes for import into PixoSpritz Studio or modding an existing `.pxz` world.
+
+```
+my-pack.pxpack
+├── pack.json          # Pack metadata (id, title, version, category, license, files[])
+├── sprites/           # Optional sprite sheets & metadata
+├── tilesets/          # Optional tileset atlases
+├── audio/             # Optional OGG/WAV loops and SFX
+├── vfx/               # Optional native pixel-art VFX presets
+└── themes/            # Optional HUD/dialogue theme definitions
+```
+
+Asset packs are inspection-safe (no executable scripts run on import) and can be imported offline in Desktop Studio or downloaded from the PixoSpritz Asset Store.

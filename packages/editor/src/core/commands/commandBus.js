@@ -26,6 +26,19 @@
  */
 
 /**
+ * @typedef {Object} UndoHandler
+ *   Delegates shell-level undo/redo to the currently focused tool (e.g. the
+ *   map editor) so Ctrl+Z always targets the active document instead of the
+ *   shell command stack.  The tool owns its own history; the bus only routes.
+ * @property {() => boolean} undo      perform one undo step; returns true if something undid
+ * @property {() => boolean} redo      perform one redo step; returns true if something redid
+ * @property {() => string} [getUndoLabel]  human label for the next undo, e.g. 'Paint tiles'
+ * @property {() => string} [getRedoLabel]  human label for the next redo
+ * @property {() => boolean} [canUndo]      whether an undo is available
+ * @property {() => boolean} [canRedo]      whether a redo is available
+ */
+
+/**
  * @typedef {Object} CommandContext
  * @property {import('../project/projectStore.js').ProjectStore} store
  * @property {Map<string, *>} services  shared services (registry, repository…)
@@ -44,10 +57,48 @@ export class CommandBus {
     this.undoStack = [];
     /** @type {Array<{command: EditorCommand, doResult: *}>} */
     this.redoStack = [];
+    /** @type {UndoHandler|null} active tool that owns undo/redo (e.g. map editor) */
+    this.undoHandler = null;
     /** @type {Map<string, Function>} named precondition guards (P1-04 seam) */
     this.guards = new Map();
     this.listeners = new Map();
     this.maxDepth = 500;
+  }
+
+  /**
+   * Register (or replace) the active undo handler, typically the focused tool.
+   * Passing null clears the handler so the shell command stack resumes.
+   * @param {UndoHandler|null} handler
+   */
+  setUndoHandler(handler) {
+    this.undoHandler = handler ?? null;
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+  }
+
+  /**
+   * Human label for the next undoable action, or null when nothing can undo.
+   * @returns {string|null}
+   */
+  getUndoLabel() {
+    if (this.undoHandler && typeof this.undoHandler.getUndoLabel === 'function') {
+      return this.undoHandler.getUndoLabel() || null;
+    }
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (!top) return null;
+    return top.command.undoLabel || top.command.label || null;
+  }
+
+  /**
+   * Human label for the next redoable action, or null when nothing can redo.
+   * @returns {string|null}
+   */
+  getRedoLabel() {
+    if (this.undoHandler && typeof this.undoHandler.getRedoLabel === 'function') {
+      return this.undoHandler.getRedoLabel() || null;
+    }
+    const top = this.redoStack[this.redoStack.length - 1];
+    if (!top) return null;
+    return top.command.undoLabel || top.command.label || null;
   }
 
   on(event, fn) {
@@ -117,6 +168,12 @@ export class CommandBus {
 
   /** @returns {boolean} whether an undo happened */
   undo() {
+    if (this.undoHandler && typeof this.undoHandler.undo === 'function') {
+      const did = this.undoHandler.undo();
+      this.emit('undone', { command: null });
+      this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+      return did;
+    }
     const entry = this.undoStack.pop();
     if (!entry) return false;
     entry.command.undo(this.ctx(), entry.doResult);
@@ -126,11 +183,18 @@ export class CommandBus {
     }
     this.redoStack.push(entry);
     this.emit('undone', { command: entry.command });
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
     return true;
   }
 
   /** @returns {boolean} whether a redo happened */
   redo() {
+    if (this.undoHandler && typeof this.undoHandler.redo === 'function') {
+      const did = this.undoHandler.redo();
+      this.emit('redone', { command: null });
+      this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+      return did;
+    }
     const entry = this.redoStack.pop();
     if (!entry) return false;
     const result = entry.command.do(this.ctx());
@@ -141,6 +205,7 @@ export class CommandBus {
     }
     this.undoStack.push(entry);
     this.emit('redone', { command: entry.command });
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
     return true;
   }
 
@@ -182,13 +247,20 @@ export class CommandBus {
   }
 
   get canUndo() {
+    if (this.undoHandler && typeof this.undoHandler.canUndo === 'function') {
+      return this.undoHandler.canUndo();
+    }
     return this.undoStack.length > 0;
   }
   get canRedo() {
+    if (this.undoHandler && typeof this.undoHandler.canRedo === 'function') {
+      return this.undoHandler.canRedo();
+    }
     return this.redoStack.length > 0;
   }
   clear() {
     this.undoStack.length = 0;
     this.redoStack.length = 0;
+    this.undoHandler = null;
   }
 }

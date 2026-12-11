@@ -9,8 +9,10 @@
  * localStorage so the layout survives reloads.
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { createBooleanMachine } from '../shared/state-machine.js';
+import { useMachine } from '../shared/hooks/useMachine.js';
 import './ResizablePanel.css';
 
 /**
@@ -50,23 +52,28 @@ export function ResizablePanel({
     return initialWidth;
   });
 
-  const [isDragging, setIsDragging] = useState(false);
+  const dragMachine = useMemo(
+    () => createBooleanMachine({ idleState: 'idle', activeState: 'dragging' }),
+    []
+  );
+  const { state: dragStatus, send: sendDrag } = useMachine(dragMachine);
+  const isDragging = dragStatus === 'dragging';
   const dragState = useRef({ startX: 0, startWidth: 0 });
 
   const handleMouseDown = useCallback(
     e => {
       e.preventDefault();
       dragState.current = { startX: e.clientX, startWidth: width };
-      setIsDragging(true);
+      sendDrag('ACTIVATE');
     },
-    [width]
+    [width, sendDrag]
   );
 
   useEffect(() => {
     if (!isDragging) return;
 
     const handleMouseUp = () => {
-      setIsDragging(false);
+      sendDrag('DEACTIVATE');
       const finalWidth = dragState.currentWidth ?? width;
       try {
         window.localStorage.setItem(storageKey, String(finalWidth));

@@ -10,6 +10,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { PINNED_PLAYER_VERSION } from './bundle.js';
+import { getRuntimeCapabilities } from '../shared/runtimeCapabilities.js';
 
 export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) {
   const [title, setTitle] = useState('');
@@ -62,8 +63,10 @@ export function PublishToSvrnDialog({ open, onClose, onPublish, busy = false }) 
       <p style={{ margin: '0 0 12px', color: 'var(--text-secondary, #9a9aa5)', fontSize: 13 }}>
         Packages the current project as a versioned release bundle (<code>.svrn</code>: game files +
         manifest with content hashes, pinned to player <code>{PINNED_PLAYER_VERSION}</code>) and
-        downloads it to your machine. Uploading to the PixoSpritz Hub will be enabled once the hub
-        launches.
+        saves it locally.
+        {getRuntimeCapabilities().isOffline
+          ? ' Offline Desktop Mode: direct Game Gallery / Store upload is disabled; export locally and upload from the online Creator Dashboard when connected.'
+          : ' You can publish free games to the PixoSpritz Game Gallery from your Creator Dashboard.'}
       </p>
       <Field label="Title" htmlFor="svrn-title" required>
         <Input

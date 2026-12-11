@@ -376,22 +376,30 @@ export default function MenuEditor({
     setError('');
   };
 
+  const hasUnsavedChanges = dirty || themeDirty;
+
   useEffect(() => {
     if (!effectiveTabId) return;
     document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: effectiveTabId, dirty } })
+      new CustomEvent('px:tool-dirty', {
+        detail: { path: effectiveTabId, dirty: hasUnsavedChanges },
+      })
     );
-  }, [effectiveTabId, dirty]);
+  }, [effectiveTabId, hasUnsavedChanges]);
 
   useEffect(() => {
-    const onShellSave = e => {
+    const onShellSave = async e => {
       const targetTabId = e?.detail?.tabId;
       if (targetTabId !== undefined && effectiveTabId && targetTabId !== effectiveTabId) return;
       if (dirty) handleSave();
+      if (themeDirty && onSaveTheme) {
+        await onSaveTheme(stripThemePresetMeta(themeDraft));
+        setThemeDirty(false);
+      }
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [dirty, menus, selectedMenuId, effectiveTabId]);
+  }, [dirty, themeDirty, themeDraft, onSaveTheme, menus, selectedMenuId, effectiveTabId]);
 
   useEffect(() => {
     const onAddMenu = () => {
@@ -470,10 +478,23 @@ export default function MenuEditor({
           >
             Redo
           </Button>
-          <span className={`ps-menu-editor__dirty${dirty ? ' is-dirty' : ''}`} role="status">
-            {dirty ? '● Unsaved' : '✓ Saved'}
+          <span
+            className={`ps-menu-editor__dirty${hasUnsavedChanges ? ' is-dirty' : ''}`}
+            role="status"
+          >
+            {hasUnsavedChanges ? '● Unsaved' : '✓ Saved'}
           </span>
-          <Button appearance="primary" disabled={!dirty} onClick={handleSave}>
+          <Button
+            appearance="primary"
+            disabled={!hasUnsavedChanges}
+            onClick={async () => {
+              if (dirty) handleSave();
+              if (themeDirty && onSaveTheme) {
+                await onSaveTheme(stripThemePresetMeta(themeDraft));
+                setThemeDirty(false);
+              }
+            }}
+          >
             Save menus
           </Button>
         </div>

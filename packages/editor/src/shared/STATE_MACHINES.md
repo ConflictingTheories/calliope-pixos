@@ -77,23 +77,23 @@ Exports are re-exported from `packages/editor/src/shared/hooks/index.js`:
 
 ## Inventory: All Implicit State Machines
 
-| #   | File                                   | States                                            | Implicit Signal                                          | Migration                                                   |
-| --- | -------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
-| 1   | `console/src/App.jsx`                  | IDLE, FETCHING, VALIDATING, READY, ERROR          | `phase` + inline `boot()` transitions                    | Wrap `boot()` in `createMachine`; keep PHASE values         |
-| 2   | `core/project/saveCoordinator.js`      | IDLE, VALIDATING, WRITING, RETRYING, SAVED, ERROR | `SaveStatus` enum + per-path Map                         | Already explicit enum; wrap transitions in machine          |
-| 3   | `shell/saveStatus.js`                  | idle, validating, writing, retrying, saved, error | `kind` field + module-level mutable var                  | ✅ **Done** — now uses `createMachine` internally; same API |
-| 4   | `core/project/projectStore.js`         | open → dirty → saved → close                      | `dirty` boolean per document                             | Wrap `touchDocument`/`markSaved` in machine                 |
-| 5   | `core/commands/commandBus.js`          | executing ↔ undone ↔ redo                         | undoStack/redoStack                                      | Model as machine with execute/undo/redo events              |
-| 6   | `core/commands/history.js`             | same + coalescing                                 | undoStack/redoStack + coalesce windows                   | Same as #5                                                  |
-| 7   | `sprite-editor/AnimationPreview.jsx`   | stopped/playing, fwd/bwd, ping-pong bounds        | `isPlaying` + `currentFrame` + `direction_` + `pingPong` | Wrap in machine; eliminates impossible frame states         |
-| 8   | `sprite-editor/index.jsx`              | stopped/playing + dragging                        | `isPlaying` + `selectedFrame` + `dragging`               | Same as #7                                                  |
-| 9   | `sprite-editor/tools/SelectionTool.js` | idle → drawing → selected                         | `isDrawing` + `startPoint` + `selection`                 | Wrap in `createBooleanMachine`-style machine                |
-| 10  | `sprite-editor/tools/PencilTool.js`    | not drawing → drawing                             | `isDrawing` + `lastX`/`lastY`                            | Same as #9                                                  |
-| 11  | `onboarding/FirstTimeWizard.jsx`       | step 0-3                                          | `step` number                                            | Wrap step transitions in machine with boundary guards       |
-| 12  | `map-editor/UnifiedMapEditor.jsx`      | paint/erase/pick/sprite/object/animatedTile       | `currentTool` + `editorMode`                             | Wrap tool/mode in machine; mutual exclusion enforced        |
-| 13  | `core/recovery/journal.js`             | hasRecovery / not                                 | `hasRecovery` boolean                                    | Wrap inspect result in machine                              |
-| 14  | `shell/ResizablePanel.jsx`             | not dragging → dragging                           | `isDragging` boolean                                     | Wrap in `createBooleanMachine`                              |
-| 15  | `script-editor/ConsolePanel.jsx`       | running/stopped + history navigation              | `isRunning` + `historyIndex` + `filter`                  | Wrap terminal + history in machine                          |
+| #   | File                                   | States                                            | Implicit Signal                                          | Migration                                                       |
+| --- | -------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | `console/src/App.jsx`                  | IDLE, FETCHING, VALIDATING, READY, ERROR          | `phase` + inline `boot()` transitions                    | Wrap `boot()` in `createMachine`; keep PHASE values             |
+| 2   | `core/project/saveCoordinator.js`      | IDLE, VALIDATING, WRITING, RETRYING, SAVED, ERROR | `SaveStatus` enum + per-path Map                         | Already explicit enum; wrap transitions in machine              |
+| 3   | `shell/saveStatus.js`                  | idle, validating, writing, retrying, saved, error | `kind` field + module-level mutable var                  | ✅ **Done** — now uses `createMachine` internally; same API     |
+| 4   | `core/project/projectStore.js`         | open → dirty → saved → close                      | `dirty` boolean per document                             | Wrap `touchDocument`/`markSaved` in machine                     |
+| 5   | `core/commands/commandBus.js`          | executing ↔ undone ↔ redo                         | undoStack/redoStack                                      | Model as machine with execute/undo/redo events                  |
+| 6   | `core/commands/history.js`             | same + coalescing                                 | undoStack/redoStack + coalesce windows                   | Same as #5                                                      |
+| 7   | `sprite-editor/AnimationPreview.jsx`   | stopped/playing, fwd/bwd, ping-pong bounds        | `isPlaying` + `currentFrame` + `direction_` + `pingPong` | Wrap in machine; eliminates impossible frame states             |
+| 8   | `sprite-editor/index.jsx`              | stopped/playing + dragging                        | `isPlaying` + `selectedFrame` + `dragging`               | Same as #7                                                      |
+| 9   | `sprite-editor/tools/SelectionTool.js` | idle → drawing → selected                         | `isDrawing` + `startPoint` + `selection`                 | Wrap in `createBooleanMachine`-style machine                    |
+| 10  | `sprite-editor/tools/PencilTool.js`    | not drawing → drawing                             | `isDrawing` + `lastX`/`lastY`                            | Same as #9                                                      |
+| 11  | `onboarding/FirstTimeWizard.jsx`       | step 0-3                                          | `step` number                                            | ✅ **Done** — migrated to `createMachine` + `useMachine`        |
+| 12  | `map-editor/UnifiedMapEditor.jsx`      | paint/erase/pick/sprite/object/animatedTile       | `currentTool` + `editorMode`                             | Wrap tool/mode in machine; mutual exclusion enforced            |
+| 13  | `core/recovery/journal.js`             | hasRecovery / not                                 | `hasRecovery` boolean                                    | Wrap inspect result in machine                                  |
+| 14  | `shell/ResizablePanel.jsx`             | not dragging → dragging                           | `isDragging` boolean                                     | ✅ **Done** — migrated to `createBooleanMachine` + `useMachine` |
+| 15  | `script-editor/ConsolePanel.jsx`       | running/stopped + history navigation              | `isRunning` + `historyIndex` + `filter`                  | Wrap terminal + history in machine                              |
 
 ---
 

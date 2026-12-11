@@ -1,0 +1,41 @@
+{
+  "name": "Lantern Plaza Online — Duel Courtyard",
+  "mode": "multiplayer",
+  "tileset": "plaza",
+  "bounds": [0, 0, 14, 12],
+  "skyboxShader": "night",
+  "audioSrc": "audio/music/haven_base.ogg",
+  "portals": [
+    {
+      "id": "from_plaza",
+      "pos": [2, 6, 0],
+      "targetMap": "plaza_hub",
+      "targetPortal": "to_courtyard",
+      "transition": "fade"
+    }
+  ],
+  "sprites": [
+    {
+      "id": "avatar",
+      "type": "traveler",
+      "pos": [4, 6, 0],
+      "facing": "E"
+    },
+    {
+      "id": "plaza_return_portal",
+      "type": "portal_arch",
+      "pos": [2, 6, 0],
+      "facing": "E",
+      "zones": ["plaza_hub"],
+      "scripts": {
+        "onInteract": "sprite/plaza_return"
+      }
+    }
+  ],
+  "scripts": [
+    {
+      "id": "courtyard_init",
+      "trigger": "zone/duel_courtyard_load"
+    }
+  ]
+}

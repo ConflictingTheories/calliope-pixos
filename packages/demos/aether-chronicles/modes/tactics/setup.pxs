@@ -6,6 +6,7 @@ function tactics_reset_state()
     substate = 'menu', -- 'menu' | 'move' | 'done'
     combo = 0,
     cooldown = 0,
+    enemyTimer = 0,
     units = {
       kael = { id = 'kael', name = 'Kael', team = 'player', x = 6, y = 9, hp = 180, maxHp = 180, sp = 60, maxSp = 60, atk = 52 },
       lyra = { id = 'lyra', name = 'Lyra', team = 'player', x = 7, y = 9, hp = 130, maxHp = 130, sp = 95, maxSp = 95, atk = 46 },
@@ -45,6 +46,7 @@ function tactics_perform_vfx_skill(attackerId, skillName)
   -- Play multi-pose attack or skill animation on attacker
   if skillName == 'Aether Slash' then
     pixos.play_sprite_anim(attackerId, 'attack')
+    pixos.play_pixel_vfx('slash', { targetId = 'sentinel' })
     pixos.emit_particles({ tx, ty, 0.8 }, {
       count = 36, life = 900, speed = 0.08, spread = 1.1, size = 0.14,
       color = { 0.35, 0.9, 1.0 }, gravity = { 0, 0, -0.001 }, drag = 0.95
@@ -53,6 +55,7 @@ function tactics_perform_vfx_skill(attackerId, skillName)
     attacker.sp = math.max(0, attacker.sp - 18)
     dmg = math.floor(dmg * 1.35)
     pixos.play_sprite_anim('lyra', 'skill')
+    pixos.play_pixel_vfx('lightning', { targetId = 'sentinel' })
     pixos.emit_particles({ tx, ty, 1.6 }, {
       count = 48, life = 1100, speed = 0.07, spread = 1.4, size = 0.16,
       color = { 0.78, 0.45, 1.0 }, gravity = { 0, 0, -0.002 }, drag = 0.96
@@ -61,6 +64,7 @@ function tactics_perform_vfx_skill(attackerId, skillName)
     attacker.sp = math.max(0, attacker.sp - 12)
     dmg = math.floor(dmg * 1.25)
     pixos.play_sprite_anim(attackerId, 'skill')
+    pixos.play_pixel_vfx('fire', { targetId = 'sentinel' })
     pixos.emit_particles({ tx, ty, 0.9 }, {
       count = 44, life = 950, speed = 0.09, spread = 1.3, size = 0.15,
       color = { 1.0, 0.42, 0.18 }, gravity = { 0, 0, 0.001 }, drag = 0.94
@@ -113,9 +117,20 @@ function tactics_enemy_turn()
   local sentinel = TacticsState.units.sentinel
   if sentinel.hp <= 0 then return end
   TacticsState.phase = 'enemy'
-  pixos.show_banner('ENEMY TURN - PRECURSOR SENTINEL', '#ef4444', 1200)
+  TacticsState.enemyTimer = 750
+  pixos.hide_action_menu()
+  pixos.show_banner('ENEMY TURN - PRECURSOR SENTINEL', '#ef4444', 1000)
+end
+
+function tactics_resolve_enemy_turn()
+  local sentinel = TacticsState.units.sentinel
+  if sentinel.hp <= 0 then
+    TacticsState.phase = 'player'
+    return
+  end
   pixos.play_sprite_anim('sentinel', 'attack')
   local kael = TacticsState.units.kael
+  pixos.play_pixel_vfx('slash', { targetId = 'kael' })
   pixos.emit_particles({ kael.x + 0.5, kael.y + 0.5, 0.8 }, {
     count = 32, life = 850, speed = 0.07, spread = 1.0, size = 0.13,
     color = { 1.0, 0.25, 0.3 }, gravity = { 0, 0, 0 }, drag = 0.94

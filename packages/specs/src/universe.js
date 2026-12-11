@@ -69,47 +69,63 @@ export function validateUniverseManifest(manifest) {
     };
   }
   if (!manifest.id || !ID_RE.test(String(manifest.id))) {
-    issues.push({
-      code: 'invalid-universe-id',
-      path: 'id',
-      severity: 'error',
-      message: 'Universe id is required and must match [a-zA-Z0-9._-]',
-    });
+    // Accept `universeId` as an alias for `id` (matches the format
+    // PortalManager.loadUniverse consumes and the shipped universe.json files).
+    const universeId = manifest.universeId || manifest.id;
+    if (!universeId || !ID_RE.test(String(universeId))) {
+      issues.push({
+        code: 'invalid-universe-id',
+        path: 'id',
+        severity: 'error',
+        message: 'Universe id is required (id or universeId) and must match [a-zA-Z0-9._-]',
+      });
+    }
   }
   if (!manifest.title || typeof manifest.title !== 'string') {
-    issues.push({
-      code: 'missing-title',
-      path: 'title',
-      severity: 'error',
-      message: 'Universe title is required',
-    });
+    // Accept `name` as an alias for `title` (matches the format
+    // PortalManager.loadUniverse consumes and the shipped universe.json files).
+    const title = manifest.title || manifest.name;
+    if (!title || typeof title !== 'string') {
+      issues.push({
+        code: 'missing-title',
+        path: 'title',
+        severity: 'error',
+        message: 'Universe title is required (title or name)',
+      });
+    }
   }
-  const worlds = Array.isArray(manifest.worlds) ? manifest.worlds : [];
+  // Worlds may be declared as a `worlds` array or a `linkedWorlds` array
+  // (both are consumed by PortalManager.loadUniverse).
+  const worldsFromArray = Array.isArray(manifest.worlds) ? manifest.worlds : [];
+  const worldsFromLinked = Array.isArray(manifest.linkedWorlds) ? manifest.linkedWorlds : [];
+  const worlds = [...worldsFromArray, ...worldsFromLinked];
   const worldIds = new Set();
   worlds.forEach((w, idx) => {
-    if (!w?.id || !ID_RE.test(String(w.id))) {
+    const wid = w?.id || w?.worldId;
+    if (!wid || !ID_RE.test(String(wid))) {
       issues.push({
         code: 'invalid-world-id',
         path: `worlds[${idx}].id`,
         severity: 'error',
         message: 'World entry must have a valid id',
       });
-    } else if (worldIds.has(w.id)) {
+    } else if (worldIds.has(wid)) {
       issues.push({
         code: 'duplicate-world-id',
         path: `worlds[${idx}].id`,
         severity: 'error',
-        message: `Duplicate world id "${w.id}"`,
+        message: `Duplicate world id "${wid}"`,
       });
     } else {
-      worldIds.add(w.id);
+      worldIds.add(wid);
     }
-    if (!w?.packageUrl && !w?.manifestUrl) {
+    const source = w?.packageUrl || w?.manifestUrl || w?.uri;
+    if (!source) {
       issues.push({
         code: 'missing-world-source',
         path: `worlds[${idx}]`,
         severity: 'error',
-        message: 'World entry must declare packageUrl or manifestUrl',
+        message: 'World entry must declare packageUrl, manifestUrl, or uri',
       });
     }
   });
@@ -123,8 +139,10 @@ export function validateUniverseManifest(manifest) {
     });
   }
 
-  const portals = Array.isArray(manifest.portals) ? manifest.portals : [];
-  portals.forEach((p, idx) => {
+  // Portals may be declared as an array of {from,to} URIs, or as an object
+  // carrying `transferableKeys` (the federated form consumed at runtime).
+  const portalRules = Array.isArray(manifest.portals) ? manifest.portals : [];
+  portalRules.forEach((p, idx) => {
     const parsedFrom = parsePortalUri(p?.from);
     const parsedTo = parsePortalUri(p?.to);
     if (!parsedFrom.valid) {

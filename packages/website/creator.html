@@ -50,14 +50,14 @@
                     <div class="eco-panel">
                         <h3>🔑 Sign In to PixoSpritz Account</h3>
                         <form id="creatorLoginForm" class="eco-form" style="margin-bottom:1.25rem;">
-                            <input type="text" id="loginEmail" class="eco-input" placeholder="Email or Username (e.g. creator@pixospritz.dev)" required>
-                            <input type="password" id="loginPassword" class="eco-input" placeholder="Password (demo: pixospritz)" required>
+                            <input type="text" id="loginEmail" class="eco-input" placeholder="Email or Username" required>
+                            <input type="password" id="loginPassword" class="eco-input" placeholder="Password" required>
                             <button type="submit" class="btn btn-primary">Sign In</button>
                             <p id="creatorLoginStatus" class="eco-muted" style="color:#ff6b9d;margin:0;"></p>
                         </form>
                         <hr style="border-color:rgba(255,255,255,0.08);margin:1rem 0;">
                         <p class="eco-muted" style="margin-bottom:0.75rem;">
-                            Want to explore immediately? Sign in with the seeded Demo Creator account (<code>creator@pixospritz.dev</code> / <code>pixospritz</code>):
+                            Account server is offline in this static preview. Explore the demo dashboard below (local only).
                         </p>
                         <button type="button" id="demoCreatorLoginBtn" class="btn btn-outline btn-sm">
                             ⚡ Explore the demo dashboard (local only)
@@ -89,19 +89,19 @@
 
                     <div class="eco-dash-grid">
                         <div class="eco-panel">
-                            <h3>🚀 Publish Asset or Spritz Listing</h3>
+                            <h3>🚀 Publish Free Game to Gallery</h3>
+                            <p class="eco-muted" style="margin-bottom:0.75rem;">
+                                At launch, all Game Gallery <code>.pxz</code> submissions are free for players. Creator asset pack selling arrives in a post-launch update.
+                            </p>
                             <form id="creatorPublishForm" class="eco-form">
-                                <select id="publishType" class="eco-select">
-                                    <option value="asset">Asset Pack (.pxpack)</option>
-                                    <option value="game">Playable Spritz (.pxz)</option>
-                                </select>
-                                <input type="text" id="publishTitle" class="eco-input" placeholder="Listing Title" required>
-                                <input type="text" id="publishCategory" class="eco-input" placeholder="Category (e.g. Characters & Avatars)" required>
-                                <input type="number" id="publishPrice" class="eco-input" min="0" step="0.50" value="0" placeholder="Price USD (0 for Free)">
+                                <input type="hidden" id="publishType" value="game">
+                                <input type="hidden" id="publishPrice" value="0">
+                                <input type="text" id="publishTitle" class="eco-input" placeholder="Game / Spritz Title" required>
+                                <input type="text" id="publishCategory" class="eco-input" placeholder="Category (e.g. Fantasy RPG Spritz, Multiplayer)" required>
                                 <select id="publishUniverse" class="eco-select"></select>
                                 <input type="text" id="publishTags" class="eco-input" placeholder="Tags (comma-separated)">
                                 <textarea id="publishDesc" class="eco-input" rows="2" placeholder="Short description..."></textarea>
-                                <button type="submit" class="btn btn-primary">Add Local Preview Listing</button>
+                                <button type="submit" class="btn btn-primary">Publish Free .pxz to Gallery</button>
                             </form>
                         </div>
 

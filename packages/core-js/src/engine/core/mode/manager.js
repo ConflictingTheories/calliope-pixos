@@ -42,6 +42,10 @@ export default class ModeManager {
     this.currentMode = null; // { name, handlers: ModeHandlers, params }
     /** @type {Object.<string, ModeHandlers>} */
     this.registered = Object.create(null);
+    /** @type {boolean} Guards against re-entrant async update() frames */
+    this._isUpdating = false;
+    /** @type {Promise<void>} Serializes mode transitions so teardown/setup never interleave */
+    this._setQueue = Promise.resolve();
   }
 
   /**
@@ -86,14 +90,20 @@ export default class ModeManager {
   }
 
   /**
-   * Sets the active game mode. This will tear down the previous mode (if any)
-   * and set up the new mode.
+   * Sets the active game mode. Transitions are serialized through `_setQueue`
+   * so rapid switches never interleave `teardown` and `setup`.
    * @param {string} name - The name of the mode to activate.
    * @param {object} [params={}] - Parameters to pass to the mode's setup and update functions.
    * @returns {Promise<void>} A promise that resolves when the mode has been set up.
    */
-  async set(name, params = {}) {
-    if (!name) return;
+  set(name, params = {}) {
+    if (!name) return Promise.resolve();
+    const next = this._setQueue.then(() => this._applySet(name, params));
+    this._setQueue = next.catch(() => {});
+    return next;
+  }
+
+  async _applySet(name, params = {}) {
     // Teardown previous mode
     if (this.currentMode && this.currentMode.handlers?.teardown) {
       try {
@@ -109,11 +119,12 @@ export default class ModeManager {
 
     const handlers = this.registered[name] || {};
     this.currentMode = { name, handlers, params };
-    // Clear any stale menu selection from the previous mode so battle clicks
-    // cannot leak into explore mode menus.
+    // Clear any stale menu selection & transient input from the previous mode so
+    // battle clicks or Escape presses cannot leak into the incoming mode.
     const world = this.engine?.spritz?.world || this.engine?.world;
     if (world) world._selectedMenuAction = null;
     if (typeof window !== 'undefined') window.__pixosSelectedMenuAction = null;
+    this.engine?.inputManager?.flushTransientInput?.();
     debug('ModeManager', 'set mode ->', name, params, handlers);
 
     if (handlers.setup) {
@@ -136,31 +147,33 @@ export default class ModeManager {
   /**
    * Updates the currently active game mode. This method should be called
    * once per frame by the game engine's main loop.
+   * Guarded against re-entrancy (`_isUpdating`) and modal gameplay locks.
    * @param {number} time - The current game time.
    * @returns {Promise<void>} A promise that resolves after the mode's update function has run.
    */
   async update(time) {
     const kb = this.engine?.inputManager?.keyboard;
+    if (this._isUpdating || this.engine?.isGameplayLocked?.()) {
+      if (kb) {
+        kb.justPressedKeys.length = 0;
+        kb.justPressedCodes.length = 0;
+      }
+      return;
+    }
+
     // RACE-SAFE input snapshot: atomically take the just-pressed keys
     // synchronously (before any await), so each update() call sees exactly
-    // the keys pressed since the previous update() started — even though
-    // the caller does not await update(), allowing overlaps.
-    // Without this, a slow frame could leave stale keys visible for
-    // multiple frames, making input_pressed act like input_down.
+    // the keys pressed since the previous update() started.
     let snapKeys = [];
     let snapCodes = [];
     if (kb) {
       snapKeys = kb.justPressedKeys.splice(0);
       snapCodes = kb.justPressedCodes.splice(0);
-      // Restore snapshot for this frame's update to read via wasKeyPressed().
-      // New presses during the update append after these.
       kb.justPressedKeys.push(...snapKeys);
       kb.justPressedCodes.push(...snapCodes);
     }
     const clearSnapshot = () => {
       try {
-        // Remove only the snapshot keys, keeping keys pressed during the
-        // update for the next frame.
         if (kb) {
           kb.justPressedKeys.splice(0, snapKeys.length);
           kb.justPressedCodes.splice(0, snapCodes.length);
@@ -170,16 +183,18 @@ export default class ModeManager {
       }
     };
     if (!this.currentMode) {
-      // No mode to consume input; still clear so pressed-this-frame can't go stale.
       clearSnapshot();
       return;
     }
     const h = this.currentMode.handlers;
     if (h && h.update) {
+      this._isUpdating = true;
       try {
         await h.update(time, this.currentMode.params);
       } catch (e) {
         console.warn(`Mode update failed for mode "${this.currentMode.name}":`, e);
+      } finally {
+        this._isUpdating = false;
       }
     }
     // The mode's update has consumed this frame's input snapshot.
@@ -192,7 +207,7 @@ export default class ModeManager {
    * @returns {boolean} True if the input was consumed by the mode, false otherwise.
    */
   handleInput(time) {
-    if (!this.currentMode) return false;
+    if (!this.currentMode || this.engine?.isGameplayLocked?.()) return false;
     const handlers = this.currentMode.handlers;
     debug('ModeManager', 'handleInput: current handlers ->', handlers);
     try {
@@ -215,7 +230,7 @@ export default class ModeManager {
    * @returns {boolean} True if the selection was consumed by the mode, false otherwise.
    */
   handleSelect(zone, row, cell, type) {
-    if (!this.currentMode) return false;
+    if (!this.currentMode || this.engine?.isPickerLocked?.()) return false;
     const handlers = this.currentMode.handlers;
     debug('ModeManager', 'handleSelect: current handlers ->', handlers);
     try {

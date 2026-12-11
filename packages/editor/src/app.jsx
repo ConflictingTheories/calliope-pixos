@@ -17,6 +17,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } fr
 // (P3-12) Tool panels load lazily via the tool registry — the shell
 // bundle no longer parses all 12 panels at boot.
 import { getTool, resolveToolForFile } from './shell/toolRegistry.js';
+import { RAIL_TOOLS } from './shell/IconRail.jsx';
 import {
   TOOLS_WITH_OWN_INSPECTOR,
   getPerspectiveForTool,
@@ -33,10 +34,7 @@ import ShortcutHelp from './shell/commands/ShortcutHelp.jsx';
 import { useSaveStatus, reportSaveOk, reportSaveError } from './shell/saveStatus.js';
 // (P3-14) Blob URLs for binary previews — no base64 data URIs.
 import { createPreviewUrl, revokePreviewUrl } from './shared/blobUrls.js';
-import { createDefaultRegistry } from './core/documents/registry.js';
-import { CommandBus } from './core/commands/commandBus.js';
-import { ProjectStore } from './core/project/projectStore.js';
-import { BridgedProjectRepository } from './core/project/repository.js';
+import { useProjectArchitecture } from './shell/useProjectArchitecture.js';
 import ProjectSettings from './components/ProjectSettings.jsx';
 import ModeEditor from './components/ModeEditor.jsx';
 import UpdateTracker from './components/UpdateTracker.jsx';
@@ -403,27 +401,11 @@ const App = () => {
       return;
     }
     const nonFileTools = new Set([
-      'world-overview',
-      'map-editor',
-      'sprite-editor',
-      'sprite-baker',
-      'tileset-editor',
-      'tile-editor',
-      'script-editor',
-      'mode-editor',
+      ...RAIL_TOOLS.map(t => t.id),
       'skybox-editor',
-      'menu-editor',
-      'vfx-skill-editor',
-      'rpg-database-editor',
-      'character-builder',
-      'shader-editor',
       'portal-editor',
       'behavior-editor',
       'light-editor',
-      'network-editor',
-      'update-tracker',
-      'geometry-editor',
-      'ai-generator',
     ]);
     if (nonFileTools.has(activeTabId)) {
       setActiveTool(activeTabId);
@@ -434,9 +416,13 @@ const App = () => {
   const [validationReport, setValidationReport] = useState(null);
   const [autosaveEnabled, setAutosaveEnabled] = useState(() => {
     try {
-      return localStorage.getItem('pixospritz_autosave') === '1';
+      // Autosave is on by default ("safe by default" promise); persisted
+      // choice overrides. Returns true unless the user has explicitly turned
+      // it off (localStorage '0').
+      const stored = localStorage.getItem('pixospritz_autosave');
+      return stored === null || stored === '1';
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -494,41 +480,13 @@ const App = () => {
     return () => removeLogListener(handleLog);
   }, [consoleState]);
 
-  // (P2-10/P3-10) Shared core for migrated tools.  Delegates through sessionRef
-  // so long-lived callbacks inside toolCore always read/write the live package.
-  const toolCore = useMemo(() => {
-    const repository = new BridgedProjectRepository({
-      read: async (path, options = {}) => {
-        const s = sessionRef.current;
-        const entry = s.findEntryByPath?.(path);
-        if (!entry) throw new Error(`not found: ${path}`);
-        return s.getData(entry, options.as !== 'bytes');
-      },
-      write: async (path, data) => {
-        const s = sessionRef.current;
-        await s.writeFile(path, data);
-        s.refreshPackageView?.();
-      },
-      list: async (dir = '') => {
-        const s = sessionRef.current;
-        const out = [];
-        const walk = (node, prefix) => {
-          for (const child of node?.children || []) {
-            const p = prefix ? `${prefix}/${child.name}` : child.name;
-            if (child.directory) walk(child, p);
-            else out.push(p);
-          }
-        };
-        walk(s.zip?.root || s.zip, '');
-        return dir ? out.filter(e => e.startsWith(dir + '/')) : out;
-      },
-      exists: async path => Boolean(sessionRef.current.findEntryByPath?.(path)),
-    });
-    const store = new ProjectStore(repository);
-    // Bus ctx carries the repository via services (P1-04 guard seam).
-    const bus = new CommandBus(store, { repository });
-    return { registry: createDefaultRegistry(), commands, bus, store, repository };
-  }, []);
+  // (ED-01/ED-02) Shared core architecture: BridgedProjectRepository,
+  // DocumentRegistry, ProjectStore, CommandBus, SaveCoordinator, and RecoveryJournal.
+  const { toolCore, recoveryInfo, dismissRecovery } = useProjectArchitecture({
+    sessionRef,
+    manifestData,
+    hasZip: Boolean(zip),
+  });
 
   // (P2-09) Shell command infrastructure: palette visibility, the single
   // global keydown dispatcher, and the core command registrations.
@@ -1014,26 +972,33 @@ const App = () => {
     };
   }, []);
 
-  // (UX Phase 2, backlog 2.7 / finding A3.2) Shell-level undo/redo wired
-  // to the CommandBus. Tools route edits through the bus; the shell
-  // surfaces undo/redo buttons + shortcuts so users can always tell
-  // what is undoable.
+  // (UX Phase 2, finding A3.2) Shell-level undo/redo is the single
+  // keyboard entry point (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y).  It targets the
+  // CommandBus stack, or delegates to the focused tool's undo handler when
+  // one is registered (e.g. the map editor).  The shell surfaces visible,
+  // labelled undo/redo buttons so users can always tell what is undoable.
   const bus = toolCore.bus;
-  const [, setCanUndo] = useState(false);
-  const [, setCanRedo] = useState(false);
+  const [canUndo, setCanUndo] = useState(() => bus.canUndo);
+  const [canRedo, setCanRedo] = useState(() => bus.canRedo);
+  const [undoLabel, setUndoLabel] = useState(() => bus.getUndoLabel());
+  const [redoLabel, setRedoLabel] = useState(() => bus.getRedoLabel());
   useEffect(() => {
     const sync = () => {
       setCanUndo(bus.canUndo);
       setCanRedo(bus.canRedo);
+      setUndoLabel(bus.getUndoLabel());
+      setRedoLabel(bus.getRedoLabel());
     };
     sync();
     const offExec = bus.on('executed', sync);
     const offUndone = bus.on('undone', sync);
     const offRedone = bus.on('redone', sync);
+    const offChanged = bus.on('changed', sync);
     return () => {
       offExec();
       offUndone();
       offRedone();
+      offChanged();
     };
   }, [bus]);
   useEffect(() => {
@@ -1072,7 +1037,7 @@ const App = () => {
       offRedo();
       offRedoAlt();
     };
-  }, [bus]);
+  }, [bus, toast]);
 
   // (UX Phase 1) Tab keyboard shortcuts: ctrl+tab / ctrl+shift+tab cycle,
   // ctrl+w closes the active tab.
@@ -2592,6 +2557,13 @@ const App = () => {
               throw err;
             }
           }}
+          onRegisterUndoHandler={handler => {
+            if (handler) {
+              bus.setUndoHandler(handler);
+            } else {
+              bus.setUndoHandler(null);
+            }
+          }}
         />
       );
     },
@@ -3664,40 +3636,6 @@ const App = () => {
           );
           return;
         }
-        if (fullLower.endsWith('.vfx.json')) {
-          const text = await getData(entry, true);
-          let parsedVfx = {};
-          try {
-            parsedVfx = JSON.parse(text || '{}');
-          } catch {
-            /* ignore */
-          }
-          openTab(
-            fullPath,
-            entry.name,
-            <VFXSkillEditor
-              key={fullPath}
-              documentPath={fullPath}
-              initialSkillName={parsedVfx.id || entry.name.replace(/\.vfx\.json$/i, '')}
-              initialTracks={parsedVfx.tracks || null}
-              packageFiles={Array.from(assetCatalog.byPath.keys())}
-              onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
-              onSave={async vfxData => {
-                await writeFile(fullPath, JSON.stringify(vfxData, null, 2));
-                refreshPackageView();
-                reportSaveOk(fullPath, `Saved ${entry.name}`);
-              }}
-              onExportPxc={async pxcSource => {
-                const pxcPath = fullPath.replace(/\.vfx\.json$/i, '.pxc');
-                await writeFile(pxcPath, pxcSource);
-                refreshPackageView();
-                reportSaveOk(pxcPath, `Exported ${pxcPath}`);
-              }}
-            />
-          );
-          return;
-        }
         if (fullLower.includes('cutscene')) {
           renderCutsceneTool(entry);
           return;
@@ -3833,6 +3771,53 @@ const App = () => {
     }
   }, [handleLoadPackageFile, toast]);
 
+  const handleLoadRemoteCartridge = useCallback(
+    async (rawUrl, fallbackName = 'cartridge.pxz') => {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return;
+      if (
+        /^\s*(javascript|vbscript|data|file):/i.test(trimmed) ||
+        trimmed.startsWith('//') ||
+        (/^[a-z][a-z\d+.-]*:/i.test(trimmed) && !/^https?:/i.test(trimmed))
+      ) {
+        toast('Blocked unsafe cartridge URL.');
+        return;
+      }
+      let resolved = trimmed;
+      if (resolved.startsWith('demos/')) {
+        resolved = `../${resolved}`;
+      } else if (resolved.startsWith('/packages/demos/')) {
+        resolved = `../demos/${resolved.slice('/packages/demos/'.length)}`;
+      } else if (resolved.startsWith('/demos/')) {
+        resolved = `../demos/${resolved.slice('/demos/'.length)}`;
+      }
+      try {
+        const response = await fetch(resolved);
+        if (!response.ok) throw new Error(`Cartridge request failed (${response.status})`);
+        const ct = (response.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('text/html')) {
+          throw new Error(`Cartridge URL "${resolved}" returned HTML instead of a .pxz archive.`);
+        }
+        const blob = await response.blob();
+        const name = decodeURIComponent(
+          resolved.split(/[?#]/)[0].split('/').pop() || fallbackName
+        );
+        await handleLoadPackageFile(new File([blob], name, { type: 'application/zip' }));
+      } catch (err) {
+        toast(`Failed to open cartridge: ${err.message}`);
+      }
+    },
+    [handleLoadPackageFile, toast]
+  );
+
+  const handleLoadLanternPlazaDemo = useCallback(() => {
+    return handleLoadRemoteCartridge('../demos/lantern-plaza-mp/lantern-plaza-mp.pxz', 'lantern-plaza-mp.pxz');
+  }, [handleLoadRemoteCartridge]);
+
+  const handleLoadElementalTrialsDemo = useCallback(() => {
+    return handleLoadRemoteCartridge('../demos/example-spritz/elemental-trials.pxz', 'elemental-trials.pxz');
+  }, [handleLoadRemoteCartridge]);
+
   const [remixSource, setRemixSource] = useState(null);
   const bootQueryHandledRef = useRef(false);
   useEffect(() => {
@@ -3856,40 +3841,29 @@ const App = () => {
       'skyward-citadel': handleLoadSkywardCitadelDemo,
       'verdant-sanctum': handleLoadVerdantSanctumDemo,
       'aether-chronicles': handleLoadAetherChroniclesDemo,
+      'lantern-plaza-mp': handleLoadLanternPlazaDemo,
+      'example-spritz': handleLoadElementalTrialsDemo,
+      'elemental-trials': handleLoadElementalTrialsDemo,
     };
     if (demoId && demoLoaders[demoId]) {
       demoLoaders[demoId]();
       return;
     }
     if (pxzRaw) {
-      if (
-        /^\s*(javascript|vbscript|data|file):/i.test(pxzRaw) ||
-        (/^[a-z][a-z\d+.-]*:/i.test(pxzRaw) && !/^https?:/i.test(pxzRaw))
-      ) {
-        toast('Blocked unsafe cartridge URL.');
-        return;
-      }
-      (async () => {
-        try {
-          const response = await fetch(pxzRaw);
-          if (!response.ok) throw new Error(`Cartridge request failed (${response.status})`);
-          const blob = await response.blob();
-          const name = decodeURIComponent(
-            pxzRaw.split(/[?#]/)[0].split('/').pop() || 'cartridge.pxz'
-          );
-          await handleLoadPackageFile(new File([blob], name, { type: 'application/zip' }));
-        } catch (err) {
-          toast(`Failed to open cartridge: ${err.message}`);
-        }
-      })();
+      handleLoadRemoteCartridge(pxzRaw);
+      return;
+    }
+    if (demoId && /^[a-z0-9-]+$/i.test(demoId)) {
+      handleLoadRemoteCartridge(`../demos/${demoId}/${demoId}.pxz`, `${demoId}.pxz`);
     }
   }, [
     handleLoadEmberfallHavenDemo,
     handleLoadSkywardCitadelDemo,
     handleLoadVerdantSanctumDemo,
     handleLoadAetherChroniclesDemo,
-    handleLoadPackageFile,
-    toast,
+    handleLoadLanternPlazaDemo,
+    handleLoadElementalTrialsDemo,
+    handleLoadRemoteCartridge,
   ]);
 
   // Hidden file input change -> load the chosen package.
@@ -5892,6 +5866,12 @@ const App = () => {
         onSaveAll={handleSaveAll}
         autosaveEnabled={autosaveEnabled}
         onToggleAutosave={handleToggleAutosave}
+        onUndo={() => bus.undo()}
+        onRedo={() => bus.redo()}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        undoLabel={undoLabel}
+        redoLabel={redoLabel}
         onOpenAsText={path => {
           const entry = findEntryByPath(path);
           if (entry) renderScriptEditor(entry, 'json');
@@ -5995,6 +5975,42 @@ const App = () => {
           setShowConsole(current => (typeof nextOpen === 'boolean' ? nextOpen : !current))
         }
       >
+        {zip && recoveryInfo?.hasRecovery && (
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '6px 14px',
+              background: 'rgba(251, 191, 36, 0.14)',
+              borderBottom: '1px solid rgba(251, 191, 36, 0.4)',
+              fontSize: 12,
+              color: 'var(--color-text-primary, #e2e8f0)',
+            }}
+          >
+            <span>
+              <strong>Unsaved session detected:</strong> {recoveryInfo.batches?.length || 1}{' '}
+              uncommitted edit batch(es) recorded in the recovery journal.
+            </span>
+            <button
+              type="button"
+              onClick={dismissRecovery}
+              style={{
+                background: 'transparent',
+                border: '1px solid rgba(251, 191, 36, 0.5)',
+                borderRadius: 4,
+                color: 'inherit',
+                fontSize: 11,
+                padding: '2px 8px',
+                cursor: 'pointer',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {zip && remixSource && (
           <div
             role="status"
@@ -6138,6 +6154,12 @@ const App = () => {
                 </Button>
                 <Button appearance="default" size="md" onClick={handleLoadAetherChroniclesDemo}>
                   Aether Chronicles (HD-2D)
+                </Button>
+                <Button appearance="default" size="md" onClick={handleLoadLanternPlazaDemo}>
+                  Lantern Plaza (multiplayer)
+                </Button>
+                <Button appearance="default" size="md" onClick={handleLoadElementalTrialsDemo}>
+                  The Elemental Trials (starter)
                 </Button>
                 <Button appearance="ghost" size="md" onClick={handleCreateBlankProject}>
                   New empty project
@@ -6658,15 +6680,14 @@ const App = () => {
             }
             const entry = target.path ? findEntryByPath(target.path) : null;
             if (entry) {
-              openPackageAsset(entry);
+              openPackageAsset(target.path, entry);
               toast(`Inspecting ${target.label} (${target.path})`);
               return;
             }
-            const mapFallback = target.zoneId
-              ? findEntryByPath(`maps/${target.zoneId}/map.json`)
-              : null;
+            const mapPath = target.zoneId ? `maps/${target.zoneId}/map.json` : null;
+            const mapFallback = mapPath ? findEntryByPath(mapPath) : null;
             if (mapFallback) {
-              openPackageAsset(mapFallback);
+              openPackageAsset(mapPath, mapFallback);
               toast(`Opened zone ${target.zoneId} for ${target.label}`);
             } else {
               toast(`Could not locate ${target.path || target.label} in this package.`);

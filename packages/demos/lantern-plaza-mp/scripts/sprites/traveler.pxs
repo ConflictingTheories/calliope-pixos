@@ -1,0 +1,21 @@
+-- Auto-generated PixoScript sprite declaration for "traveler"
+-- Linked from 3D Sprite Baker (3 animations)
+SPRITE_DECLARATIONS = SPRITE_DECLARATIONS or {}
+SPRITE_DECLARATIONS["traveler"] = {
+  id = "traveler",
+  config = "sprites/traveler.json",
+  texture = "textures/sprites/traveler.png",
+  defaultAnimation = "idle",
+  actions = {
+  idle = "idle"
+  }
+}
+
+function play_traveler_action(actionName)
+  local decl = SPRITE_DECLARATIONS["traveler"]
+  local anim = (decl and decl.actions and decl.actions[actionName]) or actionName or "idle"
+  if pixos and pixos.sprite_anim then
+    pixos.sprite_anim("traveler", anim)
+  end
+  return anim
+end

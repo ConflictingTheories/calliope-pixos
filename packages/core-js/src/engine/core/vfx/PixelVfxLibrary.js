@@ -81,11 +81,23 @@ export function listTransitions() {
 /**
  * Helper to create a seekable/updatable pixel effect from a pure draw(frame, layer, progress, state) fn.
  */
-function makeEffect({ duration = 0.65, loop = false, initState = () => ({}), render }) {
+function makeEffect({
+  duration = 0.65,
+  loop = false,
+  origin = null,
+  initState = () => ({}),
+  render,
+}) {
   let elapsed = 0;
   const state = initState();
   return {
     duration,
+    origin,
+    setPosition(nx, ny) {
+      if (!origin) return;
+      if (Number.isFinite(nx)) origin.x = nx;
+      if (Number.isFinite(ny)) origin.y = ny;
+    },
     update(dt = 1 / 60) {
       elapsed += Math.max(0, dt);
       if (loop && duration > 0) elapsed = elapsed % duration;
@@ -119,8 +131,7 @@ registerPixelVfx('slash', {
   description: 'White-hot crescent blade cut with echo trail and sparks.',
   defaultDuration: 0.42,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 55;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 55 };
     const radius = opts.radius ?? 26;
     const tilt = opts.tilt ?? -0.35;
     const flip = opts.flip ? -1 : 1;
@@ -137,8 +148,10 @@ registerPixelVfx('slash', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
         if (layer !== 'front') return;
+        const { x, y } = origin;
         const head = -1.35 + Math.min(1, t * 1.45) * 2.7;
         const tailEnd = -1.35 + Math.max(0, (t - 0.18) / 0.82) * 2.7;
         const steps = 42;
@@ -171,8 +184,7 @@ registerPixelVfx('explosion', {
   description: 'Multi-stage blast: shockwave, fireball, flying chunks, and smoke.',
   defaultDuration: 0.7,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 58;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
     const scale = opts.scale ?? 1;
     const duration = opts.duration ?? 0.7;
     const [white, yellow, orange, red, smoke] = makePalette(
@@ -192,7 +204,9 @@ registerPixelVfx('explosion', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         if (layer === 'back') {
           const ringR = (6 + t * 34) * scale;
           if (t < 0.75) {
@@ -251,8 +265,7 @@ registerPixelVfx('impact', {
   description: 'Crisp impact star burst with directional ricochet shards.',
   defaultDuration: 0.38,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 55;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 55 };
     const duration = opts.duration ?? 0.38;
     const [core, spark, dust] = makePalette(opts.palette || ['#ffffff', '#fde047', '#cbd5e1']);
     const glow = parseHexColor('#fef08a', 190);
@@ -264,8 +277,10 @@ registerPixelVfx('impact', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
         if (layer !== 'front') return;
+        const { x, y } = origin;
         if (t < 0.4) {
           drawPixelSparkle(frame, x, y, Math.round((1 - t / 0.4) * 9), core, glow);
         }
@@ -296,8 +311,7 @@ registerPixelVfx('dash_blink', {
   description: 'Speed silhouettes trailing an actor with pixel dust puffs.',
   defaultDuration: 0.48,
   create(opts = {}) {
-    const x = opts.x ?? 110;
-    const y = opts.y ?? 58;
+    const origin = { x: opts.x ?? 110, y: opts.y ?? 58 };
     const dx = opts.dx ?? 48;
     const duration = opts.duration ?? 0.48;
     const [ghostA, ghostB, dust] = makePalette(opts.palette || ['#38bdf8', '#818cf8', '#cbd5e1']);
@@ -305,8 +319,10 @@ registerPixelVfx('dash_blink', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
         if (layer !== 'back') return;
+        const { x, y } = origin;
         for (let i = 0; i < 4; i++) {
           const gt = Math.max(0, t - i * 0.09);
           if (gt <= 0 || gt > 0.7) continue;
@@ -344,8 +360,7 @@ registerPixelVfx('fire', {
   description: 'Layered licking flames and rising embers wrapping back and front.',
   defaultDuration: 0.8,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 62;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const count = Math.min(64, Math.max(12, opts.count ?? 28));
     const duration = opts.duration ?? 0.8;
     const [white, yellow, orange, red] = makePalette(
@@ -364,7 +379,9 @@ registerPixelVfx('fire', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         const isBack = layer === 'back';
         for (const f of tongues) {
           if (f.back !== isBack) continue;
@@ -387,38 +404,57 @@ registerPixelVfx('lightning', {
   description: 'Jagged bolt slamming from the sky with chain forks and ground sparks.',
   defaultDuration: 0.5,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 62;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const height = opts.height ?? 68;
     const duration = opts.duration ?? 0.5;
     const [core, arc, outer] = makePalette(opts.palette || ['#ffffff', '#fef08a', '#38bdf8']);
     const glow = parseHexColor('#7dd3fc', 210);
     const rng = createRng(opts.seed ?? 505);
     const segments = 9;
-    const pts = [];
+    const relPts = [];
     for (let i = 0; i <= segments; i++) {
       const u = i / segments;
       const jitter = i === 0 || i === segments ? 0 : (rng() - 0.5) * 18;
-      pts.push({ x: x + jitter, y: y - height + u * height });
+      relPts.push({ dx: jitter, dy: -height + u * height });
     }
     const forks = [2, 5].map(idx => ({
-      from: pts[idx],
-      to: { x: pts[idx].x + (idx === 2 ? -14 : 15), y: pts[idx].y + 14 },
+      from: relPts[idx],
+      to: { dx: relPts[idx].dx + (idx === 2 ? -14 : 15), dy: relPts[idx].dy + 14 },
     }));
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
         if (layer !== 'front') return;
+        const { x, y } = origin;
         const flicker = Math.floor(t * 24) % 2 === 0;
         const col = t < 0.35 || flicker ? core : arc;
         const w = t < 0.3 ? 2 : 1;
-        for (let i = 0; i < pts.length - 1; i++) {
-          drawPixelLine(frame, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, col, glow, w);
+        for (let i = 0; i < relPts.length - 1; i++) {
+          drawPixelLine(
+            frame,
+            x + relPts[i].dx,
+            y + relPts[i].dy,
+            x + relPts[i + 1].dx,
+            y + relPts[i + 1].dy,
+            col,
+            glow,
+            w
+          );
         }
         if (t < 0.65) {
           for (const fk of forks) {
-            drawPixelLine(frame, fk.from.x, fk.from.y, fk.to.x, fk.to.y, outer, glow, 1);
+            drawPixelLine(
+              frame,
+              x + fk.from.dx,
+              y + fk.from.dy,
+              x + fk.to.dx,
+              y + fk.to.dy,
+              outer,
+              glow,
+              1
+            );
           }
         }
         // Ground impact ring
@@ -434,8 +470,7 @@ registerPixelVfx('ice_nova', {
   description: 'Crystalline frost ring, rising ice spikes, and glittering shards.',
   defaultDuration: 0.72,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 62;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.72;
     const [white, cyan, deep] = makePalette(opts.palette || ['#f0f9ff', '#7dd3fc', '#0284c7']);
     const glow = parseHexColor('#38bdf8', 165);
@@ -446,7 +481,9 @@ registerPixelVfx('ice_nova', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         if (layer === 'back') {
           drawPixelRing(frame, x, y, 6 + t * 30, (6 + t * 30) * 0.45, cyan, glow);
           return;
@@ -483,8 +520,7 @@ registerPixelVfx('heal_aura', {
   description: 'Rising pixel crosses and soft emerald motes wrapping around a character.',
   defaultDuration: 0.85,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 62;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
     const duration = opts.duration ?? 0.85;
     const [white, bright, green] = makePalette(opts.palette || ['#f0fdf4', '#4ade80', '#16a34a']);
     const glow = parseHexColor('#4ade80', 150);
@@ -498,7 +534,9 @@ registerPixelVfx('heal_aura', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         const isBack = layer === 'back';
         if (isBack) {
           drawPixelRing(frame, x, y + 2, 12 + Math.sin(t * Math.PI) * 8, 6, bright, glow);
@@ -523,8 +561,7 @@ registerPixelVfx('void', {
   description: 'Imploding dark core with violet lensed accretion arcs.',
   defaultDuration: 0.75,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 54;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
     const duration = opts.duration ?? 0.75;
     const [black, bright, violet, deep] = makePalette(
       opts.palette || ['#090414', '#f3e8ff', '#c084fc', '#6b21a8']
@@ -533,7 +570,9 @@ registerPixelVfx('void', {
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         const pulse = Math.sin(t * Math.PI);
         if (layer === 'back') {
           drawPixelRing(frame, x, y, 10 + pulse * 18, 5 + pulse * 8, deep, glow, 2);
@@ -558,15 +597,16 @@ registerPixelVfx('power_up', {
   description: 'Rising speed streaks and glowing aura gripping the character.',
   defaultDuration: 0.75,
   create(opts = {}) {
-    const x = opts.x ?? 140;
-    const y = opts.y ?? 64;
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
     const duration = opts.duration ?? 0.75;
     const [core, aura] = makePalette(opts.palette || ['#fef9c3', '#38bdf8']);
     const glow = parseHexColor(opts.palette?.[1] || '#38bdf8', 175);
 
     return makeEffect({
       duration,
+      origin,
       render(frame, layer, t) {
+        const { x, y } = origin;
         if (layer === 'back') {
           drawPixelRing(frame, x, y, 8 + t * 26, (8 + t * 26) * 0.4, aura, glow);
         }
@@ -592,8 +632,8 @@ registerPixelVfx('rain', {
     const [drop, splash] = makePalette(opts.palette || ['#bae6fd', '#e0f2fe']);
     const rng = createRng(opts.seed ?? 707);
     const drops = Array.from({ length: 36 }, () => ({
-      x: rng() * 280,
-      y: rng() * 110,
+      u: rng(),
+      v: rng(),
       speed: 75 + rng() * 55,
     }));
 
@@ -603,8 +643,8 @@ registerPixelVfx('rain', {
       render(frame, layer, t) {
         if (layer !== 'front') return;
         for (const d of drops) {
-          const px = (d.x - t * 26 + frame.w) % frame.w;
-          const py = (d.y + t * d.speed) % frame.h;
+          const px = (((d.u * frame.w - t * 26) % frame.w) + frame.w) % frame.w;
+          const py = (((d.v * frame.h + t * d.speed) % frame.h) + frame.h) % frame.h;
           drawPixelLine(frame, px, py, px - 2, py + 5, drop);
           if (py > frame.h - 16) {
             plotPixel(frame, px - 2, py + 5, splash);
@@ -627,8 +667,8 @@ registerPixelVfx('embers', {
     const glow = parseHexColor('#f97316', 140);
     const rng = createRng(opts.seed ?? 808);
     const motes = Array.from({ length: 32 }, (_, i) => ({
-      x: rng() * 280,
-      y: rng() * 110,
+      u: rng(),
+      v: rng(),
       rise: 18 + rng() * 28,
       drift: (rng() - 0.3) * 20,
       phase: rng() * Math.PI * 2,
@@ -641,8 +681,10 @@ registerPixelVfx('embers', {
       render(frame, layer, t) {
         if (layer !== 'front') return;
         for (const m of motes) {
-          const px = (m.x + t * m.drift + Math.sin(t * 6 + m.phase) * 4 + frame.w) % frame.w;
-          const py = (m.y - t * m.rise + frame.h) % frame.h;
+          const px =
+            (((m.u * frame.w + t * m.drift + Math.sin(t * 6 + m.phase) * 4) % frame.w) + frame.w) %
+            frame.w;
+          const py = (((m.v * frame.h - t * m.rise) % frame.h) + frame.h) % frame.h;
           const col = m.kind === 0 ? hot : m.kind === 1 ? warm : ash;
           plotPixel(frame, px, py, col, m.kind < 2 ? glow : 0);
         }

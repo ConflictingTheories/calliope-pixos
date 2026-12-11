@@ -72,6 +72,7 @@ export default function ShaderEditor({
   const [name, setName] = useState(() => normalizeShader(shader)?.name || 'custom-shader');
   const [source, setSource] = useState(shader?.source || DEFAULT_SOURCE);
   const [loading, setLoading] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [previewStatus, setPreviewStatus] = useState({
     state: 'pending',
     message: 'Preparing preview…',
@@ -89,6 +90,7 @@ export default function ShaderEditor({
       setEditing(normalized);
       setSelectedPath(normalized?.path || '');
       setName(normalized?.name || 'custom-shader');
+      setDirty(false);
       if (!normalized?.path || !readShader) {
         setSource(normalized?.source || DEFAULT_SOURCE);
         return;
@@ -170,9 +172,17 @@ export default function ShaderEditor({
       : 'shaders';
     const path = `${folder || 'shaders'}/${cleanName}.pxsl`;
     onSave?.({ name: cleanName, path, previousPath: currentPath || null, source });
+    setDirty(false);
   };
 
   saveRef.current = handleSave;
+
+  useEffect(() => {
+    if (!embedded) return;
+    document.dispatchEvent(
+      new CustomEvent('px:tool-dirty', { detail: { path: 'shader-editor', dirty } })
+    );
+  }, [embedded, dirty]);
 
   useEffect(() => {
     if (!embedded) return undefined;
@@ -272,7 +282,10 @@ export default function ShaderEditor({
             <Input
               id="shader-name"
               value={name}
-              onChange={event => setName(event.target.value)}
+              onChange={event => {
+                setName(event.target.value);
+                setDirty(true);
+              }}
               autoComplete="off"
               spellCheck={false}
             />
@@ -295,7 +308,10 @@ export default function ShaderEditor({
               aria-label="PXSL shader source"
               className="ps-input ps-code ps-shader-editor__textarea"
               value={source}
-              onChange={event => setSource(event.target.value)}
+              onChange={event => {
+                setSource(event.target.value);
+                setDirty(true);
+              }}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"

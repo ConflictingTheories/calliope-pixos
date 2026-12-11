@@ -161,7 +161,7 @@
   }
 
   function getOwnedIds() {
-    const set = new Set(['asset-mana-hero-pack', 'game-emberfall-haven']);
+    const set = new Set();
     if (state.session?.user?.purchasedItemIds) {
       state.session.user.purchasedItemIds.forEach(id => set.add(id));
     }
@@ -317,8 +317,8 @@
           ${
             isOwned
               ? `<a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>⬇ Redownload (Owned)</a>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">
-                  ${item.priceCents > 0 ? `Buy ${formatPrice(item.priceCents)}` : 'Get Free Asset'}
+              : `<button type="button" class="btn btn-outline btn-sm" data-checkout-item="${esc(item.id)}">
+                  ${item.priceCents > 0 ? `Preview ${formatPrice(item.priceCents)}` : 'Get Free Asset'}
                 </button>`
           }
         </div>
@@ -369,11 +369,11 @@
           ${
             isOwned
               ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in Console</a>`
-              : `<button type="button" class="btn btn-primary btn-sm" data-checkout-item="${esc(item.id)}">Buy Spritz (${formatPrice(item.priceCents)})</button>`
+              : `<button type="button" class="btn btn-outline btn-sm" data-checkout-item="${esc(item.id)}">Preview Spritz (${formatPrice(item.priceCents)})</button>`
           }
           <a class="btn btn-outline btn-sm" href="${esc(
             item.pxzUrl
-              ? `editor/index.html?pxz=${encodeURIComponent(resolveSitePath(item.pxzUrl))}&remix=1`
+              ? `editor/index.html?pxz=${encodeURIComponent(resolveConsoleDemoPath(item.pxzUrl))}&remix=1`
               : window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo'
           )}" target="_blank">Remix in Studio</a>
         </div>
@@ -483,103 +483,93 @@
     const modal = document.getElementById('checkoutModal');
     const titleEl = document.getElementById('checkoutItemSummary');
     const receiptEl = document.getElementById('checkoutReceiptBox');
-    const accountBtn = document.getElementById('checkoutAccountBtn');
-    const accountNote = document.getElementById('checkoutAccountNote');
     if (!modal) return;
 
     if (titleEl) {
-      titleEl.innerHTML = `<strong>${esc(item.title)}</strong> (${esc(item.format)}) — <span class="eco-price">${formatPrice(item.priceCents)}</span>`;
+      titleEl.innerHTML = `<strong>${esc(item.title)}</strong> (${esc(item.format)})`;
     }
     if (receiptEl) receiptEl.style.display = 'none';
-    if (accountBtn && accountNote) {
-      if (state.session?.user) {
-        accountBtn.disabled = false;
-        accountNote.textContent = `Linked to ${state.session.user.email} — tracks purchase history & permanent redownloads.`;
-      } else {
-        accountBtn.disabled = true;
-        accountNote.textContent =
-          'Sign in at the Creator Dashboard to link purchases to your PixoSpritz Account, or use Guest Checkout below.';
-      }
+
+    const options = document.getElementById('checkoutOptions') || document.createElement('div');
+    options.id = 'checkoutOptions';
+    if (item.priceCents <= 0) {
+      options.innerHTML = `
+      <div class="eco-panel">
+        <p><strong>Free at Launch</strong> — download this ${esc(item.format)} package directly or play it right away.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          ${
+            item.type === 'game'
+              ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in Console</a>`
+              : ''
+          }
+          <a class="btn btn-secondary btn-sm" href="${esc(resolveSitePath(item.downloadPath))}" download>⬇ Download Free (${esc(item.format)})</a>
+        </div>
+      </div>`;
+    } else {
+      const defaultEmail = state.session?.user?.email || '';
+      options.innerHTML = `
+      <div class="eco-panel">
+        <p>Official PixoSpritz Asset Pack — <strong>${formatPrice(item.priceCents)}</strong> via secure Stripe Checkout.</p>
+        <p class="eco-muted">Your download token unlocks immediately after payment confirmation.</p>
+        <form id="stripeCheckoutForm" class="eco-form" style="margin-top:12px;">
+          <input type="email" id="checkoutGuestEmail" class="eco-input"
+            value="${esc(defaultEmail)}" placeholder="Receipt &amp; download email" required>
+          <button type="submit" class="btn btn-primary btn-sm">Pay ${formatPrice(item.priceCents)} with Stripe →</button>
+        </form>
+      </div>`;
+    }
+    const existing = document.getElementById('checkoutOptions');
+    if (existing) existing.replaceWith(options);
+    else {
+      const header = modal.querySelector('.eco-modal-header');
+      header.after(options);
+    }
+
+    const checkoutForm = document.getElementById('stripeCheckoutForm');
+    if (checkoutForm) {
+      checkoutForm.addEventListener('submit', e => {
+        e.preventDefault();
+        submitCheckout();
+      });
     }
     modal.classList.add('open');
   }
 
-  async function submitCheckout(mode, guestEmail = '') {
+  async function submitCheckout() {
     const item = state.activeCheckoutItem;
-    if (!item) return;
     const receiptEl = document.getElementById('checkoutReceiptBox');
+    if (!item || !receiptEl) return;
 
+    const email = (
+      document.getElementById('checkoutGuestEmail')?.value ||
+      state.session?.user?.email ||
+      ''
+    ).trim();
+
+    receiptEl.style.display = 'block';
+    if (!state.apiAvailable) {
+      receiptEl.innerHTML = `<p class="eco-muted">Checkout server is offline in this static preview. Connect <code>pixospritz-server</code> with Stripe configured to complete payment.</p>`;
+      return;
+    }
+
+    receiptEl.innerHTML = `<p class="eco-muted">Creating secure Stripe Checkout session…</p>`;
     try {
-      let receipt;
-      if (state.apiAvailable) {
-        const res = await apiFetch('/store/checkout', {
-          method: 'POST',
-          body: JSON.stringify({ itemIds: [item.id], mode, guestEmail }),
-        });
-        receipt = res.receipt;
-      } else {
-        if (mode === 'guest' && (!guestEmail || !guestEmail.includes('@'))) {
-          throw new Error(
-            'Please enter a valid email address for your guest receipt & download link.'
-          );
-        }
-        const orderId = `ord-${Math.random().toString(36).slice(2, 10)}`;
-        const dlToken = `dl_${Math.random().toString(36).slice(2, 14)}`;
-        const to = mode === 'account' ? state.session?.user?.email : guestEmail;
-        receipt = {
-          receiptId: `rcpt-${orderId.slice(4)}`,
-          to,
-          subject: `Your PixoSpritz Receipt & Download Links (${orderId})`,
-          deliveryMode: mode === 'account' ? 'account-and-email' : 'guest-email',
-          totalCents: item.priceCents,
-          downloadLinks: [
-            {
-              itemId: item.id,
-              title: item.title,
-              format: item.format,
-              token: dlToken,
-              url: item.downloadPath,
-            },
-          ],
-          previewText: `Thank you for supporting PixoSpritz creators! Order ${orderId} includes ${item.title}.`,
-        };
+      const data = await apiFetch('/store/stripe/create-checkout-session', {
+        method: 'POST',
+        body: JSON.stringify({
+          itemId: item.id,
+          guestEmail: email,
+          successUrl: `${window.location.origin}${window.location.pathname}?checkout=success&item=${encodeURIComponent(item.id)}`,
+          cancelUrl: `${window.location.origin}${window.location.pathname}?checkout=cancelled`,
+        }),
+      });
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
       }
-
-      if (mode === 'account' && state.session?.user) {
-        const owned = new Set(state.session.user.purchasedItemIds || []);
-        owned.add(item.id);
-        state.session.user.purchasedItemIds = [...owned];
-        saveSession(state.session);
-        const local = loadLocalOverlay();
-        local.purchasedIds = [...new Set([...(local.purchasedIds || []), item.id])];
-        saveLocalOverlay(local);
-      }
-
-      if (receiptEl) {
-        const href = resolveSitePath(item.downloadPath);
-        const isLive = Boolean(state.apiAvailable);
-        receiptEl.style.display = 'block';
-        receiptEl.innerHTML = `
-          <h4>${isLive ? `✅ Preview Order Recorded (${esc(receipt.receiptId)})` : '🧪 Local Preview Unlocked'}</h4>
-          <p>${isLive ? `<strong>Reference:</strong> ${esc(receipt.to)}` : '<strong>No charge was made and no email was sent.</strong> Hub payments open with the PixoSpritz Hub launch.'}</p>
-          <p class="eco-muted">${esc(receipt.previewText)}</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-            <a class="btn btn-secondary btn-sm" href="${esc(href)}" download>⬇ Download Preview (${esc(item.format)})</a>
-            ${
-              item.type === 'game'
-                ? `<a class="btn btn-primary btn-sm" href="${esc(consolePlayUrl(item))}" target="_blank">▶ Play in PixoSpritz Console</a>`
-                : ''
-            }
-          </div>`;
-      }
-      renderAssetStore();
-      renderGameStore();
-      renderCreatorDashboard();
+      receiptEl.innerHTML = `<p class="eco-muted">Session created. Follow the Stripe redirect to finish checkout.</p>`;
     } catch (err) {
-      if (receiptEl) {
-        receiptEl.style.display = 'block';
-        receiptEl.innerHTML = `<p style="color:#ff6b9d;">⚠️ ${esc(err.message)}</p>`;
-      }
+      receiptEl.innerHTML = `<p style="color:#ff6b9d;">${esc(err.message || 'Unable to start checkout.')}</p>`;
     }
   }
 
@@ -614,14 +604,6 @@
     // Checkout modal
     document.getElementById('closeCheckoutModal')?.addEventListener('click', () => {
       document.getElementById('checkoutModal')?.classList.remove('open');
-    });
-    document
-      .getElementById('checkoutAccountBtn')
-      ?.addEventListener('click', () => submitCheckout('account'));
-    document.getElementById('guestCheckoutForm')?.addEventListener('submit', e => {
-      e.preventDefault();
-      const email = document.getElementById('guestCheckoutEmail')?.value || '';
-      submitCheckout('guest', email);
     });
 
     // Creator Login / Demo Login / Register / Logout
@@ -668,20 +650,20 @@
     document.getElementById('demoCreatorLoginBtn')?.addEventListener('click', async () => {
       const demoUser = {
         id: 'creator-demo',
-        email: 'creator@pixospritz.dev',
+        email: 'demo@pixospritz.dev',
         username: 'lanternkeeper',
-        displayName: 'Lantern Keeper',
-        studioName: 'Emberfall Workshop',
-        bio: 'Crafting layered pixel-art fantasy spritzes, modular .pxa avatars, and crisp pixel VFX.',
+        displayName: 'Demo Creator',
+        studioName: 'Demo Workshop',
+        bio: 'Local preview dashboard — no real account server is connected.',
         role: 'creator',
         verifiedCreator: true,
-        purchasedItemIds: ['asset-mana-hero-pack', 'game-emberfall-haven'],
+        purchasedItemIds: [],
       };
       if (state.apiAvailable) {
         try {
           const res = await apiFetch('/auth/login', {
             method: 'POST',
-            body: JSON.stringify({ email: 'creator@pixospritz.dev', password: 'pixospritz' }),
+            body: JSON.stringify({ email: 'demo@pixospritz.dev', password: 'demo' }),
           });
           saveSession({ user: res.user, token: res.token });
         } catch {
@@ -753,13 +735,17 @@
     document.getElementById('creatorPublishForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       if (!state.session?.user) return;
+      const isPlatformAdmin = state.session.user.role === 'admin';
+      const requestedType = document.getElementById('publishType')?.value || 'game';
+      const type = isPlatformAdmin ? requestedType : 'game';
+      const priceCents = isPlatformAdmin
+        ? Math.round((Number(document.getElementById('publishPrice')?.value || 0) || 0) * 100)
+        : 0;
       const payload = {
-        type: document.getElementById('publishType')?.value || 'asset',
+        type,
         title: document.getElementById('publishTitle')?.value || '',
-        category: document.getElementById('publishCategory')?.value || 'Characters & Avatars',
-        priceCents: Math.round(
-          (Number(document.getElementById('publishPrice')?.value || 0) || 0) * 100
-        ),
+        category: document.getElementById('publishCategory')?.value || 'Adventure Spritz',
+        priceCents,
         universeId: document.getElementById('publishUniverse')?.value || null,
         tags: document.getElementById('publishTags')?.value || 'Community, PixoSpritz',
         description: document.getElementById('publishDesc')?.value || '',
@@ -792,8 +778,7 @@
             .filter(Boolean),
           manifestUrl: '/packages/demos/emberfall-haven/manifest.json',
           downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
-          previewBadge:
-            payload.priceCents === 0 ? 'Free Community' : formatPrice(payload.priceCents),
+          previewBadge: payload.priceCents === 0 ? 'Free Gallery' : formatPrice(payload.priceCents),
           downloads: 0,
         };
         const local = loadLocalOverlay();

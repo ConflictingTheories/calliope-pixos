@@ -39,10 +39,25 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const requestPath = new URL(req.url, 'http://localhost').pathname;
+          if (requestPath === '/demos/catalog.json' || requestPath === '/spritz/demos/catalog.json') {
+            const catalogPath = path.resolve(__dirname, 'public', 'demos', 'catalog.json');
+            if (fs.existsSync(catalogPath)) {
+              res.setHeader('Content-Type', 'application/json');
+              if (req.method === 'HEAD') {
+                res.statusCode = 200;
+                res.end();
+                return;
+              }
+              res.end(fs.readFileSync(catalogPath));
+              return;
+            }
+          }
           const packageRoot = path.resolve(__dirname, '..');
           let relativePath = null;
           if (requestPath.startsWith('/spritz/')) {
             relativePath = decodeURIComponent(requestPath.substring(8));
+          } else if (requestPath.startsWith('/packages/demos/')) {
+            relativePath = decodeURIComponent(requestPath.substring(10));
           } else if (requestPath.startsWith('/demos/')) {
             relativePath = decodeURIComponent(requestPath.substring(1));
           }

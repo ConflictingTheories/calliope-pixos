@@ -139,10 +139,20 @@ function initializeLinks() {
       editorLink.href = config.current.editor;
     }
 
-    // Update dynamic console form
+    // Update dynamic console form and route .pxz/.zip/.svrn URLs to ?pxz=
     const consoleForm = document.getElementById('dynamic-console-form');
     if (consoleForm) {
       consoleForm.action = config.current.console;
+      consoleForm.addEventListener('submit', e => {
+        const input = consoleForm.querySelector('input[name="manifest"], input[name="pxz"]');
+        if (!input) return;
+        const val = input.value.trim();
+        if (!val) {
+          e.preventDefault();
+          return;
+        }
+        input.name = /\.(pxz|zip|svrn)(\?.*)?$/i.test(val) ? 'pxz' : 'manifest';
+      });
     }
   }
 }

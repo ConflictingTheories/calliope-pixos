@@ -1,11 +1,13 @@
 {
-  "appId": "com.pixospritz.player",
+  "appId": "com.pixospritz.desktop",
   "extraResources": [
     { "from": "../console/build", "to": "player" },
+    { "from": "../editor/build", "to": "studio" },
     { "from": "assets", "to": "assets", "filter": ["**/*"] }
   ],
   "fileAssociations": [
     { "description": "PixoSpritz game package", "ext": "pxz", "name": "PixoSpritz Game" },
+    { "description": "PixoSpritz asset pack", "ext": "pxpack", "name": "PixoSpritz Asset Pack" },
     { "description": "PixoSpritz character avatar", "ext": "pxa", "name": "PixoSpritz Avatar" },
     { "description": "SVRN game bundle", "ext": "svrn", "name": "SVRN Bundle" },
     {
@@ -17,6 +19,6 @@
   "files": ["main.cjs", "preload.cjs", "package.json"],
   "linux": { "category": "Game", "target": ["AppImage", "deb"] },
   "mac": { "category": "public.app-category.games", "target": ["dmg"] },
-  "productName": "PixoSpritz Player",
+  "productName": "PixoSpritz Desktop",
   "win": { "target": ["nsis"] }
 }

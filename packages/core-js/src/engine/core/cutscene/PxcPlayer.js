@@ -684,6 +684,8 @@ export default class PxcPlayer {
 
     this.playbackMachine.send({ type: 'PLAY' });
     this.skipRequested = false;
+    this._focusId = `cutscene:pxc:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    this.engine?.uiFocus?.push(this._focusId, { blocksGameplay: true, blocksPicker: true });
     if (this.engine?.hud?.registerElement) {
       this.hudElementId = `pxc-cutscene-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       this.engine.hud.registerElement(this.hudElementId, this);
@@ -692,82 +694,84 @@ export default class PxcPlayer {
 
     debug('PxcPlayer', 'Playing cutscene with', events.length, 'events');
 
-    // Notify start callback
-    if (this.callbacks.onCutsceneStart) {
-      this.callbacks.onCutsceneStart();
-    }
-
-    const ifStack = [];
-    const isBranchActive = () => ifStack.every(frame => frame.active);
-    const labelMap = Object.create(null);
-    events.forEach((ev, idx) => {
-      if (ev.type === 'label' && ev.name) {
-        labelMap[ev.name] = idx;
+    try {
+      // Notify start callback
+      if (this.callbacks.onCutsceneStart) {
+        this.callbacks.onCutsceneStart();
       }
-    });
 
-    for (let i = 0; i < events.length; i++) {
-      const event = events[i];
-      if (!this.playbackMachine.matches('playing')) break;
-      if (this.skipRequested) break;
-
-      if (event.type === 'label') continue;
-
-      if (event.type === 'control') {
-        if (event.cmd === 'if') {
-          const parentActive = isBranchActive();
-          const condResult = parentActive ? this.evaluateCondition(event.raw) : false;
-          ifStack.push({ active: condResult, anyTaken: condResult, parentActive });
-          continue;
+      const ifStack = [];
+      const isBranchActive = () => ifStack.every(frame => frame.active);
+      const labelMap = Object.create(null);
+      events.forEach((ev, idx) => {
+        if (ev.type === 'label' && ev.name) {
+          labelMap[ev.name] = idx;
         }
-        if (event.cmd === 'else') {
-          const top = ifStack[ifStack.length - 1];
-          if (top) {
-            top.active = top.parentActive && !top.anyTaken;
-            top.anyTaken = true;
+      });
+
+      for (let i = 0; i < events.length; i++) {
+        const event = events[i];
+        if (!this.playbackMachine.matches('playing')) break;
+        if (this.skipRequested) break;
+
+        if (event.type === 'label') continue;
+
+        if (event.type === 'control') {
+          if (event.cmd === 'if') {
+            const parentActive = isBranchActive();
+            const condResult = parentActive ? this.evaluateCondition(event.raw) : false;
+            ifStack.push({ active: condResult, anyTaken: condResult, parentActive });
+            continue;
+          }
+          if (event.cmd === 'else') {
+            const top = ifStack[ifStack.length - 1];
+            if (top) {
+              top.active = top.parentActive && !top.anyTaken;
+              top.anyTaken = true;
+            }
+            continue;
+          }
+          if (event.cmd === 'endif') {
+            ifStack.pop();
+            continue;
+          }
+        }
+
+        if (!isBranchActive()) continue;
+
+        // Wait while paused
+        while (this.playbackMachine.matches('paused')) {
+          await new Promise(resolve => setTimeout(resolve, 50));
+          if (this.skipRequested) break;
+        }
+        if (this.skipRequested) break;
+
+        if (event.type === 'end') {
+          break;
+        }
+
+        if (event.type === 'goto') {
+          if (event.target && labelMap[event.target] !== undefined) {
+            i = labelMap[event.target];
           }
           continue;
         }
-        if (event.cmd === 'endif') {
-          ifStack.pop();
+
+        if (event.type === 'choice') {
+          const chosenIdx = await this.showChoice(event.options || []);
+          const chosen = event.options?.[chosenIdx] || event.options?.[0];
+          if (chosen?.label && labelMap[chosen.label] !== undefined) {
+            i = labelMap[chosen.label];
+          }
           continue;
         }
+
+        await this.handleEvent(event);
       }
-
-      if (!isBranchActive()) continue;
-
-      // Wait while paused
-      while (this.playbackMachine.matches('paused')) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-        if (this.skipRequested) break;
-      }
-      if (this.skipRequested) break;
-
-      if (event.type === 'end') {
-        break;
-      }
-
-      if (event.type === 'goto') {
-        if (event.target && labelMap[event.target] !== undefined) {
-          i = labelMap[event.target];
-        }
-        continue;
-      }
-
-      if (event.type === 'choice') {
-        const chosenIdx = await this.showChoice(event.options || []);
-        const chosen = event.options?.[chosenIdx] || event.options?.[0];
-        if (chosen?.label && labelMap[chosen.label] !== undefined) {
-          i = labelMap[chosen.label];
-        }
-        continue;
-      }
-
-      await this.handleEvent(event);
+    } finally {
+      this.playbackMachine.send({ type: 'STOP' });
+      this.cleanup();
     }
-
-    this.playbackMachine.send({ type: 'STOP' });
-    this.cleanup();
 
     if (this.callbacks.onCutsceneEnd) {
       this.callbacks.onCutsceneEnd();
@@ -1532,14 +1536,29 @@ export default class PxcPlayer {
     if (world && world._dialogUIActive) {
       if (typeof window !== 'undefined') window.__pixosWorld = world;
       return new Promise(resolve => {
-        world._pendingChoice = {
+        let settled = false;
+        const done = idx => {
+          if (settled) return;
+          settled = true;
+          resolve(Number(idx) || 0);
+        };
+        const entry = {
           prompt: '',
           options: options.map(o => (typeof o === 'string' ? o : o.text)),
           resolve: idx => {
-            world._pendingChoice = null;
-            resolve(Number(idx) || 0);
+            if (typeof world.clearPendingChoice === 'function') {
+              world.clearPendingChoice(idx);
+            } else {
+              world._pendingChoice = null;
+            }
+            done(idx);
           },
         };
+        if (typeof world.setPendingChoice === 'function') {
+          world.setPendingChoice(entry);
+        } else {
+          world._pendingChoice = entry;
+        }
       });
     }
     return 0;
@@ -1660,14 +1679,16 @@ export default class PxcPlayer {
       if (e.type === 'keydown') {
         if (e.ctrlKey || e.altKey || e.metaKey) return;
         if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+        e.preventDefault?.();
       }
+      e.stopPropagation?.();
       skipLine = true;
     };
 
     if (typeof document !== 'undefined') {
-      document.addEventListener('keydown', onInterrupt);
-      document.addEventListener('click', onInterrupt);
-      document.addEventListener('touchend', onInterrupt);
+      document.addEventListener('keydown', onInterrupt, true);
+      document.addEventListener('click', onInterrupt, true);
+      document.addEventListener('touchend', onInterrupt, true);
     }
 
     try {
@@ -1702,9 +1723,9 @@ export default class PxcPlayer {
       }
     } finally {
       if (typeof document !== 'undefined') {
-        document.removeEventListener('keydown', onInterrupt);
-        document.removeEventListener('click', onInterrupt);
-        document.removeEventListener('touchend', onInterrupt);
+        document.removeEventListener('keydown', onInterrupt, true);
+        document.removeEventListener('click', onInterrupt, true);
+        document.removeEventListener('touchend', onInterrupt, true);
       }
     }
 
@@ -2041,22 +2062,26 @@ export default class PxcPlayer {
     return new Promise(resolve => {
       const cleanup = () => {
         if (typeof document !== 'undefined') {
-          document.removeEventListener('click', handler);
-          document.removeEventListener('keydown', handler);
-          document.removeEventListener('touchend', handler);
+          document.removeEventListener('click', handler, true);
+          document.removeEventListener('keydown', handler, true);
+          document.removeEventListener('touchend', handler, true);
         }
       };
       const handler = e => {
         // Ignore if modifier keys are held
         if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.type === 'keydown') {
+          e.preventDefault?.();
+        }
+        e.stopPropagation?.();
         cleanup();
         resolve();
       };
 
       if (typeof document !== 'undefined') {
-        document.addEventListener('click', handler);
-        document.addEventListener('keydown', handler);
-        document.addEventListener('touchend', handler);
+        document.addEventListener('click', handler, true);
+        document.addEventListener('keydown', handler, true);
+        document.addEventListener('touchend', handler, true);
       } else {
         resolve();
       }
@@ -2093,6 +2118,10 @@ export default class PxcPlayer {
    */
   cleanup() {
     this.stopAll();
+    if (this._focusId) {
+      this.engine?.uiFocus?.pop(this._focusId);
+      this._focusId = null;
+    }
     if (this.hudElementId) {
       this.engine?.hud?.unregisterElement?.(this.hudElementId);
       this.hudElementId = null;

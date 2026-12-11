@@ -28,12 +28,12 @@ export default class ExampleDynamicSpritz extends Spritz {
    * @returns {Promise<void>}
    */
   init = async engine => {
-    Spritz._instance.loaded = false;
+    this.loaded = false;
     // game Engine & Timing
-    Spritz._instance.engine = engine;
+    this.engine = engine;
     // Init Game Engine Components
-    const world = new World(Spritz._instance, 'dynamic');
-    Spritz._instance.world = world;
+    const world = new World(this, 'dynamic');
+    this.world = world;
 
     // If a manifest URL is provided, load from it directly
     if (engine.manifestUrl && !engine.manifestUrl.endsWith('/null')) {
@@ -42,21 +42,23 @@ export default class ExampleDynamicSpritz extends Spritz {
     }
 
     // load spritz
-    async function loadSpritz(menu) {
+    const loadSpritz = async menu => {
       try {
         // read zip from uploaded file
         let file = engine.fileUpload.files[0];
         let zip = await JSZip.loadAsync(file);
-        Spritz._instance.zip = zip;
+        this.zip = zip;
 
         // find manifest and read
         let manifest = JSON.parse(await zip.file('manifest.json').async('string'));
         debug('Spritz', 'loaded manifest', manifest);
 
-        // Connect to network if specified
-        if (manifest.network && manifest.network.url) {
+        // Connect to network if explicitly enabled
+        if (manifest.network?.enabled === true && manifest.network?.url) {
           debug('Spritz', 'Network connection found -- attempting connection to server');
-          engine.networkManager.connect(manifest.network.url);
+          engine.networkManager.connect(manifest.network.url, {
+            allowedHosts: manifest.network.allowedHosts,
+          });
         }
 
         // load initial zone(s) from zip file. We await each load sequentially so that
@@ -76,7 +78,7 @@ export default class ExampleDynamicSpritz extends Spritz {
 
         // Exit Menu
         if (menu) menu.completed = true;
-        Spritz._instance.loaded = true;
+        this.loaded = true;
       } catch (e) {
         console.error(e);
         if (engine.triggerError) {
@@ -84,7 +86,7 @@ export default class ExampleDynamicSpritz extends Spritz {
         }
         return;
       }
-    }
+    };
 
     // if no file don't go any further and prompt
     function loadZipFile(menu, skipClick = false) {

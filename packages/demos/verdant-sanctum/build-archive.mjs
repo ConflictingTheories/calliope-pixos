@@ -45,14 +45,30 @@ function copyAsset(srcAbs, relDest, transformText = null) {
   return false;
 }
 const importedModels = [];
-copyAsset(path.join(FANTASY_TOWN_OBJ, 'Textures/colormap.png'), 'models/Textures/fantasy_town_colormap.png');
-for (const name of ['fountain-round-detail', 'hedge-gate', 'lantern', 'tree-high', 'tree-crooked', 'pillar-stone', 'banner-green']) {
+copyAsset(
+  path.join(FANTASY_TOWN_OBJ, 'Textures/colormap.png'),
+  'models/Textures/fantasy_town_colormap.png'
+);
+for (const name of [
+  'fountain-round-detail',
+  'hedge-gate',
+  'lantern',
+  'tree-high',
+  'tree-crooked',
+  'pillar-stone',
+  'banner-green',
+]) {
   if (copyAsset(path.join(FANTASY_TOWN_OBJ, name + '.obj'), 'models/' + name + '.obj')) {
     importedModels.push('models/' + name + '.obj');
   }
-  copyAsset(path.join(FANTASY_TOWN_OBJ, name + '.mtl'), 'models/' + name + '.mtl', txt => txt.replace(/Textures\/colormap\.png/g, 'Textures/fantasy_town_colormap.png'));
+  copyAsset(path.join(FANTASY_TOWN_OBJ, name + '.mtl'), 'models/' + name + '.mtl', txt =>
+    txt.replace(/Textures\/colormap\.png/g, 'Textures/fantasy_town_colormap.png')
+  );
 }
-copyAsset(path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'), 'textures/ui/panel_border.png');
+copyAsset(
+  path.join(ASSETS_UI, 'Fantasy UI Borders/PNG/Default/Border/panel-border-009.png'),
+  'textures/ui/panel_border.png'
+);
 function putJson(rel, obj) {
   putFile(rel, `${JSON.stringify(obj, null, 2)}\n`);
 }
@@ -946,7 +962,11 @@ putJson('universe.json', {
   version: '1.0.0',
   worldId: 'verdant-sanctum',
   saveNamespace: 'universe:pixospritz-festival/world:verdant-sanctum',
-  portals: { allowOutbound: true, allowInbound: true, transferableKeys: ['sunblade_blessing', 'aether_shards', 'spire_rekindled'] },
+  portals: {
+    allowOutbound: true,
+    allowInbound: true,
+    transferableKeys: ['sunblade_blessing', 'aether_shards', 'spire_rekindled'],
+  },
   linkedWorlds: [
     {
       worldId: 'emberfall-haven',
@@ -1071,7 +1091,12 @@ function buildSunlitTerrace() {
       { id: 'garden_lantern_sw', type: 'lantern', pos: [6, 13, 0], useScale: [0.9, 0.9, 0.9] },
     ],
     portals: [
-      { id: 'federated_emberfall', pos: [12, 2, 2], targetUri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum', transition: 'swirl' },
+      {
+        id: 'federated_emberfall',
+        pos: [12, 2, 2],
+        targetUri: 'pxz://pixospritz-festival/emberfall-haven#obsidian_sanctum',
+        transition: 'swirl',
+      },
     ],
     emitters: [
       { id: 'garden_petals_1', preset: 'petals', pos: [6, 8, 3.2], rate: 5, radius: 7 },
@@ -1318,8 +1343,18 @@ function buildRosewoodBastion() {
     objects: [
       { id: 'bastion_pillar_w', type: 'pillar-stone', pos: [4, 2, 2], useScale: [1.0, 1.0, 1.0] },
       { id: 'bastion_pillar_e', type: 'pillar-stone', pos: [11, 2, 2], useScale: [1.0, 1.0, 1.0] },
-      { id: 'bastion_banner_w', type: 'banner-green', pos: [2, 5, 1], useScale: [0.95, 0.95, 0.95] },
-      { id: 'bastion_banner_e', type: 'banner-green', pos: [13, 5, 1], useScale: [0.95, 0.95, 0.95] },
+      {
+        id: 'bastion_banner_w',
+        type: 'banner-green',
+        pos: [2, 5, 1],
+        useScale: [0.95, 0.95, 0.95],
+      },
+      {
+        id: 'bastion_banner_e',
+        type: 'banner-green',
+        pos: [13, 5, 1],
+        useScale: [0.95, 0.95, 0.95],
+      },
     ],
     emitters: [{ id: 'bastion_petals', preset: 'petals', pos: [8, 7, 3.0], rate: 3, radius: 6 }],
     sprites: [
@@ -1397,6 +1432,10 @@ return function(time, params)
     ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
   end
 
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
   if pixos.is_action_pressed('cam_pitch') then pixos.camera_cycle_pitch() end
@@ -1405,10 +1444,6 @@ return function(time, params)
     pixos.hide_interaction_prompt()
     pixos.set_zone('rosewood_bastion')
     pixos.set_mode('tactics')
-    return
-  end
-
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
     return
   end
 
@@ -1511,13 +1546,16 @@ putFile(
   `-- Verdant Sanctum 3D Tactical RPG Mode Setup
 Tactics = Tactics or {
   turn = 1,
-  phase = 'player', -- 'player' | 'enemy' | 'victory'
+  phase = 'player', -- 'player' | 'enemy' | 'victory' | 'defeat'
   substate = 'command', -- 'command' | 'move' | 'attack' | 'skill'
   activeId = 'aurelia',
   cursorX = 7,
   cursorY = 11,
   cursorCool = 0,
   combo = 0,
+  moveAnim = nil,
+  enemyQueue = nil,
+  enemyTimer = 0,
   reachable = {},
   targets = {},
   units = {}
@@ -1530,6 +1568,9 @@ function tactics_init_units()
   Tactics.substate = 'command'
   Tactics.activeId = 'aurelia'
   Tactics.combo = 0
+  Tactics.moveAnim = nil
+  Tactics.enemyQueue = nil
+  Tactics.enemyTimer = 0
   Tactics.units = {
     aurelia = { id = 'aurelia', name = 'Aurelia', team = 'ally', x = 7, y = 11, hp = 160, maxHp = 160, sp = 50, maxSp = 50, mv = 5, atk = 48 + blessing, moved = false, acted = false },
     bramble = { id = 'bramble', name = 'Bramble', team = 'ally', x = 8, y = 11, hp = 210, maxHp = 210, sp = 40, maxSp = 40, mv = 4, atk = 42, moved = false, acted = false },
@@ -1623,30 +1664,70 @@ function tactics_open_command(unitId)
   tactics_sync_ui()
 end
 
+function tactics_face_step(unitId, fx, fy, tx, ty)
+  local dx = tx - fx
+  local dy = ty - fy
+  if math.abs(dx) >= math.abs(dy) and dx ~= 0 then
+    pixos.set_sprite_facing(unitId, dx > 0 and 'E' or 'W')
+  elseif dy ~= 0 then
+    pixos.set_sprite_facing(unitId, dy > 0 and 'S' or 'N')
+  end
+end
+
 function tactics_move_unit(u, tx, ty)
   local path = pixos.find_path(u.x, u.y, tx, ty)
-  pixos.play_sprite_anim(u.id, 'walk')
+  local steps = {}
   if path then
     for _, step in ipairs(path) do
       local sx = pixos.from(step, 'x')
       local sy = pixos.from(step, 'y')
-      if sx and sy then
-        pixos.set_sprite_pos(u.id, sx, sy)
-        u.x = sx
-        u.y = sy
+      if sx and sy and not (sx == u.x and sy == u.y) then
+        table.insert(steps, { x = sx, y = sy })
       end
     end
   end
-  pixos.set_sprite_pos(u.id, tx, ty)
-  u.x = tx
-  u.y = ty
+  local last = steps[#steps]
+  if not last or last.x ~= tx or last.y ~= ty then
+    table.insert(steps, { x = tx, y = ty })
+  end
+  pixos.clear_highlight()
+  pixos.hide_action_menu()
+  pixos.play_sprite_anim(u.id, 'walk')
+  Tactics.moveAnim = {
+    unit = u,
+    steps = steps,
+    index = 1,
+    timer = 0,
+    stepMs = 110
+  }
+end
+
+function tactics_step_move_anim(dt)
+  local anim = Tactics.moveAnim
+  if not anim then return false end
+  anim.timer = anim.timer - dt
+  if anim.timer > 0 then return true end
+  local u = anim.unit
+  local step = anim.steps[anim.index]
+  if step then
+    tactics_face_step(u.id, u.x, u.y, step.x, step.y)
+    pixos.set_sprite_pos(u.id, step.x, step.y)
+    u.x = step.x
+    u.y = step.y
+    anim.index = anim.index + 1
+    anim.timer = anim.stepMs
+    return true
+  end
+  Tactics.moveAnim = nil
   u.moved = true
   pixos.play_sprite_anim(u.id, 'idle')
-  if tx == 7 and ty == 7 then
+  if u.x == 7 and u.y == 7 then
     u.hp = math.min(u.maxHp, u.hp + 20)
-    pixos.show_damage_number(tx, ty, 20, { type = 'heal' })
+    pixos.play_pixel_vfx('heal_aura', { targetId = u.id })
+    pixos.show_damage_number(u.x, u.y, 20, { type = 'heal' })
   end
   tactics_open_command(u.id)
+  return true
 end
 
 function tactics_check_victory()
@@ -1654,6 +1735,7 @@ function tactics_check_victory()
     if u.team == 'enemy' and u.hp > 0 then return false end
   end
   Tactics.phase = 'victory'
+  Tactics.enemyQueue = nil
   pixos.clear_highlight()
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
@@ -1665,10 +1747,12 @@ function tactics_check_victory()
         victory = true,
         title = 'Rosewood Bastion Cleared',
         summary = 'The blight has lifted from the sanctum courtyard.',
+        returnZone = 'sunlit_terrace',
+        returnMode = 'explore',
         rewards = {
           'Suncrest Laurel Earned',
           'Aurelia & Bramble +120 EXP',
-          'Press Esc or Return to Explore Garden'
+          'Press Enter / Esc or Continue to Return to Sunlit Terrace'
         }
       })
     end
@@ -1678,8 +1762,10 @@ end
 
 function tactics_execute_strike(attacker, target, skillMult, particleColor)
   pixos.clear_highlight()
+  tactics_face_step(attacker.id, attacker.x, attacker.y, target.x, target.y)
   pixos.play_sprite_anim(attacker.id, skillMult > 1.2 and 'skill' or 'attack')
   pixos.play_sfx(skillMult > 1.2 and 'audio/sfx/spell.ogg' or 'audio/sfx/hit.ogg')
+  pixos.play_pixel_vfx(skillMult > 1.2 and 'fire' or 'slash', { targetId = target.id })
   pixos.emit_particles({ target.x + 0.5, target.y + 0.5, 1.0 }, {
     count = 36, life = 900, speed = 0.08, spread = 1.2, size = 0.16,
     color = particleColor, gravity = { 0, 0, -0.0015 }
@@ -1719,6 +1805,7 @@ function tactics_check_defeat()
     if u.team == 'ally' and u.hp > 0 then return false end
   end
   Tactics.phase = 'defeat'
+  Tactics.enemyQueue = nil
   pixos.clear_highlight()
   pixos.hide_action_menu()
   pixos.hide_interaction_prompt()
@@ -1727,7 +1814,9 @@ function tactics_check_defeat()
     victory = false,
     title = 'Rosewood Bastion — Defeat',
     summary = 'Both knights fell in battle. Retreat to Verdant Sanctum to recover.',
-    rewards = { 'Press Esc to return to Sunlit Terrace' }
+    returnZone = 'sunlit_terrace',
+    returnMode = 'explore',
+    rewards = { 'Press Enter / Esc or Continue to Return to Sunlit Terrace' }
   })
   return true
 end
@@ -1736,12 +1825,30 @@ function tactics_enemy_phase()
   Tactics.phase = 'enemy'
   pixos.hide_action_menu()
   pixos.clear_highlight()
-  pixos.show_banner('ENEMY TURN', '#ef4444', 1200)
+  pixos.show_banner('ENEMY TURN', '#ef4444', 1100)
   tactics_sync_ui()
 
+  local queue = {}
   for _, eid in ipairs({ 'thornstalker', 'blight_moth', 'gilded_golem' }) do
     local enemy = Tactics.units[eid]
     if enemy and enemy.hp > 0 then
+      table.insert(queue, eid)
+    end
+  end
+  Tactics.enemyQueue = queue
+  Tactics.enemyTimer = 650
+end
+
+function tactics_step_enemy_phase(dt)
+  if Tactics.phase ~= 'enemy' then return end
+  Tactics.enemyTimer = Tactics.enemyTimer - dt
+  if Tactics.enemyTimer > 0 then return end
+
+  if Tactics.enemyQueue and #Tactics.enemyQueue > 0 then
+    local eid = table.remove(Tactics.enemyQueue, 1)
+    local enemy = Tactics.units[eid]
+    if enemy and enemy.hp > 0 then
+      pixos.bind_camera(enemy.id)
       local bestAlly = nil
       local bestDist = 999
       for _, aid in ipairs({ 'aurelia', 'bramble' }) do
@@ -1753,32 +1860,43 @@ function tactics_enemy_phase()
       end
       if bestAlly then
         if bestDist > 1 then
+          local nx, ny = enemy.x, enemy.y
           local sx = enemy.x + (bestAlly.x > enemy.x and 1 or (bestAlly.x < enemy.x and -1 or 0))
           local sy = enemy.y + (bestAlly.y > enemy.y and 1 or (bestAlly.y < enemy.y and -1 or 0))
-          if not tactics_unit_at(sx, enemy.y) and pixos.can_walk(sx + 0.5, enemy.y + 0.5, enemy.id) then
-            enemy.x = sx
-          elseif not tactics_unit_at(enemy.x, sy) and pixos.can_walk(enemy.x + 0.5, sy + 0.5, enemy.id) then
-            enemy.y = sy
+          if sx ~= enemy.x and not tactics_unit_at(sx, enemy.y) and pixos.can_walk(sx + 0.5, enemy.y + 0.5, enemy.id) then
+            nx = sx
+          elseif sy ~= enemy.y and not tactics_unit_at(enemy.x, sy) and pixos.can_walk(enemy.x + 0.5, sy + 0.5, enemy.id) then
+            ny = sy
           end
+          tactics_face_step(enemy.id, enemy.x, enemy.y, nx, ny)
+          enemy.x = nx
+          enemy.y = ny
+          pixos.play_sprite_anim(enemy.id, 'walk')
           pixos.set_sprite_pos(enemy.id, enemy.x, enemy.y)
         end
         local dNow = math.abs(bestAlly.x - enemy.x) + math.abs(bestAlly.y - enemy.y)
         if dNow <= 2 then
+          tactics_face_step(enemy.id, enemy.x, enemy.y, bestAlly.x, bestAlly.y)
+          pixos.play_sprite_anim(enemy.id, 'attack')
           local dmg = enemy.atk
           if bestAlly.x == 12 and bestAlly.y == 6 then dmg = math.floor(dmg * 0.75) end
           bestAlly.hp = math.max(0, bestAlly.hp - dmg)
           pixos.play_sfx('audio/sfx/hit.ogg')
+          pixos.play_pixel_vfx('slash', { targetId = bestAlly.id })
+          pixos.play_sprite_anim(bestAlly.id, 'hit')
           pixos.show_damage_number(bestAlly.x, bestAlly.y, dmg, { type = 'damage' })
         end
       end
     end
-  end
-
-  if tactics_check_defeat() then
     tactics_sync_ui()
+    if tactics_check_defeat() then
+      return
+    end
+    Tactics.enemyTimer = 520
     return
   end
 
+  Tactics.enemyQueue = nil
   Tactics.turn = Tactics.turn + 1
   Tactics.phase = 'player'
   for _, aid in ipairs({ 'aurelia', 'bramble' }) do
@@ -1799,10 +1917,13 @@ pixos.register_mode('tactics', {
     return {}
   end,
   teardown = function(params)
+    Tactics.moveAnim = nil
+    Tactics.enemyQueue = nil
     pixos.clear_highlight()
     pixos.clear_tile_overlay(3)
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
+    pixos.reset_hud()
   end
 })
 `
@@ -1815,6 +1936,20 @@ return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
   if Tactics.cursorCool > 0 then Tactics.cursorCool = math.max(0, Tactics.cursorCool - 16.67) end
+
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
+  if Tactics.moveAnim then
+    tactics_step_move_anim(16.67)
+    return
+  end
+
+  if Tactics.phase == 'enemy' then
+    tactics_step_enemy_phase(16.67)
+    return
+  end
 
   if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
   if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
@@ -1832,9 +1967,6 @@ return function(time, params)
     return
   end
 
-  if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
-    return
-  end
   if Tactics.phase ~= 'player' then return end
 
   local unit = Tactics.units[Tactics.activeId]

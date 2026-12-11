@@ -240,9 +240,19 @@ export default class PortalManager {
     const dest = this.findPortal(targetMap, portal.targetPortal);
     if (!dest) {
       console.warn(
-        `PortalManager: target portal "${portal.targetPortal}" not found in "${targetMap}"`
+        `PortalManager: target portal "${portal.targetPortal}" not found in "${targetMap}", falling back to defaultSpawn`
       );
-      return null;
+      return {
+        federated: false,
+        targetMap,
+        x: null,
+        y: null,
+        z: null,
+        facing: portal.targetFacing || 'S',
+        transition,
+        cutscene: portal.cutscene || null,
+        script: portal.scripts?.onEnter || portal.scripts?.onInteract || null,
+      };
     }
     const dx = dest.x !== undefined ? dest.x : (dest.pos?.[0] ?? 0);
     const dy = dest.y !== undefined ? dest.y : (dest.pos?.[1] ?? 0);

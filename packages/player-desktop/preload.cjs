@@ -1,6 +1,15 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('pixosDesktop', {
+  isDesktop: true,
+  offlineMode: true,
+  getAppMode: () => ipcRenderer.invoke('get-app-mode'),
+  switchMode: mode => ipcRenderer.invoke('switch-mode', mode),
+  openStudioWindow: () => ipcRenderer.invoke('open-studio-window'),
+  openConsoleWindow: filePath => ipcRenderer.invoke('open-console-window', filePath),
+  openProjectDialog: () => ipcRenderer.invoke('open-project-dialog'),
+  saveProjectFile: (suggestedName, bytes) =>
+    ipcRenderer.invoke('save-project-file', suggestedName, bytes),
   onLoadGame(callback) {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, filePath) => callback(filePath);

@@ -14,6 +14,9 @@ const DOCS_MAP = [
   ['docs/creator/ZONES_AND_PORTALS.md', 'ZONES_AND_PORTALS.md'],
   ['docs/creator/PIXOSCRIPT_GUIDE.md', 'PIXOSCRIPT_GUIDE.md'],
   ['docs/creator/CUTSCENES_AND_VFX.md', 'CUTSCENES_AND_VFX.md'],
+  ['docs/creator/MULTIPLAYER_GUIDE.md', 'MULTIPLAYER_GUIDE.md'],
+  ['docs/creator/DESKTOP_AND_OFFLINE.md', 'DESKTOP_AND_OFFLINE.md'],
+  ['docs/creator/MODDING_AND_PACKS.md', 'MODDING_AND_PACKS.md'],
   ['docs/creator/TUTORIALS.md', 'TUTORIALS.md'],
   ['docs/creator/FAQ.md', 'FAQ.md'],
 ];

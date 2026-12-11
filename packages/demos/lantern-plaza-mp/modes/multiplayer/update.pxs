@@ -1,0 +1,104 @@
+-- Lantern Plaza Online Multiplayer Update Loop
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+  if PlazaMP.interactCool > 0 then PlazaMP.interactCool = math.max(0, PlazaMP.interactCool - 16.67) end
+  if PlazaMP.emoteCool > 0 then PlazaMP.emoteCool = math.max(0, PlazaMP.emoteCool - 16.67) end
+
+  local pos = pixos.get_sprite_pos('avatar')
+  if not pos then return end
+  local px, py = pos[1], pos[2]
+  local zone = (world and pixos.from(world, 'currentZoneId')) or 'plaza_hub'
+
+  -- Live Emotes (1 / 2 / 3)
+  if PlazaMP.emoteCool <= 0 then
+    if pixos.is_action_pressed('emote_wave') then
+      PlazaMP.emoteCool = 800
+      pixos.play_sfx('audio/sfx/chime.ogg')
+      pixos.ui.toast('You waved to nearby players!', { kind = 'info', durationMs = 1500 })
+    elseif pixos.is_action_pressed('emote_cheer') then
+      PlazaMP.emoteCool = 800
+      pixos.play_sfx('audio/sfx/bell.ogg')
+      pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+      pixos.emit_particles({ px, py, 1.0 }, { count = 16, life = 420, speed = 0.08, size = 0.14, color = { 1.0, 0.85, 0.35 } })
+    elseif pixos.is_action_pressed('emote_lantern') then
+      PlazaMP.emoteCool = 800
+      pixos.play_sfx('audio/sfx/select.ogg')
+      pixos.play_pixel_vfx('lightning', { targetId = 'avatar' })
+      pixos.emit_particles({ px, py, 1.0 }, { count = 20, life = 480, speed = 0.09, size = 0.15, color = { 0.38, 0.88, 1.0 } })
+    end
+  end
+
+  -- Camera-relative Movement with axis sliding
+  local dx, dy = 0, 0
+  if pixos.is_action_held('move_up') then dy = -1
+  elseif pixos.is_action_held('move_down') then dy = 1 end
+  if pixos.is_action_held('move_left') then dx = -1
+  elseif pixos.is_action_held('move_right') then dx = 1 end
+
+  if dx ~= 0 or dy ~= 0 then
+    local rel = pixos.camera_move_relative(dx, dy)
+    local rfx = (rel and pixos.from(rel, 'fx')) or dx
+    local rfy = (rel and pixos.from(rel, 'fy')) or dy
+    local mag = math.sqrt(rfx * rfx + rfy * rfy)
+    if mag > 0.001 then
+      local sx = (rfx / mag) * PlazaMP.speed
+      local sy = (rfy / mag) * PlazaMP.speed
+      local moved = false
+      if pixos.can_walk(px + sx, py + sy, 'avatar') then
+        pixos.move_sprite('avatar', sx, sy)
+        moved = true
+      elseif pixos.can_walk(px + sx, py, 'avatar') then
+        pixos.move_sprite('avatar', sx, 0)
+        moved = true
+      elseif pixos.can_walk(px, py + sy, 'avatar') then
+        pixos.move_sprite('avatar', 0, sy)
+        moved = true
+      end
+      plaza_set_anim(moved and 'walk' or 'idle')
+    end
+  else
+    plaza_set_anim('idle')
+  end
+
+  -- Proximity Interactables
+  local targets = {}
+  if zone == 'plaza_hub' then
+    targets = {
+      { x = 8, y = 5, prompt = '[E] Speak with Guide Lyra', trigger = 'sprite/lyra_welcome' },
+      { x = 4, y = 4, prompt = '[E] Light West Lantern Beacon', trigger = 'sprite/beacon_west' },
+      { x = 11, y = 4, prompt = '[E] Light East Lantern Beacon', trigger = 'sprite/beacon_east' },
+      { x = 8, y = 9, prompt = '[E] Light South Lantern Beacon', trigger = 'sprite/beacon_south' },
+      { x = 13, y = 7, prompt = '[E] Enter Duel Courtyard', trigger = 'sprite/courtyard_portal' },
+    }
+  else
+    targets = {
+      { x = 2, y = 6, prompt = '[E] Return to Lantern Plaza', trigger = 'sprite/plaza_return' },
+    }
+  end
+
+  local near = nil
+  for _, t in ipairs(targets) do
+    if math.sqrt((px - t.x) ^ 2 + (py - t.y) ^ 2) < 1.8 then
+      near = t
+      break
+    end
+  end
+
+  if near then
+    if PlazaMP.lastPrompt ~= near.prompt then
+      pixos.show_interaction_prompt(near.prompt)
+      PlazaMP.lastPrompt = near.prompt
+    end
+    if PlazaMP.interactCool <= 0 and pixos.is_action_pressed('interact') then
+      PlazaMP.interactCool = 320
+      pixos.run_trigger(near.trigger)
+    end
+  elseif PlazaMP.lastPrompt then
+    pixos.show_interaction_prompt('WASD Move | E Interact | 1 Wave | 2 Cheer | 3 Flare')
+    PlazaMP.lastPrompt = nil
+  end
+end

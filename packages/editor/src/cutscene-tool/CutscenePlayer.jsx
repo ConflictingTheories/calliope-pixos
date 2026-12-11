@@ -1593,15 +1593,37 @@ const CutscenePlayer = forwardRef(
 
     function waitInput() {
       return new Promise(resolve => {
-        const done = () => {
-          window.removeEventListener('pointerdown', done);
-          window.removeEventListener('keydown', done);
-          if (waitInputCleanupRef.current === done) waitInputCleanupRef.current = null;
+        const cleanup = () => {
+          window.removeEventListener('pointerdown', onPointerDown);
+          window.removeEventListener('keydown', onKeyDown);
+          if (waitInputCleanupRef.current === cleanup) waitInputCleanupRef.current = null;
+        };
+        const finish = () => {
+          cleanup();
           resolve();
         };
-        waitInputCleanupRef.current = done;
-        window.addEventListener('pointerdown', done);
-        window.addEventListener('keydown', done);
+        const onPointerDown = e => {
+          if (stageRef.current && !stageRef.current.contains(e.target)) return;
+          finish();
+        };
+        const onKeyDown = e => {
+          const t = e.target;
+          if (
+            t &&
+            (t.tagName === 'INPUT' ||
+              t.tagName === 'TEXTAREA' ||
+              t.tagName === 'SELECT' ||
+              t.isContentEditable)
+          ) {
+            return;
+          }
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+            finish();
+          }
+        };
+        waitInputCleanupRef.current = cleanup;
+        window.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('keydown', onKeyDown);
       });
     }
 

@@ -59,10 +59,12 @@ export default class Mouse {
       /** @type {{x:number,y:number,z:number}|null} */
       this.clickedTile = null;
       this._listenersBound = null;
+      this._windowBound = false;
       this._onDown = this.onMouseDown.bind(this);
       this._onUp = this.onMouseUp.bind(this);
       this._onMove = this.onMouseMove.bind(this);
       this._onWheel = this.onWheel.bind(this);
+      this._onBlur = this._resetButtons.bind(this);
       this._onContext = e => e.preventDefault();
       Mouse._instance = this;
     } else if (engine) {
@@ -70,6 +72,11 @@ export default class Mouse {
       Mouse._instance.engine = engine;
     }
     return Mouse._instance;
+  }
+
+  _resetButtons() {
+    this.buttons = [false, false, false];
+    this.justClicked = [false, false, false];
   }
 
   /**
@@ -81,10 +88,16 @@ export default class Mouse {
     const canvas = this.engine?.hudCanvas || this.engine?.canvas;
     if (!canvas || typeof canvas.addEventListener !== 'function') return;
     canvas.addEventListener('mousedown', this._onDown);
-    canvas.addEventListener('mouseup', this._onUp);
     canvas.addEventListener('mousemove', this._onMove);
     canvas.addEventListener('wheel', this._onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this._onContext);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('mouseup', this._onUp);
+      window.addEventListener('blur', this._onBlur);
+      this._windowBound = true;
+    } else {
+      canvas.addEventListener('mouseup', this._onUp);
+    }
     this._listenersBound = canvas;
   }
 
@@ -100,10 +113,22 @@ export default class Mouse {
       this._listenersBound.removeEventListener('contextmenu', this._onContext);
       this._listenersBound = null;
     }
-    this.buttons = [false, false, false];
-    this.justClicked = [false, false, false];
+    if (this._windowBound && typeof window !== 'undefined') {
+      window.removeEventListener('mouseup', this._onUp);
+      window.removeEventListener('blur', this._onBlur);
+      this._windowBound = false;
+    }
+    this._resetButtons();
     this.hoveredTile = null;
     this.clickedTile = null;
+  }
+
+  _isUiLocked() {
+    return Boolean(
+      this.engine?.isGameplayLocked?.() ||
+      this.engine?.isPickerLocked?.() ||
+      this.engine?.uiFocus?.isPickerLocked?.()
+    );
   }
 
   _updatePickedTile(e) {
@@ -120,6 +145,7 @@ export default class Mouse {
    * @param {WheelEvent} e
    */
   onWheel(e) {
+    if (this._isUiLocked()) return;
     e.preventDefault();
     const cam = this.engine?.renderManager?.camera;
     if (cam?.zoom) {
@@ -134,11 +160,12 @@ export default class Mouse {
    * @returns {void}
    */
   onMouseDown(e) {
+    if (this._isUiLocked()) return;
     e.preventDefault();
     const canvas = e.target; // Use the actual event target
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = canvas.width / Math.max(1, rect.width);
+    const scaleY = canvas.height / Math.max(1, rect.height);
     this.position.x = (e.clientX - rect.left) * scaleX;
     this.position.y = (e.clientY - rect.top) * scaleY;
     if (e.button >= 0 && e.button < 3) {
@@ -158,13 +185,14 @@ export default class Mouse {
    * @returns {void}
    */
   onMouseUp(e) {
-    e.preventDefault();
     const canvas = this.engine?.canvas || e.target;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / Math.max(1, rect.width);
-    const scaleY = canvas.height / Math.max(1, rect.height);
-    this.position.x = (e.clientX - rect.left) * scaleX;
-    this.position.y = (e.clientY - rect.top) * scaleY;
+    if (canvas && typeof canvas.getBoundingClientRect === 'function') {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rect.width);
+      const scaleY = canvas.height / Math.max(1, rect.height);
+      this.position.x = (e.clientX - rect.left) * scaleX;
+      this.position.y = (e.clientY - rect.top) * scaleY;
+    }
     if (e.button >= 0 && e.button < 3) {
       this.buttons[e.button] = false;
     }
@@ -187,6 +215,10 @@ export default class Mouse {
     this.movement.y = newY - this.position.y;
     this.position.x = newX;
     this.position.y = newY;
+    if (this._isUiLocked()) {
+      this._notifyHooks(e, 'move');
+      return;
+    }
     // Right/middle mouse drag orbits camera yaw/pitch
     if (this.buttons[2] || this.buttons[1]) {
       const cam = this.engine?.renderManager?.camera;

@@ -119,16 +119,17 @@ describe('PixoSpritz Ecosystem API', () => {
       url: '/api/creator/listings',
       headers: { authorization: `Bearer ${token}` },
       body: {
-        type: 'asset',
-        title: 'Starlight Mana Weapons Pack',
-        category: 'Characters & Avatars',
-        priceCents: 600,
+        type: 'game',
+        title: 'Starlight Mana Chronicles',
+        category: 'Fantasy RPG Spritz',
+        priceCents: 0,
         universeId: 'uni-emberfall',
-        tags: ['Weapons', 'Mana', 'Pixel Art'],
+        tags: ['RPG', 'Mana', 'Pixel Art'],
       },
     });
     expect(listRes.status).toBe(201);
     expect(listRes.json.listing.creatorName).toBe('ManaForge Pixel Studio');
+    expect(listRes.json.listing.priceCents).toBe(0);
 
     const buyRes = await invokeRoute(router, {
       method: 'POST',

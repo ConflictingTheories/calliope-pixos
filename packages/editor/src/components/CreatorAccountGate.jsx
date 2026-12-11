@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Modal, Button as UIButton } from '@pixospritz/ui';
+import { getRuntimeCapabilities } from '../shared/runtimeCapabilities.js';
 
 const SESSION_KEY = 'pixospritz_account_session';
 const DEFAULT_API_BASE = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
@@ -165,6 +166,44 @@ export default function CreatorAccountGate({
   };
 
   if (!open) return null;
+
+  const caps = getRuntimeCapabilities();
+
+  if (!caps.canUseAccountFeatures) {
+    return (
+      <Modal
+        title={`PixoSpritz Studio — ${caps.modeLabel}`}
+        onClose={onClose}
+        modalStyle={{ width: 'min(100%, 480px)' }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 8,
+              background: 'rgba(78, 205, 196, 0.12)',
+              border: '1px solid rgba(78, 205, 196, 0.4)',
+              fontSize: 13,
+              lineHeight: 1.5,
+            }}
+          >
+            <strong>No account required offline.</strong> You have full access to all PixoSpritz
+            Studio authoring, modding, local saving, playtesting, and <code>.pxz</code> /{' '}
+            <code>.pxa</code> export tools.
+          </div>
+          <p style={{ margin: 0, fontSize: 12, opacity: 0.85, lineHeight: 1.5 }}>
+            Account-linked online services (Game Gallery publishing, Cloud Avatar Sync, and Cloud
+            Integrations) are disabled in {caps.modeLabel} mode.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <UIButton variant="primary" onClick={onClose}>
+              Continue Working Offline
+            </UIButton>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal

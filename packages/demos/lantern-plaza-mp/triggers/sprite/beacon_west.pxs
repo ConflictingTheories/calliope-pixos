@@ -1,0 +1,13 @@
+if pixos.get_flag('lit_beacon_west') then
+  pixos.ui.toast('West Beacon is already blazing!', { kind = 'info', durationMs = 1600 })
+  return
+end
+pixos.set_flag('lit_beacon_west', true)
+pixos.play_sprite_anim('beacon_west', 'lit')
+pixos.play_sfx('audio/sfx/bell.ogg')
+PlazaMP.beaconsLit = (PlazaMP.beaconsLit or 0) + 1
+plaza_refresh_hud()
+pixos.ui.toast('West Beacon ignited! (' .. tostring(PlazaMP.beaconsLit) .. '/3)', { kind = 'success', durationMs = 2200 })
+if PlazaMP.beaconsLit >= 3 then
+  pixos.show_banner('ALL PLAZA BEACONS LIT!', '#fbbf24', 2600)
+end
