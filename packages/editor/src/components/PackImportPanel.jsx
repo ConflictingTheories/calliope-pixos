@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Package, FolderOpen, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui';
 import { loadPack } from '../core/packs/packLoader.js';
 import {
   PACK_CATEGORIES,
   planPackImport,
+  rewriteRenamedJsonContent,
   summarizePack,
   selectPackEntries,
 } from '../core/packs/packManifest.js';
@@ -20,14 +21,31 @@ const IMAGE_RE = /\.(png|jpe?g|webp|gif)$/i;
  * @param {(files: Record<string, Blob|Uint8Array|string>) => Promise<void>} props.onWriteFiles
  * @param {(patchFn: (prev: object) => object) => Promise<void>} props.onManifestPatch
  */
-export default function PackImportPanel({ existingPaths = [], onWriteFiles, onManifestPatch }) {
-  const [pack, setPack] = useState(null);
+export default function PackImportPanel({
+  existingPaths = [],
+  initialPack = null,
+  onWriteFiles,
+  onManifestPatch,
+}) {
+  const [pack, setPack] = useState(initialPack);
   const [selected, setSelected] = useState({});
   const [conflict, setConflict] = useState('rename');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [previews, setPreviews] = useState({});
+
+  useEffect(() => {
+    if (!initialPack) return;
+    setPack(initialPack);
+    setError(null);
+    setResult(null);
+    const all = {};
+    for (const { category, entry } of selectPackEntries(initialPack.manifest)) {
+      (all[category] ||= []).push(entry[PACK_CATEGORIES[category].idFrom]);
+    }
+    setSelected(all);
+  }, [initialPack]);
 
   // Build and revoke object URLs for image previews.
   useEffect(() => {
@@ -93,7 +111,10 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
     setError(null);
     try {
       const filesToWrite = {};
-      for (const { from, to } of plan.writes) filesToWrite[to] = pack.files.get(from);
+      for (const { from, to } of plan.writes) {
+        const raw = pack.files.get(from);
+        filesToWrite[to] = await rewriteRenamedJsonContent(to, raw, plan.pathMap);
+      }
       await onWriteFiles?.(filesToWrite);
       await onManifestPatch?.(plan.manifestPatch);
       setResult(
@@ -258,7 +279,7 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
           )}
 
           <Button
-            appearance="primary"
+            variant="primary"
             disabled={busy || !plan?.writes.length}
             onClick={handleImport}
           >
@@ -268,13 +289,13 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
       )}
 
       {error && (
-        <div style={{ color: '#ff7b72', fontSize: 12, display: 'flex', gap: 6 }}>
+        <div style={{ color: 'var(--color-error, #ff7b72)', fontSize: 12, display: 'flex', gap: 6 }}>
           <AlertTriangle size={14} />
           <span>{error}</span>
         </div>
       )}
       {result && (
-        <div style={{ color: '#3fb950', fontSize: 12, display: 'flex', gap: 6 }}>
+        <div style={{ color: 'var(--color-success, #3fb950)', fontSize: 12, display: 'flex', gap: 6 }}>
           <CheckCircle2 size={14} />
           <span>{result}</span>
         </div>
@@ -285,6 +306,7 @@ export default function PackImportPanel({ existingPaths = [], onWriteFiles, onMa
 
 PackImportPanel.propTypes = {
   existingPaths: PropTypes.arrayOf(PropTypes.string),
+  initialPack: PropTypes.object,
   onWriteFiles: PropTypes.func,
   onManifestPatch: PropTypes.func,
 };

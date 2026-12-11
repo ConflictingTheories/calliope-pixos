@@ -36,18 +36,16 @@ import { useSaveStatus, reportSaveOk, reportSaveError } from './shell/saveStatus
 import { createPreviewUrl, revokePreviewUrl } from './shared/blobUrls.js';
 import { useProjectArchitecture } from './shell/useProjectArchitecture.js';
 import ProjectSettings from './components/ProjectSettings.jsx';
-import ModeEditor from './components/ModeEditor.jsx';
-import UpdateTracker from './components/UpdateTracker.jsx';
-import ShaderEditor from './components/ShaderEditor.jsx';
 import SkyboxEditor from './components/SkyboxEditor.jsx';
 import PortalEditor from './components/PortalEditor.jsx';
 import BehaviorEditor from './components/BehaviorEditor.jsx';
 import LightEditor from './components/LightEditor.jsx';
 import SceneTest from './components/SceneTest.jsx';
 import MenuEditor from './components/MenuEditor.jsx';
-import NetworkEditor from './components/NetworkEditor.jsx';
 import TriggerReferenceDrawer from './components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from './components/AssetImportDialog.jsx';
+import PackExportDialog from './components/PackExportDialog.jsx';
+import { loadPack, loadPackFromUrl } from './core/packs/packLoader.js';
 import AvatarArchiveViewer from './character-builder/AvatarArchiveViewer.jsx';
 import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 import CreatorAccountGate, {
@@ -69,6 +67,10 @@ const CharacterBuilder = getTool('character-builder').component;
 const VFXSkillEditor = getTool('vfx-skill-editor').component;
 const ProjectOverview = getTool('project-overview').component;
 const TilesetEditor = getTool('tileset-editor').component;
+const ModeEditor = getTool('mode-editor').component;
+const ShaderEditor = getTool('shader-editor').component;
+const NetworkEditor = getTool('network-editor').component;
+const UpdateTracker = getTool('update-tracker').component;
 const ImagePreviewTool = React.lazy(() => import('./image-preview/ImagePreviewTool.jsx'));
 const SpriteEditorTool = React.lazy(() => import('./sprite-editor/SpriteEditorTool.jsx'));
 const TileEditorTool = React.lazy(() => import('./tile-editor/TileEditorTool.jsx'));
@@ -127,7 +129,6 @@ import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/
 // (UX Phase 1) Multi-document tabs + toast feedback.
 import { useToast } from './shared/components/Toast.jsx';
 import { Button as UIButton, Modal } from '@pixospritz/ui';
-import { Button } from './ui';
 import { buildAssetCatalog, SIDECARS } from './shell/useAssetCatalog.js';
 import { readZipEntryData } from './shell/zipEntryData.js';
 import { useZipLoader } from './shell/useZipLoader.js';
@@ -150,12 +151,6 @@ import './shell/EditorShell.css';
 // crash card instead of white-screening the app (finding A1.2).
 import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
 import './shell/tabs.css';
-import {
-  PublishToSvrnDialog,
-  buildSvrnBundle,
-  uploadBundle,
-  localDownloadTarget,
-} from './svrn-publish/index.js';
 import emberfallHavenPackageUrl from '../../demos/emberfall-haven/emberfall-haven.pxz?url';
 import skywardCitadelPackageUrl from '../../demos/skyward-citadel/skyward-citadel.pxz?url';
 import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
@@ -520,9 +515,10 @@ const App = () => {
   const [creatorGateReason, setCreatorGateReason] = useState('');
   const [demoModeBadge] = useState(() => isDemoQueryMode());
 
-  // (Publishing vertical) release-bundle export dialog state.
-  const [svrnPublishOpen, setSvrnPublishOpen] = useState(false);
-  const [svrnPublishBusy, setSvrnPublishBusy] = useState(false);
+  // PixoPack (.pxpack) export & deep-link import dialog state.
+  const [packExportOpen, setPackExportOpen] = useState(false);
+  const [initialPack, setInitialPack] = useState(null);
+  const [assetImportInitialFormat, setAssetImportInitialFormat] = useState(null);
   // Project tools state.
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
   const [avatarViewerOpen, setAvatarViewerOpen] = useState(false);
@@ -594,11 +590,21 @@ const App = () => {
       shortcut: 'ctrl+p',
       run: () => setGlobalSearchOpen(true),
     });
-    const offPublish = commands.register({
-      id: 'svrn.publish',
-      title: 'Export release bundle…',
-      group: 'publish',
-      run: () => setSvrnPublishOpen(true),
+    const offExportPack = commands.register({
+      id: 'pack.export',
+      title: 'Export PixoPack (.pxpack)…',
+      group: 'project',
+      run: () => setPackExportOpen(true),
+    });
+    const offImportPack = commands.register({
+      id: 'pack.import',
+      title: 'Import PixoPack (.pxpack)…',
+      group: 'project',
+      run: () => {
+        setInitialPack(null);
+        setAssetImportInitialFormat('pack');
+        setAssetImportOpen(true);
+      },
     });
     const offProjectSettings = commands.register({
       id: 'project.settings',
@@ -931,7 +937,8 @@ const App = () => {
       window.removeEventListener('keydown', onKeyDown);
       offPalette();
       offGlobalSearch();
-      offPublish();
+      offExportPack();
+      offImportPack();
       offProjectSettings();
       offAvatarViewer();
       offShaderEditor();
@@ -1078,34 +1085,7 @@ const App = () => {
     activeTabIdRef.current = activeTabId;
   }, [activeTabId]);
 
-  // (Publishing vertical) "Publish to SVRN": build the versioned .svrn
-  // bundle from the project repository and hand it to the upload target.
-  // Today the target is local-download (the hub does not exist yet);
-  // when it does, swap in the hub target — no flow changes needed.
-  const handlePublishToSvrn = useCallback(
-    async meta => {
-      setSvrnPublishBusy(true);
-      try {
-        const bundle = await buildSvrnBundle({ repository: toolCore.repository, meta });
-        await uploadBundle(bundle, localDownloadTarget);
-        const bundleBytes = bundle?.blob?.size || bundle?.bytes?.byteLength || 0;
-        window.dispatchEvent(
-          new CustomEvent('px:release-exported', { detail: { bytes: bundleBytes } })
-        );
-        toast.success(`Bundle built: ${bundle.filename} (${bundle.manifest.fileCount} files)`, {
-          title: 'Release bundle exported',
-        });
-        setSvrnPublishOpen(false);
-      } catch (err) {
-        toast.error(err && err.message ? err.message : String(err), {
-          title: 'Release bundle export failed',
-        });
-      } finally {
-        setSvrnPublishBusy(false);
-      }
-    },
-    [toast]
-  );
+
 
   // (UX Phase 1) Dirty-dot indicators from the project store.
   useEffect(() => {
@@ -3682,10 +3662,22 @@ const App = () => {
 
   // --- AssetsPanel wiring (replaces legacy ZipManager sidebar) ---
 
-  // Load a .zip/.pxz/.spritz package file (or inspect a .pxa universal avatar).
+  // Load a .zip/.pxz package file, inspect a .pxa avatar, or import a .pxpack asset pack.
   const handleLoadPackageFile = useCallback(
     async file => {
       if (!file) return;
+      if (/\.pxpack$/i.test(file.name)) {
+        try {
+          const loaded = await loadPack([file]);
+          setInitialPack(loaded);
+          setAssetImportInitialFormat('pack');
+          setAssetImportOpen(true);
+          toast(`Loaded PixoPack: ${loaded.manifest?.name || file.name}`);
+        } catch (err) {
+          toast.error(`Failed to open PixoPack: ${err.message || err}`);
+        }
+        return;
+      }
       if (/\.pxa$/i.test(file.name)) {
         try {
           const buf = await file.arrayBuffer();
@@ -3825,8 +3817,22 @@ const App = () => {
     const params = new URLSearchParams(window.location.search);
     const demoId = (params.get('demo') || '').trim().toLowerCase();
     const pxzRaw = (params.get('pxz') || '').trim();
-    if (!demoId && !pxzRaw) return;
+    const packRaw = (params.get('pack') || '').trim();
+    if (!demoId && !pxzRaw && !packRaw) return;
     bootQueryHandledRef.current = true;
+    if (packRaw) {
+      loadPackFromUrl(packRaw)
+        .then(loaded => {
+          setInitialPack(loaded);
+          setAssetImportInitialFormat('pack');
+          setAssetImportOpen(true);
+          toast(`Loaded PixoPack: ${loaded.manifest?.name || packRaw}`);
+        })
+        .catch(err => {
+          toast.error(`Failed to load PixoPack: ${err.message || err}`);
+        });
+      if (!demoId && !pxzRaw) return;
+    }
     setRemixSource(
       demoId ||
         pxzRaw
@@ -3864,6 +3870,7 @@ const App = () => {
     handleLoadLanternPlazaDemo,
     handleLoadElementalTrialsDemo,
     handleLoadRemoteCartridge,
+    toast,
   ]);
 
   // Hidden file input change -> load the chosen package.
@@ -3876,14 +3883,14 @@ const App = () => {
     [handleLoadPackageFile]
   );
 
-  // Drag-drop onto the AssetsPanel: .zip/.spritz loads a package,
+  // Drag-drop onto the AssetsPanel: .zip/.pxz/.pxa/.pxpack opens the matching flow,
   // other files are added to the package root.
   const handleAssetsDropFiles = useCallback(
     async files => {
       const fileList = Array.from(files);
       if (fileList.length === 0) return;
       const [first] = fileList;
-      const isPackage = /\.(zip|pxz|pxa|spritz)$/i.test(first.name);
+      const isPackage = /\.(zip|pxz|pxa|pxpack)$/i.test(first.name);
       if (isPackage && fileList.length === 1) {
         await handleLoadPackageFile(first);
         return;
@@ -5889,7 +5896,9 @@ const App = () => {
           const input = cmd.trim();
           consoleState.info(`> ${input}`);
           if (input === 'help') {
-            consoleState.info('Commands: help, clear, state(), tabs(), problems(), validate()');
+            consoleState.info(
+              'Studio diagnostic commands: help, clear, state(), tabs(), assets(), manifest(), problems(), validate()'
+            );
           } else if (input === 'clear') {
             consoleState.clear();
           } else if (input === 'state()') {
@@ -5904,6 +5913,15 @@ const App = () => {
             );
           } else if (input === 'tabs()') {
             consoleState.info(tabs.map(tab => tab.id).join('\n') || 'No open documents');
+          } else if (input === 'assets()') {
+            const paths = Array.from(assetCatalog.byPath.keys()).sort();
+            consoleState.info(
+              paths.length ? `${paths.length} asset(s):\n${paths.join('\n')}` : 'No package loaded.'
+            );
+          } else if (input === 'manifest()') {
+            consoleState.info(
+              manifestData ? JSON.stringify(manifestData, null, 2) : 'No manifest loaded.'
+            );
           } else if (input === 'problems()') {
             consoleState.info(
               validationIssues.length
@@ -5920,7 +5938,7 @@ const App = () => {
             consoleState.info('Package validation triggered.');
           } else {
             consoleState.warn(
-              `Unknown command: ${input}. Type help for the command list. (The console does not execute PixoScript yet.)`
+              `Unknown command: ${input}. Type "help" for available Studio diagnostic commands.`
             );
           }
         }}
@@ -5994,21 +6012,69 @@ const App = () => {
               <strong>Unsaved session detected:</strong> {recoveryInfo.batches?.length || 1}{' '}
               uncommitted edit batch(es) recorded in the recovery journal.
             </span>
-            <button
-              type="button"
-              onClick={dismissRecovery}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(251, 191, 36, 0.5)',
-                borderRadius: 4,
-                color: 'inherit',
-                fontSize: 11,
-                padding: '2px 8px',
-                cursor: 'pointer',
-              }}
-            >
-              Dismiss
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  const batches = recoveryInfo.batches || [];
+                  let restoredFiles = 0;
+                  const touchedDocs = new Set();
+                  for (const batch of batches) {
+                    if (Array.isArray(batch?.documents)) {
+                      for (const doc of batch.documents) touchedDocs.add(doc);
+                    }
+                    if (batch?.payload?.files && typeof batch.payload.files === 'object') {
+                      for (const [filePath, content] of Object.entries(batch.payload.files)) {
+                        await writeFile(filePath, content);
+                        restoredFiles += 1;
+                      }
+                    }
+                  }
+                  if (restoredFiles > 0) {
+                    refreshPackageView();
+                    await buildAssetList(zip);
+                    toast.success(`Restored ${restoredFiles} file(s) from recovery journal.`);
+                  } else if (touchedDocs.size > 0) {
+                    for (const docPath of touchedDocs) {
+                      handleAssetSelect(docPath);
+                    }
+                    toast.info(
+                      `Re-opened ${touchedDocs.size} previously edited document(s) from the recovery journal.`
+                    );
+                  } else {
+                    toast.info('Recovery journal inspected — no file snapshots to replay.');
+                  }
+                  await dismissRecovery();
+                }}
+                style={{
+                  background: 'rgba(251, 191, 36, 0.25)',
+                  border: '1px solid rgba(251, 191, 36, 0.7)',
+                  borderRadius: 4,
+                  color: 'inherit',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  cursor: 'pointer',
+                }}
+              >
+                Restore
+              </button>
+              <button
+                type="button"
+                onClick={dismissRecovery}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(251, 191, 36, 0.5)',
+                  borderRadius: 4,
+                  color: 'inherit',
+                  fontSize: 11,
+                  padding: '2px 8px',
+                  cursor: 'pointer',
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
         {zip && remixSource && (
@@ -6146,26 +6212,26 @@ const App = () => {
             </div>
             {showMoreStart && (
               <div className="editor-empty-state__more">
-                <Button appearance="default" size="md" onClick={handleLoadSkywardCitadelDemo}>
+                <UIButton variant="secondary" size="md" onClick={handleLoadSkywardCitadelDemo}>
                   Skyward Citadel (platformer)
-                </Button>
-                <Button appearance="default" size="md" onClick={handleLoadVerdantSanctumDemo}>
+                </UIButton>
+                <UIButton variant="secondary" size="md" onClick={handleLoadVerdantSanctumDemo}>
                   Verdant Sanctum (tactical)
-                </Button>
-                <Button appearance="default" size="md" onClick={handleLoadAetherChroniclesDemo}>
+                </UIButton>
+                <UIButton variant="secondary" size="md" onClick={handleLoadAetherChroniclesDemo}>
                   Aether Chronicles (HD-2D)
-                </Button>
-                <Button appearance="default" size="md" onClick={handleLoadLanternPlazaDemo}>
+                </UIButton>
+                <UIButton variant="secondary" size="md" onClick={handleLoadLanternPlazaDemo}>
                   Lantern Plaza (multiplayer)
-                </Button>
-                <Button appearance="default" size="md" onClick={handleLoadElementalTrialsDemo}>
+                </UIButton>
+                <UIButton variant="secondary" size="md" onClick={handleLoadElementalTrialsDemo}>
                   The Elemental Trials (starter)
-                </Button>
-                <Button appearance="ghost" size="md" onClick={handleCreateBlankProject}>
+                </UIButton>
+                <UIButton variant="ghost" size="md" onClick={handleCreateBlankProject}>
                   New empty project
-                </Button>
-                <Button
-                  appearance="ghost"
+                </UIButton>
+                <UIButton
+                  variant="ghost"
                   size="md"
                   onClick={() => {
                     setAvatarViewerData(null);
@@ -6173,7 +6239,7 @@ const App = () => {
                   }}
                 >
                   Inspect a .pxa avatar
-                </Button>
+                </UIButton>
               </div>
             )}
             <div className="editor-empty-state__loop" aria-label="PixoSpritz workflow">
@@ -6230,7 +6296,7 @@ const App = () => {
       <input
         ref={zipFileInputRef}
         type="file"
-        accept=".zip,.pxz,.pxa,.spritz"
+        accept=".zip,.pxz,.pxa,.pxpack"
         hidden
         tabIndex={-1}
         aria-label="Open a PixoSpritz package"
@@ -6408,19 +6474,17 @@ const App = () => {
         warningCount={warningCount}
         dirtyCount={dirtyPaths.length}
         onNavigateFile={path => handleAssetSelect(path)}
-        onPublishSvrn={() => {
-          if (!creatorSession?.user) {
-            setCreatorGateReason(
-              'Sign in to your PixoSpritz Creator Account to publish spritzes to PixoSpritz Hub.'
-            );
-            setCreatorGateOpen(true);
-            return;
-          }
-          setSvrnPublishOpen(true);
-        }}
+        onExportPack={() => setPackExportOpen(true)}
         defaultFileName={
           manifestData?.title?.toLowerCase().replace(/\s+/g, '-') || 'pixospritz-game'
         }
+      />
+      <PackExportDialog
+        open={packExportOpen}
+        onClose={() => setPackExportOpen(false)}
+        zip={zip}
+        repository={toolCore?.repository}
+        manifestData={manifestData}
       />
       <CreatorAccountGate
         open={creatorGateOpen}
@@ -6428,12 +6492,6 @@ const App = () => {
         onClose={() => setCreatorGateOpen(false)}
         onSessionChange={next => setCreatorSession(next)}
         onContinueDemo={() => toast.info('Continuing in Public Demo Mode')}
-      />
-      <PublishToSvrnDialog
-        open={svrnPublishOpen}
-        busy={svrnPublishBusy}
-        onClose={() => setSvrnPublishOpen(false)}
-        onPublish={handlePublishToSvrn}
       />
       <TriggerReferenceDrawer
         open={triggerDrawerOpen}
@@ -6443,8 +6501,21 @@ const App = () => {
       />
       <AssetImportDialog
         open={assetImportOpen}
-        existingPaths={assetImportOpen ? Object.keys(zip?.files || {}) : []}
-        onClose={() => setAssetImportOpen(false)}
+        initialFormat={assetImportInitialFormat}
+        initialPack={initialPack}
+        existingPaths={
+          assetImportOpen && zip
+            ? getZipEntries(zip)
+                .filter(entry => !entry.directory)
+                .map(entry => getEntryFullPath(entry))
+                .filter(Boolean)
+            : []
+        }
+        onClose={() => {
+          setAssetImportOpen(false);
+          setInitialPack(null);
+          setAssetImportInitialFormat(null);
+        }}
         onWriteFiles={async filesMap => {
           if (!zip) return;
           for (const [path, content] of Object.entries(filesMap || {})) {

@@ -164,7 +164,7 @@
     },
     "playables": {
       "type": "array",
-      "description": "Playable embeds: PixoSpritz game bundles playable inside this pixozine (added in format v1.1.0). Each entry is a playable block: metadata, pinned player version, bundle reference, and fallback content.",
+      "description": "Playable embeds: PixoSpritz game bundles playable inside this spritz (added in format v1.1.0). Each entry is a playable block: metadata, pinned player version, bundle reference, and fallback content.",
       "items": {
         "type": "object",
         "required": ["id", "title", "playerVersion", "bundle"],
@@ -253,7 +253,7 @@
     },
     "trophies": {
       "type": "array",
-      "description": "Achievement/trophy definitions for this game. Unlocked trophies sync to the player's SVRN identity when a sync provider is configured.",
+      "description": "Achievement/trophy definitions for this game. Unlocked trophies sync to the player's PixoSpritz Account when a sync provider is configured.",
       "items": {
         "type": "object",
         "required": ["id", "title"],
@@ -634,7 +634,7 @@
             "type": "string"
           },
           "default": [],
-          "description": "SVRN identity IDs granted allowlist access."
+          "description": "PixoSpritz Account identity IDs granted allowlist access."
         }
       },
       "additionalProperties": false

@@ -1,0 +1,333 @@
+import PropTypes from 'prop-types';
+import EmbedModal from './EmbedModal.jsx';
+import AccountModal from './AccountModal.jsx';
+import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
+import { isPlayableCartridgeUrl, isPixoPackFile, SPRITZ_MIME } from '../hooks/useCartridgeLoader.js';
+
+export default function LauncherView({
+  accountSession,
+  activeAvatarName,
+  launcherNotice,
+  onDismissNotice,
+  onTriggerAvatarPicker,
+  onEjectAvatar,
+  onOpenAccount,
+  demoCatalog,
+  genres,
+  selectedGenre,
+  onSelectGenre,
+  filteredCatalog,
+  ownedSpritzIds,
+  onPlayRemote,
+  onPlayManifest,
+  onOpenEmbed,
+  onPickLocalFile,
+  onPixoPackDetected,
+  manifestInput,
+  onManifestInputChange,
+  embedModalItem,
+  copiedEmbed,
+  onCopyEmbed,
+  onCloseEmbed,
+  showAccountModal,
+  onSignInAccount,
+  onViewLibrary,
+  onSignOutAccount,
+  onCloseAccount,
+}) {
+  return (
+    <main className="launcher-shell launcher-shell--hub">
+      <div className="loading-logo">
+        <span className="logo-pixos">Pixo</span>
+        <span className="logo-spritz">Spritz</span>
+      </div>
+
+      <section className="launcher-card" aria-labelledby="launcher-heading">
+        <div className="hub-header">
+          <div>
+            <p className="launcher-kicker">PIXOSPRITZ CONSOLE · WEB CARTRIDGE PLAYER</p>
+            <h1 id="launcher-heading">One spritz, every screen</h1>
+            <p className="launcher-copy">
+              Play public <code>.pxz</code> spritzes right in your browser, carry your portable{' '}
+              <code>.pxa</code> Avatar Memory Card across worlds, or sign in with your{' '}
+              <strong>PixoSpritz Account</strong>.
+            </p>
+          </div>
+          <div className="hub-header-actions">
+            <div className="avatar-slot-pill" role="region" aria-label="Memory Card Avatar Slot">
+              {activeAvatarName ? (
+                <>
+                  <span className="avatar-slot-label" title="Active .pxa Avatar Memory Card">
+                    Avatar (.pxa): <strong>{activeAvatarName}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    className="launcher-button secondary compact"
+                    onClick={onTriggerAvatarPicker}
+                  >
+                    Swap
+                  </button>
+                  <button
+                    type="button"
+                    className="launcher-button secondary compact"
+                    onClick={onEjectAvatar}
+                    aria-label="Eject .pxa Avatar"
+                  >
+                    Eject
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={onTriggerAvatarPicker}
+                >
+                  Insert .pxa Avatar…
+                </button>
+              )}
+            </div>
+            <button type="button" className="launcher-button compact" onClick={onOpenAccount}>
+              {accountSession?.user
+                ? `@${accountSession.user.username || accountSession.user.displayName} · Library`
+                : 'PixoSpritz Account'}
+            </button>
+          </div>
+        </div>
+
+        {launcherNotice && (
+          <div
+            className={`launcher-notice launcher-notice--${launcherNotice.kind || 'info'}`}
+            role="status"
+          >
+            <span>{launcherNotice.message}</span>
+            <div className="launcher-notice-actions">
+              {launcherNotice.studioUrl && (
+                <a
+                  className="launcher-button compact"
+                  href={launcherNotice.studioUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open PixoSpritz Studio
+                </a>
+              )}
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={onDismissNotice}
+                aria-label="Dismiss notice"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {demoCatalog.length > 0 && (
+          <div className="hub-arcade">
+            <div className="hub-genre-pills" role="tablist" aria-label="Filter by genre">
+              {genres.map(genre => (
+                <button
+                  key={genre}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedGenre === genre}
+                  className={`hub-pill${selectedGenre === genre ? ' is-active' : ''}`}
+                  onClick={() => onSelectGenre(genre)}
+                >
+                  {genre}
+                </button>
+              ))}
+            </div>
+
+            <div className="hub-grid">
+              {filteredCatalog.map(demo => (
+                <article
+                  key={demo.id}
+                  className={`hub-cartridge${demo.featured ? ' is-featured' : ''}`}
+                >
+                  <div className="hub-cartridge-top">
+                    <span className="hub-genre-tag">{demo.genre || 'Game'}</span>
+                    <div className="hub-badge-group">
+                      {accountSession?.user && ownedSpritzIds.has(demo.id) && (
+                        <span className="hub-arm-badge" title="Linked to your PixoSpritz Account">
+                          Owned
+                        </span>
+                      )}
+                      {demo.armReady && (
+                        <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
+                          ARM
+                          {demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <h2 className="hub-cartridge-title">{demo.title || demo.label}</h2>
+                  {demo.description && <p className="hub-cartridge-desc">{demo.description}</p>}
+                  {Array.isArray(demo.tags) && demo.tags.length > 0 && (
+                    <div className="hub-tags">
+                      {demo.tags.slice(0, 4).map(tag => (
+                        <span key={tag} className="hub-tag">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="hub-cartridge-actions">
+                    <button
+                      type="button"
+                      className="launcher-button compact"
+                      onClick={() =>
+                        demo.pxzUrl ? onPlayRemote(demo.pxzUrl) : onPlayManifest(demo.manifest)
+                      }
+                    >
+                      Play
+                    </button>
+                    {demo.pxzUrl && (
+                      <a
+                        className="launcher-button secondary compact"
+                        href={resolvePackageAssetUrl(demo.pxzUrl)}
+                        download={`${demo.id}.pxz`}
+                      >
+                        .pxz
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      className="launcher-button secondary compact"
+                      onClick={() => onOpenEmbed(demo)}
+                    >
+                      Embed
+                    </button>
+                    {buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id }) && (
+                      <a
+                        className="launcher-button secondary compact"
+                        href={buildStudioRemixUrl({ pxz: demo.pxzUrl, demo: demo.id })}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Open this cartridge in PixoSpritz Studio to inspect or remix"
+                      >
+                        Remix in Studio
+                      </a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="launcher-divider">
+          <span>OR OPEN LOCAL CARTRIDGE / URL</span>
+        </div>
+
+        <div className="hub-custom-loaders">
+          <label className="package-picker">
+            <span className="package-icon" aria-hidden="true">
+              ＋
+            </span>
+            <span>
+              <strong>Open a local .pxz cartridge</strong>
+              <small>Select or drag-and-drop any .pxz or .zip cartridge (or .pxa avatar)</small>
+            </span>
+            <input
+              type="file"
+              accept={`.pxz,.zip,.pxa,${SPRITZ_MIME},application/zip`}
+              onChange={event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                if (isPixoPackFile(file.name)) {
+                  onPixoPackDetected(file.name);
+                  return;
+                }
+                onPickLocalFile(file);
+              }}
+            />
+          </label>
+
+          <form
+            className="manifest-form"
+            onSubmit={event => {
+              event.preventDefault();
+              const val = manifestInput.trim();
+              if (isPlayableCartridgeUrl(val)) {
+                onPlayRemote(val);
+              } else {
+                onPlayManifest(val);
+              }
+            }}
+          >
+            <label htmlFor="manifest-url">Hosted manifest or .pxz URL</label>
+            <div className="manifest-input-row">
+              <input
+                id="manifest-url"
+                type="text"
+                inputMode="url"
+                placeholder="https://example.com/game/manifest.json or game.pxz"
+                value={manifestInput}
+                onChange={event => onManifestInputChange(event.target.value)}
+                required
+              />
+              <button className="launcher-button" type="submit">
+                Load
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <EmbedModal
+        item={embedModalItem}
+        copied={copiedEmbed}
+        onCopy={onCopyEmbed}
+        onClose={onCloseEmbed}
+      />
+
+      <AccountModal
+        open={showAccountModal}
+        accountSession={accountSession}
+        onSignIn={onSignInAccount}
+        onViewLibrary={onViewLibrary}
+        onSignOut={onSignOutAccount}
+        onClose={onCloseAccount}
+      />
+
+      <p className="launcher-footnote">
+        Packages are validated before opening. Scripts run only after the game starts.
+      </p>
+    </main>
+  );
+}
+
+LauncherView.propTypes = {
+  accountSession: PropTypes.object,
+  activeAvatarName: PropTypes.string,
+  launcherNotice: PropTypes.object,
+  onDismissNotice: PropTypes.func.isRequired,
+  onTriggerAvatarPicker: PropTypes.func.isRequired,
+  onEjectAvatar: PropTypes.func.isRequired,
+  onOpenAccount: PropTypes.func.isRequired,
+  demoCatalog: PropTypes.array.isRequired,
+  genres: PropTypes.array.isRequired,
+  selectedGenre: PropTypes.string.isRequired,
+  onSelectGenre: PropTypes.func.isRequired,
+  filteredCatalog: PropTypes.array.isRequired,
+  ownedSpritzIds: PropTypes.instanceOf(Set).isRequired,
+  onPlayRemote: PropTypes.func.isRequired,
+  onPlayManifest: PropTypes.func.isRequired,
+  onOpenEmbed: PropTypes.func.isRequired,
+  onPickLocalFile: PropTypes.func.isRequired,
+  onPixoPackDetected: PropTypes.func.isRequired,
+  manifestInput: PropTypes.string.isRequired,
+  onManifestInputChange: PropTypes.func.isRequired,
+  embedModalItem: PropTypes.object,
+  copiedEmbed: PropTypes.oneOf(['iframe', 'link', null]),
+  onCopyEmbed: PropTypes.func.isRequired,
+  onCloseEmbed: PropTypes.func.isRequired,
+  showAccountModal: PropTypes.bool.isRequired,
+  onSignInAccount: PropTypes.func.isRequired,
+  onViewLibrary: PropTypes.func.isRequired,
+  onSignOutAccount: PropTypes.func.isRequired,
+  onCloseAccount: PropTypes.func.isRequired,
+};

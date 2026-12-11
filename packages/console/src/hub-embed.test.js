@@ -43,4 +43,12 @@ describe('Pixozine Hub embed and cartridge URLs', () => {
     expect(snippet).toContain('width="1280" height="720"');
     expect(snippet).toContain('allowfullscreen');
   });
+
+  it('strictly accepts .pxz/.zip cartridges and rejects deprecated .svrn and .pxpack files', async () => {
+    const { isPlayableCartridgeUrl } = await import('./hooks/useCartridgeLoader.js');
+    expect(isPlayableCartridgeUrl('demos/emberfall-haven/emberfall-haven.pxz')).toBe(true);
+    expect(isPlayableCartridgeUrl('https://cdn.example/game.zip?v=2')).toBe(true);
+    expect(isPlayableCartridgeUrl('https://cdn.example/old.svrn')).toBe(false);
+    expect(isPlayableCartridgeUrl('/packs/hero-rig-pack.pxpack')).toBe(false);
+  });
 });

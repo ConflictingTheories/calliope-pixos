@@ -1,7 +1,7 @@
 /**
  * Versioned host scripting API — P4-08.
  *
- * Declares the scripting API version and the capability registry. A pixozine
+ * Declares the scripting API version and the capability registry. A spritz
  * manifest declares `scriptApiVersion` + `capabilities`; the runtime grants a
  * script ONLY its declared capabilities — everything else is denied by
  * default (default-deny). The trust policy is sandbox-by-default (P4-06,

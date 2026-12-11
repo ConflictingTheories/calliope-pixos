@@ -17,8 +17,8 @@ import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import StateRegistry from './store/StateRegistry.js';
 import PxcPlayer from './cutscene/PxcPlayer.js';
-import { createPixelFrame, clearPixelFrame, blitPixelFrameToCanvas } from './vfx/PixelVfxBuffer.js';
-import { createPixelVfx, createTransition } from './vfx/PixelVfxLibrary.js';
+import PixelVfxOverlayRenderer from './render/PixelVfxOverlayRenderer.js';
+import ScenePicker from './render/ScenePicker.js';
 import Hud from './hud/index.js';
 import RenderManager from './render/manager.js';
 import PhysicsManager from './physics/PhysicsManager.js';
@@ -137,11 +137,8 @@ export default class GLEngine {
     this._callbackManager = new CallbackManager(this);
     this.eventSystem = this._callbackManager;
 
-    /** @type {number} Monotonic deterministic picking ID counter */
-    this._nextObjId = 1;
-    /** @type {number} Zone IDs are packed into the 8-bit red channel of the tile picker */
-    this._nextZoneObjId = 1;
-    this._zoneObjIdWrapped = false;
+    /** @type {ScenePicker} Deterministic picking ID allocator and WebGL 1x1 FBO picker */
+    this.scenePicker = new ScenePicker(this);
     /** @type {number} Time dilation scale for hit-stop / slow-mo */
     this.timeScale = 1.0;
     this._hitStopRemaining = 0;
@@ -183,9 +180,8 @@ export default class GLEngine {
     /** @type {AvatarBundleManager} Portable `.pxa` Universal Avatar (BYOC) manager */
     this.avatarBundleManager = new AvatarBundleManager(this);
 
-    /** @type {Array<{ fx: object, kind: string, type: string }>} Active native pixel-art VFX & transitions */
-    this._activePixelEffects = [];
-    this._pixelVfxFrame = null;
+    /** @type {PixelVfxOverlayRenderer} Dual-buffer pixel-art VFX & transition overlay renderer */
+    this.pixelVfxRenderer = new PixelVfxOverlayRenderer(this);
 
     /** @type {IdentityContext} - creator/consumer duality */
     this.identityContext = new IdentityContext(null);
@@ -257,6 +253,28 @@ export default class GLEngine {
     this.render = this.render.bind(this);
     this.init = this.init.bind(this);
     this.close = this.close.bind(this);
+    this.destroy = this.destroy.bind(this);
+  }
+
+  /** @returns {Array<{ fx: object, kind: string, type: string }>} */
+  get _activePixelEffects() {
+    return this.pixelVfxRenderer.activeEffects;
+  }
+
+  set _activePixelEffects(value) {
+    this.pixelVfxRenderer.activeEffects = Array.isArray(value) ? value : [];
+  }
+
+  get _pixelVfxFrame() {
+    return this.pixelVfxRenderer.frame;
+  }
+
+  set _pixelVfxFrame(value) {
+    this.pixelVfxRenderer.frame = value;
+  }
+
+  _resolvePixelVfxAnchor(entry, frameW, frameH) {
+    return this.pixelVfxRenderer.resolveAnchor(entry, frameW, frameH);
   }
 
   /**
@@ -387,105 +405,12 @@ export default class GLEngine {
   }
 
   /**
-   * Resolves a pixel VFX anchor into 2D coordinates inside the pixel VFX frame.
-   * @private
-   */
-  _resolvePixelVfxAnchor(entry, frameW, frameH) {
-    const anchor = entry?.anchor;
-    if (!anchor || anchor.space === 'screen') return { visible: true, projected: false };
-    const world = this.spritz?.world || this.world;
-    const zone = world?.currentZone;
-    let wx = anchor.wx;
-    let wy = anchor.wy;
-    let wz = anchor.wz;
-    if (anchor.targetId) {
-      const spr =
-        zone?.getSpriteById?.(anchor.targetId) || world?.spriteDict?.[anchor.targetId] || null;
-      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
-        const yawDeg = this.renderManager?.camera?.getEffectiveYawDeg?.();
-        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
-        wx = cx;
-        wy = cy;
-        wz = cz + (Number.isFinite(anchor.zOffset) ? anchor.zOffset : 0);
-      } else if (spr?.pos) {
-        wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
-        wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
-        const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
-        wz = (Number.isFinite(baseZ) ? baseZ : 0) + (anchor.zOffset ?? 0.65);
-      }
-    }
-    if (!Number.isFinite(wx) || !Number.isFinite(wy)) {
-      return { visible: true, projected: false };
-    }
-    if (!Number.isFinite(wz)) {
-      const h = zone?.getHeight?.(wx + 0.5, wy + 0.5);
-      wz = (Number.isFinite(h) ? h : 0) + (anchor.zOffset ?? 0.55);
-    }
-    const proj = this.projectWorldToScreen(wx, wy, wz, frameW, frameH);
-    if (!proj) return { visible: true, projected: false };
-    return { x: proj.x, y: proj.y, visible: proj.visible, projected: true };
-  }
-
-  /**
    * Spawns a native dual-buffer pixel-art VFX onto the engine overlay.
-   * Positional effects automatically project 3D world coordinates (`x, y, z` or `worldPos`)
-   * or follow a moving sprite (`targetId`/`spriteId`) each frame unless `space: 'screen'`.
    * @param {string} kind
    * @param {object} [options]
    */
   playPixelVfx(kind, options = {}) {
-    const fx = createPixelVfx(kind, options);
-    const normalizedKind = String(kind || 'fire').toLowerCase();
-    const isScreenKind = normalizedKind === 'rain' || normalizedKind === 'embers';
-    const explicitScreen = options.space === 'screen' || options.screen === true;
-    const targetId = options.targetId || options.spriteId || null;
-    const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
-    let anchor = null;
-    if (!isScreenKind && !explicitScreen) {
-      if (targetId) {
-        anchor = {
-          space: 'world',
-          targetId: String(targetId),
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : undefined,
-        };
-      } else if (wp && wp.length >= 2) {
-        anchor = {
-          space: 'world',
-          wx: Number(wp[0]),
-          wy: Number(wp[1]),
-          wz: wp[2] !== undefined ? Number(wp[2]) : undefined,
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
-        };
-      } else if (
-        options.space === 'world' ||
-        options.z !== undefined ||
-        (Number.isFinite(options.x) &&
-          Number.isFinite(options.y) &&
-          Boolean(this.renderManager?.camera?.uViewMat && this.renderManager?.uProjMat))
-      ) {
-        anchor = {
-          space: 'world',
-          wx: Number(options.x),
-          wy: Number(options.y),
-          wz: options.z !== undefined ? Number(options.z) : undefined,
-          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
-        };
-      }
-    }
-    const entry = { fx, kind, type: 'vfx', anchor };
-    if (anchor && this.renderManager?.camera?.uViewMat && this.renderManager?.uProjMat) {
-      const hudW = Math.max(1, this.hudCanvas?.width || this.width || 320);
-      const hudH = Math.max(1, this.hudCanvas?.height || this.height || 180);
-      const targetH = 180;
-      const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
-      const resolved = this._resolvePixelVfxAnchor(entry, targetW, targetH);
-      if (resolved.projected && typeof fx.setPosition === 'function') {
-        fx.setPosition(resolved.x, resolved.y);
-      }
-    }
-    this._activePixelEffects.push(entry);
-    this._callbackManager?.emit?.('vfx:pixel', { kind, options });
-    return fx;
+    return this.pixelVfxRenderer.playPixelVfx(kind, options);
   }
 
   /**
@@ -493,25 +418,8 @@ export default class GLEngine {
    * @param {string} kind
    * @param {object} [options]
    */
-  async playPixelTransition(kind = 'bayer_fade', options = {}) {
-    const durationSec = (Number(options.duration ?? 600) || 600) / 1000;
-    const tr = createTransition(kind, { ...options, duration: durationSec });
-    const entry = { fx: tr, kind, type: 'transition', _resolve: null };
-    this._activePixelEffects.push(entry);
-    this._callbackManager?.emit?.('transition:pixel', { kind, options });
-    return new Promise(resolve => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(fallbackTimer);
-        entry._resolve = null;
-        resolve();
-      };
-      entry._resolve = finish;
-      const fallbackMs = Math.max(50, Math.round(durationSec * 1000) + 120);
-      const fallbackTimer = setTimeout(finish, fallbackMs);
-    });
+  playPixelTransition(kind = 'bayer_fade', options = {}) {
+    return this.pixelVfxRenderer.playPixelTransition(kind, options);
   }
 
   /**
@@ -555,7 +463,7 @@ export default class GLEngine {
 
       /** @type {WebGL2RenderingContext} */
       this.gl = gl;
-      if (typeof window !== 'undefined') {
+      if (this.debug === true && typeof window !== 'undefined') {
         window.__pixosEngine = this;
       }
       /** @type {CanvasRenderingContext2D} */
@@ -757,44 +665,7 @@ export default class GLEngine {
     }
 
     // Render active native dual-buffer pixel-art VFX & transitions onto HUD canvas
-    if (this._activePixelEffects.length > 0 && this.ctx && this.hudCanvas) {
-      const hudW = Math.max(1, this.hudCanvas.width || this.width || 320);
-      const hudH = Math.max(1, this.hudCanvas.height || this.height || 180);
-      const targetH = 180;
-      const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
-      if (
-        !this._pixelVfxFrame ||
-        this._pixelVfxFrame.w !== targetW ||
-        this._pixelVfxFrame.h !== targetH
-      ) {
-        this._pixelVfxFrame = createPixelFrame(targetW, targetH);
-      }
-      clearPixelFrame(this._pixelVfxFrame);
-      for (const entry of this._activePixelEffects) {
-        entry.fx.update(rawDelta);
-        const resolved = this._resolvePixelVfxAnchor(
-          entry,
-          this._pixelVfxFrame.w,
-          this._pixelVfxFrame.h
-        );
-        if (!resolved.visible) continue;
-        if (resolved.projected && typeof entry.fx.setPosition === 'function') {
-          entry.fx.setPosition(resolved.x, resolved.y);
-        }
-        entry.fx.draw(this._pixelVfxFrame, 'back');
-        entry.fx.draw(this._pixelVfxFrame, 'front');
-      }
-      const remaining = [];
-      for (const entry of this._activePixelEffects) {
-        if (entry.fx.done()) {
-          entry._resolve?.();
-        } else {
-          remaining.push(entry);
-        }
-      }
-      this._activePixelEffects = remaining;
-      blitPixelFrameToCanvas(this._pixelVfxFrame, this.ctx, 0, 0, hudW, hudH);
-    }
+    this.pixelVfxRenderer.render(rawDelta);
 
     // Draw active CameraEffects screen fade / flash overlays onto the 2D HUD canvas
     const ce = this.renderManager?.cameraEffects;
@@ -840,30 +711,15 @@ export default class GLEngine {
    * @returns {number}
    */
   allocateObjId(kind = 'sprite') {
-    const tags = { tile: 0, sprite: 1, object: 2 };
-    const tag = (tags[kind] ?? 1) & 0x3;
-    const seq = this._nextObjId & 0x3fffff;
-    this._nextObjId = (this._nextObjId % 0x3ffffe) + 1;
-    return (tag << 22) | seq;
+    return this.scenePicker.allocateObjId(kind);
   }
 
   /**
-   * Allocates a 6-bit zone id (1..63) for the tile-picking pass. The picker packs
-   * [col, row, zoneId] into RGB so bits 22..23 remain 00 ('tile') across 256x256 maps.
+   * Allocates a 6-bit zone id (1..63) for the tile-picking pass.
    * @returns {number}
    */
   allocateZoneObjId() {
-    const id = this._nextZoneObjId;
-    if (id >= 63) {
-      this._nextZoneObjId = 1;
-      if (!this._zoneObjIdWrapped) {
-        this._zoneObjIdWrapped = true;
-        console.warn('[Picker] 63 zones reached; tile-picking zone IDs will wrap');
-      }
-    } else {
-      this._nextZoneObjId = id + 1;
-    }
-    return id;
+    return this.scenePicker.allocateZoneObjId();
   }
 
   /**
@@ -872,7 +728,7 @@ export default class GLEngine {
    * @returns {'tile'|'sprite'|'object'|'zone'}
    */
   decodeObjId(id) {
-    return ['tile', 'sprite', 'object', 'zone'][(id >>> 22) & 0x3];
+    return this.scenePicker.decodeObjId(id);
   }
 
   /**
@@ -960,6 +816,7 @@ export default class GLEngine {
     this.inputManager?.keyboard?.dispose?.();
     this.inputManager?.mouse?.dispose?.();
     this.inputManager?.touch?.dispose?.();
+    this.inputManager?.gamepad?.dispose?.();
     this.inputManager?.clearHooks?.();
     this.audioSystem?.dispose?.();
     this.uiManager?.clear?.();
@@ -978,11 +835,7 @@ export default class GLEngine {
     if (activeZone && !disposedZones.has(activeZone)) {
       activeZone.dispose?.();
     }
-    for (const entry of this._activePixelEffects) {
-      entry?._resolve?.();
-    }
-    this._activePixelEffects = [];
-    this._pixelVfxFrame = null;
+    this.pixelVfxRenderer?.clear?.();
     this.resourceManager?.resetGlCaches?.();
     this.renderManager?.dispose?.();
     detachDebugOverlays(this);
@@ -995,131 +848,33 @@ export default class GLEngine {
     if (typeof window !== 'undefined' && window.__pixosEngine === this) {
       window.__pixosEngine = null;
     }
-    this.lifecycle.send({ type: 'STOP' });
+    if (this.lifecycle.matches('running')) {
+      this.lifecycle.send({ type: 'STOP' });
+    }
+  }
+
+  /**
+   * Permanently tears down the engine instance, releasing all resources and
+   * transitioning the lifecycle state machine to `destroyed`.
+   */
+  destroy() {
+    this.close();
+    this.gl = null;
+    this.ctx = null;
+    this.gp = null;
+    this.spritz = null;
+    if (this.lifecycle.matches('running') || this.lifecycle.matches('stopped')) {
+      this.lifecycle.send({ type: 'DESTROY' });
+    }
   }
 
   /**
    * Detects and returns the selected object on screen based on mouse/touch input.
-   * Uses a color-picking technique where objects are rendered with unique IDs to an off-screen buffer,
-   * and the pixel under the cursor is read to identify the object.
-   * @param {'sprite'|'object'|'tile'|string} [type='sprite|object|tile'] - The type(s) of objects to consider for selection, pipe-separated.
-   * @param {boolean} [useFrustum=false] - Whether to use a 1x1 pixel frustum for picking (performance optimization).
-   * @returns {number|null} The ID of the selected object, or null if no object is selected or freecam is active.
+   * @param {'sprite'|'object'|'tile'|string} [type='sprite|object|tile']
+   * @returns {number|null}
    */
   getSelectedObject(type = 'sprite|object|tile') {
-    // When FreeCam is active, suppress picking to avoid interfering with camera controls
-    if (this._freecamActive) return null;
-    if (
-      this.spritz.world?.spriteList?.length <= 0 &&
-      this.spritz.world?.objectList?.length <= 0 &&
-      this.spritz.world?.zoneList?.length <= 0
-    ) {
-      return null; // No pickable objects in the scene
-    }
-
-    const gl = this.gl;
-    const data = new Uint8Array(4);
-
-    // Always read from 0,0 since we render to a 1x1 FBO using frustum picking
-    const pixelX = 0;
-    const pixelY = 0;
-
-    gl.readPixels(
-      pixelX, // x
-      pixelY, // y
-      1, // width
-      1, // height
-      gl.RGBA, // format
-      gl.UNSIGNED_BYTE, // type
-      data
-    ); // typed array to hold result
-
-    let id = data[0] + (data[1] << 8) + (data[2] << 16);
-
-    // Only process selection if a left click occurred this frame
-    if (!this.inputManager.isActionPressed('select')) {
-      return id;
-    }
-
-    if (id === 0) {
-      for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
-      for (const o of this.spritz.world.objectList || []) o.isSelected = false;
-      return 0;
-    }
-
-    const decodedKind = this.decodeObjId(id);
-
-    // Select type(s) based on request, routed strictly by the decoded 2-bit tag
-    type.split('|').forEach(t => {
-      switch (t) {
-        case 'sprite':
-          this.spritz.world.spriteList = this.spritz.world.spriteList.map(sprite => {
-            if (decodedKind === 'sprite' && sprite.objId === id) {
-              const handled = this.modeManager.handleSelect(sprite.zone, sprite, null, 'sprite');
-              sprite.isSelected = !handled;
-              if (this.spritz.world.spriteDict[sprite.id]) {
-                this.spritz.world.spriteDict[sprite.id].isSelected = !handled;
-                // onSelect trigger: called when sprite/object is selected and mode did not consume it
-                if (
-                  !handled &&
-                  typeof this.spritz.world.spriteDict[sprite.id].onSelect === 'function'
-                ) {
-                  this.spritz.world.spriteDict[sprite.id].onSelect(sprite.zone, sprite);
-                }
-              }
-            } else {
-              sprite.isSelected = false; // Deselect others
-            }
-            return sprite;
-          });
-          break;
-        case 'object':
-          this.spritz.world.objectList = this.spritz.world.objectList.map(obj => {
-            if (decodedKind === 'object' && obj.objId === id) {
-              const handled = this.modeManager.handleSelect(obj.zone, obj, null, 'object');
-              obj.isSelected = !handled;
-              if (this.spritz.world.objectDict[obj.id]) {
-                this.spritz.world.objectDict[obj.id].isSelected = !handled;
-                if (
-                  !handled &&
-                  typeof this.spritz.world.objectDict[obj.id].onSelect === 'function'
-                ) {
-                  this.spritz.world.objectDict[obj.id].onSelect(obj.zone, obj);
-                }
-              }
-            } else {
-              obj.isSelected = false; // Deselect others
-            }
-            return obj;
-          });
-          break;
-        case 'tile': {
-          if (decodedKind !== 'tile') break;
-          // Clicking terrain clears active sprite/object highlight flash
-          for (const s of this.spritz.world.spriteList || []) s.isSelected = false;
-          for (const o of this.spritz.world.objectList || []) o.isSelected = false;
-          // Read col, row, and 6-bit zone id from pixel [R=col, G=row, B=zoneId&0x3f]
-          const cell = data[0];
-          const row = data[1];
-          const zoneObjId = data[2] & 0x3f;
-
-          // Search zones and find selected tile
-          this.spritz.world.zoneList.forEach(zone => {
-            if (zone.objId === zoneObjId) {
-              // Allow mode to handle selection first
-              if (!this.modeManager.handleSelect(zone, row, cell, 'tile')) {
-                if (typeof zone.onSelect === 'function') {
-                  zone.onSelect(row, cell);
-                }
-              }
-            }
-          });
-          break;
-        }
-      }
-    });
-
-    return id;
+    return this.scenePicker.getSelectedObject(type);
   }
 
   /**

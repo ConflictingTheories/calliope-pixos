@@ -80,4 +80,68 @@ describe('pixopack manifest', () => {
     expect(detectRootPrefix(['pack.json'])).toBe('');
     expect(detectRootPrefix(['my-pack/pack.json', 'my-pack/a.png'])).toBe('my-pack/');
   });
+
+  it('registers all 10 pack categories and rewrites JSON references on rename', async () => {
+    const { rewriteRenamedJsonContent, PACK_CATEGORIES } = await import('../packManifest.js');
+    expect(Object.keys(PACK_CATEGORIES)).toHaveLength(10);
+    const full = {
+      format: 'pixopack',
+      id: 'full-kit',
+      name: 'Full Kit',
+      version: '1.0.0',
+      license: 'CC0-1.0',
+      contents: {
+        audio: [{ id: 'theme', files: ['audio/theme.ogg'] }],
+        overlays: [{ id: 'scarf', files: ['overlays/scarf.json'] }],
+        scripts: [{ path: 'scripts/ai.pxs', files: ['scripts/ai.pxs'] }],
+        vfx: [{ id: 'spark', files: ['vfx/spark.json'] }],
+        cutscenes: [{ id: 'intro', files: ['cutscenes/intro.pxc'] }],
+      },
+    };
+    const available = [
+      'audio/theme.ogg',
+      'overlays/scarf.json',
+      'scripts/ai.pxs',
+      'vfx/spark.json',
+      'cutscenes/intro.pxc',
+    ];
+    const plan = planPackImport(full, available, ['audio/theme.ogg'], { conflict: 'rename' });
+    expect(plan.pathMap['audio/theme.ogg']).toBe('audio/theme_2.ogg');
+    const patch = plan.manifestPatch({});
+    expect(patch.audio).toEqual(['theme_2']);
+    expect(patch.overlays).toEqual(['scarf']);
+    expect(patch.scripts).toEqual(['scripts/ai.pxs']);
+    expect(patch.vfx).toEqual(['spark']);
+    expect(patch.cutscenes).toEqual(['intro']);
+
+    const rewritten = await rewriteRenamedJsonContent(
+      'vfx/spark.json',
+      JSON.stringify({ sound: 'audio/theme.ogg' }),
+      plan.pathMap
+    );
+    expect(JSON.parse(rewritten).sound).toBe('audio/theme_2.ogg');
+  });
+
+  it('exports deterministic schema-valid .pxpack archives via packExporter', async () => {
+    const { buildPixoPack, categorizeProjectPaths } = await import('../packExporter.js');
+    const { loadPackFromBytes } = await import('../packLoader.js');
+    const files = {
+      'sprites/hero/sprite.json': JSON.stringify({ id: 'hero', texture: 'textures/hero.png' }),
+      'textures/hero.png': new Uint8Array([137, 80, 78, 71]),
+      'audio/theme.ogg': new Uint8Array([79, 103, 103, 83]),
+    };
+    const grouped = categorizeProjectPaths(Object.keys(files));
+    expect(grouped.sprites.flatMap(item => item.files)).toContain('sprites/hero/sprite.json');
+    expect(grouped.audio.flatMap(item => item.files)).toContain('audio/theme.ogg');
+
+    const built = await buildPixoPack({
+      meta: { id: 'hero-kit', name: 'Hero Kit', version: '1.0.0', license: 'CC0-1.0' },
+      files,
+    });
+    expect(built.filename).toBe('hero-kit.pxpack');
+    const loaded = await loadPackFromBytes(built.bytes, built.filename);
+    expect(loaded.manifest.id).toBe('hero-kit');
+    expect(loaded.files.has('sprites/hero/sprite.json')).toBe(true);
+    expect(loaded.files.has('audio/theme.ogg')).toBe(true);
+  });
 });

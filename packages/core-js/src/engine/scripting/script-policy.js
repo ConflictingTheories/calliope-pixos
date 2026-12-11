@@ -1,7 +1,7 @@
 /**
  * Published-script trust policy — P4-06 (DECIDED: sandbox-by-default).
  *
- * Kyle's decision (2026-10-06): all published pixozine scripts run inside the
+ * Kyle's decision (2026-10-06): all published spritz scripts run inside the
  * ScriptBoundary worker sandbox with default-deny capabilities. There is no
  * trusted-script fast path: even first-party scripts execute behind the
  * boundary. Host capabilities (network, storage) are granted explicitly by
@@ -18,7 +18,7 @@
  *     prefixes; requests outside it are denied by the host handler.
  *   storage (host:kv)    — Tier 2. Grant carries a `namespace`; the script
  *     sees only keys under `<namespace>:` and can never reach other
- *     pixozines' or the host's storage.
+ *     spritzes' or the host's storage.
  *   time (lib:os)        — Tier 1. Clock/date only (the lib itself exposes
  *     no process control); wall-clock execution is still bounded by the
  *     ScriptBoundary timeout regardless of grants.
@@ -64,10 +64,10 @@ export const TIER_DESCRIPTIONS = Object.freeze({
 /**
  * Resolve a manifest's declared capabilities against the sandbox policy.
  *
- * @param {string[]} declared - capabilities from the pixozine manifest
+ * @param {string[]} declared - capabilities from the spritz manifest
  * @param {object} hostGrants - explicit host grants, e.g.
  *   `{ 'host:fetch': { allowlist: ['https://cdn.example/'] },
- *      'host:kv': { namespace: 'pixozine-abc' } }`
+ *      'host:kv': { namespace: 'spritz-abc' } }`
  * @returns {{ granted: string[], denied: { capability: string, reason: string }[], grants: object }}
  *   `granted` lists capabilities the script may use; `denied` lists the rest
  *   with machine-readable reasons: 'unknown-capability' | 'grant-required'.
@@ -113,7 +113,7 @@ export function resolvePolicy(declared = [], hostGrants = {}) {
 
 /**
  * Check whether a single capability would be granted under the policy.
- * Convenience wrapper for host UIs (e.g. "this pixozine wants network").
+ * Convenience wrapper for host UIs (e.g. "this spritz wants network").
  */
 export function wouldGrant(capability, hostGrants = {}) {
   const tier = POLICY_TIERS[capability];

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pixozine CLI — P1-10.
+ * spritz CLI — P1-10.
  *
  * Commands:
  *   inspect <package.pxz>              Validate + migrate + list assets (never executes scripts)
@@ -34,7 +34,7 @@ function readJson(p) {
 }
 
 function fail(code, message) {
-  process.stderr.write(`pixozine: error: ${message}\n`);
+  process.stderr.write(`spritz: error: ${message}\n`);
   process.exit(code);
 }
 
@@ -43,7 +43,7 @@ function emitIssues(result) {
   const errors = result.issues.filter(i => i.severity === 'error').length;
   const warnings = result.issues.filter(i => i.severity === 'warning').length;
   process.stderr.write(
-    `pixozine: ${result.valid ? 'VALID' : 'INVALID'} — ${errors} error(s), ${warnings} warning(s)\n`
+    `spritz: ${result.valid ? 'VALID' : 'INVALID'} — ${errors} error(s), ${warnings} warning(s)\n`
   );
   process.exit(result.valid ? 0 : 1);
 }
@@ -101,7 +101,7 @@ async function cmdMigrate(args, libs) {
     fail(1, e.message);
   }
   process.stderr.write(
-    `pixozine: migrated ${result.from} -> ${result.to} (${result.applied.join(', ') || 'no-op'})\n`
+    `spritz: migrated ${result.from} -> ${result.to} (${result.applied.join(', ') || 'no-op'})\n`
   );
   process.stdout.write(JSON.stringify(result.manifest, null, 2) + '\n');
 }
@@ -119,7 +119,7 @@ async function cmdPack(args) {
   }
   const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
   fs.writeFileSync(out, buf);
-  process.stderr.write(`pixozine: packed ${root} -> ${out}\n`);
+  process.stderr.write(`spritz: packed ${root} -> ${out}\n`);
 }
 
 async function cmdUnpack(args) {
@@ -144,7 +144,7 @@ async function cmdUnpack(args) {
       fs.writeFileSync(target, await entry.async('nodebuffer'));
     }
   }
-  process.stderr.write(`pixozine: unpacked ${pxz} -> ${dest} (${names.length} entries)\n`);
+  process.stderr.write(`spritz: unpacked ${pxz} -> ${dest} (${names.length} entries)\n`);
 }
 
 async function cmdHash(args, libs) {
@@ -230,7 +230,7 @@ async function main() {
       return cmdInspect(args, libs);
     default:
       process.stderr.write(
-        'Usage: pixozine <inspect|validate|migrate|pack|unpack|hash> [args]\n'
+        'Usage: spritz <inspect|validate|migrate|pack|unpack|hash> [args]\n'
       );
       process.exit(cmd ? 2 : 2);
   }

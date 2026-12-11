@@ -80,6 +80,13 @@ export class AudioLoader {
     instance.loaded = true;
     return instance;
   }
+
+  dispose() {
+    for (const track of Object.values(this.instances)) {
+      track?.dispose?.();
+    }
+    this.instances = {};
+  }
 }
 
 export class AudioTrack {
@@ -113,17 +120,55 @@ export class AudioTrack {
     };
 
     // loop if set
+    this._onEnded = null;
     if (loop) {
-      this.audio.addEventListener(
-        'ended',
-        function () {
-          this.currentTime = 0;
-          this.play();
-        },
-        false
-      );
+      this._onEnded = () => {
+        this.audio.currentTime = 0;
+        this.audio.play();
+      };
+      this.audio.addEventListener('ended', this._onEnded, false);
     }
     this.audio.load();
+  }
+  dispose() {
+    if (this._onEnded && this.audio) {
+      this.audio.removeEventListener('ended', this._onEnded, false);
+      this._onEnded = null;
+    }
+    try {
+      this.audio?.pause();
+    } catch {
+      /* ignore pause error during teardown */
+    }
+    if (this.audioNode) {
+      this.audioNode.onaudioprocess = null;
+      try {
+        this.audioNode.disconnect();
+      } catch {
+        /* ignore already-disconnected node */
+      }
+    }
+    try {
+      this.audioSource?.disconnect();
+      this.analyser?.disconnect();
+    } catch {
+      /* ignore already-disconnected source */
+    }
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      try {
+        this.audioContext.close();
+      } catch {
+        /* ignore audioContext close error */
+      }
+    }
+    if (typeof this.src === 'string' && this.src.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(this.src);
+      } catch {
+        /* ignore revokeObjectURL error */
+      }
+    }
+    this.playing = false;
   }
   isPlaying() {
     return this.playing;
@@ -138,7 +183,7 @@ export class AudioTrack {
         })
         .catch(err => {
           // catch dom exception
-          console.info(err);
+          debug('Loader', { msg: 'Audio play rejected', err: err?.message || err });
         });
     }
   }
@@ -152,7 +197,7 @@ export class AudioTrack {
         })
         .catch(err => {
           // catch dom exception
-          console.info(err);
+          debug('Loader', { msg: 'Audio pause rejected', err: err?.message || err });
         });
     }
   }

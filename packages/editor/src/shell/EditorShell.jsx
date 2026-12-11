@@ -320,9 +320,12 @@ export default function EditorShell({
   const handlePlay = useCallback(() => onPlay?.(), [onPlay]);
 
   const openProblemsDock = useCallback(() => {
+    if (validationState === 'pending') {
+      onValidate?.();
+    }
     setDockTab('problems');
     onToggleConsole?.(true);
-  }, [onToggleConsole]);
+  }, [onToggleConsole, onValidate, validationState]);
 
   const handleProblemClick = useCallback(
     issue => {
@@ -790,7 +793,11 @@ export default function EditorShell({
             role="status"
             aria-live="polite"
             onClick={openProblemsDock}
-            title={`${validationText}. Click to inspect in Problems panel.`}
+            title={
+              validationState === 'pending'
+                ? 'Click to run package validation and inspect Problems panel.'
+                : `${validationText}. Click to inspect in Problems panel.`
+            }
           >
             {hasIssues ? (
               <AlertTriangle size={12} aria-hidden="true" />

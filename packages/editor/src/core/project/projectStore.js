@@ -91,7 +91,7 @@ export class ProjectStore {
   /**
    * @param {{id?: string, name?: string}} identity
    */
-  setIdentity({ id = `project-${Date.now()}`, name = 'Untitled pixozine' } = {}) {
+  setIdentity({ id = `project-${Date.now()}`, name = 'Untitled spritz' } = {}) {
     this.projectId = id;
     this.projectName = name;
   }

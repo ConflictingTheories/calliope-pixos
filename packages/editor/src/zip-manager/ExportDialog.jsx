@@ -53,7 +53,7 @@ export function ExportDialog({
   errorCount = 0,
   warningCount = 0,
   dirtyCount = 0,
-  onPublishSvrn,
+  onExportPack,
   onNavigateFile,
 }) {
   const toast = useToast();
@@ -288,17 +288,17 @@ export function ExportDialog({
       modalStyle={{ width: 'min(100%, 460px)' }}
       footer={
         <div className="export-dialog__footer">
-          {onPublishSvrn && (
+          {onExportPack && (
             <Button
               variant="secondary"
               onClick={() => {
                 onClose();
-                onPublishSvrn();
+                onExportPack();
               }}
               disabled={busy}
               style={{ marginRight: 'auto' }}
             >
-              Export release bundle…
+              Export PixoPack (.pxpack)…
             </Button>
           )}
           <Button variant="ghost" onClick={onClose} disabled={busy}>
@@ -466,7 +466,7 @@ ExportDialog.propTypes = {
   errorCount: PropTypes.number,
   warningCount: PropTypes.number,
   dirtyCount: PropTypes.number,
-  onPublishSvrn: PropTypes.func,
+  onExportPack: PropTypes.func,
   onNavigateFile: PropTypes.func,
 };
 

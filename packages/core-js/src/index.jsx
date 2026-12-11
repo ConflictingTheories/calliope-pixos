@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { Component } from 'react';
+import { useMemo } from 'react';
 import PropTypes from 'prop-types';
 // WebGL Component
 import WebGLView from '@Components/WebGLView.jsx';
@@ -20,67 +20,62 @@ import SpritzProvider from '@Spritz/player.js';
 // Style Plugin
 import './css/pixos.css';
 
-class Pixos extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
+function Pixos({
+  zipData,
+  preValidatedArchive,
+  manifest,
+  networkString,
+  width = 480,
+  height = 640,
+  controlsHint,
+  showTouchControls,
+  fontUrl,
+  onEngineReady,
+  onErrorDismiss,
+}) {
+  const networkKey =
+    typeof networkString === 'string'
+      ? networkString
+      : networkString
+        ? JSON.stringify(networkString)
+        : '';
+
+  // Instantiate a fresh SpritzProvider whenever primary source props change
+  const { spritz, instanceKey } = useMemo(
+    () => ({
       spritz: new SpritzProvider(),
-      updated: Date.now(),
-      zipData: props.zipData,
-      manifest: props.manifest,
-      networkString: props.networkString,
-    };
-  }
+      instanceKey: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    }),
+    [zipData, preValidatedArchive, manifest, networkKey]
+  );
 
-  // Update world on Edit - instantiate a fresh SpritzProvider when source props change (CORE-14)
-  static getDerivedStateFromProps(nextProps, prevState) {
-    if (
-      JSON.stringify(prevState.networkString) !== JSON.stringify(nextProps.networkString) ||
-      prevState.zipData !== nextProps.zipData ||
-      prevState.manifest !== nextProps.manifest
-    ) {
-      return {
-        spritz: new SpritzProvider(),
-        networkString: nextProps.networkString,
-        zipData: nextProps.zipData,
-        manifest: nextProps.manifest,
-        updated: Date.now(),
-      };
-    }
-    return null;
-  }
-
-  // Render World as Passed in String or FlatLand (Default)
-  render() {
-    const { updated, spritz, zipData } = this.state;
-    const w = this.props.width ?? 480;
-    const h = this.props.height ?? 640;
-    return (
-      <div
-        style={{
-          margin: 0,
-          width: '100%',
-          height: '100%',
-          minHeight: '240px',
-          maxHeight: '1080px',
-        }}
-      >
-        <WebGLView
-          className="pixos"
-          key={`pixos-${updated}`}
-          width={w}
-          height={h}
-          SpritzProvider={spritz}
-          zipData={zipData ?? ''}
-          manifest={this.state.manifest}
-          controlsHint={this.props.controlsHint}
-          showTouchControls={this.props.showTouchControls}
-          onEngineReady={this.props.onEngineReady}
-          onErrorDismiss={this.props.onErrorDismiss}
-        />
-      </div>
-    );
-  }
+  return (
+    <div
+      style={{
+        margin: 0,
+        width: '100%',
+        height: '100%',
+        minHeight: '240px',
+        maxHeight: '1080px',
+      }}
+    >
+      <WebGLView
+        className="pixos"
+        key={`pixos-${instanceKey}`}
+        width={width ?? 480}
+        height={height ?? 640}
+        SpritzProvider={spritz}
+        zipData={zipData ?? ''}
+        preValidatedArchive={preValidatedArchive ?? null}
+        manifest={manifest}
+        fontUrl={fontUrl}
+        controlsHint={controlsHint}
+        showTouchControls={showTouchControls}
+        onEngineReady={onEngineReady}
+        onErrorDismiss={onErrorDismiss}
+      />
+    </div>
+  );
 }
 
 export {
@@ -103,10 +98,15 @@ export { normalizePointerEvent } from './engine/core/input/normalizePointerEvent
 
 Pixos.propTypes = {
   zipData: PropTypes.any,
+  preValidatedArchive: PropTypes.shape({
+    zip: PropTypes.object,
+    manifest: PropTypes.object,
+  }),
   manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   networkString: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   width: PropTypes.number,
   height: PropTypes.number,
+  fontUrl: PropTypes.string,
   controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
   showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
   onEngineReady: PropTypes.func,

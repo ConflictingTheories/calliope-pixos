@@ -12,6 +12,7 @@ import { createDefaultRegistry } from '../core/documents/registry.js';
 import { CommandBus } from '../core/commands/commandBus.js';
 import { ProjectStore } from '../core/project/projectStore.js';
 import { BridgedProjectRepository } from '../core/project/repository.js';
+import { listArchivePaths } from '../core/project/archiveIndex.js';
 import { SaveStatus } from '../core/project/saveCoordinator.js';
 import { commands } from './commands/commands.js';
 import { reportSaveOk, reportSaveError, reportSaveProgress } from './saveStatus.js';
@@ -26,13 +27,13 @@ export function deriveProjectId(manifestData, hasZip) {
     manifestData?.id ||
     manifestData?.slug ||
     manifestData?.title ||
-    'untitled-pixozine';
+    'untitled-spritz';
   return (
     String(raw)
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'untitled-pixozine'
+      .replace(/^-+|-+$/g, '') || 'untitled-spritz'
   );
 }
 
@@ -62,19 +63,7 @@ export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
         await s.writeFile(path, data);
         s.refreshPackageView?.();
       },
-      list: async (dir = '') => {
-        const s = sessionRef.current;
-        const out = [];
-        const walk = (node, prefix) => {
-          for (const child of node?.children || []) {
-            const p = prefix ? `${prefix}/${child.name}` : child.name;
-            if (child.directory) walk(child, p);
-            else out.push(p);
-          }
-        };
-        walk(s.zip?.root || s.zip, '');
-        return dir ? out.filter(e => e.startsWith(dir + '/')) : out;
-      },
+      list: async (dir = '') => listArchivePaths(sessionRef.current.zip, dir),
       exists: async path => Boolean(sessionRef.current.findEntryByPath?.(path)),
     });
 
@@ -130,10 +119,11 @@ export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
       const pid = projectIdRef.current;
       if (!pid || !command?.name) return;
       const docs = Array.isArray(command.documents) ? command.documents : [];
+      const payload = command.payload ?? null;
       journal
         .journalBatch(
           pid,
-          [{ name: command.name, documents: docs, label: command.label || command.name }],
+          [{ name: command.name, documents: docs, label: command.label || command.name, payload }],
           store.revisionCounter
         )
         .catch(() => {

@@ -14,7 +14,7 @@
 /**
  * @fileoverview Trophy sync provider interface.
  *
- * Syncs a game's unlocked-trophy set against the player's SVRN identity.
+ * Syncs a game's unlocked-trophy set against the player's PixoSpritz Account.
  * Trophies are monotonic (once unlocked, always unlocked), so the merge
  * is a pure union — no conflict resolution needed beyond keeping the
  * earliest unlock timestamp.
@@ -73,53 +73,11 @@ export class TrophySyncProvider {
  * (nothing remote to merge). The game works fully offline.
  */
 export class LocalTrophySyncProvider extends TrophySyncProvider {
-  async push(gameId, unlocked) {
+  async push(_gameId, _unlocked) {
     // Local-only: nothing to push.
   }
 
-  async pull(gameId) {
+  async pull(_gameId) {
     return null;
-  }
-}
-
-/**
- * Typed error thrown when SVRN hub sync is attempted before the
- * identity provider exists. Mirrors SvrnHubNotAvailableError in
- * the editor's svrn-publish module.
- */
-export class SvrnHubTrophySyncNotAvailableError extends Error {
-  constructor(
-    message = 'SVRN trophy sync is not available yet: the hub identity provider does not exist. ' +
-      'Trophies persist locally — sync will activate once the hub is live.'
-  ) {
-    super(message);
-    this.name = 'SvrnHubTrophySyncNotAvailableError';
-    this.code = 'svrn-hub-trophy-sync-not-available';
-  }
-}
-
-/**
- * Stub for the future SVRN hub sync provider. Every operation throws
- * the typed not-available error until the hub identity provider exists.
- * Replace with a real implementation backed by the SVRN identity API.
- */
-export class SvrnHubTrophySyncProvider extends TrophySyncProvider {
-  /**
-   * @param {object} [opts]
-   * @param {string} [opts.hubUrl] - Hub base URL (unused until the hub exists).
-   * @param {() => Promise<string|null>} [opts.getIdentityToken] - Returns the SVRN identity token.
-   */
-  constructor(opts = {}) {
-    super();
-    this.hubUrl = opts.hubUrl || null;
-    this.getIdentityToken = opts.getIdentityToken || (async () => null);
-  }
-
-  async push(gameId, unlocked) {
-    throw new SvrnHubTrophySyncNotAvailableError();
-  }
-
-  async pull(gameId) {
-    throw new SvrnHubTrophySyncNotAvailableError();
   }
 }

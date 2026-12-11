@@ -2,8 +2,8 @@
 /**
  * @pixospritz/ui — shared components
  *
- * Single design system for the entire ecosystem.
- * Both the PixoSpritz editor and SVRN publisher use these.
+ * Single design system for the entire PixoSpritz ecosystem.
+ * Shared across PixoSpritz Studio, Console, and web surfaces.
  */
 
 import { useEffect } from 'react';

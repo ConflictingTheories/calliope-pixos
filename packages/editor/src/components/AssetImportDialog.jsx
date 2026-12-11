@@ -11,7 +11,7 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Button, Modal } from '@pixospritz/ui';
@@ -23,7 +23,7 @@ import PackImportPanel from './PackImportPanel.jsx';
 
 /**
  * First-Class External Asset Importer Dialog (M2-08).
- * Supports Tiled (.tmj/.json + .tsx), LDtk (.ldtk), Aseprite (.json + PNG sheet),
+ * Supports PixoPack (.pxpack), Tiled (.tmj/.json + .tsx), LDtk (.ldtk), Aseprite (.json + PNG sheet),
  * and glTF 2.0 (.gltf/.glb + external .bin/textures).
  */
 export default function AssetImportDialog({
@@ -33,8 +33,13 @@ export default function AssetImportDialog({
   onManifestPatch,
   onOpenAsset,
   existingPaths = [],
+  initialFormat = 'pack',
+  initialPack = null,
 }) {
-  const [format, setFormat] = useState('pack'); // pack | tiled | ldtk | aseprite | gltf
+  const [format, setFormat] = useState(initialFormat || 'pack'); // pack | tiled | ldtk | aseprite | gltf
+  useEffect(() => {
+    if (open && initialFormat) setFormat(initialFormat);
+  }, [open, initialFormat]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
@@ -182,6 +187,7 @@ export default function AssetImportDialog({
       {format === 'pack' && (
         <PackImportPanel
           existingPaths={existingPaths}
+          initialPack={initialPack}
           onWriteFiles={onWriteFiles}
           onManifestPatch={onManifestPatch}
         />
@@ -303,4 +309,6 @@ AssetImportDialog.propTypes = {
   onManifestPatch: PropTypes.func,
   onOpenAsset: PropTypes.func,
   existingPaths: PropTypes.arrayOf(PropTypes.string),
+  initialFormat: PropTypes.string,
+  initialPack: PropTypes.object,
 };

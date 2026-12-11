@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCatalog } from '../../../scripts/build-catalog.mjs';
 
-describe('Pixozine Hub catalog.json generator', () => {
+describe('PixoSpritz Hub catalog.json generator', () => {
   it('builds a valid catalog containing all showcase demos with SHA-256 digests', () => {
     const catalog = buildCatalog();
     expect(catalog.schemaVersion).toBe('1.0.0');

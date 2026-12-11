@@ -638,7 +638,7 @@ export class GamePackageOrchestrator {
 
       const validatedManifest = validateManifest(manifest);
       // P6-10: invalid output cannot commit — a failed manifest validation
-      // aborts the package instead of emitting a broken pixozine.
+      // aborts the package instead of emitting a broken spritz.
       if (!validatedManifest.valid) {
         throw new Error(
           `AI-generated manifest failed validation: ${validatedManifest.errors.join('; ')}`

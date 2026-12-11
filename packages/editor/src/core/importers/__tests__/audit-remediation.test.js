@@ -1,10 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { importTiledMap } from '../tiledImporter.js';
 import { deriveProjectId } from '../../../shell/useProjectArchitecture.js';
 import { resolveToolForFile, getTool } from '../../../shell/toolRegistry.js';
 import { BridgedProjectRepository } from '../../project/repository.js';
-import { createHubTarget, isHubTargetAvailable } from '../../../svrn-publish/upload.js';
 
 describe('Editor Audit Remediation Regressions', () => {
   it('ED-02: deriveProjectId produces stable slugged project IDs', () => {
@@ -76,7 +75,7 @@ describe('Editor Audit Remediation Regressions', () => {
     ).toThrow(/compressed/i);
   });
 
-  it('ED-07: BridgedProjectRepository.importProject extracts zip bytes and hub target availability is explicit', async () => {
+  it('ED-07: BridgedProjectRepository.importProject extracts zip bytes cleanly', async () => {
     const zip = new JSZip();
     zip.file('manifest.json', JSON.stringify({ title: 'Imported' }));
     zip.file('maps/start/map.json', JSON.stringify({ width: 4, height: 4 }));
@@ -95,18 +94,5 @@ describe('Editor Audit Remediation Regressions', () => {
     await repo.importProject(bytes);
     expect(written.has('manifest.json')).toBe(true);
     expect(written.has('maps/start/map.json')).toBe(true);
-
-    const disabledHub = createHubTarget();
-    expect(isHubTargetAvailable(disabledHub)).toBe(false);
-
-    const enabledHub = createHubTarget({
-      endpoint: 'https://hub.example/upload',
-      enabled: true,
-      fetchImpl: vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ id: 'pub-1', url: 'https://hub.example/pub-1' }),
-      }),
-    });
-    expect(isHubTargetAvailable(enabledHub)).toBe(true);
   });
 });

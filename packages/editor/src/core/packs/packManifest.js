@@ -2,29 +2,36 @@
  * Asset Pack format (`pixopack`).
  *
  * A pack is a folder (or `.pxpack` zip) with a root `pack.json` plus the asset files it lists.
- * Packs bundle tilesets, sprites, UI skins, map templates, scripts, and audio so designers can
- * drop in a complete, art-directed kit. This module is pure (no DOM) so it is unit-testable.
+ * Packs bundle tilesets, sprites, overlays, characters, VFX, cutscenes, UI skins, map templates,
+ * scripts, and audio so designers can drop in a complete, art-directed kit.
+ * This module is pure (no DOM) so it is unit-testable.
  */
 
-export const PACK_FORMAT = 'pixopack';
-export const PACK_FORMAT_VERSION = '1.0.0';
+import {
+  PACK_FORMAT as SPEC_PACK_FORMAT,
+  PACK_FORMAT_VERSION as SPEC_PACK_FORMAT_VERSION,
+  isSafePackPath as specIsSafePackPath,
+  validatePackArchive,
+} from 'pixospritz-specs/pack';
+
+export const PACK_FORMAT = SPEC_PACK_FORMAT || 'pixopack';
+export const PACK_FORMAT_VERSION = SPEC_PACK_FORMAT_VERSION || '1.0.0';
 export const PACK_MANIFEST_NAME = 'pack.json';
 
 /** Content categories a pack may declare and how each maps to a project manifest field. */
 export const PACK_CATEGORIES = {
   tilesets: { manifestKey: 'tilesets', idFrom: 'id', label: 'Tilesets' },
   sprites: { manifestKey: 'sprites', idFrom: 'id', label: 'Sprites' },
-  overlays: { manifestKey: null, idFrom: 'id', label: 'Character Overlays' },
-  characters: { manifestKey: null, idFrom: 'id', label: 'Characters' },
-  vfx: { manifestKey: null, idFrom: 'id', label: 'Pixel VFX & Transitions' },
-  cutscenes: { manifestKey: null, idFrom: 'id', label: 'Cutscenes' },
-  ui: { manifestKey: null, idFrom: 'id', label: 'UI Skins' },
+  overlays: { manifestKey: 'overlays', idFrom: 'id', label: 'Character Overlays' },
+  characters: { manifestKey: 'characters', idFrom: 'id', label: 'Characters' },
+  vfx: { manifestKey: 'vfx', idFrom: 'id', label: 'Pixel VFX & Transitions' },
+  cutscenes: { manifestKey: 'cutscenes', idFrom: 'id', label: 'Cutscenes' },
+  ui: { manifestKey: 'ui', idFrom: 'id', label: 'UI Skins' },
   templates: { manifestKey: 'maps', idFrom: 'id', label: 'Map Templates' },
   scripts: { manifestKey: 'scripts', idFrom: 'path', label: 'Scripts' },
-  audio: { manifestKey: null, idFrom: 'id', label: 'Audio' },
+  audio: { manifestKey: 'audio', idFrom: 'id', label: 'Audio' },
 };
 
-const SAFE_PATH = /^(?!\/)(?!.*\.\.)[\w\-./ ]+$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 /**
@@ -33,15 +40,16 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
  * @returns {boolean}
  */
 export function isSafePackPath(path) {
-  return typeof path === 'string' && path.length > 0 && SAFE_PATH.test(path);
+  return specIsSafePackPath(path);
 }
 
 /**
- * Validates a parsed `pack.json`.
+ * Validates a parsed `pack.json` (and optionally checks against archive file entries).
  * @param {object} manifest
+ * @param {Iterable<string>} [availableFiles]
  * @returns {{ valid: boolean, errors: string[], warnings: string[] }}
  */
-export function validatePackManifest(manifest) {
+export function validatePackManifest(manifest, availableFiles = null) {
   const errors = [];
   const warnings = [];
   if (!manifest || typeof manifest !== 'object') {
@@ -86,6 +94,17 @@ export function validatePackManifest(manifest) {
       }
     });
   }
+
+  if (availableFiles) {
+    const archiveCheck = validatePackArchive(Array.from(availableFiles), manifest);
+    for (const err of archiveCheck.errors || []) {
+      if (!errors.includes(err)) errors.push(err);
+    }
+    for (const warn of archiveCheck.warnings || []) {
+      if (!warnings.includes(warn)) warnings.push(warn);
+    }
+  }
+
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -109,18 +128,54 @@ export function selectPackEntries(manifest, selection = null) {
 }
 
 /**
+ * Rewrites internal path references inside a JSON file payload when files were renamed
+ * due to a `conflict: 'rename'` import plan.
+ * @param {string} targetPath
+ * @param {Blob|Uint8Array|string} data
+ * @param {Record<string, string>} pathMap - Map of original pack path -> renamed target path.
+ * @returns {Promise<Blob|Uint8Array|string>}
+ */
+export async function rewriteRenamedJsonContent(targetPath, data, pathMap) {
+  if (!/\.json$/i.test(targetPath) || !pathMap) return data;
+  const renames = Object.entries(pathMap).filter(([from, to]) => from !== to);
+  if (!renames.length) return data;
+
+  let text;
+  if (typeof data === 'string') {
+    text = data;
+  } else if (data instanceof Uint8Array) {
+    text = new TextDecoder().decode(data);
+  } else if (data && typeof data.text === 'function') {
+    text = await data.text();
+  } else {
+    return data;
+  }
+
+  let updated = text;
+  for (const [from, to] of renames) {
+    if (updated.includes(from)) {
+      updated = updated.split(from).join(to);
+    }
+  }
+  if (updated === text) return data;
+  if (typeof data === 'string') return updated;
+  return new TextEncoder().encode(updated);
+}
+
+/**
  * Plans an import without writing anything.
  * @param {object} manifest - Validated pack manifest.
  * @param {Set<string>|string[]} availableFiles - Paths present in the pack archive.
  * @param {Set<string>|string[]} existingPaths - Paths already in the project.
  * @param {{ selection?: Record<string,string[]>, conflict?: 'skip'|'overwrite'|'rename', targetPrefix?: string }} [options]
- * @returns {{ writes: {from: string, to: string}[], skipped: string[], conflicts: string[], missing: string[], manifestPatch: (prev: object) => object }}
+ * @returns {{ writes: {from: string, to: string}[], pathMap: Record<string, string>, skipped: string[], conflicts: string[], missing: string[], manifestPatch: (prev: object) => object }}
  */
 export function planPackImport(manifest, availableFiles, existingPaths, options = {}) {
   const { selection = null, conflict = 'skip', targetPrefix = '' } = options;
   const available = new Set(availableFiles);
   const existing = new Set(existingPaths);
   const writes = [];
+  const pathMap = {};
   const skipped = [];
   const conflicts = [];
   const missing = [];
@@ -145,7 +200,7 @@ export function planPackImport(manifest, availableFiles, existingPaths, options 
 
   for (const { files } of picked) {
     for (const from of files) {
-      if (claimed.has(`${targetPrefix}${from}`) && writes.some(w => w.from === from)) continue;
+      if (pathMap[from]) continue;
       if (!available.has(from)) {
         missing.push(from);
         continue;
@@ -156,16 +211,30 @@ export function planPackImport(manifest, availableFiles, existingPaths, options 
         continue;
       }
       claimed.add(to);
+      pathMap[from] = to;
       writes.push({ from, to });
     }
   }
 
   const additions = {};
   for (const { category, entry } of picked) {
-    const key = PACK_CATEGORIES[category].manifestKey;
+    const meta = PACK_CATEGORIES[category];
+    const key = meta?.manifestKey;
     if (!key) continue;
-    const value = key === 'scripts' ? entry.path : entry[PACK_CATEGORIES[category].idFrom];
-    (additions[key] ||= []).push(value);
+    const rawValue =
+      key === 'scripts' ? entry.path || entry.id || entry.files?.[0] : entry[meta.idFrom];
+    let resolvedValue = rawValue;
+    if (key === 'scripts' && pathMap[rawValue]) {
+      resolvedValue = pathMap[rawValue];
+    } else if (conflict === 'rename' && Array.isArray(entry.files) && entry.files.length > 0) {
+      const firstFrom = entry.files[0];
+      const firstTo = pathMap[firstFrom];
+      if (firstTo && firstTo !== firstFrom) {
+        const match = firstTo.match(/_(\d+)(\.[^./]+)?$/);
+        if (match) resolvedValue = `${rawValue}_${match[1]}`;
+      }
+    }
+    (additions[key] ||= []).push(resolvedValue);
   }
   const manifestPatch = prev => {
     const patch = {};
@@ -175,7 +244,7 @@ export function planPackImport(manifest, availableFiles, existingPaths, options 
     return patch;
   };
 
-  return { writes, skipped, conflicts, missing, manifestPatch };
+  return { writes, pathMap, skipped, conflicts, missing, manifestPatch };
 }
 
 /**

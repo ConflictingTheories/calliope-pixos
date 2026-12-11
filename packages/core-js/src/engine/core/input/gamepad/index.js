@@ -52,8 +52,10 @@ export class GamePad {
       /** @type {number} */
       this.y = 0;
 
-      // Bind preventDefault to this instance
+      // Bind event listeners to this instance for cleanup
       this.preventDefault = this.preventDefault.bind(this);
+      this._onResize = () => this.resize();
+      this._resizeBound = false;
 
       // Button Colours (Sleek retro-modern HD-2D palette)
       /** @type {Object.<string, string>} */
@@ -237,10 +239,33 @@ export class GamePad {
     }
     controller.stick.draw();
     controller.buttons.draw();
-    window.addEventListener('resize', () => this.resize());
-    setTimeout(() => {
+    if (!this._resizeBound && typeof window !== 'undefined') {
+      window.addEventListener('resize', this._onResize);
+      this._resizeBound = true;
+    }
+    if (this._readyTimer) clearTimeout(this._readyTimer);
+    this._readyTimer = setTimeout(() => {
+      this._readyTimer = null;
       this.ready = true;
     }, 250);
+  }
+
+  /**
+   * Release window resize listeners, scroll locks, and pending timers.
+   */
+  dispose() {
+    if (this._resizeBound && typeof window !== 'undefined') {
+      window.removeEventListener('resize', this._onResize);
+      this._resizeBound = false;
+    }
+    if (this._readyTimer) {
+      clearTimeout(this._readyTimer);
+      this._readyTimer = null;
+    }
+    this.enableScroll();
+    this.touches = {};
+    this.map = {};
+    this.ready = false;
   }
 
   // Apply options
@@ -258,7 +283,9 @@ export class GamePad {
     let { controller, buttonsLayout } = this;
     let t = this.lastKey;
     this.lastKey = new Date().getTime() + 100;
-    // todo - clear key
+    for (const k of Object.keys(this.map)) {
+      this.map[k] = 0;
+    }
     for (let n = 0; n < buttonsLayout.length; n++) {
       controller.buttons.reset(n);
     }

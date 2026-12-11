@@ -588,7 +588,7 @@ RESPOND WITH ONLY VALID JSON, NO MARKDOWN, NO EXPLANATION.`;
 
   tool(
     'create_pixozine_scaffold',
-    'Create a pixozine package scaffold: manifest.json plus folder structure for a new interactive zine/game.',
+    'Create a PixoSpritz cartridge scaffold: manifest.json plus folder structure for a new interactive spritz/game.',
     {
       type: 'object',
       required: ['title'],

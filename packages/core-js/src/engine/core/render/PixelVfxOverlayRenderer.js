@@ -1,0 +1,210 @@
+/*                                                 *\
+** ----------------------------------------------- **
+**          Calliope - Pixos Game Engine           **
+** ----------------------------------------------- **
+**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**                                                 **
+** PixoSpritz Dual License - see LICENSE.          **
+** Free for education, non-commercial use, and     **
+** individual non-profit artists (CC-BY-NC-SA-4.0) **
+** Commercial use requires a purchased license.    **
+** ----------------------------------------------- **
+\*                                                 */
+
+import { createPixelFrame, clearPixelFrame, blitPixelFrameToCanvas } from '../vfx/PixelVfxBuffer.js';
+import { createPixelVfx, createTransition } from '../vfx/PixelVfxLibrary.js';
+
+/**
+ * Manages active dual-buffer pixel-art VFX and screen transitions rendered onto
+ * the 2D HUD canvas overlay, including world-to-screen anchor projection.
+ */
+export default class PixelVfxOverlayRenderer {
+  /**
+   * @param {import('../index.js').default} engine
+   */
+  constructor(engine) {
+    this.engine = engine;
+    /** @type {Array<{ fx: object, kind: string, type: string, anchor?: object|null, _resolve?: Function|null }>} */
+    this.activeEffects = [];
+    this.frame = null;
+  }
+
+  /**
+   * Resolves a pixel VFX anchor into 2D coordinates inside the pixel VFX frame.
+   * @param {object} entry
+   * @param {number} frameW
+   * @param {number} frameH
+   * @returns {{ x?: number, y?: number, visible: boolean, projected: boolean }}
+   */
+  resolveAnchor(entry, frameW, frameH) {
+    const anchor = entry?.anchor;
+    if (!anchor || anchor.space === 'screen') return { visible: true, projected: false };
+    const world = this.engine.spritz?.world || this.engine.world;
+    const zone = world?.currentZone;
+    let wx = anchor.wx;
+    let wy = anchor.wy;
+    let wz = anchor.wz;
+    if (anchor.targetId) {
+      const spr =
+        zone?.getSpriteById?.(anchor.targetId) || world?.spriteDict?.[anchor.targetId] || null;
+      if (spr && typeof spr.getVisualCenterWorldPos === 'function') {
+        const yawDeg = this.engine.renderManager?.camera?.getEffectiveYawDeg?.();
+        const [cx, cy, cz] = spr.getVisualCenterWorldPos(yawDeg);
+        wx = cx;
+        wy = cy;
+        wz = cz + (Number.isFinite(anchor.zOffset) ? anchor.zOffset : 0);
+      } else if (spr?.pos) {
+        wx = Array.isArray(spr.pos) ? spr.pos[0] : spr.pos.x;
+        wy = Array.isArray(spr.pos) ? spr.pos[1] : spr.pos.y;
+        const baseZ = Array.isArray(spr.pos) ? spr.pos[2] : spr.pos.z;
+        wz = (Number.isFinite(baseZ) ? baseZ : 0) + (anchor.zOffset ?? 0.65);
+      }
+    }
+    if (!Number.isFinite(wx) || !Number.isFinite(wy)) {
+      return { visible: true, projected: false };
+    }
+    if (!Number.isFinite(wz)) {
+      const h = zone?.getHeight?.(wx + 0.5, wy + 0.5);
+      wz = (Number.isFinite(h) ? h : 0) + (anchor.zOffset ?? 0.55);
+    }
+    const proj = this.engine.projectWorldToScreen(wx, wy, wz, frameW, frameH);
+    if (!proj) return { visible: true, projected: false };
+    return { x: proj.x, y: proj.y, visible: proj.visible, projected: true };
+  }
+
+  /**
+   * Spawns a native dual-buffer pixel-art VFX onto the overlay.
+   * @param {string} kind
+   * @param {object} [options]
+   */
+  playPixelVfx(kind, options = {}) {
+    const fx = createPixelVfx(kind, options);
+    const normalizedKind = String(kind || 'fire').toLowerCase();
+    const isScreenKind = normalizedKind === 'rain' || normalizedKind === 'embers';
+    const explicitScreen = options.space === 'screen' || options.screen === true;
+    const targetId = options.targetId || options.spriteId || null;
+    const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
+    let anchor = null;
+    if (!isScreenKind && !explicitScreen) {
+      if (targetId) {
+        anchor = {
+          space: 'world',
+          targetId: String(targetId),
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : undefined,
+        };
+      } else if (wp && wp.length >= 2) {
+        anchor = {
+          space: 'world',
+          wx: Number(wp[0]),
+          wy: Number(wp[1]),
+          wz: wp[2] !== undefined ? Number(wp[2]) : undefined,
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+        };
+      } else if (
+        options.space === 'world' ||
+        options.z !== undefined ||
+        (Number.isFinite(options.x) &&
+          Number.isFinite(options.y) &&
+          Boolean(this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat))
+      ) {
+        anchor = {
+          space: 'world',
+          wx: Number(options.x),
+          wy: Number(options.y),
+          wz: options.z !== undefined ? Number(options.z) : undefined,
+          zOffset: Number.isFinite(options.zOffset) ? options.zOffset : 0.55,
+        };
+      }
+    }
+    const entry = { fx, kind, type: 'vfx', anchor };
+    if (anchor && this.engine.renderManager?.camera?.uViewMat && this.engine.renderManager?.uProjMat) {
+      const hudW = Math.max(1, this.engine.hudCanvas?.width || this.engine.width || 320);
+      const hudH = Math.max(1, this.engine.hudCanvas?.height || this.engine.height || 180);
+      const targetH = 180;
+      const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
+      const resolved = this.resolveAnchor(entry, targetW, targetH);
+      if (resolved.projected && typeof fx.setPosition === 'function') {
+        fx.setPosition(resolved.x, resolved.y);
+      }
+    }
+    this.activeEffects.push(entry);
+    this.engine._callbackManager?.emit?.('vfx:pixel', { kind, options });
+    return fx;
+  }
+
+  /**
+   * Plays a native pixel-art screen transition (`bayer_fade`, `iris_wipe`, `battle_shatter`, etc.).
+   * @param {string} [kind='bayer_fade']
+   * @param {object} [options]
+   */
+  async playPixelTransition(kind = 'bayer_fade', options = {}) {
+    const durationSec = (Number(options.duration ?? 600) || 600) / 1000;
+    const tr = createTransition(kind, { ...options, duration: durationSec });
+    const entry = { fx: tr, kind, type: 'transition', _resolve: null };
+    this.activeEffects.push(entry);
+    this.engine._callbackManager?.emit?.('transition:pixel', { kind, options });
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        entry._resolve = null;
+        resolve();
+      };
+      entry._resolve = finish;
+      const fallbackMs = Math.max(50, Math.round(durationSec * 1000) + 120);
+      const fallbackTimer = setTimeout(finish, fallbackMs);
+    });
+  }
+
+  /**
+   * Updates and renders all active pixel-art effects onto the engine's 2D HUD canvas.
+   * @param {number} rawDelta
+   */
+  render(rawDelta) {
+    const ctx = this.engine.ctx;
+    const hudCanvas = this.engine.hudCanvas;
+    if (this.activeEffects.length === 0 || !ctx || !hudCanvas) return;
+
+    const hudW = Math.max(1, hudCanvas.width || this.engine.width || 320);
+    const hudH = Math.max(1, hudCanvas.height || this.engine.height || 180);
+    const targetH = 180;
+    const targetW = Math.max(180, Math.min(640, Math.round(targetH * (hudW / hudH))));
+    if (!this.frame || this.frame.w !== targetW || this.frame.h !== targetH) {
+      this.frame = createPixelFrame(targetW, targetH);
+    }
+    clearPixelFrame(this.frame);
+    for (const entry of this.activeEffects) {
+      entry.fx.update(rawDelta);
+      const resolved = this.resolveAnchor(entry, this.frame.w, this.frame.h);
+      if (!resolved.visible) continue;
+      if (resolved.projected && typeof entry.fx.setPosition === 'function') {
+        entry.fx.setPosition(resolved.x, resolved.y);
+      }
+      entry.fx.draw(this.frame, 'back');
+      entry.fx.draw(this.frame, 'front');
+    }
+    const remaining = [];
+    for (const entry of this.activeEffects) {
+      if (entry.fx.done()) {
+        entry._resolve?.();
+      } else {
+        remaining.push(entry);
+      }
+    }
+    this.activeEffects = remaining;
+    blitPixelFrameToCanvas(this.frame, ctx, 0, 0, hudW, hudH);
+  }
+
+  /**
+   * Resolves pending transitions and clears all active effects and buffers.
+   */
+  clear() {
+    for (const entry of this.activeEffects) {
+      entry?._resolve?.();
+    }
+    this.activeEffects = [];
+    this.frame = null;
+  }
+}

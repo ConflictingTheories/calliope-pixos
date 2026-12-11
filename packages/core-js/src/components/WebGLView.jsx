@@ -17,7 +17,10 @@ import PropTypes from 'prop-types';
 import glEngine from '@Engine/core/index.js';
 import { minecraftia } from '@Engine/core/hud/index.js';
 import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
+import { debug } from '@Engine/utils/debug-logger.js';
 import TacticalHudOverlay, { themeToCssVars } from './TacticalHudOverlay.jsx';
+
+const NARROW_VIEWPORT_QUERY = '(max-width: 900px)';
 
 const WebGLView = ({
   width,
@@ -26,7 +29,9 @@ const WebGLView = ({
   className: classNameProp,
   class: legacyClass,
   zipData,
+  preValidatedArchive,
   manifest,
+  fontUrl,
   controlsHint,
   showTouchControls = 'auto',
   onEngineReady,
@@ -44,83 +49,90 @@ const WebGLView = ({
   const engineRef = useRef(null);
   const onEngineReadyRef = useRef(onEngineReady);
   onEngineReadyRef.current = onEngineReady;
+  const spritzProviderRef = useRef(SpritzProvider);
+  spritzProviderRef.current = SpritzProvider;
 
   const [error, setError] = useState(null);
   const [bootAttempt, setBootAttempt] = useState(0);
   const [engineInstance, setEngineInstance] = useState(null);
   const [manifestTheme, setManifestTheme] = useState(() => manifest?.theme || null);
 
+  // Only re-render when crossing the 900px responsive breakpoint (CJ-06)
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (typeof window.matchMedia === 'function') {
+      return window.matchMedia(NARROW_VIEWPORT_QUERY).matches;
+    }
+    return window.innerWidth <= 900;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mql = window.matchMedia(NARROW_VIEWPORT_QUERY);
+    const onChange = e => setIsNarrowViewport(e.matches);
+    setIsNarrowViewport(mql.matches);
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    mql.addListener?.(onChange);
+    return () => mql.removeListener?.(onChange);
+  }, []);
+
   // keyboard & touch - use wrapper functions to guard against uninitialized engine
   const onKeyEvent = e => {
     try {
-      if (SpritzProvider && SpritzProvider.onKeyEvent) SpritzProvider.onKeyEvent(e);
+      const provider = spritzProviderRef.current;
+      if (provider && provider.onKeyEvent) provider.onKeyEvent(e);
     } catch {
       // swallow until engine initialized
     }
   };
-
-  /**
-   * Handles touch/mouse events with proper coordinate transformation via shared helper.
-   */
-  const onTouchEvent = e => {
-    try {
-      const canvas = hudRef.current;
-      const adjustedEvent = normalizePointerEvent(e, canvas);
-      if (adjustedEvent && SpritzProvider && SpritzProvider.onTouchEvent) {
-        SpritzProvider.onTouchEvent(adjustedEvent);
-      }
-    } catch (err) {
-      console.warn('onTouchEvent error:', err);
-    }
-  };
-
-  // Resize
-  const [screenSize, getDimension] = useState({
-    dynamicWidth: window.innerWidth,
-    dynamicHeight: window.innerHeight,
-  });
-
-  // window dimensions
-  const setDimension = () => {
-    getDimension({
-      dynamicWidth: window.innerWidth,
-      dynamicHeight: window.innerHeight,
-    });
-  };
-
-  // load fonts (best-effort — never block WebGL initialization if a font file is missing)
-  async function loadFonts() {
-    if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
-      return;
-    }
-    const candidates = [
-      minecraftia,
-      new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
-      new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
-    ].filter(Boolean);
-
-    for (const face of candidates) {
-      try {
-        await face.load();
-        document.fonts.add(face);
-        return;
-      } catch {
-        // Try next candidate path
-      }
-    }
-    console.warn('WebGLView: minecraftia font unavailable, using monospace fallback.');
-  }
 
   useEffect(() => {
     let cancelled = false;
     let engine = null;
     let resizeObserver = null;
 
+    const onTouchEvent = e => {
+      try {
+        const canvas = hudRef.current;
+        const adjustedEvent = normalizePointerEvent(e, canvas);
+        const provider = spritzProviderRef.current;
+        if (adjustedEvent && provider && provider.onTouchEvent) {
+          provider.onTouchEvent(adjustedEvent);
+        }
+      } catch (err) {
+        debug('WebGLView', 'onTouchEvent error:', err);
+      }
+    };
+
+    // load fonts (best-effort — never block WebGL initialization if a font file is missing)
+    async function loadFonts() {
+      if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+        return;
+      }
+      const candidates = [
+        fontUrl ? new FontFace('minecraftia', `url(${fontUrl})`) : null,
+        minecraftia,
+        new FontFace('minecraftia', 'url(/pixospritz/font/minecraftia.ttf)'),
+        new FontFace('minecraftia', 'url(/console/pixospritz/font/minecraftia.ttf)'),
+      ].filter(Boolean);
+
+      for (const face of candidates) {
+        try {
+          await face.load();
+          document.fonts.add(face);
+          return;
+        } catch {
+          // Try next candidate path
+        }
+      }
+      debug('WebGLView', 'minecraftia font unavailable, using monospace fallback.');
+    }
+
     const boot = async () => {
       try {
-        // handle resize
-        window.addEventListener('resize', setDimension);
-
         // setup canvases
         const canvas = ref.current;
         const hud = hudRef.current;
@@ -134,9 +146,10 @@ const WebGLView = ({
         engine = new glEngine(canvas, hud, mipmap, gamepad, fileUpload, width, height);
         engineRef.current = engine;
 
-        // Pass manifest
+        // Pass manifest / archive inputs
         engine.manifestUrl = manifest;
         engine.gameFile = zipData || null;
+        engine.preValidatedArchive = preValidatedArchive || null;
 
         // Connect error handler
         engine.triggerError = err => {
@@ -149,7 +162,7 @@ const WebGLView = ({
 
         // If the effect was torn down while awaiting, don't start the engine.
         if (cancelled) {
-          if (engine) engine.close();
+          if (engine) (engine.destroy || engine.close).call(engine);
           return;
         }
 
@@ -157,7 +170,7 @@ const WebGLView = ({
         await engine.init(SpritzProvider);
 
         if (cancelled) {
-          if (engine) engine.close();
+          if (engine) (engine.destroy || engine.close).call(engine);
           return;
         }
 
@@ -212,7 +225,6 @@ const WebGLView = ({
     // cleanup
     return () => {
       cancelled = true;
-      window.removeEventListener('resize', setDimension);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }
@@ -228,9 +240,12 @@ const WebGLView = ({
       }
 
       setEngineInstance(null);
-      if (engine) engine.close();
+      if (engine) {
+        if (typeof engine.destroy === 'function') engine.destroy();
+        else engine.close();
+      }
     };
-  }, [SpritzProvider, manifest, zipData, bootAttempt]);
+  }, [SpritzProvider, manifest, zipData, preValidatedArchive, fontUrl, width, height, bootAttempt]);
 
   // Keep the error panel after all hooks so changing error state never changes
   // the number or order of hooks rendered by this component.
@@ -293,7 +308,7 @@ const WebGLView = ({
     ('ontouchstart' in window ||
       (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
       (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches));
-  const autoTouch = screenSize.dynamicWidth <= 900 && isTouchDevice;
+  const autoTouch = isNarrowViewport && isTouchDevice;
   const touchControlsActive =
     typeof showTouchControls === 'boolean' ? showTouchControls : autoTouch;
 
@@ -394,7 +409,12 @@ WebGLView.propTypes = {
   className: PropTypes.string,
   class: PropTypes.string,
   zipData: PropTypes.any,
+  preValidatedArchive: PropTypes.shape({
+    zip: PropTypes.object,
+    manifest: PropTypes.object,
+  }),
   manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  fontUrl: PropTypes.string,
   controlsHint: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
   showTouchControls: PropTypes.oneOfType([PropTypes.bool, PropTypes.oneOf(['auto'])]),
   onEngineReady: PropTypes.func,

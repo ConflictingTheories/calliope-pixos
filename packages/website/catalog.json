@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "hub": "PixoSpritz Spritz Catalog",
-  "count": 5,
+  "hub": "PixoSpritz Catalog",
+  "count": 7,
   "cartridges": [
     {
       "id": "aether-chronicles",
@@ -10,29 +10,59 @@
       "specVersion": "1.1.0",
       "description": "An original HD-2D tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
       "author": "PixoSpritz",
-      "initialZones": ["eco_sanctuary"],
-      "modes": ["explore", "tactics"],
+      "initialZones": [
+        "eco_sanctuary"
+      ],
+      "modes": [
+        "explore",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/aether-chronicles/manifest.json",
-      "manifestSha256": "c9eef1e692a49117b6b65980d1f3a334669aaaef5de2e21b779dcd65a97f1e95",
+      "manifestSha256": "a9d5aa4381268e87fa74e9af4641a7d48ee0fd707b3933c9c5f41b371c0d7eee",
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
-      "archiveBytes": 485644,
-      "archiveSha256": "5e2dea0842bfe57c02ce9147d242c672714255b3f0c45223af846131b089f646",
+      "archiveBytes": 486220,
+      "archiveSha256": "33aca4e80a330ce545bc54ae163d8843ce7ed88cac6f5b86cb11eab1356707c6",
       "sourcePath": "packages/demos/aether-chronicles"
+    },
+    {
+      "id": "balamb-garden",
+      "title": "Balamb Garden — SeeD Exam",
+      "version": "1.0.0",
+      "specVersion": "1.1.0",
+      "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
+      "author": "PixoSpritz",
+      "initialZones": [
+        "balamb_garden"
+      ],
+      "modes": [
+        "explore",
+        "battle"
+      ],
+      "manifestUrl": "/packages/demos/balamb-garden/manifest.json",
+      "manifestSha256": "90d53c60c7cd0b18c676d0024608ffedb5056cba88feb84d16fd1ed888bc30aa",
+      "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
+      "archiveBytes": 2034857,
+      "archiveSha256": "982bbc0c8d369398fc4361e0df3a4e86e1e2f326b9f8105d6d53044ad8f3db30",
+      "sourcePath": "packages/demos/balamb-garden"
     },
     {
       "id": "emberfall-haven",
       "title": "Emberfall Haven: The Lantern Spire",
       "version": "1.0.0",
       "specVersion": "1.1.0",
-      "description": "Flagship PixoSpritz HD-2D vertical slice built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, declarative pixos.ui HUD, 2.5D trigger volumes, SpritzCut @mode live cutscenes, localization, and federated pxz:// portals.",
+      "description": "Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
-      "initialZones": ["lantern_square"],
-      "modes": ["adventure"],
+      "initialZones": [
+        "lantern_square"
+      ],
+      "modes": [
+        "adventure"
+      ],
       "manifestUrl": "/packages/demos/emberfall-haven/manifest.json",
-      "manifestSha256": "8df234f1088beb03c09bd7c8237d04ada1ef55fba1a1586acc550a4fd363fd28",
+      "manifestSha256": "34bfb4b7a45fc87b2be84ec92ab8b67a06a9f4006349134af35e5bc789675980",
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1296238,
-      "archiveSha256": "e39f4c2dc1e0b51d42b5b5a5d28a9f32559c904c31c7ca0fe97c53cae6909b43",
+      "archiveBytes": 1408165,
+      "archiveSha256": "ea435bee95dc1d8461f5d4077a6119a64615e316ec811dca12877b391ea52255",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -42,11 +72,38 @@
       "specVersion": "1.1.0",
       "description": "A complete showcase of the PixoSpritz engine featuring exploration, combat, puzzles, and an epic quest to save the kingdom.",
       "author": "PixoSpritz",
-      "initialZones": ["village-hub"],
-      "modes": ["explore", "fight", "debug", "tactics"],
+      "initialZones": [
+        "village-hub"
+      ],
+      "modes": [
+        "explore",
+        "fight",
+        "debug",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/example-spritz/manifest.json",
       "manifestSha256": "fcdb87e54137cb5fc71dd2c7dab0ab3a12c74872d960a7abb6a187a140078401",
       "sourcePath": "packages/demos/example-spritz"
+    },
+    {
+      "id": "lantern-plaza-mp",
+      "title": "Lantern Plaza Online",
+      "version": "1.0.0",
+      "specVersion": "1.1.0",
+      "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
+      "author": "PixoSpritz",
+      "initialZones": [
+        "plaza_hub"
+      ],
+      "modes": [
+        "multiplayer"
+      ],
+      "manifestUrl": "/packages/demos/lantern-plaza-mp/manifest.json",
+      "manifestSha256": "6c4e00f1cb4bbcb6f96811c2b16b01eff0a8b02f5851085bac7b87b3536bd014",
+      "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
+      "archiveBytes": 615260,
+      "archiveSha256": "79e5e6706aea9f6a47f5b843e36278783d930d05ab5ba40b57cddda1855b54a5",
+      "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
       "id": "skyward-citadel",
@@ -55,13 +112,17 @@
       "specVersion": "1.1.0",
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
-      "initialZones": ["sunlit_keep"],
-      "modes": ["platformer"],
+      "initialZones": [
+        "sunlit_keep"
+      ],
+      "modes": [
+        "platformer"
+      ],
       "manifestUrl": "/packages/demos/skyward-citadel/manifest.json",
       "manifestSha256": "b8e6e0725bf7b3374cd944cdb863b9be049f1f608a015803ffeb669718121ede",
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 910537,
-      "archiveSha256": "57e1c3988dce8114ebb451827695d0a00752aa499164d0128440d9168fce8be3",
+      "archiveBytes": 981554,
+      "archiveSha256": "5d02df8e8c595a2fb5fccf9e940ac34862f348802d5f0b45cecc837853ed3930",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -71,13 +132,18 @@
       "specVersion": "1.1.0",
       "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
       "author": "PixoSpritz",
-      "initialZones": ["sunlit_terrace"],
-      "modes": ["explore", "tactics"],
+      "initialZones": [
+        "sunlit_terrace"
+      ],
+      "modes": [
+        "explore",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/verdant-sanctum/manifest.json",
-      "manifestSha256": "c93cc4f5b626a19f1484a63ebb86eb32af78b54ee58db2f2c54c7b48297dc8a1",
+      "manifestSha256": "60d371bded31f29eba35ef08bbf29d95f1eb400b7418d7efce87bea31a427d34",
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 787370,
-      "archiveSha256": "2b6e88affe279f2bc478ddff4ef7e1f1f3dc5c0acc3cd39995c3aa7392954443",
+      "archiveBytes": 859620,
+      "archiveSha256": "298f4015048110d78ebfd010c502e2bbc7cdaebf07fb87585caf9fe0e3e05fd1",
       "sourcePath": "packages/demos/verdant-sanctum"
     }
   ]

@@ -1,6 +1,6 @@
 # PixoSpritz Website (`pixospritz-website`)
 
-Static marketing site and synced documentation portal for the PixoSpritz WebGL2 & native C/OpenGL game engine, Studio IDE, and `.pxz` (Pixozine v1.1.0) cartridge ecosystem.
+Static marketing site and synced documentation portal for the PixoSpritz WebGL2 & native C/OpenGL game engine, Studio IDE, and `.pxz` (Spritz v1.1.0) cartridge ecosystem.
 
 ## Structure
 

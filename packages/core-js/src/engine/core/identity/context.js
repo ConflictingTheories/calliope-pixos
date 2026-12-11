@@ -16,7 +16,7 @@ import PermissionEvaluator from '../permissions/evaluator.js';
 /**
  * IdentityContext — the creator/consumer duality.
  *
- * One SVRN identity flows through the engine, but the person behind it
+ * One PixoSpritz Account / Hub identity flows through the engine, but the person behind it
  * wears different hats at different moments:
  * - consumer: playing, exploring, spectating
  * - creator: building, hosting live sessions, merging worlds, commenting live
@@ -60,7 +60,7 @@ const MODE_CAPABILITIES = {
 
 export default class IdentityContext {
   /**
-   * @param {object|string|null} identity - SVRN identity ({ id, displayName }) or null.
+   * @param {object|string|null} identity - PixoSpritz Account / Hub identity ({ id, displayName }) or null.
    */
   constructor(identity = null) {
     this.identity = identity;

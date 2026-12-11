@@ -23,6 +23,7 @@ import mapSchema from './formats/map.schema.json' with { type: 'json' };
 import manifestSchema from './formats/manifest.schema.json' with { type: 'json' };
 import characterSchema from './formats/character.schema.json' with { type: 'json' };
 import characterSchemaDef from './formats/character-schema.schema.json' with { type: 'json' };
+import packSchema from './formats/pack.schema.json' with { type: 'json' };
 
 // Constants
 import directions from './constants/directions.json' with { type: 'json' };
@@ -54,6 +55,7 @@ export const formats = {
   manifest: manifestSchema,
   character: characterSchema,
   characterSchema: characterSchemaDef,
+  pack: packSchema,
 };
 
 export const constants = {
@@ -87,6 +89,14 @@ export {
   projectAvatarForWorld,
   commitWorldSaveToAvatar,
 } from './src/byoc.js';
+
+export {
+  PACK_FORMAT,
+  PACK_FORMAT_VERSION,
+  PACK_CATEGORIES,
+  isSafePackPath,
+  validatePackArchive,
+} from './src/pack.js';
 
 export {
   validateSave,

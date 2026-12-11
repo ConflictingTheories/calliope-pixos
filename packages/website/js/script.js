@@ -139,7 +139,7 @@ function initializeLinks() {
       editorLink.href = config.current.editor;
     }
 
-    // Update dynamic console form and route .pxz/.zip/.svrn URLs to ?pxz=
+    // Update dynamic console form and route .pxz/.zip URLs to ?pxz=
     const consoleForm = document.getElementById('dynamic-console-form');
     if (consoleForm) {
       consoleForm.action = config.current.console;
@@ -151,7 +151,7 @@ function initializeLinks() {
           e.preventDefault();
           return;
         }
-        input.name = /\.(pxz|zip|svrn)(\?.*)?$/i.test(val) ? 'pxz' : 'manifest';
+        input.name = /\.(pxz|zip)(\?.*)?$/i.test(val) ? 'pxz' : 'manifest';
       });
     }
   }

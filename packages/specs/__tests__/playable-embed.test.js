@@ -57,7 +57,7 @@ describe('playable embeds (format v1.1.0)', () => {
             id: 'g1',
             title: 'G',
             playerVersion: '1.0.0',
-            bundle: { uri: 'https://cdn.svrn.example/g.pxz', manifestHash: 'a'.repeat(64) },
+            bundle: { uri: 'https://cdn.pixospritz.example/g.pxz', manifestHash: 'a'.repeat(64) },
           },
         ],
       })
@@ -129,7 +129,7 @@ describe('playable embeds (format v1.1.0)', () => {
         playables: [
           validPlayable({
             poster: 'assets/poster.png',
-            bundle: { uri: 'https://cdn.svrn.example/g.pxz', manifestHash: 'b'.repeat(64) },
+            bundle: { uri: 'https://cdn.pixospritz.example/g.pxz', manifestHash: 'b'.repeat(64) },
             fallback: { title: 't' },
           }),
         ],

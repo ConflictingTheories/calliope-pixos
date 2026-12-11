@@ -87,7 +87,16 @@
     if (/^(?:https?:)?\/\//i.test(val)) return val;
     if (val.startsWith('/packages/demos/')) return `demos/${val.slice('/packages/demos/'.length)}`;
     if (val.startsWith('/demos/')) return `demos/${val.slice('/demos/'.length)}`;
+    if (val.startsWith('/packs/')) return `packs/${val.slice('/packs/'.length)}`;
     return val.replace(/^\/+/, '');
+  }
+
+  function studioPackImportUrl(downloadPath) {
+    const sitePath = resolveSitePath(downloadPath);
+    const relativeFromEditor = sitePath.startsWith('http') ? sitePath : `../${sitePath}`;
+    const base = window.PixoSpritzConfig?.current?.editor || 'editor/index.html';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}pack=${encodeURIComponent(relativeFromEditor)}`;
   }
 
   function resolveConsoleDemoPath(rawPath) {
@@ -320,6 +329,11 @@
               : `<button type="button" class="btn btn-outline btn-sm" data-checkout-item="${esc(item.id)}">
                   ${item.priceCents > 0 ? `Preview ${formatPrice(item.priceCents)}` : 'Get Free Asset'}
                 </button>`
+          }
+          ${
+            (item.priceCents === 0 || isOwned) && item.format === '.pxpack'
+              ? `<a class="btn btn-primary btn-sm" href="${esc(studioPackImportUrl(item.downloadPath))}" target="_blank">Import into Studio</a>`
+              : ''
           }
         </div>
       </article>`;
@@ -765,19 +779,28 @@
         }
       }
       if (!created) {
+        const isPack = payload.type !== 'game';
         created = {
           id: `${payload.type}-${Date.now().toString(36)}`,
           ...payload,
           creatorId: state.session.user.id,
           creatorName: state.session.user.studioName || state.session.user.displayName,
-          format: payload.type === 'game' ? '.pxz' : '.pxpack',
+          format: isPack ? '.pxpack' : '.pxz',
+          packageKind: isPack ? 'pack' : 'spritz',
           featured: false,
           tags: payload.tags
             .split(',')
             .map(s => s.trim())
             .filter(Boolean),
-          manifestUrl: '/packages/demos/emberfall-haven/manifest.json',
-          downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
+          ...(isPack
+            ? {
+                archiveUrl: '/packs/hero-rig-pack.pxpack',
+                downloadPath: '/packs/hero-rig-pack.pxpack',
+              }
+            : {
+                manifestUrl: '/packages/demos/emberfall-haven/manifest.json',
+                downloadPath: '/packages/demos/emberfall-haven/emberfall-haven.pxz',
+              }),
           previewBadge: payload.priceCents === 0 ? 'Free Gallery' : formatPrice(payload.priceCents),
           downloads: 0,
         };

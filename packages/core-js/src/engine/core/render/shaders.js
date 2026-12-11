@@ -36,6 +36,8 @@ import neonVs from '../../shaders/skybox/neon/vs.js';
 import neonFs from '../../shaders/skybox/neon/fs.js';
 import cosmicVs from '../../shaders/skybox/cosmic/vs.js';
 import cosmicFs from '../../shaders/skybox/cosmic/fs.js';
+import textureVs from '../../shaders/skybox/texture/vs.js';
+import textureFs from '../../shaders/skybox/texture/fs.js';
 
 /**
  * Fetches vertex and fragment shader source code for transition effects.
@@ -99,6 +101,9 @@ export function fetchSkyboxShaderFiles(type) {
   } else if (t === 'neon') {
     vsSource = neonVs();
     fsSource = neonFs();
+  } else if (t === 'texture') {
+    vsSource = textureVs();
+    fsSource = textureFs();
   } else {
     // Default to cosmic.
     vsSource = cosmicVs();

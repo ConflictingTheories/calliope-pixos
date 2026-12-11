@@ -389,7 +389,7 @@ export function normalizePackagePath(path) {
 /**
  * Compute UV rectangle for a texture cell in a tileset atlas.
  *
- * The tileset model (Pixozine): `textures[name] = [column, row]`,
+ * The tileset model (PixoSpritz): `textures[name] = [column, row]`,
  * `tileSize` is the cell size; `sheetSize` is `[w, h]` in pixels and may be
  * omitted — in that case the atlas image's natural size is used.
  *

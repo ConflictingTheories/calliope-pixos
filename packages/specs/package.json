@@ -15,6 +15,7 @@
     "./overlay-rig": "./src/overlay-rig.js",
     "./universe": "./src/universe.js",
     "./byoc": "./src/byoc.js",
+    "./pack": "./src/pack.js",
     "./ecosystem": "./src/ecosystem.js",
     "./math/*": "./math/*.json",
     "./formats/*": "./formats/*.json",
@@ -23,8 +24,7 @@
   },
   "bin": {
     "generate-c-headers": "./generate-c-headers.cjs",
-    "spritz": "./bin/pixozine.cjs",
-    "pixozine": "./bin/pixozine.cjs"
+    "spritz": "./bin/spritz.cjs"
   },
   "dependencies": {
     "jszip": "^3.10.1"
@@ -43,7 +43,7 @@
     "constants/",
     "shaders/",
     "generate-c-headers.cjs",
-    "PIXOZINE_FORMAT.md"
+    "SPRITZ_FORMAT.md"
   ],
   "keywords": ["pixospritz", "game-engine", "specifications"],
   "author": "ConflictingTheories",

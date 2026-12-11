@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://pixospritz.dev/schemas/pack.schema.json",
   "title": "PixoSpritz Asset Pack",
-  "description": "pack.json manifest for a .pxpack asset pack (tilesets, sprites, UI skins, map templates, scripts, audio).",
+  "description": "pack.json manifest for a .pxpack PixoPack (tilesets, sprites, overlays, characters, vfx, cutscenes, ui, templates, scripts, audio).",
   "type": "object",
   "required": ["format", "id", "name", "version", "contents"],
   "properties": {
@@ -17,9 +17,14 @@
     "tags": { "type": "array", "items": { "type": "string" } },
     "contents": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "tilesets": { "$ref": "#/definitions/entries" },
         "sprites": { "$ref": "#/definitions/entries" },
+        "overlays": { "$ref": "#/definitions/entries" },
+        "characters": { "$ref": "#/definitions/entries" },
+        "vfx": { "$ref": "#/definitions/entries" },
+        "cutscenes": { "$ref": "#/definitions/entries" },
         "ui": { "$ref": "#/definitions/entries" },
         "templates": { "$ref": "#/definitions/entries" },
         "scripts": { "$ref": "#/definitions/entries" },

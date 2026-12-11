@@ -35,9 +35,8 @@
  *
  * Unlocked trophies persist per-game in localStorage
  * (`pixos_trophies::<gameId>`, same metadata pattern as SaveManager).
- * Sync to the SVRN identity is handled through a TrophySyncProvider
- * (see sync.js) — local-only by default, hub stubbed until the
- * identity provider exists.
+ * Sync to a PixoSpritz Account / Hub identity is handled through a
+ * TrophySyncProvider (see sync.js) — local-only by default.
  */
 
 import { LocalTrophySyncProvider } from './sync.js';

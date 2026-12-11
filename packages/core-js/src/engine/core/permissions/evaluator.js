@@ -20,7 +20,7 @@
  *   merge:      'public' | 'allowlist' | 'private',
  *   fork:       'public' | 'allowlist' | 'private',
  *   liveSession:'public' | 'invite'    | 'private',
- *   allowlist:  ['svrn-identity-id', ...]
+ *   allowlist:  ['pixospritz-account-id', ...]
  * }
  *
  * The package author (manifest.author.id) always has full access.
@@ -54,7 +54,7 @@ function authorId(manifest) {
 
 export default class PermissionEvaluator {
   /**
-   * @param {object|string|null} identity - SVRN identity ({ id } or id string), null for anonymous.
+   * @param {object|string|null} identity - PixoSpritz Account / Hub identity ({ id } or id string), null for anonymous.
    */
   constructor(identity = null) {
     this.identity = identity;

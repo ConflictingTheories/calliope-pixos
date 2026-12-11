@@ -34,7 +34,7 @@ export default function AccountModal({
     >
       <div className="hub-modal" onClick={e => e.stopPropagation()}>
         <div className="hub-modal-header">
-          <strong>PixoSpritz Account &amp; Purchased Library</strong>
+          <strong>PixoSpritz Account &amp; Library</strong>
           <button type="button" className="launcher-button secondary compact" onClick={onClose}>
             Close
           </button>
@@ -45,10 +45,10 @@ export default function AccountModal({
               Signed in as <strong>{accountSession.user.displayName}</strong> (
               {accountSession.user.email}).{' '}
               {accountSession.token === 'local-console-token'
-                ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync storefront purchases.'
-                : 'Your purchased spritzes and avatars from the PixoSpritz Storefront are linked to this Console.'}
+                ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync PixoSpritz Hub purchases.'
+                : 'Your purchased spritzes and avatars from the PixoSpritz Hub are linked to this PixoSpritz Console.'}
             </p>
-            <div className="hub-modal-actions" style={{ gap: 8 }}>
+            <div className="hub-modal-actions hub-modal-actions-gap">
               <button type="button" className="launcher-button compact" onClick={onViewLibrary}>
                 View My Library
               </button>
@@ -65,7 +65,7 @@ export default function AccountModal({
           <div>
             <p className="hub-modal-copy">
               Public spritzes are free to play without an account. Sign in to link purchased{' '}
-              <code>.pxz</code> spritzes and Creator Storefront content to your Online Console.
+              <code>.pxz</code> spritzes from the PixoSpritz Hub to your PixoSpritz Console.
             </p>
             <form
               onSubmit={async e => {
@@ -100,7 +100,7 @@ export default function AccountModal({
                   );
                 }
               }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}
+              className="account-login-form"
             >
               <input
                 type="text"
@@ -108,7 +108,7 @@ export default function AccountModal({
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                style={{ padding: '8px 10px', borderRadius: 6 }}
+                className="account-login-input"
               />
               <input
                 type="password"
@@ -116,9 +116,9 @@ export default function AccountModal({
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                style={{ padding: '8px 10px', borderRadius: 6 }}
+                className="account-login-input"
               />
-              {error && <p style={{ color: '#ff6b9d', fontSize: 12, margin: 0 }}>{error}</p>}
+              {error && <p className="account-login-error">{error}</p>}
               <button type="submit" className="launcher-button compact">
                 Sign In
               </button>
@@ -135,8 +135,8 @@ export default function AccountModal({
                     displayName: 'Lantern Keeper',
                     studioName: 'Emberfall Workshop',
                     purchasedItemIds: [
-                      'asset-mana-hero-pack',
                       'game-emberfall-haven',
+                      'game-skyward-citadel',
                       'game-aether-chronicles',
                     ],
                   });

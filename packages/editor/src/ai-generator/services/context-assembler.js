@@ -6,7 +6,7 @@
  *
  * Builds the structured project context handed to the model:
  * the current document, the asset inventory (from the
- * ProjectRepository), and the pixozine manifest shape. The user
+ * ProjectRepository), and the spritz manifest shape. The user
  * controls exactly what is included via explicit toggles in the
  * UI — nothing is sent silently.
  *
@@ -36,7 +36,7 @@ function truncate(str, max, label) {
  * @param {boolean} opts.includeAssets - include asset inventory
  * @param {object} [opts.currentDocument] - { path, kind, content }
  * @param {object} [opts.projectRepository] - ProjectRepository instance
- * @param {object} [opts.manifest] - pixozine manifest object
+ * @param {object} [opts.manifest] - spritz manifest object
  * @param {object} [opts.selection] - current editor selection, if any
  * @returns {Promise<object>} { summary, files, assets, manifest, selection, included }
  */
@@ -116,7 +116,7 @@ export async function assembleContext(opts = {}) {
     parts.push(`PROJECT ASSETS (${assets.length}):\n${assets.join('\n')}`);
   }
   if (manifestText) {
-    parts.push(`PIXOZINE MANIFEST:\n${manifestText}`);
+    parts.push(`SPRITZ MANIFEST:\n${manifestText}`);
   }
   if (selection) {
     parts.push(`CURRENT SELECTION:\n${truncate(JSON.stringify(selection), 2000, 'selection')}`);

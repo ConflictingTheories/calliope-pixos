@@ -41,9 +41,13 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
           playable widget:
         </p>
         <pre className="hub-embed-code">{snippet}</pre>
-        <div className="hub-modal-actions" style={{ gap: 8 }}>
-          <button type="button" className="launcher-button compact" onClick={() => onCopy(snippet)}>
-            {copied ? 'Copied!' : 'Copy <iframe> snippet'}
+        <div className="hub-modal-actions hub-modal-actions-gap">
+          <button
+            type="button"
+            className="launcher-button compact"
+            onClick={() => onCopy(snippet, 'iframe')}
+          >
+            {copied === 'iframe' ? 'Copied!' : 'Copy <iframe> snippet'}
           </button>
           <button
             type="button"
@@ -53,10 +57,10 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
               url.search = item.pxzUrl
                 ? `?pxz=${encodeURIComponent(item.pxzUrl)}`
                 : `?manifest=${encodeURIComponent(item.manifest)}`;
-              onCopy(url.toString());
+              onCopy(url.toString(), 'link');
             }}
           >
-            Copy playable link
+            {copied === 'link' ? 'Copied!' : 'Copy playable link'}
           </button>
         </div>
       </div>
@@ -66,7 +70,7 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
 
 EmbedModal.propTypes = {
   item: PropTypes.object,
-  copied: PropTypes.bool,
+  copied: PropTypes.oneOf(['iframe', 'link', null]),
   onCopy: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };

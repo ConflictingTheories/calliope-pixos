@@ -339,37 +339,11 @@ export default class SkyboxManager {
   };
 
   /**
-   * Creates the texture skybox program (TODO: move into shader files).
+   * Creates the texture skybox program using the shared texture skybox shaders.
    * @returns {WebGLProgram} The shader program.
    */
   createTextureSkyboxProgram() {
-    const vertexShaderSource = `#version 300 es
-        in vec3 aVertexPosition;
-        uniform mat4 uProjectionMatrix;
-        uniform mat4 uModelMatrix;
-        uniform mat4 uViewMatrix;
-        void main() {
-            gl_Position = uProjectionMatrix * uModelMatrix * uViewMatrix * vec4(aVertexPosition, 1.0);
-        }
-        `;
-
-    const fragmentShaderSource = `#version 300 es
-        precision highp float;
-        uniform sampler2D uSkyboxTexture;
-        uniform vec3 uSkyboxCenter;
-        out vec4 outColor;
-        void main() {
-            vec3 direction = normalize(gl_FragCoord.xyz - uSkyboxCenter);
-            vec4 skyboxColor = texture(uSkyboxTexture, direction.xy);
-            float dotProduct = dot(direction, skyboxColor.rgb);
-            if (dotProduct < 0.01) {
-                discard;
-            } else {
-                outColor = vec4(dotProduct, dotProduct, dotProduct, 1.0);
-            }
-        }
-        `;
-
+    const [vertexShaderSource, fragmentShaderSource] = fetchSkyboxShaderFiles('texture');
     const prog = this.initSkyboxShaderProgram(vertexShaderSource, fragmentShaderSource);
     prog.uSkyboxTexture = this.engine.gl.getUniformLocation(prog, 'uSkyboxTexture');
     prog.uSkyboxCenter = this.engine.gl.getUniformLocation(prog, 'uSkyboxCenter');

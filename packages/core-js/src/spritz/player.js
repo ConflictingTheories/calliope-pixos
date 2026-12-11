@@ -23,7 +23,6 @@ import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { buildAssetGraph, fnv1a } from 'pixospritz-specs/asset-graph';
 import { resolvePolicy } from '@Engine/scripting/script-policy.js';
-import { normalizePointerEvent } from '@Engine/core/input/normalizePointerEvent.js';
 import RemotePackage from '../engine/utils/RemotePackage.js';
 
 /**
@@ -98,6 +97,14 @@ function asPackageZip(zip) {
   };
 }
 
+/**
+ * Canonical manifest lookup across all archive loading paths (CJ-02).
+ * @param {object} zip - JSZip or package zip adapter
+ */
+function getManifestEntry(zip) {
+  return zip?.file?.('manifest.json') || null;
+}
+
 export default class SpritzPlayer extends DynamicSpritz {
   /** The validated + migrated manifest for the loaded package (null until loaded). */
   validatedManifest = null;
@@ -163,8 +170,10 @@ export default class SpritzPlayer extends DynamicSpritz {
   }
 
   /**
-   * Inspect a pixozine archive WITHOUT executing anything — P1-09.
+   * Inspect a Spritz (.pxz) archive WITHOUT executing anything — P1-09.
    * Optionally verifies the archive against an expected SHA-256 checksum.
+   * Returns the parsed `zip` and `manifest` so callers (such as Console Player)
+   * can hand them directly to `SpritzPlayer` without decompressing twice (CN-05).
    * @param {ArrayBuffer|Uint8Array} data - raw .pxz bytes
    * @param {object} [options]
    * @param {string} [options.expectedSha256] - Optional expected digest (`sha256:<hex>` or raw hex)
@@ -198,7 +207,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       }
     }
     const zip = await JSZip.loadAsync(data);
-    const entry = zip.file('manifest.json');
+    const entry = getManifestEntry(zip);
     if (!entry) {
       return {
         valid: false,
@@ -241,6 +250,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         title: prepared.manifest.title,
         formatVersion: prepared.manifest.formatVersion,
         manifest: prepared.manifest,
+        zip,
         migration: prepared.migration,
         graphHash: graph.hash,
         assetCount: graph.nodes.length,
@@ -269,11 +279,57 @@ export default class SpritzPlayer extends DynamicSpritz {
   };
 
   /**
+   * Shared validated package mounting path (CJ-01).
+   * Eliminates duplicated subsystem, network, stateRegistry, universe, and
+   * initialZones boot logic across manifest URL, ZIP, and bundleGame paths.
+   */
+  _mountValidatedPackage = async (manifest, zipAdapter, { isRemote = false, menu = null } = {}) => {
+    this.validatedManifest = manifest;
+    this.manifest = manifest;
+    this.zip = zipAdapter;
+
+    this._configureManifestSubsystems(manifest);
+
+    if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
+      debug('SpritzPlayer', 'Network connection found -- attempting connection');
+      if (manifest.network.authority) {
+        this.engine.networkManager.setAuthority(manifest.network.authority);
+      }
+      await this.engine.networkManager.connect(manifest.network.url, {
+        allowedHosts: manifest.network.allowedHosts,
+      });
+    }
+
+    if (!this.world || isRemote) {
+      this.world = new World(this, 'dynamic');
+    }
+    const world = this.world;
+
+    await this.engine?.stateRegistry?.loadFromZip?.(zipAdapter);
+    await this._loadUniverseFromZip(world, zipAdapter);
+
+    for (const zoneId of manifest.initialZones) {
+      if (isRemote) {
+        await world.loadZone(zoneId, true, false, null);
+      } else {
+        await world.loadZoneFromZip(zoneId, zipAdapter, true, null);
+      }
+    }
+
+    world.isPaused = false;
+    if (menu) {
+      menu.completed = true;
+      menu.unhookListener?.();
+    }
+    this.loaded = true;
+  };
+
+  /**
    * Validated manifest-URL load: fetch -> validate/migrate -> scene creation.
    * @param {string} url - URL to manifest.json
    */
   loadValidatedFromManifest = async url => {
-    debug('PixozinePlayer', 'Loading from manifest URL:', url);
+    debug('SpritzPlayer', 'Loading from manifest URL:', url);
     const response = await fetch(url);
     if (!response.ok) {
       throw new PackageValidationError(
@@ -290,36 +346,11 @@ export default class SpritzPlayer extends DynamicSpritz {
     }
     const raw = await response.json();
     const prepared = SpritzPlayer.prepareManifest(raw);
-    this.validatedManifest = prepared.manifest;
-    this.manifest = prepared.manifest;
-    debug('PixozinePlayer', `Manifest valid (${prepared.migration})`, prepared.manifest.title);
+    debug('SpritzPlayer', `Manifest valid (${prepared.migration})`, prepared.manifest.title);
 
     const basePath = url.substring(0, url.lastIndexOf('/'));
     Resources.setBasePath(basePath);
-    this.zip = RemotePackage;
-    const manifest = prepared.manifest;
-
-    this._configureManifestSubsystems(manifest);
-
-    if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
-      debug('PixozinePlayer', 'Network connection found -- attempting connection');
-      if (manifest.network.authority) {
-        this.engine.networkManager.setAuthority(manifest.network.authority);
-      }
-      await this.engine.networkManager.connect(manifest.network.url, {
-        allowedHosts: manifest.network.allowedHosts,
-      });
-    }
-
-    const world = new World(this, 'dynamic');
-    this.world = world;
-    await this.engine?.stateRegistry?.loadFromZip?.(RemotePackage);
-    await this._loadUniverseFromZip(world, RemotePackage);
-    for (const zone of manifest.initialZones) {
-      await world.loadZone(zone, true, false, null);
-    }
-    world.isPaused = false;
-    this.loaded = true;
+    await this._mountValidatedPackage(prepared.manifest, RemotePackage, { isRemote: true });
   };
 
   /**
@@ -329,7 +360,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     try {
       await this.loadValidatedFromManifest(url);
     } catch (e) {
-      debug('PixozinePlayer', 'Validated load failed:', e.message);
+      debug('SpritzPlayer', 'Validated load failed:', e.message);
       if (this.engine.triggerError) this.engine.triggerError(e);
       throw e;
     }
@@ -337,14 +368,23 @@ export default class SpritzPlayer extends DynamicSpritz {
 
   /**
    * Validated zip load: manifest is validated BEFORE any zone is created.
+   * Accepts an optional pre-validated `{ zip, manifest }` to avoid double unzip (CN-05).
    * @param {File|Blob} file - .pxz file
    * @param {object|null} menu - start menu to complete
+   * @param {{ zip?: object, manifest?: object }|null} [preValidated]
    */
-  loadValidatedZip = async (file, menu) => {
-    const zip = await JSZip.loadAsync(file);
-    this.zip = zip;
+  loadValidatedZip = async (file, menu, preValidated = null) => {
+    if (preValidated?.zip && preValidated?.manifest) {
+      debug('SpritzPlayer', 'Mounting pre-validated archive:', preValidated.manifest.title);
+      await this._mountValidatedPackage(preValidated.manifest, asPackageZip(preValidated.zip), {
+        isRemote: false,
+        menu,
+      });
+      return;
+    }
 
-    const entry = zip.file('manifest.json');
+    const zip = await JSZip.loadAsync(file);
+    const entry = getManifestEntry(zip);
     if (!entry) {
       throw new PackageValidationError('Archive has no manifest.json', [
         {
@@ -356,34 +396,9 @@ export default class SpritzPlayer extends DynamicSpritz {
       ]);
     }
     const prepared = SpritzPlayer.prepareManifest(JSON.parse(await entry.async('string')));
-    this.validatedManifest = prepared.manifest;
-    this.manifest = prepared.manifest;
-    const manifest = prepared.manifest;
-    debug('PixozinePlayer', `Zip manifest valid (${prepared.migration})`, manifest.title);
+    debug('SpritzPlayer', `Zip manifest valid (${prepared.migration})`, prepared.manifest.title);
 
-    this._configureManifestSubsystems(manifest);
-
-    if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
-      if (manifest.network.authority) {
-        this.engine.networkManager.setAuthority(manifest.network.authority);
-      }
-      await this.engine.networkManager.connect(manifest.network.url, {
-        allowedHosts: manifest.network.allowedHosts,
-      });
-    }
-
-    await this.engine?.stateRegistry?.loadFromZip?.(zip);
-    const world = this.world;
-    await this._loadUniverseFromZip(world, zip);
-    for (const zone of manifest.initialZones) {
-      await world.loadZoneFromZip(zone, zip, true, null);
-    }
-    world.isPaused = false;
-    if (menu) {
-      menu.completed = true;
-      menu.unhookListener?.();
-    }
-    this.loaded = true;
+    await this._mountValidatedPackage(prepared.manifest, zip, { isRemote: false, menu });
   };
 
   /**
@@ -395,9 +410,9 @@ export default class SpritzPlayer extends DynamicSpritz {
       if (!uniEntry) return;
       const universeDoc = JSON.parse(await uniEntry.async('string'));
       world?.portalManager?.loadUniverse?.(universeDoc);
-      debug('PixozinePlayer', 'Loaded universe.json federation manifest:', universeDoc?.id);
+      debug('SpritzPlayer', 'Loaded universe.json federation manifest:', universeDoc?.id);
     } catch (err) {
-      debug('PixozinePlayer', 'Optional universe.json skipped:', err?.message);
+      debug('SpritzPlayer', 'Optional universe.json skipped:', err?.message);
     }
   };
 
@@ -421,7 +436,16 @@ export default class SpritzPlayer extends DynamicSpritz {
       return;
     }
 
-    // Console/editor supplied package file: validate and mount it directly.
+    // Console/editor supplied package file (or pre-validated archive): mount directly.
+    if (engine.preValidatedArchive?.zip && engine.preValidatedArchive?.manifest) {
+      try {
+        await this.loadValidatedZip(engine.gameFile, null, engine.preValidatedArchive);
+      } catch (e) {
+        if (engine.triggerError) engine.triggerError(e);
+      }
+      return;
+    }
+
     if (engine.gameFile) {
       try {
         await this.loadValidatedZip(engine.gameFile, null);
@@ -437,25 +461,7 @@ export default class SpritzPlayer extends DynamicSpritz {
       try {
         const zip = asPackageZip(this.bundleGame.zip);
         const manifest = SpritzPlayer.prepareManifest(this.bundleGame.manifest).manifest;
-        this.validatedManifest = manifest;
-        this.manifest = manifest;
-        this.zip = zip;
-        this._configureManifestSubsystems(manifest);
-        await engine.stateRegistry?.loadFromZip?.(zip);
-        await this._loadUniverseFromZip(world, zip);
-        if (manifest.network?.enabled === true && Boolean(manifest.network?.url)) {
-          if (manifest.network.authority) {
-            engine.networkManager.setAuthority(manifest.network.authority);
-          }
-          await engine.networkManager.connect(manifest.network.url, {
-            allowedHosts: manifest.network.allowedHosts,
-          });
-        }
-        for (const zoneId of manifest.initialZones) {
-          await world.loadZoneFromZip(zoneId, zip, true, null);
-        }
-        world.isPaused = false;
-        this.loaded = true;
+        await this._mountValidatedPackage(manifest, zip, { isRemote: false });
       } catch (e) {
         if (engine.triggerError) engine.triggerError(e);
       }
@@ -466,7 +472,6 @@ export default class SpritzPlayer extends DynamicSpritz {
     // Bypasses the file-upload dialog and loads the zone directly.
     if (this.bundleZip && this.bundleMap) {
       try {
-        const world = this.world;
         const { id: mapId, mapJson, cellsJson } = this.bundleMap;
 
         // zip.js FS -> JSZip-compatible file() API. Preserve text and binary
@@ -488,7 +493,7 @@ export default class SpritzPlayer extends DynamicSpritz {
         world.isPaused = false;
         this.loaded = true;
       } catch (e) {
-        debug('PixozinePlayer', 'Bundle load failed:', e.message);
+        debug('SpritzPlayer', 'Bundle load failed:', e.message);
         if (engine.triggerError) engine.triggerError(e);
       }
       return;
@@ -503,7 +508,7 @@ export default class SpritzPlayer extends DynamicSpritz {
           try {
             await this.loadValidatedZip(engine.fileUpload.files[0], menu);
           } catch (e) {
-            debug('PixozinePlayer', 'Zip load failed:', e.message);
+            debug('SpritzPlayer', 'Zip load failed:', e.message);
             if (engine.triggerError) engine.triggerError(e);
           }
         };
@@ -537,12 +542,12 @@ export default class SpritzPlayer extends DynamicSpritz {
   };
 
   /**
-   * Mount a spritz bundle into a DOM element for embedded playback.
-   * Used by SVRN reader's PlayableEmbed to run games inside zines.
+   * Mount a Spritz cartridge (`.pxz`) into a DOM element for embedded playback.
    * Creates a full engine instance (no React required) and starts the game loop.
+   * Input is routed through `engine.inputManager` to avoid duplicate listeners.
    *
    * @param {HTMLElement} el - DOM element to mount into
-   * @param {ArrayBuffer|Uint8Array} bundleData - Raw .spritz bundle bytes
+   * @param {ArrayBuffer|Uint8Array} bundleData - Raw `.pxz` Spritz cartridge bytes
    * @param {object} [options] - Mount options
    * @param {string} [options.manifestHash] - Expected §8 manifest hash (8-char FNV-1a or 64-char SHA-256)
    * @param {string} [options.archiveSha256] - Optional expected full-archive SHA-256 hash
@@ -573,9 +578,9 @@ export default class SpritzPlayer extends DynamicSpritz {
       }
     }
 
-    // Load archive and extract manifest before verifying §8 manifestHash
+    // Load archive and extract canonical manifest.json before verifying §8 manifestHash
     const zip = await JSZip.loadAsync(bundleData);
-    const manifestEntry = zip.file('manifest.json') || zip.file('spritz.json');
+    const manifestEntry = getManifestEntry(zip);
     if (!manifestEntry) {
       throw new Error('mountBundle: bundle has no manifest.json');
     }
@@ -675,34 +680,8 @@ export default class SpritzPlayer extends DynamicSpritz {
       console.error('SpritzPlayer mountBundle error:', err);
     };
 
-    // Initialize engine with player
+    // Initialize engine with player (engine.inputManager handles keyboard/mouse/touch/gamepad)
     await engine.init(player);
-
-    // Set up input listeners on hud canvas with shared coordinate normalization
-    const onKey = e => {
-      try {
-        if (player.onKeyEvent) player.onKeyEvent(e);
-      } catch {
-        /* ignore */
-      }
-    };
-    const onTouch = e => {
-      try {
-        const adjusted = normalizePointerEvent(e, hudCanvas);
-        if (adjusted && player.onTouchEvent) player.onTouchEvent(adjusted);
-      } catch {
-        /* ignore */
-      }
-    };
-
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', onKey);
-    hudCanvas.addEventListener('touchstart', onTouch, { passive: false });
-    hudCanvas.addEventListener('touchmove', onTouch, { passive: false });
-    hudCanvas.addEventListener('touchend', onTouch, { passive: false });
-    hudCanvas.addEventListener('mousedown', onTouch);
-    hudCanvas.addEventListener('mouseup', onTouch);
-    hudCanvas.addEventListener('mousemove', onTouch);
 
     // Start the game loop
     engine.render();
@@ -713,21 +692,13 @@ export default class SpritzPlayer extends DynamicSpritz {
         cancelAnimationFrame(engine.requestId);
         engine.requestId = null;
       }
-      // Remove listeners
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keyup', onKey);
-      hudCanvas.removeEventListener('touchstart', onTouch);
-      hudCanvas.removeEventListener('touchmove', onTouch);
-      hudCanvas.removeEventListener('touchend', onTouch);
-      hudCanvas.removeEventListener('mousedown', onTouch);
-      hudCanvas.removeEventListener('mouseup', onTouch);
-      hudCanvas.removeEventListener('mousemove', onTouch);
       // Remove DOM
       if (container.parentNode === el) {
         el.removeChild(container);
       }
-      // Close engine
-      if (engine.close) engine.close();
+      // Destroy/close engine and all InputManager listeners
+      if (typeof engine.destroy === 'function') engine.destroy();
+      else if (engine.close) engine.close();
     };
 
     return {

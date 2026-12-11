@@ -1,12 +1,10 @@
-# Pixozine Package Format — Specification v1.1.0
+# Spritz Package Format — Specification v1.1.0
 
-A **pixozine** is the distributable content unit of the PixoSpritz ecosystem: an
-interactive, playable package (game, interactive zine, playable story) authored in
-SVRN publishing tooling and played by the PixoSpritz runtime.
+A **Spritz** (`.pxz`) is the distributable playable cartridge of the PixoSpritz ecosystem: an
+interactive, playable package (game, visual novel, diorama, interactive story) authored in
+PixoSpritz Studio and played by the PixoSpritz Console & runtime.
 
-This document is the normative spec for PixoSpritz game packages. Internal
-identifiers from earlier drafts (`manifest.json`, `.pxz`, `initialZones`, …)
-are kept stable; only user-facing naming moves to pixozine terminology.
+This document is the normative spec for PixoSpritz cartridge packages (`manifest.json`, `.pxz`, `initialZones`, …).
 
 **Version history:** v1.0.0 — initial versioned spec. v1.1.0 — adds the
 `playables` array (playable embed blocks, §8); additive-only, old packages
@@ -14,7 +12,7 @@ migrate with no changes (§2.2).
 
 ## 1. Package layout
 
-A pixozine is a ZIP archive (`.pxz` extension, MIME `application/x-pixozine+zip`)
+A Spritz cartridge is a ZIP archive (`.pxz` extension, MIME `application/x-pixospritz+zip`)
 with this layout:
 
 ```
@@ -39,7 +37,7 @@ Validated by `packages/specs/formats/manifest.schema.json`.
 
 | Field                                                                                                                    | Required                  | Meaning                                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `format`                                                                                                                 | no (default `"pixozine"`) | Package kind identifier. Reserved for future kinds.                                                     |
+| `format`                                                                                                                 | no (default `"spritz"`)   | Package kind identifier. Canonical value is `"spritz"`.                                                 |
 | `formatVersion`                                                                                                          | no (default `"1.0.0"`)    | **Package format version** (semver). Absent in pre-1.0 packages; the migration runner (P1-04) fills it. |
 | `title`                                                                                                                  | yes                       | User-facing title.                                                                                      |
 | `version`                                                                                                                | yes                       | Content version (semver). Independent of `formatVersion`.                                               |
@@ -52,7 +50,7 @@ Validated by `packages/specs/formats/manifest.schema.json`.
 | `requirements`                                                                                                           | no                        | `webgl` (`1 \| 2`), `audio`, `localStorage`, `indexedDB` flags.                                         |
 | `scriptApiVersion`                                                                                                       | no                        | Host scripting API version the package targets (see §5).                                                |
 | `capabilities`                                                                                                           | no                        | Capability names the package's scripts require (see §5).                                                |
-| `playables`                                                                                                              | no (default `[]`)         | Playable embed blocks: PixoSpritz game bundles playable inside this pixozine (added in v1.1.0, see §8). |
+| `playables`                                                                                                              | no (default `[]`)         | Playable embed blocks: PixoSpritz game bundles playable inside this spritz (added in v1.1.0, see §8).   |
 | `data`                                                                                                                   | no                        | Namespaced custom data (`additionalProperties: true`).                                                  |
 
 ### 2.1 Versioning
@@ -64,7 +62,7 @@ Validated by `packages/specs/formats/manifest.schema.json`.
 
 ### 2.2 Compatibility policy — decided 2026-10-06 (P1-02)
 
-The pixozine format is **backwards compatible and evolvable**:
+The Spritz format is **backwards compatible and evolvable**:
 
 - **Migrate-on-load is the default.** Packages older than the current format
   version are migrated at load time by the migration runner
@@ -87,7 +85,7 @@ with `compatPolicy: null`.
 #### P1-02 note: format inventory deferred
 
 P1-02 originally called for an inventory of package formats in the wild
-before locking the policy. With zero pixozine packages in existence, a deep
+before locking the policy. With zero legacy packages in existence, a deep
 inventory would be speculative: there is nothing to be compatible _with_
 yet. The inventory is deferred until real-world packages exist; the
 migrate-on-load default above is designed to absorb whatever the inventory
@@ -124,7 +122,7 @@ Violations yield path-addressed, stable issue codes (never bare strings).
 
 ## 6. Inspection without execution
 
-Any tool may **inspect** a pixozine (validate, migrate, list assets, build the
+Any tool may **inspect** a Spritz cartridge (validate, migrate, list assets, build the
 asset graph) without executing its scripts. The runtime's inspection mode must
 never evaluate script sources.
 
@@ -136,11 +134,9 @@ produce the same graph.
 
 ## 8. Playable embeds (added in format v1.1.0)
 
-A **playable embed block** lets a pixozine contain playable PixoSpritz content —
-a game, a playable tutorial step, an interactive diagram — built by the
-PixoSpritz editor and published to SVRN. This is what makes PixoSpritz SVRN's
-interactive layer in the tooling: the editor's "Publish to SVRN" export target
-produces the bundle; the zine references it here.
+A **playable embed block** lets a Spritz package contain playable PixoSpritz content —
+a game, a playable tutorial step, an interactive diagram — built in
+PixoSpritz Studio and embedded on the web or inside another Spritz.
 
 Each entry of the `playables` array is a block with:
 
