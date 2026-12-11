@@ -532,56 +532,22 @@ export default class PixoScriptLibrary {
       },
 
       /**
-       * TODO - This is working well - but I need to fix up older cutscene methods,
-       * and consolidate everything together. Zones, etc, should all work using the
-       * same system.
-       *
-       * Run an ad-hoc cutscene defined by a Lua table of steps. Returns a
-       * function that can be yielded in a Lua script and executed via
-       * pixos.sync. The returned function resolves when the cutscene
-       * completes. Steps are converted to plain JS objects. A unique
-       * temporary name is generated for each call to avoid collisions.
-       *
-       * Example Lua:
-       *   local steps = {
-       *     { type = 'transition', effect = 'cross', direction = 'out', duration = 500 },
-       *     { type = 'load_zone', zone = 'cave', effect = 'cross', duration = 500 },
-       *     { type = 'transition', effect = 'cross', direction = 'in', duration = 500 },
-       *   }
-       *   pixos.sync({ pixos.run_cutscene(steps) })
+       * Run an ad-hoc cutscene defined by a Lua table of steps via the unified
+       * pause-aware CutsceneManager pipeline (CJ-01).
        */
       run_cutscene: steps => {
-        // Return an async function that the Lua runtime will call
-        return () =>
-          new Promise(resolve => {
-            try {
-              const arr = this.pixoscript.utils.ensureArray(steps.toObject());
-              const jsSteps = arr.map(item => {
-                return item && typeof item.toObject === 'function' ? item.toObject() : item;
-              });
-              // Generate a unique name for this temporary cutscene
-              const name = '__lua_cutscene_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-              engine.cutsceneManager.register(name, jsSteps);
-              engine.cutsceneManager.start(name);
-              // Poll until cutscene finishes, then clean up temporary registration
-              const poll = () => {
-                if (!engine.cutsceneManager.isRunning()) {
-                  if (typeof engine.cutsceneManager.unregister === 'function') {
-                    engine.cutsceneManager.unregister(name);
-                  } else if (engine.cutsceneManager.cutscenes) {
-                    delete engine.cutsceneManager.cutscenes[name];
-                  }
-                  resolve();
-                } else {
-                  setTimeout(poll, 30);
-                }
-              };
-              poll();
-            } catch (e) {
-              console.warn('Failed to run cutscene', e);
-              resolve();
-            }
-          });
+        return () => {
+          try {
+            const arr = this.pixoscript.utils.ensureArray(steps.toObject());
+            const jsSteps = arr.map(item => {
+              return item && typeof item.toObject === 'function' ? item.toObject() : item;
+            });
+            return engine.cutsceneManager.runSteps(jsSteps);
+          } catch (e) {
+            console.warn('Failed to run cutscene', e);
+            return Promise.resolve();
+          }
+        };
       },
       run_transition: (effect = 'fade', direction = 'out', duration = 500) => {
         return () => {

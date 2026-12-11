@@ -14,6 +14,12 @@
 import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug } from '../../utils/debug-logger.js';
+import {
+  parsePxcScript,
+  parsePxcCommand,
+  parsePxcBracket,
+  compileVfxToPxc,
+} from './PxcParser.js';
 
 /**
  * PxcPlayer - .pxc Cutscene Player
@@ -114,475 +120,18 @@ export default class PxcPlayer {
   }
 
   /**
-   * Parse .pxc script into events
+   * Parse .pxc script into events (delegates to shared PxcParser)
    */
   parseScript(scriptText) {
-    const lines = scriptText.split('\n');
-    const events = [];
-    let currentDialogue = null;
-    let multilineMode = false;
-    let multilineText = [];
-    let parallelBlock = null;
-    let pendingSpeaker = null;
-    let pendingChoices = null;
-
-    const flushChoices = () => {
-      if (pendingChoices && pendingChoices.length > 0) {
-        pushEvent({ type: 'choice', options: pendingChoices });
-        pendingChoices = null;
-      }
-    };
-
-    const pushEvent = evt => {
-      if (!evt) return;
-      if (parallelBlock) parallelBlock.push(evt);
-      else events.push(evt);
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-      let line = lines[i].trim();
-
-      // Skip empty lines and comments (unless in multiline)
-      if (!multilineMode && (!line || line.startsWith('#') || line.startsWith('//'))) {
-        flushChoices();
-        if (!line) pendingSpeaker = null;
-        continue;
-      }
-
-      // Multi-line dialogue end
-      if (multilineMode && line.includes('"""')) {
-        line = line.replace('"""', '').trim();
-        if (line) multilineText.push(line);
-
-        currentDialogue.text = multilineText.join('\n');
-        pushEvent(currentDialogue);
-        currentDialogue = null;
-        multilineMode = false;
-        multilineText = [];
-        continue;
-      }
-
-      // Multi-line dialogue content
-      if (multilineMode) {
-        multilineText.push(line);
-        continue;
-      }
-
-      // Demo and authored scripts commonly put the opening triple quote on
-      // its own line after the speaker metadata. Keep the pending dialogue
-      // until that delimiter arrives, then use the same close handling above.
-      if (line.startsWith('"""') && currentDialogue) {
-        const inlineText = line.slice(3).split('"""')[0].trim();
-        if (line.slice(3).includes('"""')) {
-          currentDialogue.text = inlineText;
-          pushEvent(currentDialogue);
-          currentDialogue = null;
-        } else {
-          multilineMode = true;
-          multilineText = inlineText ? [inlineText] : [];
-        }
-        continue;
-      }
-
-      // Choice branching lines: ? Option text -> label
-      if (line.startsWith('?')) {
-        pendingSpeaker = null;
-        const m = line.match(/^\?\s*(.+?)\s*->\s*(\S+)\s*$/);
-        if (m) {
-          pendingChoices = pendingChoices || [];
-          pendingChoices.push({ text: m[1].trim(), label: m[2].trim() });
-        }
-        continue;
-      }
-      flushChoices();
-
-      // Commands
-      if (line.startsWith('@')) {
-        const event = this.parseCommand(line);
-        if (event) {
-          if (event.type === 'speaker') {
-            pendingSpeaker = { actor: event.actor, meta: event.meta };
-          } else if (event.type === 'control' && event.cmd === 'parallel') {
-            pendingSpeaker = null;
-            parallelBlock = [];
-          } else if (event.type === 'control' && event.cmd === 'endparallel') {
-            if (parallelBlock) {
-              events.push({ type: 'parallel', events: parallelBlock });
-              parallelBlock = null;
-            }
-          } else {
-            pendingSpeaker = null;
-            pushEvent(event);
-          }
-        }
-        continue;
-      }
-
-      // Special commands without @
-      if (line.startsWith('wait ')) {
-        pendingSpeaker = null;
-        pushEvent({
-          type: 'wait',
-          duration: parseInt(line.replace('wait', '').trim()),
-        });
-        continue;
-      }
-
-      if (line === 'waitInput' || line === 'wait_input') {
-        pendingSpeaker = null;
-        pushEvent({ type: 'waitInput' });
-        continue;
-      }
-
-      // Bare text line after `@speaker Name [portrait=...]`
-      if (pendingSpeaker && !line.includes(':')) {
-        pushEvent({
-          type: 'dialogue',
-          actor: pendingSpeaker.actor,
-          text: line.replace(/^["']|["']$/g, ''),
-          isCutin: false,
-          meta: pendingSpeaker.meta,
-        });
-        continue;
-      }
-
-      // Dialogue lines
-      if (line.includes(':')) {
-        pendingSpeaker = null;
-        const isCutin = line.startsWith('*');
-        if (isCutin) line = line.substring(1).trim();
-
-        const [speaker, ...rest] = line.split(':');
-        const remaining = rest.join(':').trim();
-
-        // Parse bracket metadata
-        const bracketMatch = remaining.match(/^\[([^\]]+)\]/);
-        const meta = bracketMatch ? this.parseBracket(bracketMatch[1]) : {};
-        let text = bracketMatch ? remaining.substring(bracketMatch[0].length).trim() : remaining;
-
-        // Check for multi-line start
-        if (text.startsWith('"""')) {
-          text = text.replace('"""', '').trim();
-          multilineMode = true;
-          multilineText = text ? [text] : [];
-          currentDialogue = {
-            type: 'dialogue',
-            actor: speaker.trim(),
-            text: '', // Will be filled when multiline ends
-            isCutin,
-            meta,
-          };
-          continue;
-        }
-
-        if (!text && lines[i + 1]?.trim().startsWith('"""')) {
-          currentDialogue = {
-            type: 'dialogue',
-            actor: speaker.trim(),
-            text: '',
-            isCutin,
-            meta,
-          };
-          continue;
-        }
-
-        // Single line dialogue
-        pushEvent({
-          type: 'dialogue',
-          actor: speaker.trim(),
-          text: text.replace(/^["']|["']$/g, ''),
-          isCutin,
-          meta,
-        });
-      }
-    }
-
-    flushChoices();
-
-    if (parallelBlock && parallelBlock.length > 0) {
-      events.push({ type: 'parallel', events: parallelBlock });
-    }
-
-    return events;
+    return parsePxcScript(scriptText);
   }
 
-  /**
-   * Parse command line
-   */
   parseCommand(line) {
-    const parts = line.substring(1).trim().split(/\s+/);
-    const cmd = parts[0];
-    const rest = parts.slice(1).join(' ');
-
-    // Parse ALL bracket arg groups on the line (e.g. `[x=5] [y=5] [count=48]` or `[x=5,y=5]`)
-    const args = {};
-    for (const match of rest.matchAll(/\[([^\]]+)\]/g)) {
-      Object.assign(args, this.parseBracket(match[1]));
-    }
-    const remaining = rest
-      .replace(/\[[^\]]+\]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    switch (cmd) {
-      case 'backdrop':
-        return {
-          type: 'backdrop',
-          url: remaining || args.url || args.file,
-          options: args,
-        };
-
-      case 'char': {
-        const charParts = remaining.split(/\s+/);
-        const charName = charParts[0];
-        // Parse inline attributes like sprite=path
-        const charArgs = { ...args };
-        charParts.slice(1).forEach(p => {
-          if (p.includes('=')) {
-            const [k, v] = p.split(/=(.+)/);
-            charArgs[k] = v.replace(/^"|"$/g, '');
-          }
-        });
-        return {
-          type: 'char',
-          name: charName,
-          sprite: charArgs.sprite,
-          portrait: charArgs.portrait,
-          options: charArgs,
-        };
-      }
-
-      case 'action': {
-        // @action CharName verb [args]
-        const actionParts = remaining.match(/(?:[^\s[]+|\[[^\]]*\])/g) || [];
-        const actorName = actionParts[0];
-        const verb = actionParts[1];
-        return {
-          type: 'action',
-          actor: actorName,
-          verb: verb,
-          args: args,
-        };
-      }
-
-      case 'do': {
-        const hookAction = remaining.split(/\s+/)[0];
-        return {
-          type: 'hook',
-          action: hookAction,
-          args: args,
-        };
-      }
-
-      case 'transition':
-        return {
-          type: 'transition',
-          effect: remaining || args.effect || 'fade',
-          direction: args.direction || 'out',
-          options: args,
-        };
-
-      case 'end':
-        return { type: 'end' };
-
-      // Extended DSL Commands (Editor Cutscene Tool & Battle Skill Cutaways)
-      case 'camera': {
-        const parts = remaining.split(/\s+/);
-        return { type: 'camera', subcmd: parts[0], params: parts.slice(1), args };
-      }
-
-      case 'effect': {
-        const parts = remaining.split(/\s+/);
-        return { type: 'effect', subcmd: parts[0], params: parts.slice(1), args };
-      }
-
-      case 'text':
-        return { type: 'text', raw: remaining, args };
-
-      case 'speaker':
-        return { type: 'speaker', actor: remaining.trim(), meta: args };
-
-      case 'mode': {
-        const m = remaining.trim().toLowerCase();
-        return { type: 'mode', mode: m === 'live' || m === 'in-scene' ? 'live' : 'backdrop', args };
-      }
-
-      case 'label':
-        return { type: 'label', name: remaining.trim() };
-
-      case 'goto':
-      case 'jump':
-        return { type: 'goto', target: remaining.trim() };
-
-      case 'choice': {
-        // Supports: @choice "Option A" -> label_a | "Option B" -> label_b
-        const opts = remaining
-          .split('|')
-          .map(seg => seg.trim())
-          .filter(Boolean)
-          .map(seg => {
-            const m = seg.match(/^["']?(.+?)["']?\s*->\s*(\S+)$/);
-            return m ? { text: m[1].trim(), label: m[2].trim() } : { text: seg, label: null };
-          });
-        return { type: 'choice', options: opts, args };
-      }
-
-      case 'zone': {
-        const zParts = remaining.split(/\s+/).filter(Boolean);
-        return { type: 'zone', zoneId: zParts[0] || args.zone || '', options: args };
-      }
-
-      case 'sprite': {
-        const parts = remaining.split(/\s+/);
-        return {
-          type: 'sprite',
-          targetId: parts[0],
-          subcmd: parts[1],
-          params: parts.slice(2),
-          args,
-        };
-      }
-
-      case 'audio': {
-        const parts = remaining.split(/\s+/);
-        return { type: 'audio', subcmd: parts[0], target: parts[1], params: parts.slice(2), args };
-      }
-
-      case 'set': {
-        const parts = remaining.split(/\s+/);
-        return { type: 'set', key: parts[0], value: parts.slice(1).join(' '), args };
-      }
-
-      case 'hitstop':
-        return {
-          type: 'hitstop',
-          duration: Number(remaining.split(/\s+/)[0] || args.duration || 150),
-          args,
-        };
-
-      case 'timescale': {
-        const parts = remaining.split(/\s+/).filter(Boolean);
-        return {
-          type: 'timescale',
-          scale: Number(parts[0] ?? args.scale ?? 1.0),
-          durationMs: Number(parts[1] ?? args.duration ?? 0),
-          args,
-        };
-      }
-
-      case 'stagemode': {
-        const parts = remaining.split(/\s+/).filter(Boolean);
-        return {
-          type: 'stagemode',
-          unitId: parts[0] || args.unit || null,
-          options: { ...args, enabled: parts[0] !== 'off' },
-        };
-      }
-
-      case 'live3d': {
-        const flag = remaining.trim().toLowerCase();
-        return {
-          type: 'live3d',
-          enabled: flag !== 'off' && flag !== 'false' && flag !== '0',
-          args,
-        };
-      }
-
-      case 'wait': {
-        const ms = Number(remaining.split(/\s+/)[0] ?? args.duration ?? args.ms ?? 0);
-        return {
-          type: 'wait',
-          duration: Number.isFinite(ms) ? ms : 0,
-          args,
-        };
-      }
-
-      case 'vfx': {
-        const parts = remaining.split(/\s+/).filter(Boolean);
-        return {
-          type: 'vfx',
-          preset: parts[0] || args.preset || 'spark',
-          x: parts[1] !== undefined ? Number(parts[1]) : Number(args.x ?? 0),
-          y: parts[2] !== undefined ? Number(parts[2]) : Number(args.y ?? 0),
-          z: parts[3] !== undefined ? Number(parts[3]) : Number(args.z ?? 1),
-          args,
-        };
-      }
-
-      case 'damage': {
-        const parts = remaining.split(/\s+/).filter(Boolean);
-        // Support both `@damage 9999 [x=5] [y=5] [kind=crit]` and legacy `@damage x y amount kind`
-        const isSingleAmountForm =
-          parts.length === 1 ||
-          (parts.length <= 2 &&
-            (args.x !== undefined || args.y !== undefined || args.kind !== undefined));
-        return {
-          type: 'damage',
-          x: isSingleAmountForm ? Number(args.x ?? 0) : Number(parts[0] ?? args.x ?? 0),
-          y: isSingleAmountForm ? Number(args.y ?? 0) : Number(parts[1] ?? args.y ?? 0),
-          amount: isSingleAmountForm
-            ? (parts[0] ?? args.amount ?? 0)
-            : parts[2] !== undefined
-              ? parts[2]
-              : (args.amount ?? 0),
-          kind: args.kind || args.type || (isSingleAmountForm ? parts[1] : parts[3]) || 'damage',
-          args,
-        };
-      }
-
-      case 'bubble': {
-        // Non-blocking floating speech bubble over a moving sprite:
-        // @bubble hero "Watch out!" [duration=2000]  or  @bubble hero clear
-        const m = remaining.match(/^(\S+)\s+(.+)$/);
-        const spriteId = m ? m[1] : remaining.trim();
-        const rawText = m ? m[2].trim().replace(/^["']|["']$/g, '') : '';
-        return {
-          type: 'bubble',
-          spriteId,
-          text: rawText,
-          duration: Number(args.duration ?? 2200),
-          args,
-        };
-      }
-
-      case 'if':
-      case 'else':
-      case 'endif':
-      case 'sync':
-      case 'parallel':
-      case 'endparallel':
-        return { type: 'control', cmd, subcmd: cmd, raw: remaining, args };
-
-      default:
-        console.warn('[PxcPlayer] Unknown command:', cmd);
-        return null;
-    }
+    return parsePxcCommand(line);
   }
 
-  /**
-   * Parse bracket metadata [key=value,key2=value2,flag]
-   */
   parseBracket(bracketContent) {
-    const result = {};
-    const pairs = bracketContent.split(',');
-
-    for (const pair of pairs) {
-      const trimmed = pair.trim();
-      if (trimmed.includes('=')) {
-        const [key, ...valueParts] = trimmed.split('=');
-        let value = valueParts.join('=').trim().replace(/^"|"$/g, '');
-        // Type coercion
-        if (/^\d+$/.test(value)) value = parseInt(value, 10);
-        else if (/^\d+\.\d+$/.test(value)) value = parseFloat(value);
-        else if (value === 'true') value = true;
-        else if (value === 'false') value = false;
-        result[key.trim()] = value;
-      } else {
-        result[trimmed] = true;
-      }
-    }
-
-    return result;
+    return parsePxcBracket(bracketContent);
   }
 
   /**
@@ -785,37 +334,7 @@ export default class PxcPlayer {
    * @returns {string}
    */
   static compileVfxToPxc(vfxDef) {
-    if (!vfxDef || typeof vfxDef !== 'object') return '@end';
-    const name = vfxDef.name || vfxDef.id || 'VFX';
-    const tracks = Array.isArray(vfxDef.tracks) ? vfxDef.tracks : [];
-    if (tracks.length > 0) {
-      const sorted = [...tracks].sort((a, b) => (Number(a.timeMs) || 0) - (Number(b.timeMs) || 0));
-      const lines = [`# Skill Cutaway: ${name}`, '@live3d on'];
-      let lastTime = 0;
-      for (const step of sorted) {
-        const t = Number(step.timeMs) || 0;
-        const delta = Math.max(0, t - lastTime);
-        if (delta > 0) lines.push(`@wait ${delta}`);
-        lines.push(`${step.command} ${step.args || ''}`.trim());
-        lastTime = t;
-      }
-      lines.push('@live3d off', '@end');
-      return lines.join('\n');
-    }
-    const preset = vfxDef.preset || vfxDef.element || vfxDef.id || 'fire';
-    const count = Number(vfxDef.particles) || 48;
-    const dur = Math.max(200, Number(vfxDef.durationMs) || 900);
-    return [
-      `# Skill Cutaway: ${name}`,
-      '@live3d on',
-      `@camera zoom [distance=11] [pitch=24] [duration=${Math.round(dur * 0.3)}]`,
-      `@wait ${Math.round(dur * 0.25)}`,
-      `@vfx ${preset} [x=5] [y=5] [z=1] [count=${count}]`,
-      '@hitstop 120',
-      `@wait ${Math.round(dur * 0.45)}`,
-      '@live3d off',
-      '@end',
-    ].join('\n');
+    return compileVfxToPxc(vfxDef);
   }
 
   /**
@@ -2044,13 +1563,28 @@ export default class PxcPlayer {
    * Wait for duration
    */
   wait(duration) {
-    if (this.skipRequested || duration <= 0) return Promise.resolve();
+    const targetMs = Math.max(0, Number(duration) || 0);
+    if (this.skipRequested || targetMs <= 0) return Promise.resolve();
     return new Promise(resolve => {
-      const id = setTimeout(resolve, duration);
-      if (this.skipRequested) {
-        clearTimeout(id);
-        resolve();
-      }
+      let remaining = targetMs;
+      let last = Date.now();
+      const tick = () => {
+        if (this.skipRequested || this.playbackMachine.matches("stopped")) {
+          resolve();
+          return;
+        }
+        const now = Date.now();
+        if (!this.playbackMachine.matches("paused")) {
+          remaining -= Math.max(0, now - last);
+        }
+        last = now;
+        if (remaining <= 0) {
+          resolve();
+        } else {
+          setTimeout(tick, Math.min(25, remaining));
+        }
+      };
+      setTimeout(tick, Math.min(25, remaining));
     });
   }
 

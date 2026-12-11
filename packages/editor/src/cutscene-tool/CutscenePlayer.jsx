@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 're
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
 import { Button } from '../ui';
+import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
@@ -56,296 +57,146 @@ function generateBackdropPlaceholder(name) {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-function parseBracket(s) {
-  const out = {};
-  if (!s) return out;
-  s = s.trim();
-  debug('CutscenePlayer', '[parseBracket] Input:', s);
-  if (!s.startsWith('[')) return out;
-  s = s.slice(1, -1).trim();
-  if (!s) return out;
-  const parts = s
-    .split(',')
-    .map(p => p.trim())
-    .filter(Boolean);
-  parts.forEach(p => {
-    if (p.includes('=')) {
-      const [k, v] = p.split(/=(.+)/);
-      const val = v.replace(/^"|"$/g, '').trim();
-      if (/^\d+$/.test(val)) out[k] = parseInt(val, 10);
-      else if (/^\d+\.\d+$/.test(val)) out[k] = parseFloat(val);
-      else if (val === 'true' || val === 'false') out[k] = val === 'true';
-      else out[k] = val;
-    } else out[p] = true;
-  });
-  debug('CutscenePlayer', '[parseBracket] Output:', out);
-  return out;
-}
-
+/**
+ * Adapt canonical core-js PxcParser events into the CutscenePlayer stage model (ED-02).
+ * Keeps editor preview 100% aligned with pixospritz-core PxcPlayer syntax.
+ */
 function parseScript(text) {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const coreEvents = parsePxcScript(text || "");
   const scene = { meta: {}, chars: {}, resources: [], events: [] };
-  let pendingSpeaker = null;
-  let pendingChoices = null;
-  const flushChoices = () => {
-    if (pendingChoices && pendingChoices.length > 0) {
-      scene.events.push({ type: 'choice', payload: { options: pendingChoices }, blocking: true });
-      pendingChoices = null;
-    }
-  };
-  let i = 0;
-  while (i < lines.length) {
-    let raw = lines[i].trim();
-    if (!raw || raw.startsWith('#') || raw.startsWith('//')) {
-      flushChoices();
-      if (!raw) pendingSpeaker = null;
-      i++;
-      continue;
-    }
-    if (raw.startsWith('?')) {
-      pendingSpeaker = null;
-      const cm = raw.match(/^\?\s*(.+?)\s*->\s*(\S+)\s*$/);
-      if (cm) {
-        pendingChoices = pendingChoices || [];
-        pendingChoices.push({ text: cm[1].trim(), label: cm[2].trim() });
-      }
-      i++;
-      continue;
-    }
-    flushChoices();
-    const dlg = raw.match(/^(\*?)([A-Za-z0-9_]+)\s*:\s*(.*)$/);
-    if (dlg) {
-      const isCut = !!dlg[1];
-      const name = dlg[2];
-      let tail = dlg[3].trim();
-      let meta = {};
-      if (tail.startsWith('[')) {
-        const ci = tail.indexOf(']');
-        if (ci !== -1) {
-          meta = parseBracket(tail.slice(0, ci + 1));
-          tail = tail.slice(ci + 1).trim();
-        }
-      }
-      if (tail.startsWith('"""')) {
-        let content = tail.slice(3);
-        if (content.includes('"""')) content = content.split('"""')[0];
-        else {
-          i++;
-          while (i < lines.length && !lines[i].includes('"""')) {
-            content += lines[i] + '\n';
-            i++;
-          }
-          if (i < lines.length) content += lines[i].split('"""')[0];
-        }
+
+  const adaptEvent = ev => {
+    if (!ev) return;
+    switch (ev.type) {
+      case "char":
+        scene.chars[ev.name] = {
+          ...(ev.options || {}),
+          sprite: ev.sprite || ev.options?.sprite,
+          portrait: ev.portrait || ev.options?.portrait,
+        };
+        if (ev.sprite) scene.resources.push(ev.sprite);
+        if (ev.portrait) scene.resources.push(ev.portrait);
+        return;
+      case "backdrop":
+        if (ev.url) scene.resources.push(ev.url);
         scene.events.push({
-          type: isCut ? 'cutin' : 'dialogue',
-          actor: name,
-          payload: { text: content.trim(), meta },
+          type: "backdrop",
+          payload: { file: ev.url || "", options: ev.options || {} },
+          blocking: Boolean(ev.options?.blocking),
+        });
+        return;
+      case "dialogue":
+        scene.events.push({
+          type: ev.isCutin ? "cutin" : "dialogue",
+          actor: ev.actor,
+          payload: { text: ev.text || "", meta: ev.meta || {} },
           blocking: true,
         });
-        i++;
-        continue;
-      }
-      if (lines[i + 1] && lines[i + 1].trim().startsWith('"""')) {
-        i++;
-        let content = '';
-        if (lines[i].trim().startsWith('"""')) {
-          let rest = lines[i].replace(/.*?"""/, '');
-          if (rest.includes('"""')) content = rest.split('"""')[0];
-          else {
-            i++;
-            while (i < lines.length && !lines[i].includes('"""')) {
-              content += lines[i] + '\n';
-              i++;
-            }
-            if (i < lines.length) content += lines[i].split('"""')[0];
-          }
-        }
+        return;
+      case "action":
         scene.events.push({
-          type: isCut ? 'cutin' : 'dialogue',
-          actor: name,
-          payload: { text: content.trim(), meta },
-          blocking: true,
+          type: "action",
+          actor: ev.actor,
+          payload: { verb: ev.verb, args: ev.args || {} },
+          blocking: Boolean(ev.args?.blocking),
         });
-        i++;
-        continue;
-      }
-      scene.events.push({
-        type: isCut ? 'cutin' : 'dialogue',
-        actor: name,
-        payload: { text: tail, meta },
-        blocking: true,
-      });
-      i++;
-      continue;
-    }
-    if (raw.startsWith('@')) {
-      const m = raw.match(/^@([a-zA-Z_]+)\s*(.*)$/);
-      if (!m) {
-        i++;
-        continue;
-      }
-      const cmd = m[1];
-      let rest = m[2].trim();
-      let bracket = null;
-      const br = rest.match(/\[[^\]]*\]$/);
-      if (br) {
-        bracket = parseBracket(br[0]);
-        rest = rest.slice(0, rest.length - br[0].length).trim();
-      }
-      if (cmd === 'backdrop') {
-        const file = rest || bracket?.file || '';
-        if (file) scene.resources.push(file);
+        return;
+      case "hook":
+        if (ev.args?.name) scene.resources.push(ev.args.name);
         scene.events.push({
-          type: 'backdrop',
-          payload: { file, options: bracket || {} },
-          blocking: !!(bracket && bracket.blocking),
+          type: "hook",
+          payload: { hook: ev.action, args: ev.args || {} },
+          blocking: Boolean(ev.args?.blocking),
         });
-      } else if (cmd === 'char') {
-        const parts = rest.split(/\s+/);
-        const name = parts[0];
-        const attrs = {};
-        parts.slice(1).forEach(p => {
-          if (p.includes('=')) {
-            const [k, v] = p.split(/=(.+)/);
-            attrs[k] = v.replace(/^"|"$/g, '');
-          }
-        });
-        Object.assign(attrs, bracket || {});
-        scene.chars[name] = attrs;
-        if (attrs.sprite) scene.resources.push(attrs.sprite);
-      } else if (cmd === 'action') {
-        const parts = rest.match(/(?:[^\s[]+|\[[^\]]*\])/g) || [];
-        const name = parts[0];
-        const verb = parts[1];
-        const args = parseBracket(parts.slice(2).join('') || '');
+        return;
+      case "transition":
         scene.events.push({
-          type: 'action',
-          actor: name,
-          payload: { verb, args },
-          blocking: !!args.blocking,
+          type: "transition",
+          payload: { name: ev.effect || "fade", params: ev.options || {} },
+          blocking: !(ev.options && ev.options.nonblocking),
         });
-      } else if (cmd === 'do') {
-        const hook = rest.trim();
-        const args = bracket || {};
-        debug('CutscenePlayer', '[parseScript] @do command:', { cmd, rest, hook, args, bracket });
+        return;
+      case "mode":
+        scene.meta.mode = ev.mode;
+        scene.events.push({ type: "mode", payload: { mode: ev.mode }, blocking: false });
+        return;
+      case "live3d":
+        if (ev.enabled) scene.meta.mode = "live";
         scene.events.push({
-          type: 'hook',
-          payload: { hook, args },
-          blocking: !!args.blocking,
-        });
-        if (args.name) scene.resources.push(args.name);
-      } else if (cmd === 'transition') {
-        const name = rest.split(/\s+/)[0] || '';
-        scene.events.push({
-          type: 'transition',
-          payload: { name, params: bracket || {} },
-          blocking: !(bracket && bracket.nonblocking),
-        });
-      } else if (cmd === 'mode') {
-        const modeVal = rest.trim().toLowerCase() === 'live' ? 'live' : 'backdrop';
-        scene.meta.mode = modeVal;
-        scene.events.push({ type: 'mode', payload: { mode: modeVal }, blocking: false });
-      } else if (cmd === 'speaker') {
-        pendingSpeaker = { actor: rest.trim(), meta: bracket || {} };
-        if (bracket?.portrait) scene.resources.push(bracket.portrait);
-      } else if (cmd === 'label') {
-        scene.events.push({ type: 'label', payload: { name: rest.trim() }, blocking: false });
-      } else if (cmd === 'goto' || cmd === 'jump') {
-        scene.events.push({ type: 'goto', payload: { target: rest.trim() }, blocking: false });
-      } else if (cmd === 'choice') {
-        const opts = rest
-          .split('|')
-          .map(seg => seg.trim())
-          .filter(Boolean)
-          .map(seg => {
-            const cm = seg.match(/^["']?(.+?)["']?\s*->\s*(\S+)$/);
-            return cm ? { text: cm[1].trim(), label: cm[2].trim() } : { text: seg, label: null };
-          });
-        scene.events.push({ type: 'choice', payload: { options: opts }, blocking: true });
-      } else if (cmd === 'sprite') {
-        const sp = rest.split(/\s+/).filter(Boolean);
-        scene.events.push({
-          type: 'sprite',
-          actor: sp[0] || '',
-          payload: { subcmd: sp[1] || '', params: sp.slice(2), args: bracket || {} },
-          blocking: true,
-        });
-      } else if (cmd === 'zone') {
-        scene.events.push({
-          type: 'zone',
-          payload: { zoneId: rest.split(/\s+/)[0] || '', options: bracket || {} },
-          blocking: true,
-        });
-      } else if (cmd === 'bubble') {
-        const bMatch = rest.match(/^(\S+)\s+"([^"]+)"/);
-        if (bMatch) {
-          scene.events.push({
-            type: 'bubble',
-            actor: bMatch[1],
-            payload: { text: bMatch[2], duration: bracket?.duration || 2200 },
-            blocking: false,
-          });
-        }
-      } else if (cmd === 'wait') {
-        scene.events.push({
-          type: 'wait',
-          payload: { ms: parseInt(rest.split(/\s+/)[0], 10) || 300 },
-          blocking: true,
-        });
-      } else if (
-        cmd === 'vfx' ||
-        cmd === 'camera' ||
-        cmd === 'hitstop' ||
-        cmd === 'damage' ||
-        cmd === 'audio' ||
-        cmd === 'effect'
-      ) {
-        scene.events.push({
-          type: cmd,
-          payload: { raw: rest, args: bracket || {} },
+          type: "mode",
+          payload: { mode: ev.enabled ? "live" : "backdrop" },
           blocking: false,
         });
-      } else if (cmd === 'end') {
-        scene.events.push({ type: 'end', payload: {}, blocking: false });
-      }
-      i++;
-      continue;
-    }
-    if (raw.startsWith('waitInput')) {
-      pendingSpeaker = null;
-      scene.events.push({ type: 'waitInput', payload: {}, blocking: true });
-      i++;
-      continue;
-    }
-    if (raw.startsWith('wait ')) {
-      pendingSpeaker = null;
-      const mm = raw.match(/^wait\s+(\d+)/);
-      if (mm)
-        scene.events.push({ type: 'wait', payload: { ms: parseInt(mm[1], 10) }, blocking: true });
-      i++;
-      continue;
-    }
-    if (pendingSpeaker && !raw.includes(':')) {
-      scene.events.push({
-        type: 'dialogue',
-        actor: pendingSpeaker.actor,
-        payload: {
-          text: raw.replace(/^["']|["']$/g, ''),
-          meta: {
-            ...pendingSpeaker.meta,
-            sprite: pendingSpeaker.meta.portrait || pendingSpeaker.meta.sprite || '',
+        return;
+      case "label":
+        scene.events.push({ type: "label", payload: { name: ev.name }, blocking: false });
+        return;
+      case "goto":
+        scene.events.push({ type: "goto", payload: { target: ev.target }, blocking: false });
+        return;
+      case "choice":
+        scene.events.push({ type: "choice", payload: { options: ev.options || [] }, blocking: true });
+        return;
+      case "sprite":
+        scene.events.push({
+          type: "sprite",
+          actor: ev.targetId || "",
+          payload: { subcmd: ev.subcmd || "", params: ev.params || [], args: ev.args || {} },
+          blocking: true,
+        });
+        return;
+      case "zone":
+        scene.events.push({
+          type: "zone",
+          payload: { zoneId: ev.zoneId || "", options: ev.options || {} },
+          blocking: true,
+        });
+        return;
+      case "bubble":
+        scene.events.push({
+          type: "bubble",
+          actor: ev.spriteId || "",
+          payload: { text: ev.text || "", duration: ev.duration || 2200 },
+          blocking: false,
+        });
+        return;
+      case "wait":
+        scene.events.push({
+          type: "wait",
+          payload: { ms: Number(ev.duration) || 200 },
+          blocking: true,
+        });
+        return;
+      case "waitInput":
+        scene.events.push({ type: "waitInput", payload: {}, blocking: true });
+        return;
+      case "end":
+        scene.events.push({ type: "end", payload: {}, blocking: false });
+        return;
+      case "parallel":
+        for (const sub of ev.events || []) adaptEvent(sub);
+        return;
+      case "text":
+        scene.events.push({
+          type: "dialogue",
+          actor: ev.args?.speaker || ev.args?.actor || "",
+          payload: { text: ev.raw || "", meta: ev.args || {} },
+          blocking: true,
+        });
+        return;
+      default:
+        scene.events.push({
+          type: ev.type,
+          payload: {
+            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(" "),
+            args: ev.args || ev.options || {},
           },
-        },
-        blocking: true,
-      });
-      i++;
-      continue;
+          blocking: false,
+        });
     }
-    scene.events.push({ type: 'raw', payload: { text: raw }, blocking: false });
-    i++;
-  }
-  flushChoices();
+  };
+
+  for (const ev of coreEvents) adaptEvent(ev);
   return scene;
 }
 

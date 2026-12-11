@@ -24,24 +24,19 @@ export const PERSPECTIVES = [
     id: 'story',
     label: 'Story',
     description:
-      'Storyteller — cutscenes, dialogue, character builder, RPG database, modes & menus',
-    tools: [
-      'cutscene-tool',
-      'character-builder',
-      'avatar-viewer',
-      'rpg-database-editor',
-      'mode-editor',
-      'menu-editor',
-      'hud-editor',
-    ],
+      'Story & Systems — cutscenes, dialogue, State & World Database, game modes, HUD & menus',
+    tools: ['cutscene-tool', 'rpg-database-editor', 'mode-editor', 'menu-editor', 'hud-editor'],
     defaultTool: 'cutscene-tool',
   },
   {
     id: 'craft',
     label: 'Craft',
-    description: 'Craftsman — sprites, tilesets, tile composer, 3D blocks, VFX & models',
+    description:
+      'Craftsman — sprites, Character Designer & Avatars (.pxa), tilesets, tile composer, 3D blocks, VFX & models',
     tools: [
       'sprite-editor',
+      'character-builder',
+      'avatar-viewer',
       'sprite-baker',
       'tileset-editor',
       'tile-editor',
@@ -94,10 +89,8 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
   'network-editor',
 ]);
 
-/** Normalize legacy/registry tool aliases onto canonical rail IDs. */
+/** Canonical tool ID resolution (alias shims removed in ED-03). */
 export function normalizeToolId(toolId) {
-  if (toolId === 'project-overview') return 'world-overview';
-  if (toolId === 'geometry-editor-3d') return 'geometry-editor';
   return toolId || 'world-overview';
 }
 

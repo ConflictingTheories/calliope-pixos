@@ -58,7 +58,7 @@ const AI_GENERATOR_ENABLED = (() => {
 
 export const TOOLS = [
   defineTool({
-    id: 'project-overview',
+    id: 'world-overview',
     title: 'World Overview',
     load: () => import('../components/ProjectOverview.jsx'),
     matches: () => false,
@@ -116,10 +116,11 @@ export const TOOLS = [
   }),
   defineTool({
     id: 'character-builder',
-    title: 'Character Builder',
+    title: 'Character Designer',
     load: () => import('../character-builder/index.jsx'),
     matches: n =>
       n.endsWith('.json') &&
+      !/(?:^|\/)sprites\//i.test(n) &&
       (/(?:^|\/)characters\/[^/]+\.json$/i.test(n) ||
         /(?:^|\/)data\/character-schema\.json$/i.test(n)),
     chunk: 'tool-character-builder',
@@ -184,8 +185,7 @@ export const TOOLS = [
     title: 'Sprite Editor',
     load: () => import('../sprite-editor/index.jsx'),
     matches: n =>
-      /(?:^|\/)sprites\/[^/]+(?:\/sprite)?\.json$/i.test(n) ||
-      /(?:^|\/)sprite\.json$/i.test(n),
+      /(?:^|\/)sprites\/.+\.json$/i.test(n) || /(?:^|\/)sprite\.json$/i.test(n),
     chunk: 'tool-sprite',
   }),
   defineTool({
@@ -193,21 +193,23 @@ export const TOOLS = [
     title: 'Menu Editor',
     load: () => import('../menu-editor/MenuEditorTool.jsx'),
     matches: n =>
-      /(?:^|\/)menus\/[^/]+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
+      /(?:^|\/)menus\/.+\.json$/i.test(n) || /(?:^|\/)menus?\.json$/i.test(n),
     chunk: 'tool-menu',
   }),
   defineTool({
     id: 'mode-editor',
     title: 'Mode Editor',
     load: () => import('../components/ModeEditor.jsx'),
-    matches: n => /(?:^|\/)modes\/[^/]+\.json$/i.test(n) || /(?:^|\/)modes\.json$/i.test(n),
+    matches: n =>
+      /(?:^|\/)modes\/(?:[^/]+\/)?[^/]+\.json$/i.test(n) || /(?:^|\/)modes\.json$/i.test(n),
     chunk: 'tool-mode',
   }),
   defineTool({
     id: 'hud-editor',
     title: 'HUD & UI Studio',
     load: () => import('../hud-editor/index.jsx'),
-    matches: () => false,
+    matches: n =>
+      /(?:^|\/)hud\.json$/i.test(n) || /(?:^|\/)(?:hud|ui)\/.+\.json$/i.test(n),
     chunk: 'tool-hud',
   }),
   defineTool({
@@ -248,14 +250,8 @@ export const TOOLS = [
 /** JSON files fall back to the script editor when no specialist matches. */
 export const FALLBACK_TOOL_ID = 'script-editor';
 
-const TOOL_ALIASES = {
-  'geometry-editor-3d': 'geometry-editor',
-  'world-overview': 'project-overview',
-};
-
 export function getTool(id) {
-  const canonicalId = TOOL_ALIASES[id] || id;
-  return TOOLS.find(t => t.id === canonicalId) || null;
+  return TOOLS.find(t => t.id === id) || null;
 }
 
 /**

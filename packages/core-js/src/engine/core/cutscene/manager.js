@@ -11,19 +11,19 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
+import PxcPlayer from './PxcPlayer.js';
+
 /**
- * @fileoverview Pixos Cutscene Manager
+ * @fileoverview Pixos Cutscene Manager (CJ-01)
  *
- * This minimal manager supports registering named cutscenes composed of
- * sequential steps (wait, transition, load zone). A cutscene can be
- * started via the engine API or Lua and will run asynchronously,
- * blocking player input until complete. Additional step types can be
- * added as needed.
+ * Unified cutscene coordinator that routes both legacy step-queue cutscenes
+ * (`register`/`start`/`runSteps`) and SpritzCut 2.0 (`.pxc` / `.vfx.json`)
+ * playback through a single pause-aware clock and deterministic teardown path.
  */
 
 /**
  * @typedef {object} CutsceneStep
- * @property {string} type - The type of step ('wait', 'transition', 'load_zone', 'action', 'set_backdrop', 'show_cutout').
+ * @property {string} type - Step type ('wait', 'transition', 'load_zone', 'action', 'set_backdrop', 'show_cutout', 'pxc', 'vfx', 'camera', 'audio').
  * @property {number} [ms] - Milliseconds to wait (for 'wait' type).
  * @property {string} [effect] - Transition effect (for 'transition' and 'load_zone' types).
  * @property {string} [direction] - Transition direction ('in' or 'out', for 'transition' type).
@@ -38,107 +38,197 @@
  * @property {string} [position] - Position ('left' or 'right') for cutout (for 'show_cutout' type).
  */
 
-/**
- * CutsceneManager - Manages cutscenes in the Pixos game engine.
- * Supports registering and playing sequential cutscene steps asynchronously.
- */
 export default class CutsceneManager {
   /**
-   * Creates an instance of CutsceneManager.
-   * @param {import('../index.js').default} engine - The main game engine instance.
+   * @param {import('../index.js').default} engine
    */
   constructor(engine) {
-    /** @type {import('../index.js').default} */
     this.engine = engine;
     /** @type {Object.<string, CutsceneStep[]>} */
-    this.scenes = {}; // Registered cutscenes: name -> array of steps
+    this.scenes = {};
     /** @type {CutsceneStep[]} */
-    this.queue = []; // Queue of steps for the currently active cutscene
-    /** @type {boolean} */
+    this.queue = [];
     this.active = false;
-    /** @type {Promise<void>|null} */
+    this.paused = false;
     this._currentPromise = null;
-    /** @type {string|null} */
-    this.currentBackdrop = null; // Current backdrop label
-    /** @type {Array} */
-    this.currentCutouts = []; // Array of {sprite, cutout, position} objects
+    this._runToken = 0;
+    this._waitRemainingMs = 0;
+    this._waitResolve = null;
+    this._onCompleteResolvers = [];
+    this.activePxcPlayer = null;
+    this.currentBackdrop = null;
+    this.currentCutouts = [];
   }
 
-  /**
-   * Registers a cutscene definition.
-   * @param {string} name - The name of the cutscene.
-   * @param {CutsceneStep[]} steps - The array of cutscene steps.
-   */
   register = (name, steps) => {
     this.scenes[name] = Array.isArray(steps) ? steps.slice() : [];
   };
 
-  /**
-   * Checks if a cutscene is registered.
-   * @param {string} name - The name of the cutscene.
-   * @returns {boolean} True if the cutscene is registered.
-   */
+  unregister = name => {
+    delete this.scenes[name];
+  };
+
   isRegistered = name => {
     return name in this.scenes;
   };
 
   /**
-   * Starts playing a cutscene by name.
-   * @param {string} name - The name of the cutscene to start.
+   * Starts playing a registered cutscene by name.
+   * @param {string} name
+   * @returns {Promise<void>} Resolves when the cutscene finishes or is skipped.
    */
   start = name => {
     const def = this.scenes[name];
     if (!def) {
       console.warn('Cutscene not found:', name);
-      return;
+      return Promise.resolve();
     }
-    this.queue = def.slice();
-    this.active = true;
-    this._currentPromise = null;
-    this.currentBackdrop = null; // Reset backdrop
-    this.currentCutouts = []; // Reset cutouts
+    return this.runSteps(def);
   };
 
   /**
-   * Skips the active cutscene.
+   * Runs an ad-hoc array of cutscene steps through the unified pause-aware pipeline.
+   * @param {CutsceneStep[]} steps
+   * @returns {Promise<void>}
+   */
+  runSteps = steps => {
+    if (this.active) {
+      this.skip();
+    }
+    this._runToken += 1;
+    this.queue = Array.isArray(steps) ? steps.slice() : [];
+    this.active = true;
+    this.paused = false;
+    this._currentPromise = null;
+    this._waitRemainingMs = 0;
+    this._waitResolve = null;
+    this.currentBackdrop = null;
+    this.currentCutouts = [];
+
+    return new Promise(resolve => {
+      this._onCompleteResolvers.push(resolve);
+      this.update(0);
+    });
+  };
+
+  /**
+   * Plays a SpritzCut 2.0 (.pxc) script string via PxcPlayer.
+   * @param {string} scriptText
+   * @param {object} [callbacks]
+   * @returns {Promise<void>}
+   */
+  playPxc = async (scriptText, callbacks = {}) => {
+    if (this.active) {
+      this.skip();
+    }
+    this.active = true;
+    const player = new PxcPlayer(this.engine, callbacks);
+    this.activePxcPlayer = player;
+    try {
+      await player.playCutscene(scriptText);
+    } finally {
+      if (this.activePxcPlayer === player) {
+        this.activePxcPlayer = null;
+        this.active = false;
+      }
+      this._flushCompletion();
+    }
+  };
+
+  pause = () => {
+    this.paused = true;
+    this.activePxcPlayer?.pause?.();
+  };
+
+  resume = () => {
+    this.paused = false;
+    this.activePxcPlayer?.resume?.();
+  };
+
+  _isEnginePaused = () => {
+    return Boolean(this.paused || this.engine?.isPaused || this.engine?.spritz?.world?.isPaused);
+  };
+
+  _flushCompletion = () => {
+    const resolvers = this._onCompleteResolvers.splice(0);
+    for (const fn of resolvers) {
+      try {
+        fn();
+      } catch {
+        // ignore listener errors
+      }
+    }
+  };
+
+  /**
+   * Deterministically skips the active cutscene and tears down all visual/async state.
    */
   skip = () => {
+    this._runToken += 1;
     this.queue = [];
     this.active = false;
+    this.paused = false;
+    this._currentPromise = null;
+    this._waitRemainingMs = 0;
+    if (this._waitResolve) {
+      const res = this._waitResolve;
+      this._waitResolve = null;
+      res();
+    }
+    if (this.activePxcPlayer) {
+      this.activePxcPlayer.skip();
+      this.activePxcPlayer.stop();
+      this.activePxcPlayer = null;
+    }
+    this.currentBackdrop = null;
+    this.currentCutouts = [];
+    this.engine?.hud?.setBackdrop?.(null);
+    this.engine?.hud?.setCutouts?.([]);
+    this._flushCompletion();
   };
 
-  /**
-   * Checks if a cutscene is running.
-   * @returns {boolean} True if a cutscene is active.
-   */
   isRunning = () => {
-    return this.active;
+    return Boolean(this.active || this.activePxcPlayer?.playbackMachine?.matches?.('playing'));
   };
 
   /**
-   * Updates the cutscene manager each frame.
+   * Advances the pause-aware frame clock and executes queued steps.
+   * @param {number} [dtMs=16.67] - Elapsed frame time in milliseconds (accepts seconds if <= 1 and > 0).
    */
-  update = () => {
-    if (!this.active) return;
-    // if a step is currently processing, wait
+  update = (dtMs = 16.67) => {
+    if (!this.active || this.activePxcPlayer) return;
+    if (this._isEnginePaused()) return;
+
+    // Advance active pause-aware wait timer
+    if (this._waitResolve) {
+      const deltaMs = dtMs > 0 && dtMs <= 1 ? dtMs * 1000 : Math.max(0, Number(dtMs) || 0);
+      this._waitRemainingMs -= deltaMs;
+      if (this._waitRemainingMs <= 0) {
+        const res = this._waitResolve;
+        this._waitResolve = null;
+        this._waitRemainingMs = 0;
+        res();
+      }
+      return;
+    }
+
     if (this._currentPromise) return;
+
     const step = this.queue.shift();
     if (!step) {
       this.active = false;
+      this._flushCompletion();
       return;
     }
-    // execute step and on completion call update again to process next
+
+    const token = this._runToken;
     let promise;
     switch (step.type) {
-      // todo -- add addiitonal step support:
-      // -- Thinking along the lines of run script, dialogue, picker, music, sprite and object actions, etc.
-      // -- in theory should be able to script a scene, set flags too, and have it proceed to the next scene if
-      // -- if another one follows. -- I should be able to script a basic 'movie' using this
       case 'action':
         promise = this.runAction(step);
         break;
       case 'wait':
-        promise = this.wait(step.ms || 0);
+        promise = this.wait(step.ms ?? step.duration ?? 0);
         break;
       case 'transition':
         promise = this.transition(step);
@@ -152,33 +242,65 @@ export default class CutsceneManager {
       case 'show_cutout':
         promise = this.showCutout(step);
         break;
+      case 'pxc': {
+        const player = new PxcPlayer(this.engine);
+        this.activePxcPlayer = player;
+        promise = (
+          step.file ? player.playCutsceneFile(step.file) : player.playCutscene(step.script || '')
+        ).finally(() => {
+          if (this.activePxcPlayer === player) this.activePxcPlayer = null;
+        });
+        break;
+      }
+      case 'vfx': {
+        const player = new PxcPlayer(this.engine);
+        this.activePxcPlayer = player;
+        promise = player.playVfxTimeline(step.vfx || step).finally(() => {
+          if (this.activePxcPlayer === player) this.activePxcPlayer = null;
+        });
+        break;
+      }
+      case 'camera':
+      case 'audio':
+      case 'bubble':
+      case 'hitstop':
+      case 'effect': {
+        const player = new PxcPlayer(this.engine);
+        promise = player.handleEvent(step);
+        break;
+      }
       default:
         console.warn('Unknown cutscene step:', step.type);
         promise = Promise.resolve();
     }
+
     this._currentPromise = promise;
-    promise.then(() => {
+    Promise.resolve(promise).then(() => {
+      if (this._runToken !== token) return;
       this._currentPromise = null;
-      this.update();
+      if (this.active) {
+        this.update(0);
+      }
     });
   };
 
   /**
-   * Waits for a specified number of milliseconds.
-   * @param {number} ms - The milliseconds to wait.
-   * @returns {Promise<void>} A promise that resolves after the wait.
+   * Pause-aware frame-clock wait. Resolves once `ms` of unpaused frame time
+   * elapses via `update(dt)`, or immediately on `skip()`.
+   * @param {number} ms
+   * @returns {Promise<void>}
    */
   wait = ms => {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    const duration = Math.max(0, Number(ms) || 0);
+    if (duration <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+      this._waitRemainingMs = duration;
+      this._waitResolve = resolve;
+    });
   };
 
-  /**
-   * Handles a transition step.
-   * @param {CutsceneStep} step - The transition step.
-   * @returns {Promise<void>} A promise that resolves when the transition completes.
-   */
   transition = step => {
-    const rm = this.engine.renderManager;
+    const rm = this.engine?.renderManager;
     if (!rm) return Promise.resolve();
     const effect = step.effect || 'fade';
     const direction = step.direction || 'out';
@@ -186,25 +308,15 @@ export default class CutsceneManager {
     return rm.startTransition({ effect, direction, duration });
   };
 
-  /**
-   * Runs an action step.
-   * @param {CutsceneStep} step - The action step.
-   * @returns {Promise<void>} A promise that resolves when the action completes.
-   */
   runAction = step => {
     const action = step.action;
     if (!action) return Promise.resolve();
-    return action();
+    return Promise.resolve(action());
   };
 
-  /**
-   * Loads a zone as part of a cutscene.
-   * @param {CutsceneStep} step - The load_zone step.
-   * @returns {Promise<void>} A promise that resolves when the zone is loaded.
-   */
   loadZone = step => {
     const { zone, remotely = false, zip } = step;
-    if (!zone || !this.engine.spritz || !this.engine.spritz.world) {
+    if (!zone || !this.engine?.spritz?.world) {
       return Promise.resolve();
     }
     if (zip) {
@@ -213,28 +325,18 @@ export default class CutsceneManager {
     return this.engine.spritz.world.loadZone(zone, remotely, false, null);
   };
 
-  /**
-   * Sets the backdrop for the cutscene.
-   * @param {CutsceneStep} step - The set_backdrop step.
-   * @returns {Promise<void>} A promise that resolves when the backdrop is set.
-   */
   setBackdrop = step => {
     this.currentBackdrop = step.backdrop || null;
+    this.engine?.hud?.setBackdrop?.(this.currentBackdrop);
     return Promise.resolve();
   };
 
-  /**
-   * Shows a cutout in the cutscene.
-   * @param {CutsceneStep} step - The show_cutout step.
-   * @returns {Promise<void>} A promise that resolves when the cutout is shown.
-   */
   showCutout = step => {
     const { sprite, cutout, position = 'left' } = step;
     if (sprite && cutout) {
-      // Remove existing cutout for this sprite if any
       this.currentCutouts = this.currentCutouts.filter(c => c.sprite !== sprite);
-      // Add new cutout
       this.currentCutouts.push({ sprite, cutout, position });
+      this.engine?.hud?.setCutouts?.(this.currentCutouts);
     }
     return Promise.resolve();
   };

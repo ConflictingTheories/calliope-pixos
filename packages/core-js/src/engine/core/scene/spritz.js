@@ -84,9 +84,10 @@ export default class Spritz {
 
   /**
    * Load a spritz manifest from a remote URL.
-   * Fetches the manifest JSON, then loads each zone listed.
+   * Validates and migrates the manifest via pixospritz-specs (v1.1.0),
+   * then loads canonical `initialZones` (or `maps` entries).
    * @param {string} src - URL to the manifest JSON
-   * @returns {Promise<object>} The loaded manifest
+   * @returns {Promise<object>} The validated & migrated manifest
    */
   loadSpritzManifest = async src => {
     const world = this.world;
@@ -99,20 +100,30 @@ export default class Spritz {
       throw new Error(`loadSpritzManifest: failed to fetch ${src} (${response.status})`);
     }
 
-    const manifest = await response.json();
+    const rawManifest = await response.json();
+    const { migrateManifest } = await import('pixospritz-specs/migrations');
+    const { validateManifest } = await import('pixospritz-specs/validator');
 
-    // Load each zone in the manifest
-    const zones = manifest.zones || [];
-    for (const zoneEntry of zones) {
-      const zoneId = typeof zoneEntry === 'string' ? zoneEntry : zoneEntry.id;
+    const { manifest } = migrateManifest(rawManifest);
+    const validation = validateManifest(manifest);
+    const errors = validation.issues.filter(i => i.severity === 'error');
+    if (errors.length > 0) {
+      throw new Error(
+        `loadSpritzManifest: invalid spritz manifest (${errors.map(e => e.message).join('; ')})`
+      );
+    }
+
+    this.manifest = manifest;
+
+    const initialZones =
+      Array.isArray(manifest.initialZones) && manifest.initialZones.length > 0
+        ? manifest.initialZones
+        : Object.keys(manifest.maps || {});
+
+    for (const zoneId of initialZones) {
       if (zoneId) {
         await world.loadZone(zoneId, true);
       }
-    }
-
-    // Set starting zone if specified
-    if (manifest.startZone) {
-      await world.loadZone(manifest.startZone, true);
     }
 
     return manifest;
@@ -151,8 +162,9 @@ export default class Spritz {
   };
 
   /**
-   * Export the current player avatar to a zip file.
-   * @returns {Promise<void>}
+   * Export the current player avatar as a canonical `.pxa` Universal Avatar bundle
+   * via `engine.avatarBundleManager` (CJ-02).
+   * @returns {Promise<Uint8Array>} The exported `.pxa` archive bytes
    */
   exportAvatar = async () => {
     const world = this.world;
@@ -160,36 +172,53 @@ export default class Spritz {
       throw new Error('exportAvatar: world not initialized. Call init() first.');
     }
 
-    const avatar =
-      world.avatarManager && world.avatarManager.getAvatar
-        ? world.avatarManager.getAvatar()
-        : world.playerAvatar || null;
+    let bytes = null;
+    const bundleMgr = this.engine?.avatarBundleManager;
+    if (bundleMgr && typeof bundleMgr.exportToBytes === 'function') {
+      bytes = await bundleMgr.exportToBytes();
+    } else {
+      const avatar =
+        world.avatarManager && world.avatarManager.getAvatar
+          ? world.avatarManager.getAvatar()
+          : world.playerAvatar || null;
 
-    if (!avatar) {
-      throw new Error('exportAvatar: no avatar to export');
+      if (!avatar) {
+        throw new Error('exportAvatar: no avatar to export');
+      }
+
+      const { createAvatarDoc } = await import('pixospritz-specs/byoc');
+      const avatarData =
+        typeof avatar.serialize === 'function'
+          ? avatar.serialize()
+          : {
+              id: avatar.id || 'avatar',
+              name: avatar.name || avatar.id || 'Avatar',
+              sprite: avatar.spriteId || avatar.sprite || 'sprites/avatar.json',
+            };
+      const doc = createAvatarDoc({
+        id: avatarData.id || 'avatar',
+        name: avatarData.name || 'Avatar',
+        sprite: avatarData.sprite,
+        stats: avatarData.stats,
+      });
+      const zip = new JSZip();
+      zip.file('avatar.json', JSON.stringify(doc, null, 2));
+      bytes = await zip.generateAsync({ type: 'uint8array' });
     }
 
-    const avatarData =
-      typeof avatar.serialize === 'function'
-        ? avatar.serialize()
-        : {
-            id: avatar.id,
-            position: avatar.position,
-            sprite: avatar.spriteId || avatar.sprite,
-          };
+    if (typeof document !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+      const blob = new Blob([bytes], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'avatar.pxa';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
 
-    const zip = new JSZip();
-    zip.folder('pixos').file('avatar.json', JSON.stringify(avatarData, null, 2));
-    const blob = await zip.generateAsync({ type: 'blob' });
-    // Native download (no file-saver dependency)
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'avatar.zip';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    return bytes;
   };
 
   /**

@@ -39,11 +39,9 @@ describe('ai-generator isolation (P6-10)', () => {
     expect(TOOLS.some(t => t.id === 'ai-generator')).toBe(true);
   });
 
-  it('deduplicates geometry-editor and resolves legacy geometry-editor-3d alias', () => {
+  it('registers canonical geometry-editor and world-overview without alias shims', () => {
     expect(TOOLS.filter(t => t.id.startsWith('geometry-editor')).length).toBe(1);
-    const canonical = getTool('geometry-editor');
-    const aliased = getTool('geometry-editor-3d');
-    expect(canonical).not.toBeNull();
-    expect(aliased).toBe(canonical);
+    expect(getTool('geometry-editor')).not.toBeNull();
+    expect(getTool('world-overview')).not.toBeNull();
   });
 });
