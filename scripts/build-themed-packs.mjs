@@ -446,6 +446,7 @@ function drawAnimatedWaterOrEnergy(ctx, pal, frame, kind) {
   const shift = frame * 4;
   if (kind === 'stars') {
     const rng = makeRng(900 + frame * 17);
+    void rng;
     for (let y = 0; y < 32; y += 2) {
       for (let x = 0; x < 32; x += 2) {
         if ((x + y + shift) % 12 === 0) ctx.rect(x, y, 2, 2, pal.base, 140);

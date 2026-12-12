@@ -105,6 +105,7 @@ const FIELD_DEFS = [
 
 export default function ProjectSettings({
   manifest,
+  initialSection = 'general',
   onSave,
   onClose,
   onOpenHudStudio,
@@ -113,7 +114,11 @@ export default function ProjectSettings({
   const [values, setValues] = useState({});
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [section, setSection] = useState('general');
+  const [section, setSection] = useState(initialSection || 'general');
+
+  useEffect(() => {
+    if (initialSection) setSection(initialSection);
+  }, [initialSection]);
 
   useEffect(() => {
     setValues({ ...(manifest || {}) });
@@ -271,7 +276,7 @@ export default function ProjectSettings({
         >
           {[
             { id: 'general', label: 'Identity & World' },
-            { id: 'display', label: 'Display, Audio & Saves' },
+            { id: 'display', label: 'Display, Audio & Game Saves' },
             { id: 'byoc', label: 'BYOC & Avatars' },
             { id: 'effects', label: 'Post-Processing' },
           ].map(tab => (
@@ -419,7 +424,9 @@ export default function ProjectSettings({
           </div>
 
           <hr style={{ margin: '12px 0', opacity: 0.2 }} />
-          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Save System Configuration</h3>
+          <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>
+            Game Save System Configuration (Runtime Player Slots)
+          </h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <Field label="Save Slots">
               <Input
@@ -855,6 +862,7 @@ export default function ProjectSettings({
 
 ProjectSettings.propTypes = {
   manifest: PropTypes.object,
+  initialSection: PropTypes.string,
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
   onOpenHudStudio: PropTypes.func,

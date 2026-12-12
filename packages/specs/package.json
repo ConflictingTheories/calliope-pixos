@@ -17,6 +17,7 @@
     "./byoc": "./src/byoc.js",
     "./pack": "./src/pack.js",
     "./ecosystem": "./src/ecosystem.js",
+    "./viewport": "./src/viewport.js",
     "./math/*": "./math/*.json",
     "./formats/*": "./formats/*.json",
     "./constants/*": "./constants/*.json",

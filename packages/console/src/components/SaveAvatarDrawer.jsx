@@ -23,6 +23,7 @@ export default function SaveAvatarDrawer({
   onClose,
 }) {
   const [confirmOverwriteSlot, setConfirmOverwriteSlot] = useState(null);
+  const [confirmDeleteSlot, setConfirmDeleteSlot] = useState(null);
 
   useEffect(() => {
     const onKeyDown = e => {
@@ -59,17 +60,48 @@ export default function SaveAvatarDrawer({
             <div className="save-slot-time">{formatTimestamp(autosaveMeta.timestamp)}</div>
           </div>
           <div className="save-slot-actions">
-            <button type="button" className="launcher-button compact" onClick={() => onLoadSlot(0)}>
-              Load
-            </button>
-            <button
-              type="button"
-              className="launcher-button secondary compact"
-              onClick={() => onDeleteSlot(0)}
-              title="Delete Autosave"
-            >
-              Delete
-            </button>
+            {confirmDeleteSlot === 0 ? (
+              <>
+                <button
+                  type="button"
+                  className="launcher-button compact"
+                  onClick={() => {
+                    setConfirmDeleteSlot(null);
+                    onDeleteSlot(0);
+                  }}
+                >
+                  Confirm Delete?
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => setConfirmDeleteSlot(null)}
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="launcher-button compact"
+                  onClick={() => onLoadSlot(0)}
+                >
+                  Load
+                </button>
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={() => {
+                    setConfirmOverwriteSlot(null);
+                    setConfirmDeleteSlot(0);
+                  }}
+                  title="Delete Autosave"
+                >
+                  Delete
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -78,7 +110,8 @@ export default function SaveAvatarDrawer({
         {Array.from({ length: slotCount }, (_, idx) => {
           const slotId = idx + 1;
           const meta = slotMap.get(slotId);
-          const isConfirming = confirmOverwriteSlot === slotId;
+          const isConfirmingOverwrite = confirmOverwriteSlot === slotId;
+          const isConfirmingDelete = confirmDeleteSlot === slotId;
           return (
             <div key={slotId} className="save-slot-row">
               <div className="save-slot-meta">
@@ -91,7 +124,7 @@ export default function SaveAvatarDrawer({
                 </div>
               </div>
               <div className="save-slot-actions">
-                {isConfirming ? (
+                {isConfirmingOverwrite ? (
                   <>
                     <button
                       type="button"
@@ -111,12 +144,33 @@ export default function SaveAvatarDrawer({
                       Cancel
                     </button>
                   </>
+                ) : isConfirmingDelete ? (
+                  <>
+                    <button
+                      type="button"
+                      className="launcher-button compact"
+                      onClick={() => {
+                        setConfirmDeleteSlot(null);
+                        onDeleteSlot(slotId);
+                      }}
+                    >
+                      Confirm Delete?
+                    </button>
+                    <button
+                      type="button"
+                      className="launcher-button secondary compact"
+                      onClick={() => setConfirmDeleteSlot(null)}
+                    >
+                      Cancel
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button
                       type="button"
                       className="launcher-button compact"
                       onClick={() => {
+                        setConfirmDeleteSlot(null);
                         if (meta) {
                           setConfirmOverwriteSlot(slotId);
                         } else {
@@ -138,7 +192,10 @@ export default function SaveAvatarDrawer({
                       <button
                         type="button"
                         className="launcher-button secondary compact"
-                        onClick={() => onDeleteSlot(slotId)}
+                        onClick={() => {
+                          setConfirmOverwriteSlot(null);
+                          setConfirmDeleteSlot(slotId);
+                        }}
                         title={`Delete Slot ${slotId}`}
                       >
                         Delete

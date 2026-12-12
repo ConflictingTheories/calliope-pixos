@@ -23,6 +23,7 @@ import { migrateManifest } from 'pixospritz-specs/migrations';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import { buildAssetGraph, fnv1a } from 'pixospritz-specs/asset-graph';
 import { resolvePolicy } from '@Engine/scripting/script-policy.js';
+import { resolveViewportDimensions } from 'pixospritz-specs/viewport';
 import RemotePackage from '../engine/utils/RemotePackage.js';
 
 /**
@@ -551,16 +552,29 @@ export default class SpritzPlayer extends DynamicSpritz {
    * @param {object} [options] - Mount options
    * @param {string} [options.manifestHash] - Expected §8 manifest hash (8-char FNV-1a or 64-char SHA-256)
    * @param {string} [options.archiveSha256] - Optional expected full-archive SHA-256 hash
-   * @param {number} [options.width=480] - Viewport width
-   * @param {number} [options.height=640] - Viewport height
+   * @param {number} [options.width] - Viewport width (defaults to `manifest.settings.resolution` or 1280)
+   * @param {number} [options.height] - Viewport height (defaults to `manifest.settings.resolution` or 720)
    * @returns {Promise<{ player: SpritzPlayer, engine: GLEngine, manifest: object, dispose: Function }>}
    */
   static async mountBundle(el, bundleData, options = {}) {
     if (!el) throw new Error('mountBundle: element is required');
     if (!bundleData) throw new Error('mountBundle: bundle data is required');
 
-    const width = options.width || 480;
-    const height = options.height || 640;
+    // The viewport is resolved from the manifest unless the host pins one, so an
+    // embedded `.pxz` matches the Console instead of silently rendering 480×640.
+    const parsedManifestForViewport = await (async () => {
+      try {
+        const z = await JSZip.loadAsync(bundleData);
+        const entry = getManifestEntry(z);
+        if (!entry) return null;
+        return JSON.parse(await entry.async('string'));
+      } catch {
+        return null;
+      }
+    })();
+    const resolvedViewport = resolveViewportDimensions(parsedManifestForViewport);
+    const width = Number(options.width) > 0 ? Number(options.width) : resolvedViewport.width;
+    const height = Number(options.height) > 0 ? Number(options.height) : resolvedViewport.height;
 
     // Optional full-archive SHA-256 verification
     if (options.archiveSha256) {

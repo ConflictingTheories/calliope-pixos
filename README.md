@@ -73,7 +73,7 @@ npm run verify
 Organized around four focused **Studio Perspectives**:
 
 - **World**: World & Zone linkage graph, 2.5D/3D Map Editor (`paint`, `erase`, `fill`, `rect`, `line`, `height`, sprites, portals, lights, skybox).
-- **Story**: SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (characters, jobs, items, skills, enemies, senators), Game Modes (`setup.pxs` / `update.pxs`), and HUD/Menu Editor.
+- **Story**: SpritzCut 2.0 Cutscene Director (`.pxc`), RPG Database Editor (characters, jobs, items, skills, enemies, statuses, flags, state schema, and shops), Game Modes (`setup.pxs` / `update.pxs`), and HUD/Menu Editor.
 - **Craft**: Sprite & Animation Editor, Tileset Atlas, Tile Composer, 3D Block Geometry Editor, VFX/Skill Timeline Editor, and 3D Model Previewer (`.glb`/`.gltf`/`.obj`).
 - **Code**: Monaco PixoScript Editor (`.pxs`), Mushu Flow Live Shader Editor (`.pxsl`), Network & Multiplayer config, Local-First AI Studio, and Project History.
 

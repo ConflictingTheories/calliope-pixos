@@ -14,13 +14,10 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Button, EmptyState, Field, Input, Modal } from '@pixospritz/ui';
+import { VfxPicker } from '../shared/components/VfxPicker.jsx';
 
 /**
- * BehaviorEditor: attach behaviors and scripts to scene objects visually.
- *
- * - Pick from built-in behaviors (wander, dialog, chest, trigger, door)
- * - Configure parameters via form
- * - Attach PixoScript hooks (onInteract, onEnter, onUpdate, etc.)
+ * BehaviorEditor: attach behaviors, declarative VFX hooks, and scripts to scene objects visually.
  */
 
 const BUILT_IN_BEHAVIORS = [
@@ -44,7 +41,7 @@ const BUILT_IN_BEHAVIORS = [
   {
     id: 'chest',
     label: 'Chest',
-    icon: '📦',
+    icon: '🧰',
     description: 'Openable container with items',
     params: [
       { key: 'items', label: 'Items (comma-separated)', type: 'text', default: '' },
@@ -71,10 +68,12 @@ const BUILT_IN_BEHAVIORS = [
 ];
 
 const SCRIPT_HOOKS = ['onInteract', 'onEnter', 'onExit', 'onUpdate'];
+const VFX_HOOKS = ['onInteract', 'onEnter', 'onExit', 'ambient'];
 
 export default function BehaviorEditor({
   object,
   objects = [],
+  projectVfxFiles = [],
   onSelectObject,
   onSave,
   onClose,
@@ -82,11 +81,13 @@ export default function BehaviorEditor({
 }) {
   const [behaviors, setBehaviors] = useState(object?.behaviors || {});
   const [scripts, setScripts] = useState(object?.scripts || {});
+  const [vfxHooks, setVfxHooks] = useState(object?.vfxHooks || {});
   const [showAdd, setShowAdd] = useState(false);
 
   useEffect(() => {
     setBehaviors(object?.behaviors || {});
     setScripts(object?.scripts || {});
+    setVfxHooks(object?.vfxHooks || {});
   }, [object]);
 
   const addBehavior = behaviorDef => {
@@ -121,8 +122,17 @@ export default function BehaviorEditor({
     }
   };
 
+  const updateVfxHook = (hook, vfxId) => {
+    if (!vfxId) {
+      const next = { ...vfxHooks };
+      delete next[hook];
+      setVfxHooks(next);
+    } else {
+      setVfxHooks({ ...vfxHooks, [hook]: vfxId });
+    }
+  };
+
   const handleSave = () => {
-    // Parse comma-separated items for chest
     const processed = { ...behaviors };
     if (processed.chest?.items && typeof processed.chest.items === 'string') {
       processed.chest.items = processed.chest.items
@@ -130,7 +140,11 @@ export default function BehaviorEditor({
         .map(s => s.trim())
         .filter(Boolean);
     }
-    onSave({ behaviors: processed, scripts });
+    onSave({
+      behaviors: processed,
+      scripts,
+      ...(Object.keys(vfxHooks).length > 0 ? { vfxHooks } : { vfxHooks: undefined }),
+    });
   };
 
   const renderParam = (behaviorId, param) => {
@@ -243,6 +257,23 @@ export default function BehaviorEditor({
         </Button>
       )}
 
+      <h3>Declarative VFX Hooks</h3>
+      <div className="ps-field-hint">
+        Trigger built-in particle presets or project <code>.vfx.json</code> effects on events
+        without writing PixoScript.
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+        {VFX_HOOKS.map(hook => (
+          <VfxPicker
+            key={hook}
+            label={hook}
+            value={vfxHooks[hook] || ''}
+            projectVfxFiles={projectVfxFiles}
+            onChange={vfxId => updateVfxHook(hook, vfxId)}
+          />
+        ))}
+      </div>
+
       <h3>Script Hooks</h3>
       <div className="ps-field-hint">
         Attach PixoScript files to object events. Scripts run after declarative behaviors.
@@ -265,6 +296,7 @@ export default function BehaviorEditor({
 BehaviorEditor.propTypes = {
   object: PropTypes.object,
   objects: PropTypes.array,
+  projectVfxFiles: PropTypes.arrayOf(PropTypes.string),
   onSelectObject: PropTypes.func,
   onSave: PropTypes.func,
   onClose: PropTypes.func,

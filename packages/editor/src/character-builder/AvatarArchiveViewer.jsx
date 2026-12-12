@@ -254,7 +254,7 @@ export default function AvatarArchiveViewer({
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {onOpenSaveBindings && (
                 <Button variant="secondary" size="small" onClick={onOpenSaveBindings}>
-                  Save Links DB
+                  Save-State Bindings
                 </Button>
               )}
               {onOpenByocSettings && (

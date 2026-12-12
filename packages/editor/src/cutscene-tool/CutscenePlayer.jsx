@@ -1,9 +1,18 @@
 import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
+import {
+  evaluateCutsceneStateAt,
+  projectMapCoordsToStage,
+  reduceCameraCommand,
+} from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
+import {
+  createPixelVfx,
+  hasPixelVfx,
+} from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
@@ -17,6 +26,36 @@ async function getHtml2Canvas() {
     }
   }
   return html2canvasModule;
+}
+
+const VFX_PRESET_PALETTES = {
+  fire: ['#fbbf24', '#f97316', '#ef4444', '#fef08a'],
+  ember: ['#fb923c', '#f97316', '#dc2626', '#fde047'],
+  embers: ['#fb923c', '#f97316', '#dc2626', '#fde047'],
+  ice: ['#e0f2fe', '#7dd3fc', '#38bdf8', '#0284c7'],
+  frost: ['#e0f2fe', '#bae6fd', '#38bdf8', '#818cf8'],
+  lightning: ['#fef08a', '#facc15', '#38bdf8', '#ffffff'],
+  thunder: ['#fef08a', '#facc15', '#60a5fa', '#ffffff'],
+  heal: ['#bbf7d0', '#4ade80', '#22c55e', '#fef08a'],
+  poison: ['#d8b4fe', '#a855f7', '#4ade80', '#6b21a8'],
+  dark: ['#c084fc', '#7e22ce', '#3b0764', '#f472b6'],
+  light: ['#fef9c3', '#fde047', '#ffffff', '#7dd3fc'],
+  water: ['#bae6fd', '#38bdf8', '#0284c7', '#e0f2fe'],
+  slash: ['#ffffff', '#e2e8f0', '#38bdf8', '#facc15'],
+  hit: ['#ffffff', '#fbbf24', '#f87171', '#f97316'],
+  sparkle: ['#fef08a', '#38bdf8', '#f472b6', '#ffffff'],
+  spark: ['#fde047', '#fb923c', '#ffffff', '#38bdf8'],
+  petals: ['#fbcfe8', '#f472b6', '#fda4af', '#fff1f2'],
+};
+
+function getVfxPalette(preset) {
+  const key = String(preset || 'spark')
+    .toLowerCase()
+    .replace(/^vfx\/|\.vfx\.json$/g, '');
+  for (const [name, colors] of Object.entries(VFX_PRESET_PALETTES)) {
+    if (key.includes(name)) return colors;
+  }
+  return VFX_PRESET_PALETTES.sparkle;
 }
 
 function resolveThemeColor(varName, fallback = '#f1f5f9') {
@@ -45,16 +84,16 @@ function generateBackdropPlaceholder(name) {
 }
 
 /**
- * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`.
- * Renders a lightweight 2D preview stage (backdrops, portraits, cutins, dialogue,
- * live-mode actors, bubbles, choices, camera transforms, VFX overlays, and WebM export)
- * while delegating all `.pxc` parsing, control flow, branching, typewriter, audio,
- * and transitions to `PxcPlayer`.
+ * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`
+ * and pure `PxcEvaluator`. Renders an overflow-clipped camera-transformed scene
+ * viewport separate from the static HUD/controls overlay, supports deterministic
+ * scrubbing across all directives, concurrent canvas particle VFX, and WebM export.
  */
 const CutscenePlayer = forwardRef(
   (
     {
       scriptText,
+      documentPath = null,
       speed = 60,
       autoAdvance = false,
       onPlayStart,
@@ -63,6 +102,12 @@ const CutscenePlayer = forwardRef(
       onExportProgress,
       liveMapData = null,
       liveMapName = null,
+      // Optional host-declared viewport (in map cells) used to project actor
+      // coordinates; falls back to the in-script sprite extents.
+      stageDimensions = null,
+      // Bump this when project assets are edited/replaced so cached resolved
+      // URLs (and placeholder fallbacks) are dropped.
+      documentAssetRevision = 0,
     },
     ref
   ) => {
@@ -83,18 +128,39 @@ const CutscenePlayer = forwardRef(
     const [pendingChoice, setPendingChoice] = useState(null);
     const [zoneBanner, setZoneBanner] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
-    const [cameraTransform, setCameraTransform] = useState({ x: 0, y: 0, scale: 1, rotate: 0 });
-    const [activeVFX, setActiveVFX] = useState(null);
+    const [baseCamera, setBaseCamera] = useState({ x: 0, y: 0, scale: 1, rotate: 0 });
+    const [shakeOffset, setShakeOffset] = useState({ x: 0, y: 0, rotate: 0 });
+    const [activeVfxList, setActiveVfxList] = useState([]);
     const [damagePopups, setDamagePopups] = useState([]);
 
     const playerRef = useRef(null);
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
     const stageRef = useRef(null);
+    const vfxCanvasRef = useRef(null);
     const exportContextRef = useRef(null);
     const waitInputCleanupRef = useRef(null);
     const pendingTimersRef = useRef(new Set());
     const shakeIntervalRef = useRef(null);
+    const nextIdRef = useRef(1);
+    const previewFlagsRef = useRef(new Map());
+    const previewAudioRef = useRef({ bgm: null });
+
+    const mapWidth = liveMapData?.cells?.[0]?.length || 20;
+    const mapHeight = liveMapData?.cells?.length || 16;
+
+    const clearResourceCache = () => {
+      Object.values(resourceCache.current).forEach(url => {
+        if (typeof url === 'string' && url.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(url);
+          } catch {
+            /* ignore */
+          }
+        }
+      });
+      resourceCache.current = {};
+    };
 
     const scheduleTimer = (fn, ms) => {
       const id = setTimeout(() => {
@@ -127,11 +193,18 @@ const CutscenePlayer = forwardRef(
         clearInterval(shakeIntervalRef.current);
         shakeIntervalRef.current = null;
       }
+      setShakeOffset({ x: 0, y: 0, rotate: 0 });
       for (const timerId of pendingTimersRef.current) {
         clearTimeout(timerId);
       }
       pendingTimersRef.current.clear();
     };
+
+    // Invalidate resource cache whenever documentPath, assetLoader, the asset
+    // revision, or the stage viewport changes.
+    useEffect(() => {
+      clearResourceCache();
+    }, [documentPath, assetLoader, documentAssetRevision, stageDimensions]);
 
     useEffect(() => {
       return () => {
@@ -139,6 +212,7 @@ const CutscenePlayer = forwardRef(
         playerRef.current?.stop();
         playerRef.current = null;
         clearPendingInteractions();
+        clearResourceCache();
         if (exportContextRef.current?.stopRecording) {
           exportContextRef.current.stopRecording();
         }
@@ -149,17 +223,118 @@ const CutscenePlayer = forwardRef(
       };
     }, []);
 
+    // Canvas particle renderer for concurrent preview VFX instances.
+    // Backed by the shared `PixelVfxLibrary`, so what a cutscene previews is
+    // exactly what the runtime renders — including custom `.vfx.json` presets
+    // registered through the same library, real (x, y) coordinates, and
+    // overlapping effects.
+    useEffect(() => {
+      const canvas = vfxCanvasRef.current;
+      if (!canvas) return undefined;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return undefined;
+
+      if (activeVfxList.length === 0) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return undefined;
+      }
+
+      let rafId = null;
+      // Each instance owns a live library effect created on first paint.
+      const instances = activeVfxList.map(fx => ({ ...fx, effect: null, frame: null }));
+
+      const renderFrame = ts => {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width || 640));
+        const h = Math.max(1, Math.round(rect.height || 360));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.clearRect(0, 0, w, h);
+        const now = ts || performance.now();
+
+        for (const fx of instances) {
+          const elapsed = Math.max(0, now - fx.startedAt);
+          const cx = (fx.x / 100) * w;
+          const cy = (fx.y / 100) * h;
+          const progress = Math.min(1, elapsed / Math.max(200, fx.duration || 800));
+          const palette = getVfxPalette(fx.preset);
+
+          // Real engine effect when the preset exists in PixelVfxLibrary.
+          if (hasPixelVfx(fx.preset)) {
+            if (!fx.effect || fx.frame?.w !== w || fx.frame?.h !== h) {
+              fx.effect = createPixelVfx(fx.preset, {
+                x: cx,
+                y: cy,
+                count: fx.count,
+                seed: fx.seed,
+                duration: (fx.duration || 800) / 1000,
+                ...(fx.args || {}),
+              });
+              fx.frame = { w, h, data: new Uint32Array(w * h) };
+            }
+            fx.effect.seek(elapsed / 1000);
+            fx.effect.draw(fx.frame, 'back');
+            fx.effect.draw(fx.frame, 'front');
+            const img = ctx.createImageData(w, h);
+            new Uint32Array(img.data.buffer).set(fx.frame.data);
+            ctx.putImageData(img, 0, 0);
+            continue;
+          }
+
+          // Fallback for presets the library does not know: particle burst.
+          const count = fx.count || 20;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, (1 - progress) * 0.75);
+          ctx.strokeStyle = palette[0];
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8 + progress * 48, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let p = 0; p < count; p++) {
+            const angle = (p / count) * Math.PI * 2 + (fx.seed || 0) * 0.7;
+            const speedFactor = 0.5 + ((p * 37) % 10) / 10;
+            const dist = progress * 56 * speedFactor;
+            const px = cx + Math.cos(angle) * dist;
+            const py = cy + Math.sin(angle) * dist - progress * 14;
+            const size = Math.max(2, Math.round((1 - progress * 0.65) * 6));
+            ctx.fillStyle = palette[p % palette.length];
+            ctx.globalAlpha = Math.max(0, 1 - progress);
+            ctx.fillRect(Math.round(px - size / 2), Math.round(py - size / 2), size, size);
+          }
+
+          ctx.globalAlpha = Math.max(0, 1 - progress * 0.85);
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.fillStyle = palette[0];
+          ctx.textAlign = 'center';
+          ctx.fillText(`✨ ${fx.preset}`, cx, cy - 20 - progress * 10);
+          ctx.restore();
+        }
+
+        rafId = requestAnimationFrame(renderFrame);
+      };
+
+      rafId = requestAnimationFrame(renderFrame);
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }, [activeVfxList]);
+
     useEffect(() => {
       if (scriptText !== undefined && scriptText !== null) {
         const parsed = parsePxcScript(scriptText || '');
         setEvents(parsed);
         if (scrubIndex >= 0 && parsed.length > 0) {
           const clamped = Math.min(scrubIndex, parsed.length - 1);
-          const ev = parsed[clamped];
-          if (ev && (ev.type === 'dialogue' || ev.type === 'text')) {
-            setSpeaker(ev.actor || ev.args?.speaker || '—');
-            setDialogueText(ev.text || ev.raw || '');
-          }
+          const evaluated = evaluateCutsceneStateAt(parsed, clamped, { mapWidth, mapHeight });
+          setSceneMode(evaluated.mode);
+          setLiveActors(evaluated.actors);
+          setLiveBubbles(evaluated.bubbles);
+          setBaseCamera(evaluated.camera);
+          setSpeaker(evaluated.speaker);
+          setDialogueText(evaluated.dialogueText);
         } else {
           const initialMode = parsed.find(e => e.type === 'mode')?.mode || 'backdrop';
           resetDisplay(initialMode);
@@ -203,67 +378,106 @@ const CutscenePlayer = forwardRef(
       setScrubIndex(-1);
       setPendingChoice(null);
       setZoneBanner(null);
-      setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
-      setActiveVFX(null);
+      setBaseCamera({ x: 0, y: 0, scale: 1, rotate: 0 });
+      setShakeOffset({ x: 0, y: 0, rotate: 0 });
+      setActiveVfxList([]);
       setDamagePopups([]);
     }
 
-    /** Scrub deterministically to any event index so designers can inspect @mode live positions & dialogue */
+    function spawnPreviewVfx({ preset, x, y, z, duration = 750, count = 20, args = {} }) {
+      const id = nextIdRef.current++;
+      const projected =
+        x !== undefined && y !== undefined
+          ? projectMapCoordsToStage(x, y, mapWidth, mapHeight)
+          : { x: 50, y: 45 };
+      const instance = {
+        id,
+        preset: preset || 'spark',
+        x: projected.x,
+        y: projected.y,
+        z: Number(z ?? 1),
+        count,
+        args,
+        seed: id,
+        startedAt: performance.now(),
+        duration,
+      };
+      setActiveVfxList(prev => [...prev, instance]);
+      scheduleTimer(() => {
+        setActiveVfxList(prev => prev.filter(item => item.id !== id));
+      }, duration);
+    }
+
+    /** Scrub deterministically to any event index across all PxcPlayer directives */
     function scrubToEvent(targetIdx) {
       if (!events.length) return;
       internalStop();
       const clamped = Math.max(0, Math.min(events.length - 1, targetIdx));
       setScrubIndex(clamped);
-      let mode = 'backdrop';
-      const actors = {};
-      const bubbles = {};
-      let nextSpeaker = '—';
-      let nextText = '';
 
-      for (let i = 0; i <= clamped; i++) {
-        const ev = events[i];
-        if (!ev) continue;
-        if (ev.type === 'mode') {
-          mode = ev.mode || 'backdrop';
-        } else if (ev.type === 'live3d') {
-          mode = ev.enabled ? 'live' : 'backdrop';
-        } else if (ev.type === 'sprite') {
-          mode = 'live';
-          const id = ev.targetId || 'actor';
-          const cur = actors[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
-          const { subcmd, params = [] } = ev;
-          const next = { ...cur };
-          if (
-            (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
-            params.length >= 2
-          ) {
-            next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
-            next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
-            next.anim = subcmd === 'walk' ? 'walk' : 'idle';
-          } else if (subcmd === 'face' && params[0]) {
-            next.facing = params[0];
-          } else if ((subcmd === 'animate' || subcmd === 'anim') && params[0]) {
-            next.anim = params[0];
-          }
-          actors[id] = next;
-        } else if (ev.type === 'bubble') {
-          mode = 'live';
-          bubbles[ev.spriteId] = ev.text || '';
-        } else if (ev.type === 'dialogue') {
-          nextSpeaker = ev.actor || '—';
-          nextText = ev.text || '';
-        } else if (ev.type === 'text') {
-          nextSpeaker = ev.args?.speaker || ev.args?.actor || '—';
-          nextText = ev.raw || '';
-        }
+      const evaluated = evaluateCutsceneStateAt(events, clamped, { mapWidth, mapHeight });
+      setSceneMode(evaluated.mode);
+      setLiveActors(evaluated.actors);
+      setLiveBubbles(evaluated.bubbles);
+      setBaseCamera(evaluated.camera);
+      setShakeOffset({ x: 0, y: 0, rotate: 0 });
+      setCurrentExpression(evaluated.expression);
+      setSpeaker(evaluated.speaker);
+      setDialogueText(evaluated.dialogueText);
+      setZoneBanner(evaluated.banner);
+
+      if (evaluated.choice?.options?.length) {
+        setPendingChoice({
+          options: evaluated.choice.options,
+          onSelect: () => setPendingChoice(null),
+        });
+      } else {
+        setPendingChoice(null);
       }
 
-      setSceneMode(mode);
-      if (mode === 'live') setBackdropSrc(null);
-      setLiveActors(actors);
-      setLiveBubbles(bubbles);
-      setSpeaker(nextSpeaker);
-      setDialogueText(nextText);
+      if (evaluated.vfx.length > 0) {
+        const now = performance.now();
+        setActiveVfxList(
+          evaluated.vfx.map((fx, idx) => ({
+            id: nextIdRef.current++,
+            preset: fx.preset,
+            x: fx.x,
+            y: fx.y,
+            z: fx.z,
+            count: 20,
+            seed: idx + 1,
+            startedAt: now,
+            duration: 1200,
+          }))
+        );
+      } else {
+        setActiveVfxList([]);
+      }
+
+      if (evaluated.backdropUrl) {
+        resolveEditorAsset(evaluated.backdropUrl, true).then(url => {
+          setBackdropSrc(url);
+        });
+      } else {
+        setBackdropSrc(null);
+      }
+
+      if (evaluated.cutinVisible && evaluated.cutinUrl) {
+        setPortraitVisible(false);
+        setCutinVisible(true);
+        resolveEditorAsset(evaluated.cutinUrl, false).then(url => {
+          setCutinSrc(url);
+        });
+      } else if (evaluated.portraitVisible && evaluated.portraitUrl) {
+        setCutinVisible(false);
+        setPortraitVisible(true);
+        resolveEditorAsset(evaluated.portraitUrl, false).then(url => {
+          setPortraitSrc(url);
+        });
+      } else {
+        setPortraitVisible(false);
+        setCutinVisible(false);
+      }
     }
 
     // Resolve an asset URL through the editor ZIP assetLoader with sprite JSON & placeholder fallback
@@ -395,6 +609,10 @@ const CutscenePlayer = forwardRef(
         };
         const onPointerDown = e => {
           if (stageRef.current && !stageRef.current.contains(e.target)) return;
+          // Never advance dialogue when clicking player controls (Stop, Skip, Scrubber, Choices)
+          if (e.target && typeof e.target.closest === 'function') {
+            if (e.target.closest('[data-player-control]')) return;
+          }
           finish();
         };
         const onKeyDown = e => {
@@ -419,7 +637,46 @@ const CutscenePlayer = forwardRef(
     }
 
     /**
-     * Apply camera commands as visual CSS transforms on the 2D preview stage.
+     * Build a lightweight preview engine adapter so `PxcPlayer` has working
+     * flag storage, audio preview hooks, and zone/map context instead of `null`.
+     */
+    function createPreviewEngine() {
+      const store = {
+        get: key => previewFlagsRef.current.get(key),
+        set: (key, val) => {
+          previewFlagsRef.current.set(key, val);
+        },
+        has: key => previewFlagsRef.current.has(key),
+      };
+
+      const audioSystem = {
+        playMusic: async target => {
+          previewAudioRef.current.bgm = target || null;
+        },
+        stopMusic: () => {
+          previewAudioRef.current.bgm = null;
+        },
+        play: async () => null,
+      };
+
+      return {
+        store,
+        audioSystem,
+        spritz: {
+          world: {
+            currentZone: {
+              name: liveMapName || 'preview',
+              width: mapWidth,
+              height: mapHeight,
+            },
+          },
+        },
+      };
+    }
+
+    /**
+     * Apply camera commands to the inner scene viewport.
+     * Shake composes as an additive offset so pan/zoom state is preserved.
      */
     function applyStageCamera(subcmd, params = [], args = {}) {
       const cmd = String(subcmd || '').toLowerCase();
@@ -431,46 +688,21 @@ const CutscenePlayer = forwardRef(
           if (stopFlag.current) {
             clearInterval(shakeIntervalRef.current);
             shakeIntervalRef.current = null;
-            setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+            setShakeOffset({ x: 0, y: 0, rotate: 0 });
             return;
           }
-          const dx = (Math.random() - 0.5) * intensity;
-          const dy = (Math.random() - 0.5) * intensity;
-          setCameraTransform({ x: dx, y: dy, scale: 1, rotate: 0 });
+          const dx = (Math.random() - 0.5) * intensity * 2;
+          const dy = (Math.random() - 0.5) * intensity * 2;
+          const dr = (Math.random() - 0.5) * Math.min(3, intensity * 0.2);
+          setShakeOffset({ x: dx, y: dy, rotate: dr });
         }, 25);
         scheduleTimer(() => {
           if (shakeIntervalRef.current) {
             clearInterval(shakeIntervalRef.current);
             shakeIntervalRef.current = null;
           }
-          setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+          setShakeOffset({ x: 0, y: 0, rotate: 0 });
         }, durationMs);
-        return;
-      }
-      if (cmd === 'zoom') {
-        const dist = Number(params[0] ?? args.distance ?? 10);
-        const scale = Math.max(0.5, Math.min(2, 10 / Math.max(1, dist)));
-        setCameraTransform({ x: 0, y: 0, scale, rotate: 0 });
-        return;
-      }
-      if (cmd === 'pan') {
-        const deg = Number(params[0] ?? args.yaw ?? 90);
-        setCameraTransform({ x: deg * 2, y: 0, scale: 1, rotate: 0 });
-        return;
-      }
-      if (cmd === 'pop' || cmd === 'reset') {
-        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
-        return;
-      }
-      if (cmd === 'target') {
-        const raw = args.target ?? params[0] ?? '';
-        const coords = String(raw)
-          .replace(/[()[\]]/g, '')
-          .split(',')
-          .map(Number);
-        if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
-          setCameraTransform({ x: coords[0] * 4, y: -coords[1] * 4, scale: 1, rotate: 0 });
-        }
         return;
       }
       if (cmd === 'focus') {
@@ -480,7 +712,9 @@ const CutscenePlayer = forwardRef(
       }
       if (cmd === 'bind' || cmd === 'follow') {
         setSceneMode('live');
+        return;
       }
+      setBaseCamera(prev => reduceCameraCommand(prev, cmd, params, args));
     }
 
     /**
@@ -522,9 +756,16 @@ const CutscenePlayer = forwardRef(
         onChoiceShow: options => (forExport ? Promise.resolve(0) : showChoicePrompt(options)),
         onWaitForInput: () => (forExport ? waitMs(400) : waitStageInput()),
         onTransition: async resolved => {
-          const name = String(resolved.requestedEffect || resolved.effect || resolved.type || 'fade').toLowerCase();
+          const name = String(
+            resolved.requestedEffect || resolved.effect || resolved.type || 'fade'
+          ).toLowerCase();
           const duration = resolved.durationMs || 300;
-          if (name === 'fadeoutbackdrop' || name === 'fade' || name === 'fade-out' || name === 'fade_out') {
+          if (
+            name === 'fadeoutbackdrop' ||
+            name === 'fade' ||
+            name === 'fade-out' ||
+            name === 'fade_out'
+          ) {
             setBackdropSrc(null);
             await waitMs(duration);
           } else if (name === 'wipe') {
@@ -539,6 +780,7 @@ const CutscenePlayer = forwardRef(
         },
         onEvent: async ev => {
           processedEvents += 1;
+          setScrubIndex(Math.min(processedEvents - 1, totalEvents - 1));
           if (onStepProgress) {
             onStepProgress(processedEvents, totalEvents);
           }
@@ -565,8 +807,14 @@ const CutscenePlayer = forwardRef(
                   (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
                   params.length >= 2
                 ) {
-                  next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
-                  next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
+                  const projected = projectMapCoordsToStage(
+                    params[0],
+                    params[1],
+                    mapWidth,
+                    mapHeight
+                  );
+                  next.x = projected.x;
+                  next.y = projected.y;
                   next.anim = subcmd === 'walk' ? 'walk' : 'idle';
                 } else if (subcmd === 'face' && params[0]) {
                   next.facing = params[0];
@@ -602,16 +850,37 @@ const CutscenePlayer = forwardRef(
               applyStageCamera(ev.subcmd, ev.params, ev.args);
               break;
             case 'vfx':
-              setActiveVFX({ preset: ev.preset || 'spark', x: ev.x, y: ev.y, z: ev.z });
-              scheduleTimer(() => setActiveVFX(null), 600);
+              spawnPreviewVfx({
+                preset: ev.preset || 'spark',
+                x: ev.x,
+                y: ev.y,
+                z: ev.z,
+                count: Number(ev.args?.count) || 20,
+                duration: Number(ev.args?.duration) || 750,
+                args: ev.args || {},
+              });
               break;
             case 'damage': {
               const amount = ev.amount ?? 0;
               const kind = ev.kind || 'damage';
               const color = kind === 'crit' ? '#fbbf24' : '#ffffff';
-              const popup = { x: ev.x ?? 50, y: ev.y ?? 30, amount, kind, color };
+              const popupId = nextIdRef.current++;
+              const projected =
+                ev.x !== undefined && ev.y !== undefined
+                  ? projectMapCoordsToStage(ev.x, ev.y, mapWidth, mapHeight)
+                  : { x: 50, y: 30 };
+              const popup = {
+                id: popupId,
+                x: projected.x,
+                y: projected.y,
+                amount,
+                kind,
+                color,
+              };
               setDamagePopups(prev => [...prev, popup]);
-              scheduleTimer(() => setDamagePopups(prev => prev.slice(0, -1)), 1000);
+              scheduleTimer(() => {
+                setDamagePopups(prev => prev.filter(p => p.id !== popupId));
+              }, 1000);
               break;
             }
             case 'set':
@@ -655,7 +924,11 @@ const CutscenePlayer = forwardRef(
       const initialMode = events.find(e => e.type === 'mode')?.mode || 'backdrop';
       resetDisplay(initialMode);
 
-      const player = new PxcPlayer(null, buildStageCallbacks({ forExport, onStepProgress }));
+      const previewEngine = createPreviewEngine();
+      const player = new PxcPlayer(
+        previewEngine,
+        buildStageCallbacks({ forExport, onStepProgress })
+      );
       const baseSpeedCps = typeof speed === 'function' ? speed() : speed;
       const msPerChar = Math.max(1, Math.round(1000 / Math.max(1, Number(baseSpeedCps) || 60)));
       player.setSpeed(msPerChar);
@@ -983,6 +1256,12 @@ const CutscenePlayer = forwardRef(
       }
     }
 
+    const composedX = baseCamera.x + shakeOffset.x;
+    const composedY = baseCamera.y + shakeOffset.y;
+    const composedScale = baseCamera.scale;
+    const composedRotate = baseCamera.rotate + shakeOffset.rotate;
+    const isShaking = shakeOffset.x !== 0 || shakeOffset.y !== 0 || shakeOffset.rotate !== 0;
+
     return (
       <div
         ref={stageRef}
@@ -994,46 +1273,222 @@ const CutscenePlayer = forwardRef(
           borderRadius: 12,
           overflow: 'hidden',
           boxShadow: '0 16px 50px rgba(0,0,0,0.6)',
-          transform: `translate(${cameraTransform.x}px, ${cameraTransform.y}px) scale(${cameraTransform.scale}) rotate(${cameraTransform.rotate}deg)`,
-          transition: 'transform 0.25s ease-out',
         }}
       >
+        {/* Inner camera-transformed scene viewport (isolated from HUD & controls) */}
         <div
-          id="backdrop"
+          data-scene-viewport="true"
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none',
-            transition: 'opacity 0.35s ease',
-            opacity: backdropSrc ? 1 : 0,
-          }}
-        />
-        <div
-          className="world"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-            pointerEvents: 'none',
+            overflow: 'hidden',
+            transform: `translate(${composedX}px, ${composedY}px) scale(${composedScale}) rotate(${composedRotate}deg)`,
+            transition: isShaking ? 'none' : 'transform 0.25s ease-out',
+            transformOrigin: 'center center',
           }}
         >
           <div
-            className="platform"
+            id="backdrop"
             style={{
-              width: '60%',
-              height: 200,
-              background: 'var(--color-bg-secondary)',
-              opacity: 0.65,
-              borderRadius: 6,
-              marginBottom: 70,
+              position: 'absolute',
+              inset: 0,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              backgroundImage: backdropSrc ? `url("${backdropSrc}")` : 'none',
+              transition: 'opacity 0.35s ease',
+              opacity: backdropSrc ? 1 : 0,
             }}
           />
+          <div
+            className="world"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              className="platform"
+              style={{
+                width: '60%',
+                height: 200,
+                background: 'var(--color-bg-secondary)',
+                opacity: 0.65,
+                borderRadius: 6,
+                marginBottom: 70,
+              }}
+            />
+          </div>
+          {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
+            <div
+              aria-label="In-context 3D map backdrop"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 2,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'radial-gradient(circle at 50% 40%, #1d2b44 0%, #0b1120 85%)',
+                pointerEvents: 'none',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  transform: 'perspective(680px) rotateX(52deg) rotateZ(-36deg) scale(1.05)',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${liveMapData.cells[0]?.length || 1}, 22px)`,
+                  gap: 1,
+                  padding: 8,
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  borderRadius: 6,
+                  boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
+                }}
+              >
+                {liveMapData.cells.flatMap((row, rIdx) =>
+                  (row || []).map((cell, cIdx) => (
+                    <div
+                      key={`${rIdx}-${cIdx}`}
+                      style={{
+                        width: 22,
+                        height: 22,
+                        background:
+                          !cell || cell === 'EMPTY'
+                            ? 'rgba(15,23,42,0.25)'
+                            : String(cell).toLowerCase().includes('water')
+                              ? '#1d4ed8'
+                              : String(cell).toLowerCase().includes('wall')
+                                ? '#475569'
+                                : '#2f4f4f',
+                        border: '1px solid rgba(255,255,255,0.06)',
+                      }}
+                    />
+                  ))
+                )}
+              </div>
+              {liveMapName && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    right: 14,
+                    fontSize: 11,
+                    padding: '3px 8px',
+                    borderRadius: 6,
+                    background: 'rgba(15, 23, 42, 0.8)',
+                    border: '1px solid rgba(148, 163, 184, 0.35)',
+                    color: '#cbd5e1',
+                  }}
+                >
+                  Map: {liveMapName}
+                </div>
+              )}
+            </div>
+          )}
+          {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
+            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 8 }}>
+              {Object.values(liveActors).map(actor => (
+                <div
+                  key={actor.id}
+                  style={{
+                    position: 'absolute',
+                    left: `${actor.x}%`,
+                    top: `${actor.y}%`,
+                    transform: 'translate(-50%, -50%)',
+                    transition: 'left 0.35s ease, top 0.35s ease',
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(15, 23, 42, 0.86)',
+                    border: '1px solid rgba(56, 189, 248, 0.7)',
+                    color: '#f8fafc',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    textAlign: 'center',
+                  }}
+                >
+                  {liveBubbles[actor.id] && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: '115%',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        whiteSpace: 'nowrap',
+                        padding: '4px 8px',
+                        borderRadius: 8,
+                        background: '#f8fafc',
+                        color: '#0f172a',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                      }}
+                    >
+                      {liveBubbles[actor.id]}
+                    </div>
+                  )}
+                  <div>☃ {actor.id}</div>
+                  <div style={{ fontSize: 10, opacity: 0.75 }}>
+                    {actor.facing} · {actor.anim}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* Concurrent particle VFX canvas overlay */}
+          <canvas
+            ref={vfxCanvasRef}
+            aria-label="VFX preview layer"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+              zIndex: 18,
+            }}
+          />
+          {damagePopups.length > 0 && (
+            <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 20 }}>
+              {damagePopups.map(dp => (
+                <div
+                  key={dp.id}
+                  style={{
+                    position: 'absolute',
+                    left: `${dp.x || 50}%`,
+                    top: `${dp.y || 30}%`,
+                    transform: 'translate(-50%, -50%)',
+                    animation: 'damageFloat 1s ease-out forwards',
+                    fontWeight: 800,
+                    fontSize: 16,
+                    color: dp.color || '#ffffff',
+                    textShadow: '0 0 10px rgba(0,0,0,0.9)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {dp.amount}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+
+        {/* Animations live outside the conditional overlays so they exist before first use */}
+        <style>
+          {`
+            @keyframes damageFloat {
+              0% { transform: translate(-50%, -50%) translateY(0); opacity: 1; }
+              100% { transform: translate(-50%, -50%) translateY(-40px); opacity: 0; }
+            }
+          `}
+        </style>
+
+        {/* Static HUD & Controls Overlay (never warped by camera pan/zoom/shake) */}
         <div
           className="portrait"
           style={{
@@ -1050,6 +1505,7 @@ const CutscenePlayer = forwardRef(
             opacity: portraitVisible ? 1 : 0,
             transform: portraitVisible ? 'none' : 'translateY(10px)',
             zIndex: portraitVisible ? 10 : -1,
+            pointerEvents: 'none',
           }}
         >
           {portraitSrc && (
@@ -1132,6 +1588,7 @@ const CutscenePlayer = forwardRef(
             display: 'flex',
             gap: 8,
             alignItems: 'center',
+            pointerEvents: 'none',
           }}
         >
           <span
@@ -1182,197 +1639,9 @@ const CutscenePlayer = forwardRef(
             </span>
           )}
         </div>
-        {sceneMode === 'live' && !backdropSrc && liveMapData?.cells?.length > 0 && (
-          <div
-            aria-label="In-context 3D map backdrop"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              zIndex: 2,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'radial-gradient(circle at 50% 40%, #1d2b44 0%, #0b1120 85%)',
-              pointerEvents: 'none',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                transform: 'perspective(680px) rotateX(52deg) rotateZ(-36deg) scale(1.05)',
-                display: 'grid',
-                gridTemplateColumns: `repeat(${liveMapData.cells[0]?.length || 1}, 22px)`,
-                gap: 1,
-                padding: 8,
-                background: 'rgba(15, 23, 42, 0.65)',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
-                borderRadius: 6,
-                boxShadow: '0 24px 60px rgba(0,0,0,0.65)',
-              }}
-            >
-              {liveMapData.cells.flatMap((row, rIdx) =>
-                (row || []).map((cell, cIdx) => (
-                  <div
-                    key={`${rIdx}-${cIdx}`}
-                    style={{
-                      width: 22,
-                      height: 22,
-                      background:
-                        !cell || cell === 'EMPTY'
-                          ? 'rgba(15,23,42,0.25)'
-                          : String(cell).toLowerCase().includes('water')
-                            ? '#1d4ed8'
-                            : String(cell).toLowerCase().includes('wall')
-                              ? '#475569'
-                              : '#2f4f4f',
-                      border: '1px solid rgba(255,255,255,0.06)',
-                    }}
-                  />
-                ))
-              )}
-            </div>
-            {liveMapName && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 12,
-                  right: 14,
-                  fontSize: 11,
-                  padding: '3px 8px',
-                  borderRadius: 6,
-                  background: 'rgba(15, 23, 42, 0.8)',
-                  border: '1px solid rgba(148, 163, 184, 0.35)',
-                  color: '#cbd5e1',
-                }}
-              >
-                Map: {liveMapName}
-              </div>
-            )}
-          </div>
-        )}
-        {sceneMode === 'live' && !backdropSrc && Object.keys(liveActors).length > 0 && (
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 8 }}>
-            {Object.values(liveActors).map(actor => (
-              <div
-                key={actor.id}
-                style={{
-                  position: 'absolute',
-                  left: `${actor.x}%`,
-                  top: `${actor.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  transition: 'left 0.35s ease, top 0.35s ease',
-                  padding: '6px 10px',
-                  borderRadius: 8,
-                  background: 'rgba(15, 23, 42, 0.86)',
-                  border: '1px solid rgba(56, 189, 248, 0.7)',
-                  color: '#f8fafc',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textAlign: 'center',
-                }}
-              >
-                {liveBubbles[actor.id] && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '115%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      whiteSpace: 'nowrap',
-                      padding: '4px 8px',
-                      borderRadius: 8,
-                      background: '#f8fafc',
-                      color: '#0f172a',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-                    }}
-                  >
-                    {liveBubbles[actor.id]}
-                  </div>
-                )}
-                <div>☃ {actor.id}</div>
-                <div style={{ fontSize: 10, opacity: 0.75 }}>
-                  {actor.facing} · {actor.anim}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {activeVFX && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              pointerEvents: 'none',
-              zIndex: 20,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              animation: 'vfxPulse 0.6s ease-in-out infinite',
-            }}
-          >
-            <div
-              style={{
-                width: 120,
-                height: 120,
-                border: '3px solid #fbbf24',
-                borderRadius: '50%',
-                boxShadow: '0 0 40px #fbbf24',
-                opacity: 0.9,
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                fontSize: 10,
-                fontWeight: 700,
-                color: '#fbbf24',
-                textShadow: '0 0 8px rgba(0,0,0,0.8)',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              ✨ {activeVFX.preset || activeVFX.type || 'VFX'}
-            </div>
-          </div>
-        )}
-        {damagePopups.length > 0 && (
-          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 25 }}>
-            {damagePopups.map((dp, i) => (
-              <div
-                key={i}
-                style={{
-                  position: 'absolute',
-                  left: `${dp.x || 50}%`,
-                  top: `${dp.y || 30}%`,
-                  transform: 'translate(-50%, -50%)',
-                  animation: 'damageFloat 1s ease-out forwards',
-                  fontWeight: 800,
-                  fontSize: 16,
-                  color: dp.color || '#ffffff',
-                  textShadow: '0 0 10px rgba(0,0,0,0.9)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {dp.amount}
-              </div>
-            ))}
-            <style>
-              {`
-                @keyframes damageFloat {
-                  0% { transform: translate(-50%, -50%) translateY(0); opacity: 1; }
-                  100% { transform: translate(-50%, -50%) translateY(-40px); opacity: 0; }
-                }
-                @keyframes vfxPulse {
-                  0%, 100% { transform: scale(1); opacity: 0.8; }
-                  50% { transform: scale(1.15); opacity: 1; }
-                }
-              `}
-            </style>
-          </div>
-        )}
         {pendingChoice && (
           <div
+            data-player-control="true"
             style={{
               position: 'absolute',
               left: '50%',
@@ -1394,6 +1663,7 @@ const CutscenePlayer = forwardRef(
               <button
                 key={oIdx}
                 type="button"
+                data-player-control="true"
                 onClick={() => pendingChoice.onSelect(oIdx)}
                 style={{
                   padding: '8px 12px',
@@ -1425,6 +1695,7 @@ const CutscenePlayer = forwardRef(
             boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
             color: 'var(--color-text-primary)',
             boxSizing: 'border-box',
+            zIndex: 15,
           }}
         >
           <div style={{ fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: 6 }}>
@@ -1443,6 +1714,7 @@ const CutscenePlayer = forwardRef(
         </div>
         <div
           className="stageControls"
+          data-player-control="true"
           style={{
             position: 'absolute',
             left: 18,
@@ -1457,6 +1729,7 @@ const CutscenePlayer = forwardRef(
         >
           {events.length > 0 ? (
             <label
+              data-player-control="true"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1470,6 +1743,7 @@ const CutscenePlayer = forwardRef(
               <span>Scrub</span>
               <input
                 type="range"
+                data-player-control="true"
                 aria-label="Scrub cutscene timeline"
                 min={0}
                 max={Math.max(0, events.length - 1)}
@@ -1484,14 +1758,31 @@ const CutscenePlayer = forwardRef(
           ) : (
             <span />
           )}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button appearance="ghost" size="sm" onClick={() => internalPlay()} disabled={playing}>
+          <div data-player-control="true" style={{ display: 'flex', gap: 8 }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-player-control="true"
+              onClick={() => internalPlay()}
+              disabled={playing}
+            >
               Play
             </Button>
-            <Button appearance="ghost" size="sm" onClick={() => internalStop()} disabled={!playing}>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-player-control="true"
+              onClick={() => internalStop()}
+              disabled={!playing}
+            >
               Stop
             </Button>
-            <Button appearance="ghost" size="sm" onClick={() => internalSkip()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-player-control="true"
+              onClick={() => internalSkip()}
+            >
               Skip
             </Button>
           </div>
@@ -1505,6 +1796,7 @@ CutscenePlayer.displayName = 'CutscenePlayer';
 
 CutscenePlayer.propTypes = {
   scriptText: PropTypes.string,
+  documentPath: PropTypes.string,
   speed: PropTypes.oneOfType([PropTypes.number, PropTypes.func]),
   autoAdvance: PropTypes.bool,
   onPlayStart: PropTypes.func,
@@ -1513,6 +1805,8 @@ CutscenePlayer.propTypes = {
   onExportProgress: PropTypes.func,
   liveMapData: PropTypes.object,
   liveMapName: PropTypes.string,
+  stageDimensions: PropTypes.shape({ width: PropTypes.number, height: PropTypes.number }),
+  documentAssetRevision: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
 };
 
 export default CutscenePlayer;

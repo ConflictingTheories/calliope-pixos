@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import SpritzPlayer from '@Spritz/player.js';
+import { resolveViewportDimensions as resolveSharedViewport } from 'pixospritz-specs/viewport';
 import { resolvePackageAssetUrl } from '../manifest-url.js';
 
 export const PHASE = {
@@ -21,28 +22,7 @@ export function isPixoPackFile(filename) {
 }
 
 export function resolveViewportDimensions(manifest) {
-  const res = manifest?.settings?.resolution;
-  if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
-    return { width: Number(res[0]), height: Number(res[1]) };
-  }
-  const display = manifest?.display || {};
-  if (Number(display.width) > 0 && Number(display.height) > 0) {
-    return { width: Number(display.width), height: Number(display.height) };
-  }
-  const ratio = String(
-    manifest?.settings?.aspectRatio || display.aspectRatio || manifest?.aspectRatio || '16:9'
-  ).trim();
-  const match = ratio.match(/^(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)$/);
-  if (match) {
-    const rw = parseFloat(match[1]);
-    const rh = parseFloat(match[2]);
-    if (rw > 0 && rh > 0) {
-      const height = 720;
-      const width = Math.round((height * rw) / rh);
-      return { width, height };
-    }
-  }
-  return { width: 1280, height: 720 };
+  return resolveSharedViewport(manifest);
 }
 
 export function basenameOf(filePath) {

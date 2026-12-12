@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
+  Copy,
   Download,
+  Edit3,
   Layers,
   Pause,
   Play,
@@ -11,8 +13,8 @@ import {
   Shield,
   Sliders,
   Sparkles,
-  Trash2,
   UserCog,
+  Users,
 } from 'lucide-react';
 import {
   CANONICAL_LAYER_SLOTS,
@@ -25,7 +27,7 @@ import {
   resolveCharacterSchema,
 } from 'pixospritz-core/engine/core/character/index.js';
 import { compositeLayersToCanvas } from 'pixospritz-core/engine/core/scene/SpriteLayerStack.js';
-import { Button, Input, InputNumber } from '../ui';
+import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { readZipEntryData } from '../shell/zipEntryData.js';
 import { buildAvatarDocumentFromSheet, exportAvatarArchive } from './exportAvatarBundle.js';
@@ -49,14 +51,14 @@ const RANDOM_PALETTE = [
   '#e2e8f0',
 ];
 
-function createDefaultCharacter(schema) {
+function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Character') {
   const stats = {};
   for (const st of schema?.stats || []) {
     stats[st.id] = st.default ?? 10;
   }
   return {
-    id: 'hero_custom',
-    name: 'New Character',
+    id,
+    name,
     title: 'Adventurer',
     classId: 'fighter',
     level: 1,
@@ -197,15 +199,19 @@ export default function CharacterBuilderTool({
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('appearance'); // 'appearance' | 'equipment' | 'status' | 'schema'
   const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
+  const [statusesFromDb, setStatusesFromDb] = useState(false);
   const [itemsCatalog, setItemsCatalog] = useState([]);
   const [skillsCatalog, setSkillsCatalog] = useState([]);
-  const [characterFiles, setCharacterFiles] = useState([]);
+  const [rosterEntries, setRosterEntries] = useState([]);
   const [linkedMaps, setLinkedMaps] = useState([]);
   const [charData, setCharData] = useState(() =>
     createDefaultCharacter(resolveCharacterSchema('classic-rpg'))
   );
-  const [spriteDefs, setSpriteDefs] = useState({}); // path -> parsed sprite json
+  const [spriteDefs, setSpriteDefs] = useState({});
   const [dirty, setDirty] = useState(false);
+  const [schemaDirty, setSchemaDirty] = useState(false);
+  const [renamingId, setRenamingId] = useState(false);
+  const [renameIdDraft, setRenameIdDraft] = useState('');
 
   // Preview state
   const [previewDir, setPreviewDir] = useState('S');
@@ -219,9 +225,13 @@ export default function CharacterBuilderTool({
   // Schema editor quick-add states
   const [newEquipId, setNewEquipId] = useState('');
   const [newStatId, setNewStatId] = useState('');
-  const [newStatusName, setNewStatusName] = useState('');
 
-  // Load project schema, items, sprites, and initial character file
+  const mutateSchema = useCallback(updater => {
+    setSchema(prev => (typeof updater === 'function' ? updater(prev) : updater));
+    setSchemaDirty(true);
+  }, []);
+
+  // Load project schema, items, statuses (single source of truth: data/statuses.json), sprites, roster, and initial character
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -235,7 +245,8 @@ export default function CharacterBuilderTool({
       const normalizedItems = Array.isArray(itemsJson) ? itemsJson : [];
 
       const statusesJson = await readZipJson(zip, 'data/statuses.json');
-      if (Array.isArray(statusesJson) && statusesJson.length > 0) {
+      const hasDbStatuses = Array.isArray(statusesJson);
+      if (hasDbStatuses && statusesJson.length > 0) {
         loadedSchema = resolveCharacterSchema({ ...loadedSchema, statuses: statusesJson });
       }
 
@@ -256,6 +267,18 @@ export default function CharacterBuilderTool({
       }
 
       const charList = allPackagePaths.filter(p => /^characters\/[^/]+\.json$/i.test(p)).sort();
+      const roster = [];
+      for (const cf of charList) {
+        const cJson = await readZipJson(zip, cf);
+        roster.push({
+          path: cf,
+          id: cJson?.id || cf.replace(/^characters\//, '').replace(/\.json$/i, ''),
+          name: cJson?.name || cf.replace(/^characters\//, '').replace(/\.json$/i, ''),
+          classId: cJson?.classId || '',
+          level: cJson?.level ?? 1,
+          skillCount: Array.isArray(cJson?.skills) ? cJson.skills.length : 0,
+        });
+      }
 
       const effectivePath = filePath || documentPath || '';
       let parsedChar = null;
@@ -298,11 +321,13 @@ export default function CharacterBuilderTool({
 
       if (cancelled) return;
       setSchema(loadedSchema);
+      setStatusesFromDb(hasDbStatuses);
       setItemsCatalog(normalizedItems);
       setSkillsCatalog(normalizedSkills);
-      setCharacterFiles(charList);
+      setRosterEntries(roster);
       setLinkedMaps(foundMaps);
       setSpriteDefs(defs);
+      setSchemaDirty(false);
 
       if (effectivePath.endsWith('character-schema.json')) {
         setActiveTab('schema');
@@ -345,7 +370,6 @@ export default function CharacterBuilderTool({
     return m;
   }, [itemsCatalog]);
 
-  // Live CharacterSheet instance for derived stats, equipment rules, and layer resolution
   const sheet = useMemo(
     () => new CharacterSheet(charData, schema, itemMap),
     [charData, schema, itemMap]
@@ -372,10 +396,7 @@ export default function CharacterBuilderTool({
   }, [baseSpriteDef]);
 
   const mutateChar = useCallback(updater => {
-    setCharData(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      return next;
-    });
+    setCharData(prev => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }));
     setDirty(true);
   }, []);
 
@@ -519,10 +540,7 @@ export default function CharacterBuilderTool({
         else layers.push(updated);
         return {
           ...prev,
-          appearance: {
-            ...(prev.appearance || {}),
-            layers,
-          },
+          appearance: { ...(prev.appearance || {}), layers },
         };
       });
     },
@@ -546,10 +564,7 @@ export default function CharacterBuilderTool({
     (slotId, itemId) => {
       mutateChar(prev => ({
         ...prev,
-        equipment: {
-          ...(prev.equipment || {}),
-          [slotId]: itemId || null,
-        },
+        equipment: { ...(prev.equipment || {}), [slotId]: itemId || null },
       }));
     },
     [mutateChar]
@@ -573,8 +588,7 @@ export default function CharacterBuilderTool({
   const handleSimulateTickTurn = useCallback(() => {
     const temp = new CharacterSheet(charData, schema, itemMap);
     const { expired, ticks } = temp.tickTurn();
-    const serialized = temp.serialize();
-    setCharData(serialized);
+    setCharData(temp.serialize());
     setDirty(true);
     if (ticks.length > 0 || expired.length > 0) {
       toast.info(`Ticked turn: ${ticks.length} effect tick(s), ${expired.length} expired`);
@@ -737,14 +751,85 @@ export default function CharacterBuilderTool({
     [zip, resolvedVisual, baseSpriteDef, charData, skillsCatalog, onOpenAvatarHub, toast]
   );
 
-  // Notify EditorShell of dirty state and handle Ctrl+S shell saves.
+  // Explicit character lifecycle actions (New / Duplicate / Rename ID)
+  const handleNewCharacter = useCallback(async () => {
+    const existingIds = new Set(rosterEntries.map(r => r.id));
+    let n = rosterEntries.length + 1;
+    let id = `hero_${n}`;
+    while (existingIds.has(id)) id = `hero_${++n}`;
+    const fresh = createDefaultCharacter(schema, id, `Character ${n}`);
+    if (availableSpriteChoices[0]?.path) fresh.sprite = availableSpriteChoices[0].path;
+    const targetPath = `characters/${id}.json`;
+    if (typeof writeFile === 'function') {
+      await writeFile(targetPath, JSON.stringify(fresh, null, 2) + '\n');
+      await onRefresh?.();
+      if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
+      else onOpenAsset?.(targetPath);
+      toast.success(`Created ${targetPath}`);
+    } else {
+      setCharData(fresh);
+      setDirty(true);
+    }
+  }, [rosterEntries, schema, availableSpriteChoices, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+
+  const handleDuplicateCharacter = useCallback(async () => {
+    const existingIds = new Set(rosterEntries.map(r => r.id));
+    const base = `${charData.id || 'hero'}_copy`;
+    let id = base;
+    let n = 2;
+    while (existingIds.has(id)) id = `${base}_${n++}`;
+    const clone = {
+      ...JSON.parse(JSON.stringify(charData)),
+      id,
+      name: `${charData.name || 'Character'} (Copy)`,
+    };
+    const targetPath = `characters/${id}.json`;
+    if (typeof writeFile === 'function') {
+      await writeFile(targetPath, JSON.stringify(clone, null, 2) + '\n');
+      await onRefresh?.();
+      if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
+      else onOpenAsset?.(targetPath);
+      toast.success(`Duplicated to ${targetPath}`);
+    } else {
+      setCharData(clone);
+      setDirty(true);
+    }
+  }, [rosterEntries, charData, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+
+  const handleCommitRenameId = useCallback(async () => {
+    const cleanId = renameIdDraft.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+    setRenamingId(false);
+    if (!cleanId || cleanId === charData.id) return;
+    if (rosterEntries.some(r => r.id === cleanId)) {
+      toast.warning(`Character ID "${cleanId}" already exists.`);
+      return;
+    }
+    const updated = { ...charData, id: cleanId };
+    setCharData(updated);
+    const targetPath = `characters/${cleanId}.json`;
+    if (typeof writeFile === 'function') {
+      await writeFile(targetPath, JSON.stringify(updated, null, 2) + '\n');
+      await onRefresh?.();
+      if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
+      else onOpenAsset?.(targetPath);
+      setDirty(false);
+      toast.success(`Saved renamed character as ${targetPath}`);
+    } else {
+      setDirty(true);
+    }
+  }, [renameIdDraft, charData, rosterEntries, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+
+  // Notify EditorShell of dirty state
   const activeTabDocPath = documentPath || filePath || 'character-builder';
   useEffect(() => {
     document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', { detail: { path: activeTabDocPath, dirty } })
+      new CustomEvent('px:tool-dirty', {
+        detail: { path: activeTabDocPath, dirty: dirty || schemaDirty },
+      })
     );
-  }, [activeTabDocPath, dirty]);
+  }, [activeTabDocPath, dirty, schemaDirty]);
 
+  // Decoupled save: Save Character writes ONLY the character file (never silently writes schema).
   const handleSaveCharacter = useCallback(async () => {
     if (!zip) {
       toast.warning('Open a package first to save character definitions.');
@@ -764,9 +849,8 @@ export default function CharacterBuilderTool({
         await onSave(payload);
       } else if (typeof writeFile === 'function') {
         await writeFile(targetPath, payload);
-        await writeFile('data/character-schema.json', JSON.stringify(schema, null, 2) + '\n');
         await onRefresh?.();
-        toast.success(`Saved ${targetPath} and data/character-schema.json`);
+        toast.success(`Saved ${targetPath}`);
       } else {
         toast.warning('Open a package first to save character definitions.');
         return;
@@ -775,14 +859,19 @@ export default function CharacterBuilderTool({
     } catch (err) {
       toast.error(`Failed to save character: ${err?.message || err}`);
     }
-  }, [zip, charData, filePath, onSave, writeFile, schema, onRefresh, toast]);
+  }, [zip, charData, filePath, onSave, writeFile, onRefresh, toast]);
 
+  // Decoupled save: Save Schema writes ONLY data/character-schema.json (without duplicating data/statuses.json).
   const handleSaveSchemaOnly = useCallback(async () => {
     if (!zip) {
       toast.warning('Open a package first to save character schema.');
       return;
     }
-    const payload = JSON.stringify(schema, null, 2) + '\n';
+    const schemaToPersist = { ...schema };
+    if (statusesFromDb) {
+      delete schemaToPersist.statuses;
+    }
+    const payload = JSON.stringify(schemaToPersist, null, 2) + '\n';
     try {
       if (typeof onSave === 'function' && filePath?.endsWith('character-schema.json')) {
         await onSave(payload);
@@ -792,11 +881,13 @@ export default function CharacterBuilderTool({
         toast.success('Saved data/character-schema.json');
       } else {
         toast.warning('Open a package first to save character schema.');
+        return;
       }
+      setSchemaDirty(false);
     } catch (err) {
       toast.error(`Failed to save schema: ${err?.message || err}`);
     }
-  }, [zip, schema, onSave, filePath, writeFile, onRefresh, toast]);
+  }, [zip, schema, statusesFromDb, onSave, filePath, writeFile, onRefresh, toast]);
 
   useEffect(() => {
     const onShellSave = e => {
@@ -860,42 +951,27 @@ export default function CharacterBuilderTool({
             className={`char-builder__tab${activeTab === 'schema' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('schema')}
           >
-            <Sliders size={13} /> Game Schema
+            <Sliders size={13} /> Game Schema{schemaDirty ? '*' : ''}
           </button>
         </div>
         <div
           className="char-builder__save-bar"
           style={{ display: 'flex', gap: 6, alignItems: 'center' }}
         >
-          {characterFiles.length > 0 && (
-            <select
-              className="ps-input"
-              aria-label="Switch character"
-              value={characterFiles.includes(filePath) ? filePath : ''}
-              onChange={e => {
-                const nextPath = e.target.value;
-                if (!nextPath) return;
-                if (typeof onSelectCharacter === 'function') onSelectCharacter(nextPath);
-                else onOpenAsset?.(nextPath);
-              }}
-              style={{ maxWidth: 165, fontSize: 12 }}
-            >
-              <option value="">Characters ({characterFiles.length})</option>
-              {characterFiles.map(cf => (
-                <option key={cf} value={cf}>
-                  {cf.replace(/^characters\//, '').replace(/\.json$/i, '')}
-                </option>
-              ))}
-            </select>
-          )}
-          <Button size="sm" appearance={dirty ? 'primary' : 'subtle'} onClick={handleSaveCharacter}>
+          <Button size="small" variant="secondary" onClick={handleNewCharacter} title="New character file">
+            <Plus size={13} /> New
+          </Button>
+          <Button size="small" variant="secondary" onClick={handleDuplicateCharacter} title="Duplicate character">
+            <Copy size={13} /> Duplicate
+          </Button>
+          <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSaveCharacter}>
             <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
           </Button>
         </div>
       </header>
 
       <div className="char-builder__body">
-        {/* Left Paper-Doll Preview Stage */}
+        {/* Left Paper-Doll Preview Stage + Cast Roster */}
         <aside className="char-builder__preview-pane">
           <div className="char-builder__stage px-checkerboard">
             <canvas
@@ -912,8 +988,8 @@ export default function CharacterBuilderTool({
           <div className="char-builder__preview-controls">
             <div className="char-builder__row">
               <Button
-                size="xs"
-                appearance="subtle"
+                size="small"
+                variant="ghost"
                 onClick={() => setPreviewPlaying(p => !p)}
                 title={previewPlaying ? 'Pause animation' : 'Play animation'}
               >
@@ -955,19 +1031,19 @@ export default function CharacterBuilderTool({
               </select>
             </div>
             <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
-              <Button size="xs" appearance="default" onClick={handleRandomizeLook}>
+              <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
                 <RefreshCw size={12} /> Randomize
               </Button>
-              <Button size="xs" appearance="subtle" onClick={handleExportFlattened}>
+              <Button size="small" variant="ghost" onClick={handleExportFlattened}>
                 <Download size={12} /> PNG
               </Button>
-              <Button size="xs" appearance="primary" onClick={() => handleExportPxa()}>
+              <Button size="small" variant="primary" onClick={() => handleExportPxa()}>
                 <Download size={12} /> Export .pxa
               </Button>
               {onOpenAvatarHub && (
                 <Button
-                  size="xs"
-                  appearance="subtle"
+                  size="small"
+                  variant="ghost"
                   onClick={() => handleExportPxa({ openInHub: true })}
                   title="Test this character in the Avatar & BYOC Hub"
                 >
@@ -991,6 +1067,37 @@ export default function CharacterBuilderTool({
               ))}
             </div>
           </div>
+
+          {/* Cast / Roster Sidebar */}
+          {rosterEntries.length > 0 && (
+            <div className="char-builder__stats-summary" aria-label="Cast roster">
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Users size={13} /> Cast Roster ({rosterEntries.length})
+              </h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {rosterEntries.map(entry => {
+                  const isCurrent = entry.path === (filePath || documentPath) || entry.id === charData.id;
+                  return (
+                    <button
+                      key={entry.path}
+                      type="button"
+                      className={`ps-btn ${isCurrent ? 'ps-btn-primary' : 'ps-btn-ghost'} ps-btn-small`}
+                      style={{ justifyContent: 'space-between', fontSize: 11 }}
+                      onClick={() => {
+                        if (typeof onSelectCharacter === 'function') onSelectCharacter(entry.path);
+                        else onOpenAsset?.(entry.path);
+                      }}
+                    >
+                      <span>{entry.name}</span>
+                      <span style={{ opacity: 0.75 }}>
+                        {entry.classId || 'hero'} · Lv.{entry.level}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </aside>
 
         {/* Right Editor Pane */}
@@ -1001,18 +1108,47 @@ export default function CharacterBuilderTool({
                 <h3>Identity &amp; Base Sprite Rig</h3>
                 <div className="char-builder__form-grid">
                   <label className="char-builder__field">
-                    <span>Character ID</span>
-                    <Input
-                      value={charData.id}
-                      onChange={v => mutateChar({ id: v })}
-                      placeholder="hero_custom"
-                    />
+                    <span>Character ID (file key)</span>
+                    {renamingId ? (
+                      <div className="char-builder__row">
+                        <Input
+                          value={renameIdDraft}
+                          onChange={e => setRenameIdDraft(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') handleCommitRenameId();
+                            if (e.key === 'Escape') setRenamingId(false);
+                          }}
+                          placeholder="hero_custom"
+                        />
+                        <Button size="small" variant="primary" onClick={handleCommitRenameId}>
+                          Apply
+                        </Button>
+                        <Button size="small" variant="ghost" onClick={() => setRenamingId(false)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="char-builder__row">
+                        <Input value={charData.id} readOnly aria-readonly="true" />
+                        <Button
+                          size="small"
+                          variant="secondary"
+                          onClick={() => {
+                            setRenameIdDraft(charData.id || '');
+                            setRenamingId(true);
+                          }}
+                          title="Rename character ID and save under new filename"
+                        >
+                          <Edit3 size={12} /> Rename
+                        </Button>
+                      </div>
+                    )}
                   </label>
                   <label className="char-builder__field">
                     <span>Display Name</span>
                     <Input
                       value={charData.name}
-                      onChange={v => mutateChar({ name: v })}
+                      onChange={e => mutateChar({ name: e.target.value })}
                       placeholder="Aurelia"
                     />
                   </label>
@@ -1021,13 +1157,13 @@ export default function CharacterBuilderTool({
                     <div className="char-builder__row">
                       <Input
                         value={charData.classId || ''}
-                        onChange={v => mutateChar({ classId: v })}
+                        onChange={e => mutateChar({ classId: e.target.value })}
                         placeholder="valkyrie"
                       />
                       {onOpenAsset && (
                         <Button
-                          size="xs"
-                          appearance="subtle"
+                          size="small"
+                          variant="ghost"
                           onClick={() => onOpenAsset('data/classes.json')}
                         >
                           Classes DB
@@ -1052,8 +1188,8 @@ export default function CharacterBuilderTool({
                       </select>
                       {onOpenAsset && charData.sprite && (
                         <Button
-                          size="xs"
-                          appearance="subtle"
+                          size="small"
+                          variant="ghost"
                           onClick={() => onOpenAsset(charData.sprite)}
                         >
                           Edit Sprite
@@ -1061,8 +1197,8 @@ export default function CharacterBuilderTool({
                       )}
                       {onOpenTool && (
                         <Button
-                          size="xs"
-                          appearance="subtle"
+                          size="small"
+                          variant="ghost"
                           onClick={() => onOpenTool('sprite-baker')}
                         >
                           3D Baker
@@ -1179,8 +1315,8 @@ export default function CharacterBuilderTool({
                     {linkedMaps.map(m => (
                       <Button
                         key={m.path}
-                        size="xs"
-                        appearance="subtle"
+                        size="small"
+                        variant="ghost"
                         onClick={() => onOpenAsset?.(m.path)}
                       >
                         🗺️ {m.id}
@@ -1200,15 +1336,15 @@ export default function CharacterBuilderTool({
                   {onOpenAsset && (
                     <div className="char-builder__row" style={{ gap: 6 }}>
                       <Button
-                        size="xs"
-                        appearance="subtle"
+                        size="small"
+                        variant="ghost"
                         onClick={() => onOpenAsset('data/items.json')}
                       >
                         Edit Items DB
                       </Button>
                       <Button
-                        size="xs"
-                        appearance="subtle"
+                        size="small"
+                        variant="ghost"
                         onClick={() => onOpenAsset('data/outfits.json')}
                       >
                         Edit Outfits DB
@@ -1313,24 +1449,28 @@ export default function CharacterBuilderTool({
                 <div className="char-builder__form-grid">
                   <label className="char-builder__field">
                     <span>Level</span>
-                    <InputNumber
+                    <input
+                      type="number"
+                      className="ps-input"
                       min={1}
                       max={9999}
                       value={charData.level}
-                      onChange={v => mutateChar({ level: Math.max(1, Number(v) || 1) })}
+                      onChange={e => mutateChar({ level: Math.max(1, Number(e.target.value) || 1) })}
                     />
                   </label>
                   {(schema.stats || []).map(st => (
                     <label key={st.id} className="char-builder__field">
                       <span>{st.label || st.id}</span>
-                      <InputNumber
+                      <input
+                        type="number"
+                        className="ps-input"
                         min={st.min ?? 0}
                         max={st.max ?? 99999}
                         value={charData.stats?.[st.id] ?? st.default ?? 10}
-                        onChange={v =>
+                        onChange={e =>
                           mutateChar(prev => ({
                             ...prev,
-                            stats: { ...(prev.stats || {}), [st.id]: Number(v) || 0 },
+                            stats: { ...(prev.stats || {}), [st.id]: Number(e.target.value) || 0 },
                           }))
                         }
                       />
@@ -1345,14 +1485,14 @@ export default function CharacterBuilderTool({
                   <div className="char-builder__row" style={{ gap: 6 }}>
                     {onOpenAsset && (
                       <Button
-                        size="xs"
-                        appearance="subtle"
+                        size="small"
+                        variant="ghost"
                         onClick={() => onOpenAsset('data/statuses.json')}
                       >
                         Edit Statuses DB
                       </Button>
                     )}
-                    <Button size="xs" appearance="primary" onClick={handleSimulateTickTurn}>
+                    <Button size="small" variant="primary" onClick={handleSimulateTickTurn}>
                       Tick Turn (Simulate)
                     </Button>
                   </div>
@@ -1386,13 +1526,14 @@ export default function CharacterBuilderTool({
                   })}
                 </div>
               </section>
+
               <section className="char-builder__card">
                 <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
                   <h3>Character Skills &amp; Limit Breaks</h3>
                   {onOpenAsset && (
                     <Button
-                      size="xs"
-                      appearance="subtle"
+                      size="small"
+                      variant="ghost"
                       onClick={() => onOpenAsset('data/skills.json')}
                     >
                       Edit Skills DB
@@ -1462,23 +1603,6 @@ export default function CharacterBuilderTool({
                   )}
                 </div>
               </section>
-              {linkedMaps.length > 0 && (
-                <section className="char-builder__card">
-                  <h3>Placed on Maps</h3>
-                  <div className="char-builder__chips">
-                    {linkedMaps.map(m => (
-                      <Button
-                        key={m.path}
-                        size="xs"
-                        appearance="subtle"
-                        onClick={() => onOpenAsset?.(m.path)}
-                      >
-                        🗺️ {m.id}
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              )}
             </div>
           )}
 
@@ -1487,21 +1611,25 @@ export default function CharacterBuilderTool({
               <section className="char-builder__card">
                 <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
                   <h3>Game Character Schema (data/character-schema.json)</h3>
-                  <Button size="sm" appearance="primary" onClick={handleSaveSchemaOnly}>
-                    <Save size={13} /> Save Schema
+                  <Button
+                    size="small"
+                    variant={schemaDirty ? 'primary' : 'secondary'}
+                    onClick={handleSaveSchemaOnly}
+                  >
+                    <Save size={13} /> {schemaDirty ? 'Save Schema*' : 'Save Schema'}
                   </Button>
                 </div>
                 <p className="char-builder__hint">
-                  Choose a starter preset for your game genre, then customize equipment slots,
-                  stats, and status templates below.
+                  Choose a starter preset for your game genre, then customize equipment slots and
+                  stats below. Saving the schema is independent of saving individual characters.
                 </p>
                 <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
                   {Object.values(CHARACTER_SCHEMA_PRESETS).map(preset => (
                     <Button
                       key={preset.preset}
-                      size="xs"
-                      appearance={schema.preset === preset.preset ? 'primary' : 'default'}
-                      onClick={() => setSchema(resolveCharacterSchema(preset.preset))}
+                      size="small"
+                      variant={schema.preset === preset.preset ? 'primary' : 'secondary'}
+                      onClick={() => mutateSchema(resolveCharacterSchema(preset.preset))}
                     >
                       {preset.label}
                     </Button>
@@ -1518,7 +1646,7 @@ export default function CharacterBuilderTool({
                       <button
                         type="button"
                         onClick={() =>
-                          setSchema(prev => ({
+                          mutateSchema(prev => ({
                             ...prev,
                             equipmentSlots: prev.equipmentSlots.filter(s => s.id !== slot.id),
                           }))
@@ -1532,18 +1660,19 @@ export default function CharacterBuilderTool({
                 <div className="char-builder__row">
                   <Input
                     value={newEquipId}
-                    onChange={setNewEquipId}
+                    onChange={e => setNewEquipId(e.target.value)}
                     placeholder="New slot id (e.g. ring)"
                   />
                   <Button
-                    size="xs"
+                    size="small"
+                    variant="secondary"
                     onClick={() => {
                       const clean = newEquipId
                         .trim()
                         .toLowerCase()
                         .replace(/[^a-z0-9_]/g, '_');
                       if (!clean) return;
-                      setSchema(prev => ({
+                      mutateSchema(prev => ({
                         ...prev,
                         equipmentSlots: [
                           ...(prev.equipmentSlots || []),
@@ -1559,7 +1688,7 @@ export default function CharacterBuilderTool({
               </section>
 
               <section className="char-builder__card">
-                <h3>Stats &amp; Status Templates</h3>
+                <h3>Stats ({schema.stats?.length || 0})</h3>
                 <div className="char-builder__chips">
                   {(schema.stats || []).map(st => (
                     <span key={st.id} className="char-builder__chip">
@@ -1567,7 +1696,7 @@ export default function CharacterBuilderTool({
                       <button
                         type="button"
                         onClick={() =>
-                          setSchema(prev => ({
+                          mutateSchema(prev => ({
                             ...prev,
                             stats: prev.stats.filter(s => s.id !== st.id),
                           }))
@@ -1581,18 +1710,19 @@ export default function CharacterBuilderTool({
                 <div className="char-builder__row">
                   <Input
                     value={newStatId}
-                    onChange={setNewStatId}
+                    onChange={e => setNewStatId(e.target.value)}
                     placeholder="New stat id (e.g. luck)"
                   />
                   <Button
-                    size="xs"
+                    size="small"
+                    variant="secondary"
                     onClick={() => {
                       const clean = newStatId
                         .trim()
                         .toLowerCase()
                         .replace(/[^a-z0-9_]/g, '_');
                       if (!clean) return;
-                      setSchema(prev => ({
+                      mutateSchema(prev => ({
                         ...prev,
                         stats: [
                           ...(prev.stats || []),
@@ -1605,58 +1735,31 @@ export default function CharacterBuilderTool({
                     <Plus size={12} /> Add Stat
                   </Button>
                 </div>
+              </section>
 
-                <div className="char-builder__chips" style={{ marginTop: 8 }}>
+              <section className="char-builder__card">
+                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
+                  <h3>Status Definitions (Single Source of Truth: data/statuses.json)</h3>
+                  {onOpenAsset && (
+                    <Button
+                      size="small"
+                      variant="primary"
+                      onClick={() => onOpenAsset('data/statuses.json')}
+                    >
+                      Edit Statuses in RPG Database →
+                    </Button>
+                  )}
+                </div>
+                <p className="char-builder__hint">
+                  Status templates are authored in <code>data/statuses.json</code> via the RPG
+                  Database Editor so Character Builder and runtime combat always stay in sync.
+                </p>
+                <div className="char-builder__chips">
                   {(schema.statuses || []).map(st => (
                     <span key={st.id} className="char-builder__chip">
-                      {st.name || st.id} ({st.category})
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSchema(prev => ({
-                            ...prev,
-                            statuses: prev.statuses.filter(s => s.id !== st.id),
-                          }))
-                        }
-                      >
-                        <Trash2 size={10} />
-                      </button>
+                      {st.name || st.id} ({st.category || 'status'})
                     </span>
                   ))}
-                </div>
-                <div className="char-builder__row">
-                  <Input
-                    value={newStatusName}
-                    onChange={setNewStatusName}
-                    placeholder="New status name (e.g. Frostbite)"
-                  />
-                  <Button
-                    size="xs"
-                    onClick={() => {
-                      const raw = newStatusName.trim();
-                      if (!raw) return;
-                      const id = raw.toLowerCase().replace(/[^a-z0-9_]/g, '_');
-                      setSchema(prev => ({
-                        ...prev,
-                        statuses: [
-                          ...(prev.statuses || []),
-                          {
-                            id,
-                            name: raw,
-                            category: 'debuff',
-                            durationType: 'turns',
-                            defaultDuration: 3,
-                            maxStacks: 1,
-                            modifiers: [{ stat: 'spd', op: 'mul', value: 0.8 }],
-                            visualOverlay: { slot: 'aura', tint: '#7dd3fcaa' },
-                          },
-                        ],
-                      }));
-                      setNewStatusName('');
-                    }}
-                  >
-                    <Plus size={12} /> Add Status
-                  </Button>
                 </div>
               </section>
             </div>

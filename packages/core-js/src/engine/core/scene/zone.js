@@ -240,7 +240,34 @@ export default class Zone extends Loadable {
   };
 
   /**
-   * Spawns persistent map emitters and tileset tile-attached lights/emitters.
+   * Triggers a declarative VFX hook (`vfxHooks[hookName]`) on a zone, sprite, object, or trigger volume.
+   */
+  triggerVfxHook = (entity, hookName, fallbackPos = null) => {
+    const ref = entity?.vfxHooks?.[hookName];
+    if (!ref || typeof ref !== 'string') return;
+    const pm = this.engine?.renderManager?.particleManager;
+    if (!pm) return;
+    const rawPos = fallbackPos || entity?.pos || entity?.position;
+    const position = Array.isArray(rawPos)
+      ? rawPos
+      : rawPos && typeof rawPos === 'object'
+        ? [rawPos.x ?? 0, rawPos.y ?? 0, (rawPos.z ?? 0) + 0.5]
+        : [this.bounds?.[0] ?? 0, this.bounds?.[1] ?? 0, 1];
+    const preset = ref.replace(/^vfx\//, '').replace(/\.vfx\.json$/i, '');
+    if (typeof pm.emitBurst === 'function') {
+      pm.emitBurst({ preset, position, count: 24 });
+    } else if (typeof pm.addEmitter === 'function') {
+      pm.addEmitter(`zone:${this.id}:hook_${hookName}_${Date.now()}`, {
+        preset,
+        position,
+        rate: 8,
+        duration: 0.75,
+      });
+    }
+  };
+
+  /**
+   * Spawns persistent map emitters, declarative ambient VFX hooks, and tileset tile-attached lights/emitters.
    */
   spawnZoneEmitters = () => {
     const rm = this.engine?.renderManager;
@@ -255,6 +282,37 @@ export default class Zone extends Loadable {
         const id = em.id ? `zone:${this.id}:${em.id}` : `zone:${this.id}:em_${idx}`;
         pm.addEmitter(id, em);
       });
+    }
+
+    if (pm?.addEmitter) {
+      if (this.vfxHooks?.ambient) {
+        const cx = (this.bounds?.[0] || 0) + (this.size?.[0] || 10) / 2;
+        const cy = (this.bounds?.[1] || 0) + (this.size?.[1] || 10) / 2;
+        pm.addEmitter(`zone:${this.id}:ambient_hook`, {
+          preset: String(this.vfxHooks.ambient).replace(/^vfx\//, '').replace(/\.vfx\.json$/i, ''),
+          position: [cx, cy, 2],
+          rate: 4,
+          radius: 6,
+        });
+      }
+      for (const entity of [...(this.spriteList || []), ...(this.objectList || [])]) {
+        if (!entity?.vfxHooks?.ambient) continue;
+        const p = entity.pos;
+        const position = Array.isArray(p)
+          ? p
+          : p && typeof p === 'object'
+            ? [p.x ?? 0, p.y ?? 0, (p.z ?? 0) + 0.5]
+            : [0, 0, 1];
+        pm.addEmitter(`zone:${this.id}:ent_${entity.id || 'ambient'}`, {
+          preset: String(entity.vfxHooks.ambient).replace(/^vfx\//, '').replace(/\.vfx\.json$/i, ''),
+          position,
+          rate: 4,
+          radius: 1.5,
+        });
+      }
+    }
+    if (this.vfxHooks?.onEnter) {
+      this.triggerVfxHook(this, 'onEnter');
     }
 
     const tileLights = this.tileset?.tileLights;
@@ -823,24 +881,28 @@ export default class Zone extends Loadable {
           this.engine.physicsManager.addTriggerVolume({
             ...tv,
             id: volId,
-            onEnter: enterFn
-              ? body => {
-                  const sprite = body?.sprite || body;
-                  if (onlyAvatar && sprite?.id !== 'avatar') return;
-                  enterFn(this, sprite);
-                }
-              : typeof tv.onEnter === 'function'
-                ? tv.onEnter
-                : null,
-            onExit: exitFn
-              ? body => {
-                  const sprite = body?.sprite || body;
-                  if (onlyAvatar && sprite?.id !== 'avatar') return;
-                  exitFn(this, sprite);
-                }
-              : typeof tv.onExit === 'function'
-                ? tv.onExit
-                : null,
+            onEnter:
+              enterFn || tv.vfxHooks?.onEnter
+                ? body => {
+                    const sprite = body?.sprite || body;
+                    if (onlyAvatar && sprite?.id !== 'avatar') return;
+                    if (tv.vfxHooks?.onEnter) this.triggerVfxHook(tv, 'onEnter', sprite?.pos);
+                    if (enterFn) enterFn(this, sprite);
+                  }
+                : typeof tv.onEnter === 'function'
+                  ? tv.onEnter
+                  : null,
+            onExit:
+              exitFn || tv.vfxHooks?.onExit
+                ? body => {
+                    const sprite = body?.sprite || body;
+                    if (onlyAvatar && sprite?.id !== 'avatar') return;
+                    if (tv.vfxHooks?.onExit) this.triggerVfxHook(tv, 'onExit', sprite?.pos);
+                    if (exitFn) exitFn(this, sprite);
+                  }
+                : typeof tv.onExit === 'function'
+                  ? tv.onExit
+                  : null,
           });
         }
       }

@@ -99,9 +99,9 @@ function StoryboardEditor({
   const eventsRef = useRef(events);
   eventsRef.current = events;
 
-  // Update event and sync without calling parent state setters inside a state updater.
+  // Update event and sync; debounce history snapshots for free-text typing fields.
   const updateEvent = useCallback(
-    (index, field, value) => {
+    (index, field, value, options = {}) => {
       const next = (eventsRef.current || []).map((ev, i) => {
         if (i === index) {
           if (field === 'meta') {
@@ -113,7 +113,8 @@ function StoryboardEditor({
       });
       setEvents(next);
       setTextContent(serializeEvents(next));
-      pushHistorySnapshot(next);
+      const isTextField = field === 'speaker' || field === 'content' || field === 'command';
+      pushHistorySnapshot(next, { debounced: options.debounced ?? isTextField });
     },
     [setEvents, setTextContent, serializeEvents, pushHistorySnapshot]
   );
@@ -785,7 +786,7 @@ function StoryboardEditor({
           min={0}
           max={Math.max(0, events.length - 1)}
           value={selectedIndex !== null ? selectedIndex : 0}
-          onChange={e => setSelectedIndex(Number(e.target.value))}
+          onChange={e => selectIndex(Number(e.target.value))}
           style={{ flex: 1 }}
         />
       </div>
@@ -1001,18 +1002,40 @@ function CutsceneTool({
     }
   }, []);
 
-  // Push snapshot into history; ensures future redo states are discarded
-  const pushHistorySnapshot = useCallback(nextEvents => {
-    const snapshot = JSON.parse(JSON.stringify(nextEvents));
-    setHistory(prev => {
-      const idx = historyIndexRef.current;
-      const trimmed = prev.slice(0, idx + 1);
-      const updated = [...trimmed, snapshot];
-      historyIndexRef.current = updated.length - 1;
-      setHistoryIndex(updated.length - 1);
-      return updated;
-    });
+  const historyDebounceRef = useRef(null);
+
+  // Push snapshot into history; supports debounced commits for text fields
+  const pushHistorySnapshot = useCallback((nextEvents, { debounced = false } = {}) => {
+    const commitNow = () => {
+      const snapshot = JSON.parse(JSON.stringify(nextEvents));
+      setHistory(prev => {
+        const idx = historyIndexRef.current;
+        const trimmed = prev.slice(0, idx + 1);
+        const updated = [...trimmed, snapshot];
+        historyIndexRef.current = updated.length - 1;
+        setHistoryIndex(updated.length - 1);
+        return updated;
+      });
+    };
+    if (historyDebounceRef.current) {
+      clearTimeout(historyDebounceRef.current);
+      historyDebounceRef.current = null;
+    }
+    if (debounced) {
+      historyDebounceRef.current = setTimeout(() => {
+        historyDebounceRef.current = null;
+        commitNow();
+      }, 350);
+    } else {
+      commitNow();
+    }
     setDirty(true);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (historyDebounceRef.current) clearTimeout(historyDebounceRef.current);
+    };
   }, []);
 
   // Undo last action
@@ -1101,7 +1124,9 @@ function CutsceneTool({
       initialLoadDone.current = true;
     } catch (err) {
       console.warn('Failed to parse cutscene content', err);
-      setError('Failed to parse cutscene: ' + err.message);
+      // Keep the message on screen: a malformed `.pxc` must never silently
+      // reload as an empty scene (previously it was set and then cleared here).
+      setError(`Failed to parse cutscene: ${err.message}`);
       const defaultEvents = [
         { type: 'dialogue', speaker: '', content: '', portrait: '', meta: {} },
       ];
@@ -1110,7 +1135,6 @@ function CutsceneTool({
       setHistory([JSON.parse(JSON.stringify(defaultEvents))]);
       setHistoryIndex(0);
       setDirty(false);
-      setError(null);
       initialLoadDone.current = true;
     }
   }, [documentPath, content]);
@@ -1351,6 +1375,7 @@ function CutsceneTool({
             >
               <CutscenePlayer
                 ref={cutscenePlayerRef}
+                documentPath={documentPath}
                 scriptText={scriptText}
                 speed={speed}
                 autoAdvance={autoAdvance}
@@ -1603,8 +1628,11 @@ function CutsceneTool({
                 },
                 {
                   label: '🔀 Branch Choice',
+                  // Canonical SpritzCut choice syntax — the parser also accepts the
+                  // `? Text -> label` shorthand, but insert templates emit the
+                  // `@choice` form so both editors stay consistent.
                   template:
-                    '? Ready to go -> ready_branch\n? Tell me more -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
+                    '@choice "Ready to go" -> ready_branch | "Tell me more" -> info_branch\n@label ready_branch\nHERO: Let us move.\n@goto end_scene\n@label info_branch\nHERO: Explain the plan first.\n@label end_scene',
                 },
                 { label: '🏷️ Label', template: '@label branch_a' },
                 { label: '↪️ Goto', template: '@goto end_scene' },

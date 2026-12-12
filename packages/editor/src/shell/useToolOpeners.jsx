@@ -1550,6 +1550,13 @@ export function useToolOpeners({
               zip={zip}
               packageFiles={packageFilePaths}
               writeFile={writeFile}
+              deleteFile={async targetPath => {
+                const targetEntry = findEntryByPath(targetPath);
+                if (targetEntry) {
+                  await zip.remove(targetEntry);
+                  setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+                }
+              }}
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
               onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
@@ -2197,6 +2204,13 @@ export function useToolOpeners({
             zip={zip}
             packageFiles={Array.from(assetCatalog.byPath.keys())}
             writeFile={writeFile}
+            deleteFile={async targetPath => {
+              const targetEntry = findEntryByPath(targetPath);
+              if (targetEntry) {
+                await zip.remove(targetEntry);
+                setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+              }
+            }}
             onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
             onSelectCharacter={targetPath => handleAssetSelectRef.current?.(targetPath)}
