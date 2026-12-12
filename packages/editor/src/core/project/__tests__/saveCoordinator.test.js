@@ -91,4 +91,59 @@ describe('SaveCoordinator', () => {
     expect(await repo.read('b.json')).toContain('"b"');
     expect(store.isDirty).toBe(false);
   });
+
+  it('writeDirect routes direct tool writes through status, repository, and clears external dirty (ED-04)', async () => {
+    const { coord, store, repo } = makeCoordinator({ registry: null });
+    const statuses = [];
+    const savedEvents = [];
+    coord.on('status', e => statuses.push(e.status));
+    coord.on('saved', e => savedEvents.push(e));
+
+    store.setExternalDirty('scripts/intro.pxs', true);
+    expect(store.allDirtyPaths()).toEqual(['scripts/intro.pxs']);
+    expect(store.hasAnyDirty).toBe(true);
+
+    const res = await coord.writeDirect('scripts/intro.pxs', 'print("hello")');
+    expect(res.ok).toBe(true);
+    expect(res.revision).toBeGreaterThan(0);
+    expect(await repo.read('scripts/intro.pxs')).toBe('print("hello")');
+    expect(statuses).toEqual([SaveStatus.WRITING, SaveStatus.SAVED]);
+    expect(savedEvents).toHaveLength(1);
+    expect(savedEvents[0]).toMatchObject({ path: 'scripts/intro.pxs', direct: true });
+    expect(store.allDirtyPaths()).toEqual([]);
+    expect(store.hasAnyDirty).toBe(false);
+  });
+
+  it('writeDirect retries failed writes and keeps external dirty state on failure (ED-04)', async () => {
+    const repo = new InMemoryProjectRepository();
+    const fail = vi.spyOn(repo, 'write').mockRejectedValue(new Error('quota exceeded'));
+    const { coord, store } = makeCoordinator({ repository: repo, registry: null });
+    const retries = [];
+    coord.on('retry', e => retries.push(e));
+
+    store.setExternalDirty('maps/town/map.json', true);
+    const res = await coord.writeDirect('maps/town/map.json', '{}');
+
+    expect(res.ok).toBe(false);
+    expect(fail).toHaveBeenCalledTimes(2);
+    expect(retries).toHaveLength(1);
+    expect(coord.statusOf('maps/town/map.json')).toBe(SaveStatus.ERROR);
+    expect(store.externalDirtyDocuments()).toEqual(['maps/town/map.json']);
+  });
+
+  it('writeDirect aborts on conflict without writing to repository (ED-04)', async () => {
+    const { coord, store, repo } = makeCoordinator({ registry: null });
+    const writeSpy = vi.spyOn(repo, 'write');
+    coord.detectConflict = async () => ({ conflict: true, detail: 'remote change' });
+    const conflicts = [];
+    store.on('conflict', e => conflicts.push(e));
+
+    store.setExternalDirty('manifest.json', true);
+    const res = await coord.writeDirect('manifest.json', '{}');
+
+    expect(res.ok).toBe(false);
+    expect(writeSpy).not.toHaveBeenCalled();
+    expect(conflicts).toHaveLength(1);
+    expect(store.externalDirtyDocuments()).toEqual(['manifest.json']);
+  });
 });

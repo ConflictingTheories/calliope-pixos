@@ -138,6 +138,61 @@ export class SaveCoordinator {
     }
   }
 
+  /**
+   * Coordinated direct write for tools that persist payloads outside
+   * `ProjectStore.openDocument` (ED-04). Routes through the exact same
+   * conflict check, status lifecycle, retry/backoff, and event bus as `save()`.
+   *
+   * @param {string} path
+   * @param {string|Uint8Array|Blob} content
+   * @param {{ skipConflictCheck?: boolean }} [options]
+   * @returns {Promise<{ ok: boolean, revision?: number, error?: Error }>}
+   */
+  async writeDirect(path, content, options = {}) {
+    if (!path) {
+      const error = new Error('SaveCoordinator.writeDirect: path is required');
+      return { ok: false, error };
+    }
+
+    if (!options.skipConflictCheck) {
+      const { conflict, detail } = await this.detectConflict(path);
+      if (conflict) {
+        this.store.markConflict(path, detail);
+        const error = new Error('save conflict: backing store changed');
+        this._setStatus(path, SaveStatus.ERROR, { error });
+        this.store.markSaveError(path, error);
+        this.emit('save-error', { path, error, direct: true });
+        return { ok: false, error };
+      }
+    }
+
+    this._setStatus(path, SaveStatus.WRITING);
+    let attempt = 0;
+    for (;;) {
+      try {
+        await this.repository.write(path, content);
+        const revision = this.store.getDocument(path)
+          ? this.store.markSaved(path)
+          : this.store.revisionCounter++;
+        this.store.setExternalDirty?.(path, false);
+        this._setStatus(path, SaveStatus.SAVED, { revision });
+        this.emit('saved', { path, revision, direct: true });
+        return { ok: true, revision };
+      } catch (error) {
+        attempt += 1;
+        if (attempt > this.maxRetries) {
+          this._setStatus(path, SaveStatus.ERROR, { error });
+          this.store.markSaveError(path, error);
+          this.emit('save-error', { path, error, direct: true });
+          return { ok: false, error };
+        }
+        this._setStatus(path, SaveStatus.RETRYING, { attempt, error });
+        this.emit('retry', { path, attempt, error });
+        await sleep(this.retryDelayMs * attempt);
+      }
+    }
+  }
+
   /** Save every dirty open document. */
   async saveAll() {
     const results = [];
@@ -151,9 +206,9 @@ export class SaveCoordinator {
    * Autosave dirty documents on an interval.  Returns a stop function.
    * Status (not alerts) surfaces progress to the shell.
    *
-   * Optionally coordinates external tool tabs (e.g. tools writing via
-   * `px:shell-save`) alongside `ProjectStore` documents so SaveCoordinator
-   * remains the single autosave timer owner across the editor (ED-04).
+   * Coordinates external tool tabs (e.g. tools writing via `px:shell-save`)
+   * alongside `ProjectStore` documents so SaveCoordinator remains the single
+   * autosave timer owner across the editor (ED-04).
    *
    * @param {object} [options]
    * @param {number} [options.intervalMs=30000]
@@ -164,7 +219,10 @@ export class SaveCoordinator {
     this.disableAutosave();
     this.autosaveTimer = setInterval(() => {
       const storeDirty = this.store.isDirty ? this.store.dirtyDocuments() : [];
-      const externalDirty = typeof hasExternalDirty === 'function' && Boolean(hasExternalDirty());
+      const externalDirty =
+        typeof hasExternalDirty === 'function'
+          ? Boolean(hasExternalDirty())
+          : (this.store.externalDirtyDocuments?.().length || 0) > 0;
       if (storeDirty.length > 0 || externalDirty) {
         this.emit('autosave', { dirty: storeDirty, hasExternalDirty: externalDirty });
         if (storeDirty.length > 0) {

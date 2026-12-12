@@ -27,37 +27,12 @@ export function useProjectLifecycle({
   const sessionRef = useRef({});
   const inFlightWritesRef = useRef(new Set());
 
-  // Dirty paths from the project store (plus direct-tool dirty tabs) -> dirty-dot indicators.
-  const [storeDirtyPaths, setStoreDirtyPaths] = useState([]);
-  const [directDirtyPaths, setDirectDirtyPaths] = useState([]);
-  const dirtyPaths = useMemo(
-    () => Array.from(new Set([...storeDirtyPaths, ...directDirtyPaths])),
-    [storeDirtyPaths, directDirtyPaths]
-  );
+  // Single dirty-state mirror synced from ProjectStore (store docs + external tools) (ED-04).
+  const [dirtyPaths, setDirtyPaths] = useState([]);
   const dirtyPathsRef = useRef([]);
   useEffect(() => {
     dirtyPathsRef.current = dirtyPaths;
   }, [dirtyPaths]);
-  const directDirtyPathsRef = useRef([]);
-  useEffect(() => {
-    directDirtyPathsRef.current = directDirtyPaths;
-  }, [directDirtyPaths]);
-
-  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty'.
-  useEffect(() => {
-    const onToolDirty = e => {
-      const { path, dirty } = e?.detail || {};
-      if (!path) return;
-      setDirectDirtyPaths(prev => {
-        const has = prev.includes(path);
-        if (dirty && !has) return [...prev, path];
-        if (!dirty && has) return prev.filter(p => p !== path);
-        return prev;
-      });
-    };
-    document.addEventListener('px:tool-dirty', onToolDirty);
-    return () => document.removeEventListener('px:tool-dirty', onToolDirty);
-  }, []);
 
   // Guard against accidental tab/window close when unsaved changes exist.
   useEffect(() => {
@@ -116,18 +91,8 @@ export function useProjectLifecycle({
   }, []);
 
   // External (direct-tool) dirty tab coordination refs for SaveCoordinator (ED-04).
-  const hasExternalDirtyRef = useRef(() => directDirtyPathsRef.current.length > 0);
-  hasExternalDirtyRef.current = () => directDirtyPathsRef.current.length > 0;
-  const onAutosaveExternalRef = useRef(() => {
-    for (const tabId of directDirtyPathsRef.current) {
-      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
-    }
-  });
-  onAutosaveExternalRef.current = () => {
-    for (const tabId of directDirtyPathsRef.current) {
-      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
-    }
-  };
+  const hasExternalDirtyRef = useRef(() => false);
+  const onAutosaveExternalRef = useRef(() => {});
 
   const { toolCore, recoveryInfo, dismissRecovery, markProjectSaved, recordDirectWrite } =
     useProjectArchitecture({
@@ -139,13 +104,33 @@ export function useProjectLifecycle({
       onAutosaveExternalRef,
     });
 
-  // Dirty-dot indicators from the project store.
+  hasExternalDirtyRef.current = () => (toolCore.store?.externalDirtyDocuments?.().length || 0) > 0;
+  onAutosaveExternalRef.current = () => {
+    for (const tabId of toolCore.store?.externalDirtyDocuments?.() || []) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+  };
+
+  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty' -> ProjectStore (ED-04).
+  useEffect(() => {
+    const store = toolCore.store;
+    if (!store) return undefined;
+    const onToolDirty = e => {
+      const { path, dirty } = e?.detail || {};
+      if (!path) return;
+      store.setExternalDirty(path, Boolean(dirty));
+    };
+    document.addEventListener('px:tool-dirty', onToolDirty);
+    return () => document.removeEventListener('px:tool-dirty', onToolDirty);
+  }, [toolCore]);
+
+  // Unified dirty-dot indicators from ProjectStore (store documents + external tools).
   useEffect(() => {
     const store = toolCore.store;
     if (!store || typeof store.on !== 'function') return undefined;
     const sync = () => {
       try {
-        setStoreDirtyPaths(store.dirtyDocuments());
+        setDirtyPaths(store.allDirtyPaths ? store.allDirtyPaths() : store.dirtyDocuments());
       } catch {
         /* store unavailable */
       }
@@ -154,6 +139,13 @@ export function useProjectLifecycle({
     const off = store.on('dirty-change', sync);
     return () => off();
   }, [toolCore]);
+
+  const clearDirtyPath = useCallback(
+    path => {
+      toolCore.store?.clearExternalDirty?.(path);
+    },
+    [toolCore]
+  );
 
   const handleSaveAll = useCallback(async () => {
     const dirty = dirtyPathsRef.current;
@@ -164,7 +156,7 @@ export function useProjectLifecycle({
     if (toolCore.store?.isDirty) {
       await toolCore.saveCoordinator?.saveAll();
     }
-    for (const tabId of directDirtyPathsRef.current) {
+    for (const tabId of toolCore.store?.externalDirtyDocuments?.() || []) {
       document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
     }
     await markProjectSaved();
@@ -219,7 +211,9 @@ export function useProjectLifecycle({
     return `data:${mimeType};base64,${base64String}`;
   }, []);
 
-  const writeFile = useCallback(
+  // Low-level ZIP archive persistence invoked exclusively by BridgedProjectRepository
+  // via SaveCoordinator (ED-04). Records every write to RecoveryJournal.
+  const rawWriteFile = useCallback(
     async (filePath, content) => {
       if (!zip) {
         throw new Error('Package filesystem not available');
@@ -323,6 +317,25 @@ export function useProjectLifecycle({
     [zip, recordDirectWrite, sceneTestOpenRef]
   );
 
+  // Public editor writeFile routes every direct write through SaveCoordinator (ED-04).
+  const writeFile = useCallback(
+    async (filePath, content) => {
+      if (!zip) {
+        throw new Error('Package filesystem not available');
+      }
+      const coord = toolCore.saveCoordinator;
+      if (coord && typeof coord.writeDirect === 'function') {
+        const result = await coord.writeDirect(filePath, content);
+        if (!result.ok) {
+          throw result.error || new Error(`Failed to write ${filePath}`);
+        }
+        return;
+      }
+      await rawWriteFile(filePath, content);
+    },
+    [zip, toolCore, rawWriteFile]
+  );
+
   const getEntryFullPath = useCallback(entry => {
     if (entry.fullName) {
       debug('App', '[getEntryFullPath] Using entry.fullName:', entry.fullName);
@@ -364,6 +377,7 @@ export function useProjectLifecycle({
 
   sessionRef.current = {
     zip,
+    rawWriteFile,
     writeFile,
     findEntryByPath,
     getData,
@@ -375,7 +389,7 @@ export function useProjectLifecycle({
       if (toolCore.store?.isDirty) {
         await toolCore.saveCoordinator?.saveAll();
       }
-      for (const tabId of directDirtyPathsRef.current) {
+      for (const tabId of toolCore.store?.externalDirtyDocuments?.() || []) {
         document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
       }
       await Promise.resolve();
@@ -728,8 +742,8 @@ export function useProjectLifecycle({
       try {
         const fs = await loadZipFile(file);
         resetTabsRef?.current?.();
-        setStoreDirtyPaths([]);
-        setDirectDirtyPaths([]);
+        toolCore.store?.reset?.();
+        setDirtyPaths([]);
         setZip(fs);
         setPendingPackageOverview(true);
         toast?.(`Loaded package: ${file.name}`);
@@ -737,7 +751,7 @@ export function useProjectLifecycle({
         toast?.(`Failed to load package: ${err.message}`);
       }
     },
-    [confirm, loadZipFile, modals, resetTabsRef, toast]
+    [confirm, loadZipFile, modals, resetTabsRef, toast, toolCore]
   );
 
   const handleAssetsDropFiles = useCallback(
@@ -875,8 +889,8 @@ export function useProjectLifecycle({
           }
         }
         resetTabsRef?.current?.();
-        setStoreDirtyPaths([]);
-        setDirectDirtyPaths([]);
+        toolCore.store?.reset?.();
+        setDirtyPaths([]);
         setZip(fs);
         toast?.(`Loaded template: ${template.name}`);
         setTimeout(() => {
@@ -894,7 +908,7 @@ export function useProjectLifecycle({
         toast?.(`Failed to load template: ${err.message}`);
       }
     },
-    [confirm, openFileRef, resetTabsRef, toast]
+    [confirm, openFileRef, resetTabsRef, toast, toolCore]
   );
 
   const handleCreateBlankProject = useCallback(() => {
@@ -1168,13 +1182,9 @@ export function useProjectLifecycle({
     portalsByMap,
     pendingPackageOverview,
     setPendingPackageOverview,
-    storeDirtyPaths,
-    setStoreDirtyPaths,
-    directDirtyPaths,
-    setDirectDirtyPaths,
     dirtyPaths,
     dirtyPathsRef,
-    directDirtyPathsRef,
+    clearDirtyPath,
     autosaveEnabled,
     handleToggleAutosave,
     toolCore,

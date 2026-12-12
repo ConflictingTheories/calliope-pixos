@@ -42,6 +42,8 @@ export class ProjectStore {
     this.projectName = '';
     /** @type {Map<string, OpenDocument>} */
     this.documents = new Map();
+    /** @type {Set<string>} Dirty paths reported by direct (non-store) tools (ED-04) */
+    this.externalDirtyPaths = new Set();
     this.revisionCounter = REVISION_START;
     /** @type {Map<string, Set<Function>>} */
     this.listeners = new Map();
@@ -169,13 +171,73 @@ export class ProjectStore {
     return true;
   }
 
-  /** @returns {string[]} paths of dirty documents */
+  /**
+   * Mark or clear dirty status for a direct (non-ProjectStore) tool tab/path
+   * so ProjectStore remains the single source of truth for editor dirty state (ED-04).
+   * @param {string} path
+   * @param {boolean} dirty
+   */
+  setExternalDirty(path, dirty) {
+    if (!path) return;
+    const isDirty = Boolean(dirty);
+    const had = this.externalDirtyPaths.has(path);
+    if (isDirty && !had) {
+      this.externalDirtyPaths.add(path);
+      this.emit('dirty-change', { path, dirty: true, external: true });
+    } else if (!isDirty && had) {
+      this.externalDirtyPaths.delete(path);
+      this.emit('dirty-change', { path, dirty: false, external: true });
+    }
+  }
+
+  /**
+   * Clear one external dirty path, or all external dirty paths when `path` is omitted.
+   * @param {string|null} [path=null]
+   */
+  clearExternalDirty(path = null) {
+    if (path) {
+      this.setExternalDirty(path, false);
+      return;
+    }
+    if (this.externalDirtyPaths.size === 0) return;
+    const cleared = [...this.externalDirtyPaths];
+    this.externalDirtyPaths.clear();
+    for (const p of cleared) {
+      this.emit('dirty-change', { path: p, dirty: false, external: true });
+    }
+  }
+
+  /** @returns {string[]} paths of dirty external (direct-write) tools */
+  externalDirtyDocuments() {
+    return [...this.externalDirtyPaths];
+  }
+
+  /** @returns {string[]} paths of dirty open ProjectStore documents */
   dirtyDocuments() {
     return [...this.documents.values()].filter(d => d.dirty).map(d => d.path);
   }
 
+  /** @returns {string[]} unified list of all dirty paths (store docs + external tools) */
+  allDirtyPaths() {
+    return Array.from(new Set([...this.dirtyDocuments(), ...this.externalDirtyPaths]));
+  }
+
   get isDirty() {
     return this.dirtyDocuments().length > 0;
+  }
+
+  get hasAnyDirty() {
+    return this.isDirty || this.externalDirtyPaths.size > 0;
+  }
+
+  /** Clear all open documents and external dirty state (e.g. when loading a new package). */
+  reset() {
+    const hadAny = this.documents.size > 0 || this.externalDirtyPaths.size > 0;
+    this.documents.clear();
+    this.externalDirtyPaths.clear();
+    if (hadAny) {
+      this.emit('dirty-change', { path: null, dirty: false, reset: true });
+    }
   }
 
   snapshot() {

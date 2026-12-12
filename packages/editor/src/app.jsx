@@ -138,7 +138,7 @@ const App = () => {
   // 3. Multi-document workspace tabs & perspective controller
   const workspace = useWorkspaceTabs({
     dirtyPathsRef: lifecycle.dirtyPathsRef,
-    setDirectDirtyPaths: lifecycle.setDirectDirtyPaths,
+    clearDirtyPath: lifecycle.clearDirtyPath,
     hasZip: Boolean(lifecycle.zip),
   });
   resetTabsRef.current = () => {

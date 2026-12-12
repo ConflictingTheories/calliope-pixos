@@ -1,37 +1,69 @@
 # Studio IDE Architecture (`packages/editor`)
 
-`packages/editor` is a React 18 + Vite Studio IDE organized into four creator perspectives (`World`, `Story`, `Craft`, `Code`) defined in `src/shell/perspectives.js`.
+`packages/editor` is a React 18 + Vite Studio IDE organized into four creator perspectives (`World`, `Story`, `Craft`, `Code`) defined in `src/shell/perspectives.js`. The shell (`src/app.jsx`) composes the layout, tab bar, tool rail, modal stack, and playtest controls, delegating focused workflows to controller hooks under `src/shared/hooks/` and `src/shell/`.
+
+## Perspective & Tool ID Canonical Map
+
+Perspective membership and tool IDs are declared in `src/shell/perspectives.js`:
+
+| Perspective | Default Tool | Tools (canonical IDs) |
+|-------------|-------------|----------------------|
+| `world` | `world-overview` | `world-overview`, `map-editor`, `geometry-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview` |
+| `story` | `cutscene-tool` | `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor` |
+| `craft` | `sprite-editor` | `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview` |
+| `code` | `script-editor` | `script-editor`, `shader-editor`, `ai-generator` |
+
+### Tool ID normalization (`normalizeToolId`)
+
+Legacy tab/tool IDs are mapped to canonical IDs in `src/shell/perspectives.js:93-98`:
+
+- `project-overview` → `world-overview`
+- `geometry-editor-3d` → `geometry-editor`
+- Any falsy/unknown input → `world-overview`
+
+`normalizeToolId()` is **not** identity — callers should pass raw IDs through it before lookup.
+
+### Perspective lookup (`getPerspectiveForTool`)
+
+`getPerspectiveForTool(toolId)` (`perspectives.js:104-111`) returns the owning perspective ID string, or `null` for unknown tool IDs. Callers must handle `null` explicitly; it does **not** fall back to `world`. The related `getDefaultToolForPerspective(perspectiveId)` (`:114-116`) returns `'world-overview'` only when the perspective ID itself is unknown.
 
 ## File-to-Tool Routing (`src/shell/toolRegistry.js`)
 
-Every file opened from the asset catalog or cross-tool links resolves through `toolRegistry.js`:
+Every file opened from the asset catalog or cross-tool links resolves through `toolRegistry.js`. Registered tool IDs and their loaders:
 
-- **World:** `world-overview` (registered tool), `map-editor` (`maps/<id>/map.json`)
-- **Story:** `cutscene-tool` (`cutscenes/*.pxc`), `mode-editor` (`modes/<id>/mode.json` and `modes/*.json`), `hud-editor` (`hud/*.json`, `*.hud.json`), `rpg-database` (`data/*.json`)
-- **Craft:** `sprite-editor` (`sprites/**/*.json`), `character-builder` (`characters/*.json`), `avatar-viewer` (`*.pxa`), `tileset-editor`, `tile-editor`, `geometry-editor`, `vfx-skill-editor`, `model-preview`
-- **Code:** `script-editor` (`*.pxs`), `shader-editor` (`*.pxsl`), `ai-generator`
+- **World:** `world-overview`, `map-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview`
+- **Story:** `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor`
+- **Craft:** `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview`
+- **Code:** `script-editor`, `shader-editor`, `ai-generator`
 
-`normalizeToolId()` in `src/shell/perspectives.js` maps legacy aliases (such as `project-overview` -> `world-overview` and `geometry-editor-3d` -> `geometry-editor`) to canonical tool IDs, and `getPerspectiveForTool()` returns `null` for unknown tool IDs.
+Auxiliary panels (`portal-editor`, `light-editor`, `behavior-editor`, `skybox-editor`, `image-preview`) each belong to the `world` perspective and are routed through the registry, not hardcoded in `app.jsx`.
 
 ## Cross-Tool Navigation (`CommandBus`)
 
-`src/core/commands/commandBus.js` provides `openAssetReference(assetPath, options)`, wired in `src/app.jsx` to `handleAssetLink` so any tool (Map Editor, World Overview, RPG Database, Script Editor) can jump directly to a referenced asset without prop drilling.
+`src/core/commands/commandBus.js` provides `openAssetReference(assetPath, options)`, wired in `src/app.jsx` to `handleAssetLink` so any tool (Map Editor, World Overview, RPG Database, Script Editor) can jump directly to a referenced asset without prop drilling. Commands are executed through the global `CommandBus` history so undo/redo is centralized.
 
 ## Shell Composition & Controller Hooks (`src/app.jsx`, `src/shared/hooks/`)
 
-`src/app.jsx` orchestrates the shell layout and delegates focused workflows to controller hooks under `src/shared/hooks/` and `src/shell/`:
+`src/app.jsx` orchestrates shell layout and delegates focused workflows to controller hooks. Each hook owns its slice of state and effects; `app.jsx` remains composition and routing only:
 
-- `src/shell/useProjectArchitecture.js` — `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, and `RecoveryJournal`
-- `useWorkspaceTabs.js` — Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, and keyboard tab cycling
-- `useUnifiedHistory.js` — Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`)
-- `useProjectValidation.js` — Reactive package preflight validation (`runPreflightValidation`)
-- `useDemoLoader.js` — Unified 7-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, and `?demo=` / `?pxz=` / `?pack=` boot routing
-- `useShellSave.js` — Shared `px:shell-save` and `px:tool-dirty` hook for editor tools
-- `useModalManager.js`, `usePlaytestSession.js`, `useProjectLifecycle.js`, `useExportPipeline.js` — Dialogs, live Zone/Game playtesting (`Ctrl+T`), project lifecycle, and `.pxz` export state
+| Hook | File | Owns |
+|------|------|------|
+| `useProjectArchitecture` | `src/shell/useProjectArchitecture.js` | `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, `RecoveryJournal` |
+| `useWorkspaceTabs` | `src/shared/hooks/useWorkspaceTabs.js` | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling |
+| `useUnifiedHistory` | `src/shared/hooks/useUnifiedHistory.js` | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`) |
+| `useProjectValidation` | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`) |
+| `useDemoLoader` | `src/shared/hooks/useDemoLoader.js` | Unified 7-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing |
+| `useShellSave` | `src/shared/hooks/useShellSave.js` | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools |
+| `useModalManager` | `src/shared/hooks/useModalManager.js` | Dialog stack, modal open/close, focus restore |
+| `usePlaytestSession` | `src/shared/hooks/usePlaytestSession.js` | Live Zone/Game playtesting (`Ctrl+T`) |
+| `useProjectLifecycle` | `src/shared/hooks/useProjectLifecycle.js` | Project create/open/close/save-as, ZIP I/O |
+| `useExportPipeline` | `src/shared/hooks/useExportPipeline.js` | `.pxz` export state, download trigger |
 
 ## Single Save, Autosave & Recovery Path (`SaveCoordinator` + `RecoveryJournal`)
 
 `SaveCoordinator.enableAutosave()` (owned by `useProjectArchitecture`) is the single autosave timer across the editor, flushing both `ProjectStore` dirty documents (`saveAll()`) and direct-tool dirty tabs (`px:shell-save`). Both `CommandBus` executions and direct `writeFile` mutations (via `recordDirectWrite`) are journaled into `RecoveryJournal` so uncommitted edits remain crash-recoverable across reloads.
+
+Tools should not call `writeFile` directly; they route through `useShellSave(tabId, handler)` which dispatches `px:shell-save`. SaveCoordinator listens for that event and performs the actual write.
 
 ## Unified Undo / Redo Precedence (`useUnifiedHistory.js`)
 
@@ -43,7 +75,7 @@ Every file opened from the asset catalog or cross-tool links resolves through `t
 ## Map Editor & SpritzCut Authoring Models
 
 - **Map Editor (`src/map-editor/`)**: `useMapHistory.js` (`MapHistoryStore` + `useSyncExternalStore`) provides a single history source driving both React UI and synchronous CommandBus/keymap queries without mirrored refs. Pure grid/brush/autotile/height operations live in `src/map-editor/model/mapBrushOps.js`.
-- **SpritzCut (`src/cutscene-tool/`)**: `src/cutscene-tool/model/pxcAdapter.js` parses `.pxc` scripts through the canonical `pixospritz-core` `PxcParser`, preserving lossless round-trip serialization and feeding `FlowView.jsx` from canonical AST nodes.
+- **SpritzCut (`src/cutscene-tool/`)**: `src/cutscene-tool/model/pxcAdapter.js` parses `.pxc` scripts through the canonical `pixospritz-core` `PxcParser`, preserving lossless round-trip serialization and feeding `FlowView.jsx` from canonical AST nodes. Preview renders through `CutscenePlayer.jsx`, which shares the same parser as the runtime `PxcPlayer` but implements a subset of directives (dialogue/blocking preview; camera/VFX/hitstop show as stage banners in preview, full execution in playtest).
 
 ## Validation (`src/core/validation/preflightValidator.js`)
 
@@ -51,4 +83,11 @@ Both the live Problems panel (`useProjectValidation`) and the Export dialog (`Ex
 
 ## Shared UI Primitives (`@pixospritz/ui`)
 
-`packages/ui/src/index.jsx` exports shared design-system primitives (`Button`, `Input`, `Select`, `Panel`, `Tabs`, `Tooltip`, `IconButton`, `Divider`, `Toast`, `Modal` with focus trap) re-exported via `packages/editor/src/ui/index.js`.
+`packages/ui/src/index.jsx` exports shared design-system primitives (`Button`, `Input`, `Select`, `Panel`, `Tabs`, `Tooltip`, `IconButton`, `Divider`, `Toast`, `Modal` with focus trap) re-exported via `packages/editor/src/ui/index.js`. `ToolInspectorLayout` (`packages/ui/src/index.jsx:318`) is the canonical 2-column stage + inspector layout but is **not yet adopted by all tools** — 16 of 23 registered tools still render their own inspector chrome (see `perspectives.js:73-90`, `TOOLS_WITH_OWN_INSPECTOR`).
+
+## Known Divergences & Tech Debt
+
+- `app.jsx` remains ~6,800 lines and owns 69+ `useState` atoms; controller hooks exist but do not yet own their full workflows (see ED-01).
+- `UnifiedMapEditor.jsx` is ~5,700 lines and couples 2D painting, WebGL rendering, shaders, entity placement, portals, lights, skyboxes, and its own undo stack (see ED-02).
+- `SaveCoordinator.save()` has no call sites outside tests; autosave is partially reimplemented in the shell (see ED-04).
+- `ToolInspectorLayout` is exported but unused by most tools (see ED-11).

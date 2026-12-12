@@ -39,4 +39,29 @@ describe('SaveCoordinator external autosave coordination (ED-04)', () => {
 
     stop();
   });
+
+  it('defaults external dirty detection to ProjectStore.externalDirtyDocuments()', () => {
+    const repo = new InMemoryProjectRepository();
+    const store = new ProjectStore(repo);
+    const coordinator = new SaveCoordinator({ store, repository: repo });
+
+    const onAutosaveExternal = vi.fn(() => {
+      store.clearExternalDirty();
+    });
+    store.setExternalDirty('maps/main/map.json', true);
+
+    const stop = coordinator.enableAutosave({
+      intervalMs: 1000,
+      onAutosaveExternal,
+    });
+
+    vi.advanceTimersByTime(1000);
+    expect(onAutosaveExternal).toHaveBeenCalledTimes(1);
+    expect(store.allDirtyPaths()).toEqual([]);
+
+    vi.advanceTimersByTime(1000);
+    expect(onAutosaveExternal).toHaveBeenCalledTimes(1);
+
+    stop();
+  });
 });

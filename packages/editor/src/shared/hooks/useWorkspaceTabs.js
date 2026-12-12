@@ -10,7 +10,12 @@ import { commands } from '../../shell/commands/commands.js';
  * per-tab preview Blob URL cleanup, active tool / Studio Perspective sync,
  * asset drawer visibility, recent assets, and keyboard tab cycling (ED-01).
  */
-export function useWorkspaceTabs({ dirtyPathsRef, setDirectDirtyPaths, hasZip = false } = {}) {
+export function useWorkspaceTabs({
+  dirtyPathsRef,
+  clearDirtyPath,
+  setDirectDirtyPaths,
+  hasZip = false,
+} = {}) {
   const [tabs, setTabs] = useState([]);
   const [activeTabId, setActiveTabId] = useState(null);
   const [pendingCloseTab, setPendingCloseTab] = useState(null);
@@ -121,6 +126,7 @@ export function useWorkspaceTabs({ dirtyPathsRef, setDirectDirtyPaths, hasZip = 
         });
         return remaining;
       });
+      clearDirtyPath?.(id);
       setDirectDirtyPaths?.(prev => prev.filter(p => p !== id));
       const url = previewUrlsRef.current.get(id);
       if (url) {
@@ -128,7 +134,7 @@ export function useWorkspaceTabs({ dirtyPathsRef, setDirectDirtyPaths, hasZip = 
         previewUrlsRef.current.delete(id);
       }
     },
-    [setDirectDirtyPaths]
+    [clearDirtyPath, setDirectDirtyPaths]
   );
 
   const closeTab = useCallback(
