@@ -15,21 +15,32 @@ import { createMachine } from '../stateMachine.js';
 import Resources from '../../utils/resources.js';
 import { debug } from '../../utils/debug-logger.js';
 import { parsePxcScript, parsePxcCommand, parsePxcBracket, compileVfxToPxc } from './PxcParser.js';
+import { resolveTransition } from '../render/TransitionManager.js';
 
 /**
- * PxcPlayer - .pxc Cutscene Player
- * Plays SpritzCut DSL format cutscenes with audio, backdrops, and dialogue
+ * PxcPlayer - Canonical .pxc Cutscene Player
+ * Plays SpritzCut DSL format cutscenes with audio, backdrops, dialogue, camera, and VFX.
  *
- * This is the enhanced engine version that renders directly to the HUD canvas
- * and integrates with the engine's resource loading system.
+ * Serves both the in-game WebGL/HUD runtime and the Editor's 2D stage preview
+ * via optional host/stage callbacks (`assetLoader`, `onDialogueStart`,
+ * `onDialogueProgress`, `onChoiceShow`, `onTransition`, `onEvent`, `onWaitForInput`).
  */
 export default class PxcPlayer {
   constructor(engine, callbacks = {}) {
     this.engine = engine;
     this.callbacks = {
+      ...callbacks,
+      onDialogueStart: callbacks.onDialogueStart || null,
+      onDialogueProgress: callbacks.onDialogueProgress || null,
       onDialogueShow: callbacks.onDialogueShow || null,
       onDialogueHide: callbacks.onDialogueHide || null,
       onBackdropChange: callbacks.onBackdropChange || null,
+      onChoiceShow: callbacks.onChoiceShow || null,
+      onTransition: callbacks.onTransition || null,
+      onEvent: callbacks.onEvent || null,
+      onWaitForInput: callbacks.onWaitForInput || null,
+      assetLoader: callbacks.assetLoader || null,
+      skipImagePreload: Boolean(callbacks.skipImagePreload),
       onCutsceneStart: callbacks.onStart || callbacks.onCutsceneStart || null,
       onCutsceneEnd: callbacks.onEnd || callbacks.onCutsceneEnd || null,
     };
@@ -147,6 +158,18 @@ export default class PxcPlayer {
       return this.resourceCache[path];
     }
 
+    if (typeof this.callbacks.assetLoader === 'function') {
+      try {
+        const loaded = await this.callbacks.assetLoader(path, isBackdrop);
+        if (loaded) {
+          this.resourceCache[path] = loaded;
+          return loaded;
+        }
+      } catch {
+        // Fall through to default engine/placeholder resolution
+      }
+    }
+
     if (/^(?:data|blob):/i.test(path)) return path;
 
     const clean = path.replace(/^\/+/, '');
@@ -216,6 +239,7 @@ export default class PxcPlayer {
    * Load an image from URL and return Image object
    */
   async loadImage(url) {
+    if (!url || typeof Image === 'undefined') return null;
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
@@ -406,6 +430,9 @@ export default class PxcPlayer {
    * Handle individual event
    */
   async handleEvent(event) {
+    if (typeof this.callbacks.onEvent === 'function') {
+      await this.callbacks.onEvent(event);
+    }
     switch (event.type) {
       case 'mode':
         this.sceneMode = event.mode;
@@ -966,8 +993,25 @@ export default class PxcPlayer {
       eclipse: { fogColor: [0.16, 0.04, 0.08], fogNear: 6, fogFar: 22, bloom: 0.55, vignette: 0.42, focalY: 0.5, focalBlur: 1.8 },
       celestial: { fogColor: [0.09, 0.14, 0.28], fogNear: 10, fogFar: 34, bloom: 0.5, vignette: 0.22, focalY: 0.48, focalBlur: 1.2 },
       clear: { fogEnabled: false, bloom: 0.22, vignette: 0.15, focalBlur: 0.0 },
+      // Additional named moods for cutscenes
+      dawn: { fogColor: [0.28, 0.2, 0.24], fogNear: 12, fogFar: 40, bloom: 0.38, vignette: 0.18, focalY: 0.5, focalBlur: 1.0 },
+      dusk: { fogColor: [0.24, 0.1, 0.18], fogNear: 10, fogFar: 32, bloom: 0.5, vignette: 0.32, focalY: 0.5, focalBlur: 1.5 },
+      night: { fogColor: [0.03, 0.04, 0.1], fogNear: 7, fogFar: 24, bloom: 0.6, vignette: 0.4, focalY: 0.52, focalBlur: 1.6 },
+      storm: { fogColor: [0.1, 0.12, 0.16], fogNear: 5, fogFar: 18, bloom: 0.35, vignette: 0.5, focalY: 0.5, focalBlur: 1.9 },
+      mist: { fogColor: [0.55, 0.6, 0.66], fogNear: 4, fogFar: 20, bloom: 0.28, vignette: 0.12, focalY: 0.55, focalBlur: 2.2 },
     };
-    const base = preset && presets[String(preset).toLowerCase()] ? presets[String(preset).toLowerCase()] : {};
+    // Accept friendly aliases for preset names.
+    const aliases = {
+      dark: 'night',
+      sunset: 'dusk',
+      sunrise: 'dawn',
+      foggy: 'mist',
+      calm: 'clear',
+      holy: 'celestial',
+    };
+    const key = String(preset || '').toLowerCase();
+    const resolvedKey = aliases[key] || key;
+    const base = resolvedKey && presets[resolvedKey] ? presets[resolvedKey] : {};
     const cfg = { ...base, ...args };
     if (cfg.fogColor !== undefined || cfg.fogNear !== undefined || cfg.fogFar !== undefined || cfg.fogEnabled !== undefined) {
       this.handleFogCommand(cfg.fogEnabled !== false, {
@@ -1052,10 +1096,20 @@ export default class PxcPlayer {
     }
   }
 
-  async handleSkyboxCommand(shaderName) {
+  async handleSkyboxCommand(shaderName, args = {}) {
     const sky = this.engine?.renderManager?.skyboxManager;
     if (!sky || typeof sky.setSkyboxShader !== 'function') return;
     await sky.setSkyboxShader(String(shaderName || 'cosmic'));
+    // Optional timescale / params e.g. @skybox neon [timeScale=0.5] [tint=1,0.4,0.9]
+    const params = {};
+    if (args.timeScale !== undefined) params.timeScale = Number(args.timeScale);
+    if (args.speed !== undefined) params.timeScale = Number(args.speed);
+    if (args.tint !== undefined) params.tint = this._parseVec(args.tint, [1, 1, 1]);
+    if (args.density !== undefined) params.density = Number(args.density);
+    if (args.sunDir !== undefined) params.sunDir = this._parseVec(args.sunDir, [0.4, -0.6, 0.7]);
+    if (Object.keys(params).length > 0 && typeof sky.setSkyboxParams === 'function') {
+      sky.setSkyboxParams(params);
+    }
   }
 
   handleLightCommand(subcmd, id, args = {}) {
@@ -1297,7 +1351,7 @@ export default class PxcPlayer {
         this.engine.hud.setBackdrop(null);
       }
       if (this.callbacks.onBackdropChange) {
-        this.callbacks.onBackdropChange(null, options);
+        this.callbacks.onBackdropChange(null, options, null);
       }
       return;
     }
@@ -1305,20 +1359,22 @@ export default class PxcPlayer {
     this.sceneMode = 'backdrop';
     debug('PxcPlayer', 'Backdrop:', url, options);
 
+    let imageUrl = null;
     try {
-      const imageUrl = await this.loadAsset(url, true);
-      this.backdropImage = await this.loadImage(imageUrl);
-
-      // Set backdrop in HUD for rendering
-      if (this.engine?.hud) {
-        this.engine.hud.setBackdrop(this.backdropImage);
+      imageUrl = await this.loadAsset(url, true);
+      if (!this.callbacks.skipImagePreload) {
+        this.backdropImage = await this.loadImage(imageUrl);
+        // Set backdrop in HUD for rendering
+        if (this.engine?.hud) {
+          this.engine.hud.setBackdrop(this.backdropImage);
+        }
       }
     } catch (err) {
       console.warn('[PxcPlayer] Failed to load backdrop:', url, err);
     }
 
     if (this.callbacks.onBackdropChange) {
-      this.callbacks.onBackdropChange(url, options);
+      this.callbacks.onBackdropChange(url, options, imageUrl);
     }
 
     // If fadeIn specified, wait for it
@@ -1415,7 +1471,10 @@ export default class PxcPlayer {
     if (portraitPath) {
       try {
         const portraitUrl = await this.loadAsset(portraitPath, false);
-        this.characters[name].portraitImage = await this.loadImage(portraitUrl);
+        this.characters[name].portraitUrl = portraitUrl;
+        if (!this.callbacks.skipImagePreload) {
+          this.characters[name].portraitImage = await this.loadImage(portraitUrl);
+        }
       } catch (err) {
         console.warn('[PxcPlayer] Failed to load portrait for', name, err);
       }
@@ -1442,10 +1501,13 @@ export default class PxcPlayer {
 
     // Load portrait if specified
     let portraitImg = char?.portraitImage || null;
-    if (!portraitImg && (portrait || sprite)) {
+    let portraitUrl = char?.portraitUrl || null;
+    if (!portraitImg && !portraitUrl && (portrait || sprite)) {
       try {
-        const portraitUrl = await this.loadAsset(portrait || sprite, false);
-        portraitImg = await this.loadImage(portraitUrl);
+        portraitUrl = await this.loadAsset(portrait || sprite, false);
+        if (!this.callbacks.skipImagePreload) {
+          portraitImg = await this.loadImage(portraitUrl);
+        }
       } catch (err) {
         console.warn('[PxcPlayer] Failed to load portrait:', portrait || sprite, err);
       }
@@ -1461,6 +1523,22 @@ export default class PxcPlayer {
       this.portraitImage = portraitImg;
       this.cutinImage = null;
       this.engine?.hud?.setCutouts?.([]);
+    }
+
+    const dialoguePayload = {
+      actor: event.actor,
+      text: event.text,
+      sprite,
+      portrait: portraitImg,
+      portraitUrl,
+      expression: event.meta?.expression || 'neutral',
+      position: event.meta?.position || 'center',
+      isCutin: event.isCutin,
+      meta: event.meta,
+    };
+
+    if (this.callbacks.onDialogueStart) {
+      this.callbacks.onDialogueStart(dialoguePayload);
     }
 
     // Start voice-over if specified
@@ -1479,16 +1557,7 @@ export default class PxcPlayer {
 
     // Notify callback
     if (this.callbacks.onDialogueShow) {
-      this.callbacks.onDialogueShow({
-        actor: event.actor,
-        text: event.text,
-        sprite,
-        portrait: portraitImg,
-        expression: event.meta?.expression || 'neutral',
-        position: event.meta?.position || 'center',
-        isCutin: event.isCutin,
-        meta: event.meta,
-      });
+      this.callbacks.onDialogueShow(dialoguePayload);
     }
 
     // Auto-advance or wait for input
@@ -1548,7 +1617,14 @@ export default class PxcPlayer {
 
         this.displayedText += chars[i];
 
-        // Render the current state to HUD
+        // Notify stage observer and render to HUD
+        if (this.callbacks.onDialogueProgress) {
+          this.callbacks.onDialogueProgress({
+            actor: this.currentSpeaker,
+            displayedText: this.displayedText,
+            fullText: text,
+          });
+        }
         this.renderDialogue();
 
         // Calculate delay (longer for punctuation)
@@ -1568,6 +1644,13 @@ export default class PxcPlayer {
     }
 
     this.displayedText = text;
+    if (this.callbacks.onDialogueProgress) {
+      this.callbacks.onDialogueProgress({
+        actor: this.currentSpeaker,
+        displayedText: this.displayedText,
+        fullText: text,
+      });
+    }
     // Final render
     this.renderDialogue();
   }
@@ -1868,68 +1951,36 @@ export default class PxcPlayer {
    */
   async doTransition(effect, options = {}) {
     debug('PxcPlayer', 'Transition:', effect, options);
-    const raw = String(effect || 'fade')
-      .trim()
-      .toLowerCase();
-    if (raw === 'none') return;
+    const resolved = resolveTransition(effect, options);
+    if (resolved.kind === 'none') return;
 
-    const duration = Number(options.duration ?? 500);
-    let direction = options.direction || 'out';
-    if (!options.direction) {
-      if (raw.endsWith('-in') || raw.endsWith('_in')) direction = 'in';
-      else if (raw.endsWith('-out') || raw.endsWith('_out')) direction = 'out';
+    if (resolved.unknown) {
+      console.warn(`[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`);
     }
 
-    const pixelAliases = {
-      bayer_fade: 'bayer_fade',
-      iris_wipe: 'iris_wipe',
-      iris_in: 'iris_wipe',
-      iris_out: 'iris_wipe',
-      scanline_wipe: 'scanline_wipe',
-      battle_shatter: 'battle_shatter',
-      pixelate_dissolve: 'pixelate_dissolve',
-      pixel_dissolve: 'pixelate_dissolve',
-      radial_flash: 'radial_flash',
-      dimension_crack: 'dimension_crack',
-      white_out: 'white_out',
-    };
-    const shaderTransitions = new Set([
-      'fade',
-      'fade-in',
-      'fade-out',
-      'fade_in',
-      'fade_out',
-      'cross',
-      'crossblur',
-      'cross-blur',
-      'swirl',
-      'blur',
-      'blur-in',
-      'blur-out',
-    ]);
-
-    const pixelKind = pixelAliases[raw];
-    if (pixelKind && typeof this.engine?.playPixelTransition === 'function') {
-      await this.engine.playPixelTransition(pixelKind, { ...options, direction, duration });
+    if (typeof this.callbacks.onTransition === 'function') {
+      await this.callbacks.onTransition(resolved, options);
       return;
     }
 
-    let resolvedEffect = raw;
-    if (!pixelKind && !shaderTransitions.has(raw)) {
-      console.warn(`[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`);
-      resolvedEffect = 'fade';
-    } else if (raw === 'fade_in' || raw === 'fade_out') {
-      resolvedEffect = 'fade';
+    if (resolved.kind === 'pixel' && typeof this.engine?.playPixelTransition === 'function') {
+      await this.engine.playPixelTransition(resolved.type, {
+        ...options,
+        direction: resolved.direction,
+        duration: resolved.durationMs,
+      });
+      return;
     }
 
     if (this.engine?.renderManager?.startTransition) {
       await this.engine.renderManager.startTransition({
-        effect: resolvedEffect,
-        direction,
-        duration,
+        ...options,
+        effect: resolved.effect || 'fade',
+        direction: resolved.direction,
+        duration: resolved.durationMs,
       });
     } else {
-      await this.wait(duration);
+      await this.wait(resolved.durationMs);
     }
   }
 
@@ -1984,6 +2035,9 @@ export default class PxcPlayer {
    */
   waitForInput() {
     if (this.skipRequested || this.playbackMachine.matches('stopped')) return Promise.resolve();
+    if (typeof this.callbacks.onWaitForInput === 'function') {
+      return Promise.resolve(this.callbacks.onWaitForInput());
+    }
     return new Promise(resolve => {
       let settled = false;
       const cleanup = () => {

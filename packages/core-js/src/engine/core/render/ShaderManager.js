@@ -13,21 +13,149 @@
 
 // Absolute imports
 import { create3, normalFromMat4 } from '../../utils/math/matrix4.js';
+import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
+import { debug } from '../../utils/debug-logger.js';
 
 /**
- * ShaderManager - Manages WebGL shader programs.
- * Extracted from RenderManager to improve separation of concerns.
+ * Compile a single WebGL shader stage with line-numbered error diagnostics.
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {number} type - gl.VERTEX_SHADER or gl.FRAGMENT_SHADER
+ * @param {string} source
+ * @param {string} [label='shader']
+ * @returns {WebGLShader}
+ */
+export function compileGlShader(gl, type, source, label = 'shader') {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    const numberedSource = String(source || '')
+      .split('\n')
+      .map((line, i) => `${(i + 1).toString().padStart(3)}: ${line}`)
+      .join('\n');
+    throw new Error(`Shader compile error in "${label}":\n${log}\n\nSource:\n${numberedSource}`);
+  }
+
+  return shader;
+}
+
+/**
+ * Introspect active attributes and uniforms on a linked WebGLProgram and attach
+ * their locations to the program object (including `_attributes` / `_uniforms`).
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {WebGLProgram} program
+ */
+export function introspectGlProgram(gl, program) {
+  const numAttribs = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES) || 0;
+  program._attributes = {};
+  for (let i = 0; i < numAttribs; i++) {
+    const info = gl.getActiveAttrib(program, i);
+    if (!info) continue;
+    const location = gl.getAttribLocation(program, info.name);
+    program._attributes[info.name] = { location, type: info.type, size: info.size };
+    program[info.name] = location;
+  }
+
+  const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) || 0;
+  program._uniforms = {};
+  for (let i = 0; i < numUniforms; i++) {
+    const info = gl.getActiveUniform(program, i);
+    if (!info) continue;
+    const baseName = info.name.replace(/\[0\]$/, '');
+    const location = gl.getUniformLocation(program, info.name);
+    program._uniforms[baseName] = { location, type: info.type, size: info.size };
+    program[baseName] = location;
+  }
+}
+
+/**
+ * Compile and link a WebGL shader program from vertex and fragment sources.
+ * Always detaches and deletes intermediate shader objects after linking.
+ * @param {WebGLRenderingContext|WebGL2RenderingContext} gl
+ * @param {string} vsSource
+ * @param {string} fsSource
+ * @param {Object} [options]
+ * @param {string} [options.label='program']
+ * @param {Array<[number, string]>|null} [options.bindAttribs=null]
+ * @param {boolean} [options.introspect=false]
+ * @returns {WebGLProgram}
+ */
+export function linkGlProgram(
+  gl,
+  vsSource,
+  fsSource,
+  { label = 'program', bindAttribs = null, introspect = false } = {}
+) {
+  const vertexShader = compileGlShader(gl, gl.VERTEX_SHADER, vsSource, `${label}.vert`);
+  let fragmentShader = null;
+  try {
+    fragmentShader = compileGlShader(gl, gl.FRAGMENT_SHADER, fsSource, `${label}.frag`);
+  } catch (err) {
+    gl.deleteShader(vertexShader);
+    throw err;
+  }
+
+  const program = gl.createProgram();
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+
+  if (Array.isArray(bindAttribs)) {
+    for (const [index, name] of bindAttribs) {
+      gl.bindAttribLocation(program, index, name);
+    }
+  }
+
+  gl.linkProgram(program);
+  const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+  const linkInfo = linked ? '' : gl.getProgramInfoLog(program);
+
+  if (typeof gl.detachShader === 'function') {
+    gl.detachShader(program, vertexShader);
+    gl.detachShader(program, fragmentShader);
+  }
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+
+  if (!linked) {
+    gl.deleteProgram(program);
+    throw new Error(`Shader link error in "${label}": ${linkInfo}`);
+  }
+
+  if (introspect) {
+    introspectGlProgram(gl, program);
+  }
+
+  return program;
+}
+
+/**
+ * ShaderManager - Unified manager for GLSL and PXSL WebGL shader programs.
+ * Accepts either a RenderManager (engine mode) or a raw WebGL context (standalone mode).
  */
 export default class ShaderManager {
   /**
    * Creates an instance of ShaderManager.
-   * @param {import('./manager.js').default} renderManager - The render manager instance.
+   * @param {import('./manager.js').default|WebGLRenderingContext|WebGL2RenderingContext} renderManagerOrGl
    */
-  constructor(renderManager) {
-    /** @type {import('./manager.js').default} */
-    this.renderManager = renderManager;
-    /** @type {import('../index.js').default} */
-    this.engine = renderManager.engine;
+  constructor(renderManagerOrGl) {
+    if (renderManagerOrGl && typeof renderManagerOrGl.createProgram === 'function') {
+      /** @type {import('./manager.js').default|null} */
+      this.renderManager = null;
+      /** @type {import('../index.js').default|null} */
+      this.engine = null;
+      /** @type {WebGLRenderingContext|WebGL2RenderingContext} */
+      this._gl = renderManagerOrGl;
+    } else {
+      /** @type {import('./manager.js').default|null} */
+      this.renderManager = renderManagerOrGl || null;
+      /** @type {import('../index.js').default|null} */
+      this.engine = renderManagerOrGl?.engine || null;
+      /** @type {WebGLRenderingContext|WebGL2RenderingContext|null} */
+      this._gl = null;
+    }
 
     /** @type {WebGLProgram|null} */
     this.mainShaderProgram = null;
@@ -35,6 +163,18 @@ export default class ShaderManager {
     this.particleShaderProgram = null;
     /** @type {Object.<string, WebGLProgram>} */
     this.effectPrograms = {};
+
+    /** @type {Map<string, {name: string, vs: string, fs: string, timestamp: number, format: string}>} */
+    this.cache = new Map();
+    /** @type {Map<string, WebGLProgram>} */
+    this.programs = new Map();
+    /** @type {boolean} */
+    this.debug = typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
+  }
+
+  /** @returns {WebGLRenderingContext|WebGL2RenderingContext|null} */
+  get gl() {
+    return this._gl || this.engine?.gl || null;
   }
 
   /**
@@ -43,28 +183,16 @@ export default class ShaderManager {
    * @returns {WebGLProgram} The initialized shader program.
    */
   initMainShader(shaderSource) {
-    const gl = this.engine.gl;
+    const gl = this.gl;
     const { vs: vsSource, fs: fsSource } = shaderSource;
 
-    const vertexShader = this.renderManager.loadShader(gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = this.renderManager.loadShader(gl.FRAGMENT_SHADER, fsSource);
-    const shaderProgram = gl.createProgram();
-    gl.attachShader(shaderProgram, vertexShader);
-    gl.attachShader(shaderProgram, fragmentShader);
-    gl.bindAttribLocation(shaderProgram, 0, 'aVertexPosition');
-    gl.bindAttribLocation(shaderProgram, 1, 'aTextureCoord');
-    gl.linkProgram(shaderProgram);
-    const linked = gl.getProgramParameter(shaderProgram, gl.LINK_STATUS);
-    const linkInfo = linked ? '' : gl.getProgramInfoLog(shaderProgram);
-    gl.detachShader(shaderProgram, vertexShader);
-    gl.detachShader(shaderProgram, fragmentShader);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!linked) {
-      gl.deleteProgram(shaderProgram);
-      throw new Error(`WebGL unable to initialize the shader program: ${linkInfo}`);
-    }
+    const shaderProgram = linkGlProgram(gl, vsSource, fsSource, {
+      label: 'main',
+      bindAttribs: [
+        [0, 'aVertexPosition'],
+        [1, 'aTextureCoord'],
+      ],
+    });
 
     // Get attribute locations
     shaderProgram.aVertexNormal = gl.getAttribLocation(shaderProgram, 'aVertexNormal');
@@ -320,32 +448,20 @@ export default class ShaderManager {
    * @returns {WebGLProgram} The initialized particle shader program.
    */
   initParticleShader(vsSource = null, fsSource = null) {
-    const gl = this.engine.gl;
+    const gl = this.gl;
     const self = this.renderManager;
 
     // Use provided sources or get from renderManager
     if (!vsSource) vsSource = self.particleVsSource || '';
     if (!fsSource) fsSource = self.particleFsSource || '';
 
-    const vertexShader = self.loadShader(gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = self.loadShader(gl.FRAGMENT_SHADER, fsSource);
-    const particleShaderProgram = gl.createProgram();
-    gl.attachShader(particleShaderProgram, vertexShader);
-    gl.attachShader(particleShaderProgram, fragmentShader);
-    gl.bindAttribLocation(particleShaderProgram, 0, 'aVertexPosition');
-    gl.bindAttribLocation(particleShaderProgram, 1, 'aTextureCoord');
-    gl.linkProgram(particleShaderProgram);
-    const linked = gl.getProgramParameter(particleShaderProgram, gl.LINK_STATUS);
-    const linkInfo = linked ? '' : gl.getProgramInfoLog(particleShaderProgram);
-    gl.detachShader(particleShaderProgram, vertexShader);
-    gl.detachShader(particleShaderProgram, fragmentShader);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!linked) {
-      gl.deleteProgram(particleShaderProgram);
-      throw new Error(`WebGL unable to initialize the particle shader program: ${linkInfo}`);
-    }
+    const particleShaderProgram = linkGlProgram(gl, vsSource, fsSource, {
+      label: 'particle',
+      bindAttribs: [
+        [0, 'aVertexPosition'],
+        [1, 'aTextureCoord'],
+      ],
+    });
 
     // Get attribute locations
     particleShaderProgram.aVertexPosition = gl.getAttribLocation(
@@ -426,26 +542,12 @@ export default class ShaderManager {
    * @returns {WebGLProgram} The initialized effect shader program.
    */
   initEffectShader(config) {
-    const gl = this.engine.gl;
+    const gl = this.gl;
     const { vs: vsSource, fs: fsSource, id, init } = config;
 
-    const vertexShader = this.renderManager.loadShader(gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = this.renderManager.loadShader(gl.FRAGMENT_SHADER, fsSource);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
-    const linkInfo = linked ? '' : gl.getProgramInfoLog(program);
-    gl.detachShader(program, vertexShader);
-    gl.detachShader(program, fragmentShader);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!linked) {
-      gl.deleteProgram(program);
-      throw new Error(`WebGL unable to initialize effect shader "${id}": ${linkInfo}`);
-    }
+    const program = linkGlProgram(gl, vsSource, fsSource, {
+      label: `effect:${id}`,
+    });
 
     // Run initialization function if provided
     if (init && typeof init === 'function') {
@@ -457,6 +559,178 @@ export default class ShaderManager {
   }
 
   /**
+   * Load shader from source code (auto-detects PXSL vs GLSL).
+   * @param {string} name - Shader identifier.
+   * @param {string|{vs: string, fs: string}} source - Shader source(s).
+   * @returns {{name: string, vs: string, fs: string, timestamp: number, format: string}}
+   */
+  load(name, source) {
+    if (this.cache.has(name)) {
+      return this.cache.get(name);
+    }
+
+    let shader;
+    if (typeof source === 'string') {
+      if (PXSLTranspiler.isPXSL(source)) {
+        shader = this.loadPXSL(name, source);
+      } else {
+        throw new Error(
+          'ShaderManager: Single source must be PXSL format. Use {vs, fs} for separate GLSL.'
+        );
+      }
+    } else if (source && source.vs && source.fs) {
+      shader = this.loadGLSL(name, source.vs, source.fs);
+    } else {
+      throw new Error(`ShaderManager: Invalid source format for shader "${name}"`);
+    }
+
+    this.cache.set(name, shader);
+    return shader;
+  }
+
+  /**
+   * Load and transpile a PXSL shader.
+   * @param {string} name
+   * @param {string} source
+   * @returns {{name: string, vs: string, fs: string, timestamp: number, format: string}}
+   */
+  loadPXSL(name, source) {
+    try {
+      const result = PXSLTranspiler.transpile(source);
+      if (this.debug) {
+        debug('ShaderManager', `Transpiled PXSL shader "${result.name || name}"`);
+      }
+      return {
+        name: result.name || name,
+        vs: result.vs,
+        fs: result.fs,
+        timestamp: Date.now(),
+        format: 'pxsl',
+      };
+    } catch (error) {
+      throw new Error(`PXSL Transpilation Error in "${name}": ${error.message}`);
+    }
+  }
+
+  /**
+   * Load GLSL shaders directly.
+   * @param {string} name
+   * @param {string} vs
+   * @param {string} fs
+   * @returns {{name: string, vs: string, fs: string, timestamp: number, format: string}}
+   */
+  loadGLSL(name, vs, fs) {
+    return {
+      name,
+      vs,
+      fs,
+      timestamp: Date.now(),
+      format: 'glsl',
+    };
+  }
+
+  /**
+   * Compile a cached shader into a WebGL program with introspection.
+   * @param {string} name
+   * @returns {WebGLProgram}
+   */
+  compile(name) {
+    if (this.programs.has(name)) {
+      return this.programs.get(name);
+    }
+
+    const shader = this.cache.get(name);
+    if (!shader) {
+      throw new Error(`ShaderManager: Shader "${name}" not loaded`);
+    }
+
+    const program = linkGlProgram(this.gl, shader.vs, shader.fs, {
+      label: name,
+      introspect: true,
+    });
+    this.programs.set(name, program);
+    return program;
+  }
+
+  /**
+   * Load and compile a PXSL or GLSL shader in one step.
+   * @param {string} name
+   * @param {string|{vs: string, fs: string}} source
+   * @returns {WebGLProgram}
+   */
+  loadAndCompile(name, source) {
+    this.load(name, source);
+    return this.compile(name);
+  }
+
+  /**
+   * Get a compiled named shader program.
+   * @param {string} name
+   * @returns {WebGLProgram|null}
+   */
+  get(name) {
+    return this.programs.get(name) || this.getProgram(name);
+  }
+
+  /**
+   * Bind a shader program by name or handle.
+   * @param {string|WebGLProgram} nameOrProgram
+   */
+  use(nameOrProgram) {
+    const program = typeof nameOrProgram === 'string' ? this.get(nameOrProgram) : nameOrProgram;
+    if (program && this.gl) {
+      this.gl.useProgram(program);
+    }
+  }
+
+  /**
+   * Hot-reload a named shader program.
+   * @param {string} name
+   * @param {string|{vs: string, fs: string}} source
+   * @returns {WebGLProgram}
+   */
+  reload(name, source) {
+    const oldProgram = this.programs.get(name);
+    if (oldProgram && this.gl) {
+      this.gl.deleteProgram(oldProgram);
+      this.programs.delete(name);
+    }
+    this.cache.delete(name);
+    return this.loadAndCompile(name, source);
+  }
+
+  /**
+   * Get cached shader source metadata.
+   * @param {string} name
+   * @returns {{name: string, vs: string, fs: string, timestamp: number, format: string}|null}
+   */
+  getSource(name) {
+    return this.cache.get(name) || null;
+  }
+
+  /**
+   * List all loaded shader names in the cache.
+   * @returns {string[]}
+   */
+  list() {
+    return Array.from(this.cache.keys());
+  }
+
+  /**
+   * Clear all cached PXSL/GLSL shaders and programs.
+   */
+  clear() {
+    const gl = this.gl;
+    if (gl) {
+      for (const program of this.programs.values()) {
+        if (program) gl.deleteProgram(program);
+      }
+    }
+    this.programs.clear();
+    this.cache.clear();
+  }
+
+  /**
    * Gets a shader program by ID.
    * @param {string} id - Shader program ID.
    * @returns {WebGLProgram|null} The shader program or null.
@@ -464,7 +738,7 @@ export default class ShaderManager {
   getProgram(id) {
     if (id === 'main') return this.mainShaderProgram;
     if (id === 'particle') return this.particleShaderProgram;
-    return this.effectPrograms[id] || null;
+    return this.effectPrograms[id] || this.programs.get(id) || null;
   }
 
   /**
@@ -472,27 +746,21 @@ export default class ShaderManager {
    * @returns {void}
    */
   cleanup() {
-    const gl = this.engine?.gl;
-    if (!gl) {
-      this.mainShaderProgram = null;
-      this.particleShaderProgram = null;
-      this.effectPrograms = {};
-      return;
+    const gl = this.gl;
+    if (gl) {
+      if (this.mainShaderProgram) {
+        gl.deleteProgram(this.mainShaderProgram);
+      }
+      if (this.particleShaderProgram) {
+        gl.deleteProgram(this.particleShaderProgram);
+      }
+      for (const program of Object.values(this.effectPrograms)) {
+        if (program) gl.deleteProgram(program);
+      }
     }
-
-    if (this.mainShaderProgram) {
-      gl.deleteProgram(this.mainShaderProgram);
-      this.mainShaderProgram = null;
-    }
-
-    if (this.particleShaderProgram) {
-      gl.deleteProgram(this.particleShaderProgram);
-      this.particleShaderProgram = null;
-    }
-
-    for (const program of Object.values(this.effectPrograms)) {
-      if (program) gl.deleteProgram(program);
-    }
+    this.mainShaderProgram = null;
+    this.particleShaderProgram = null;
     this.effectPrograms = {};
+    this.clear();
   }
 }

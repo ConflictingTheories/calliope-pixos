@@ -31,7 +31,58 @@ export default class SkyboxManager {
       this.gl.deleteProgram(this.shaderProgram);
     }
     this.shaderProgram = nextProgram;
+    this.activeShader = String(shaderName || 'cosmic');
     // Optionally re-init buffer/cubemap if needed
+  }
+
+  /**
+   * Lists the built-in skybox shader presets available to the editor & runtime.
+   * @returns {{value: string, label: string, description: string}[]}
+   */
+  static listSkyboxPresets() {
+    return [
+      { value: 'cosmic', label: 'Cosmic', description: 'Starfield nebula with drifting auroras.' },
+      { value: 'morning', label: 'Morning', description: 'Soft blue dawn with warm horizon glow.' },
+      { value: 'sky', label: 'Clear Sky', description: 'Bright daytime gradient with cloud wisps.' },
+      { value: 'sunset', label: 'Sunset', description: 'Violet-orange dusk banding.' },
+      { value: 'matrix', label: 'Matrix', description: 'Digital code rain void.' },
+      { value: 'neon', label: 'Neon', description: 'Cyberpunk magenta/cyan gradient.' },
+    ];
+  }
+
+  /**
+   * Sets runtime uniform parameters for the active skybox shader (if it declares
+   * them). Accepts numeric, vec2/vec3 tuples, or vec4 color arrays keyed by the
+   * bare uniform name (`timeScale`, `tint`). Unknown uniforms are ignored.
+   * @param {Record<string, number|number[]>} params
+   */
+  setSkyboxParams(params = {}) {
+    if (!params || typeof params !== 'object') return;
+    this.skyboxParams = { ...(this.skyboxParams || {}), ...params };
+    if (params.timeScale !== undefined) {
+      this.timeScale = Number(params.timeScale) || 0;
+    }
+  }
+
+  /**
+   * Applies the accumulated `skyboxParams` to the active program each frame.
+   * @param {WebGLProgram} program
+   */
+  _applySkyboxParams(program) {
+    const gl = this.gl;
+    if (!gl || !program || !this.skyboxParams) return;
+    for (const [key, raw] of Object.entries(this.skyboxParams)) {
+      if (key === 'timeScale') continue;
+      const loc = gl.getUniformLocation(program, `u${key.charAt(0).toUpperCase()}${key.slice(1)}`);
+      if (!loc && loc !== 0) continue;
+      if (Array.isArray(raw)) {
+        if (raw.length === 2) gl.uniform2fv(loc, raw);
+        else if (raw.length === 3) gl.uniform3fv(loc, raw);
+        else if (raw.length === 4) gl.uniform4fv(loc, raw);
+      } else if (typeof raw === 'number') {
+        gl.uniform1f(loc, raw);
+      }
+    }
   }
 
   /**
@@ -288,13 +339,18 @@ export default class SkyboxManager {
     }
 
     // Pass bounded elapsed time in seconds so shader trig precision stays accurate
-    const time =
+    const baseTime =
       typeof performance !== 'undefined'
         ? (performance.now() * 0.001) % 10000
         : (Date.now() * 0.001) % 10000;
+    const scale = typeof this.timeScale === 'number' ? this.timeScale : 1;
+    const time = scale === 1 ? baseTime : (baseTime * scale) % 10000;
     if (this.shaderProgram.uTime !== -1 && this.shaderProgram.uTime !== null) {
       gl.uniform1f(this.shaderProgram.uTime, time);
     }
+
+    // Apply user/editor-authored skybox uniforms (tint, sunDir, density, ...)
+    if (this.skyboxParams) this._applySkyboxParams(this.shaderProgram);
 
     // pass resolution if the shader expects it
     if (this.shaderProgram.uResolution !== undefined) {

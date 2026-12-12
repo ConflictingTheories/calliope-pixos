@@ -89,7 +89,8 @@
   "vfx": [
     "vfx/astral_dimension_sever.vfx.json",
     "vfx/celestial_judgment.vfx.json",
-    "vfx/eclipse_apocalypse.vfx.json"
+    "vfx/eclipse_apocalypse.vfx.json",
+    "vfx/astral_storm_convergence.vfx.json"
   ],
   "data": {
     "classes": "data/classes.json",

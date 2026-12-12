@@ -35,7 +35,7 @@ import TextureAtlas from './TextureAtlas.js';
 import { RenderStats } from './stats.js';
 import EffectManager from './EffectManager.js';
 import TransitionManager from './TransitionManager.js';
-import ShaderManager from './ShaderManager.js';
+import ShaderManager, { compileGlShader } from './ShaderManager.js';
 import { createMachine } from '../stateMachine.js';
 
 // Shader imports
@@ -368,25 +368,14 @@ export default class RenderManager {
 
   /**
    * Loads and compiles a WebGL shader from source.
+   * Delegates to the canonical `compileGlShader` helper in ShaderManager.
    * @param {number} type - The type of shader (e.g., `gl.VERTEX_SHADER` or `gl.FRAGMENT_SHADER`).
    * @param {string} source - The GLSL source code for the shader.
    * @returns {WebGLShader} The compiled shader.
    * @throws {Error} If the shader fails to compile.
    */
   loadShader = (type, source) => {
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    /** @type {WebGLShader} */
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    // If error, log and delete
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(shader);
-      gl.deleteShader(shader);
-      throw new Error(`An error occurred compiling the shaders: ${log}`);
-    }
-    return shader;
+    return compileGlShader(this.engine.gl, type, source);
   };
 
   /**
@@ -397,137 +386,29 @@ export default class RenderManager {
    * @throws {Error} If the shader program fails to link.
    */
   initShaderProgram = ({ vs: vsSource, fs: fsSource }) => {
-    // Fully migrated to ShaderManager
     if (this.shaderManager) {
-      return this.shaderManager.initShaderProgram({ vs: vsSource, fs: fsSource });
+      this.shaderProgram = this.shaderManager.initMainShader({ vs: vsSource, fs: fsSource });
+      this.stats.trackProgram();
+      return this.shaderProgram;
     }
     throw new Error('ShaderManager not initialized');
   };
 
   /**
    * Initializes the particle shader program for optimized particle rendering.
+   * Delegates to ShaderManager for actual implementation.
    * @returns {WebGLProgram} The initialized particle shader program.
    * @throws {Error} If the particle shader program fails to link.
    */
   initParticleShaderProgram = () => {
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    const self = this;
-
-    const vsSource = particlesVs();
-    const fsSource = particlesFs();
-
-    /** @type {WebGLShader} */
-    const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
-    /** @type {WebGLShader} */
-    const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
-
-    // Generate particle shader program
-    /** @type {WebGLProgram} */
-    let particleShaderProgram = gl.createProgram();
-    this.stats.trackProgram();
-    gl.attachShader(particleShaderProgram, vertexShader);
-    gl.attachShader(particleShaderProgram, fragmentShader);
-    gl.bindAttribLocation(particleShaderProgram, 0, 'aVertexPosition');
-    gl.bindAttribLocation(particleShaderProgram, 1, 'aTextureCoord');
-
-    gl.linkProgram(particleShaderProgram);
-    if (!gl.getProgramParameter(particleShaderProgram, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(particleShaderProgram);
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
-      gl.deleteProgram(particleShaderProgram);
-      throw new Error(`WebGL unable to initialize the particle shader program: ${log}`);
+    if (this.shaderManager) {
+      const vsSource = this.particleVsSource || particlesVs();
+      const fsSource = this.particleFsSource || particlesFs();
+      this.particleShaderProgram = this.shaderManager.initParticleShader(vsSource, fsSource);
+      this.stats.trackProgram();
+      return this.particleShaderProgram;
     }
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    // Get attribute locations (don't enable them here - enable during render)
-    particleShaderProgram.aVertexPosition = gl.getAttribLocation(
-      particleShaderProgram,
-      'aVertexPosition'
-    );
-
-    particleShaderProgram.aTextureCoord = gl.getAttribLocation(
-      particleShaderProgram,
-      'aTextureCoord'
-    );
-
-    // Get uniform locations
-    particleShaderProgram.pMatrixUniform = gl.getUniformLocation(
-      particleShaderProgram,
-      'uProjectionMatrix'
-    );
-    particleShaderProgram.mMatrixUniform = gl.getUniformLocation(
-      particleShaderProgram,
-      'uModelMatrix'
-    );
-    particleShaderProgram.vMatrixUniform = gl.getUniformLocation(
-      particleShaderProgram,
-      'uViewMatrix'
-    );
-    particleShaderProgram.scaleUniform = gl.getUniformLocation(particleShaderProgram, 'uScale');
-    particleShaderProgram.particleColorUniform = gl.getUniformLocation(
-      particleShaderProgram,
-      'uParticleColor'
-    );
-    particleShaderProgram.alphaUniform = gl.getUniformLocation(particleShaderProgram, 'uAlpha');
-    particleShaderProgram.instancedUniform = gl.getUniformLocation(
-      particleShaderProgram,
-      'uInstanced'
-    );
-
-    // Get instanced attribute locations
-    particleShaderProgram.aInstancePosition = gl.getAttribLocation(
-      particleShaderProgram,
-      'aInstancePosition'
-    );
-    particleShaderProgram.aInstanceColor = gl.getAttribLocation(
-      particleShaderProgram,
-      'aInstanceColor'
-    );
-    particleShaderProgram.aInstanceSize = gl.getAttribLocation(
-      particleShaderProgram,
-      'aInstanceSize'
-    );
-
-    /**
-     * Sets the matrix and other common uniforms for the particle shader program.
-     * @param {object} [options] - Options for setting uniforms.
-     * @param {Vector|null} [options.scale=null] - The scale vector for the particle.
-     * @param {number[]|null} [options.color=null] - The color of the particle.
-     * @param {number} [options.alpha=1.0] - The alpha transparency of the particle.
-     * @param {boolean} [options.instanced=false] - Whether instancing is active.
-     * @returns {void}
-     */
-    particleShaderProgram.setMatrixUniforms = function ({
-      color = null,
-      scale = null,
-      alpha = 1.0,
-      instanced = false,
-    }) {
-      // Ensure this program is active before setting uniforms
-      gl.useProgram(particleShaderProgram);
-
-      gl.uniformMatrix4fv(this.pMatrixUniform, false, self.uProjMat);
-      gl.uniformMatrix4fv(this.mMatrixUniform, false, self.uModelMat);
-      gl.uniformMatrix4fv(this.vMatrixUniform, false, self.camera.uViewMat);
-
-      // Instanced toggle
-      gl.uniform1i(this.instancedUniform, instanced ? 1 : 0);
-
-      // Scale
-      gl.uniform3fv(this.scaleUniform, scale ? scale.toArray() : self.scale.toArray());
-
-      // Color
-      gl.uniform3fv(this.particleColorUniform, color ? color : [1.0, 1.0, 1.0]);
-
-      // Alpha
-      gl.uniform1f(this.alphaUniform, alpha);
-    };
-
-    this.particleShaderProgram = particleShaderProgram;
-    return particleShaderProgram;
+    throw new Error('ShaderManager not initialized');
   };
 
   /**
@@ -632,44 +513,17 @@ export default class RenderManager {
    * @returns {WebGLProgram} The initialized effect shader program.
    * @throws {Error} If the shader effect program fails to link.
    */
-  initShaderEffects = ({ vs: vsSource, fs: fsSource, id: id, init: init }) => {
-    // Delegate to ShaderManager
-    if (this.shaderManager) {
-      return this.shaderManager.initEffectShader({ vs: vsSource, fs: fsSource, id, init });
+  initShaderEffects = ({ vs: vsSource, fs: fsSource, id, init }) => {
+    if (!this.shaderManager) {
+      throw new Error('ShaderManager not initialized');
     }
-    // Fallback to original implementation for backward compatibility
-    /** @type {WebGL2RenderingContext} */
-    const { gl } = this.engine;
-    const self = this;
-    /** @type {WebGLShader} */
-    const vertexShader = this.loadShader(gl.VERTEX_SHADER, vsSource);
-    /** @type {WebGLShader} */
-    const fragmentShader = this.loadShader(gl.FRAGMENT_SHADER, fsSource);
-
-    // Generate shader program
-    /** @type {WebGLProgram} */
-    let effectProgram = gl.createProgram();
+    const program = this.shaderManager.initEffectShader({ vs: vsSource, fs: fsSource, id, init });
     this.stats.trackProgram();
-    gl.attachShader(effectProgram, vertexShader);
-    gl.attachShader(effectProgram, fragmentShader);
-    gl.bindAttribLocation(effectProgram, 0, 'aVertexPosition');
-    gl.bindAttribLocation(effectProgram, 1, 'aTextureCoord');
-    gl.linkProgram(effectProgram);
-    if (!gl.getProgramParameter(effectProgram, gl.LINK_STATUS)) {
-      throw new Error(
-        `WebGL unable to initialize the shader effect program: ${gl.getProgramInfoLog(effectProgram)}`
-      );
+    this.effectPrograms[id] = program;
+    if (!this.effects.includes(id)) {
+      this.effects.push(id);
     }
-
-    // Apply callback to initialize effect-specific uniforms/attributes
-    this.effectPrograms[id] = init.call(self, effectProgram);
-    this.effects.push(id);
-
-    // No need to keep shaders after linking.
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    return this.effectPrograms[id];
+    return program;
   };
 
   /**

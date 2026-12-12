@@ -50,6 +50,8 @@ export function EditorModals({
   loadDemo,
   setCreatorSession,
   zipFileInputRef,
+  validationReport,
+  onRevalidate,
   errorCount,
   warningCount,
   saveStatus,
@@ -260,6 +262,8 @@ export function EditorModals({
         onClose={() => exportPipeline.setExportDialogOpen(false)}
         zip={zip}
         repository={toolCore?.repository}
+        validationReport={validationReport}
+        onRevalidate={onRevalidate}
         errorCount={errorCount}
         warningCount={warningCount}
         dirtyCount={dirtyPaths.length}
@@ -610,6 +614,8 @@ EditorModals.propTypes = {
   loadDemo: PropTypes.func.isRequired,
   setCreatorSession: PropTypes.func.isRequired,
   zipFileInputRef: PropTypes.object.isRequired,
+  validationReport: PropTypes.object,
+  onRevalidate: PropTypes.func,
   errorCount: PropTypes.number,
   warningCount: PropTypes.number,
   saveStatus: PropTypes.object.isRequired,

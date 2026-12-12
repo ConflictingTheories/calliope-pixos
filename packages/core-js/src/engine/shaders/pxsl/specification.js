@@ -295,6 +295,104 @@ float pxsl_linearizeDepth(float depth, float near, float far) {
 
   sample: `
 #define pxsl_sample(tex, uv) texture2D(tex, uv)`,
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Pixel-Art Control (SNES / PS1-era crispness)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Snap UVs to a logical low-resolution pixel grid (e.g. 320.0 x 180.0).
+  snapPixel: `
+vec2 pxsl_snapPixel(vec2 uv, vec2 grid) {
+  vec2 safeGrid = max(grid, vec2(1.0));
+  return (floor(uv * safeGrid) + 0.5) / safeGrid;
+}`,
+
+  // 4x4 Bayer ordered-dither threshold in [0,1] for authentic retro gradients.
+  bayer4: `
+float pxsl_bayer4(vec2 pixel) {
+  int x = int(mod(floor(pixel.x), 4.0));
+  int y = int(mod(floor(pixel.y), 4.0));
+  float m[16];
+  m[0] = 0.0;  m[1] = 8.0;  m[2] = 2.0;  m[3] = 10.0;
+  m[4] = 12.0; m[5] = 4.0;  m[6] = 14.0; m[7] = 6.0;
+  m[8] = 3.0;  m[9] = 11.0; m[10] = 1.0; m[11] = 9.0;
+  m[12] = 15.0; m[13] = 7.0; m[14] = 13.0; m[15] = 5.0;
+  return (m[y * 4 + x] + 0.5) / 16.0;
+}`,
+
+  // Ordered-dither a scalar value against the Bayer matrix so gradients break
+  // into crisp pixel-art bands instead of smooth ramps.
+  dither: `
+float pxsl_dither(float value, vec2 pixel) {
+  return step(pxsl_bayer4(pixel), clamp(value, 0.0, 1.0));
+}`,
+
+  // Quantize a color to a fixed palette-sized step count (2-64 bands).
+  quantize: `
+vec3 pxsl_quantize(vec3 color, float steps) {
+  float n = max(2.0, steps) - 1.0;
+  return floor(color * n + 0.5) / n;
+}`,
+
+  // Apply a 1-pixel dark outline around opaque (alpha) sprite pixels.
+  pixelOutline: `
+vec4 pxsl_pixelOutline(sampler2D tex, vec2 uv, vec2 texel, float thickness, vec4 lineColor) {
+  vec4 center = texture2D(tex, uv);
+  float t = max(thickness, 1.0);
+  float edge = 0.0;
+  edge += texture2D(tex, uv + vec2(-t, 0.0) * texel).a;
+  edge += texture2D(tex, uv + vec2( t, 0.0) * texel).a;
+  edge += texture2D(tex, uv + vec2(0.0, -t) * texel).a;
+  edge += texture2D(tex, uv + vec2(0.0,  t) * texel).a;
+  edge = min(edge, 1.0) * (1.0 - center.a);
+  return mix(center, lineColor, edge);
+}`,
+
+  // Alpha-over composite of an effect color onto a background sample.
+  composite: `
+vec4 pxsl_composite(vec4 src, vec4 dst) {
+  return src + dst * (1.0 - src.a);
+}`,
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Atmosphere & Sky
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // Vertical sky gradient between horizon and zenith colors.
+  skyGradient: `
+vec3 pxsl_skyGradient(vec3 horizon, vec3 zenith, float elevation) {
+  return mix(horizon, zenith, clamp(elevation, 0.0, 1.0));
+}`,
+
+  // Sun disc with soft corona falloff from a direction and view direction.
+  sunDisc: `
+float pxsl_sunDisc(vec3 viewDir, vec3 sunDir, float size, float softness) {
+  float d = max(dot(normalize(viewDir), normalize(sunDir)), 0.0);
+  float disc = smoothstep(1.0 - size, 1.0 - size + max(softness, 0.001), d);
+  return disc;
+}`,
+
+  // Hash-based procedural star field for night skyboxes.
+  stars: `
+float pxsl_stars(vec3 dir, float density) {
+  vec3 p = floor(dir * density);
+  float h = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  return step(0.985, h) * smoothstep(-0.1, 0.4, dir.y);
+}`,
+
+  // Atmospheric height fog that thins with elevation above the world plane.
+  heightFog: `
+float pxsl_heightFog(float worldY, float base, float falloff, float density) {
+  float h = exp(-max(worldY - base, 0.0) * max(falloff, 0.001));
+  return clamp(1.0 - exp(-density * h), 0.0, 1.0);
+}`,
+
+  // Fade an effect to transparent at the viewport edges (soft volumetric bounds).
+  edgeFade: `
+float pxsl_edgeFade(vec2 uv, float margin) {
+  vec2 m = smoothstep(vec2(0.0), vec2(margin), uv) * smoothstep(vec2(0.0), vec2(margin), 1.0 - uv);
+  return m.x * m.y;
+}`,
 };
 
 // Standard precision and version headers

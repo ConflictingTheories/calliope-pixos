@@ -55,11 +55,83 @@ Open the **VFX & Skill Editor** from the **Craft** perspective to compose multi-
 
 Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor scaled, palette-quantized, and frame-locked to your game's art style):
 
-- **Elemental & Ambient Bursts**: `fire`, `embers`, `ice_nova`, `lightning`, `rain`, `sparkle`, `heal_aura`, `power_up`, `void`
-- **Boss & Overdrive Cinematic VFX**: `summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`
-- **Impact Rings & Slashes**: `slash`, `explosion`, `impact`, `dash_blink`
-- **Pixel-Art Transitions**: `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`
+- **Elemental & Ambient Bursts**: `fire`, `embers`, `ice_nova`, `lightning`, `rain`, `snow`, `splash`, `wind_gust`, `earth_spike`, `energy_arc`, `laser_sweep`, `smoke_plume`, `firefly`, `sparkle`, `heal_aura`, `power_up`, `void`
+- **Boss & Overdrive Cinematic VFX**: `summon_circle`, `portal_ring`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`, `charge_orb`, `dark_tendrils`
+- **Impact Rings & Slashes**: `slash`, `explosion`, `impact`, `dash_blink`, `shockwave`, `ground_crack`
+- **Feedback & Celebration**: `shield_aura`, `confetti`, `star_shower`
+- **Pixel-Art Transitions**: `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`, `clock_wipe`, `vortex_swirl`, `glitch_tear`
 - **Camera, Shaders & Hit Feel**: Screen shake, hit-stop freeze frames, `focalShift` tilt-shift DOF, `radialBlur` anime speed lines, `chromaticAberration`, `bloom`, and cutaway zooms (see `packages/demos/astral-sanctum` for full working examples)
+
+### Designed Variants & Cloning
+
+The engine ships ready-made *designed variants* of the base effects (registered from `packages/core-js/src/engine/core/vfx/builtinVfxDefinitions.js`) that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
+
+Open the **Effect Library** in the VFX & Skill Editor to browse every effect by category and **+ Insert** one at the playhead. Use **Clone VFX** to duplicate a selected `@vfx` keyframe with a fresh seed (so its random shapes differ), and **Save as new…** to fork the timeline into its own `vfx/<name>.vfx.json`.
+
+### Per-Effect Pixel Controls
+
+Every `@vfx` keyframe accepts shared tuning brackets so you can dial in pixel-perfect looks without editing shaders:
+
+| Parameter             | Effect                                                              |
+| :-------------------- | :------------------------------------------------------------------ |
+| `[scale=1.4]`         | Multiplies effect size (fireball radius, slash reach, etc.)         |
+| `[intensity=1.5]`     | Multiplies emissive/glow brightness                                 |
+| `[duration=0.9]`      | Overrides the effect's lifetime in seconds                          |
+| `[count=64]`          | Particle / flame-tongue / chunk count                               |
+| `[palette=#fff,#f43f5e]` | Full palette replacement (comma-separated hex)                   |
+| `[seed=101]`          | Deterministic randomness; change it to reroll a shape               |
+| `[loop=true]`         | Ambient looping (rain, snow, embers, fireflies, star showers)       |
+| `[ambient=true]`      | Anchor to the screen instead of a world position                    |
+
+```text
+@vfx meteor_rain [x=5] [y=5] [scale=1.6] [count=9] [palette=#fff,#fde047,#f97316,#7f1d1d] [seed=88]
+@transition vortex_swirl [duration=700] [color=#090d1a] [accent=#38bdf8]
+@skybox neon [timeScale=0.4] [tint=1.0,0.4,0.9]
+@atmosphere night
+```
+
+### Registering & Playing Custom VFX from Scripts (`.pxs`)
+
+```lua
+-- Register a descriptor once, then play it by id anywhere.
+pixos.register_vfx_definition({
+  id = 'royal_flame',
+  base = 'fire',
+  label = 'Royal Flame',
+  overrides = { palette = { '#fff7ed', '#fdba74', '#ea580c', '#7c2d12' }, count = 40, scale = 1.3 },
+})
+pixos.play_pixel_vfx('royal_flame', { target = 'boss', scale = 1.5 })
+
+-- Or spawn a one-shot inline definition.
+pixos.play_vfx_definition({ base = 'ice_nova', overrides = { palette = { '#fff', '#67e8f9' } } }, { x = 5, y = 5 })
+
+-- Introspect and control the overlay.
+local defs = pixos.list_pixel_vfx('combat')
+pixos.pause_pixel_vfx(true)
+pixos.set_pixel_vfx_time_scale(0.35)
+pixos.clear_pixel_vfx('embers')
+
+-- Tune atmosphere / skybox uniforms at runtime.
+pixos.set_atmosphere_preset('eclipse', { bloom = 0.7 })
+pixos.set_skybox_params({ timeScale = 0.5, tint = { 1.0, 0.6, 0.9 } })
+```
+
+### Writing Pixel-Art & Atmosphere Shaders (PXSL)
+
+The **Shader Editor** now ships PXSL templates for pixel-art control and sky/atmosphere work. New built-in functions:
+
+| Function                                              | Purpose                                                        |
+| :---------------------------------------------------- | :------------------------------------------------------------- |
+| `snapPixel(uv, grid)`                                 | Snap UVs to a logical low-res grid for crisp nearest sampling  |
+| `bayer4(pixel)` / `dither(value, pixel)`              | 4×4 Bayer ordered dithering for retro gradients                |
+| `quantize(color, steps)`                              | Quantize a color to a fixed palette band count                 |
+| `pixelOutline(tex, uv, texel, thickness, color)`      | Crisp 1px sprite outline                                       |
+| `composite(src, dst)`                                 | Alpha-over composite of an effect onto the scene               |
+| `skyGradient(horizon, zenith, elevation)`             | Vertical sky gradient                                          |
+| `sunDisc(viewDir, sunDir, size, softness)`            | Sun disc with soft corona                                      |
+| `stars(dir, density)`                                 | Procedural star field for night skyboxes                       |
+| `heightFog(worldY, base, falloff, density)`           | Atmospheric height fog                                         |
+| `edgeFade(uv, margin)`                                | Soft fade-out at viewport edges                                |
 
 ### Staging a Multi-Beat Skill or Event Timeline
 

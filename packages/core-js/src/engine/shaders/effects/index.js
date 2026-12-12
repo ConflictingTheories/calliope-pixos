@@ -34,6 +34,7 @@ export const commonVS = `
  */
 export const crt = {
   vs: commonVS,
+  defaults: { uCurvature: 0.1, uScanlines: 0.5, uVignette: 0.3 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -90,6 +91,7 @@ export const crt = {
  */
 export const bloom = {
   vs: commonVS,
+  defaults: { uThreshold: 0.78, uIntensity: 0.28, uRadius: 1.8 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -134,6 +136,7 @@ export const bloom = {
  */
 export const scanlines = {
   vs: commonVS,
+  defaults: { uIntensity: 0.25, uCount: 240.0, uSpeed: 0.05 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -165,6 +168,7 @@ export const scanlines = {
  */
 export const chromaticAberration = {
   vs: commonVS,
+  defaults: { uAmount: 0.005, uDirection: [0.0, 0.0] },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -196,6 +200,7 @@ export const chromaticAberration = {
  */
 export const posterize = {
   vs: commonVS,
+  defaults: { uLevels: 6.0 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -220,6 +225,7 @@ export const posterize = {
  */
 export const grayscale = {
   vs: commonVS,
+  defaults: { uIntensity: 0.8 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -247,6 +253,7 @@ export const grayscale = {
  */
 export const sepia = {
   vs: commonVS,
+  defaults: { uIntensity: 0.8 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -275,6 +282,7 @@ export const sepia = {
  */
 export const thermal = {
   vs: commonVS,
+  defaults: { uIntensity: 0.8 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -317,6 +325,7 @@ export const thermal = {
  */
 export const displacement = {
   vs: commonVS,
+  defaults: { uAmplitude: 0.015, uFrequency: 18.0, uSpeed: 2.0, uWaveType: 0 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -359,6 +368,7 @@ export const displacement = {
  */
 export const vignette = {
   vs: commonVS,
+  defaults: { uIntensity: 0.24, uSoftness: 0.65 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -385,6 +395,7 @@ export const vignette = {
  */
 export const pixelate = {
   vs: commonVS,
+  defaults: { uPixelSize: 4.0 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -407,6 +418,7 @@ export const pixelate = {
  */
 export const filmGrain = {
   vs: commonVS,
+  defaults: { uIntensity: 0.35 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -439,6 +451,7 @@ export const filmGrain = {
  */
 export const focalShift = {
   vs: commonVS,
+  defaults: { uFocusY: 0.5, uFocusRange: 0.22, uBlurAmount: 1.6, uBokehBoost: 0.45, uTiltAngle: 0.0 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -494,6 +507,7 @@ export const focalShift = {
  */
 export const radialBlur = {
   vs: commonVS,
+  defaults: { uCenter: [0.5, 0.5], uStrength: 0.06, uEdgeDarken: 0.35 },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -529,6 +543,14 @@ export const radialBlur = {
  */
 export const colorGrade = {
   vs: commonVS,
+  defaults: {
+    uTint: [1.0, 1.0, 1.0],
+    uExposure: 1.0,
+    uContrast: 1.0,
+    uSaturation: 1.0,
+    uFlash: 0.0,
+    uFlashColor: [1.0, 1.0, 1.0],
+  },
   fs: `
     precision mediump float;
     varying vec2 vUV;
@@ -572,5 +594,23 @@ export const effects = {
   radialBlur,
   colorGrade,
 };
+
+/** Canonical list of built-in post-processing effect names. */
+export const EFFECT_NAMES = Object.freeze(Object.keys(effects));
+
+/**
+ * Returns a shallow copy of the default uniform values for a built-in effect.
+ * @param {string} id
+ * @returns {Record<string, number|number[]>}
+ */
+export function getEffectDefaults(id) {
+  const def = effects[id]?.defaults;
+  if (!def) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(def)) {
+    out[k] = Array.isArray(v) ? [...v] : v;
+  }
+  return out;
+}
 
 export default effects;

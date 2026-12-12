@@ -10,7 +10,13 @@ import {
   createTransition,
   listPixelVfx,
   listTransitions,
+  listPixelVfxCategories,
+  getPixelVfxInfo,
 } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+import {
+  BUILTIN_VFX_DEFINITIONS,
+  buildVfxArgs,
+} from 'pixospritz-core/engine/core/vfx/builtinVfxDefinitions.js';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import { Button } from '../ui';
@@ -284,10 +290,22 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
       const origin = iso(gx, gy, gz);
       const screenX = width / 2 + shakeX + origin.x * zoom;
       const screenY = height * 0.56 + shakeY + origin.y * zoom;
+      const palette = parsed.palette
+        ? String(parsed.palette)
+          .split(',')
+          .map(c => c.trim())
+          .filter(Boolean)
+        : undefined;
       const fx = createPixelVfx(kind, {
         x: screenX / 2,
         y: screenY / 2,
         count: Number(parsed.count) || 36,
+        ...(palette ? { palette } : {}),
+        ...(parsed.scale !== undefined ? { scale: Number(parsed.scale) } : {}),
+        ...(parsed.intensity !== undefined ? { intensity: Number(parsed.intensity) } : {}),
+        ...(parsed.seed !== undefined ? { seed: Number(parsed.seed) } : {}),
+        ...(parsed.duration !== undefined ? { duration: Number(parsed.duration) } : {}),
+        ...(parsed.loop !== undefined ? { loop: parsed.loop === 'true' || parsed.loop === true } : {}),
       });
       if (elapsedMs / 1000 <= (fx.duration || 0.85)) {
         fx.seek(elapsedMs / 1000);
@@ -465,27 +483,44 @@ function TypedArgsEditor({
 
   if (step.command === '@vfx') {
     const kind = parsed.positional[0] || 'fire';
+    const categories = listPixelVfxCategories();
+    const emit = patch => {
+      const base = {
+        x: parsed.x ?? 5,
+        y: parsed.y ?? 5,
+        z: parsed.z ?? 1,
+        count: parsed.count ?? 48,
+      };
+      const extra = {};
+      for (const key of ['scale', 'intensity', 'duration', 'palette', 'seed']) {
+        if (parsed[key] !== undefined) extra[key] = parsed[key];
+      }
+      if (parsed.loop !== undefined) extra.loop = parsed.loop;
+      onChangeArgs(formatBracketArgs([patch.kind ?? kind], { ...base, ...extra, ...patch }));
+    };
+    const palette = String(parsed.palette || '')
+      .split(',')
+      .map(c => c.trim())
+      .filter(Boolean);
+    const info = getPixelVfxInfo(kind);
     return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1 }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
         <select
           aria-label="VFX effect"
           value={kind}
-          onChange={e =>
-            onChangeArgs(
-              formatBracketArgs([e.target.value], {
-                x: parsed.x ?? 5,
-                y: parsed.y ?? 5,
-                z: parsed.z ?? 1,
-                count: parsed.count ?? 48,
-              })
-            )
-          }
-          style={{ ...inputStyle, width: 82 }}
+          onChange={e => emit({ kind: e.target.value })}
+          style={{ ...inputStyle, width: 108 }}
         >
-          {listPixelVfx().map(fx => (
-            <option key={fx.id} value={fx.id}>
-              {fx.label}
-            </option>
+          {categories.map(cat => (
+            <optgroup key={cat} label={cat}>
+              {listPixelVfx()
+                .filter(fx => fx.category === cat)
+                .map(fx => (
+                  <option key={fx.id} value={fx.id}>
+                    {fx.label}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
         <label style={{ fontSize: 10 }}>
@@ -494,16 +529,7 @@ function TypedArgsEditor({
             type="number"
             aria-label="VFX X"
             value={Number(parsed.x ?? 5)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([kind], {
-                  x: e.target.value,
-                  y: parsed.y ?? 5,
-                  z: parsed.z ?? 1,
-                  count: parsed.count ?? 48,
-                })
-              )
-            }
+            onChange={e => emit({ x: e.target.value })}
             style={{ ...inputStyle, width: 42 }}
           />
         </label>
@@ -513,16 +539,7 @@ function TypedArgsEditor({
             type="number"
             aria-label="VFX Y"
             value={Number(parsed.y ?? 5)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([kind], {
-                  x: parsed.x ?? 5,
-                  y: e.target.value,
-                  z: parsed.z ?? 1,
-                  count: parsed.count ?? 48,
-                })
-              )
-            }
+            onChange={e => emit({ y: e.target.value })}
             style={{ ...inputStyle, width: 42 }}
           />
         </label>
@@ -532,19 +549,83 @@ function TypedArgsEditor({
             type="number"
             aria-label="VFX particle count"
             value={Number(parsed.count ?? 48)}
-            onChange={e =>
-              onChangeArgs(
-                formatBracketArgs([kind], {
-                  x: parsed.x ?? 5,
-                  y: parsed.y ?? 5,
-                  z: parsed.z ?? 1,
-                  count: e.target.value,
-                })
-              )
-            }
+            onChange={e => emit({ count: e.target.value })}
             style={inputStyle}
           />
         </label>
+        <label style={{ fontSize: 10 }} title="Scale multiplier">
+          Scale{' '}
+          <input
+            type="number"
+            step="0.05"
+            aria-label="VFX scale"
+            value={parsed.scale !== undefined ? Number(parsed.scale) : ''}
+            placeholder="1"
+            onChange={e =>
+              emit({ scale: e.target.value === '' ? undefined : e.target.value })
+            }
+            style={{ ...inputStyle, width: 52 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }} title="Intensity multiplier">
+          Int{' '}
+          <input
+            type="number"
+            step="0.05"
+            aria-label="VFX intensity"
+            value={parsed.intensity !== undefined ? Number(parsed.intensity) : ''}
+            placeholder="1"
+            onChange={e =>
+              emit({ intensity: e.target.value === '' ? undefined : e.target.value })
+            }
+            style={{ ...inputStyle, width: 48 }}
+          />
+        </label>
+        <label style={{ fontSize: 10 }} title="Palette colors, comma separated hex">
+          Palette
+          <input
+            type="text"
+            aria-label="VFX palette"
+            value={parsed.palette || ''}
+            placeholder="#fff,#f43f5e"
+            onChange={e => emit({ palette: e.target.value || undefined })}
+            style={{ ...inputStyle, width: 120 }}
+          />
+        </label>
+        {palette.map((hex, i) => (
+          <span
+            key={`${hex}-${i}`}
+            title={hex}
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: 2,
+              background: hex,
+              border: '1px solid var(--color-border-default)',
+              display: 'inline-block',
+            }}
+          />
+        ))}
+        <input
+          type="color"
+          aria-label="VFX primary color"
+          value={palette[1] || palette[0] || '#ffffff'}
+          onChange={e => {
+            const next = palette.length > 0 ? [...palette] : ['#ffffff'];
+            if (next.length > 1) next[1] = e.target.value;
+            else next[0] = e.target.value;
+            emit({ palette: next.join(',') });
+          }}
+          style={{ width: 26, height: 22, padding: 0, border: 'none', background: 'none' }}
+        />
+        {info?.description && (
+          <span
+            title={info.description}
+            style={{ fontSize: 10, color: 'var(--color-text-tertiary)', maxWidth: 200 }}
+          >
+            {info.description}
+          </span>
+        )}
       </div>
     );
   }
@@ -846,6 +927,8 @@ export default function VFXSkillEditor({
   const [dirty, setDirty] = useState(false);
   const [rawMode, setRawMode] = useState(false);
   const [showDsl, setShowDsl] = useState(true);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryCategory, setLibraryCategory] = useState('all');
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
   const canvasRef = useRef(null);
@@ -1081,6 +1164,54 @@ export default function VFXSkillEditor({
     [playheadMs, tracks, skillName, commitState]
   );
 
+  // Insert a library effect (built-in definition or raw effect id) as an @vfx keyframe.
+  const insertLibraryEffect = useCallback(
+    (effectId, def = null) => {
+      const args = def
+        ? buildVfxArgs(def.id, { ...(def.overrides || {}), x: 5, y: 5, z: 1 })
+        : buildVfxArgs(effectId, { x: 5, y: 5, z: 1, count: 48 });
+      const nextTracks = [
+        ...tracks,
+        { id: `lib_${Date.now()}_${tracks.length}`, timeMs: playheadMs, command: '@vfx', args },
+      ];
+      commitState(skillName, nextTracks);
+    },
+    [playheadMs, tracks, skillName, commitState]
+  );
+
+  // Clone the selected @vfx keyframe into a new timeline track with a tinted palette.
+  const cloneSelectedVfx = useCallback(() => {
+    const step = tracks.find(t => t.id === selectedTrackId) || tracks.find(t => t.command === '@vfx');
+    if (!step) return;
+    const parsed = parseBracketArgs(step.args);
+    const kind = parsed.positional[0] || 'fire';
+    const copy = {
+      id: `clone_${Date.now()}`,
+      timeMs: (step.timeMs || 0) + 120,
+      command: '@vfx',
+      args: buildVfxArgs(kind, {
+        ...parsed,
+        x: parsed.x ?? 5,
+        y: parsed.y ?? 5,
+        z: parsed.z ?? 1,
+        seed: (Number(parsed.seed) || 0) + 17,
+      }),
+    };
+    commitState(skillName, [...tracks, copy]);
+    setSelectedTrackId(copy.id);
+  }, [tracks, selectedTrackId, skillName, commitState]);
+
+  const libraryEffects = useMemo(() => {
+    const defs = BUILTIN_VFX_DEFINITIONS;
+    const filtered = libraryCategory === 'all' ? defs : defs.filter(d => d.category === libraryCategory);
+    return filtered;
+  }, [libraryCategory]);
+
+  const libraryCategories = useMemo(
+    () => ['all', ...Array.from(new Set(BUILTIN_VFX_DEFINITIONS.map(d => d.category)))],
+    []
+  );
+
   return (
     <div ref={rootRef} className="vfx-skill-editor">
       <div className="vfx-skill-editor__topbar">
@@ -1171,6 +1302,25 @@ export default function VFXSkillEditor({
           >
             Export .pxc
           </Button>
+          {onSave && (
+            <Button
+              size="sm"
+              appearance="default"
+              title="Save this timeline as a new vfx/<name>.vfx.json file"
+              onClick={async () => {
+                const payload = buildSavePayload();
+                const slug =
+                  String(payload.name || 'effect')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9_-]+/g, '_')
+                    .replace(/^_+|_+$/g, '') || 'effect';
+                await onSave({ ...payload, id: `vfx_${slug}`, newPath: `vfx/${slug}.vfx.json` });
+                setDirty(false);
+              }}
+            >
+              Save as new…
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1193,6 +1343,22 @@ export default function VFXSkillEditor({
           ))}
         </div>
         <div className="vfx-skill-editor__actions">
+          <Button
+            size="xs"
+            appearance={showLibrary ? 'primary' : 'default'}
+            aria-pressed={showLibrary}
+            onClick={() => setShowLibrary(v => !v)}
+          >
+            {showLibrary ? 'Hide Library' : 'Effect Library'}
+          </Button>
+          <Button
+            size="xs"
+            appearance="ghost"
+            onClick={cloneSelectedVfx}
+            title="Clone the selected @vfx keyframe with a new seed"
+          >
+            Clone VFX
+          </Button>
           {onOpenAsset && companionPxc && (
             <Button
               size="xs"
@@ -1233,6 +1399,53 @@ export default function VFXSkillEditor({
       </div>
 
       <div className="vfx-skill-editor__body">
+        {showLibrary && (
+          <div className="vfx-skill-editor__library" aria-label="Effect library">
+            <div className="vfx-skill-editor__library-head">
+              <span className="vfx-skill-editor__subbar-label">Effect Library</span>
+              <select
+                aria-label="Library category"
+                value={libraryCategory}
+                onChange={e => setLibraryCategory(e.target.value)}
+                className="ps-input"
+                style={{ width: 120 }}
+              >
+                {libraryCategories.map(cat => (
+                  <option key={cat} value={cat}>
+                    {cat === 'all' ? 'All categories' : cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="vfx-skill-editor__library-grid">
+              {libraryEffects.map(def => (
+                <div key={def.id} className="vfx-skill-editor__library-card">
+                  <div className="vfx-skill-editor__library-swatches">
+                    {(def.overrides?.palette || []).map((hex, i) => (
+                      <span
+                        key={`${def.id}-sw-${i}`}
+                        className="vfx-skill-editor__library-swatch"
+                        style={{ background: hex }}
+                      />
+                    ))}
+                  </div>
+                  <div className="vfx-skill-editor__library-meta">
+                    <strong>{def.label}</strong>
+                    <span title={def.description}>{def.description}</span>
+                  </div>
+                  <Button
+                    size="xs"
+                    appearance="default"
+                    onClick={() => insertLibraryEffect(def.id, def)}
+                    title={`Insert @vfx ${def.id} at ${playheadMs}ms`}
+                  >
+                    + Insert
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="vfx-skill-editor__stage-card">
           <div className="vfx-skill-editor__canvas-wrap">
             <canvas

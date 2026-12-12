@@ -710,6 +710,8 @@ const App = () => {
         loadDemo={loadDemo}
         setCreatorSession={setCreatorSession}
         zipFileInputRef={zipFileInputRef}
+        validationReport={validationReport}
+        onRevalidate={validatePackage}
         errorCount={errorCount}
         warningCount={warningCount}
         saveStatus={saveStatus}

@@ -694,13 +694,19 @@ export function useProjectLifecycle({
   );
 
   const handleApplySkybox = useCallback(
-    async ({ mapId, shader }) => {
+    async ({ mapId, shader, timeScale }) => {
       const path = `maps/${mapId}/map.json`;
       const entry = findEntryByPath(path);
       if (!entry) throw new Error(`Map not found in package: ${mapId}`);
       const current = JSON.parse(await getData(entry, true));
       const updated = { ...current, skyboxShader: shader };
       delete updated.skybox;
+      if (timeScale !== undefined && Number(timeScale) !== 1) {
+        updated.skyboxParams = { ...(current.skyboxParams || {}), timeScale: Number(timeScale) };
+      } else if (updated.skyboxParams) {
+        delete updated.skyboxParams.timeScale;
+        if (Object.keys(updated.skyboxParams).length === 0) delete updated.skyboxParams;
+      }
       await writeFile(path, JSON.stringify(updated, null, 2));
       if (activeMapPath === path) setActiveMapData(updated);
       refreshPackageView();

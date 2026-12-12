@@ -705,6 +705,9 @@ export default class Zone extends Loadable {
       if (skyboxId && this.engine?.renderManager?.skyboxManager?.setSkyboxShader) {
         try {
           await this.engine.renderManager.skyboxManager.setSkyboxShader(skyboxId);
+          if (zoneJson.skyboxParams && this.engine.renderManager.skyboxManager.setSkyboxParams) {
+            this.engine.renderManager.skyboxManager.setSkyboxParams(zoneJson.skyboxParams);
+          }
         } catch (e) {
           console.warn('zone skyboxShader load failed', e);
         }

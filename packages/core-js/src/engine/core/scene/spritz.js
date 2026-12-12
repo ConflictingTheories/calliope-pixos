@@ -17,7 +17,6 @@ import * as JSZip from 'jszip';
 // Shaders
 import fs from '@Engine/shaders/fs.js';
 import vs from '@Engine/shaders/vs.js';
-// effect shaders -- needs work - not working
 import World from '@Engine/core/scene/world.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
@@ -32,9 +31,9 @@ export default class Spritz {
       fs: fs(),
       vs: vs(),
     };
-    this.effects = {
-      // todo - make more dynamic and support for custom effects
-    };
+    // Optional custom effect shaders registered on RenderManager.init();
+    // runtime post-processing effects are managed via RenderManager.effectManager.
+    this.effects = {};
     this.effectPrograms = {};
     this.engine = null;
     this.world = null;

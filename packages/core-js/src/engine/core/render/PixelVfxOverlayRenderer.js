@@ -16,7 +16,13 @@ import {
   clearPixelFrame,
   blitPixelFrameToCanvas,
 } from '../vfx/PixelVfxBuffer.js';
-import { createPixelVfx, createTransition } from '../vfx/PixelVfxLibrary.js';
+import {
+  createPixelVfx,
+  createTransition,
+  registerVfxDefinition,
+  registerVfxDefinitions,
+  listPixelVfxByCategory,
+} from '../vfx/PixelVfxLibrary.js';
 
 /**
  * Manages active dual-buffer pixel-art VFX and screen transitions rendered onto
@@ -31,6 +37,91 @@ export default class PixelVfxOverlayRenderer {
     /** @type {Array<{ fx: object, kind: string, type: string, anchor?: object|null, _resolve?: Function|null }>} */
     this.activeEffects = [];
     this.frame = null;
+    /** Paused effects still draw but stop advancing their clocks. */
+    this.paused = false;
+    /** Global speed multiplier applied to VFX clocks (0 = frozen). */
+    this.timeScale = 1;
+  }
+
+  /**
+   * Pauses/resumes every active pixel VFX and transition clock.
+   * @param {boolean} [paused=true]
+   */
+  setPaused(paused = true) {
+    this.paused = Boolean(paused);
+  }
+
+  /**
+   * Sets a global playback speed for active pixel VFX (1 = normal).
+   * @param {number} scale
+   */
+  setTimeScale(scale = 1) {
+    this.timeScale = Math.max(0, Number(scale) || 0);
+  }
+
+  /**
+   * Registers a `.vfx.json`-style effect definition (or array of them) with the
+   * shared pixel VFX library so it can be spawned via `playPixelVfx(defId)`.
+   * @param {object|object[]} definitions
+   * @returns {string[]}
+   */
+  registerVfxDefinitions(definitions) {
+    return registerVfxDefinitions(definitions);
+  }
+
+  /**
+   * Registers a single custom effect definition.
+   * @param {object} definition
+   * @returns {string}
+   */
+  registerVfxDefinition(definition) {
+    return registerVfxDefinition(definition);
+  }
+
+  /**
+   * Returns all registered pixel VFX metadata (id, category, label, duration).
+   * @param {string|null} [category]
+   */
+  listVfx(category = null) {
+    return listPixelVfxByCategory(category);
+  }
+
+  /**
+   * Spawns a custom `.vfx.json` definition object directly as a one-shot effect
+   * without pre-registering it (ad-hoc emitters, procedural variants).
+   * @param {object} definition
+   * @param {object} [options]
+   */
+  playVfxDefinition(definition, options = {}) {
+    if (!definition || typeof definition !== 'object') return null;
+    const tmpId = `__adhoc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    registerVfxDefinition({ ...definition, id: tmpId });
+    return this.playPixelVfx(tmpId, options);
+  }
+
+  /**
+   * Stops every active effect immediately, resolving pending transitions.
+   */
+  stopAll() {
+    this.clear();
+  }
+
+  /**
+   * Removes effects of a specific kind (e.g. ambient loops) without clearing
+   * the rest.
+   * @param {string} kind
+   * @returns {number} number removed
+   */
+  clearKind(kind) {
+    const key = String(kind || '').toLowerCase();
+    const before = this.activeEffects.length;
+    this.activeEffects = this.activeEffects.filter(e => String(e.kind || '').toLowerCase() !== key);
+    return before - this.activeEffects.length;
+  }
+
+  /** Returns the number of currently active pixel effects. */
+  get activeCount() {
+    return this.activeEffects.length;
   }
 
   /**
@@ -84,7 +175,15 @@ export default class PixelVfxOverlayRenderer {
   playPixelVfx(kind, options = {}) {
     const fx = createPixelVfx(kind, options);
     const normalizedKind = String(kind || 'fire').toLowerCase();
-    const isScreenKind = normalizedKind === 'rain' || normalizedKind === 'embers';
+    const isScreenKind =
+      normalizedKind === 'rain' ||
+      normalizedKind === 'embers' ||
+      normalizedKind === 'snow' ||
+      normalizedKind === 'firefly' ||
+      normalizedKind === 'star_shower' ||
+      normalizedKind === 'sakura_drift' ||
+      normalizedKind === 'stardust' ||
+      options.ambient === true;
     const explicitScreen = options.space === 'screen' || options.screen === true;
     const targetId = options.targetId || options.spriteId || null;
     const wp = Array.isArray(options.worldPos) ? options.worldPos : null;
@@ -185,8 +284,9 @@ export default class PixelVfxOverlayRenderer {
       this.frame = createPixelFrame(targetW, targetH);
     }
     clearPixelFrame(this.frame);
+    const stepDelta = this.paused ? 0 : rawDelta * this.timeScale;
     for (const entry of this.activeEffects) {
-      entry.fx.update(rawDelta);
+      entry.fx.update(stepDelta);
       const resolved = this.resolveAnchor(entry, this.frame.w, this.frame.h);
       if (!resolved.visible) continue;
       if (resolved.projected && typeof entry.fx.setPosition === 'function') {

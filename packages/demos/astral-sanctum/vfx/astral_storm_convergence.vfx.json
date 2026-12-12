@@ -1,0 +1,126 @@
+{
+  "id": "astral_storm_convergence",
+  "name": "Astral Storm Convergence",
+  "category": "skill",
+  "description": "Showcases the designed pixel-VFX variants, palette overrides, and expanded pixel transitions.",
+  "duration": 2400,
+  "tracks": [
+    {
+      "type": "atmosphere",
+      "start": 0,
+      "preset": "storm"
+    },
+    {
+      "type": "skybox",
+      "start": 0,
+      "kind": "neon",
+      "params": {
+        "timeScale": 0.4
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 0,
+      "duration": 900,
+      "kind": "storm_fury",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 320,
+      "duration": 800,
+      "kind": "arcane_sigil",
+      "target": "lyra_valkyrie"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 620,
+      "duration": 700,
+      "kind": "aether_slash",
+      "target": "aurelion_boss",
+      "options": {
+        "palette": [
+          "#ffffff",
+          "#38bdf8",
+          "#22d3ee",
+          "#1e3a8a"
+        ],
+        "count": 7,
+        "seed": 512
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 900,
+      "duration": 900,
+      "kind": "meteor_rain",
+      "target": "aurelion_boss",
+      "options": {
+        "palette": [
+          "#ffffff",
+          "#fde047",
+          "#f97316",
+          "#7f1d1d"
+        ],
+        "count": 9,
+        "scale": 1.4,
+        "seed": 88
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 1300,
+      "duration": 800,
+      "kind": "shockwave",
+      "target": "aurelion_boss",
+      "options": {
+        "scale": 1.8
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 1500,
+      "duration": 800,
+      "kind": "stardust",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "shader",
+      "start": 900,
+      "duration": 400,
+      "kind": "radialBlur",
+      "params": {
+        "uStrength": 0.45
+      }
+    },
+    {
+      "type": "shader",
+      "start": 1650,
+      "duration": 350,
+      "kind": "chromaticAberration",
+      "params": {
+        "uAmount": 0.03,
+        "uDirection": [
+          0.4,
+          0.1
+        ]
+      }
+    },
+    {
+      "type": "pixel_transition",
+      "start": 1750,
+      "duration": 650,
+      "kind": "vortex_swirl",
+      "params": {
+        "direction": "out",
+        "color": "#090d1a",
+        "accent": "#38bdf8"
+      }
+    },
+    {
+      "type": "atmosphere",
+      "start": 1800,
+      "preset": "astral"
+    }
+  ]
+}

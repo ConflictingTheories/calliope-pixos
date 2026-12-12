@@ -47,6 +47,24 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
     }
   });
 
+  it('ships designed pixel VFX variants and new transitions in the storm convergence demo', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
+    const storm = JSON.parse(await zip.file('vfx/astral_storm_convergence.vfx.json').async('string'));
+    expect(storm.id).toBe('astral_storm_convergence');
+    expect(Array.isArray(storm.tracks)).toBe(true);
+    for (const track of storm.tracks) {
+      if (track.type === 'pixel_vfx' && track.kind) {
+        expect(hasPixelVfx(track.kind), `Unknown pixel VFX "${track.kind}"`).toBe(true);
+      }
+      if (track.type === 'pixel_transition' && track.kind) {
+        expect(hasTransition(track.kind), `Unknown transition "${track.kind}"`).toBe(true);
+      }
+    }
+    // The demo exercises the shipped designed variants and new transitions.
+    expect(storm.tracks.some(t => t.kind === 'storm_fury')).toBe(true);
+    expect(storm.tracks.some(t => t.kind === 'vortex_swirl')).toBe(true);
+  });
+
   it('exercises new SpritzCut cinematic commands, pixel VFX, and transitions across all cutscenes', async () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
     const cutscenes = [

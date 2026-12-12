@@ -266,3 +266,72 @@
     grid-template-columns: 1fr;
   }
 }
+
+.vfx-skill-editor__library {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  flex-shrink: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.vfx-skill-editor__library-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vfx-skill-editor__library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.vfx-skill-editor__library-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vfx-skill-editor__library-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.vfx-skill-editor__library-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.vfx-skill-editor__library-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.vfx-skill-editor__library-meta strong {
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+
+.vfx-skill-editor__library-meta span {
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

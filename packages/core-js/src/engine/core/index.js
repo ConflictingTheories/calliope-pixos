@@ -422,6 +422,96 @@ export default class GLEngine {
   }
 
   /**
+   * Registers one or more `.vfx.json`-style pixel VFX definitions so they can be
+   * played by id through `playPixelVfx`, `@vfx`, or `pixos.play_pixel_vfx`.
+   * @param {object|object[]} definitions
+   * @returns {string[]|string}
+   */
+  registerVfxDefinitions(definitions) {
+    return this.pixelVfxRenderer.registerVfxDefinitions(definitions);
+  }
+
+  /**
+   * Spawns an ad-hoc VFX definition object (does not require pre-registration).
+   * @param {object} definition
+   * @param {object} [options]
+   */
+  playVfxDefinition(definition, options = {}) {
+    return this.pixelVfxRenderer.playVfxDefinition(definition, options);
+  }
+
+  /**
+   * Lists available pixel VFX metadata, optionally filtered by category.
+   * @param {string} [category]
+   */
+  listPixelVfx(category = null) {
+    return this.pixelVfxRenderer.listVfx(category);
+  }
+
+  /**
+   * Pauses/resumes the clock of all active pixel VFX & transitions.
+   * @param {boolean} [paused=true]
+   */
+  pausePixelVfx(paused = true) {
+    this.pixelVfxRenderer.setPaused(paused);
+  }
+
+  /**
+   * Sets a global playback speed multiplier for active pixel VFX (1 = normal).
+   * @param {number} scale
+   */
+  setPixelVfxTimeScale(scale = 1) {
+    this.pixelVfxRenderer.setTimeScale(scale);
+  }
+
+  /**
+   * Clears all active pixel VFX & transitions immediately, for one kind or all.
+   * @param {string} [kind]
+   */
+  clearPixelVfx(kind = null) {
+    if (kind) return this.pixelVfxRenderer.clearKind(kind);
+    this.pixelVfxRenderer.clear();
+    return true;
+  }
+
+  /**
+   * Switches the active skybox shader and optionally applies runtime uniforms.
+   * @param {string} shaderName
+   * @param {Record<string, number|number[]>} [params]
+   */
+  async setSkybox(shaderName, params = {}) {
+    const sky = this.renderManager?.skyboxManager;
+    if (!sky || typeof sky.setSkyboxShader !== 'function') return false;
+    await sky.setSkyboxShader(String(shaderName || 'cosmic'));
+    if (params && Object.keys(params).length > 0) sky.setSkyboxParams?.(params);
+    return true;
+  }
+
+  /**
+   * Updates runtime uniform parameters on the active skybox shader.
+   * @param {Record<string, number|number[]>} params
+   */
+  setSkyboxParams(params = {}) {
+    this.renderManager?.skyboxManager?.setSkyboxParams?.(params);
+  }
+
+  /**
+   * Applies a named or explicit atmosphere preset to the active zone.
+   * @param {string|object} presetOrConfig
+   * @param {object} [overrides]
+   */
+  setAtmosphere(presetOrConfig = {}, overrides = {}) {
+    const zone = this.spritz?.world?.currentZone;
+    if (!zone || typeof zone.applyAtmosphere !== 'function') return false;
+    const cfg =
+      typeof presetOrConfig === 'string'
+        ? { preset: presetOrConfig, ...overrides }
+        : { ...presetOrConfig, ...overrides };
+    zone.applyAtmosphere(cfg);
+    return true;
+  }
+
+  /**
    * Initializes the game engine and the Spritz game instance.
    * @param {SpritzGame} spritz - The Spritz game object to initialize.
    * @returns {Promise<void>} A promise that resolves when initialization is complete.

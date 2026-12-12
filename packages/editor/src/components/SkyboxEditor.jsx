@@ -5,12 +5,12 @@ import { SelectPicker } from '../ui';
 import './SkyboxEditor.css';
 
 const PRESETS = [
-  { value: 'cosmic', label: 'Cosmic' },
-  { value: 'morning', label: 'Morning' },
-  { value: 'sky', label: 'Clear sky' },
-  { value: 'sunset', label: 'Sunset' },
-  { value: 'matrix', label: 'Matrix' },
-  { value: 'neon', label: 'Neon' },
+  { value: 'cosmic', label: 'Cosmic', description: 'Starfield nebula with drifting auroras.' },
+  { value: 'morning', label: 'Morning', description: 'Soft blue dawn with warm horizon glow.' },
+  { value: 'sky', label: 'Clear sky', description: 'Bright daytime gradient with cloud wisps.' },
+  { value: 'sunset', label: 'Sunset', description: 'Violet-orange dusk banding.' },
+  { value: 'matrix', label: 'Matrix', description: 'Digital code rain void.' },
+  { value: 'neon', label: 'Neon', description: 'Cyberpunk magenta/cyan gradient.' },
 ];
 
 const PREVIEW = {
@@ -32,6 +32,7 @@ export default function SkyboxEditor({
   const [mapId, setMapId] = useState(maps[0] || '');
   const [shader, setShader] = useState('cosmic');
   const [currentSkybox, setCurrentSkybox] = useState('');
+  const [timeScale, setTimeScale] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -57,7 +58,7 @@ export default function SkyboxEditor({
     setSaving(true);
     setError('');
     try {
-      await onApply?.({ mapId, shader });
+      await onApply?.({ mapId, shader, timeScale });
       setCurrentSkybox(shader);
     } catch (err) {
       setError(err.message || 'Could not apply skybox.');
@@ -65,6 +66,8 @@ export default function SkyboxEditor({
       setSaving(false);
     }
   };
+
+  const activePreset = PRESETS.find(p => p.value === shader);
 
   return (
     <Modal
@@ -103,7 +106,7 @@ export default function SkyboxEditor({
         <p className="ps-skybox-editor__current" aria-live="polite">
           Current map setting: <strong>{currentSkybox || 'engine default'}</strong>
         </p>
-        <Field label="Built-in skybox" htmlFor="skybox-preset">
+        <Field label="Built-in skybox" htmlFor="skybox-preset" hint={activePreset?.description}>
           <SelectPicker
             id="skybox-preset"
             data={PRESETS}
@@ -112,6 +115,27 @@ export default function SkyboxEditor({
             block
             onChange={setShader}
           />
+        </Field>
+        <Field
+          label="Animation speed"
+          htmlFor="skybox-timescale"
+          hint="Multiplies the skybox shader time (0 = frozen, 2 = double speed)."
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input
+              id="skybox-timescale"
+              type="range"
+              min={0}
+              max={2}
+              step={0.05}
+              value={timeScale}
+              onChange={e => setTimeScale(parseFloat(e.target.value))}
+              style={{ flex: 1 }}
+            />
+            <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: 34 }}>
+              {timeScale.toFixed(2)}x
+            </span>
+          </div>
         </Field>
         <Field label="Apply to map" htmlFor="skybox-map">
           <SelectPicker

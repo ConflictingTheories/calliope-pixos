@@ -24,6 +24,7 @@ import {
   parseHexColor,
   plotPixel,
 } from './PixelVfxBuffer.js';
+import { BUILTIN_VFX_DEFINITIONS } from './builtinVfxDefinitions.js';
 
 const VFX_REGISTRY = new Map();
 const TRANSITION_REGISTRY = new Map();
@@ -119,6 +120,40 @@ function makeEffect({
 
 function makePalette(colors, alpha = 255) {
   return colors.map(c => parseHexColor(c, alpha));
+}
+
+/**
+ * Resolves a user palette override merged over an effect's default palette.
+ * `opts.palette` may be a full replacement array or an object of
+ * `{ primary, secondary, accent, dark, light }` role hints. Either form lets
+ * authors re-skin a built-in effect without rewriting it.
+ * @param {string[]} defaults
+ * @param {string[]|Record<string,string>|null|undefined} override
+ * @returns {string[]}
+ */
+function resolvePalette(defaults, override) {
+  if (!override) return defaults;
+  if (Array.isArray(override) && override.length > 0) return override;
+  if (typeof override === 'object') {
+    const roles = ['light', 'primary', 'secondary', 'accent', 'dark'];
+    const mapped = defaults.map((fallback, idx) => override[roles[idx]] || override[idx] || fallback);
+    for (const role of roles) {
+      if (override[role] && !mapped.includes(override[role])) mapped.push(override[role]);
+    }
+    return mapped;
+  }
+  return defaults;
+}
+
+/**
+ * Applies an alpha multiplier (0-1) to a packed ABGR color, returning 0 when
+ * fully transparent so it can be used as an optional `lightAbgr` argument.
+ */
+function scaleAlpha(colorAbgr, multiplier) {
+  if (!colorAbgr) return 0;
+  const a = Math.round(((colorAbgr >>> 24) & 0xff) * Math.max(0, Math.min(1, multiplier)));
+  if (a <= 0) return 0;
+  return ((colorAbgr & 0x00ffffff) | (a << 24)) >>> 0;
 }
 
 // ============================================================================
@@ -1053,14 +1088,615 @@ registerPixelVfx('spirit_storm', {
   },
 });
 
+// ============================================================================
+// AMBIENT, ELEMENTAL & STATUS EFFECTS (Expanded Library)
+// ============================================================================
+
+registerPixelVfx('splash', {
+  category: 'elements',
+  label: 'Water Splash',
+  description: 'Arcing droplet spray with a widening ripple and shimmering foam.',
+  defaultDuration: 0.6,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
+    const duration = opts.duration ?? 0.6;
+    const [white, foam, deep] = makePalette(
+      resolvePalette(['#f0f9ff', '#bae6fd', '#0284c7'], opts.palette)
+    );
+    const glow = parseHexColor('#7dd3fc', 150);
+    const rng = createRng(opts.seed ?? 1717);
+    const drops = Array.from({ length: 16 }, () => ({
+      a: -Math.PI * 0.15 - rng() * Math.PI * 0.7,
+      spd: 22 + rng() * 30,
+      size: rng() > 0.6 ? 2 : 1,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        const { x, y } = origin;
+        if (layer === 'back') {
+          drawPixelRing(frame, x, y + 3, 5 + t * 26, (5 + t * 26) * 0.35, foam, glow, 1);
+          return;
+        }
+        for (const d of drops) {
+          const vx = Math.cos(d.a) * d.spd;
+          const vy = Math.sin(d.a) * d.spd;
+          const px = x + vx * t;
+          const py = y + vy * t + 60 * t * t;
+          if (py > y + 6) continue;
+          drawPixelRect(frame, px, py, d.size, d.size, t < 0.5 ? white : foam, glow);
+        }
+        if (t > 0.4) {
+          const st = (t - 0.4) / 0.6;
+          drawPixelCircle(frame, x, y + 3, Math.max(0, Math.round((1 - st) * 4)), deep);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('smoke_plume', {
+  category: 'environment',
+  label: 'Smoke Plume',
+  description: 'Billowing dithered smoke column with rising grey puffs.',
+  defaultDuration: 1.0,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
+    const duration = opts.duration ?? 1.0;
+    const [dark, mid, light] = makePalette(
+      resolvePalette(['#334155', '#64748b', '#cbd5e1'], opts.palette)
+    );
+    const rng = createRng(opts.seed ?? 1818);
+    const puffs = Array.from({ length: 18 }, () => ({
+      ox: (rng() - 0.5) * 22,
+      rise: 20 + rng() * 34,
+      delay: rng() * 0.4,
+      r: 2 + Math.round(rng() * 3),
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        for (const p of puffs) {
+          const lt = (t - p.delay) / (1 - p.delay);
+          if (lt < 0 || lt > 1) continue;
+          const px = x + p.ox + Math.sin(lt * 4 + p.ox) * 5;
+          const py = y - lt * p.rise;
+          const col = lt < 0.4 ? light : lt < 0.75 ? mid : dark;
+          drawPixelCircle(frame, px, py, Math.max(0, Math.round(p.r * (1 - lt * 0.5))), col);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('snow', {
+  category: 'environment',
+  label: 'Drifting Snow',
+  description: 'Ambient looping snowfall with gentle sway and sparkling flakes.',
+  defaultDuration: 1.4,
+  create(opts = {}) {
+    const duration = opts.duration ?? 1.4;
+    const [flake, sparkle] = makePalette(resolvePalette(['#f8fafc', '#bae6fd'], opts.palette));
+    const glow = parseHexColor('#e0f2fe', 130);
+    const rng = createRng(opts.seed ?? 1919);
+    const flakes = Array.from({ length: 30 }, (_, i) => ({
+      u: rng(),
+      v: rng(),
+      fall: 18 + rng() * 26,
+      sway: 4 + rng() * 6,
+      phase: rng() * Math.PI * 2,
+      big: i % 6 === 0,
+    }));
+    return makeEffect({
+      duration,
+      loop: opts.loop ?? true,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        for (const f of flakes) {
+          const px = (((f.u * frame.w + Math.sin(t * 3 + f.phase) * f.sway) % frame.w) + frame.w) % frame.w;
+          const py = (((f.v * frame.h + t * f.fall) % frame.h) + frame.h) % frame.h;
+          if (f.big) drawPixelSparkle(frame, px, py, 1, flake, glow);
+          else plotPixel(frame, px, py, f.big ? sparkle : flake, glow);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('firefly', {
+  category: 'environment',
+  label: 'Fireflies',
+  description: 'Wandering golden-green fireflies that blink in and out of existence.',
+  defaultDuration: 1.6,
+  create(opts = {}) {
+    const duration = opts.duration ?? 1.6;
+    const [gold, green] = makePalette(resolvePalette(['#fde047', '#4ade80'], opts.palette));
+    const glow = parseHexColor('#fef08a', 160);
+    const rng = createRng(opts.seed ?? 2020);
+    const flies = Array.from({ length: 14 }, (_, i) => ({
+      u: rng(),
+      v: rng(),
+      phase: rng() * Math.PI * 2,
+      amp: 8 + rng() * 14,
+      speed: 0.6 + rng() * 0.9,
+      warm: i % 3 !== 0,
+    }));
+    return makeEffect({
+      duration,
+      loop: opts.loop ?? true,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        for (const f of flies) {
+          const blink = Math.sin(t * 6 + f.phase);
+          if (blink < -0.2) continue;
+          const px = f.u * frame.w + Math.sin(t * f.speed * 2 + f.phase) * f.amp;
+          const py = f.v * frame.h + Math.cos(t * f.speed * 1.5 + f.phase) * f.amp * 0.6;
+          plotPixel(frame, px, py, f.warm ? gold : green, scaleAlpha(glow, (blink + 0.2) / 1.2));
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('shockwave', {
+  category: 'combat',
+  label: 'Ground Shockwave',
+  description: 'Flat expanding isometric shockwave ring with dust kick-up.',
+  defaultDuration: 0.5,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
+    const duration = opts.duration ?? 0.5;
+    const [white, dust] = makePalette(resolvePalette(['#ffffff', '#cbd5e1'], opts.palette));
+    const glow = parseHexColor('#f8fafc', 140);
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        const r = 6 + t * 48;
+        drawPixelRing(frame, x, y, r, r * 0.4, t < 0.5 ? white : dust, glow, 2);
+        if (t < 0.6) {
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            plotPixel(frame, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.4, dust);
+          }
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('ground_crack', {
+  category: 'combat',
+  label: 'Ground Crack',
+  description: 'Jagged fissures spreading from an impact with rising dust.',
+  defaultDuration: 0.7,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
+    const duration = opts.duration ?? 0.7;
+    const [hot, crack, dust] = makePalette(
+      resolvePalette(['#fde047', '#0f172a', '#94a3b8'], opts.palette)
+    );
+    const glow = parseHexColor('#fb923c', 150);
+    const rng = createRng(opts.seed ?? 2121);
+    const cracks = Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * Math.PI * 2 + (rng() - 0.5) * 0.4;
+      return { a, len: 14 + rng() * 26 };
+    });
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        const grow = Math.min(1, t * 2.4);
+        for (const c of cracks) {
+          const reach = c.len * grow;
+          drawPixelLine(
+            frame,
+            x,
+            y,
+            x + Math.cos(c.a) * reach,
+            y + Math.sin(c.a) * reach * 0.5,
+            crack,
+            0,
+            1
+          );
+          if (t < 0.5) {
+            plotPixel(frame, x + Math.cos(c.a) * reach, y + Math.sin(c.a) * reach * 0.5, hot, glow);
+          }
+        }
+        if (t > 0.3) {
+          const st = (t - 0.3) / 0.7;
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            plotPixel(frame, x + Math.cos(a) * 10, y + Math.sin(a) * 5 - st * 12, dust);
+          }
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('wind_gust', {
+  category: 'elements',
+  label: 'Wind Gust',
+  description: 'Streaking horizontal wind arcs with leaf flecks.',
+  defaultDuration: 0.55,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 100, y: opts.y ?? 58 };
+    const duration = opts.duration ?? 0.55;
+    const [white, air, leaf] = makePalette(
+      resolvePalette(['#f0fdfa', '#a7f3d0', '#22c55e'], opts.palette)
+    );
+    const glow = parseHexColor('#bbf7d0', 120);
+    const rng = createRng(opts.seed ?? 2222);
+    const streaks = Array.from({ length: 10 }, () => ({
+      y: (rng() - 0.5) * 30,
+      len: 18 + rng() * 26,
+      delay: rng() * 0.3,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        for (const s of streaks) {
+          const lt = (t - s.delay) / (1 - s.delay);
+          if (lt < 0 || lt > 1) continue;
+          const sx = x + lt * 60;
+          const sy = y + s.y;
+          drawPixelLine(frame, sx, sy, sx + s.len, sy, lt < 0.5 ? white : air, glow, 1);
+          if (lt > 0.3 && lt < 0.8) plotPixel(frame, sx + s.len * 0.6, sy - 1, leaf);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('earth_spike', {
+  category: 'elements',
+  label: 'Earth Spikes',
+  description: 'Rocky spikes erupting from the ground in a staggered row.',
+  defaultDuration: 0.7,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
+    const duration = opts.duration ?? 0.7;
+    const [stone, dark, moss] = makePalette(
+      resolvePalette(['#a8a29e', '#57534e', '#65a30d'], opts.palette)
+    );
+    const offsets = [-20, -10, 0, 10, 20];
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        offsets.forEach((ox, i) => {
+          const delay = i * 0.08;
+          const lt = (t - delay) / (1 - delay);
+          if (lt < 0 || lt > 1) return;
+          const h = Math.round(Math.sin(Math.min(1, lt * 2) * Math.PI * 0.5) * (16 + (i === 2 ? 8 : 0)));
+          for (let py = 0; py < h; py++) {
+            const half = Math.max(0, Math.round((1 - py / Math.max(1, h)) * 3));
+            for (let px = -half; px <= half; px++) {
+              plotPixel(frame, x + ox + px, y - py, px === 0 ? stone : dark);
+            }
+          }
+          if (h > 2) plotPixel(frame, x + ox, y - h, moss);
+        });
+      },
+    });
+  },
+});
+
+registerPixelVfx('laser_sweep', {
+  category: 'combat',
+  label: 'Laser Sweep',
+  description: 'Searing horizontal beam sweeping across the target with hot core.',
+  defaultDuration: 0.45,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
+    const duration = opts.duration ?? 0.45;
+    const [core, mid, edge] = makePalette(
+      resolvePalette(['#ffffff', '#f0abfc', '#a855f7'], opts.palette)
+    );
+    const glow = parseHexColor('#e879f9', 210);
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        const sweep = Math.min(1, t * 3.2);
+        const half = Math.round(sweep * (frame.w * 0.5));
+        const thickness = t < 0.3 ? 3 : t < 0.7 ? 2 : 1;
+        for (let dx = -half; dx <= half; dx++) {
+          drawPixelLine(frame, x + dx, y - thickness, x + dx, y + thickness, dx === 0 ? core : mid, glow, 1);
+        }
+        if (t < 0.5) drawPixelCircle(frame, x, y, 2, edge, glow);
+      },
+    });
+  },
+});
+
+registerPixelVfx('shield_aura', {
+  category: 'feedback',
+  label: 'Barrier Shield',
+  description: 'Hexagonal pixel barrier shimmering around the target.',
+  defaultDuration: 0.9,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
+    const duration = opts.duration ?? 0.9;
+    const [bright, mid, dark] = makePalette(
+      resolvePalette(['#e0f2fe', '#38bdf8', '#1d4ed8'], opts.palette)
+    );
+    const glow = parseHexColor('#7dd3fc', 170);
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        const { x, y } = origin;
+        const pulse = 0.6 + Math.sin(t * Math.PI * 2) * 0.4;
+        const rx = 20;
+        const ry = 26;
+        const draw = layer === 'back' ? 0 : 1;
+        for (let i = 0; i < 6; i++) {
+          const a0 = (i / 6) * Math.PI * 2 + t * 1.5;
+          const a1 = ((i + 1) / 6) * Math.PI * 2 + t * 1.5;
+          const p0 = [x + Math.cos(a0) * rx, y + Math.sin(a0) * ry];
+          const p1 = [x + Math.cos(a1) * rx, y + Math.sin(a1) * ry];
+          drawPixelLine(frame, p0[0], p0[1], p1[0], p1[1], draw ? bright : mid, scaleAlpha(glow, pulse), 1);
+        }
+        if (draw) drawPixelRing(frame, x, y, rx, ry, mid, scaleAlpha(dark, pulse), 1);
+      },
+    });
+  },
+});
+
+registerPixelVfx('portal_ring', {
+  category: 'magic',
+  label: 'Portal Ring',
+  description: 'Swirling dimensional portal with orbiting rune sparks.',
+  defaultDuration: 1.1,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 58 };
+    const duration = opts.duration ?? 1.1;
+    const [white, violet, deep, cyan] = makePalette(
+      resolvePalette(['#ffffff', '#c084fc', '#4c1d95', '#22d3ee'], opts.palette)
+    );
+    const glow = parseHexColor('#a855f7', 200);
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        const { x, y } = origin;
+        const grow = Math.min(1, t * 2.2);
+        const rx = 22 * grow;
+        const ry = 28 * grow;
+        if (layer === 'back') {
+          drawPixelRing(frame, x, y, rx, ry, deep, glow, 2);
+          return;
+        }
+        drawPixelRing(frame, x, y, rx, ry, violet, glow, 1);
+        drawPixelCircle(frame, x, y, Math.max(1, Math.round(rx * 0.55)), deep);
+        for (let i = 0; i < 8; i++) {
+          const a = t * 5 + (i / 8) * Math.PI * 2;
+          const px = x + Math.cos(a) * rx;
+          const py = y + Math.sin(a) * ry;
+          plotPixel(frame, px, py, i % 2 === 0 ? white : cyan, glow);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('confetti', {
+  category: 'feedback',
+  label: 'Confetti Burst',
+  description: 'Celebratory pixel confetti in varied colors tumbling outward.',
+  defaultDuration: 1.0,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 50 };
+    const duration = opts.duration ?? 1.0;
+    const palette = makePalette(
+      resolvePalette(['#f43f5e', '#fde047', '#38bdf8', '#4ade80', '#c084fc'], opts.palette)
+    );
+    const rng = createRng(opts.seed ?? 2323);
+    const bits = Array.from({ length: 26 }, (_, i) => ({
+      a: rng() * Math.PI * 2,
+      spd: 20 + rng() * 40,
+      col: palette[i % palette.length],
+      spin: rng() > 0.5,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        for (const b of bits) {
+          const px = x + Math.cos(b.a) * b.spd * t;
+          const py = y + Math.sin(b.a) * b.spd * t * 0.6 + 40 * t * t;
+          if (t > 0.8 && !bayerTest(px, py, 1 - (t - 0.8) / 0.2)) continue;
+          drawPixelRect(frame, px, py, b.spin ? 2 : 1, b.spin ? 1 : 2, b.col);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('star_shower', {
+  category: 'environment',
+  label: 'Star Shower',
+  description: 'Falling star streaks that burst into tiny sparkles on landing.',
+  defaultDuration: 1.1,
+  create(opts = {}) {
+    const duration = opts.duration ?? 1.1;
+    const [star, trail] = makePalette(resolvePalette(['#fef9c3', '#7dd3fc'], opts.palette));
+    const glow = parseHexColor('#fde047', 170);
+    const rng = createRng(opts.seed ?? 2424);
+    const stars = Array.from({ length: 9 }, () => ({
+      u: 0.1 + rng() * 0.8,
+      delay: rng() * 0.5,
+      spd: 60 + rng() * 40,
+    }));
+    return makeEffect({
+      duration,
+      origin: { x: opts.x ?? 140, y: opts.y ?? 54 },
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        for (const s of stars) {
+          const lt = (t - s.delay) / (1 - s.delay);
+          if (lt < 0 || lt > 1) continue;
+          const px = s.u * frame.w;
+          const py = -8 + lt * s.spd;
+          drawPixelLine(frame, px, py - 6, px, py, trail, glow, 1);
+          drawPixelSparkle(frame, px, py, 2, star, glow);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('dark_tendrils', {
+  category: 'magic',
+  label: 'Dark Tendrils',
+  description: 'Writhing shadow tendrils reaching up to grasp the target.',
+  defaultDuration: 0.9,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
+    const duration = opts.duration ?? 0.9;
+    const [black, , edge] = makePalette(
+      resolvePalette(['#0b0614', '#7c3aed', '#c4b5fd'], opts.palette)
+    );
+    const glow = parseHexColor('#7c3aed', 150);
+    const rng = createRng(opts.seed ?? 2525);
+    const tendrils = Array.from({ length: 6 }, (_, i) => ({
+      ox: (i - 2.5) * 7,
+      h: 24 + rng() * 22,
+      phase: rng() * Math.PI * 2,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        const { x, y } = origin;
+        const isBack = layer === 'back';
+        for (let i = 0; i < tendrils.length; i++) {
+          if ((i % 2 === 0) !== isBack) continue;
+          const td = tendrils[i];
+          const grow = Math.min(1, t * 2.5);
+          const h = td.h * grow;
+          for (let py = 0; py < h; py++) {
+            const sway = Math.sin(py * 0.25 + t * 6 + td.phase) * 3;
+            plotPixel(frame, x + td.ox + sway, y - py, py > h - 3 ? edge : black, glow);
+          }
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('charge_orb', {
+  category: 'magic',
+  label: 'Charge Orb',
+  description: 'Gathering energy orb that swells with converging motes before release.',
+  defaultDuration: 1.0,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 140, y: opts.y ?? 54 };
+    const duration = opts.duration ?? 1.0;
+    const [white, hot, deep] = makePalette(
+      resolvePalette(['#ffffff', '#fbbf24', '#b45309'], opts.palette)
+    );
+    const glow = parseHexColor('#fbbf24', 200);
+    const rng = createRng(opts.seed ?? 2626);
+    const motes = Array.from({ length: 12 }, () => ({
+      a: rng() * Math.PI * 2,
+      r: 24 + rng() * 22,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        const { x, y } = origin;
+        const swell = t < 0.8 ? t / 0.8 : 1 - (t - 0.8) / 0.2;
+        const r = Math.max(1, Math.round(swell * 9));
+        if (layer === 'back') {
+          drawPixelRing(frame, x, y, r + 5, r + 5, deep, glow, 1);
+          return;
+        }
+        drawPixelCircle(frame, x, y, r, t < 0.5 ? hot : white, glow);
+        for (const m of motes) {
+          const dist = m.r * (1 - swell);
+          plotPixel(frame, x + Math.cos(m.a) * dist, y + Math.sin(m.a) * dist, hot, glow);
+        }
+      },
+    });
+  },
+});
+
+registerPixelVfx('energy_arc', {
+  category: 'elements',
+  label: 'Energy Arc',
+  description: 'Crackling arc of plasma jumping between two points.',
+  defaultDuration: 0.4,
+  create(opts = {}) {
+    const origin = { x: opts.x ?? 110, y: opts.y ?? 55 };
+    const duration = opts.duration ?? 0.4;
+    const [core, arc] = makePalette(resolvePalette(['#ffffff', '#22d3ee'], opts.palette));
+    const glow = parseHexColor('#67e8f9', 200);
+    const span = opts.span ?? 56;
+    const rng = createRng(opts.seed ?? 2727);
+    const points = Array.from({ length: 6 }, (_, i) => ({
+      u: i / 5,
+      jitter: i === 0 || i === 5 ? 0 : (rng() - 0.5) * 14,
+    }));
+    return makeEffect({
+      duration,
+      origin,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const { x, y } = origin;
+        const flicker = Math.floor(t * 30) % 2 === 0;
+        const col = flicker ? core : arc;
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[i];
+          const p1 = points[i + 1];
+          drawPixelLine(
+            frame,
+            x + p0.u * span,
+            y + p0.jitter,
+            x + p1.u * span,
+            y + p1.jitter,
+            col,
+            glow,
+            2
+          );
+        }
+      },
+    });
+  },
+});
+
 // Aliases so existing @vfx names (thunder, ice, heal, sparks, etc.) map seamlessly
 const VFX_ALIASES = {
   thunder: 'lightning',
   volt: 'lightning',
+  zap: 'lightning',
   ice: 'ice_nova',
   frost: 'ice_nova',
+  freeze: 'ice_nova',
   heal: 'heal_aura',
+  cure: 'heal_aura',
   sparks: 'impact',
+  hit: 'impact',
   dash: 'dash_blink',
   blink: 'dash_blink',
   dark: 'void',
@@ -1075,18 +1711,143 @@ const VFX_ALIASES = {
   omni_slash: 'dimension_slash',
   cross_slash: 'dimension_slash',
   storm: 'spirit_storm',
+  water: 'splash',
+  wave: 'shockwave',
+  quake: 'ground_crack',
+  rock: 'earth_spike',
+  barrier: 'shield_aura',
+  shield: 'shield_aura',
+  portal: 'portal_ring',
+  laser: 'laser_sweep',
+  plasma: 'energy_arc',
+  sparks_burst: 'sparkle',
+  dust: 'smoke_plume',
+  snowflake: 'snow',
 };
 
-export function hasPixelVfx(kind) {
+/**
+ * Option keys an effect understands. Shared so editors and tooling can present
+ * the same palette / intensity / scale controls for every built-in effect.
+ */
+export const PIXEL_VFX_COMMON_OPTIONS = [
+  { key: 'x', type: 'number', label: 'X' },
+  { key: 'y', type: 'number', label: 'Y' },
+  { key: 'z', type: 'number', label: 'Z' },
+  { key: 'count', type: 'number', label: 'Particles', min: 4, max: 96 },
+  { key: 'scale', type: 'number', label: 'Scale', min: 0.25, max: 4, step: 0.05 },
+  { key: 'duration', type: 'number', label: 'Duration (s)', min: 0.1, max: 5, step: 0.05 },
+  { key: 'intensity', type: 'number', label: 'Intensity', min: 0, max: 2, step: 0.05 },
+  { key: 'loop', type: 'boolean', label: 'Loop' },
+  { key: 'palette', type: 'palette', label: 'Palette' },
+  { key: 'seed', type: 'number', label: 'Seed' },
+];
+
+/**
+ * Register a VFX definition object or instance-factory as a first-class effect.
+ * Accepts either:
+ *   - an effect factory entry: `{ label, category, create(options) }`
+ *   - a `.vfx.json`-style descriptor: `{ id, label, preset, overrides, ... }`
+ *     which is compiled into a wrapped effect that forwards overrides to the
+ *     underlying preset, enabling clone/customize workflows from data files.
+ * @param {string|object} idOrDef
+ * @param {object} [entry]
+ * @returns {string} The normalized effect id
+ */
+export function registerVfxDefinition(idOrDef, entry = null) {
+  let id = typeof idOrDef === 'string' ? idOrDef : idOrDef?.id;
+  let def = typeof idOrDef === 'string' ? entry : idOrDef;
+  if (!id || !def) throw new Error('registerVfxDefinition requires an id and a definition');
+  if (!def.create && (def.preset || def.base || def.extends)) {
+    const baseId = String(def.preset || def.base || def.extends).toLowerCase();
+    const overrides = def.overrides || def.options || {};
+    const baseDuration =
+      VFX_REGISTRY.get(VFX_ALIASES[baseId] || baseId)?.defaultDuration ?? def.defaultDuration;
+    def = {
+      label: def.label || def.name || id,
+      description: def.description || '',
+      category: def.category || 'custom',
+      defaultDuration: baseDuration ?? 0.7,
+      create(opts = {}) {
+        const merged = { ...overrides, ...(opts || {}) };
+        if (opts?.palette && overrides.palette && Array.isArray(overrides.palette)) {
+          merged.palette = overrides.palette;
+        }
+        const fx = createPixelVfx(baseId, merged);
+        // Preserve the instance contract while tagging its source definition.
+        fx.definitionId = String(id).toLowerCase();
+        fx.baseKind = baseId;
+        return fx;
+      },
+    };
+  }
+  registerPixelVfx(id, def);
+  return String(id).toLowerCase();
+}
+
+/**
+ * Registers every `.vfx.json`-style descriptor in an array/object map. Invalid
+ * entries are skipped so a single bad file never breaks the whole library.
+ * @param {Array<object>|Record<string,object>} definitions
+ * @returns {string[]} ids that were registered
+ */
+export function registerVfxDefinitions(definitions) {
+  const list = Array.isArray(definitions)
+    ? definitions
+    : Object.entries(definitions || {}).map(([key, value]) => ({ id: value?.id || key, ...value }));
+  const ids = [];
+  for (const def of list) {
+    if (!def || typeof def !== 'object') continue;
+    try {
+      ids.push(registerVfxDefinition(def));
+    } catch (err) {
+      console.warn('[PixelVfxLibrary] Skipped invalid VFX definition:', def?.id, err?.message);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Returns the full descriptor (without the internal factory) for a given effect.
+ * @param {string} kind
+ * @returns {object|null}
+ */
+export function getPixelVfxInfo(kind) {
   const key = String(kind || '').toLowerCase();
   const resolved = VFX_ALIASES[key] || key;
-  return VFX_REGISTRY.has(resolved);
+  const entry = VFX_REGISTRY.get(resolved);
+  if (!entry) return null;
+  const info = { ...entry };
+  delete info.create;
+  return { ...info, resolvedId: resolved };
+}
+
+/**
+ * Lists effects filtered by category (or all when omitted) with full metadata,
+ * used by the editor's effect library browser and palette pickers.
+ */
+export function listPixelVfxByCategory(category = null) {
+  const all = listPixelVfx();
+  if (!category || category === 'all') return all;
+  return all.filter(fx => fx.category === category);
+}
+
+export function listPixelVfxCategories() {
+  return Array.from(new Set(listPixelVfx().map(fx => fx.category))).sort();
+}
+
+export function resolvePixelVfxId(kind) {
+  const key = String(kind || 'fire').toLowerCase();
+  return VFX_ALIASES[key] || key;
+}
+
+export function hasPixelVfx(kind) {
+  return VFX_REGISTRY.has(resolvePixelVfxId(kind));
 }
 
 export function createPixelVfx(kind, options = {}) {
-  const key = String(kind || 'fire').toLowerCase();
-  const resolved = VFX_ALIASES[key] || key;
-  const entry = VFX_REGISTRY.get(resolved) || VFX_REGISTRY.get('fire');
+  const resolved = resolvePixelVfxId(kind);
+  const entry =
+    VFX_REGISTRY.get(resolved) || VFX_REGISTRY.get(VFX_ALIASES[resolved]) || VFX_REGISTRY.get('fire');
   return entry.create(options);
 }
 
@@ -1328,6 +2089,108 @@ registerTransition('white_out', {
   },
 });
 
+registerTransition('clock_wipe', {
+  label: 'Clock Wiper',
+  description: 'Angular sweep like a clock hand wiping the screen away.',
+  defaultDuration: 0.6,
+  create(opts = {}) {
+    const duration = opts.duration ?? 0.6;
+    const col = parseHexColor(opts.color || '#090d1a', 255);
+    const dir = opts.direction === 'in' ? 'in' : 'out';
+    return makeEffect({
+      duration,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const p = dir === 'out' ? t : 1 - t;
+        const ox = opts.x ?? frame.w / 2;
+        const oy = opts.y ?? frame.h / 2;
+        const sweep = p * Math.PI * 2;
+        for (let y = 0; y < frame.h; y++) {
+          for (let x = 0; x < frame.w; x++) {
+            let a = Math.atan2(y - oy, x - ox);
+            if (a < 0) a += Math.PI * 2;
+            if (a <= sweep) plotPixel(frame, x, y, col);
+          }
+        }
+      },
+    });
+  },
+});
+
+registerTransition('vortex_swirl', {
+  label: 'Vortex Swirl',
+  description: 'Spiral pixel vortex sucking the frame into a spinning point.',
+  defaultDuration: 0.75,
+  create(opts = {}) {
+    const duration = opts.duration ?? 0.75;
+    const col = parseHexColor(opts.color || '#090d1a', 255);
+    const accent = parseHexColor(opts.accent || '#38bdf8', 200);
+    const dir = opts.direction === 'in' ? 'in' : 'out';
+    return makeEffect({
+      duration,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        const p = dir === 'out' ? t : 1 - t;
+        const cx = opts.x ?? frame.w / 2;
+        const cy = opts.y ?? frame.h / 2;
+        const maxR = Math.hypot(frame.w, frame.h) * 0.6;
+        for (let y = 0; y < frame.h; y++) {
+          for (let x = 0; x < frame.w; x++) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const dist = Math.hypot(dx, dy);
+            const ang = Math.atan2(dy, dx);
+            const spiral = (ang / (Math.PI * 2) + dist / maxR) % 1;
+            if (spiral < p * 1.1) {
+              plotPixel(frame, x, y, spiral > p * 0.9 ? accent : col);
+            }
+          }
+        }
+      },
+    });
+  },
+});
+
+registerTransition('glitch_tear', {
+  label: 'Glitch Tear',
+  description: 'Horizontal scanline bands tear and shear apart with chromatic offset.',
+  defaultDuration: 0.65,
+  create(opts = {}) {
+    const duration = opts.duration ?? 0.65;
+    const col = parseHexColor(opts.color || '#090d1a', 255);
+    const accent = parseHexColor(opts.accent || '#f43f5e', 190);
+    const rng = createRng(opts.seed ?? 9090);
+    const bands = Array.from({ length: 14 }, () => ({
+      y: Math.floor(rng() * 180),
+      h: 2 + Math.floor(rng() * 6),
+      shift: Math.round((rng() - 0.5) * 30),
+      delay: rng() * 0.6,
+    }));
+    return makeEffect({
+      duration,
+      render(frame, layer, t) {
+        if (layer !== 'front') return;
+        for (const b of bands) {
+          const lt = (t - b.delay) / (1 - b.delay);
+          if (lt < 0) continue;
+          const y0 = ((b.y % frame.h) + frame.h) % frame.h;
+          for (let y = y0; y < Math.min(frame.h, y0 + b.h); y++) {
+            for (let x = 0; x < frame.w; x++) {
+              if (lt > 0.3) plotPixel(frame, x, y, col);
+              if (lt > 0.6 && (x + b.shift) % 9 === 0) plotPixel(frame, x, y, accent);
+            }
+          }
+        }
+      },
+    });
+  },
+});
+
+/** Returns the available transition category list for editor pickers. */
+export function listTransitionCategories() {
+  return ['fade', 'wipe', 'dither', 'flash', 'shatter', 'glitch'];
+}
+
 export function hasTransition(kind) {
   const key = String(kind || '').toLowerCase();
   return TRANSITION_REGISTRY.has(key);
@@ -1338,3 +2201,7 @@ export function createTransition(kind, options = {}) {
   const entry = TRANSITION_REGISTRY.get(key) || TRANSITION_REGISTRY.get('bayer_fade');
   return entry.create(options);
 }
+
+// Register the shipped "designed variant" definitions last so they can delegate
+// to every procedural base effect that was registered above.
+registerVfxDefinitions(BUILTIN_VFX_DEFINITIONS);

@@ -208,7 +208,7 @@ export default class CutsceneManager {
    * @param {number} [dtMs=16.67] - Elapsed frame time in milliseconds (accepts seconds if <= 1 and > 0).
    */
   update = (dtMs = 16.67) => {
-    if (!this.active || this.activePxcPlayer) return;
+    if (!this.active) return;
     if (this._isEnginePaused()) return;
 
     // Advance active pause-aware wait timer
@@ -303,12 +303,10 @@ export default class CutsceneManager {
   };
 
   transition = step => {
-    const rm = this.engine?.renderManager;
-    if (!rm) return Promise.resolve();
     const effect = step.effect || 'fade';
     const direction = step.direction || 'out';
     const duration = step.duration || 500;
-    return rm.startTransition({ effect, direction, duration });
+    return this.player.doTransition(effect, { ...step, direction, duration });
   };
 
   runAction = step => {

@@ -130,6 +130,68 @@ const PXSL_FUNCTIONS = {
     description: 'Samples a texture at the given UV coordinates.',
     example: 'let color = sample(diffuseMap, vUV)',
   },
+
+  // Pixel-Art Control
+  snapPixel: {
+    signature: 'snapPixel(uv: vec2, grid: vec2) → vec2',
+    description:
+      'Snaps UVs to a logical low-resolution pixel grid for crisp nearest-neighbor pixel-art sampling.',
+    example: 'let pxUV = snapPixel(vUV, vec2(320.0, 180.0))',
+  },
+  bayer4: {
+    signature: 'bayer4(pixel: vec2) → float',
+    description: 'Returns the 4×4 ordered Bayer dither threshold (0-1) for a pixel coordinate.',
+    example: 'let threshold = bayer4(vUV * uResolution)',
+  },
+  dither: {
+    signature: 'dither(value: float, pixel: vec2) → float',
+    description:
+      'Ordered-dithers a scalar against the Bayer matrix so gradients break into crisp pixel-art bands.',
+    example: 'let on = dither(glow, vUV * uResolution)',
+  },
+  quantize: {
+    signature: 'quantize(color: vec3, steps: float) → vec3',
+    description: 'Quantizes a color to a fixed number of palette bands (2-64) for retro palettes.',
+    example: 'let retro = quantize(color.rgb, 8.0)',
+  },
+  pixelOutline: {
+    signature:
+      'pixelOutline(texture: sampler2D, uv: vec2, texel: vec2, thickness: float, color: vec4) → vec4',
+    description: 'Draws a crisp 1-pixel outline around opaque sprite pixels.',
+    example: 'fragColor = pixelOutline(tex, vUV, 1.0 / vec2(256.0), 1.0, vec4(0.0, 0.0, 0.0, 1.0))',
+  },
+  composite: {
+    signature: 'composite(src: vec4, dst: vec4) → vec4',
+    description: 'Alpha-over composite of a foreground effect color onto a background sample.',
+    example: 'fragColor = composite(effect, scene)',
+  },
+
+  // Atmosphere & Sky
+  skyGradient: {
+    signature: 'skyGradient(horizon: vec3, zenith: vec3, elevation: float) → vec3',
+    description: 'Vertical sky gradient between horizon and zenith colors.',
+    example: 'let sky = skyGradient(vec3(0.9,0.6,0.4), vec3(0.2,0.3,0.7), vDir.y)',
+  },
+  sunDisc: {
+    signature: 'sunDisc(viewDir: vec3, sunDir: vec3, size: float, softness: float) → float',
+    description: 'Sun disc with soft corona falloff from a direction and view direction.',
+    example: 'let sun = sunDisc(vDir, uSunDir, 0.02, 0.15)',
+  },
+  stars: {
+    signature: 'stars(dir: vec3, density: float) → float',
+    description: 'Hash-based procedural star field for night skyboxes.',
+    example: 'let starlight = stars(vDir, 90.0)',
+  },
+  heightFog: {
+    signature: 'heightFog(worldY: float, base: float, falloff: float, density: float) → float',
+    description: 'Atmospheric height fog that thins with elevation above the world plane.',
+    example: 'let fog = heightFog(worldPos.y, 0.0, 0.18, 0.8)',
+  },
+  edgeFade: {
+    signature: 'edgeFade(uv: vec2, margin: float) → float',
+    description: 'Fades an effect to transparent at the viewport edges (soft volumetric bounds).',
+    example: 'color *= edgeFade(vUV, 0.15)',
+  },
 };
 
 /**

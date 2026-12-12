@@ -31,6 +31,160 @@ main {
   fragColor = vec4(vUV.x, vUV.y, wave, 1.0)
 }`;
 
+/**
+ * Curated PXSL starter templates that showcase the pixel-art and atmosphere
+ * built-ins. Selecting one replaces the editor source (undoable via the
+ * browser's native textarea history).
+ */
+const SHADER_TEMPLATES = [
+  {
+    id: 'blank',
+    label: 'Blank',
+    source: DEFAULT_SOURCE,
+  },
+  {
+    id: 'pixel_sprite',
+    label: 'Pixel-Art Sprite',
+    description: 'Crisp nearest-neighbor sprite with palette quantization and 1px outline.',
+    source: `@shader "pixel_sprite"
+
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
+
+main {
+  vUV = uv
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+uniform texture: sampler2D
+uniform time: float
+uniform resolution: vec2
+output fragColor: vec4
+
+main {
+  let texel = vec2(1.0, 1.0) / max(resolution, vec2(1.0))
+  let pxUV = snapPixel(vUV, vec2(320.0, 180.0))
+  let base = sample(texture, pxUV)
+  let outlined = pixelOutline(texture, pxUV, texel * 2.0, 1.0, vec4(0.02, 0.03, 0.06, 1.0))
+  let retro = quantize(outlined.rgb, 8.0)
+  fragColor = vec4(retro, outlined.a)
+}`,
+  },
+  {
+    id: 'dither_glow',
+    label: 'Bayer Dither Glow',
+    description: 'Ordered-dithered emissive glow bands for authentic retro bloom.',
+    source: `@shader "dither_glow"
+
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
+
+main {
+  vUV = uv
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+uniform texture: sampler2D
+uniform time: float
+uniform resolution: vec2
+output fragColor: vec4
+
+main {
+  let base = sample(texture, vUV)
+  let glow = pulse(time, 1.5) * 0.8
+  let pixel = vUV * resolution
+  let band = dither(glow * (1.0 - length(vUV - 0.5)), pixel)
+  let lit = base.rgb + vec3(1.0, 0.72, 0.32) * band * 0.5
+  fragColor = vec4(quantize(lit, 16.0), base.a)
+}`,
+  },
+  {
+    id: 'skybox_gradient',
+    label: 'Sky Gradient',
+    description: 'Vertical horizon/zenith gradient with procedural stars and a sun disc.',
+    source: `@shader "sky_gradient"
+
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
+
+main {
+  vUV = uv
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+uniform time: float
+uniform sunDir: vec3
+output fragColor: vec4
+
+main {
+  let dir = normalize(vec3(vUV.x * 2.0 - 1.0, vUV.y * 2.0 - 1.0, 1.0))
+  let horizon = vec3(0.95, 0.55, 0.35)
+  let zenith = vec3(0.12, 0.18, 0.42)
+  let sky = skyGradient(horizon, zenith, vUV.y)
+  let stars = vec3(stars(dir, 90.0)) * (1.0 - vUV.y)
+  let sun = sunDisc(dir, sunDir, 0.05, 0.2)
+  fragColor = vec4(sky + stars + vec3(1.0, 0.9, 0.6) * sun, 1.0)
+}`,
+  },
+  {
+    id: 'atmos_fog',
+    label: 'Atmosphere Height Fog',
+    description: 'Height-based volumetric fog that thins with elevation.',
+    source: `@shader "atmos_fog"
+
+@vertex
+input position: vec3
+input uv: vec2
+uniform modelMatrix: mat4
+uniform viewMatrix: mat4
+uniform projectionMatrix: mat4
+output vUV: vec2
+output worldY: float
+
+main {
+  vUV = uv
+  worldY = position.y
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0)
+}
+
+@fragment
+input vUV: vec2
+input worldY: float
+uniform texture: sampler2D
+uniform time: float
+output fragColor: vec4
+
+main {
+  let base = sample(texture, vUV)
+  let fogAmt = heightFog(worldY, 0.0, 0.15, 0.9)
+  let fogColor = vec3(0.55, 0.6, 0.72)
+  let fogged = fog(base.rgb, 1.0 - fogAmt, fogColor, 0.05)
+  fragColor = vec4(fogged, base.a)
+}`,
+  },
+];
+
 function normalizeShader(shader) {
   if (typeof shader === 'string') {
     const path = shader;
@@ -289,6 +443,33 @@ export default function ShaderEditor({
               autoComplete="off"
               spellCheck={false}
             />
+          </Field>
+
+          <Field
+            label="Template"
+            htmlFor="shader-template"
+            hint="Start from a curated PXSL pixel-art or atmosphere shader."
+          >
+            <select
+              id="shader-template"
+              className="ps-input"
+              defaultValue=""
+              onChange={event => {
+                const tpl = SHADER_TEMPLATES.find(t => t.id === event.target.value);
+                if (tpl) {
+                  setSource(tpl.source);
+                  setDirty(true);
+                }
+                event.target.value = '';
+              }}
+            >
+              <option value="">Apply template…</option>
+              {SHADER_TEMPLATES.map(tpl => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.label}
+                </option>
+              ))}
+            </select>
           </Field>
         </div>
 

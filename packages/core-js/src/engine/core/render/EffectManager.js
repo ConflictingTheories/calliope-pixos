@@ -11,10 +11,14 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-import effects from '../../shaders/effects/index.js';
+import effects, { commonVS } from '../../shaders/effects/index.js';
+import { linkGlProgram } from './ShaderManager.js';
+import { PXSLTranspiler } from '../../shaders/pxsl/transpiler.js';
 
 /**
  * EffectManager - Manages post-processing effects and their framebuffers.
+ * Supports both the built-in GLSL effect library and dynamically registered
+ * custom GLSL or PXSL post-processing effects.
  */
 export default class EffectManager {
   /**
@@ -25,11 +29,13 @@ export default class EffectManager {
     this.engine = renderManager.engine;
     this.gl = this.engine.gl;
 
+    /** @type {Object.<string, {vs: string, fs: string, defaults?: Record<string, number|number[]>}>} */
+    this.registry = { ...effects };
     /** @type {Object.<string, WebGLProgram>} */
     this.programs = {};
     /** @type {string[]} */
     this.activeEffects = [];
-    /** @type {Object.<string, Record<string, number>>} */
+    /** @type {Object.<string, Record<string, number|number[]>>} */
     this.effectParams = {};
 
     /** @type {WebGLFramebuffer|null} */
@@ -157,11 +163,11 @@ export default class EffectManager {
   }
 
   /**
-   * Compiles and initializes all shaders in the effects library.
+   * Compiles and initializes all shaders in the effect registry.
    * @private
    */
   _initEffects() {
-    for (const [id, config] of Object.entries(effects)) {
+    for (const [id, config] of Object.entries(this.registry)) {
       try {
         this.programs[id] = this._compileProgram(id, config);
       } catch (e) {
@@ -171,7 +177,68 @@ export default class EffectManager {
   }
 
   /**
-   * Compiles a shader program from source.
+   * Dynamically registers a custom post-processing effect (GLSL or PXSL).
+   * Compiles immediately if a WebGL context is available.
+   * @param {string} id - Unique effect identifier.
+   * @param {string|{vs?: string, fs: string, defaults?: Record<string, number|number[]>}} configOrPxsl
+   * @param {Record<string, number|number[]>} [defaults] - Optional default uniform values (used when passing a PXSL string).
+   * @returns {boolean}
+   */
+  registerEffect(id, configOrPxsl, defaults = null) {
+    if (!id || !configOrPxsl) return false;
+    const key = String(id);
+    let entry;
+    if (typeof configOrPxsl === 'string') {
+      if (!PXSLTranspiler.isPXSL(configOrPxsl)) {
+        throw new Error(`EffectManager.registerEffect("${key}"): string source must be PXSL.`);
+      }
+      const transpiled = PXSLTranspiler.transpile(configOrPxsl);
+      entry = {
+        vs: transpiled.vs || commonVS,
+        fs: transpiled.fs,
+        defaults: defaults && typeof defaults === 'object' ? { ...defaults } : {},
+      };
+    } else if (configOrPxsl && typeof configOrPxsl.fs === 'string') {
+      entry = {
+        vs: configOrPxsl.vs || commonVS,
+        fs: configOrPxsl.fs,
+        defaults: configOrPxsl.defaults ? { ...configOrPxsl.defaults } : {},
+      };
+    } else {
+      throw new Error(`EffectManager.registerEffect("${key}"): expected PXSL string or { vs?, fs, defaults? }.`);
+    }
+
+    this.registry[key] = entry;
+    if (this.gl) {
+      if (this.programs[key]) {
+        this.gl.deleteProgram(this.programs[key]);
+      }
+      this.programs[key] = this._compileProgram(key, entry);
+    }
+    return true;
+  }
+
+  /**
+   * Checks whether an effect ID is registered (built-in or custom).
+   * @param {string} effectId
+   * @returns {boolean}
+   */
+  hasEffect(effectId) {
+    if (!effectId) return false;
+    const id = String(effectId);
+    return Boolean(this.programs[id] || this.registry[id]);
+  }
+
+  /**
+   * Lists all registered effect IDs (built-in + custom).
+   * @returns {string[]}
+   */
+  listEffects() {
+    return Object.keys(this.registry);
+  }
+
+  /**
+   * Compiles a shader program from source using the canonical ShaderManager helper.
    * @param {string} id - Effect identifier.
    * @param {object} config - Effect configuration (vs, fs).
    * @returns {WebGLProgram}
@@ -179,25 +246,9 @@ export default class EffectManager {
    */
   _compileProgram(id, config) {
     const gl = this.gl;
-    const vertexShader = this._loadShader(gl.VERTEX_SHADER, config.vs);
-    const fragmentShader = this._loadShader(gl.FRAGMENT_SHADER, config.fs);
-
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-
-    const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
-    const info = linked ? '' : gl.getProgramInfoLog(program);
-    gl.detachShader(program, vertexShader);
-    gl.detachShader(program, fragmentShader);
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
-
-    if (!linked) {
-      gl.deleteProgram(program);
-      throw new Error(`Could not link effect program "${id}": ${info}`);
-    }
+    const program = linkGlProgram(gl, config.vs || commonVS, config.fs, {
+      label: `effect:${id}`,
+    });
 
     // Cache generic uniform locations
     program.uTexture = gl.getUniformLocation(program, 'uTexture');
@@ -214,23 +265,6 @@ export default class EffectManager {
     }
 
     return program;
-  }
-
-  /**
-   * Loads and compiles a shader.
-   * @private
-   */
-  _loadShader(type, source) {
-    const gl = this.gl;
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const info = gl.getShaderInfoLog(shader);
-      gl.deleteShader(shader);
-      throw new Error(`Shader compile error: ${info}`);
-    }
-    return shader;
   }
 
   /**
@@ -267,7 +301,7 @@ export default class EffectManager {
   applyEffect(effectId, params = null) {
     if (!effectId) return false;
     const id = String(effectId);
-    if (!this.programs[id] && !effects[id]) return false;
+    if (!this.hasEffect(id)) return false;
     if (!this.activeEffects.includes(id)) {
       this.activeEffects.push(id);
     }
@@ -496,104 +530,37 @@ export default class EffectManager {
   }
 
   /**
-   * Sets effect-specific uniforms based on effect configuration.
+   * Sets effect-specific uniforms by merging co-located registry defaults with runtime overrides.
    * @private
    */
   _setEffectUniforms(effectId, program) {
     const gl = this.gl;
     const uniforms = program.uniforms || {};
     const types = program.uniformTypes || {};
+    const defaults = this.registry?.[effectId]?.defaults || {};
+    const overrides = this.effectParams?.[effectId] || {};
+    const merged = { ...defaults, ...overrides };
 
-    // Default configuration for all 12 built-in post-processing effects
-    switch (effectId) {
-      case 'crt':
-        if (uniforms.uCurvature) gl.uniform1f(uniforms.uCurvature, 0.1);
-        if (uniforms.uScanlines) gl.uniform1f(uniforms.uScanlines, 0.5);
-        if (uniforms.uVignette) gl.uniform1f(uniforms.uVignette, 0.3);
-        break;
-      case 'bloom':
-        if (uniforms.uThreshold) gl.uniform1f(uniforms.uThreshold, 0.78);
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.28);
-        if (uniforms.uRadius) gl.uniform1f(uniforms.uRadius, 1.8);
-        break;
-      case 'scanlines':
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.25);
-        if (uniforms.uCount) gl.uniform1f(uniforms.uCount, 240.0);
-        if (uniforms.uSpeed) gl.uniform1f(uniforms.uSpeed, 0.05);
-        break;
-      case 'chromaticAberration':
-        if (uniforms.uAmount) gl.uniform1f(uniforms.uAmount, 0.005);
-        if (uniforms.uDirection) gl.uniform2f(uniforms.uDirection, 0.0, 0.0);
-        break;
-      case 'posterize':
-        if (uniforms.uLevels) gl.uniform1f(uniforms.uLevels, 6.0);
-        break;
-      case 'grayscale':
-      case 'sepia':
-      case 'thermal':
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.8);
-        break;
-      case 'displacement':
-        if (uniforms.uAmplitude) gl.uniform1f(uniforms.uAmplitude, 0.015);
-        if (uniforms.uFrequency) gl.uniform1f(uniforms.uFrequency, 18.0);
-        if (uniforms.uSpeed) gl.uniform1f(uniforms.uSpeed, 2.0);
-        if (uniforms.uWaveType) gl.uniform1i(uniforms.uWaveType, 0);
-        break;
-      case 'vignette':
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.24);
-        if (uniforms.uSoftness) gl.uniform1f(uniforms.uSoftness, 0.65);
-        break;
-      case 'pixelate':
-        if (uniforms.uPixelSize) gl.uniform1f(uniforms.uPixelSize, 4.0);
-        break;
-      case 'filmGrain':
-        if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.35);
-        break;
-      case 'focalShift':
-        if (uniforms.uFocusY) gl.uniform1f(uniforms.uFocusY, 0.5);
-        if (uniforms.uFocusRange) gl.uniform1f(uniforms.uFocusRange, 0.22);
-        if (uniforms.uBlurAmount) gl.uniform1f(uniforms.uBlurAmount, 1.6);
-        if (uniforms.uBokehBoost) gl.uniform1f(uniforms.uBokehBoost, 0.45);
-        if (uniforms.uTiltAngle) gl.uniform1f(uniforms.uTiltAngle, 0.0);
-        break;
-      case 'radialBlur':
-        if (uniforms.uCenter) gl.uniform2f(uniforms.uCenter, 0.5, 0.5);
-        if (uniforms.uStrength) gl.uniform1f(uniforms.uStrength, 0.06);
-        if (uniforms.uEdgeDarken) gl.uniform1f(uniforms.uEdgeDarken, 0.35);
-        break;
-      case 'colorGrade':
-        if (uniforms.uTint) gl.uniform3f(uniforms.uTint, 1.0, 1.0, 1.0);
-        if (uniforms.uExposure) gl.uniform1f(uniforms.uExposure, 1.0);
-        if (uniforms.uContrast) gl.uniform1f(uniforms.uContrast, 1.0);
-        if (uniforms.uSaturation) gl.uniform1f(uniforms.uSaturation, 1.0);
-        if (uniforms.uFlash) gl.uniform1f(uniforms.uFlash, 0.0);
-        if (uniforms.uFlashColor) gl.uniform3f(uniforms.uFlashColor, 1.0, 1.0, 1.0);
-        break;
-    }
-
-    const overrides = this.effectParams?.[effectId];
-    if (overrides) {
-      for (const [key, val] of Object.entries(overrides)) {
-        const loc = uniforms[key];
-        if (loc === undefined || loc === null) continue;
-        const type = types[key] || 'float';
-        if (type === 'int') {
-          if (Number.isFinite(Number(val))) gl.uniform1i(loc, Math.trunc(Number(val)));
-        } else if (type === 'vec2' && Array.isArray(val) && val.length >= 2) {
-          gl.uniform2f(loc, Number(val[0]) || 0, Number(val[1]) || 0);
-        } else if (type === 'vec3' && Array.isArray(val) && val.length >= 3) {
-          gl.uniform3f(loc, Number(val[0]) || 0, Number(val[1]) || 0, Number(val[2]) || 0);
-        } else if (type === 'vec4' && Array.isArray(val) && val.length >= 4) {
-          gl.uniform4f(
-            loc,
-            Number(val[0]) || 0,
-            Number(val[1]) || 0,
-            Number(val[2]) || 0,
-            Number(val[3]) || 0
-          );
-        } else if (Number.isFinite(Number(val))) {
-          gl.uniform1f(loc, Number(val));
-        }
+    for (const [key, val] of Object.entries(merged)) {
+      const loc = uniforms[key];
+      if (loc === undefined || loc === null) continue;
+      const type = types[key] || 'float';
+      if (type === 'int') {
+        if (Number.isFinite(Number(val))) gl.uniform1i(loc, Math.trunc(Number(val)));
+      } else if (type === 'vec2' && Array.isArray(val) && val.length >= 2) {
+        gl.uniform2f(loc, Number(val[0]) || 0, Number(val[1]) || 0);
+      } else if (type === 'vec3' && Array.isArray(val) && val.length >= 3) {
+        gl.uniform3f(loc, Number(val[0]) || 0, Number(val[1]) || 0, Number(val[2]) || 0);
+      } else if (type === 'vec4' && Array.isArray(val) && val.length >= 4) {
+        gl.uniform4f(
+          loc,
+          Number(val[0]) || 0,
+          Number(val[1]) || 0,
+          Number(val[2]) || 0,
+          Number(val[3]) || 0
+        );
+      } else if (Number.isFinite(Number(val))) {
+        gl.uniform1f(loc, Number(val));
       }
     }
   }

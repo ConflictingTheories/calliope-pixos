@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
 import { Button } from '../ui';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
+import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;
@@ -18,19 +19,6 @@ async function getHtml2Canvas() {
   return html2canvasModule;
 }
 
-/**
- * React CutscenePlayer component closely modeled on demos/cutscene-editor.html.
- * Plays SpritzCut DSL script with backdrop, portraits, cutins, dialogue box, and controls.
- * Supports Play, Stop, and Skip imperative commands via forwarded ref.
- * Props:
- *  - scriptText: string SpritzCut DSL script
- *  - speed: number ms per character (default 60)
- *  - autoAdvance: boolean (default false)
- *  - onPlayStart: function callback when play starts
- *  - onPlayStop: function callback when play ends or stops
- *  - assetLoader: function(path) => Promise<url> for loading assets from ZIP
- */
-
 function resolveThemeColor(varName, fallback = '#f1f5f9') {
   try {
     if (typeof document !== 'undefined' && document.documentElement) {
@@ -43,280 +31,26 @@ function resolveThemeColor(varName, fallback = '#f1f5f9') {
   return fallback;
 }
 
-// Generate placeholder images as data URLs matching demo style
 function generatePlaceholder(name, color = '#112430') {
-  const displayName = name.toUpperCase();
+  const displayName = String(name || 'SPRITE').toUpperCase();
   const textColor = resolveThemeColor('--color-text-primary', '#f1f5f9');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="100%" height="100%" fill="${color}"/><text x="50%" y="50%" font-size="72" fill="${textColor}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
 function generateBackdropPlaceholder(name) {
-  const displayName = name.toUpperCase();
+  const displayName = String(name || 'BACKDROP').toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="#08202a"/><text x="50%" y="80%" font-size="64" fill="#aee6ff" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="bold">${displayName}</text></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
 /**
- * Adapt canonical core-js PxcParser events into the CutscenePlayer stage model (ED-02).
- * Keeps editor preview 100% aligned with pixospritz-core PxcPlayer syntax.
+ * React CutscenePlayer component backed by the canonical core-js `PxcPlayer`.
+ * Renders a lightweight 2D preview stage (backdrops, portraits, cutins, dialogue,
+ * live-mode actors, bubbles, choices, camera transforms, VFX overlays, and WebM export)
+ * while delegating all `.pxc` parsing, control flow, branching, typewriter, audio,
+ * and transitions to `PxcPlayer`.
  */
-function parseScript(text) {
-  const coreEvents = parsePxcScript(text || '');
-  const scene = { meta: {}, chars: {}, resources: [], events: [] };
-
-  const adaptEvent = ev => {
-    if (!ev) return;
-    switch (ev.type) {
-      case 'char':
-        scene.chars[ev.name] = {
-          ...(ev.options || {}),
-          sprite: ev.sprite || ev.options?.sprite,
-          portrait: ev.portrait || ev.options?.portrait,
-        };
-        if (ev.sprite) scene.resources.push(ev.sprite);
-        if (ev.portrait) scene.resources.push(ev.portrait);
-        return;
-      case 'backdrop':
-        if (ev.url) scene.resources.push(ev.url);
-        scene.events.push({
-          type: 'backdrop',
-          payload: { file: ev.url || '', options: ev.options || {} },
-          blocking: Boolean(ev.options?.blocking),
-        });
-        return;
-      case 'dialogue':
-        scene.events.push({
-          type: ev.isCutin ? 'cutin' : 'dialogue',
-          actor: ev.actor,
-          payload: { text: ev.text || '', meta: ev.meta || {} },
-          blocking: true,
-        });
-        return;
-      case 'action':
-        scene.events.push({
-          type: 'action',
-          actor: ev.actor,
-          payload: { verb: ev.verb, args: ev.args || {} },
-          blocking: Boolean(ev.args?.blocking),
-        });
-        return;
-      case 'hook':
-        if (ev.args?.name) scene.resources.push(ev.args.name);
-        scene.events.push({
-          type: 'hook',
-          payload: { hook: ev.action, args: ev.args || {} },
-          blocking: Boolean(ev.args?.blocking),
-        });
-        return;
-      case 'transition':
-        scene.events.push({
-          type: 'transition',
-          payload: { name: ev.effect || 'fade', params: ev.options || {} },
-          blocking: !(ev.options && ev.options.nonblocking),
-        });
-        return;
-      case 'mode':
-        scene.meta.mode = ev.mode;
-        scene.events.push({ type: 'mode', payload: { mode: ev.mode }, blocking: false });
-        return;
-      case 'live3d':
-        if (ev.enabled) scene.meta.mode = 'live';
-        scene.events.push({
-          type: 'mode',
-          payload: { mode: ev.enabled ? 'live' : 'backdrop' },
-          blocking: false,
-        });
-        return;
-      case 'label':
-        scene.events.push({ type: 'label', payload: { name: ev.name }, blocking: false });
-        return;
-      case 'goto':
-        scene.events.push({ type: 'goto', payload: { target: ev.target }, blocking: false });
-        return;
-      case 'choice':
-        scene.events.push({
-          type: 'choice',
-          payload: { options: ev.options || [] },
-          blocking: true,
-        });
-        return;
-      case 'sprite':
-        scene.events.push({
-          type: 'sprite',
-          actor: ev.targetId || '',
-          payload: { subcmd: ev.subcmd || '', params: ev.params || [], args: ev.args || {} },
-          blocking: true,
-        });
-        return;
-      case 'zone':
-        scene.events.push({
-          type: 'zone',
-          payload: { zoneId: ev.zoneId || '', options: ev.options || {} },
-          blocking: true,
-        });
-        return;
-      case 'bubble':
-        scene.events.push({
-          type: 'bubble',
-          actor: ev.spriteId || '',
-          payload: { text: ev.text || '', duration: ev.duration || 2200 },
-          blocking: false,
-        });
-        return;
-      case 'wait':
-        scene.events.push({
-          type: 'wait',
-          payload: { ms: Number(ev.duration) || 200 },
-          blocking: true,
-        });
-        return;
-      case 'waitInput':
-        scene.events.push({ type: 'waitInput', payload: {}, blocking: true });
-        return;
-      case 'end':
-        scene.events.push({ type: 'end', payload: {}, blocking: false });
-        return;
-      case 'parallel':
-        scene.events.push({
-          type: 'parallel',
-          payload: { events: (ev.events || []).map(sub => ({ ...sub })) },
-          blocking: true,
-        });
-        return;
-      case 'text':
-        scene.events.push({
-          type: 'dialogue',
-          actor: ev.args?.speaker || ev.args?.actor || '',
-          payload: { text: ev.raw || '', meta: ev.args || {} },
-          blocking: true,
-        });
-        return;
-      case 'audio':
-      case 'music':
-      case 'sfx':
-        scene.events.push({
-          type: 'audio',
-          payload: {
-            subcmd: ev.subcmd || 'play',
-            target: ev.target || '',
-            args: { ...(ev.args || {}), subcmd: ev.subcmd || 'play', target: ev.target || '' },
-          },
-          blocking: false,
-        });
-        return;
-      case 'set':
-        scene.events.push({
-          type: 'set',
-          payload: {
-            key: ev.key || '',
-            value: ev.value !== undefined ? ev.value : '',
-            args: { key: ev.key || '', value: ev.value !== undefined ? ev.value : '' },
-          },
-          blocking: false,
-        });
-        return;
-      case 'timescale':
-        scene.events.push({
-          type: 'timescale',
-          payload: {
-            scale: Number(ev.scale ?? 1),
-            durationMs: Number(ev.durationMs ?? 0),
-            args: { scale: Number(ev.scale ?? 1), durationMs: Number(ev.durationMs ?? 0) },
-          },
-          blocking: false,
-        });
-        return;
-      case 'damage':
-        scene.events.push({
-          type: 'damage',
-          payload: {
-            amount: Number(ev.amount ?? 0),
-            x: Number(ev.x ?? 0),
-            y: Number(ev.y ?? 0),
-            kind: ev.kind || 'damage',
-            args: { amount: Number(ev.amount ?? 0), x: Number(ev.x ?? 0), y: Number(ev.y ?? 0), kind: ev.kind || 'damage' },
-          },
-          blocking: true,
-        });
-        return;
-      case 'vfx':
-        scene.events.push({
-          type: 'vfx',
-          payload: {
-            preset: ev.preset || 'spark',
-            x: Number(ev.x ?? 0),
-            y: Number(ev.y ?? 0),
-            z: Number(ev.z ?? 1),
-            args: { preset: ev.preset || 'spark', x: Number(ev.x ?? 0), y: Number(ev.y ?? 0), z: Number(ev.z ?? 1) },
-          },
-          blocking: false,
-        });
-        return;
-      case 'camera':
-        scene.events.push({
-          type: 'camera',
-          payload: {
-            subcmd: ev.subcmd || '',
-            params: ev.params || [],
-            args: { subcmd: ev.subcmd || '', ...(ev.args || {}) },
-          },
-          blocking: false,
-        });
-        return;
-      case 'hitstop':
-        scene.events.push({
-          type: 'hitstop',
-          payload: {
-            duration: Number(ev.duration || 140),
-            args: { duration: Number(ev.duration || 140) },
-          },
-          blocking: true,
-        });
-        return;
-      case 'effect':
-      case 'atmosphere':
-      case 'fog':
-      case 'bloom':
-      case 'focal':
-      case 'skybox':
-      case 'light':
-      case 'shader':
-        scene.events.push({
-          type: ev.type,
-          payload: {
-            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(' '),
-            args: { ...(ev.args || {}), subcmd: ev.subcmd || '' },
-          },
-          blocking: false,
-        });
-        return;
-      case 'stagemode':
-        scene.events.push({
-          type: 'stagemode',
-          payload: {
-            enabled: ev.enabled !== false,
-            args: { enabled: ev.enabled !== false },
-          },
-          blocking: false,
-        });
-        return;
-      default:
-        scene.events.push({
-          type: ev.type,
-          payload: {
-            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(' '),
-            args: ev.args || ev.options || {},
-          },
-          blocking: false,
-        });
-    }
-  };
-
-  for (const ev of coreEvents) adaptEvent(ev);
-  return scene;
-}
-
 const CutscenePlayer = forwardRef(
   (
     {
@@ -332,7 +66,7 @@ const CutscenePlayer = forwardRef(
     },
     ref
   ) => {
-    const [scene, setScene] = useState(null);
+    const [events, setEvents] = useState([]);
     const [portraitSrc, setPortraitSrc] = useState(null);
     const [cutinSrc, setCutinSrc] = useState(null);
     const [backdropSrc, setBackdropSrc] = useState(null);
@@ -352,13 +86,33 @@ const CutscenePlayer = forwardRef(
     const [cameraTransform, setCameraTransform] = useState({ x: 0, y: 0, scale: 1, rotate: 0 });
     const [activeVFX, setActiveVFX] = useState(null);
     const [damagePopups, setDamagePopups] = useState([]);
-    const [playbackSpeed, setPlaybackSpeed] = useState(1);
+
+    const playerRef = useRef(null);
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
     const stageRef = useRef(null);
     const exportContextRef = useRef(null);
     const waitInputCleanupRef = useRef(null);
     const pendingTimersRef = useRef(new Set());
+    const shakeIntervalRef = useRef(null);
+
+    const scheduleTimer = (fn, ms) => {
+      const id = setTimeout(() => {
+        pendingTimersRef.current.delete(id);
+        fn();
+      }, ms);
+      pendingTimersRef.current.add(id);
+      return id;
+    };
+
+    const waitMs = ms =>
+      new Promise(resolve => {
+        if (stopFlag.current || !ms || ms <= 0) {
+          resolve();
+          return;
+        }
+        scheduleTimer(resolve, ms);
+      });
 
     const clearPendingInteractions = () => {
       if (waitInputCleanupRef.current) {
@@ -369,32 +123,22 @@ const CutscenePlayer = forwardRef(
         }
         waitInputCleanupRef.current = null;
       }
+      if (shakeIntervalRef.current) {
+        clearInterval(shakeIntervalRef.current);
+        shakeIntervalRef.current = null;
+      }
       for (const timerId of pendingTimersRef.current) {
         clearTimeout(timerId);
       }
       pendingTimersRef.current.clear();
     };
 
-    const stopAllAudio = () => {
-      if (sfxRef.current) {
-        sfxRef.current.pause();
-        sfxRef.current = null;
-      }
-      if (bgmRef.current) {
-        bgmRef.current.pause();
-        bgmRef.current = null;
-      }
-      if (voiceRef.current) {
-        voiceRef.current.pause();
-        voiceRef.current = null;
-      }
-    };
-
     useEffect(() => {
       return () => {
         stopFlag.current = true;
+        playerRef.current?.stop();
+        playerRef.current = null;
         clearPendingInteractions();
-        stopAllAudio();
         if (exportContextRef.current?.stopRecording) {
           exportContextRef.current.stopRecording();
         }
@@ -407,24 +151,25 @@ const CutscenePlayer = forwardRef(
 
     useEffect(() => {
       if (scriptText !== undefined && scriptText !== null) {
-        const parsed = parseScript(scriptText);
-        setScene(parsed);
-        if (scrubIndex >= 0 && parsed.events.length > 0) {
-          const clamped = Math.min(scrubIndex, parsed.events.length - 1);
-          const ev = parsed.events[clamped];
-          if (ev && (ev.type === 'dialogue' || ev.type === 'cutin')) {
-            setSpeaker(ev.actor || '—');
-            setDialogueText(ev.payload?.text || '');
+        const parsed = parsePxcScript(scriptText || '');
+        setEvents(parsed);
+        if (scrubIndex >= 0 && parsed.length > 0) {
+          const clamped = Math.min(scrubIndex, parsed.length - 1);
+          const ev = parsed[clamped];
+          if (ev && (ev.type === 'dialogue' || ev.type === 'text')) {
+            setSpeaker(ev.actor || ev.args?.speaker || '—');
+            setDialogueText(ev.text || ev.raw || '');
           }
         } else {
-          resetDisplay();
+          const initialMode = parsed.find(e => e.type === 'mode')?.mode || 'backdrop';
+          resetDisplay(initialMode);
         }
       }
     }, [scriptText]);
 
     useImperativeHandle(ref, () => ({
       play() {
-        internalPlay();
+        return internalPlay();
       },
       stop() {
         internalStop();
@@ -443,7 +188,7 @@ const CutscenePlayer = forwardRef(
       },
     }));
 
-    function resetDisplay() {
+    function resetDisplay(initialMode = 'backdrop') {
       setBackdropSrc(null);
       setPortraitSrc(null);
       setCutinSrc(null);
@@ -452,609 +197,41 @@ const CutscenePlayer = forwardRef(
       setCutinVisible(false);
       setPortraitVisible(false);
       setCurrentExpression(null);
-      setSceneMode(scene?.meta?.mode || 'backdrop');
+      setSceneMode(initialMode);
       setLiveActors({});
       setLiveBubbles({});
       setScrubIndex(-1);
       setPendingChoice(null);
       setZoneBanner(null);
+      setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+      setActiveVFX(null);
+      setDamagePopups([]);
     }
 
     /** Scrub deterministically to any event index so designers can inspect @mode live positions & dialogue */
     function scrubToEvent(targetIdx) {
-      if (!scene || !scene.events.length) return;
+      if (!events.length) return;
       internalStop();
-      const clamped = Math.max(0, Math.min(scene.events.length - 1, targetIdx));
+      const clamped = Math.max(0, Math.min(events.length - 1, targetIdx));
       setScrubIndex(clamped);
-      let mode = scene.meta?.mode || 'backdrop';
+      let mode = 'backdrop';
       const actors = {};
       const bubbles = {};
       let nextSpeaker = '—';
       let nextText = '';
+
       for (let i = 0; i <= clamped; i++) {
-        const ev = scene.events[i];
-        if (ev.type === 'mode') mode = ev.payload?.mode || 'backdrop';
-        else if (ev.type === 'sprite') {
+        const ev = events[i];
+        if (!ev) continue;
+        if (ev.type === 'mode') {
+          mode = ev.mode || 'backdrop';
+        } else if (ev.type === 'live3d') {
+          mode = ev.enabled ? 'live' : 'backdrop';
+        } else if (ev.type === 'sprite') {
           mode = 'live';
-          const id = ev.actor || 'actor';
+          const id = ev.targetId || 'actor';
           const cur = actors[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
-          const { subcmd, params = [] } = ev.payload || {};
-          const next = { ...cur };
-          if (
-            (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
-            params.length >= 2
-          ) {
-            next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
-            next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
-            next.anim = subcmd === 'walk' ? 'walk' : 'idle';
-          } else if (subcmd === 'face' && params[0]) next.facing = params[0];
-          else if (subcmd === 'animate' && params[0]) next.anim = params[0];
-          actors[id] = next;
-        } else if (ev.type === 'bubble') {
-          mode = 'live';
-          bubbles[ev.actor] = ev.payload?.text || '';
-        } else if (ev.type === 'dialogue' || ev.type === 'cutin') {
-          nextSpeaker = ev.actor || '—';
-          nextText = ev.payload?.text || '';
-        }
-      }
-      setSceneMode(mode);
-      if (mode === 'live') setBackdropSrc(null);
-      setLiveActors(actors);
-      setLiveBubbles(bubbles);
-      setSpeaker(nextSpeaker);
-      setDialogueText(nextText);
-    }
-
-    // Load asset with fallback to placeholder
-    async function loadAsset(path, isBackdrop = false) {
-      if (!path) return null;
-
-      // Check cache first
-      if (resourceCache.current[path]) {
-        return resourceCache.current[path];
-      }
-
-      // Handle data: URIs - generate placeholder with the name
-      if (path.startsWith('data:')) {
-        const name = path.replace('data:', '');
-        const placeholder = isBackdrop
-          ? generateBackdropPlaceholder(name)
-          : generatePlaceholder(name);
-        resourceCache.current[path] = placeholder;
-        return placeholder;
-      }
-
-      // If it's http(s):// URL, use it directly
-      if (path.startsWith('http://') || path.startsWith('https://')) {
-        resourceCache.current[path] = path;
-        return path;
-      }
-
-      // Try to load from ZIP using assetLoader
-      if (assetLoader && typeof assetLoader === 'function') {
-        try {
-          const url = await assetLoader(path);
-          if (url) {
-            resourceCache.current[path] = url;
-            return url;
-          }
-        } catch (err) {
-          console.warn(`Failed to load asset: ${path}`, err);
-        }
-      }
-
-      // Fallback to placeholder
-      const name = path.split('/').pop() || (isBackdrop ? 'BACKDROP' : 'SPRITE');
-      const placeholder = isBackdrop
-        ? generateBackdropPlaceholder(name)
-        : generatePlaceholder(name);
-
-      resourceCache.current[path] = placeholder;
-      return placeholder;
-    }
-
-    async function internalPlay() {
-      if (!scene) return;
-      internalStop();
-      if (onPlayStart) onPlayStart();
-      stopFlag.current = false;
-      setPlaying(true);
-      resetDisplay();
-
-      const labelMap = Object.create(null);
-      scene.events.forEach((ev, idx) => {
-        if (ev.type === 'label' && ev.payload?.name) labelMap[ev.payload.name] = idx;
-      });
-
-      for (let idx = 0; idx < scene.events.length; idx++) {
-        if (stopFlag.current) break;
-        const ev = scene.events[idx];
-        if (ev.type === 'end') break;
-        if (ev.type === 'label') continue;
-        if (ev.type === 'goto') {
-          if (ev.payload?.target && labelMap[ev.payload.target] !== undefined) {
-            idx = labelMap[ev.payload.target];
-          }
-          continue;
-        }
-        if (ev.type === 'choice') {
-          const chosen = await showChoicePrompt(ev.payload?.options || []);
-          if (stopFlag.current) break;
-          if (chosen?.label && labelMap[chosen.label] !== undefined) {
-            idx = labelMap[chosen.label];
-          }
-          continue;
-        }
-        await handleEvent(ev);
-      }
-      setPendingChoice(null);
-      setPlaying(false);
-      if (onPlayStop) onPlayStop();
-    }
-
-    function internalStop() {
-      stopFlag.current = true;
-      setPlaying(false);
-      clearPendingInteractions();
-      stopAllAudio();
-    }
-
-    function internalSkip() {
-      stopFlag.current = true;
-      setPlaying(false);
-      clearPendingInteractions();
-      resetDisplay();
-      setSpeaker('(skipped)');
-      setDialogueText('');
-      setPortraitVisible(false);
-      setCutinVisible(false);
-      setBackdropSrc(null);
-      stopAllAudio();
-    }
-
-    // ==========================================================================
-    // Video Export Functionality
-    // ==========================================================================
-    async function internalExport() {
-      if (!scene || !stageRef.current) {
-        console.warn('Cannot export: no scene or stage element');
-        return null;
-      }
-
-      const html2canvas = await getHtml2Canvas();
-      if (!html2canvas) {
-        console.warn('Video export requires html2canvas library.');
-        onExportProgress?.({
-          status: 'error',
-          progress: 0,
-          message: 'Video export requires html2canvas.',
-        });
-        return null;
-      }
-
-      setIsExporting(true);
-      if (onExportProgress)
-        onExportProgress({
-          status: 'initializing',
-          progress: 0,
-          message: 'Setting up recording...',
-        });
-
-      try {
-        // Create an offscreen canvas for recording
-        const stageElement = stageRef.current;
-        const width = stageElement.offsetWidth || 960;
-        const height = stageElement.offsetHeight || 540;
-
-        const recordCanvas = document.createElement('canvas');
-        recordCanvas.width = width;
-        recordCanvas.height = height;
-        const recordCtx = recordCanvas.getContext('2d', { willReadFrequently: true });
-
-        // Fill with initial black frame so the stream has content
-        recordCtx.fillStyle = '#000';
-        recordCtx.fillRect(0, 0, width, height);
-
-        // Set up audio context for capturing audio
-        let audioContext = null;
-        let audioDestination = null;
-        try {
-          audioContext = new (window.AudioContext || window.webkitAudioContext)();
-          audioDestination = audioContext.createMediaStreamDestination();
-        } catch (e) {
-          console.warn('[Export] Audio context not available, exporting without audio');
-        }
-
-        // Store original Audio constructor
-        const OriginalAudio = window.Audio;
-        const audioElements = [];
-
-        // Override Audio to capture audio streams during export
-        if (audioContext && audioDestination) {
-          window.Audio = function (src) {
-            const audio = new OriginalAudio(src);
-            audioElements.push(audio);
-
-            // When audio loads, connect it to our destination
-            audio.addEventListener(
-              'canplaythrough',
-              () => {
-                try {
-                  const source = audioContext.createMediaElementSource(audio);
-                  source.connect(audioDestination);
-                  source.connect(audioContext.destination); // Also play through speakers
-                } catch (e) {
-                  // Already connected or error
-                }
-              },
-              { once: true }
-            );
-
-            return audio;
-          };
-        }
-
-        // Get canvas stream - use fixed framerate
-        const canvasStream = recordCanvas.captureStream(30);
-
-        // Combine video and audio streams
-        const tracks = [...canvasStream.getVideoTracks()];
-        if (audioDestination) {
-          tracks.push(...audioDestination.stream.getAudioTracks());
-        }
-        const combinedStream = new MediaStream(tracks);
-
-        // Set up MediaRecorder with fallback mime types
-        let mimeType = 'video/webm';
-        const mimeTypes = [
-          'video/webm;codecs=vp9,opus',
-          'video/webm;codecs=vp8,opus',
-          'video/webm;codecs=vp9',
-          'video/webm;codecs=vp8',
-          'video/webm',
-        ];
-        for (const mt of mimeTypes) {
-          if (MediaRecorder.isTypeSupported(mt)) {
-            mimeType = mt;
-            break;
-          }
-        }
-
-        debug('CutscenePlayer', '[Export] Using mime type:', mimeType);
-
-        const mediaRecorder = new MediaRecorder(combinedStream, {
-          mimeType,
-          videoBitsPerSecond: 4000000, // 4 Mbps for better quality
-        });
-
-        const recordedChunks = [];
-        mediaRecorder.ondataavailable = event => {
-          if (event.data.size > 0) {
-            recordedChunks.push(event.data);
-            debug(
-              'CutscenePlayer',
-              '[Export] Data chunk:',
-              event.data.size,
-              'bytes, total chunks:',
-              recordedChunks.length
-            );
-          }
-        };
-
-        mediaRecorder.onerror = event => {
-          console.error('[Export] MediaRecorder error:', event);
-        };
-
-        // Start recording - request data frequently for more reliable capture
-        mediaRecorder.start(50); // Collect data every 50ms
-        debug('CutscenePlayer', '[Export] MediaRecorder started, state:', mediaRecorder.state);
-
-        if (onExportProgress)
-          onExportProgress({ status: 'recording', progress: 5, message: 'Starting playback...' });
-
-        // Frame capture state
-        const frameCountRef = { value: 0 };
-        let isRecording = true;
-        let lastCaptureTime = 0;
-        const targetFrameTime = 1000 / 30; // 30 FPS target
-
-        // Optimized frame capture using rAF for better timing
-        const captureFrame = async () => {
-          if (!isRecording) return;
-
-          const now = performance.now();
-          if (now - lastCaptureTime < targetFrameTime * 0.8) {
-            // Skip if too soon to maintain consistent framerate
-            return;
-          }
-          lastCaptureTime = now;
-
-          try {
-            const capturedCanvas = await html2canvas(stageElement, {
-              backgroundColor: '#000',
-              scale: 1,
-              useCORS: true,
-              allowTaint: true,
-              logging: false,
-              imageTimeout: 0,
-              removeContainer: true, // Clean up temp container
-            });
-
-            recordCtx.clearRect(0, 0, width, height);
-            recordCtx.drawImage(capturedCanvas, 0, 0, width, height);
-
-            frameCountRef.value++;
-            if (frameCountRef.value % 10 === 0) {
-              debug('CutscenePlayer', '[Export] Captured frame:', frameCountRef.value);
-            }
-          } catch (err) {
-            console.warn('Frame capture error:', err);
-            // Draw fallback frame with current state indicator
-            recordCtx.fillStyle = '#112430';
-            recordCtx.fillRect(0, 0, width, height);
-            recordCtx.fillStyle = resolveThemeColor('--color-text-primary', '#f1f5f9');
-            recordCtx.font = '24px system-ui';
-            recordCtx.textAlign = 'center';
-            recordCtx.fillText('Frame ' + frameCountRef.value, width / 2, height / 2);
-          }
-        };
-
-        // Continuous frame capture loop using requestAnimationFrame for smoother capture
-        let frameLoopId = null;
-        const frameLoop = async () => {
-          if (!isRecording) return;
-
-          await captureFrame();
-
-          // Use setTimeout for more consistent timing with html2canvas
-          frameLoopId = setTimeout(frameLoop, targetFrameTime);
-        };
-
-        // Start capturing frames
-        frameLoop();
-
-        // Store export context for cleanup
-        exportContextRef.current = {
-          mediaRecorder,
-          audioContext,
-          audioElements,
-          OriginalAudio,
-          frameCountRef,
-          stopRecording: () => {
-            isRecording = false;
-            if (frameLoopId) clearTimeout(frameLoopId);
-          },
-        };
-
-        // Play the cutscene for export (auto-advance enabled)
-        stopFlag.current = false;
-        setPlaying(true);
-        resetDisplay();
-
-        // Wait a moment for initial capture
-        await waitMs(300);
-
-        const totalEvents = scene.events.length;
-        let processedEvents = 0;
-
-        for (const ev of scene.events) {
-          if (stopFlag.current) break;
-
-          // For export, we auto-advance waitInput events
-          if (ev.type === 'waitInput') {
-            await waitMs(500); // Brief pause instead of waiting for input
-          } else {
-            await handleEvent(ev);
-          }
-
-          // Give html2canvas time to capture the state
-          await waitMs(50);
-
-          processedEvents++;
-          if (onExportProgress) {
-            const progress = 5 + Math.round((processedEvents / totalEvents) * 85);
-            onExportProgress({
-              status: 'recording',
-              progress,
-              message: `Processing event ${processedEvents} of ${totalEvents}`,
-              event: processedEvents,
-              total: totalEvents,
-            });
-          }
-        }
-
-        // Wait a moment for final frames to be captured
-        await waitMs(1000);
-        debug(
-          'CutscenePlayer',
-          '[Export] Playback complete, captured',
-          frameCountRef.value,
-          'frames'
-        );
-
-        // Stop the frame capture loop
-        isRecording = false;
-        exportContextRef.current.stopRecording();
-
-        // Wait a bit for any pending frames
-        await waitMs(200);
-
-        // Request one final data collection before stopping
-        if (mediaRecorder.state === 'recording') {
-          mediaRecorder.requestData();
-        }
-        await waitMs(100);
-
-        if (onExportProgress)
-          onExportProgress({ status: 'processing', progress: 92, message: 'Processing video...' });
-
-        debug(
-          'CutscenePlayer',
-          '[Export] Stopping recorder, state:',
-          mediaRecorder.state,
-          'chunks so far:',
-          recordedChunks.length
-        );
-
-        // Stop media recorder and wait for final data
-        return new Promise(resolve => {
-          mediaRecorder.onstop = async () => {
-            debug(
-              'CutscenePlayer',
-              '[Export] MediaRecorder stopped, total chunks:',
-              recordedChunks.length
-            );
-
-            // Calculate total size of chunks
-            const totalSize = recordedChunks.reduce((acc, chunk) => acc + chunk.size, 0);
-            debug('CutscenePlayer', '[Export] Total chunk data:', totalSize, 'bytes');
-
-            // Restore original Audio constructor
-            window.Audio = OriginalAudio;
-
-            // Clean up audio
-            audioElements.forEach(audio => {
-              try {
-                audio.pause();
-              } catch (e) {
-                /* ignore */
-              }
-            });
-            if (audioContext) {
-              try {
-                audioContext.close();
-              } catch (e) {
-                /* ignore */
-              }
-            }
-
-            // Stop all player audio
-            if (sfxRef.current) {
-              sfxRef.current.pause();
-              sfxRef.current = null;
-            }
-            if (bgmRef.current) {
-              bgmRef.current.pause();
-              bgmRef.current = null;
-            }
-            if (voiceRef.current) {
-              voiceRef.current.pause();
-              voiceRef.current = null;
-            }
-
-            if (onExportProgress)
-              onExportProgress({
-                status: 'finalizing',
-                progress: 95,
-                message: 'Creating video file...',
-              });
-
-            // Create blob
-            const blob = new Blob(recordedChunks, { type: mimeType });
-            debug('CutscenePlayer', '[Export] Created blob, size:', blob.size);
-
-            if (blob.size === 0) {
-              console.error('[Export] Blob is empty!');
-              setPlaying(false);
-              setIsExporting(false);
-              exportContextRef.current = null;
-              if (onExportProgress)
-                onExportProgress({
-                  status: 'error',
-                  progress: 0,
-                  message: 'Export failed: No video data captured',
-                });
-              resolve({ success: false, error: 'No video data captured' });
-              return;
-            }
-
-            // Create download link
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `cutscene-export-${Date.now()}.webm`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-
-            // Cleanup
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-
-            setPlaying(false);
-            setIsExporting(false);
-            exportContextRef.current = null;
-
-            if (onExportProgress)
-              onExportProgress({
-                status: 'complete',
-                progress: 100,
-                message: `Export complete! ${frameCountRef.value} frames, ${(blob.size / 1024 / 1024).toFixed(2)} MB`,
-              });
-
-            resolve({
-              success: true,
-              frames: frameCountRef.value,
-              duration: recordedChunks.length * 0.05, // 50ms per chunk
-              size: blob.size,
-            });
-          };
-
-          mediaRecorder.stop();
-        });
-      } catch (error) {
-        console.error('Export failed:', error);
-        setIsExporting(false);
-
-        // Stop recording loop
-        if (exportContextRef.current?.stopRecording) {
-          exportContextRef.current.stopRecording();
-        }
-
-        // Restore Audio if overridden
-        if (exportContextRef.current?.OriginalAudio) {
-          window.Audio = exportContextRef.current.OriginalAudio;
-        }
-
-        if (onExportProgress)
-          onExportProgress({ status: 'error', progress: 0, message: error.message });
-        return { success: false, error: error.message };
-      } finally {
-        if (exportContextRef.current?.OriginalAudio) {
-          window.Audio = exportContextRef.current.OriginalAudio;
-        }
-      }
-    }
-
-    function showChoicePrompt(options) {
-      if (!Array.isArray(options) || options.length === 0) return Promise.resolve(null);
-      return new Promise(resolve => {
-        const finish = opt => {
-          setPendingChoice(null);
-          if (waitInputCleanupRef.current === cancel) waitInputCleanupRef.current = null;
-          resolve(opt);
-        };
-        const cancel = () => {
-          setPendingChoice(null);
-          resolve(null);
-        };
-        waitInputCleanupRef.current = cancel;
-        setPendingChoice({ options, onSelect: finish });
-      });
-    }
-
-    async function handleEvent(ev) {
-      if (ev.type === 'mode') {
-        setSceneMode(ev.payload?.mode || 'backdrop');
-        if (ev.payload?.mode === 'live') setBackdropSrc(null);
-        return Promise.resolve();
-      }
-      if (ev.type === 'sprite') {
-        setSceneMode('live');
-        const id = ev.actor || 'actor';
-        const { subcmd, params = [], args = {} } = ev.payload || {};
-        setLiveActors(prev => {
-          const cur = prev[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+          const { subcmd, params = [] } = ev;
           const next = { ...cur };
           if (
             (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
@@ -1065,717 +242,148 @@ const CutscenePlayer = forwardRef(
             next.anim = subcmd === 'walk' ? 'walk' : 'idle';
           } else if (subcmd === 'face' && params[0]) {
             next.facing = params[0];
-          } else if (subcmd === 'animate' && params[0]) {
+          } else if ((subcmd === 'animate' || subcmd === 'anim') && params[0]) {
             next.anim = params[0];
           }
-          return { ...prev, [id]: next };
-        });
-        return waitMs(Number(args.duration) || 350);
-      }
-      if (ev.type === 'bubble') {
-        setSceneMode('live');
-        setLiveBubbles(prev => ({ ...prev, [ev.actor]: ev.payload?.text || '' }));
-        const dur = Number(ev.payload?.duration) || 2200;
-        const tid = setTimeout(() => {
-          setLiveBubbles(prev => {
-            const next = { ...prev };
-            delete next[ev.actor];
-            return next;
-          });
-        }, dur);
-        pendingTimersRef.current.add(tid);
-        return Promise.resolve();
-      }
-      if (ev.type === 'zone') {
-        setZoneBanner(
-          `Transition → ${ev.payload?.zoneId || 'zone'} (${ev.payload?.options?.effect || 'fade'})`
-        );
-        await waitMs(Number(ev.payload?.options?.duration) || 450);
-        setZoneBanner(null);
-        return;
-      }
-      if (
-        ev.type === 'vfx' ||
-        ev.type === 'camera' ||
-        ev.type === 'hitstop' ||
-        ev.type === 'damage' ||
-        ev.type === 'effect' ||
-        ev.type === 'atmosphere' ||
-        ev.type === 'fog' ||
-        ev.type === 'bloom' ||
-        ev.type === 'focal' ||
-        ev.type === 'skybox' ||
-        ev.type === 'light'
-      ) {
-        const args = ev.payload?.args || {};
-        // Camera commands apply visual transforms to the stage
-        if (ev.type === 'camera') {
-          return handleCameraEvent(args);
+          actors[id] = next;
+        } else if (ev.type === 'bubble') {
+          mode = 'live';
+          bubbles[ev.spriteId] = ev.text || '';
+        } else if (ev.type === 'dialogue') {
+          nextSpeaker = ev.actor || '—';
+          nextText = ev.text || '';
+        } else if (ev.type === 'text') {
+          nextSpeaker = ev.args?.speaker || ev.args?.actor || '—';
+          nextText = ev.raw || '';
         }
-        // VFX: show particle burst overlay
-        if (ev.type === 'vfx') {
-          setActiveVFX({ preset: args.preset || 'spark', x: args.x, y: args.y, z: args.z });
-          const tid = setTimeout(() => setActiveVFX(null), 600);
-          pendingTimersRef.current.add(tid);
-          return waitMs(Number(args.duration) || 280);
-        }
-        // Hit-stop: freeze playback briefly
-        if (ev.type === 'hitstop') {
-          return waitMs(Number(args.duration || args.ms || 140));
-        }
-        // Damage: show floating damage popup
-        if (ev.type === 'damage') {
-          const amount = args.amount ?? 0;
-          const kind = args.kind || 'damage';
-          const color = kind === 'crit' ? '#fbbf24' : '#ffffff';
-          const popup = { x: args.x ?? 50, y: args.y ?? 30, amount, kind, color };
-          setDamagePopups(prev => [...prev, popup]);
-          const tid = setTimeout(() => setDamagePopups(prev => prev.slice(0, -1)), 1000);
-          pendingTimersRef.current.add(tid);
-          return waitMs(280);
-        }
-        // Atmospheric / render effects: apply to stage via banner + state
-        setZoneBanner(`✨ @${ev.type} ${args.raw || ''}`.trim());
-        await waitMs(280);
-        setZoneBanner(null);
-        return;
       }
-      if (ev.type === 'backdrop') return showBackdrop(ev);
-      if (ev.type === 'dialogue' || ev.type === 'cutin') return showDialogue(ev);
-      if (ev.type === 'action') return doAction(ev);
-      if (ev.type === 'hook') return doHook(ev);
-      if (ev.type === 'transition') return doTransition(ev);
-      if (ev.type === 'waitInput') return waitInput();
-      if (ev.type === 'wait') return waitMs(ev.payload.ms || 200);
 
-      // Audio: play BGM/SFX through Audio element
-      if (ev.type === 'audio') {
-        const subcmd = ev.payload?.subcmd || 'play';
-        const target = ev.payload?.target || '';
-        const aArgs = ev.payload?.args || {};
-        if (target && typeof Audio !== 'undefined') {
+      setSceneMode(mode);
+      if (mode === 'live') setBackdropSrc(null);
+      setLiveActors(actors);
+      setLiveBubbles(bubbles);
+      setSpeaker(nextSpeaker);
+      setDialogueText(nextText);
+    }
+
+    // Resolve an asset URL through the editor ZIP assetLoader with sprite JSON & placeholder fallback
+    async function resolveEditorAsset(path, isBackdrop = false) {
+      if (!path) return null;
+      if (resourceCache.current[path]) return resourceCache.current[path];
+
+      if (path.startsWith('data:') && !path.startsWith('data:image/')) {
+        const name = path.replace('data:', '');
+        const placeholder = isBackdrop
+          ? generateBackdropPlaceholder(name)
+          : generatePlaceholder(name);
+        resourceCache.current[path] = placeholder;
+        return placeholder;
+      }
+
+      if (/^(?:https?:|blob:|data:image\/)/i.test(path)) {
+        resourceCache.current[path] = path;
+        return path;
+      }
+
+      const tryLoad = async p => {
+        if (typeof assetLoader !== 'function') return null;
+        try {
+          return await assetLoader(p);
+        } catch {
+          return null;
+        }
+      };
+
+      // If sprite points to a JSON sprite descriptor, resolve its portraitSrc or src
+      if (!isBackdrop && path.endsWith('.json')) {
+        const jsonUrl = await tryLoad(path);
+        if (jsonUrl) {
           try {
-            if (subcmd === 'sfx') {
-              const sfx = new Audio(target);
-              sfx.volume = Number(aArgs.volume ?? 0.8);
-              sfx.play().catch(() => {});
-            } else {
-              // play/crossfade/stop BGM
-              if (bgmRef.current) {
-                bgmRef.current.pause();
-                bgmRef.current = null;
-              }
-              if (subcmd !== 'stop') {
-                const audio = new Audio(target);
-                audio.loop = subcmd === 'play' || subcmd === 'crossfade';
-                audio.volume = Number(aArgs.volume ?? 0.7);
-                bgmRef.current = audio;
-                audio.play().catch(() => {});
+            const response = await fetch(jsonUrl);
+            const spriteData = await response.json();
+            const rel = spriteData?.portraitSrc || spriteData?.src;
+            if (rel) {
+              const resolvedPath = path.replace(/[^/]+$/, rel);
+              const imgUrl = await tryLoad(resolvedPath);
+              if (imgUrl) {
+                resourceCache.current[path] = imgUrl;
+                return imgUrl;
               }
             }
           } catch {
-            // Audio playback blocked or failed — non-fatal in preview
+            // Fall through to placeholder
           }
         }
-        return waitMs(Number(aArgs.duration || aArgs.dur) || 200);
-      }
-
-      // Timescale: adjust playback speed multiplier
-      if (ev.type === 'timescale') {
-        const tArgs = ev.payload?.args || {};
-        setPlaybackSpeed(Number(tArgs.scale ?? 1));
-        const durationMs = Number(tArgs.durationMs ?? 0);
-        if (durationMs > 0) {
-          const prev = playbackSpeed;
-          await waitMs(durationMs);
-          setPlaybackSpeed(prev);
+      } else {
+        const directUrl = await tryLoad(path);
+        if (directUrl) {
+          resourceCache.current[path] = directUrl;
+          return directUrl;
         }
-        return;
-      }
 
-      // Stagemode: toggle live/backdrop mode
-      if (ev.type === 'stagemode' || ev.type === 'live3d') {
-        const sArgs = ev.payload?.args || {};
-        const enabled = sArgs.enabled !== false;
-        setSceneMode(enabled ? 'live' : 'backdrop');
-        if (!enabled) setBackdropSrc(null);
-        return waitMs(Number(sArgs.duration || 350));
-      }
-
-      // Set / setFlag: set a cutscene variable
-      if (ev.type === 'set') {
-        const sArgs = ev.payload?.args || {};
-        setZoneBanner(`🏷️ ${sArgs.key} = ${sArgs.value}`);
-        await waitMs(280);
-        setZoneBanner(null);
-        return;
-      }
-
-      // RunScript: execute a PixoScript (preview shows banner; full runtime executes)
-      if (ev.type === 'runScript' || ev.type === 'hook') {
-        const rArgs = ev.payload?.args || {};
-        const name = rArgs.name || rArgs.script || '';
-        setZoneBanner(`▶️ runScript ${name}`);
-        await waitMs(400);
-        setZoneBanner(null);
-        return;
-      }
-
-      // Parallel: execute sub-events concurrently
-      if (ev.type === 'parallel') {
-        const subEvents = ev.payload?.events || [];
-        await Promise.allSettled(
-          subEvents.map(sub => handleEvent(sub))
-        );
-        return;
-      }
-
-      // Shader: apply visual effect banner
-      if (ev.type === 'shader') {
-        const sArgs = ev.payload?.args || {};
-        setZoneBanner(`🎨 @effect ${sArgs.effect || sArgs.name || 'clear'}`);
-        await waitMs(280);
-        setZoneBanner(null);
-        return;
-      }
-
-      return Promise.resolve();
-    }
-
-    async function showBackdrop(ev) {
-      const file = String(ev.payload.file || '').trim();
-      if (!file || ['none', 'clear', 'live'].includes(file.toLowerCase())) {
-        setBackdropSrc(null);
-        setSceneMode('live');
-        return;
-      }
-      setSceneMode('backdrop');
-      const url = await loadAsset(file, true);
-      setBackdropSrc(url);
-      if (ev.payload.options && ev.payload.options.fadeIn) {
-        return new Promise(resolve => setTimeout(resolve, ev.payload.options.fadeIn));
-      }
-    }
-
-    async function showDialogue(ev) {
-      const { actor, payload } = ev;
-      const text = payload.text || '';
-      const meta = payload.meta || {};
-      const sprite = meta.sprite || (scene.chars[actor] && scene.chars[actor].sprite) || null;
-      const expression = meta.expression;
-      const voiceFile = meta.voice; // Check for voice-over in dialogue metadata
-
-      // Start playing voice-over if specified
-      let voicePromise = null;
-      if (voiceFile) {
-        voicePromise = (async () => {
-          try {
-            debug('CutscenePlayer', ' Loading dialogue voice-over:', voiceFile);
-            let soundUrl = null;
-            if (assetLoader && typeof assetLoader === 'function') {
-              soundUrl = await assetLoader(voiceFile);
-            }
-            if (!soundUrl) {
-              console.warn('[CutscenePlayer] Could not load dialogue voice-over:', voiceFile);
-              return;
-            }
-
-            if (voiceRef.current) {
-              voiceRef.current.pause();
-              voiceRef.current.currentTime = 0;
-            }
-
-            const audio = new Audio(soundUrl);
-            voiceRef.current = audio;
-
-            return new Promise(resolve => {
-              audio.onended = () => {
-                debug('CutscenePlayer', ' Dialogue voice-over ended:', voiceFile);
-                voiceRef.current = null;
-                resolve();
-              };
-
-              audio.onerror = err => {
-                console.warn('[CutscenePlayer] Dialogue voice-over error:', voiceFile, err);
-                voiceRef.current = null;
-                resolve();
-              };
-
-              audio
-                .play()
-                .then(() => {
-                  debug('CutscenePlayer', ' Dialogue voice-over playing:', voiceFile);
-                })
-                .catch(err => {
-                  console.warn(
-                    '[CutscenePlayer] Dialogue voice-over playback prevented:',
-                    voiceFile,
-                    err.message
-                  );
-                  resolve();
-                });
-            });
-          } catch (err) {
-            console.warn('[CutscenePlayer] Failed to play dialogue voice-over:', voiceFile, err);
-          }
-        })();
-      }
-
-      // Load sprite with fallback - handle JSON sprite files
-      let spriteUrl = null;
-      if (sprite) {
-        // If sprite path points to a JSON file, load it and extract the portraitSrc
-        if (sprite.endsWith('.json')) {
-          try {
-            const jsonUrl = await loadAsset(sprite, false);
-            if (jsonUrl && assetLoader) {
-              // Fetch the JSON content
-              const response = await fetch(jsonUrl);
-              const spriteData = await response.json();
-              // Extract portraitSrc from the sprite data
-              if (spriteData.portraitSrc) {
-                // Load the actual portrait image
-                const portraitPath = sprite.replace(/[^/]+$/, spriteData.portraitSrc);
-                spriteUrl = await loadAsset(portraitPath, false);
-              } else if (spriteData.src) {
-                // Fallback to main sprite src
-                const srcPath = sprite.replace(/[^/]+$/, spriteData.src);
-                spriteUrl = await loadAsset(srcPath, false);
-              }
-            }
-          } catch (err) {
-            console.warn('Failed to load sprite JSON:', sprite, err);
-            spriteUrl = await loadAsset(sprite, false);
-          }
-        } else if (sprite.match(/\.(gif|png|jpg|jpeg|webp)$/i)) {
-          // Direct image reference
-          spriteUrl = await loadAsset(sprite, false);
-        } else {
-          // No extension, might be a sprite reference, try common extensions
-          // Check if it's a direct portrait reference or texture reference
-          const isPortraitRef = sprite.includes('_portrait') || sprite.includes('portrait');
-          const isSpriteRef =
-            sprite.includes('characters/') ||
-            sprite.includes('npc/') ||
-            sprite.includes('monsters/');
-
-          const tryPaths = isPortraitRef
-            ? [
-                // For direct portraits, try .gif first (most common)
-                'textures/' + sprite + '.gif',
-                sprite + '.gif',
-                'textures/' + sprite + '.png',
-                sprite + '.png',
-                sprite,
-              ]
-            : isSpriteRef
-              ? [
-                  // For sprite references, try .json first
-                  sprite + '.json',
-                  'sprites/' + sprite + '.json',
-                  sprite + '.gif',
-                  sprite + '.png',
-                  sprite,
-                ]
-              : [
-                  // Unknown type, try image formats first
-                  sprite + '.gif',
-                  sprite + '.png',
-                  'textures/' + sprite + '.gif',
-                  sprite + '.json',
-                  sprite,
-                ];
-
-          for (const tryPath of tryPaths) {
-            try {
-              const result = await loadAsset(tryPath, false);
-              if (result && !result.includes('SPRITE') && !result.includes('BACKDROP')) {
-                // Check if it's a JSON by trying to fetch and parse
-                if (tryPath.endsWith('.json')) {
-                  try {
-                    const response = await fetch(result);
-                    const spriteData = await response.json();
-                    if (spriteData.portraitSrc) {
-                      const portraitPath = tryPath.replace(/[^/]+$/, spriteData.portraitSrc);
-                      spriteUrl = await loadAsset(portraitPath, false);
-                      break;
-                    }
-                  } catch {
-                    // Not valid JSON, continue
+        // Probe common portrait/sprite extensions when path has no extension
+        if (!isBackdrop && !/\.[a-z0-9]{2,5}$/i.test(path)) {
+          const isPortraitRef = path.includes('portrait');
+          const candidates = isPortraitRef
+            ? [`textures/${path}.gif`, `${path}.gif`, `textures/${path}.png`, `${path}.png`]
+            : [`${path}.gif`, `${path}.png`, `textures/${path}.gif`, `${path}.json`];
+          for (const candidate of candidates) {
+            const url = await tryLoad(candidate);
+            if (!url) continue;
+            if (candidate.endsWith('.json')) {
+              try {
+                const res = await fetch(url);
+                const data = await res.json();
+                const rel = data?.portraitSrc || data?.src;
+                if (rel) {
+                  const imgUrl = await tryLoad(candidate.replace(/[^/]+$/, rel));
+                  if (imgUrl) {
+                    resourceCache.current[path] = imgUrl;
+                    return imgUrl;
                   }
-                } else {
-                  spriteUrl = result;
-                  break;
                 }
+              } catch {
+                continue;
               }
-            } catch {
-              continue;
+            } else {
+              resourceCache.current[path] = url;
+              return url;
             }
-          }
-
-          // If still no sprite, use as-is for placeholder
-          if (!spriteUrl) {
-            spriteUrl = await loadAsset(sprite, false);
           }
         }
       }
 
-      if (ev.type === 'dialogue') {
-        setPortraitSrc(spriteUrl);
-        setPortraitVisible(!!spriteUrl);
-        setCutinVisible(false);
-        setCurrentExpression(expression || null);
-      } else if (ev.type === 'cutin') {
-        setCutinSrc(spriteUrl);
-        setCutinVisible(!!spriteUrl);
-        setPortraitVisible(false);
-        setCurrentExpression(expression || null);
-      }
-      setSpeaker(actor);
-      setDialogueText('');
+      const name = path.split('/').pop() || (isBackdrop ? 'BACKDROP' : 'SPRITE');
+      const placeholder = isBackdrop
+        ? generateBackdropPlaceholder(name)
+        : generatePlaceholder(name);
+      resourceCache.current[path] = placeholder;
+      return placeholder;
+    }
 
+    function showChoicePrompt(options) {
+      if (!Array.isArray(options) || options.length === 0) return Promise.resolve(0);
       return new Promise(resolve => {
-        let i = 0;
-        const baseSpeed = typeof speed === 'function' ? speed() : speed;
-        function typeStep() {
-          if (stopFlag.current) {
-            resolve();
-            return;
-          }
-          if (i < text.length) {
-            // Use slice instead of charAt to ensure we get the exact substring
-            setDialogueText(text.slice(0, i + 1));
-            i++;
-            let delay = baseSpeed;
-            if (/[.,!?]/.test(text.charAt(i - 1))) {
-              delay += Math.round(baseSpeed * 1.2);
-            }
-            setTimeout(typeStep, delay);
-          } else {
-            // Text typing complete, now wait for voice-over if playing
-            (async () => {
-              if (voicePromise) {
-                await voicePromise;
-              }
-              if (autoAdvance) setTimeout(resolve, 400);
-              else resolve();
-            })();
-          }
-        }
-        typeStep();
+        const finish = idx => {
+          setPendingChoice(null);
+          if (waitInputCleanupRef.current === cancel) waitInputCleanupRef.current = null;
+          resolve(idx);
+        };
+        const cancel = () => {
+          setPendingChoice(null);
+          resolve(0);
+        };
+        waitInputCleanupRef.current = cancel;
+        setPendingChoice({ options, onSelect: finish });
       });
     }
 
-    function doAction(ev) {
+    function waitStageInput() {
       return new Promise(resolve => {
-        const { verb, args } = ev.payload;
-        if (verb === 'moveTo') {
-          // Animate portrait horizontal movement (simulated via CSS translateX)
-          // For demo, just timeout for duration
-          setTimeout(resolve, args.duration || 300);
-        } else {
+        if (stopFlag.current) {
           resolve();
+          return;
         }
-      });
-    }
-
-    // Refs to hold currently playing audio instances
-    const sfxRef = useRef(null); // One-shot sound effects
-    const bgmRef = useRef(null); // Looping background music
-    const voiceRef = useRef(null); // Blocking voice-overs
-
-    function doHook(ev) {
-      debug('CutscenePlayer', ' doHook called with event:', JSON.stringify(ev, null, 2));
-      const hookType = ev.payload.hook;
-      const soundName = ev.payload.args?.name;
-
-      if (!soundName) {
-        console.warn('[CutscenePlayer] No sound name provided for hook:', hookType);
-        return Promise.resolve();
-      }
-
-      // playBgm - Looping background music
-      if (hookType === 'playBgm') {
-        (async () => {
-          try {
-            debug('CutscenePlayer', ' Loading BGM:', soundName);
-            let soundUrl = null;
-            if (assetLoader && typeof assetLoader === 'function') {
-              soundUrl = await assetLoader(soundName);
-            }
-            if (!soundUrl) {
-              console.warn('[CutscenePlayer] Could not load BGM:', soundName);
-              return;
-            }
-
-            // Stop any currently playing BGM
-            if (bgmRef.current) {
-              bgmRef.current.pause();
-              bgmRef.current.currentTime = 0;
-            }
-
-            const audio = new Audio(soundUrl);
-            audio.loop = true; // Loop background music
-            bgmRef.current = audio;
-
-            audio
-              .play()
-              .then(() => {
-                debug('CutscenePlayer', ' BGM playing (looping):', soundName);
-              })
-              .catch(err => {
-                console.warn('[CutscenePlayer] BGM playback prevented:', soundName, err.message);
-              });
-
-            audio.onerror = err => {
-              console.warn('[CutscenePlayer] BGM error:', soundName, err);
-              bgmRef.current = null;
-            };
-          } catch (err) {
-            console.warn('[CutscenePlayer] Failed to play BGM:', soundName, err);
-          }
-        })();
-        return Promise.resolve(); // Non-blocking
-      }
-
-      // playSfx - One-shot sound effect (non-blocking)
-      if (hookType === 'playSfx') {
-        (async () => {
-          try {
-            debug('CutscenePlayer', ' Loading SFX:', soundName);
-            let soundUrl = null;
-            if (assetLoader && typeof assetLoader === 'function') {
-              soundUrl = await assetLoader(soundName);
-            }
-            if (!soundUrl) {
-              console.warn('[CutscenePlayer] Could not load SFX:', soundName);
-              return;
-            }
-
-            // Stop any currently playing SFX
-            if (sfxRef.current) {
-              sfxRef.current.pause();
-              sfxRef.current.currentTime = 0;
-            }
-
-            const audio = new Audio(soundUrl);
-            sfxRef.current = audio;
-
-            audio
-              .play()
-              .then(() => {
-                debug('CutscenePlayer', ' SFX playing:', soundName);
-              })
-              .catch(err => {
-                console.warn('[CutscenePlayer] SFX playback prevented:', soundName, err.message);
-              });
-
-            audio.onended = () => {
-              debug('CutscenePlayer', ' SFX ended:', soundName);
-              sfxRef.current = null;
-            };
-            audio.onerror = err => {
-              console.warn('[CutscenePlayer] SFX error:', soundName, err);
-              sfxRef.current = null;
-            };
-          } catch (err) {
-            console.warn('[CutscenePlayer] Failed to play SFX:', soundName, err);
-          }
-        })();
-        return Promise.resolve(); // Non-blocking
-      }
-
-      // playVoice - Voice-over (blocking, waits for completion)
-      if (hookType === 'playVoice') {
-        return (async () => {
-          try {
-            debug('CutscenePlayer', ' Loading voice-over:', soundName);
-            let soundUrl = null;
-            if (assetLoader && typeof assetLoader === 'function') {
-              soundUrl = await assetLoader(soundName);
-            }
-            if (!soundUrl) {
-              console.warn('[CutscenePlayer] Could not load voice-over:', soundName);
-              return;
-            }
-
-            // Stop any currently playing voice-over
-            if (voiceRef.current) {
-              voiceRef.current.pause();
-              voiceRef.current.currentTime = 0;
-            }
-
-            const audio = new Audio(soundUrl);
-            voiceRef.current = audio;
-
-            await new Promise(resolve => {
-              audio.onended = () => {
-                debug('CutscenePlayer', ' Voice-over ended:', soundName);
-                voiceRef.current = null;
-                resolve();
-              };
-
-              audio.onerror = err => {
-                console.warn('[CutscenePlayer] Voice-over error:', soundName, err);
-                voiceRef.current = null;
-                resolve();
-              };
-
-              audio
-                .play()
-                .then(() => {
-                  debug('CutscenePlayer', ' Voice-over playing (blocking):', soundName);
-                })
-                .catch(err => {
-                  console.warn(
-                    '[CutscenePlayer] Voice-over playback prevented:',
-                    soundName,
-                    err.message
-                  );
-                  resolve();
-                });
-            });
-          } catch (err) {
-            console.warn('[CutscenePlayer] Failed to play voice-over:', soundName, err);
-          }
-        })();
-      }
-
-      // stopBgm - Stop background music
-      if (hookType === 'stopBgm') {
-        debug('CutscenePlayer', ' Stopping BGM');
-        if (bgmRef.current) {
-          bgmRef.current.pause();
-          bgmRef.current = null;
-        }
-        return Promise.resolve();
-      }
-
-      // stopAll - Stop all audio
-      if (hookType === 'stopAll') {
-        debug('CutscenePlayer', ' Stopping all audio');
-        if (sfxRef.current) {
-          sfxRef.current.pause();
-          sfxRef.current = null;
-        }
-        if (bgmRef.current) {
-          bgmRef.current.pause();
-          bgmRef.current = null;
-        }
-        if (voiceRef.current) {
-          voiceRef.current.pause();
-          voiceRef.current = null;
-        }
-        return Promise.resolve();
-      }
-
-      // runScript - Execute a PixoScript (preview shows banner; full runtime executes)
-      if (hookType === 'runScript') {
-        const scriptName = ev.payload.args?.name || ev.payload.args?.script || '';
-        setZoneBanner(`▶️ runScript ${scriptName}`);
-        return waitMs(400).then(() => {
-          setZoneBanner(null);
-        });
-      }
-
-      return Promise.resolve();
-    }
-
-    function doTransition(ev) {
-      return new Promise(resolve => {
-        const name = String(ev.payload.name || 'fade').toLowerCase();
-        const params = ev.payload.params || {};
-        const duration = Number(params.duration || 300);
-        if (name === 'fadeoutbackdrop' || name === 'fade' || name === 'fade-out') {
-          setBackdropSrc(null);
-          setTimeout(resolve, duration);
-        } else if (name === 'wipe') {
-          setCutinVisible(false);
-          setPortraitVisible(false);
-          setTimeout(resolve, duration);
-        } else if (name === 'iris_in' || name === 'iris-in') {
-          setZoneBanner('🌀 Iris In transition');
-          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
-        } else if (name === 'pixel_dissolve' || name === 'pixel-dissolve') {
-          setZoneBanner('🟫 Pixel Dissolve transition');
-          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
-        } else if (name === 'curtain' || name === 'wipe') {
-          setZoneBanner('🎭 Curtain transition');
-          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
-        } else {
-          setZoneBanner(`✨ Transition: ${name}`);
-          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
-        }
-      });
-    }
-
-    /**
-     * Apply camera commands as visual transforms on the preview stage.
-     * Mirrors PxcPlayer camera subcmds: shake, zoom, pan, pop, reset, target, focus, bind/unbind.
-     */
-    function handleCameraEvent(args = {}) {
-      const subcmd = String(args.subcmd || '').toLowerCase();
-      const durationMs = Number(args.duration || 300);
-      if (subcmd === 'shake') {
-        const intensity = Number(args.intensity ?? 8);
-        let shake = 0;
-        const shakeInterval = setInterval(() => {
-          if (stopFlag.current) { clearInterval(shakeInterval); setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 }); return; }
-          shake = (shake + 1) % 6;
-          const dx = (Math.random() - 0.5) * intensity;
-          const dy = (Math.random() - 0.5) * intensity;
-          setCameraTransform({ x: dx, y: dy, scale: 1, rotate: 0 });
-        }, 25);
-        setTimeout(() => {
-          clearInterval(shakeInterval);
-          setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
-        }, durationMs);
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'zoom') {
-        const dist = Number(args.distance ?? 10);
-        const scale = Math.max(0.5, Math.min(2, 10 / dist));
-        setCameraTransform({ x: 0, y: 0, scale, rotate: 0 });
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'pan') {
-        const deg = Number(args.yaw ?? 90);
-        setCameraTransform({ x: deg * 2, y: 0, scale: 1, rotate: 0 });
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'pop') {
-        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'reset') {
-        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'target') {
-        const raw = args.target ?? '';
-        const coords = String(raw).replace(/][()[]/g, '').split(',').map(Number);
-        if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
-          setCameraTransform({ x: coords[0] * 4, y: -coords[1] * 4, scale: 1, rotate: 0 });
-        }
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'focus') {
-        setZoneBanner('🎯 Camera focus');
-        setTimeout(() => setZoneBanner(null), durationMs);
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'bind' || subcmd === 'follow') {
-        setSceneMode('live');
-        return waitMs(durationMs);
-      }
-      if (subcmd === 'unbind') {
-        return waitMs(durationMs);
-      }
-      return waitMs(durationMs);
-    }
-
-    function waitInput() {
-      return new Promise(resolve => {
         const cleanup = () => {
           window.removeEventListener('pointerdown', onPointerDown);
           window.removeEventListener('keydown', onKeyDown);
@@ -1810,14 +418,569 @@ const CutscenePlayer = forwardRef(
       });
     }
 
-    function waitMs(ms) {
-      return new Promise(resolve => {
-        const timerId = setTimeout(() => {
-          pendingTimersRef.current.delete(timerId);
-          resolve();
-        }, ms);
-        pendingTimersRef.current.add(timerId);
+    /**
+     * Apply camera commands as visual CSS transforms on the 2D preview stage.
+     */
+    function applyStageCamera(subcmd, params = [], args = {}) {
+      const cmd = String(subcmd || '').toLowerCase();
+      const durationMs = Number(args.duration ?? params[1] ?? 300);
+      if (cmd === 'shake') {
+        const intensity = Number(params[0] ?? args.intensity ?? 8);
+        if (shakeIntervalRef.current) clearInterval(shakeIntervalRef.current);
+        shakeIntervalRef.current = setInterval(() => {
+          if (stopFlag.current) {
+            clearInterval(shakeIntervalRef.current);
+            shakeIntervalRef.current = null;
+            setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+            return;
+          }
+          const dx = (Math.random() - 0.5) * intensity;
+          const dy = (Math.random() - 0.5) * intensity;
+          setCameraTransform({ x: dx, y: dy, scale: 1, rotate: 0 });
+        }, 25);
+        scheduleTimer(() => {
+          if (shakeIntervalRef.current) {
+            clearInterval(shakeIntervalRef.current);
+            shakeIntervalRef.current = null;
+          }
+          setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+        }, durationMs);
+        return;
+      }
+      if (cmd === 'zoom') {
+        const dist = Number(params[0] ?? args.distance ?? 10);
+        const scale = Math.max(0.5, Math.min(2, 10 / Math.max(1, dist)));
+        setCameraTransform({ x: 0, y: 0, scale, rotate: 0 });
+        return;
+      }
+      if (cmd === 'pan') {
+        const deg = Number(params[0] ?? args.yaw ?? 90);
+        setCameraTransform({ x: deg * 2, y: 0, scale: 1, rotate: 0 });
+        return;
+      }
+      if (cmd === 'pop' || cmd === 'reset') {
+        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+        return;
+      }
+      if (cmd === 'target') {
+        const raw = args.target ?? params[0] ?? '';
+        const coords = String(raw)
+          .replace(/[()[\]]/g, '')
+          .split(',')
+          .map(Number);
+        if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
+          setCameraTransform({ x: coords[0] * 4, y: -coords[1] * 4, scale: 1, rotate: 0 });
+        }
+        return;
+      }
+      if (cmd === 'focus') {
+        setZoneBanner('🎯 Camera focus');
+        scheduleTimer(() => setZoneBanner(null), durationMs);
+        return;
+      }
+      if (cmd === 'bind' || cmd === 'follow') {
+        setSceneMode('live');
+      }
+    }
+
+    /**
+     * Builds the React 2D stage adapter callbacks for the canonical `PxcPlayer`.
+     */
+    function buildStageCallbacks({ forExport = false, onStepProgress = null } = {}) {
+      let processedEvents = 0;
+      const totalEvents = Math.max(1, events.length);
+
+      return {
+        skipImagePreload: true,
+        assetLoader: resolveEditorAsset,
+        onBackdropChange: (url, _options, resolvedUrl) => {
+          if (!url) {
+            setBackdropSrc(null);
+            setSceneMode('live');
+          } else {
+            setSceneMode('backdrop');
+            setBackdropSrc(resolvedUrl || url);
+          }
+        },
+        onDialogueStart: ({ actor, portraitUrl, expression, isCutin }) => {
+          if (isCutin) {
+            setCutinSrc(portraitUrl || null);
+            setCutinVisible(Boolean(portraitUrl));
+            setPortraitVisible(false);
+          } else {
+            setPortraitSrc(portraitUrl || null);
+            setPortraitVisible(Boolean(portraitUrl));
+            setCutinVisible(false);
+          }
+          setCurrentExpression(expression && expression !== 'neutral' ? expression : null);
+          setSpeaker(actor || '—');
+          setDialogueText('');
+        },
+        onDialogueProgress: ({ displayedText }) => {
+          setDialogueText(displayedText);
+        },
+        onChoiceShow: options => (forExport ? Promise.resolve(0) : showChoicePrompt(options)),
+        onWaitForInput: () => (forExport ? waitMs(400) : waitStageInput()),
+        onTransition: async resolved => {
+          const name = String(resolved.requestedEffect || resolved.effect || resolved.type || 'fade').toLowerCase();
+          const duration = resolved.durationMs || 300;
+          if (name === 'fadeoutbackdrop' || name === 'fade' || name === 'fade-out' || name === 'fade_out') {
+            setBackdropSrc(null);
+            await waitMs(duration);
+          } else if (name === 'wipe') {
+            setCutinVisible(false);
+            setPortraitVisible(false);
+            await waitMs(duration);
+          } else {
+            setZoneBanner(`✨ Transition: ${resolved.type || resolved.effect || name}`);
+            await waitMs(duration);
+            setZoneBanner(null);
+          }
+        },
+        onEvent: async ev => {
+          processedEvents += 1;
+          if (onStepProgress) {
+            onStepProgress(processedEvents, totalEvents);
+          }
+          switch (ev.type) {
+            case 'mode':
+              setSceneMode(ev.mode || 'backdrop');
+              if (ev.mode === 'live') setBackdropSrc(null);
+              break;
+            case 'live3d':
+              setSceneMode(ev.enabled ? 'live' : 'backdrop');
+              if (ev.enabled) setBackdropSrc(null);
+              break;
+            case 'stagemode':
+              setSceneMode('live');
+              break;
+            case 'sprite': {
+              setSceneMode('live');
+              const id = ev.targetId || 'actor';
+              const { subcmd, params = [] } = ev;
+              setLiveActors(prev => {
+                const cur = prev[id] || { id, x: 50, y: 55, facing: 'S', anim: 'idle' };
+                const next = { ...cur };
+                if (
+                  (subcmd === 'walk' || subcmd === 'move' || subcmd === 'teleport') &&
+                  params.length >= 2
+                ) {
+                  next.x = Math.max(12, Math.min(88, 12 + (Number(params[0]) % 20) * 3.8));
+                  next.y = Math.max(22, Math.min(72, 22 + (Number(params[1]) % 16) * 3.1));
+                  next.anim = subcmd === 'walk' ? 'walk' : 'idle';
+                } else if (subcmd === 'face' && params[0]) {
+                  next.facing = params[0];
+                } else if ((subcmd === 'animate' || subcmd === 'anim') && params[0]) {
+                  next.anim = params[0];
+                }
+                return { ...prev, [id]: next };
+              });
+              break;
+            }
+            case 'bubble': {
+              setSceneMode('live');
+              setLiveBubbles(prev => ({ ...prev, [ev.spriteId]: ev.text || '' }));
+              const dur = Number(ev.duration) || 2200;
+              scheduleTimer(() => {
+                setLiveBubbles(prev => {
+                  const next = { ...prev };
+                  delete next[ev.spriteId];
+                  return next;
+                });
+              }, dur);
+              break;
+            }
+            case 'zone': {
+              setZoneBanner(
+                `Transition → ${ev.zoneId || 'zone'} (${ev.options?.effect || 'fade'})`
+              );
+              await waitMs(Number(ev.options?.duration) || 450);
+              setZoneBanner(null);
+              break;
+            }
+            case 'camera':
+              applyStageCamera(ev.subcmd, ev.params, ev.args);
+              break;
+            case 'vfx':
+              setActiveVFX({ preset: ev.preset || 'spark', x: ev.x, y: ev.y, z: ev.z });
+              scheduleTimer(() => setActiveVFX(null), 600);
+              break;
+            case 'damage': {
+              const amount = ev.amount ?? 0;
+              const kind = ev.kind || 'damage';
+              const color = kind === 'crit' ? '#fbbf24' : '#ffffff';
+              const popup = { x: ev.x ?? 50, y: ev.y ?? 30, amount, kind, color };
+              setDamagePopups(prev => [...prev, popup]);
+              scheduleTimer(() => setDamagePopups(prev => prev.slice(0, -1)), 1000);
+              break;
+            }
+            case 'set':
+              setZoneBanner(`🏷️ ${ev.key} = ${ev.value}`);
+              scheduleTimer(() => setZoneBanner(null), 280);
+              break;
+            case 'hook':
+              if (ev.action === 'runScript') {
+                setZoneBanner(`▶️ runScript ${ev.args?.name || ev.args?.script || ''}`.trim());
+                scheduleTimer(() => setZoneBanner(null), 400);
+              }
+              break;
+            case 'effect':
+            case 'atmosphere':
+            case 'fog':
+            case 'bloom':
+            case 'focal':
+            case 'skybox':
+            case 'light': {
+              const label = [ev.subcmd, ev.preset, ev.shader, ev.id].filter(Boolean).join(' ');
+              setZoneBanner(`✨ @${ev.type} ${label}`.trim());
+              scheduleTimer(() => setZoneBanner(null), 280);
+              break;
+            }
+            default:
+              break;
+          }
+          if (forExport) {
+            await waitMs(50);
+          }
+        },
+      };
+    }
+
+    async function internalPlay({ forExport = false, onStepProgress = null } = {}) {
+      if (!scriptText && !events.length) return;
+      internalStop();
+      if (!forExport && onPlayStart) onPlayStart();
+      stopFlag.current = false;
+      setPlaying(true);
+      const initialMode = events.find(e => e.type === 'mode')?.mode || 'backdrop';
+      resetDisplay(initialMode);
+
+      const player = new PxcPlayer(null, buildStageCallbacks({ forExport, onStepProgress }));
+      const baseSpeedCps = typeof speed === 'function' ? speed() : speed;
+      const msPerChar = Math.max(1, Math.round(1000 / Math.max(1, Number(baseSpeedCps) || 60)));
+      player.setSpeed(msPerChar);
+      player.setAutoAdvance(forExport ? true : Boolean(autoAdvance), forExport ? 300 : 120);
+      playerRef.current = player;
+
+      try {
+        await player.playCutscene(scriptText || '');
+      } finally {
+        if (playerRef.current === player) {
+          playerRef.current = null;
+        }
+        setPendingChoice(null);
+        setPlaying(false);
+        if (!forExport && onPlayStop) onPlayStop();
+      }
+    }
+
+    function internalStop() {
+      stopFlag.current = true;
+      if (playerRef.current) {
+        playerRef.current.stop();
+        playerRef.current = null;
+      }
+      setPlaying(false);
+      clearPendingInteractions();
+    }
+
+    function internalSkip() {
+      stopFlag.current = true;
+      if (playerRef.current) {
+        playerRef.current.skip();
+        playerRef.current.stop();
+        playerRef.current = null;
+      }
+      setPlaying(false);
+      clearPendingInteractions();
+      resetDisplay();
+      setSpeaker('(skipped)');
+      setDialogueText('');
+    }
+
+    // ==========================================================================
+    // Video Export Functionality (drives canonical PxcPlayer in auto-advance mode)
+    // ==========================================================================
+    async function internalExport() {
+      if (!events.length || !stageRef.current) {
+        console.warn('Cannot export: no scene or stage element');
+        return null;
+      }
+
+      const html2canvas = await getHtml2Canvas();
+      if (!html2canvas) {
+        console.warn('Video export requires html2canvas library.');
+        onExportProgress?.({
+          status: 'error',
+          progress: 0,
+          message: 'Video export requires html2canvas.',
+        });
+        return null;
+      }
+
+      setIsExporting(true);
+      onExportProgress?.({
+        status: 'initializing',
+        progress: 0,
+        message: 'Setting up recording...',
       });
+
+      try {
+        const stageElement = stageRef.current;
+        const width = stageElement.offsetWidth || 960;
+        const height = stageElement.offsetHeight || 540;
+
+        const recordCanvas = document.createElement('canvas');
+        recordCanvas.width = width;
+        recordCanvas.height = height;
+        const recordCtx = recordCanvas.getContext('2d', { willReadFrequently: true });
+
+        recordCtx.fillStyle = '#000';
+        recordCtx.fillRect(0, 0, width, height);
+
+        let audioContext = null;
+        let audioDestination = null;
+        try {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          audioDestination = audioContext.createMediaStreamDestination();
+        } catch {
+          console.warn('[Export] Audio context not available, exporting without audio');
+        }
+
+        const OriginalAudio = window.Audio;
+        const audioElements = [];
+
+        if (audioContext && audioDestination) {
+          window.Audio = function (src) {
+            const audio = new OriginalAudio(src);
+            audioElements.push(audio);
+            audio.addEventListener(
+              'canplaythrough',
+              () => {
+                try {
+                  const source = audioContext.createMediaElementSource(audio);
+                  source.connect(audioDestination);
+                  source.connect(audioContext.destination);
+                } catch {
+                  // Already connected or error
+                }
+              },
+              { once: true }
+            );
+            return audio;
+          };
+        }
+
+        const canvasStream = recordCanvas.captureStream(30);
+        const tracks = [...canvasStream.getVideoTracks()];
+        if (audioDestination) {
+          tracks.push(...audioDestination.stream.getAudioTracks());
+        }
+        const combinedStream = new MediaStream(tracks);
+
+        let mimeType = 'video/webm';
+        const mimeTypes = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm',
+        ];
+        for (const mt of mimeTypes) {
+          if (MediaRecorder.isTypeSupported(mt)) {
+            mimeType = mt;
+            break;
+          }
+        }
+
+        debug('CutscenePlayer', '[Export] Using mime type:', mimeType);
+
+        const mediaRecorder = new MediaRecorder(combinedStream, {
+          mimeType,
+          videoBitsPerSecond: 4000000,
+        });
+
+        const recordedChunks = [];
+        mediaRecorder.ondataavailable = event => {
+          if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+          }
+        };
+        mediaRecorder.onerror = event => {
+          console.error('[Export] MediaRecorder error:', event);
+        };
+
+        mediaRecorder.start(50);
+        onExportProgress?.({
+          status: 'recording',
+          progress: 5,
+          message: 'Starting playback...',
+        });
+
+        const frameCountRef = { value: 0 };
+        let isRecording = true;
+        let lastCaptureTime = 0;
+        const targetFrameTime = 1000 / 30;
+
+        const captureFrame = async () => {
+          if (!isRecording) return;
+          const now = performance.now();
+          if (now - lastCaptureTime < targetFrameTime * 0.8) return;
+          lastCaptureTime = now;
+
+          try {
+            const capturedCanvas = await html2canvas(stageElement, {
+              backgroundColor: '#000',
+              scale: 1,
+              useCORS: true,
+              allowTaint: true,
+              logging: false,
+              imageTimeout: 0,
+              removeContainer: true,
+            });
+            recordCtx.clearRect(0, 0, width, height);
+            recordCtx.drawImage(capturedCanvas, 0, 0, width, height);
+            frameCountRef.value++;
+          } catch (err) {
+            console.warn('Frame capture error:', err);
+          }
+        };
+
+        let frameLoopId = null;
+        const frameLoop = async () => {
+          if (!isRecording) return;
+          await captureFrame();
+          frameLoopId = setTimeout(frameLoop, targetFrameTime);
+        };
+        frameLoop();
+
+        exportContextRef.current = {
+          mediaRecorder,
+          audioContext,
+          audioElements,
+          OriginalAudio,
+          frameCountRef,
+          stopRecording: () => {
+            isRecording = false;
+            if (frameLoopId) clearTimeout(frameLoopId);
+          },
+        };
+
+        await waitMs(300);
+
+        await internalPlay({
+          forExport: true,
+          onStepProgress: (processed, total) => {
+            const progress = 5 + Math.round((processed / total) * 85);
+            onExportProgress?.({
+              status: 'recording',
+              progress,
+              message: `Processing event ${processed} of ${total}`,
+              event: processed,
+              total,
+            });
+          },
+        });
+
+        await waitMs(1000);
+        isRecording = false;
+        exportContextRef.current.stopRecording();
+        await waitMs(200);
+
+        if (mediaRecorder.state === 'recording') {
+          mediaRecorder.requestData();
+        }
+        await waitMs(100);
+
+        onExportProgress?.({
+          status: 'processing',
+          progress: 92,
+          message: 'Processing video...',
+        });
+
+        return new Promise(resolve => {
+          mediaRecorder.onstop = async () => {
+            window.Audio = OriginalAudio;
+            audioElements.forEach(audio => {
+              try {
+                audio.pause();
+              } catch {
+                /* ignore */
+              }
+            });
+            if (audioContext) {
+              try {
+                audioContext.close();
+              } catch {
+                /* ignore */
+              }
+            }
+
+            onExportProgress?.({
+              status: 'finalizing',
+              progress: 95,
+              message: 'Creating video file...',
+            });
+
+            const blob = new Blob(recordedChunks, { type: mimeType });
+            if (blob.size === 0) {
+              setPlaying(false);
+              setIsExporting(false);
+              exportContextRef.current = null;
+              onExportProgress?.({
+                status: 'error',
+                progress: 0,
+                message: 'Export failed: No video data captured',
+              });
+              resolve({ success: false, error: 'No video data captured' });
+              return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cutscene-export-${Date.now()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+            setPlaying(false);
+            setIsExporting(false);
+            exportContextRef.current = null;
+
+            onExportProgress?.({
+              status: 'complete',
+              progress: 100,
+              message: `Export complete! ${frameCountRef.value} frames, ${(blob.size / 1024 / 1024).toFixed(2)} MB`,
+            });
+
+            resolve({
+              success: true,
+              frames: frameCountRef.value,
+              duration: recordedChunks.length * 0.05,
+              size: blob.size,
+            });
+          };
+
+          mediaRecorder.stop();
+        });
+      } catch (error) {
+        console.error('Export failed:', error);
+        setIsExporting(false);
+        if (exportContextRef.current?.stopRecording) {
+          exportContextRef.current.stopRecording();
+        }
+        if (exportContextRef.current?.OriginalAudio) {
+          window.Audio = exportContextRef.current.OriginalAudio;
+        }
+        onExportProgress?.({ status: 'error', progress: 0, message: error.message });
+        return { success: false, error: error.message };
+      } finally {
+        if (exportContextRef.current?.OriginalAudio) {
+          window.Audio = exportContextRef.current.OriginalAudio;
+        }
+      }
     }
 
     return (
@@ -1991,7 +1154,7 @@ const CutscenePlayer = forwardRef(
             {sceneMode === 'live' && !backdropSrc ? '🎬 Live In-Scene' : '🖼️ Background Cutscene'}
           </span>
           <span
-            title="Editor stage renders a lightweight 2D preview. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."
+            title="Editor stage runs on the canonical PxcPlayer in 2D preview mode. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."
             style={{
               padding: '3px 8px',
               borderRadius: 999,
@@ -2183,10 +1346,10 @@ const CutscenePlayer = forwardRef(
                   left: `${dp.x || 50}%`,
                   top: `${dp.y || 30}%`,
                   transform: 'translate(-50%, -50%)',
-                  animation: `damageFloat 1s ease-out forwards`,
+                  animation: 'damageFloat 1s ease-out forwards',
                   fontWeight: 800,
                   fontSize: 16,
-                  color: '#ffffff',
+                  color: dp.color || '#ffffff',
                   textShadow: '0 0 10px rgba(0,0,0,0.9)',
                   whiteSpace: 'nowrap',
                 }}
@@ -2231,7 +1394,7 @@ const CutscenePlayer = forwardRef(
               <button
                 key={oIdx}
                 type="button"
-                onClick={() => pendingChoice.onSelect(opt)}
+                onClick={() => pendingChoice.onSelect(oIdx)}
                 style={{
                   padding: '8px 12px',
                   borderRadius: 6,
@@ -2244,7 +1407,7 @@ const CutscenePlayer = forwardRef(
                   textAlign: 'left',
                 }}
               >
-                ▸ {opt.text}
+                ▸ {typeof opt === 'string' ? opt : opt.text}
               </button>
             ))}
           </div>
@@ -2292,7 +1455,7 @@ const CutscenePlayer = forwardRef(
             zIndex: 20,
           }}
         >
-          {scene?.events?.length > 0 ? (
+          {events.length > 0 ? (
             <label
               style={{
                 display: 'flex',
@@ -2309,13 +1472,13 @@ const CutscenePlayer = forwardRef(
                 type="range"
                 aria-label="Scrub cutscene timeline"
                 min={0}
-                max={Math.max(0, scene.events.length - 1)}
+                max={Math.max(0, events.length - 1)}
                 value={Math.max(0, scrubIndex)}
                 onChange={e => scrubToEvent(Number(e.target.value))}
                 style={{ flex: 1 }}
               />
               <span>
-                {scrubIndex >= 0 ? scrubIndex + 1 : 0}/{scene.events.length}
+                {scrubIndex >= 0 ? scrubIndex + 1 : 0}/{events.length}
               </span>
             </label>
           ) : (

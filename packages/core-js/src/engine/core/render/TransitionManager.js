@@ -12,10 +12,120 @@
 \*                                                 */
 
 import { fetchTransitionShaderFiles } from './shaders.js';
+import { linkGlProgram } from './ShaderManager.js';
 
 /**
- * TransitionManager - Manages screen transitions (fade, cross, swirl, etc.).
- * Extracted from RenderManager to improve separation of concerns.
+ * Canonical mapping from transition names/aliases to native pixel transition kinds
+ * supported by `PixelVfxOverlayRenderer.playPixelTransition(kind, options)`.
+ * Used by TransitionManager, PxcPlayer, CutsceneManager, and scripting bindings.
+ */
+export const PIXEL_TRANSITION_ALIASES = Object.freeze({
+  bayer_fade: { type: 'bayer_fade' },
+  iris_wipe: { type: 'iris_wipe' },
+  iris: { type: 'iris_wipe' },
+  iris_in: { type: 'iris_wipe', direction: 'in' },
+  iris_out: { type: 'iris_wipe', direction: 'out' },
+  circle: { type: 'iris_wipe' },
+  scanline_wipe: { type: 'scanline_wipe' },
+  shutter: { type: 'scanline_wipe' },
+  blinds: { type: 'scanline_wipe' },
+  battle_shatter: { type: 'battle_shatter' },
+  pixelate_dissolve: { type: 'pixelate_dissolve' },
+  pixel_dissolve: { type: 'pixelate_dissolve' },
+  dissolve: { type: 'pixelate_dissolve' },
+  dither: { type: 'pixelate_dissolve' },
+  radial_flash: { type: 'radial_flash' },
+  flash: { type: 'radial_flash' },
+  dimension_crack: { type: 'dimension_crack' },
+  white_out: { type: 'white_out' },
+  white: { type: 'white_out' },
+  white_flash: { type: 'white_out' },
+  clock_wipe: { type: 'clock_wipe' },
+  clock: { type: 'clock_wipe' },
+  vortex_swirl: { type: 'vortex_swirl' },
+  vortex: { type: 'vortex_swirl' },
+  swirl_pixel: { type: 'vortex_swirl' },
+  glitch_tear: { type: 'glitch_tear' },
+  glitch: { type: 'glitch_tear' },
+});
+
+/** Canonical WebGL shader transition names (matching `fetchTransitionShaderFiles`). */
+export const SHADER_TRANSITIONS = Object.freeze([
+  'fade',
+  'fade-in',
+  'fade-out',
+  'fade_in',
+  'fade_out',
+  'fadeIn',
+  'fadeOut',
+  'cross',
+  'crossblur',
+  'cross-blur',
+  'swirl',
+  'blur',
+  'blur-in',
+  'blur-out',
+]);
+
+const SHADER_TRANSITION_SET = new Set(SHADER_TRANSITIONS.map(n => n.toLowerCase()));
+
+/**
+ * Resolves any transition name or alias into a canonical descriptor:
+ *   - `{ kind: 'none', durationMs: 0 }`
+ *   - `{ kind: 'pixel', type, direction, durationMs }`
+ *   - `{ kind: 'shader', effect, direction, durationMs, unknown? }`
+ * @param {string} [effect='fade']
+ * @param {Object} [options={}]
+ * @returns {{kind: 'none'|'pixel'|'shader', type?: string, effect?: string, direction: 'in'|'out', durationMs: number, unknown?: boolean, requestedEffect?: string}}
+ */
+export function resolveTransition(effect = 'fade', options = {}) {
+  const rawName = String(effect || 'fade').trim();
+  const lower = rawName.toLowerCase();
+  if (lower === 'none') {
+    return { kind: 'none', direction: 'out', durationMs: 0, requestedEffect: rawName };
+  }
+
+  const durationMs = Math.max(0, Number(options.duration ?? options.durationMs ?? 500));
+  let explicitDir = options.direction ? String(options.direction).toLowerCase() : null;
+  if (!explicitDir) {
+    if (lower.endsWith('-in') || lower.endsWith('_in') || lower === 'fadein') explicitDir = 'in';
+    else if (lower.endsWith('-out') || lower.endsWith('_out') || lower === 'fadeout')
+      explicitDir = 'out';
+  }
+
+  const pixelSpec = PIXEL_TRANSITION_ALIASES[lower];
+  if (pixelSpec) {
+    const direction = explicitDir || pixelSpec.direction || 'out';
+    return {
+      kind: 'pixel',
+      type: pixelSpec.type,
+      direction: direction === 'in' ? 'in' : 'out',
+      durationMs,
+      requestedEffect: rawName,
+    };
+  }
+
+  const known = SHADER_TRANSITION_SET.has(lower);
+  let shaderEffect = lower;
+  if (!known || lower === 'fade_in' || lower === 'fade_out' || lower === 'fadein' || lower === 'fadeout') {
+    shaderEffect = 'fade';
+  }
+
+  return {
+    kind: 'shader',
+    effect: shaderEffect,
+    direction: explicitDir === 'in' ? 'in' : 'out',
+    durationMs,
+    unknown: !known,
+    requestedEffect: rawName,
+  };
+}
+
+/**
+ * TransitionManager - Unified screen transition coordinator.
+ * Routes pixel overlay transitions (bayer_fade, iris_wipe, battle_shatter, etc.)
+ * through the pixel VFX overlay and WebGL shader transitions (fade, cross, blur, swirl)
+ * through the WebGL transition quad.
  */
 export default class TransitionManager {
   /**
@@ -45,15 +155,40 @@ export default class TransitionManager {
   }
 
   /**
-   * Begins a screen transition.
-   * @param {{effect?: string, direction?: 'out'|'in', duration?: number}} params - Transition parameters.
+   * Begins a screen transition (pixel overlay or WebGL shader).
+   * @param {{effect?: string, type?: string, direction?: 'out'|'in', duration?: number, durationMs?: number, color?: string, edge?: string}} params
    * @returns {Promise<void>} Resolves when the transition has completed.
    */
   start(params = {}) {
     if (this.engine?.lifecycle && !this.engine.lifecycle.matches('running')) {
       return Promise.resolve();
     }
-    const { effect = 'fade', direction = 'out', duration = 1000 } = params;
+    const resolved = resolveTransition(params.effect || params.type || 'fade', params);
+    if (resolved.kind === 'none') {
+      return Promise.resolve();
+    }
+
+    if (resolved.unknown && typeof console !== 'undefined') {
+      console.warn(
+        `[TransitionManager] Unknown transition "${resolved.requestedEffect}"; falling back to "fade".`
+      );
+    }
+
+    // Route pixel transitions to the pixel VFX overlay when available
+    if (resolved.kind === 'pixel' && typeof this.engine?.playPixelTransition === 'function') {
+      return Promise.resolve(
+        this.engine.playPixelTransition(resolved.type, {
+          ...params,
+          duration: resolved.durationMs,
+          durationMs: resolved.durationMs,
+          direction: resolved.direction,
+        })
+      );
+    }
+
+    const effect = resolved.kind === 'shader' ? resolved.effect : 'fade';
+    const direction = resolved.direction;
+    const duration = resolved.durationMs;
 
     const schedule = () => {
       this.isTransitioning = true;
@@ -180,20 +315,10 @@ export default class TransitionManager {
     }
 
     const [vsSource, fsSource] = fetchTransitionShaderFiles(effectName);
-
-    const vertexShader = this.renderManager.loadShader(gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = this.renderManager.loadShader(gl.FRAGMENT_SHADER, fsSource);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.bindAttribLocation(program, 0, 'aPosition');
-    gl.linkProgram(program);
-
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(
-        `Could not link transition shader program for effect "${effect}": ${gl.getProgramInfoLog(program)}`
-      );
-    }
+    const program = linkGlProgram(gl, vsSource, fsSource, {
+      label: `transition:${effect}`,
+      bindAttribs: [[0, 'aPosition']],
+    });
 
     const quadBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
@@ -204,14 +329,11 @@ export default class TransitionManager {
     const uDirection = gl.getUniformLocation(program, 'uDirection');
 
     this.transitionGL[effect] = {
-      program: program,
+      program,
       buffer: quadBuffer,
-      uProgress: uProgress,
-      uDirection: uDirection,
+      uProgress,
+      uDirection,
     };
-
-    gl.deleteShader(vertexShader);
-    gl.deleteShader(fragmentShader);
   }
 
   /**

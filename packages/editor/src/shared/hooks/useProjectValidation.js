@@ -3,18 +3,20 @@
  *     PixoSpritz – Editor – Project Validation Hook (ED-01/ED-05)
  * ---------------------------------------------------------------
  * Runs the unified preflight validator (`runPreflightValidation`)
- * against the active package whenever the archive, manifest, or
- * dirty paths change, feeding one report to both the Problems
- * dock and the Export gate.
+ * against the active package whenever the archive, manifest, dirty
+ * paths, or saved files change, feeding one authoritative report
+ * to the status bar, Problems dock, Asset Inspector, and Export gate.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { runPreflightValidation } from '../../core/validation/preflightValidator.js';
 
 export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
   const [validationReport, setValidationReport] = useState(null);
+  const runIdRef = useRef(0);
 
   const validatePackage = useCallback(async () => {
+    const runId = ++runIdRef.current;
     if (!zip) {
       setValidationReport(null);
       return null;
@@ -22,8 +24,10 @@ export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
     const errors = [];
     const warnings = [];
     const issues = [];
+    let stats = { fileCount: 0, totalBytes: 0, oversizedTextures: 0 };
     try {
       const report = await runPreflightValidation(zip);
+      if (report?.stats) stats = report.stats;
       for (const issue of report?.issues || []) {
         const path = issue.filePath || issue.path || 'package';
         const severity = issue.severity === 'error' ? 'error' : 'warning';
@@ -32,6 +36,7 @@ export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
           severity,
           code: issue.code || 'preflight',
           path,
+          filePath: path,
           message: issue.message,
         });
         if (severity === 'error') errors.push(msg);
@@ -43,21 +48,43 @@ export function useProjectValidation({ zip, manifestData, dirtyPaths }) {
         severity: 'warning',
         code: 'validator',
         path: 'package',
+        filePath: 'package',
         message: `Validation check skipped: ${err.message}`,
       });
     }
-    const next = { errors, warnings, issues };
-    setValidationReport(next);
+    const next = {
+      valid: errors.length === 0,
+      errors,
+      warnings,
+      errorCount: errors.length,
+      warningCount: warnings.length,
+      issues,
+      stats,
+    };
+    if (runId === runIdRef.current) {
+      setValidationReport(next);
+    }
     return next;
   }, [zip]);
 
   useEffect(() => {
     if (!zip) {
+      runIdRef.current += 1;
       setValidationReport(null);
       return;
     }
     void validatePackage();
   }, [zip, manifestData, validatePackage, dirtyPaths]);
+
+  // Re-run unified validation immediately whenever any file is persisted to the package.
+  useEffect(() => {
+    if (!zip || typeof document === 'undefined') return undefined;
+    const onFileSaved = () => {
+      void validatePackage();
+    };
+    document.addEventListener('px:package-file-saved', onFileSaved);
+    return () => document.removeEventListener('px:package-file-saved', onFileSaved);
+  }, [zip, validatePackage]);
 
   return {
     validationReport,

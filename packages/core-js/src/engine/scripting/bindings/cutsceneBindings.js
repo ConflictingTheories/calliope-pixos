@@ -1,4 +1,5 @@
 import { debug } from '@Engine/utils/debug-logger.js';
+import { resolveTransition } from '@Engine/core/render/TransitionManager.js';
 
 /**
  * PixoScript bindings for cutscenes, SpritzCut (.pxc), pixel VFX, and screen transitions.
@@ -50,9 +51,16 @@ export function createCutsceneBindings({
         console.warn('Failed to show cutout', e);
       }
     },
-    play_pixel_vfx: (kind, opts) => {
+    play_pixel_vfx: (kind, xOrOpts, yOrOpts, opts) => {
       try {
-        const o = toPlainVal(opts) || {};
+        let o = {};
+        if (xOrOpts && typeof xOrOpts === 'object') {
+          o = toPlainVal(xOrOpts) || {};
+        } else {
+          o = toPlainVal(opts) || {};
+          if (xOrOpts !== undefined) o.x = Number(xOrOpts);
+          if (yOrOpts !== undefined) o.y = Number(yOrOpts);
+        }
         if (typeof engine.playPixelVfx === 'function') {
           return engine.playPixelVfx(String(kind || 'fire'), o);
         }
@@ -74,15 +82,22 @@ export function createCutsceneBindings({
         const o = toPlainVal(opts) || {};
         const duration = Number(o.duration ?? 600);
         const direction = o.direction || 'out';
-        if (typeof engine.playPixelTransition === 'function') {
-          await engine.playPixelTransition(String(kind), { ...o, duration, direction });
+        const resolved = resolveTransition(String(kind), { ...o, duration, direction });
+        if (resolved.kind === 'none') return true;
+        if (resolved.kind === 'pixel' && typeof engine.playPixelTransition === 'function') {
+          await engine.playPixelTransition(resolved.type, {
+            ...o,
+            duration: resolved.durationMs,
+            direction: resolved.direction,
+          });
           return true;
         }
         if (engine.renderManager?.startTransition) {
           await engine.renderManager.startTransition({
-            effect: String(kind),
-            direction,
-            duration,
+            ...o,
+            effect: resolved.effect || String(kind),
+            direction: resolved.direction,
+            duration: resolved.durationMs,
           });
           return true;
         }
@@ -172,15 +187,14 @@ export function createCutsceneBindings({
       };
     },
     run_transition: (effect = 'fade', direction = 'out', duration = 500) => {
-      return () =>
-        new Promise(resolve => {
-          const rm = engine.renderManager;
-          if (!rm) {
-            resolve();
-            return;
-          }
-          rm.startTransition({ effect, direction, duration }).then(() => resolve());
-        });
+      return () => {
+        if (engine.cutsceneManager?.player?.doTransition) {
+          return engine.cutsceneManager.player.doTransition(effect, { direction, duration });
+        }
+        const rm = engine.renderManager;
+        if (!rm?.startTransition) return Promise.resolve();
+        return rm.startTransition({ effect, direction, duration });
+      };
     },
     play_pxc_cutscene: async (filePath, options = {}) => {
       const optsObj = toPlainVal(options) || {};

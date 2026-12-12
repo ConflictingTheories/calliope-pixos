@@ -248,6 +248,82 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       await sky.setSkyboxShader(String(shaderName || 'cosmic'));
       return true;
     },
+    set_skybox_params: (paramsTbl = {}) => {
+      const sky = engine.renderManager?.skyboxManager;
+      if (!sky || typeof sky.setSkyboxParams !== 'function') return false;
+      sky.setSkyboxParams(toPlainVal(paramsTbl) || {});
+      return true;
+    },
+    set_atmosphere_preset: (preset, overridesTbl) => {
+      const zone = engine.spritz?.world?.currentZone;
+      if (!zone || typeof zone.applyAtmosphere !== 'function') return false;
+      const overrides = toPlainVal(overridesTbl) || {};
+      zone.applyAtmosphere({ preset: String(preset || 'astral'), ...overrides });
+      return true;
+    },
+    play_pixel_vfx: (kind, optsTbl) => {
+      try {
+        const opts = toPlainVal(optsTbl) || {};
+        if (typeof engine.playPixelVfx !== 'function') return null;
+        return engine.playPixelVfx(String(kind || 'fire'), opts) || null;
+      } catch (e) {
+        console.warn('[play_pixel_vfx] failed:', e);
+        return null;
+      }
+    },
+    play_pixel_transition: async (kind = 'bayer_fade', optsTbl) => {
+      try {
+        const opts = toPlainVal(optsTbl) || {};
+        if (typeof engine.playPixelTransition !== 'function') return false;
+        await engine.playPixelTransition(String(kind), opts);
+        return true;
+      } catch (e) {
+        console.warn('[play_pixel_transition] failed:', e);
+        return false;
+      }
+    },
+    register_vfx_definition: defTbl => {
+      const def = toPlainVal(defTbl);
+      if (!def || typeof def !== 'object') return null;
+      try {
+        const ids = engine.registerVfxDefinitions?.(def);
+        return Array.isArray(ids) ? ids[0] || null : ids || null;
+      } catch (e) {
+        console.warn('[register_vfx_definition] failed:', e);
+        return null;
+      }
+    },
+    play_vfx_definition: (defTbl, optsTbl) => {
+      const def = toPlainVal(defTbl);
+      if (!def || typeof def !== 'object') return null;
+      try {
+        return engine.playVfxDefinition?.(def, toPlainVal(optsTbl) || {}) || null;
+      } catch (e) {
+        console.warn('[play_vfx_definition] failed:', e);
+        return null;
+      }
+    },
+    list_pixel_vfx: category => {
+      const list = engine.listPixelVfx?.(category ? String(category) : null) || [];
+      return toLuaVal ? toLuaVal(list) : list;
+    },
+    clear_pixel_vfx: kind => {
+      try {
+        engine.clearPixelVfx?.(kind ? String(kind) : null);
+        return true;
+      } catch (e) {
+        console.warn('[clear_pixel_vfx] failed:', e);
+        return false;
+      }
+    },
+    pause_pixel_vfx: (paused = true) => {
+      engine.pausePixelVfx?.(Boolean(paused));
+      return true;
+    },
+    set_pixel_vfx_time_scale: (scale = 1) => {
+      engine.setPixelVfxTimeScale?.(Number(scale));
+      return true;
+    },
     flash_screen: (colorOrR = [1, 1, 1], durationOrG = 220, intensityOrB = 0.85, posDuration, posIntensity) => {
       let col;
       let dur;

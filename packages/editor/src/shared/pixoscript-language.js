@@ -654,8 +654,65 @@ export const PIXOS_API = {
     category: 'Effects',
   },
   'pixos.play_pixel_vfx': {
-    signature: 'play_pixel_vfx(preset: string, x: number, y: number, opts?: table)',
-    description: 'Plays a procedural pixel-art VFX burst at screen or world coordinates.',
+    signature: 'play_pixel_vfx(preset: string, opts?: table)',
+    description:
+      'Plays a procedural pixel-art VFX burst. Accepts either (preset, {x, y, z, ...opts}) or (preset, x, y, {opts}).',
+    params: [
+      'preset: Effect id (fire, slash, ice_nova, holy_beam, meteor_rain, ...)',
+      'opts: { x, y, z, count, scale, intensity, duration, loop, palette = {#rrggbb,...}, seed, target, space }',
+    ],
+    example:
+      'pixos.play_pixel_vfx("crimson_flame", { x = 5, y = 5, scale = 1.4, palette = { "#fff", "#f43f5e" } })',
+    category: 'Effects',
+  },
+  'pixos.play_pixel_transition': {
+    signature: 'play_pixel_transition(preset: string, opts?: table)',
+    description:
+      'Plays a native pixel-art screen transition (bayer_fade, iris_wipe, scanline_wipe, battle_shatter, pixelate_dissolve, radial_flash, dimension_crack, white_out, clock_wipe, vortex_swirl, glitch_tear).',
+    category: 'Effects',
+  },
+  'pixos.register_vfx_definition': {
+    signature: 'register_vfx_definition(def: table)',
+    description:
+      'Registers a runtime VFX definition ({ id, base, label, overrides }) so it can be spawned by id.',
+    category: 'Effects',
+  },
+  'pixos.play_vfx_definition': {
+    signature: 'play_vfx_definition(def: table, opts?: table)',
+    description: 'Spawns a one-shot VFX from an inline definition table.',
+    category: 'Effects',
+  },
+  'pixos.list_pixel_vfx': {
+    signature: 'list_pixel_vfx(category?: string)',
+    description: 'Returns the registered pixel VFX metadata table (id, category, label, duration).',
+    returns: 'table',
+    category: 'Effects',
+  },
+  'pixos.clear_pixel_vfx': {
+    signature: 'clear_pixel_vfx(kind?: string)',
+    description: 'Clears all active pixel VFX or only the effects of a specific kind.',
+    category: 'Effects',
+  },
+  'pixos.pause_pixel_vfx': {
+    signature: 'pause_pixel_vfx(paused?: boolean)',
+    description: 'Freezes/resumes the clock of all active pixel VFX and transitions.',
+    category: 'Effects',
+  },
+  'pixos.set_pixel_vfx_time_scale': {
+    signature: 'set_pixel_vfx_time_scale(scale: number)',
+    description: 'Sets a global playback speed multiplier for active pixel VFX (1 = normal).',
+    category: 'Effects',
+  },
+  'pixos.set_skybox_params': {
+    signature: 'set_skybox_params(params: table)',
+    description:
+      'Updates runtime uniforms for the active skybox shader ({ timeScale, tint, sunDir, density, ... }).',
+    category: 'Effects',
+  },
+  'pixos.set_atmosphere_preset': {
+    signature: 'set_atmosphere_preset(preset: string, overrides?: table)',
+    description:
+      'Applies a named atmosphere preset (astral, eclipse, celestial, clear) with optional overrides.',
     category: 'Effects',
   },
   'pixos.emit_particles': {

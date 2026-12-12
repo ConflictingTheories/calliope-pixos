@@ -8,7 +8,7 @@
  * summary, deterministic exportPath, and progress feedback.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
@@ -50,6 +50,8 @@ export function ExportDialog({
   zip,
   repository,
   defaultFileName = 'pixospritz-package',
+  validationReport = null,
+  onRevalidate = null,
   errorCount = 0,
   warningCount = 0,
   dirtyCount = 0,
@@ -59,29 +61,56 @@ export function ExportDialog({
   const toast = useToast();
   const [format, setFormat] = useState('pxz');
   const [fileName, setFileName] = useState(defaultFileName);
-  const [preflight, setPreflight] = useState(null);
+  const [standalonePreflight, setStandalonePreflight] = useState(null);
   const [acknowledgeErrors, setAcknowledgeErrors] = useState(false);
+  const onRevalidateRef = useRef(onRevalidate);
+  onRevalidateRef.current = onRevalidate;
+  const hasExternalReportRef = useRef(Boolean(validationReport));
+  hasExternalReportRef.current = Boolean(validationReport);
+
   useEffect(() => {
     setFileName(defaultFileName);
   }, [defaultFileName]);
   useEffect(() => {
     setAcknowledgeErrors(false);
     if (!open || !zip) {
-      setPreflight(null);
-      return;
+      setStandalonePreflight(null);
+      return undefined;
+    }
+    // Prefer the shell's unified validator so Problems dock and Export gate never disagree (ED-05).
+    if (typeof onRevalidateRef.current === 'function') {
+      void onRevalidateRef.current();
+      return undefined;
+    }
+    if (hasExternalReportRef.current) {
+      return undefined;
     }
     let cancelled = false;
     runPreflightValidation(zip)
       .then(res => {
-        if (!cancelled) setPreflight(res);
+        if (!cancelled) setStandalonePreflight(res);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [open, zip]);
-  const effectiveErrors = preflight ? preflight.errors : errorCount;
-  const effectiveWarnings = preflight ? preflight.warnings : warningCount;
+  const activeReport = validationReport || standalonePreflight;
+  const activeIssues = activeReport?.issues || [];
+  const effectiveErrors = activeReport
+    ? typeof activeReport.errorCount === 'number'
+      ? activeReport.errorCount
+      : Array.isArray(activeReport.errors)
+        ? activeReport.errors.length
+        : activeReport.errors
+    : errorCount;
+  const effectiveWarnings = activeReport
+    ? typeof activeReport.warningCount === 'number'
+      ? activeReport.warningCount
+      : Array.isArray(activeReport.warnings)
+        ? activeReport.warnings.length
+        : activeReport.warnings
+    : warningCount;
   const exportBlocked = effectiveErrors > 0 && !acknowledgeErrors;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -343,7 +372,7 @@ export function ExportDialog({
               {dirtyCount > 0 ? ` (${dirtyCount} unsaved tab edits)` : ''}
             </span>
           </div>
-          {preflight?.issues?.length > 0 && (
+          {activeIssues.length > 0 && (
             <ul
               style={{
                 margin: 0,
@@ -354,31 +383,34 @@ export function ExportDialog({
                 color: 'var(--text-primary, #e2e8f0)',
               }}
             >
-              {preflight.issues.slice(0, 8).map((iss, idx) => (
-                <li key={idx} style={{ marginBottom: 2 }}>
-                  <strong>[{iss.severity}]</strong> {iss.message}{' '}
-                  {onNavigateFile && iss.filePath && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onNavigateFile(iss.filePath);
-                        onClose();
-                      }}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: '#38bdf8',
-                        cursor: 'pointer',
-                        textDecoration: 'underline',
-                        padding: 0,
-                        fontSize: 11,
-                      }}
-                    >
-                      Jump to fix
-                    </button>
-                  )}
-                </li>
-              ))}
+              {activeIssues.slice(0, 8).map((iss, idx) => {
+                const targetPath = iss.filePath || iss.path;
+                return (
+                  <li key={idx} style={{ marginBottom: 2 }}>
+                    <strong>[{iss.severity}]</strong> {iss.message}{' '}
+                    {onNavigateFile && targetPath && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onNavigateFile(targetPath);
+                          onClose();
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: '#38bdf8',
+                          cursor: 'pointer',
+                          textDecoration: 'underline',
+                          padding: 0,
+                          fontSize: 11,
+                        }}
+                      >
+                        Jump to fix
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {effectiveErrors > 0 && (
@@ -463,6 +495,15 @@ ExportDialog.propTypes = {
     read: PropTypes.func,
   }),
   defaultFileName: PropTypes.string,
+  validationReport: PropTypes.shape({
+    valid: PropTypes.bool,
+    errorCount: PropTypes.number,
+    warningCount: PropTypes.number,
+    errors: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
+    warnings: PropTypes.oneOfType([PropTypes.number, PropTypes.array]),
+    issues: PropTypes.arrayOf(PropTypes.object),
+  }),
+  onRevalidate: PropTypes.func,
   errorCount: PropTypes.number,
   warningCount: PropTypes.number,
   dirtyCount: PropTypes.number,

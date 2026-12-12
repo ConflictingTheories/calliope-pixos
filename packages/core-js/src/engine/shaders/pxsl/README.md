@@ -168,6 +168,45 @@ let zoomed = scaleUV(uv, vec2(2.0), vec2(0.5))
 let wavy = waveUV(uv, 0.1, 5.0, time)
 ```
 
+### Pixel-Art Control
+
+```pxsl
+// Snap to a logical low-res pixel grid for crisp nearest-neighbor sampling
+let pxUV = snapPixel(uv, vec2(320.0, 180.0))
+
+// 4x4 ordered Bayer dither: bands gradients into retro pixel steps
+let on = dither(glow, uv * resolution)
+let threshold = bayer4(uv * resolution)
+
+// Quantize colors to a fixed palette band count
+let retro = quantize(color.rgb, 8.0)
+
+// Crisp 1px sprite outline (alpha edge detection)
+let outlined = pixelOutline(texture, uv, texel, 1.0, vec4(0.0, 0.0, 0.0, 1.0))
+
+// Alpha-over composite an effect onto the scene
+fragColor = composite(effect, scene)
+```
+
+### Atmosphere & Sky
+
+```pxsl
+// Vertical sky gradient between horizon and zenith
+let sky = skyGradient(horizon, zenith, dir.y)
+
+// Sun disc with soft corona falloff
+let sun = sunDisc(dir, sunDir, 0.05, 0.2)
+
+// Procedural star field for night skyboxes
+let starlight = stars(dir, 90.0)
+
+// Height-based atmospheric fog
+let fogAmt = heightFog(worldPos.y, 0.0, 0.15, 0.9)
+
+// Soft fade-out at the viewport edges
+color *= edgeFade(uv, 0.15)
+```
+
 ## Usage in JavaScript
 
 ```javascript
