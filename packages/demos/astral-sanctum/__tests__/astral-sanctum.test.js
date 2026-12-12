@@ -1,0 +1,77 @@
+// @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import {
+  validateManifest,
+  validateMap,
+  validateSprite,
+} from 'pixospritz-specs';
+import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
+import { hasPixelVfx, hasTransition } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const demoDir = path.resolve(__dirname, '..');
+const pxzPath = path.join(demoDir, 'astral-sanctum.pxz');
+
+describe('Astral Sanctum Flagship Tech Demo', () => {
+  it('ships a valid manifest, maps, 128x128 boss/summon sprites, and .pxz archive', async () => {
+    expect(fs.existsSync(pxzPath)).toBe(true);
+    const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
+
+    const manifest = JSON.parse(await zip.file('manifest.json').async('string'));
+    const manifestCheck = validateManifest(manifest);
+    expect(manifestCheck.valid).toBe(true);
+    expect(manifestCheck.issues.filter(i => i.severity === 'error')).toEqual([]);
+
+    for (const mapId of ['astral_bridge', 'sanctum_throne']) {
+      const mapData = JSON.parse(await zip.file(`maps/${mapId}/map.json`).async('string'));
+      expect(validateMap(mapData).valid).toBe(true);
+      expect(mapData.skyboxShader).toBe('cosmic');
+      expect(mapData.atmosphere).toBeTruthy();
+      expect(mapData.lights.length).toBeGreaterThanOrEqual(3);
+    }
+
+    for (const spriteId of ['aurelion_archon', 'bahamut_astralis', 'lyra_valkyrie', 'dimension_portal']) {
+      const sp = JSON.parse(await zip.file(`sprites/${spriteId}.json`).async('string'));
+      expect(validateSprite(sp).valid).toBe(true);
+      if (spriteId === 'aurelion_archon' || spriteId === 'bahamut_astralis') {
+        expect(sp.tileSize).toEqual([128, 128]);
+        expect(sp.sheetSize).toEqual([512, 512]);
+      }
+      if (spriteId === 'dimension_portal') {
+        expect(sp.blocking).toBe(false);
+      }
+    }
+  });
+
+  it('exercises new SpritzCut cinematic commands, pixel VFX, and transitions across all cutscenes', async () => {
+    const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
+    const cutscenes = [
+      'cutscenes/sanctum_arrival.pxc',
+      'cutscenes/astral_dimension_sever.pxc',
+      'cutscenes/celestial_judgment.pxc',
+      'cutscenes/eclipse_apocalypse.pxc',
+    ];
+    const seenTypes = new Set();
+    for (const rel of cutscenes) {
+      const text = await zip.file(rel).async('string');
+      const events = parsePxcScript(text);
+      expect(events.length).toBeGreaterThan(5);
+      for (const ev of events) {
+        seenTypes.add(ev.type);
+        if (ev.type === 'vfx' && ev.preset) {
+          expect(hasPixelVfx(ev.preset), `Unknown pixel VFX "${ev.preset}" in ${rel}`).toBe(true);
+        }
+        if (ev.type === 'transition' && ev.effect) {
+          expect(hasTransition(ev.effect), `Unknown transition "${ev.effect}" in ${rel}`).toBe(true);
+        }
+      }
+    }
+    for (const expected of ['skybox', 'fog', 'bloom', 'focal', 'light', 'atmosphere', 'vfx', 'effect', 'transition']) {
+      expect(seenTypes.has(expected), `Expected SpritzCut command @${expected}`).toBe(true);
+    }
+  });
+});

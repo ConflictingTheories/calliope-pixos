@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function AccountModal({
   open,
@@ -12,14 +15,39 @@ export default function AccountModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const modalRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
+    const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+    const container = modalRef.current;
+    const first = container?.querySelector(FOCUSABLE);
+    first?.focus?.();
+
     const onKeyDown = e => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') {
+        onClose?.();
+        return;
+      }
+      if (e.key === 'Tab' && container) {
+        const nodes = Array.from(container.querySelectorAll(FOCUSABLE));
+        if (nodes.length === 0) return;
+        const firstNode = nodes[0];
+        const lastNode = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === firstNode) {
+          e.preventDefault();
+          lastNode.focus();
+        } else if (!e.shiftKey && document.activeElement === lastNode) {
+          e.preventDefault();
+          firstNode.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocus?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -32,7 +60,7 @@ export default function AccountModal({
       aria-label="PixoSpritz Account"
       onClick={onClose}
     >
-      <div className="hub-modal" onClick={e => e.stopPropagation()}>
+      <div className="hub-modal" ref={modalRef} onClick={e => e.stopPropagation()}>
         <div className="hub-modal-header">
           <strong>PixoSpritz Account &amp; Library</strong>
           <button type="button" className="launcher-button secondary compact" onClick={onClose}>
@@ -43,10 +71,8 @@ export default function AccountModal({
           <div>
             <p className="hub-modal-copy">
               Signed in as <strong>{accountSession.user.displayName}</strong> (
-              {accountSession.user.email}).{' '}
-              {accountSession.token === 'local-console-token'
-                ? 'Local preview session active in this browser. Connect a PixoSpritz server to sync PixoSpritz Hub purchases.'
-                : 'Your purchased spritzes and avatars from the PixoSpritz Hub are linked to this PixoSpritz Console.'}
+              {accountSession.user.email}). Your spritzes and avatars from the PixoSpritz Hub are
+              linked to this PixoSpritz Console.
             </p>
             <div className="hub-modal-actions hub-modal-actions-gap">
               <button type="button" className="launcher-button compact" onClick={onViewLibrary}>

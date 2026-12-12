@@ -86,12 +86,28 @@
       },
       "description": "Tileset IDs included in package"
     },
+    "genre": {
+      "type": "string",
+      "description": "Primary genre classification (e.g. jrpg, tactical-rpg, adventure)"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Searchable catalog tags"
+    },
     "sprites": {
       "type": "array",
       "items": {
         "type": "string"
       },
       "description": "Sprite IDs included in package"
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "3D object definition IDs included in package"
     },
     "models": {
       "type": "array",
@@ -106,6 +122,13 @@
         "type": "string"
       },
       "description": "Texture paths included in package"
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Font asset paths included in package"
     },
     "audio": {
       "type": "array",
@@ -134,6 +157,30 @@
         "type": "string"
       },
       "description": "Cutscene definition paths"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Character definition paths or IDs included in package"
+    },
+    "vfx": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "VFX timeline definition paths included in package"
+    },
+    "spriteAnimations": {
+      "type": "object",
+      "description": "Declarative sprite animation bindings",
+      "additionalProperties": true
+    },
+    "gameFlags": {
+      "type": "object",
+      "description": "Initial game state flags",
+      "additionalProperties": true
     },
     "scriptApiVersion": {
       "type": "string",
@@ -433,7 +480,8 @@
         "touch": {
           "type": "object"
         }
-      }
+      },
+      "additionalProperties": true
     },
     "requirements": {
       "type": "object",

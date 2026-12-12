@@ -244,10 +244,9 @@ The left Assets drawer shows the project files grouped by category:
 - Drag and drop `.pxz`/`.zip` packages to load, or drop asset files to add them to the open package
 - Dirty tabs show an unsaved indicator (`●`) and prompt before closing with unsaved changes
 
-### Export & SVRN Bundle
+### Export
 
 - **Export package**: Save as `.pxz` (PixoSpritz package) or `.zip`
-- **Export SVRN Bundle**: Package a deterministic `.svrn` bundle locally with pinned player version metadata
 
 ---
 

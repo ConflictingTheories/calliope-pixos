@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import PixosClient from 'pixospritz-core';
 import ErrorBoundary from './ErrorBoundary.jsx';
@@ -12,17 +12,53 @@ const DEFAULT_CONTROLS = [
   { action: 'Menu / Back', binding: 'Escape' },
 ];
 
-function resolveControlsList(manifest) {
+function formatBindingValue(value) {
+  if (Array.isArray(value)) return value.join(' / ');
+  if (value && typeof value === 'object') {
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('/') : String(v)}`)
+      .join(' · ');
+  }
+  return String(value ?? '');
+}
+
+export function resolveControlsList(manifest) {
   if (Array.isArray(manifest?.controls) && manifest.controls.length > 0) {
     return manifest.controls.map(item => ({
       action: item.action || item.label || 'Action',
-      binding: item.binding || item.keys || '',
+      binding: formatBindingValue(item.binding || item.keys || ''),
     }));
   }
   if (manifest?.controls && typeof manifest.controls === 'object') {
     const entries = Object.entries(manifest.controls);
     if (entries.length > 0) {
-      return entries.map(([action, binding]) => ({ action, binding: String(binding) }));
+      const hasDeviceGroups = entries.some(
+        ([k, v]) =>
+          ['keyboard', 'gamepad', 'touch', 'mouse'].includes(k.toLowerCase()) &&
+          v &&
+          typeof v === 'object' &&
+          !Array.isArray(v)
+      );
+      if (hasDeviceGroups) {
+        const rows = [];
+        for (const [device, map] of entries) {
+          if (map && typeof map === 'object' && !Array.isArray(map)) {
+            for (const [action, binding] of Object.entries(map)) {
+              rows.push({
+                action: `${action} (${device})`,
+                binding: formatBindingValue(binding),
+              });
+            }
+          } else {
+            rows.push({ action: device, binding: formatBindingValue(map) });
+          }
+        }
+        if (rows.length > 0) return rows;
+      }
+      return entries.map(([action, binding]) => ({
+        action,
+        binding: formatBindingValue(binding),
+      }));
     }
   }
   return DEFAULT_CONTROLS;
@@ -66,14 +102,40 @@ export default function PlayingView({
   onEngineReady,
 }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreWrapRef = useRef(null);
 
   useEffect(() => {
     if (!showMoreMenu) return undefined;
     const onKeyDown = e => {
-      if (e.key === 'Escape') setShowMoreMenu(false);
+      if (e.key === 'Escape') {
+        setShowMoreMenu(false);
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = Array.from(
+          moreWrapRef.current?.querySelectorAll('[role="menuitem"]') || []
+        );
+        if (items.length === 0) return;
+        e.preventDefault();
+        const idx = items.indexOf(document.activeElement);
+        const next =
+          e.key === 'ArrowDown'
+            ? (idx + 1) % items.length
+            : (idx - 1 + items.length) % items.length;
+        items[next]?.focus();
+      }
+    };
+    const onPointerDown = e => {
+      if (moreWrapRef.current && !moreWrapRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [showMoreMenu]);
 
   const remixUrl =
@@ -126,7 +188,7 @@ export default function PlayingView({
             >
               {isFullscreen ? 'Exit Full' : 'Fullscreen'}
             </button>
-            <div className="console-more-wrap">
+            <div className="console-more-wrap" ref={moreWrapRef}>
               <button
                 type="button"
                 className="launcher-button secondary compact"
@@ -147,7 +209,11 @@ export default function PlayingView({
                       setShowMoreMenu(false);
                     }}
                   >
-                    {touchPadMode === true ? 'Hide Touch Pad' : 'Show Touch Pad'}
+                    {touchPadMode === 'auto'
+                      ? 'Touch Pad: Auto (Switch On)'
+                      : touchPadMode === true
+                        ? 'Touch Pad: On (Switch Off)'
+                        : 'Touch Pad: Off (Switch Auto)'}
                   </button>
                   <button
                     type="button"

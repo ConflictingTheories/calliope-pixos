@@ -31,5 +31,6 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     const craft = PERSPECTIVES.find(p => p.id === 'craft');
     expect(craft.tools).toContain('character-builder');
     expect(craft.tools).toContain('avatar-viewer');
+    expect(getPerspectiveForTool('nonexistent-tool')).toBeNull();
   });
 });

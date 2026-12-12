@@ -150,13 +150,31 @@ export class SaveCoordinator {
   /**
    * Autosave dirty documents on an interval.  Returns a stop function.
    * Status (not alerts) surfaces progress to the shell.
+   *
+   * Optionally coordinates external tool tabs (e.g. tools writing via
+   * `px:shell-save`) alongside `ProjectStore` documents so SaveCoordinator
+   * remains the single autosave timer owner across the editor (ED-04).
+   *
+   * @param {object} [options]
+   * @param {number} [options.intervalMs=30000]
+   * @param {() => boolean} [options.hasExternalDirty]
+   * @param {() => (void|Promise<void>)} [options.onAutosaveExternal]
    */
-  enableAutosave({ intervalMs = 30000 } = {}) {
+  enableAutosave({ intervalMs = 30000, hasExternalDirty = null, onAutosaveExternal = null } = {}) {
     this.disableAutosave();
     this.autosaveTimer = setInterval(() => {
-      if (this.store.isDirty) {
-        this.emit('autosave', { dirty: this.store.dirtyDocuments() });
-        void this.saveAll();
+      const storeDirty = this.store.isDirty ? this.store.dirtyDocuments() : [];
+      const externalDirty = typeof hasExternalDirty === 'function' && Boolean(hasExternalDirty());
+      if (storeDirty.length > 0 || externalDirty) {
+        this.emit('autosave', { dirty: storeDirty, hasExternalDirty: externalDirty });
+        if (storeDirty.length > 0) {
+          void this.saveAll();
+        }
+        if (externalDirty && typeof onAutosaveExternal === 'function') {
+          void Promise.resolve(onAutosaveExternal()).catch(err => {
+            console.error('[SaveCoordinator] external autosave callback threw:', err);
+          });
+        }
       }
     }, intervalMs);
     if (typeof this.autosaveTimer.unref === 'function') this.autosaveTimer.unref();

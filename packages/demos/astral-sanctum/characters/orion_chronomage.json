@@ -1,0 +1,11 @@
+{
+  "id": "orion_chronomage",
+  "name": "Orion, Chronomage",
+  "classId": "chronomage",
+  "outfitId": "chronomage_vestment",
+  "sprite": "sprites/orion_chronomage.json",
+  "portraitSrc": "textures/portraits/orion_chronomage.png",
+  "skills": [
+    "astral_dimension_sever"
+  ]
+}

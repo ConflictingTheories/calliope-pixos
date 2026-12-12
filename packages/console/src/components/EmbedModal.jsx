@@ -1,15 +1,43 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { buildEmbedSnippet } from '../manifest-url.js';
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function EmbedModal({ item, copied, onCopy, onClose }) {
+  const modalRef = useRef(null);
+
   useEffect(() => {
     if (!item) return undefined;
+    const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+    const container = modalRef.current;
+    container?.querySelector(FOCUSABLE)?.focus?.();
+
     const onKeyDown = e => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') {
+        onClose?.();
+        return;
+      }
+      if (e.key === 'Tab' && container) {
+        const nodes = Array.from(container.querySelectorAll(FOCUSABLE));
+        if (nodes.length === 0) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocus?.focus?.();
+    };
   }, [item, onClose]);
 
   if (!item) return null;
@@ -29,7 +57,7 @@ export default function EmbedModal({ item, copied, onCopy, onClose }) {
       aria-label={`Embed ${title}`}
       onClick={onClose}
     >
-      <div className="hub-modal" onClick={e => e.stopPropagation()}>
+      <div className="hub-modal" ref={modalRef} onClick={e => e.stopPropagation()}>
         <div className="hub-modal-header">
           <strong>Embed “{title}”</strong>
           <button type="button" className="launcher-button secondary compact" onClick={onClose}>

@@ -434,6 +434,125 @@ export const filmGrain = {
 };
 
 /**
+ * Focal Shift / HD-2D Tilt-Shift Depth of Field Effect
+ * Blurs the foreground and background around a configurable focal band with soft bokeh boost
+ */
+export const focalShift = {
+  vs: commonVS,
+  fs: `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTexture;
+    uniform vec2 uResolution;
+    uniform float uFocusY;       // 0-1 vertical focal center (0.5 = center)
+    uniform float uFocusRange;   // 0-0.5 half-width of sharp focal band
+    uniform float uBlurAmount;   // Blur radius multiplier (0-4)
+    uniform float uBokehBoost;   // Highlights boost in blurred regions (0-1)
+    uniform float uTiltAngle;    // Slight focal plane tilt in radians
+
+    void main() {
+        vec2 safeRes = max(vec2(1.0), uResolution);
+        vec2 centered = vUV - vec2(0.5, uFocusY);
+        float c = cos(uTiltAngle);
+        float s = sin(uTiltAngle);
+        float planeDist = abs(centered.x * s + centered.y * c);
+        float coc = smoothstep(uFocusRange, uFocusRange + 0.28, planeDist);
+
+        vec4 base = texture2D(uTexture, vUV);
+        if (coc < 0.01 || uBlurAmount <= 0.01) {
+            gl_FragColor = base;
+            return;
+        }
+
+        vec3 accum = vec3(0.0);
+        float weightSum = 0.0;
+        float radius = coc * uBlurAmount * 2.2;
+
+        // 13-tap disc/bokeh kernel
+        for (int x = -2; x <= 2; x++) {
+            for (int y = -2; y <= 2; y++) {
+                float d2 = float(x * x + y * y);
+                if (d2 > 5.0) continue;
+                vec2 offset = vec2(float(x), float(y)) * radius / safeRes;
+                vec3 tap = texture2D(uTexture, clamp(vUV + offset, 0.0, 1.0)).rgb;
+                float lum = dot(tap, vec3(0.2126, 0.7152, 0.0722));
+                float w = exp(-d2 * 0.22) * (1.0 + uBokehBoost * smoothstep(0.65, 1.0, lum) * 1.6);
+                accum += tap * w;
+                weightSum += w;
+            }
+        }
+
+        vec3 blurred = accum / max(0.0001, weightSum);
+        gl_FragColor = vec4(mix(base.rgb, blurred, coc), base.a);
+    }
+  `,
+};
+
+/**
+ * Radial / Zoom Speed-Lines Blur Effect
+ * Dramatic anime / Disgaea-style impact zoom blur radiating from a focus point
+ */
+export const radialBlur = {
+  vs: commonVS,
+  fs: `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTexture;
+    uniform vec2 uCenter;       // Normalized focus point (0.5, 0.5)
+    uniform float uStrength;    // Blur streak strength (0-0.15)
+    uniform float uEdgeDarken;  // Dramatic peripheral darkening (0-1)
+
+    void main() {
+        vec2 dir = vUV - uCenter;
+        float dist = length(dir);
+        vec3 accum = vec3(0.0);
+        float weightSum = 0.0;
+
+        for (int i = 0; i < 8; i++) {
+            float t = float(i) / 7.0;
+            float w = 1.0 - t * 0.65;
+            vec2 sampleUV = clamp(vUV - dir * uStrength * t, 0.0, 1.0);
+            accum += texture2D(uTexture, sampleUV).rgb * w;
+            weightSum += w;
+        }
+
+        vec3 color = accum / max(0.0001, weightSum);
+        color *= 1.0 - uEdgeDarken * smoothstep(0.25, 0.85, dist);
+        gl_FragColor = vec4(color, 1.0);
+    }
+  `,
+};
+
+/**
+ * Color Grading & Impact Flash Effect
+ * Atmospheric tinting, exposure, contrast, saturation, and dramatic screen flashes
+ */
+export const colorGrade = {
+  vs: commonVS,
+  fs: `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTexture;
+    uniform vec3 uTint;         // RGB tint multiplier (1,1,1 = neutral)
+    uniform float uExposure;    // Exposure multiplier (1.0 = neutral)
+    uniform float uContrast;    // Contrast multiplier (1.0 = neutral)
+    uniform float uSaturation;  // Saturation multiplier (1.0 = neutral)
+    uniform float uFlash;       // Flash blend amount (0-1)
+    uniform vec3 uFlashColor;   // Flash RGB color
+
+    void main() {
+        vec4 base = texture2D(uTexture, vUV);
+        vec3 color = base.rgb * uTint * uExposure;
+        color = (color - 0.5) * uContrast + 0.5;
+        float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
+        color = mix(vec3(lum), color, uSaturation);
+        color = mix(color, uFlashColor, clamp(uFlash, 0.0, 1.0));
+        gl_FragColor = vec4(clamp(color, 0.0, 1.0), base.a);
+    }
+  `,
+};
+
+/**
  * Get all available effects
  */
 export const effects = {
@@ -449,6 +568,9 @@ export const effects = {
   vignette,
   pixelate,
   filmGrain,
+  focalShift,
+  radialBlur,
+  colorGrade,
 };
 
 export default effects;

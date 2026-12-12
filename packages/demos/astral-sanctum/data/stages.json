@@ -1,0 +1,12 @@
+[
+  {
+    "id": "astral_bridge",
+    "name": "Astral Bridge — Starlight Approach",
+    "mapId": "astral_bridge"
+  },
+  {
+    "id": "sanctum_throne",
+    "name": "Sanctum Throne — Eclipse Altar",
+    "mapId": "sanctum_throne"
+  }
+]

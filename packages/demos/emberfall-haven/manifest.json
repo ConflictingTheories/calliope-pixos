@@ -102,6 +102,7 @@
     "cutscenes/vespera_awakening.pxc",
     "cutscenes/vfx_lantern_flare.pxc"
   ],
+  "vfx": ["vfx/lantern_flare.vfx.json", "vfx/spire_resonance.vfx.json"],
   "byoc": {
     "enabled": true,
     "policy": "universe",

@@ -5,6 +5,9 @@ import { getRuntimeCapabilities } from '../shared/runtimeCapabilities.js';
 
 const SESSION_KEY = 'pixospritz_account_session';
 const DEFAULT_API_BASE = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
+const ALLOW_DEMO_AUTH = Boolean(
+  import.meta.env?.DEV || import.meta.env?.VITE_ALLOW_DEMO_AUTH === 'true'
+);
 
 export function readCreatorSession() {
   try {
@@ -320,14 +323,16 @@ export default function CreatorAccountGate({
               <UIButton type="submit" variant="primary" disabled={busy}>
                 {mode === 'register' ? 'Register & Link Editor' : 'Sign In'}
               </UIButton>
-              <UIButton
-                type="button"
-                variant="ghost"
-                disabled={busy}
-                onClick={handleDemoCreatorLogin}
-              >
-                ⚡ Demo Creator (@lanternkeeper)
-              </UIButton>
+              {ALLOW_DEMO_AUTH && (
+                <UIButton
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={handleDemoCreatorLogin}
+                >
+                  ⚡ Demo Creator (creator@pixospritz.dev)
+                </UIButton>
+              )}
             </div>
           </form>
 

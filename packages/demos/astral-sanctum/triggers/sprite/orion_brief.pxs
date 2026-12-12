@@ -1,0 +1,4 @@
+pixos.show_message("Press [F] anytime to toggle HD-2D Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
+  speaker = 'Orion, Chronomage',
+  portrait = 'textures/portraits/orion_chronomage.png'
+})

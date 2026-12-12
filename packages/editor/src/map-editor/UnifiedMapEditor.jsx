@@ -43,6 +43,14 @@ import {
   resolveAssetPath,
   extractCellTile,
 } from './model/mapDocument.js';
+import {
+  lineCells,
+  resolveAutotileVariant as resolveAutotileVariantOp,
+  refreshAutotileNeighbors as refreshAutotileNeighborsOp,
+  computeHeightOpAt,
+} from './model/mapBrushOps.js';
+import { useMapHistory } from './hooks/useMapHistory.js';
+import { useShellSave } from '../shared/hooks/useShellSave.js';
 import { LAYER_LEGEND, FACINGS } from './model/mapUi.js';
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
@@ -444,51 +452,22 @@ function UnifiedMapEditor({
   const [newMapWidth, setNewMapWidth] = useState(17);
   const [newMapHeight, setNewMapHeight] = useState(19);
 
-  // History
-  const [history, setHistory] = useState([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
-  const historyRef = useRef([]);
-  const historyIndexRef = useRef(-1);
-  const undoRef = useRef(null);
-  const redoRef = useRef(null);
-  // Human-readable label for the most recent undoable map action, set by
-  // pushHistory (e.g. 'Paint tiles', 'Map edit').  Exposed to the shell bus
-  // so the undo button can show "Undo: Paint tiles".
-  const lastUndoLabelRef = useRef('Map edit');
-  const onRegisterRef = useRef(onRegisterUndoHandler);
-  onRegisterRef.current = onRegisterUndoHandler;
-
-  // Register this editor's undo/redo as the active shell handler so Ctrl+Z
-  // targets the map document while this editor is mounted.  Cleared on
-  // unmount so the shell command stack resumes.
-  useEffect(() => {
-    const handler = {
-      undo: () => {
-        const fn = undoRef.current;
-        return typeof fn === 'function' ? fn() : false;
-      },
-      redo: () => {
-        const fn = redoRef.current;
-        return typeof fn === 'function' ? fn() : false;
-      },
-      getUndoLabel: () => lastUndoLabelRef.current || 'Map edit',
-      getRedoLabel: () => lastUndoLabelRef.current || 'Map edit',
-      canUndo: () => historyIndexRef.current > 0,
-      canRedo: () =>
-        historyRef.current != null && historyIndexRef.current < historyRef.current.length - 1,
-    };
-    onRegisterRef.current?.(handler);
-    return () => onRegisterRef.current?.(null);
+  // Single-source history store (ED-02) — drives both React UI and CommandBus/keymaps.
+  const restoreSnapshot = useCallback(state => {
+    setCells(state.cells);
+    setHeights(state.heights);
+    setAttributes(state.attributes);
+    if (state.sprites) setSprites(state.sprites);
+    if (state.objects) setObjects(state.objects);
+    if (state.animatedTiles) setAnimatedTiles(state.animatedTiles);
+    if (state.triggers) setTriggers(state.triggers);
+    if (state.lights) setLights(state.lights);
   }, []);
 
-  useEffect(() => {
-    if (!mapPathRef.current) return;
-    document.dispatchEvent(
-      new CustomEvent('px:tool-dirty', {
-        detail: { path: mapPathRef.current, dirty },
-      })
-    );
-  }, [dirty]);
+  const mapHistory = useMapHistory({
+    onRestore: restoreSnapshot,
+    onRegisterUndoHandler,
+  });
 
   // WebGL state
   const glRef = useRef(null);
@@ -979,16 +958,16 @@ function UnifiedMapEditor({
           }
         )
       ),
-      keymap.register('map.undo', 'ctrl+z', () => undoRef.current?.(), {
-        when: () => isMapActive() && historyIndexRef.current > 0,
+      keymap.register('map.undo', 'ctrl+z', () => mapHistory.undo(), {
+        when: () => isMapActive() && mapHistory.store.canUndo(),
         priority: 10,
       }),
-      keymap.register('map.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
-        when: () => isMapActive() && historyIndexRef.current < historyRef.current.length - 1,
+      keymap.register('map.redo', 'ctrl+shift+z', () => mapHistory.redo(), {
+        when: () => isMapActive() && mapHistory.store.canRedo(),
         priority: 10,
       }),
-      keymap.register('map.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
-        when: () => isMapActive() && historyIndexRef.current < historyRef.current.length - 1,
+      keymap.register('map.redo-alt', 'ctrl+y', () => mapHistory.redo(), {
+        when: () => isMapActive() && mapHistory.store.canRedo(),
         priority: 10,
       }),
     ];
@@ -2460,47 +2439,11 @@ function UnifiedMapEditor({
   }
 
   function resolveAutotileVariant(x, y, baseTile, grid) {
-    if (!autotileEnabled || !baseTile || !tiles) return baseTile;
-    const stem = String(baseTile).replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
-    const same = (cx, cy) => {
-      const val = grid[cy]?.[cx];
-      return typeof val === 'string' && val.startsWith(stem);
-    };
-    const n = same(x, y - 1);
-    const s = same(x, y + 1);
-    const e = same(x + 1, y);
-    const w = same(x - 1, y);
-    const candidates = [];
-    if (!n && !w) candidates.push(`${stem}_NW`);
-    if (!n && !e) candidates.push(`${stem}_NE`);
-    if (!s && !w) candidates.push(`${stem}_SW`);
-    if (!s && !e) candidates.push(`${stem}_SE`);
-    if (!n) candidates.push(`${stem}_N`);
-    if (!s) candidates.push(`${stem}_S`);
-    if (!e) candidates.push(`${stem}_E`);
-    if (!w) candidates.push(`${stem}_W`);
-    if (!n || !s || !e || !w) candidates.push(`${stem}_EDGE`);
-    candidates.push(baseTile);
-    return candidates.find(k => Object.prototype.hasOwnProperty.call(tiles, k)) || baseTile;
+    return resolveAutotileVariantOp(x, y, baseTile, grid, tiles, autotileEnabled);
   }
 
   function refreshAutotileNeighbors(grid, cx, cy, stem) {
-    if (!autotileEnabled || !tiles || !stem) return grid;
-    const dirs = [
-      [0, -1],
-      [0, 1],
-      [1, 0],
-      [-1, 0],
-    ];
-    for (const [dx, dy] of dirs) {
-      const nx = cx + dx;
-      const ny = cy + dy;
-      const nVal = grid[ny]?.[nx];
-      if (typeof nVal === 'string' && nVal !== 'EMPTY' && nVal.startsWith(stem)) {
-        grid[ny][nx] = resolveAutotileVariant(nx, ny, stem, grid);
-      }
-    }
-    return grid;
+    return refreshAutotileNeighborsOp(grid, cx, cy, stem, tiles, autotileEnabled);
   }
 
   function paintCell(x, y, options = {}) {
@@ -2522,27 +2465,11 @@ function UnifiedMapEditor({
   }
 
   function applyHeightOpAt(grid, x, y) {
-    if (!inBounds(cells, x, y)) return grid[y]?.[x] ?? 0;
-    const prev = Number(grid[y]?.[x]) || 0;
-    if (heightBrushOp === 'raise') return Math.round((prev + 0.5) * 4) / 4;
-    if (heightBrushOp === 'lower') return Math.round((prev - 0.5) * 4) / 4;
-    if (heightBrushOp === 'smooth') {
-      let sum = prev;
-      let count = 1;
-      for (const [dx, dy] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]) {
-        if (inBounds(cells, x + dx, y + dy)) {
-          sum += Number(grid[y + dy]?.[x + dx]) || 0;
-          count++;
-        }
-      }
-      return Math.round((sum / count) * 4) / 4;
-    }
-    return currentHeight;
+    return computeHeightOpAt(grid, x, y, {
+      op: heightBrushOp,
+      currentHeight,
+      inBounds: (cx, cy) => inBounds(cells, cx, cy),
+    });
   }
 
   function paintHeightCell(x, y, options = {}) {
@@ -2561,31 +2488,6 @@ function UnifiedMapEditor({
     });
     setHeights(newHeights);
     pushHistory(cells, newHeights, attributes, {}, options);
-  }
-
-  function lineCells(x0, y0, x1, y1) {
-    const out = [];
-    let dx = Math.abs(x1 - x0);
-    let dy = Math.abs(y1 - y0);
-    const sx = x0 < x1 ? 1 : -1;
-    const sy = y0 < y1 ? 1 : -1;
-    let err = dx - dy;
-    let x = x0;
-    let y = y0;
-    for (;;) {
-      out.push([x, y]);
-      if (x === x1 && y === y1) break;
-      const e2 = 2 * err;
-      if (e2 > -dy) {
-        err -= dy;
-        x += sx;
-      }
-      if (e2 < dx) {
-        err += dx;
-        y += sy;
-      }
-    }
-    return out;
   }
 
   function paintLine(x0, y0, x1, y1, options = {}) {
@@ -2768,57 +2670,9 @@ function UnifiedMapEditor({
       triggers: JSON.parse(JSON.stringify(extras.triggers ?? triggers)),
       lights: JSON.parse(JSON.stringify(extras.lights ?? lights)),
     };
-    lastUndoLabelRef.current = options.label || 'Map edit';
-    const prevHistory = historyRef.current;
-    const prevIndex = historyIndexRef.current;
-    let newHistory;
-    if (options.replaceTop && prevIndex > 0) {
-      newHistory = [...prevHistory.slice(0, prevIndex), snapshot];
-    } else {
-      newHistory = prevHistory.slice(0, prevIndex + 1);
-      newHistory.push(snapshot);
-    }
-    const nextIndex = newHistory.length - 1;
-    historyRef.current = newHistory;
-    historyIndexRef.current = nextIndex;
-    setHistory(newHistory);
-    setHistoryIndex(nextIndex);
+    mapHistory.push(snapshot, options);
     setDirty(true);
   }
-
-  function restoreSnapshot(state) {
-    setCells(state.cells);
-    setHeights(state.heights);
-    setAttributes(state.attributes);
-    if (state.sprites) setSprites(state.sprites);
-    if (state.objects) setObjects(state.objects);
-    if (state.animatedTiles) setAnimatedTiles(state.animatedTiles);
-    if (state.triggers) setTriggers(state.triggers);
-    if (state.lights) setLights(state.lights);
-  }
-
-  function undo() {
-    const idx = historyIndexRef.current;
-    if (idx > 0) {
-      const nextIdx = idx - 1;
-      restoreSnapshot(historyRef.current[nextIdx]);
-      historyIndexRef.current = nextIdx;
-      setHistoryIndex(nextIdx);
-    }
-  }
-
-  function redo() {
-    const idx = historyIndexRef.current;
-    if (idx < historyRef.current.length - 1) {
-      const nextIdx = idx + 1;
-      restoreSnapshot(historyRef.current[nextIdx]);
-      historyIndexRef.current = nextIdx;
-      setHistoryIndex(nextIdx);
-    }
-  }
-
-  undoRef.current = undo;
-  redoRef.current = redo;
 
   copyRef.current = () => {
     const target = selectedCell || hoveredCell;
@@ -2875,14 +2729,7 @@ function UnifiedMapEditor({
     }
   }
 
-  useEffect(() => {
-    const onShellSave = event => {
-      if (event?.detail?.tabId && event.detail.tabId !== mapPathRef.current) return;
-      handleSave();
-    };
-    document.addEventListener('px:shell-save', onShellSave);
-    return () => document.removeEventListener('px:shell-save', onShellSave);
-  });
+  useShellSave(mapPathRef.current || documentPath || entryName || null, handleSave, { dirty });
 
   function addSprite(x, y) {
     const id = spriteIdInput.trim() || `sprite_${sprites.length + 1}`;
@@ -4121,9 +3968,11 @@ function UnifiedMapEditor({
           <Button
             size="sm"
             appearance="ghost"
-            onClick={undo}
-            disabled={historyIndex <= 0}
-            title="Undo (Ctrl+Z)"
+            onClick={mapHistory.undo}
+            disabled={!mapHistory.canUndo}
+            title={
+              mapHistory.undoLabel ? `Undo: ${mapHistory.undoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'
+            }
             aria-label="Undo"
           >
             ↶
@@ -4131,15 +3980,19 @@ function UnifiedMapEditor({
           <Button
             size="sm"
             appearance="ghost"
-            onClick={redo}
-            disabled={historyIndex >= history.length - 1}
-            title="Redo (Ctrl+Shift+Z)"
+            onClick={mapHistory.redo}
+            disabled={!mapHistory.canRedo}
+            title={
+              mapHistory.redoLabel
+                ? `Redo: ${mapHistory.redoLabel} (Ctrl+Shift+Z)`
+                : 'Redo (Ctrl+Shift+Z)'
+            }
             aria-label="Redo"
           >
             ↷
           </Button>
           <span className="map-editor__history-depth">
-            {Math.max(0, historyIndex)}/{Math.max(0, historyLengthLabel(history.length))}
+            {Math.max(0, mapHistory.index)}/{Math.max(0, historyLengthLabel(mapHistory.length))}
           </span>
           {onTestScene && (
             <>

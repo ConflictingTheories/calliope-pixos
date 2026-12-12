@@ -9,7 +9,6 @@
     { "description": "PixoSpritz game package", "ext": "pxz", "name": "PixoSpritz Game" },
     { "description": "PixoSpritz asset pack", "ext": "pxpack", "name": "PixoSpritz Asset Pack" },
     { "description": "PixoSpritz character avatar", "ext": "pxa", "name": "PixoSpritz Avatar" },
-    { "description": "SVRN game bundle", "ext": "svrn", "name": "SVRN Bundle" },
     {
       "description": "Legacy PixoSpritz package",
       "ext": "spritz",

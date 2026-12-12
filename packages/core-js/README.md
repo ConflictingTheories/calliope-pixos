@@ -21,13 +21,22 @@ npm install pixospritz-core
 
 ## Usage
 
-```javascript
-import { RenderManager, ActionQueue, GamePad } from 'pixospritz-core';
+```jsx
+import Pixos from 'pixospritz-core';
 
-// Initialize the engine
-const renderer = new RenderManager(canvas, gl);
-const gamepad = new GamePad();
-const actions = new ActionQueue();
+export function GameEmbed({ manifestUrl }) {
+  return (
+    <Pixos
+      manifest={manifestUrl}
+      width={640}
+      height={360}
+      showTouchControls="auto"
+      onEngineReady={engine => {
+        console.log('Engine ready:', engine);
+      }}
+    />
+  );
+}
 ```
 
 ## Package Structure

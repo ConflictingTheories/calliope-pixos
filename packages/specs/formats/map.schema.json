@@ -83,30 +83,51 @@
     },
     "objects": {
       "type": "array",
-      "description": "Placed objects/sprites",
+      "description": "Placed 3D objects/props",
       "items": {
         "type": "object",
-        "required": ["id", "type", "position"],
+        "required": ["id", "type"],
         "properties": {
           "id": { "type": "string" },
           "type": { "type": "string" },
           "sprite": { "type": "string" },
+          "model": { "type": "string" },
+          "pos": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 2,
+            "maxItems": 3
+          },
           "position": {
             "type": "array",
             "items": { "type": "number" },
-            "minItems": 3,
+            "minItems": 2,
             "maxItems": 3
           },
-          "rotation": { "type": "number" },
-          "scale": {
-            "type": "array",
-            "items": { "type": "number" },
-            "minItems": 3,
-            "maxItems": 3
-          },
+          "rotation": { "type": ["number", "array"] },
+          "scale": { "type": ["number", "array"] },
+          "useScale": { "type": ["boolean", "array"] },
+          "blocking": { "type": "boolean" },
+          "walkable": { "type": "boolean" },
           "data": { "type": "object" }
         }
       }
+    },
+    "sprites": {
+      "type": "array",
+      "description": "Placed 2D/billboard sprites and NPCs"
+    },
+    "portals": {
+      "type": "array",
+      "description": "Zone portal definitions"
+    },
+    "triggerVolumes": {
+      "type": "array",
+      "description": "Spatial contact trigger volumes"
+    },
+    "contactZones": {
+      "type": "array",
+      "description": "Legacy alias for triggerVolumes"
     },
     "lights": {
       "type": "array",
@@ -134,6 +155,27 @@
             "maxItems": 3,
             "default": [1, 1, 1]
           },
+          "attenuation": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "direction": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "density": { "type": "number" },
+          "scatteringCoefficients": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "enabled": { "type": "boolean" },
+          "flicker": { "type": ["object", "boolean", "null"] },
           "intensity": { "type": "number", "minimum": 0, "default": 1 },
           "range": { "type": "number", "minimum": 0 },
           "angle": { "type": "number", "description": "Spot light cone angle in radians" },
@@ -232,9 +274,37 @@
         }
       }
     },
+    "formatVersion": {
+      "type": "string",
+      "description": "Map schema format version"
+    },
+    "mode": {
+      "type": "string",
+      "description": "Default gameplay mode for this map"
+    },
     "skybox": {
       "type": "string",
       "description": "Skybox shader or texture ID"
+    },
+    "skyboxShader": {
+      "type": "string",
+      "description": "Skybox shader ID"
+    },
+    "atmosphere": {
+      "type": "object",
+      "description": "Sun, sky/ground ambient, rim lighting, and fog configuration"
+    },
+    "postProcessing": {
+      "type": "object",
+      "description": "Zone-level post-processing overrides"
+    },
+    "emitters": {
+      "type": "array",
+      "description": "Persistent particle emitters placed in the map"
+    },
+    "audioSrc": {
+      "type": "string",
+      "description": "Background audio track path"
     },
     "ambient": {
       "type": "object",

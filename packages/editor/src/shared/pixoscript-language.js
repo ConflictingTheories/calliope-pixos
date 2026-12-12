@@ -87,12 +87,12 @@ export const PIXOS_API = {
     signature: 'hit_stop(ms: number)',
     description:
       'Freezes gameplay simulation for impact freeze-frames while camera shake continues.',
-    category: 'FX',
+    category: 'Effects',
   },
   'pixos.set_time_scale': {
     signature: 'set_time_scale(scale: number, durationMs?: number)',
     description: 'Temporarily scales simulation speed (e.g., 0.25 for dramatic slow-mo).',
-    category: 'FX',
+    category: 'Effects',
   },
 
   // Sprite v2, Lift/Throw, & Tactical Grid
@@ -100,7 +100,7 @@ export const PIXOS_API = {
     signature: 'play_sprite_anim(spriteId: string, animName: string, opts?: table)',
     description:
       'Plays a named Sprite v2 pose animation (idle, walk, attack, lift, throw, hit, etc.).',
-    category: 'Sprite',
+    category: 'Sprites',
   },
   'pixos.lift_unit': {
     signature: 'lift_unit(carrierId: string, targetId: string)',
@@ -422,6 +422,606 @@ export const PIXOS_API = {
     signature: 'reload_scripts()',
     description: 'Reloads all scripts in the current zone (Hot Reload).',
     category: 'Utility',
+  },
+
+  // Extended Zone, Navigation & Portals
+  'pixos.load_map': {
+    signature: 'load_map(mapId: string)',
+    description: 'Loads a map/zone by ID and switches the active zone.',
+    params: ['mapId: Zone or map identifier'],
+    category: 'Zone',
+  },
+  'pixos.get_current_zone': {
+    signature: 'get_current_zone()',
+    description: 'Returns the identifier of the currently active zone.',
+    returns: 'string',
+    category: 'Zone',
+  },
+  'pixos.transition_zone': {
+    signature: 'transition_zone(zoneId: string, spawn?: table)',
+    description: 'Transitions to another zone with an optional spawn point or transition effect.',
+    category: 'Zone',
+  },
+  'pixos.travel_portal': {
+    signature: 'travel_portal(portalId: string)',
+    description: 'Travels through a named portal in the current zone.',
+    category: 'Zone',
+  },
+  'pixos.remove_all_zones': {
+    signature: 'remove_all_zones()',
+    description: 'Unloads all currently loaded zones from the world.',
+    category: 'Zone',
+  },
+  'pixos.add_trigger_volume': {
+    signature: 'add_trigger_volume(spec: table)',
+    description: 'Registers a spatial trigger volume in the active zone.',
+    category: 'Zone',
+  },
+  'pixos.run_trigger': {
+    signature: 'run_trigger(triggerId: string, context?: table)',
+    description: 'Invokes a named trigger handler in the active zone.',
+    category: 'Zone',
+  },
+  'pixos.can_walk': {
+    signature: 'can_walk(x: number, y: number)',
+    description: 'Checks whether tile coordinates (x, y) are walkable.',
+    returns: 'boolean',
+    category: 'Zone',
+  },
+  'pixos.get_cell_height': {
+    signature: 'get_cell_height(x: number, y: number)',
+    description: 'Returns the terrain elevation at tile coordinates (x, y).',
+    returns: 'number',
+    category: 'Zone',
+  },
+  'pixos.find_path': {
+    signature: 'find_path(from: table, to: table, opts?: table)',
+    description: 'Computes a walkable grid path between two tile coordinates.',
+    returns: 'table',
+    category: 'Tactics',
+  },
+  'pixos.highlight_tile': {
+    signature: 'highlight_tile(x: number, y: number, color?: string)',
+    description: 'Highlights a single map tile on the tactical overlay.',
+    category: 'Tactics',
+  },
+  'pixos.highlight_tiles': {
+    signature: 'highlight_tiles(tiles: table, color?: string)',
+    description: 'Highlights a list of map tiles on the tactical overlay.',
+    category: 'Tactics',
+  },
+  'pixos.clear_highlight': {
+    signature: 'clear_highlight(x?: number, y?: number)',
+    description: 'Clears tile highlight(s) on the active map.',
+    category: 'Tactics',
+  },
+  'pixos.clear_tile_highlights': {
+    signature: 'clear_tile_highlights()',
+    description: 'Clears all tactical tile highlights.',
+    category: 'Tactics',
+  },
+  'pixos.get_hovered_tile': {
+    signature: 'get_hovered_tile()',
+    description: 'Returns the tile currently under the pointer cursor, or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
+  'pixos.consume_clicked_tile': {
+    signature: 'consume_clicked_tile()',
+    description: 'Returns and clears the most recently clicked map tile, or nil.',
+    returns: 'table | nil',
+    category: 'Input',
+  },
+
+  // Extended Sprites & Avatar
+  'pixos.get_sprite': {
+    signature: 'get_sprite(spriteId: string)',
+    description: 'Returns the sprite instance for the given ID, or nil.',
+    returns: 'Sprite | nil',
+    category: 'Sprites',
+  },
+  'pixos.get_avatar': {
+    signature: 'get_avatar()',
+    description: 'Returns the active player avatar sprite.',
+    returns: 'Sprite | nil',
+    category: 'Sprites',
+  },
+  'pixos.get_sprite_pos': {
+    signature: 'get_sprite_pos(spriteId: string)',
+    description: 'Returns the current {x, y, z} position of a sprite.',
+    returns: 'table',
+    category: 'Sprites',
+  },
+  'pixos.set_sprite_pos': {
+    signature: 'set_sprite_pos(spriteId: string, x: number, y: number, z?: number)',
+    description: 'Teleports a sprite to the given coordinates.',
+    category: 'Sprites',
+  },
+  'pixos.set_sprite_facing': {
+    signature: 'set_sprite_facing(spriteId: string, direction: string)',
+    description: 'Sets the facing direction of a sprite (up, down, left, right).',
+    category: 'Sprites',
+  },
+  'pixos.sprite_anim': {
+    signature: 'sprite_anim(spriteId: string, animName: string, opts?: table)',
+    description: 'Plays an animation on a sprite.',
+    category: 'Sprites',
+  },
+  'pixos.destroy_sprite': {
+    signature: 'destroy_sprite(spriteId: string)',
+    description: 'Removes a sprite from the active zone.',
+    category: 'Sprites',
+  },
+
+  // Extended Camera
+  'pixos.bind_camera': {
+    signature: 'bind_camera(spriteId: string, opts?: table)',
+    description: 'Binds the camera to follow a sprite.',
+    category: 'Camera',
+  },
+  'pixos.camera_move_relative': {
+    signature: 'camera_move_relative(dx: number, dy: number, dz?: number)',
+    description: 'Moves the camera relative to its current position.',
+    category: 'Camera',
+  },
+  'pixos.get_camera_vector': {
+    signature: 'get_camera_vector()',
+    description: 'Returns the current camera forward/orientation vector.',
+    returns: 'table',
+    category: 'Camera',
+  },
+
+  // Extended Audio
+  'pixos.play_bgm': {
+    signature: 'play_bgm(track: string, opts?: table)',
+    description: 'Starts or crossfades background music.',
+    category: 'Audio',
+  },
+  'pixos.play_sfx': {
+    signature: 'play_sfx(name: string, opts?: table)',
+    description: 'Plays a one-shot sound effect.',
+    category: 'Audio',
+  },
+  'pixos.play_stems': {
+    signature: 'play_stems(stems: table, opts?: table)',
+    description: 'Starts synchronized multi-stem adaptive music playback.',
+    category: 'Audio',
+  },
+  'pixos.set_stem_weight': {
+    signature: 'set_stem_weight(stemName: string, weight: number, fadeMs?: number)',
+    description: 'Adjusts the mix weight (0.0-1.0) of an adaptive music stem.',
+    category: 'Audio',
+  },
+  'pixos.stop_stems': {
+    signature: 'stop_stems(fadeMs?: number)',
+    description: 'Stops all active adaptive music stems.',
+    category: 'Audio',
+  },
+
+  // Extended Effects & VFX
+  'pixos.play_transition': {
+    signature: 'play_transition(effect: string, duration?: number, opts?: table)',
+    description: 'Plays a pixel or shader screen transition effect.',
+    category: 'Effects',
+  },
+  'pixos.play_vfx': {
+    signature: 'play_vfx(vfxId: string, target?: table, opts?: table)',
+    description: 'Plays a VFX asset or preset at a world or sprite position.',
+    category: 'Effects',
+  },
+  'pixos.play_pixel_vfx': {
+    signature: 'play_pixel_vfx(preset: string, x: number, y: number, opts?: table)',
+    description: 'Plays a procedural pixel-art VFX burst at screen or world coordinates.',
+    category: 'Effects',
+  },
+  'pixos.emit_particles': {
+    signature: 'emit_particles(preset: string, pos: table, opts?: table)',
+    description: 'Emits a burst of particles at the given position.',
+    category: 'Effects',
+  },
+  'pixos.set_effect': {
+    signature: 'set_effect(effectName: string, enabled?: boolean, params?: table)',
+    description: 'Enables, disables, or configures a post-processing screen effect.',
+    category: 'Effects',
+  },
+  'pixos.set_skybox_shader': {
+    signature: 'set_skybox_shader(shaderName: string, params?: table)',
+    description: 'Sets the active skybox shader and optional uniforms.',
+    category: 'Effects',
+  },
+  'pixos.set_skybox': {
+    signature: 'set_skybox(shaderName: string)',
+    description:
+      'Switches the active skybox shader at runtime (cosmic, sunset, morning, sky, neon, matrix).',
+    category: 'Effects',
+  },
+  'pixos.set_atmosphere': {
+    signature: 'set_atmosphere(cfg: table)',
+    description:
+      'Applies atmospheric fog, ambient tint, and post-processing mood to the current zone.',
+    category: 'Effects',
+  },
+  'pixos.set_fog': {
+    signature: 'set_fog(cfg: table)',
+    description: 'Configures distance fog ({ enabled, color, near, far }).',
+    category: 'Effects',
+  },
+  'pixos.set_bloom': {
+    signature: 'set_bloom(cfg: table)',
+    description:
+      'Configures or tweens bloom post-processing ({ enabled, threshold, intensity, radius, duration }).',
+    category: 'Effects',
+  },
+  'pixos.set_focal_shift': {
+    signature: 'set_focal_shift(cfg: table)',
+    description:
+      'Configures or tweens HD-2D tilt-shift focal blur ({ enabled, focusY, focusRange, blurAmount, bokehBoost, tiltAngle, duration }).',
+    category: 'Effects',
+  },
+  'pixos.set_post_effect': {
+    signature: 'set_post_effect(name: string, params?: table)',
+    description: 'Enables a post-processing shader effect and sets its uniform parameters.',
+    category: 'Effects',
+  },
+  'pixos.disable_post_effect': {
+    signature: 'disable_post_effect(name: string)',
+    description: 'Disables a single active post-processing shader effect.',
+    category: 'Effects',
+  },
+  'pixos.tween_post_effect': {
+    signature:
+      'tween_post_effect(name: string, params: table, durationMs?: number, disableOnComplete?: boolean)',
+    description: 'Smoothly tweens post-processing shader uniform parameters over time.',
+    category: 'Effects',
+  },
+  'pixos.clear_post_effects': {
+    signature: 'clear_post_effects()',
+    description: 'Clears all active post-processing shader effects.',
+    category: 'Effects',
+  },
+  'pixos.flash_screen': {
+    signature: 'flash_screen(color?: table, durationMs?: number, intensity?: number)',
+    description: 'Triggers a dramatic screen impact flash that fades smoothly.',
+    category: 'Effects',
+  },
+  'pixos.pulse_radial_blur': {
+    signature: 'pulse_radial_blur(strength?: number, durationMs?: number, center?: table)',
+    description: 'Pulses anime/Disgaea-style radial zoom speed-lines blur from a focus point.',
+    category: 'Effects',
+  },
+  'pixos.pulse_chromatic': {
+    signature: 'pulse_chromatic(amount?: number, durationMs?: number)',
+    description: 'Pulses chromatic aberration color-channel separation on heavy impacts.',
+    category: 'Effects',
+  },
+  'pixos.add_light': {
+    signature: 'add_light(id: string, cfg: table)',
+    description:
+      'Adds a dynamic point/directional light ({ pos, color, intensity, attenuation, flicker }).',
+    category: 'Effects',
+  },
+  'pixos.update_light': {
+    signature: 'update_light(id: string, patch: table)',
+    description: 'Updates position, color, or intensity of an existing dynamic light.',
+    category: 'Effects',
+  },
+  'pixos.remove_light': {
+    signature: 'remove_light(id: string)',
+    description: 'Removes a dynamic light by ID.',
+    category: 'Effects',
+  },
+  'pixos.add_emitter': {
+    signature: 'add_emitter(id: string, cfg: table)',
+    description: 'Adds a persistent 3D particle emitter to the active scene.',
+    category: 'Effects',
+  },
+  'pixos.remove_emitter': {
+    signature: 'remove_emitter(id: string)',
+    description: 'Removes a 3D particle emitter by ID.',
+    category: 'Effects',
+  },
+
+  // Extended Dialogue, HUD & Menus
+  'pixos.show_dialogue': {
+    signature: 'show_dialogue(speaker: string, text: string, opts?: table)',
+    description: 'Displays a dialogue box with speaker name and text.',
+    category: 'Dialogue',
+  },
+  'pixos.hide_dialogue': {
+    signature: 'hide_dialogue()',
+    description: 'Hides the active dialogue box.',
+    category: 'Dialogue',
+  },
+  'pixos.show_choice': {
+    signature: 'show_choice(prompt: string, choices: table, callback?: function)',
+    description: 'Presents a branching dialogue choice menu to the player.',
+    category: 'Dialogue',
+  },
+  'pixos.show_message': {
+    signature: 'show_message(text: string, opts?: table)',
+    description: 'Displays a modal or banner message to the player.',
+    category: 'HUD',
+  },
+  'pixos.show_notification': {
+    signature: 'show_notification(text: string, opts?: table)',
+    description: 'Displays a transient notification banner.',
+    category: 'HUD',
+  },
+  'pixos.toast': {
+    signature: 'toast(text: string, durationMs?: number)',
+    description: 'Displays a brief toast notification on screen.',
+    category: 'HUD',
+  },
+  'pixos.show_hud': {
+    signature: 'show_hud(hudId?: string)',
+    description: 'Shows the HUD or a specific HUD panel.',
+    category: 'HUD',
+  },
+  'pixos.hide_hud': {
+    signature: 'hide_hud(hudId?: string)',
+    description: 'Hides the HUD or a specific HUD panel.',
+    category: 'HUD',
+  },
+  'pixos.reset_hud': {
+    signature: 'reset_hud()',
+    description: 'Resets HUD widgets to their default state.',
+    category: 'HUD',
+  },
+  'pixos.set_hud_theme': {
+    signature: 'set_hud_theme(theme: table)',
+    description: 'Applies custom theme colors and styles to the HUD.',
+    category: 'HUD',
+  },
+  'pixos.reset_hud_theme': {
+    signature: 'reset_hud_theme()',
+    description: 'Restores the default HUD theme.',
+    category: 'HUD',
+  },
+  'pixos.hide_action_menu': {
+    signature: 'hide_action_menu()',
+    description: 'Hides the tactical unit action menu.',
+    category: 'HUD',
+  },
+  'pixos.open_menu': {
+    signature: 'open_menu(menuId: string, opts?: table)',
+    description: 'Opens a named UI menu.',
+    category: 'HUD',
+  },
+  'pixos.close_menu': {
+    signature: 'close_menu(menuId?: string)',
+    description: 'Closes the active or specified UI menu.',
+    category: 'HUD',
+  },
+  'pixos.consume_menu_action': {
+    signature: 'consume_menu_action()',
+    description: 'Returns and clears the latest player menu action, or nil.',
+    returns: 'string | table | nil',
+    category: 'HUD',
+  },
+  'pixos.show_interaction_prompt': {
+    signature: 'show_interaction_prompt(text: string, pos?: table)',
+    description: 'Shows an interaction prompt near an entity or on the HUD.',
+    category: 'HUD',
+  },
+  'pixos.hide_interaction_prompt': {
+    signature: 'hide_interaction_prompt()',
+    description: 'Hides the active interaction prompt.',
+    category: 'HUD',
+  },
+  'pixos.show_battle_results': {
+    signature: 'show_battle_results(results: table)',
+    description: 'Displays the post-battle summary overlay (XP, gold, drops).',
+    category: 'HUD',
+  },
+  'pixos.update_health_bar': {
+    signature: 'update_health_bar(current: number, max: number, label?: string)',
+    description: 'Updates the HUD health bar readout.',
+    category: 'HUD',
+  },
+  'pixos.update_mp_bar': {
+    signature: 'update_mp_bar(current: number, max: number, label?: string)',
+    description: 'Updates the HUD MP/resource bar readout.',
+    category: 'HUD',
+  },
+  'pixos.update_stamina_bar': {
+    signature: 'update_stamina_bar(current: number, max: number, label?: string)',
+    description: 'Updates the HUD stamina bar readout.',
+    category: 'HUD',
+  },
+  'pixos.update_turn_order': {
+    signature: 'update_turn_order(units: table)',
+    description: 'Updates the tactical turn-order strip on the HUD.',
+    category: 'HUD',
+  },
+
+  // State, Inventory & Save
+  'pixos.get_state': {
+    signature: 'get_state(key: string)',
+    description: 'Reads a value from the shared game state store.',
+    returns: 'any',
+    category: 'State',
+  },
+  'pixos.set_state': {
+    signature: 'set_state(key: string, value: any)',
+    description: 'Writes a value to the shared game state store.',
+    category: 'State',
+  },
+  'pixos.set': {
+    signature: 'set(key: string, value: any)',
+    description: 'Sets a runtime variable or state entry.',
+    category: 'State',
+  },
+  'pixos.add_gold': {
+    signature: 'add_gold(amount: number)',
+    description: 'Adds (or subtracts) gold in the player inventory.',
+    category: 'Inventory',
+  },
+  'pixos.add_item': {
+    signature: 'add_item(itemId: string, qty?: number)',
+    description: 'Adds an item to the player inventory.',
+    category: 'Inventory',
+  },
+  'pixos.add_inventory': {
+    signature: 'add_inventory(itemId: string, qty?: number)',
+    description: 'Adds an item to the player inventory (alias of add_item).',
+    category: 'Inventory',
+  },
+  'pixos.add_to_inventory': {
+    signature: 'add_to_inventory(itemId: string, qty?: number)',
+    description: 'Adds an item to the player inventory (alias of add_item).',
+    category: 'Inventory',
+  },
+  'pixos.has_item': {
+    signature: 'has_item(itemId: string, qty?: number)',
+    description: 'Checks whether the player inventory contains at least qty of an item.',
+    returns: 'boolean',
+    category: 'Inventory',
+  },
+  'pixos.quick_save': {
+    signature: 'quick_save(slot?: number)',
+    description: 'Saves the current game state to the quick-save slot.',
+    category: 'Save',
+  },
+
+  // Modes & Scenes
+  'pixos.register_mode': {
+    signature: 'register_mode(modeId: string, handlers: table)',
+    description: 'Registers a gameplay mode with enter, update, and exit lifecycle callbacks.',
+    category: 'Mode',
+  },
+  'pixos.set_mode': {
+    signature: 'set_mode(modeId: string, params?: table)',
+    description: 'Switches to a registered gameplay mode.',
+    category: 'Mode',
+  },
+  'pixos.switch_mode': {
+    signature: 'switch_mode(modeId: string, params?: table)',
+    description: 'Switches to a registered gameplay mode (alias of set_mode).',
+    category: 'Mode',
+  },
+  'pixos.run_scene': {
+    signature: 'run_scene(sceneId: string, opts?: table)',
+    description: 'Runs a registered scene or scripted sequence.',
+    category: 'Cutscene',
+  },
+
+  // Extended Input
+  'pixos.is_action_held': {
+    signature: 'is_action_held(action: string)',
+    description: 'Returns true while the named input action is held down.',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.is_action_pressed': {
+    signature: 'is_action_pressed(action: string)',
+    description: 'Returns true on the frame the named input action was pressed.',
+    returns: 'boolean',
+    category: 'Input',
+  },
+  'pixos.is_input_locked': {
+    signature: 'is_input_locked()',
+    description: 'Returns true when player input is currently locked (e.g., during cutscenes).',
+    returns: 'boolean',
+    category: 'Input',
+  },
+
+  // Localization
+  'pixos.t': {
+    signature: 't(key: string, params?: table)',
+    description: 'Looks up a localized string by key with optional interpolation parameters.',
+    returns: 'string',
+    category: 'Localization',
+  },
+  'pixos.get_locale': {
+    signature: 'get_locale()',
+    description: 'Returns the active BCP-47 locale code (e.g., "en").',
+    returns: 'string',
+    category: 'Localization',
+  },
+  'pixos.set_locale': {
+    signature: 'set_locale(locale: string)',
+    description: 'Switches the active localization language.',
+    category: 'Localization',
+  },
+
+  // Timing, Events, Callbacks & Helpers
+  'pixos.wait': {
+    signature: 'wait(ms: number)',
+    description: 'Suspends an async sequence for the given number of milliseconds.',
+    category: 'Utility',
+  },
+  'pixos.delay': {
+    signature: 'delay(ms: number, fn: function)',
+    description: 'Schedules a callback to run after ms milliseconds.',
+    category: 'Utility',
+  },
+  'pixos.set_interval': {
+    signature: 'set_interval(fn: function, ms: number)',
+    description: 'Schedules a repeating callback every ms milliseconds.',
+    returns: 'number',
+    category: 'Utility',
+  },
+  'pixos.emit': {
+    signature: 'emit(eventName: string, payload?: any)',
+    description: 'Emits a custom engine event.',
+    category: 'Utility',
+  },
+  'pixos.run_callback': {
+    signature: 'run_callback(fn: function)',
+    description: 'Runs a callback inside a synchronized action sequence.',
+    category: 'Utility',
+  },
+  'pixos.callback_finish': {
+    signature: 'callback_finish()',
+    description: 'Signals completion of an async callback step.',
+    category: 'Utility',
+  },
+  'pixos.log': {
+    signature: 'log(...args: any)',
+    description: 'Writes a diagnostic message to the engine script console.',
+    category: 'Utility',
+  },
+  'pixos.as_obj': {
+    signature: 'as_obj(tableVal: table)',
+    description: 'Converts a Lua table into a plain JS object for engine interop.',
+    returns: 'object',
+    category: 'Utility',
+  },
+  'pixos.as_table': {
+    signature: 'as_table(jsVal: any)',
+    description: 'Converts a JS array or object into a Lua table.',
+    returns: 'table',
+    category: 'Utility',
+  },
+  'pixos.length': {
+    signature: 'length(collection: table)',
+    description: 'Returns the number of elements in a table or JS array.',
+    returns: 'number',
+    category: 'Utility',
+  },
+  'pixos.from': {
+    signature: 'from(iterable: any)',
+    description: 'Creates a Lua sequence from an array or iterable.',
+    returns: 'table',
+    category: 'Utility',
+  },
+  'pixos.to': {
+    signature: 'to(target: table, duration?: number)',
+    description: 'Creates a tween/transition target specification.',
+    returns: 'table',
+    category: 'Utility',
+  },
+  'pixos.vector': {
+    signature: 'vector(x: number, y: number, z?: number)',
+    description: 'Constructs a 2D or 3D vector value.',
+    returns: 'table',
+    category: 'Math',
+  },
+  'pixos.vec_sub': {
+    signature: 'vec_sub(a: table, b: table)',
+    description: 'Subtracts vector b from vector a.',
+    returns: 'table',
+    category: 'Math',
   },
 };
 

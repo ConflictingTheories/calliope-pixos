@@ -37,6 +37,9 @@ jobs:
       - name: Build PixoSpritz Core JS engine
         run: npm run build:core-js
 
+      - name: Build Demo .pxz Archives
+        run: npm run build:demos
+
       - name: Build Online Console
         run: npm run build:console
 

@@ -258,21 +258,148 @@ export default class EffectManager {
   }
 
   /**
+   * Enables a post-processing effect and optionally updates its uniform parameters.
+   * Safe to call in headless/test environments where shader programs may not be compiled.
+   * @param {string} effectId - The ID of the effect to enable.
+   * @param {Record<string, number|number[]>} [params] - Optional uniform overrides.
+   * @returns {boolean}
+   */
+  applyEffect(effectId, params = null) {
+    if (!effectId) return false;
+    const id = String(effectId);
+    if (!this.programs[id] && !effects[id]) return false;
+    if (!this.activeEffects.includes(id)) {
+      this.activeEffects.push(id);
+    }
+    if (params && typeof params === 'object') {
+      this.setEffectParams(id, params);
+    }
+    return true;
+  }
+
+  /**
    * Disables a post-processing effect.
    * @param {string} effectId - The ID of the effect to disable.
    */
   disableEffect(effectId) {
     this.activeEffects = this.activeEffects.filter(id => id !== effectId);
+    if (this._tweens) {
+      this._tweens = this._tweens.filter(tw => tw.effectId !== effectId);
+    }
   }
 
   /**
    * Stores per-effect uniform parameter overrides (e.g. `{ uThreshold: 0.82 }`).
    * @param {string} effectId
-   * @param {Record<string, number>} params
+   * @param {Record<string, number|number[]>} params
    */
   setEffectParams(effectId, params) {
     if (!effectId || !params || typeof params !== 'object') return;
     this.effectParams[effectId] = { ...(this.effectParams[effectId] || {}), ...params };
+  }
+
+  /**
+   * Smoothly tweens numeric/vector uniform parameters on an effect over `durationMs`.
+   * @param {string} effectId
+   * @param {Record<string, number|number[]>} targetParams
+   * @param {number} [durationMs=400]
+   * @param {boolean} [disableOnComplete=false]
+   * @returns {boolean}
+   */
+  tweenEffectParams(effectId, targetParams, durationMs = 400, disableOnComplete = false) {
+    if (!effectId || !targetParams || typeof targetParams !== 'object') return false;
+    if (!this.applyEffect(effectId)) return false;
+    const dur = Math.max(0, Number(durationMs) || 0);
+    if (dur === 0) {
+      this.setEffectParams(effectId, targetParams);
+      if (disableOnComplete) this.disableEffect(effectId);
+      return true;
+    }
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const current = this.effectParams[effectId] || {};
+    const fromParams = {};
+    for (const [k, targetVal] of Object.entries(targetParams)) {
+      if (k in current) {
+        fromParams[k] = Array.isArray(current[k]) ? [...current[k]] : current[k];
+      } else if (Array.isArray(targetVal)) {
+        fromParams[k] = targetVal.map(() => 0);
+      } else {
+        fromParams[k] = 0;
+      }
+    }
+    this._tweens = this._tweens || [];
+    this._tweens.push({
+      effectId: String(effectId),
+      fromParams,
+      targetParams: { ...targetParams },
+      startTime: now,
+      durationMs: dur,
+      disableOnComplete: Boolean(disableOnComplete),
+    });
+    return true;
+  }
+
+  /**
+   * Advances any active parameter tweens.
+   * @param {number} [nowMs]
+   */
+  updateTweens(nowMs) {
+    if (!this._tweens || this._tweens.length === 0) return;
+    const now =
+      Number.isFinite(nowMs) ? nowMs : typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const remaining = [];
+    for (const tw of this._tweens) {
+      const rawT = Math.min(1, Math.max(0, (now - tw.startTime) / tw.durationMs));
+      // Smooth cubic ease-out
+      const t = 1 - Math.pow(1 - rawT, 3);
+      const next = {};
+      for (const [k, targetVal] of Object.entries(tw.targetParams)) {
+        const fromVal = tw.fromParams[k];
+        if (Array.isArray(targetVal) && Array.isArray(fromVal)) {
+          next[k] = targetVal.map((tv, i) => (fromVal[i] ?? 0) + (tv - (fromVal[i] ?? 0)) * t);
+        } else if (Number.isFinite(Number(targetVal))) {
+          const fv = Number(fromVal) || 0;
+          next[k] = fv + (Number(targetVal) - fv) * t;
+        }
+      }
+      this.setEffectParams(tw.effectId, next);
+      if (rawT < 1) {
+        remaining.push(tw);
+      } else if (tw.disableOnComplete) {
+        this.disableEffect(tw.effectId);
+      }
+    }
+    this._tweens = remaining;
+  }
+
+  /**
+   * Snapshots active effects and params for cutscene/mode teardown restoration.
+   */
+  snapshot() {
+    const paramsCopy = {};
+    for (const [k, v] of Object.entries(this.effectParams || {})) {
+      paramsCopy[k] = { ...v };
+    }
+    return {
+      activeEffects: [...this.activeEffects],
+      effectParams: paramsCopy,
+    };
+  }
+
+  /**
+   * Restores a previously captured post-effect snapshot.
+   * @param {{ activeEffects: string[], effectParams: Record<string, any> }|null} snap
+   */
+  restore(snap) {
+    if (!snap) return;
+    this.activeEffects = Array.isArray(snap.activeEffects) ? [...snap.activeEffects] : [];
+    this.effectParams = {};
+    if (snap.effectParams && typeof snap.effectParams === 'object') {
+      for (const [k, v] of Object.entries(snap.effectParams)) {
+        this.effectParams[k] = { ...v };
+      }
+    }
+    this._tweens = [];
   }
 
   /**
@@ -281,6 +408,7 @@ export default class EffectManager {
   clearEffects() {
     this.activeEffects = [];
     this.effectParams = {};
+    this._tweens = [];
   }
 
   /**
@@ -295,6 +423,7 @@ export default class EffectManager {
    * Prepares the engine for scene rendering by binding the scene FBO.
    */
   beginScene() {
+    this.updateTweens();
     if (this.activeEffects.length === 0) return;
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFBO);
@@ -419,6 +548,26 @@ export default class EffectManager {
         break;
       case 'filmGrain':
         if (uniforms.uIntensity) gl.uniform1f(uniforms.uIntensity, 0.35);
+        break;
+      case 'focalShift':
+        if (uniforms.uFocusY) gl.uniform1f(uniforms.uFocusY, 0.5);
+        if (uniforms.uFocusRange) gl.uniform1f(uniforms.uFocusRange, 0.22);
+        if (uniforms.uBlurAmount) gl.uniform1f(uniforms.uBlurAmount, 1.6);
+        if (uniforms.uBokehBoost) gl.uniform1f(uniforms.uBokehBoost, 0.45);
+        if (uniforms.uTiltAngle) gl.uniform1f(uniforms.uTiltAngle, 0.0);
+        break;
+      case 'radialBlur':
+        if (uniforms.uCenter) gl.uniform2f(uniforms.uCenter, 0.5, 0.5);
+        if (uniforms.uStrength) gl.uniform1f(uniforms.uStrength, 0.06);
+        if (uniforms.uEdgeDarken) gl.uniform1f(uniforms.uEdgeDarken, 0.35);
+        break;
+      case 'colorGrade':
+        if (uniforms.uTint) gl.uniform3f(uniforms.uTint, 1.0, 1.0, 1.0);
+        if (uniforms.uExposure) gl.uniform1f(uniforms.uExposure, 1.0);
+        if (uniforms.uContrast) gl.uniform1f(uniforms.uContrast, 1.0);
+        if (uniforms.uSaturation) gl.uniform1f(uniforms.uSaturation, 1.0);
+        if (uniforms.uFlash) gl.uniform1f(uniforms.uFlash, 0.0);
+        if (uniforms.uFlashColor) gl.uniform3f(uniforms.uFlashColor, 1.0, 1.0, 1.0);
         break;
     }
 

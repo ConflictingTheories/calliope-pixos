@@ -1,0 +1,29 @@
+[
+  {
+    "id": "astral_dimension_sever",
+    "name": "OVERLOAD: Astral Dimension Sever",
+    "mpCost": 0,
+    "power": 9.9,
+    "type": "physical",
+    "vfxScript": "vfx/astral_dimension_sever.vfx.json",
+    "cutawayScript": "cutscenes/astral_dimension_sever.pxc"
+  },
+  {
+    "id": "celestial_judgment",
+    "name": "SUMMON: Bahamut Astralis — Celestial Judgment",
+    "mpCost": 120,
+    "power": 12,
+    "element": "holy",
+    "vfxScript": "vfx/celestial_judgment.vfx.json",
+    "cutawayScript": "cutscenes/celestial_judgment.pxc"
+  },
+  {
+    "id": "eclipse_apocalypse",
+    "name": "SOVEREIGN ART: Eclipse Apocalypse",
+    "mpCost": 0,
+    "power": 10.5,
+    "element": "void",
+    "vfxScript": "vfx/eclipse_apocalypse.vfx.json",
+    "cutawayScript": "cutscenes/eclipse_apocalypse.pxc"
+  }
+]

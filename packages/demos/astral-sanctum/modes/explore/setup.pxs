@@ -1,0 +1,80 @@
+-- Astral Sanctum Explore Mode Setup
+AstralState = AstralState or {
+  speed = 0.115,
+  cooldown = 0,
+  lastPrompt = nil,
+  walkTarget = nil,
+  menuOpen = false,
+  dofEnabled = true,
+  skyIdx = 1
+}
+
+ASTRAL_SKYBOXES = { 'cosmic', 'sunset', 'neon', 'morning', 'matrix' }
+
+local function init_flag(k, v)
+  if pixos.get_flag(k) == nil then pixos.set_flag(k, v) end
+end
+
+ASTRAL_SPRITE_SCRIPTS = {
+  orion = 'sprite/orion_brief',
+  sera = 'sprite/sera_summon_preview',
+  pedestal_bahamut = 'sprite/preview_celestial_judgment',
+  portal_to_throne = 'sprite/to_throne',
+  portal_to_bridge = 'sprite/to_bridge',
+  aurelion_boss = 'sprite/challenge_aurelion'
+}
+
+pixos.register_mode('explore', {
+  picker = true,
+  setup = function(params)
+    init_flag('astral_hp', 9999)
+    init_flag('astral_max_hp', 9999)
+    init_flag('astral_mp', 999)
+    init_flag('astral_max_mp', 999)
+    init_flag('aurelion_defeated', false)
+    AstralState.menuOpen = false
+    AstralState.walkTarget = nil
+    pixos.reset_hud()
+    pixos.camera_hd2d_preset()
+    pixos.bind_camera('avatar')
+    pixos.set_bloom(0.32, 0.76, 1.5)
+    if AstralState.dofEnabled then
+      pixos.set_focal_shift(0.5, 0.2, 0.42)
+    else
+      pixos.disable_post_effect('focalShift')
+    end
+    pixos.set_effect('vignette', true, { uIntensity = 0.22, uSoftness = 0.68 })
+    pixos.hide_action_menu()
+    return {}
+  end,
+  onSelect = function(zone, target, cell, selType, params)
+    if AstralState.menuOpen then return true end
+    local world = pixos.get_world()
+    if world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice')) then
+      return true
+    end
+    if selType == 'sprite' and target then
+      local sid = pixos.from(target, 'id')
+      if sid and sid ~= 'avatar' and ASTRAL_SPRITE_SCRIPTS[sid] then
+        AstralState.walkTarget = nil
+        pixos.run_trigger(ASTRAL_SPRITE_SCRIPTS[sid])
+        return true
+      end
+      return true
+    elseif selType == 'tile' and type(target) == 'number' and type(cell) == 'number' then
+      local gx = cell + 0.5
+      local gy = target + 0.5
+      if pixos.can_walk(gx, gy, 'avatar') then
+        AstralState.walkTarget = { x = gx, y = gy }
+      end
+      return true
+    end
+    return false
+  end,
+  teardown = function(params)
+    AstralState.menuOpen = false
+    AstralState.walkTarget = nil
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+  end
+})

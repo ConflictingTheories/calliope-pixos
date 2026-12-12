@@ -1,0 +1,208 @@
+{
+  "name": "astral_temple",
+  "src": "astral_sanctum_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    12,
+    10,
+    26
+  ],
+  "textures": {
+    "ASTRAL_MARBLE": [
+      0,
+      0
+    ],
+    "ASTRAL_MARBLE_ALT": [
+      1,
+      0
+    ],
+    "ASTRAL_RUNE_RING": [
+      2,
+      0
+    ],
+    "ASTRAL_CARPET": [
+      3,
+      0
+    ],
+    "ASTRAL_WALL": [
+      4,
+      0
+    ],
+    "ASTRAL_STAINED_GLASS": [
+      5,
+      0
+    ],
+    "ASTRAL_DAIS": [
+      6,
+      0
+    ],
+    "ASTRAL_BRIDGE": [
+      7,
+      0
+    ],
+    "ASTRAL_VOID_1": [
+      0,
+      1
+    ],
+    "ASTRAL_VOID_2": [
+      1,
+      1
+    ],
+    "ASTRAL_VOID_3": [
+      2,
+      1
+    ],
+    "ASTRAL_VOID_4": [
+      3,
+      1
+    ],
+    "ASTRAL_STAIR_N": [
+      4,
+      1
+    ],
+    "ASTRAL_STAIR_S": [
+      5,
+      1
+    ],
+    "ASTRAL_STAIR_E": [
+      6,
+      1
+    ],
+    "ASTRAL_STAIR_W": [
+      7,
+      1
+    ],
+    "ASTRAL_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "ASTRAL_PILLAR_TEX": [
+      1,
+      2
+    ]
+  },
+  "sideTextures": {
+    "ASTRAL_MARBLE": "ASTRAL_WALL",
+    "ASTRAL_MARBLE_ALT": "ASTRAL_WALL",
+    "ASTRAL_RUNE_RING": "ASTRAL_WALL",
+    "ASTRAL_CARPET": "ASTRAL_WALL",
+    "ASTRAL_DAIS": "ASTRAL_WALL",
+    "ASTRAL_BRIDGE": "ASTRAL_WALL",
+    "ASTRAL_STAIR_N": "ASTRAL_WALL",
+    "ASTRAL_STAIR_S": "ASTRAL_WALL",
+    "ASTRAL_STAIR_E": "ASTRAL_WALL",
+    "ASTRAL_STAIR_W": "ASTRAL_WALL"
+  },
+  "animations": {
+    "ASTRAL_VOID_1": {
+      "frames": [
+        "ASTRAL_VOID_1",
+        "ASTRAL_VOID_2",
+        "ASTRAL_VOID_3",
+        "ASTRAL_VOID_4"
+      ],
+      "fps": 4
+    }
+  },
+  "emissive": {
+    "ASTRAL_RUNE_RING": 0.45,
+    "ASTRAL_DAIS": 0.35,
+    "ASTRAL_STAINED_GLASS": 0.4,
+    "ASTRAL_PORTAL_PAD": 0.55
+  },
+  "tileLights": {
+    "ASTRAL_RUNE_RING": {
+      "color": [
+        0.35,
+        0.85,
+        1
+      ],
+      "radius": 3.8,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 2.2,
+        "amount": 0.08
+      }
+    },
+    "ASTRAL_PORTAL_PAD": {
+      "color": [
+        0.68,
+        0.36,
+        1
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 3,
+        "amount": 0.12
+      }
+    }
+  },
+  "tileMetadata": {
+    "ASTRAL_MARBLE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "ASTRAL_CARPET": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "ASTRAL_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "ASTRAL_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "ASTRAL_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "ASTRAL_STAINED_GLASS": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "ASTRAL_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "ASTRAL_VOID_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "ASTRAL_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "ASTRAL_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "ASTRAL_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "ASTRAL_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

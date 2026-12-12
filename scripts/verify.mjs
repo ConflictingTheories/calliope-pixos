@@ -36,13 +36,13 @@ function sh(label, cmd, args) {
   console.log(`[verify] OK ${label}`);
 }
 
-// Relative Markdown link checker across README.md and docs/ (DOC-01).
+// Relative Markdown link checker across README.md, docs/, and synced website docs (DOC-01, DOC-C-03).
 function markdownLinkCheck() {
   console.log('[verify] STEP markdown-links');
   const mdFiles = execSync('git ls-files README.md "docs/**/*.md"', { cwd: root, encoding: 'utf8' })
     .split('\n')
     .filter((f) => f && existsSync(join(root, f)));
-  const extraMd = execSync('find docs -name "*.md" 2>/dev/null || true', {
+  const extraMd = execSync('find docs packages/website/docs -name "*.md" 2>/dev/null || true', {
     cwd: root,
     encoding: 'utf8',
   })
@@ -127,6 +127,7 @@ function secretScan() {
 
 sh('format', 'npm', ['run', 'format:check']);
 sh('lint', 'npm', ['run', 'lint']);
+sh('demos', 'npm', ['run', 'build:demos', '--', '--if-missing']);
 sh('unit', 'npm', ['test']);
 sh('build', 'npm', ['run', 'build']);
 sh('contracts', 'npm', ['run', 'contracts']);

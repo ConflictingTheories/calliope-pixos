@@ -1,0 +1,19 @@
+# Boss Limit Break: Eclipse Apocalypse
+@mode live
+@skybox sunset
+@fog color=#4c0a20 density=0.26
+@atmosphere sunIntensity=0.45 fogDensity=0.26
+@light eclipse_crimson pos=9,3,3 color=#ff2e63 radius=11 intensity=1.7
+@vfx void 9 10 1.2
+@speaker Aurelion, Sovereign of the Eclipse [portrait=textures/portraits/aurelion_archon.png]
+Witness the death of light itself — ECLIPSE APOCALYPSE!!
+@skybox matrix
+@vfx spirit_storm 9 10 1.2
+@vfx lightning 9 10 1.3
+@effect displacement uStrength=0.025 duration=450
+@camera shake 0.72 450
+@hitstop 110
+@damage avatar 4444 [crit=true]
+@effect displacement disable
+@skybox cosmic
+@end

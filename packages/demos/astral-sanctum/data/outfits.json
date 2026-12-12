@@ -1,0 +1,17 @@
+[
+  {
+    "id": "valkyrie_plate",
+    "name": "Astral Valkyrie Plate",
+    "sprite": "sprites/lyra_valkyrie.json"
+  },
+  {
+    "id": "chronomage_vestment",
+    "name": "Chronomage Vestment",
+    "sprite": "sprites/orion_chronomage.json"
+  },
+  {
+    "id": "summoner_garb",
+    "name": "Eidolon Summoner Garb",
+    "sprite": "sprites/sera_summoner.json"
+  }
+]

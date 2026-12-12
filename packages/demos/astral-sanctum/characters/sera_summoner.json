@@ -1,0 +1,11 @@
+{
+  "id": "sera_summoner",
+  "name": "Sera, Eidolon Summoner",
+  "classId": "eidolon_summoner",
+  "outfitId": "summoner_garb",
+  "sprite": "sprites/sera_summoner.json",
+  "portraitSrc": "textures/portraits/sera_summoner.png",
+  "skills": [
+    "celestial_judgment"
+  ]
+}

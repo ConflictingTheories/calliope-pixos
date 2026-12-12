@@ -33,8 +33,12 @@ import ShortcutHelp from './shell/commands/ShortcutHelp.jsx';
 // (P2-07) Save status bus: domain save paths report here, never alert().
 import { useSaveStatus, reportSaveOk, reportSaveError } from './shell/saveStatus.js';
 // (P3-14) Blob URLs for binary previews — no base64 data URIs.
-import { createPreviewUrl, revokePreviewUrl } from './shared/blobUrls.js';
+import { createPreviewUrl } from './shared/blobUrls.js';
 import { useProjectArchitecture } from './shell/useProjectArchitecture.js';
+import { useWorkspaceTabs } from './shared/hooks/useWorkspaceTabs.js';
+import { useProjectValidation } from './shared/hooks/useProjectValidation.js';
+import { useDemoLoader } from './shared/hooks/useDemoLoader.js';
+import { useUnifiedHistory } from './shared/hooks/useUnifiedHistory.js';
 import ProjectSettings from './components/ProjectSettings.jsx';
 import SkyboxEditor from './components/SkyboxEditor.jsx';
 import PortalEditor from './components/PortalEditor.jsx';
@@ -45,7 +49,7 @@ import MenuEditor from './components/MenuEditor.jsx';
 import TriggerReferenceDrawer from './components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from './components/AssetImportDialog.jsx';
 import PackExportDialog from './components/PackExportDialog.jsx';
-import { loadPack, loadPackFromUrl } from './core/packs/packLoader.js';
+import { loadPack } from './core/packs/packLoader.js';
 import AvatarArchiveViewer from './character-builder/AvatarArchiveViewer.jsx';
 import GlobalSearchModal from './shell/GlobalSearchModal.jsx';
 import CreatorAccountGate, {
@@ -116,8 +120,6 @@ const stripMapSidecars = mapObj => {
 };
 import { loadTilesetWithExtends } from './shared/extends-utils.js';
 import { resolveAssetPath } from './map-editor/model/mapDocument.js';
-import { validateManifest } from 'pixospritz-specs/validator';
-import { validateSemantics } from 'pixospritz-specs/semantic';
 import FirstTimeWizard from './onboarding/FirstTimeWizard.jsx';
 import FirstCartridgeQuest from './onboarding/FirstCartridgeQuest.jsx';
 import HelpHub from './onboarding/HelpHub.jsx';
@@ -151,10 +153,6 @@ import './shell/EditorShell.css';
 // crash card instead of white-screening the app (finding A1.2).
 import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
 import './shell/tabs.css';
-import emberfallHavenPackageUrl from '../../demos/emberfall-haven/emberfall-haven.pxz?url';
-import skywardCitadelPackageUrl from '../../demos/skyward-citadel/skyward-citadel.pxz?url';
-import verdantSanctumPackageUrl from '../../demos/verdant-sanctum/verdant-sanctum.pxz?url';
-import aetherChroniclesPackageUrl from '../../demos/aether-chronicles/aether-chronicles.pxz?url';
 
 /**
  * Primary React component that drives the editor UI.
@@ -176,14 +174,6 @@ const App = () => {
   useEffect(() => {
     document.documentElement.removeAttribute('app-loading');
   }, []);
-  // (UX Phase 1) Multi-document tabs
-  const [tabs, setTabs] = useState([]);
-  const [activeTabId, setActiveTabId] = useState(null);
-  const tabsRef = useRef([]);
-  useEffect(() => {
-    tabsRef.current = tabs;
-  }, [tabs]);
-
   // Dirty paths from the project store (plus direct-tool dirty tabs) -> dirty-dot indicators.
   const [storeDirtyPaths, setStoreDirtyPaths] = useState([]);
   const [directDirtyPaths, setDirectDirtyPaths] = useState([]);
@@ -191,11 +181,31 @@ const App = () => {
     () => Array.from(new Set([...storeDirtyPaths, ...directDirtyPaths])),
     [storeDirtyPaths, directDirtyPaths]
   );
-  // Mirror for the closeTab / beforeunload callbacks (avoids stale state).
   const dirtyPathsRef = useRef([]);
   useEffect(() => {
     dirtyPathsRef.current = dirtyPaths;
   }, [dirtyPaths]);
+  const directDirtyPathsRef = useRef([]);
+  useEffect(() => {
+    directDirtyPathsRef.current = directDirtyPaths;
+  }, [directDirtyPaths]);
+
+  // (ED-01) Multi-document tabs controller hook.
+  const {
+    tabs,
+    setTabs,
+    activeTabId,
+    setActiveTabId,
+    tabsRef,
+    previewUrlsRef,
+    pendingCloseTab,
+    setPendingCloseTab,
+    openTab,
+    doCloseTab,
+    closeTab,
+    cycleTab,
+  } = useWorkspaceTabs({ dirtyPathsRef, setDirectDirtyPaths });
+
   // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty'.
   useEffect(() => {
     const onToolDirty = e => {
@@ -221,75 +231,6 @@ const App = () => {
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, []);
-  // Per-tab blob URLs for binary previews (revoked on tab close).
-  const previewUrlsRef = useRef(new Map());
-  useEffect(() => {
-    const urls = previewUrlsRef.current;
-    return () => {
-      for (const url of urls.values()) revokePreviewUrl(url);
-      urls.clear();
-    };
-  }, []);
-
-  const openTab = useCallback((id, label, element, kind = 'document') => {
-    setTabs(prev => {
-      const idx = prev.findIndex(t => t.id === id);
-      if (idx >= 0) {
-        const updated = [...prev];
-        updated[idx] = { ...updated[idx], label, element: element || updated[idx].element, kind };
-        return updated;
-      }
-      return [...prev, { id, label, element, kind }];
-    });
-    setActiveTabId(id);
-  }, []);
-
-  const doCloseTab = useCallback(id => {
-    setTabs(prev => {
-      const remaining = prev.filter(t => t.id !== id);
-      setActiveTabId(curr => {
-        if (curr === id) {
-          return remaining.length > 0 ? remaining[remaining.length - 1].id : null;
-        }
-        return curr;
-      });
-      return remaining;
-    });
-    setDirectDirtyPaths(prev => prev.filter(p => p !== id));
-    const url = previewUrlsRef.current.get(id);
-    if (url) {
-      revokePreviewUrl(url);
-      previewUrlsRef.current.delete(id);
-    }
-  }, []);
-
-  // Pending close confirmation (dirty tab forgiveness)
-  const [pendingCloseTab, setPendingCloseTab] = useState(null);
-
-  const closeTab = useCallback(
-    id => {
-      const isDirty = dirtyPathsRef.current.includes(id);
-      if (isDirty) {
-        setPendingCloseTab(id);
-        return;
-      }
-      doCloseTab(id);
-    },
-    [doCloseTab]
-  );
-
-  const cycleTab = useCallback(direction => {
-    setTabs(currentTabs => {
-      if (currentTabs.length <= 1) return currentTabs;
-      setActiveTabId(currentActive => {
-        const idx = currentTabs.findIndex(t => t.id === currentActive);
-        if (idx === -1) return currentTabs[0].id;
-        const nextIdx = (idx + direction + currentTabs.length) % currentTabs.length;
-        return currentTabs[nextIdx].id;
-      });
-      return currentTabs;
-    });
   }, []);
   // Keep track of the loaded package filesystem
   const [zip, setZip] = useState(null);
@@ -329,9 +270,12 @@ const App = () => {
 
   // Godot-style layout: active tool in rail, Studio Perspective, assets panel visibility.
   const [activeTool, setActiveTool] = useState('map-editor');
-  const [perspective, setPerspective] = useState(() => getPerspectiveForTool('map-editor'));
+  const [perspective, setPerspective] = useState(
+    () => getPerspectiveForTool('map-editor') || 'world'
+  );
   useEffect(() => {
-    setPerspective(getPerspectiveForTool(activeTool));
+    const next = getPerspectiveForTool(activeTool);
+    if (next) setPerspective(next);
   }, [activeTool]);
   // Start with the asset drawer closed on narrow screens so the welcome
   // screen and first-loaded tool are never covered by a drawer + scrim.
@@ -407,8 +351,6 @@ const App = () => {
     }
   }, [activeTabId]);
 
-  // Validation report state.  When set, contains `errors`, `warnings`, and structured `issues`
-  const [validationReport, setValidationReport] = useState(null);
   const [autosaveEnabled, setAutosaveEnabled] = useState(() => {
     try {
       // Autosave is on by default ("safe by default" promise); persisted
@@ -431,16 +373,6 @@ const App = () => {
     }
   }, []);
 
-  const handleSaveAll = useCallback(() => {
-    const dirty = dirtyPathsRef.current;
-    if (!dirty.length) {
-      toast.info('No unsaved changes to save');
-      return;
-    }
-    for (const tabId of dirty) {
-      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
-    }
-  }, [toast]);
   // The welcome tour is no longer auto-shown over the empty state. It lives
   // behind the Help hub so first-run has exactly one front door.
   const [showWizard, setShowWizard] = useState(false);
@@ -475,13 +407,47 @@ const App = () => {
     return () => removeLogListener(handleLog);
   }, [consoleState]);
 
-  // (ED-01/ED-02) Shared core architecture: BridgedProjectRepository,
-  // DocumentRegistry, ProjectStore, CommandBus, SaveCoordinator, and RecoveryJournal.
-  const { toolCore, recoveryInfo, dismissRecovery } = useProjectArchitecture({
-    sessionRef,
-    manifestData,
-    hasZip: Boolean(zip),
+  // External (direct-tool) dirty tab coordination refs for SaveCoordinator (ED-04).
+  const hasExternalDirtyRef = useRef(() => directDirtyPathsRef.current.length > 0);
+  hasExternalDirtyRef.current = () => directDirtyPathsRef.current.length > 0;
+  const onAutosaveExternalRef = useRef(() => {
+    for (const tabId of directDirtyPathsRef.current) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
   });
+  onAutosaveExternalRef.current = () => {
+    for (const tabId of directDirtyPathsRef.current) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+  };
+
+  // (ED-01/ED-04) Shared core architecture: BridgedProjectRepository,
+  // DocumentRegistry, ProjectStore, CommandBus, SaveCoordinator (single autosave owner),
+  // and RecoveryJournal (covering both CommandBus and direct writeFile edits).
+  const { toolCore, recoveryInfo, dismissRecovery, markProjectSaved, recordDirectWrite } =
+    useProjectArchitecture({
+      sessionRef,
+      manifestData,
+      hasZip: Boolean(zip),
+      autosaveEnabled,
+      hasExternalDirtyRef,
+      onAutosaveExternalRef,
+    });
+
+  const handleSaveAll = useCallback(async () => {
+    const dirty = dirtyPathsRef.current;
+    if (!dirty.length) {
+      toast.info('No unsaved changes to save');
+      return;
+    }
+    if (toolCore.store?.isDirty) {
+      await toolCore.saveCoordinator?.saveAll();
+    }
+    for (const tabId of directDirtyPathsRef.current) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+    await markProjectSaved();
+  }, [markProjectSaved, toast, toolCore]);
 
   // (P2-09) Shell command infrastructure: palette visibility, the single
   // global keydown dispatcher, and the core command registrations.
@@ -979,72 +945,24 @@ const App = () => {
     };
   }, []);
 
-  // (UX Phase 2, finding A3.2) Shell-level undo/redo is the single
-  // keyboard entry point (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y).  It targets the
-  // CommandBus stack, or delegates to the focused tool's undo handler when
-  // one is registered (e.g. the map editor).  The shell surfaces visible,
-  // labelled undo/redo buttons so users can always tell what is undoable.
+  // (ED-03) Unified undo/redo across focused tool handlers, global CommandBus,
+  // and cross-asset intent transactions (New NPC/Room/Portal/Quest).
   const bus = toolCore.bus;
-  const [canUndo, setCanUndo] = useState(() => bus.canUndo);
-  const [canRedo, setCanRedo] = useState(() => bus.canRedo);
-  const [undoLabel, setUndoLabel] = useState(() => bus.getUndoLabel());
-  const [redoLabel, setRedoLabel] = useState(() => bus.getRedoLabel());
-  useEffect(() => {
-    const sync = () => {
-      setCanUndo(bus.canUndo);
-      setCanRedo(bus.canRedo);
-      setUndoLabel(bus.getUndoLabel());
-      setRedoLabel(bus.getRedoLabel());
-    };
-    sync();
-    const offExec = bus.on('executed', sync);
-    const offUndone = bus.on('undone', sync);
-    const offRedone = bus.on('redone', sync);
-    const offChanged = bus.on('changed', sync);
-    return () => {
-      offExec();
-      offUndone();
-      offRedone();
-      offChanged();
-    };
-  }, [bus]);
-  useEffect(() => {
-    const offUndo = commands.register({
-      id: 'shell.undo',
-      title: 'Undo',
-      group: 'shell',
-      shortcut: 'ctrl+z',
-      when: () => bus.canUndo,
-      run: () => {
-        if (!bus.undo()) toast.info('Nothing to undo');
-      },
-    });
-    const offRedo = commands.register({
-      id: 'shell.redo',
-      title: 'Redo',
-      group: 'shell',
-      shortcut: 'ctrl+shift+z',
-      when: () => bus.canRedo,
-      run: () => {
-        if (!bus.redo()) toast.info('Nothing to redo');
-      },
-    });
-    const offRedoAlt = commands.register({
-      id: 'shell.redo-alt',
-      title: 'Redo (alternate)',
-      group: 'shell',
-      shortcut: 'ctrl+y',
-      when: () => bus.canRedo,
-      run: () => {
-        if (!bus.redo()) toast.info('Nothing to redo');
-      },
-    });
-    return () => {
-      offUndo();
-      offRedo();
-      offRedoAlt();
-    };
-  }, [bus, toast]);
+  const intentTxRef = useRef(null);
+  if (!intentTxRef.current) {
+    intentTxRef.current = createIntentTransactionManager();
+  }
+  const handleUndoLastIntentRef = useRef(null);
+  const handleRedoLastIntentRef = useRef(null);
+  const unifiedHistory = useUnifiedHistory({
+    bus,
+    intentTx: intentTxRef.current,
+    onUndoIntent: () => handleUndoLastIntentRef.current?.(),
+    onRedoIntent: () => handleRedoLastIntentRef.current?.(),
+    commands,
+    toast,
+  });
+  const { canUndo, canRedo, undoLabel, redoLabel } = unifiedHistory;
 
   // (UX Phase 1) Tab keyboard shortcuts: ctrl+tab / ctrl+shift+tab cycle,
   // ctrl+w closes the active tab.
@@ -1287,6 +1205,7 @@ const App = () => {
 
       const op = (async () => {
         await parentFolder.addBlob(fileName, blob);
+        recordDirectWrite(filePath, content);
         if (typeof document !== 'undefined') {
           document.dispatchEvent(
             new CustomEvent('px:package-file-saved', { detail: { path: filePath } })
@@ -1311,7 +1230,7 @@ const App = () => {
         inFlightWritesRef.current.delete(op);
       }
     },
-    [zip]
+    [zip, recordDirectWrite]
   );
 
   /**
@@ -1371,7 +1290,10 @@ const App = () => {
 
   const flushDirtySaves = useCallback(async () => {
     if (dirtyPathsRef.current.length > 0) {
-      for (const tabId of dirtyPathsRef.current) {
+      if (toolCore.store?.isDirty) {
+        await toolCore.saveCoordinator?.saveAll();
+      }
+      for (const tabId of directDirtyPathsRef.current) {
         document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
       }
       // Yield a microtask so synchronous tool save handlers kick off writeFile(),
@@ -1380,9 +1302,10 @@ const App = () => {
       if (inFlightWritesRef.current.size > 0) {
         await Promise.allSettled([...inFlightWritesRef.current]);
       }
+      await markProjectSaved();
       toast.info('Saved pending edits before playtesting');
     }
-  }, [toast]);
+  }, [markProjectSaved, toast, toolCore]);
   const flushDirtySavesRef = useRef(flushDirtySaves);
   flushDirtySavesRef.current = flushDirtySaves;
 
@@ -1485,100 +1408,16 @@ const App = () => {
   }, [zip, buildAssetList]);
 
   /**
-   * Validate the currently loaded package by scanning JSON assets and
-   * collecting cross-reference errors/warnings.
+   * Validate the currently loaded package via the unified preflight validator
+   * so the Problems dock, status bar, and Export dialog always agree.
    * @returns {Promise<void>}
    */
-  const validatePackage = useCallback(async () => {
-    if (!zip) {
-      setValidationReport(null);
-      return;
-    }
-    const errors = [];
-    const warnings = [];
-    const issues = [];
-    const archiveFiles = [];
-    const walkPaths = (node, prefix = '') => {
-      for (const child of node?.children || []) {
-        const p = child.fullName || (prefix ? `${prefix}/${child.name}` : child.name);
-        if (child.directory) walkPaths(child, p);
-        else archiveFiles.push(p);
-      }
-    };
-    walkPaths(zip.root || zip);
-
-    if (manifestData) {
-      try {
-        const struct = validateManifest(manifestData);
-        for (const issue of struct.issues || []) {
-          const msg = `${issue.path || 'manifest'}: ${issue.message}`;
-          const item = {
-            severity: issue.severity === 'error' ? 'error' : 'warning',
-            code: issue.code || 'manifest',
-            path: issue.path || 'manifest.json',
-            message: issue.message,
-          };
-          issues.push(item);
-          if (item.severity === 'error') errors.push(msg);
-          else warnings.push(msg);
-        }
-        const sem = validateSemantics(manifestData, { archiveFiles });
-        const semIssues = Array.isArray(sem) ? sem : sem?.issues || [];
-        for (const issue of semIssues) {
-          const msg = `${issue.path || 'package'}: ${issue.message}`;
-          const item = {
-            severity: issue.severity === 'error' ? 'error' : 'warning',
-            code: issue.code || 'semantic',
-            path: issue.path || 'package',
-            message: issue.message,
-          };
-          issues.push(item);
-          if (item.severity === 'error') errors.push(msg);
-          else warnings.push(msg);
-        }
-      } catch (err) {
-        warnings.push(`Validation check skipped: ${err.message}`);
-        issues.push({
-          severity: 'warning',
-          code: 'validator',
-          path: 'package',
-          message: `Validation check skipped: ${err.message}`,
-        });
-      }
-    } else {
-      warnings.push('No manifest.json loaded in package');
-      issues.push({
-        severity: 'warning',
-        code: 'manifest-missing',
-        path: 'manifest.json',
-        message: 'No manifest.json loaded in package',
-      });
-    }
-    setValidationReport({ errors, warnings, issues });
-  }, [zip, manifestData]);
-
-  useEffect(() => {
-    if (!autosaveEnabled || !zip) return undefined;
-    const timer = setInterval(() => {
-      if (dirtyPathsRef.current.length > 0) {
-        for (const tabId of dirtyPathsRef.current) {
-          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
-        }
-      }
-    }, 30000);
-    return () => clearInterval(timer);
-  }, [autosaveEnabled, zip]);
-
-  // Run package validation when a package is loaded or edited. Dirty paths
-  // are part of the trigger so the "Project valid" pill can never stay
-  // stale after a tool writes changes to the package.
-  useEffect(() => {
-    if (!zip) {
-      setValidationReport(null);
-      return;
-    }
-    validatePackage();
-  }, [zip, manifestData, validatePackage, dirtyPaths]);
+  // (ED-01/ED-05) Unified preflight validation controller.
+  const { validationReport, validatePackage } = useProjectValidation({
+    zip,
+    manifestData,
+    dirtyPaths,
+  });
 
   const handleAssetSelectRef = useRef(null);
 
@@ -3709,171 +3548,17 @@ const App = () => {
     [confirm, loadZipFile, toast]
   );
 
-  const handleLoadEmberfallHavenDemo = useCallback(async () => {
-    try {
-      const response = await fetch(emberfallHavenPackageUrl);
-      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
-      const blob = await response.blob();
-      await handleLoadPackageFile(
-        new File([blob], 'emberfall-haven.pxz', { type: 'application/zip' })
-      );
-    } catch (err) {
-      toast(`Failed to load Emberfall Haven: ${err.message}`);
-    }
-  }, [handleLoadPackageFile, toast]);
-
-  const handleLoadSkywardCitadelDemo = useCallback(async () => {
-    try {
-      const response = await fetch(skywardCitadelPackageUrl);
-      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
-      const blob = await response.blob();
-      await handleLoadPackageFile(
-        new File([blob], 'skyward-citadel.pxz', { type: 'application/zip' })
-      );
-    } catch (err) {
-      toast(`Failed to load Skyward Citadel: ${err.message}`);
-    }
-  }, [handleLoadPackageFile, toast]);
-
-  const handleLoadVerdantSanctumDemo = useCallback(async () => {
-    try {
-      const response = await fetch(verdantSanctumPackageUrl);
-      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
-      const blob = await response.blob();
-      await handleLoadPackageFile(
-        new File([blob], 'verdant-sanctum.pxz', { type: 'application/zip' })
-      );
-    } catch (err) {
-      toast(`Failed to load Verdant Sanctum: ${err.message}`);
-    }
-  }, [handleLoadPackageFile, toast]);
-
-  const handleLoadAetherChroniclesDemo = useCallback(async () => {
-    try {
-      const response = await fetch(aetherChroniclesPackageUrl);
-      if (!response.ok) throw new Error(`Demo package request failed (${response.status})`);
-      const blob = await response.blob();
-      await handleLoadPackageFile(
-        new File([blob], 'aether-chronicles.pxz', { type: 'application/zip' })
-      );
-    } catch (err) {
-      toast(`Failed to load Aether Chronicles: ${err.message}`);
-    }
-  }, [handleLoadPackageFile, toast]);
-
-  const handleLoadRemoteCartridge = useCallback(
-    async (rawUrl, fallbackName = 'cartridge.pxz') => {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed) return;
-      if (
-        /^\s*(javascript|vbscript|data|file):/i.test(trimmed) ||
-        trimmed.startsWith('//') ||
-        (/^[a-z][a-z\d+.-]*:/i.test(trimmed) && !/^https?:/i.test(trimmed))
-      ) {
-        toast('Blocked unsafe cartridge URL.');
-        return;
-      }
-      let resolved = trimmed;
-      if (resolved.startsWith('demos/')) {
-        resolved = `../${resolved}`;
-      } else if (resolved.startsWith('/packages/demos/')) {
-        resolved = `../demos/${resolved.slice('/packages/demos/'.length)}`;
-      } else if (resolved.startsWith('/demos/')) {
-        resolved = `../demos/${resolved.slice('/demos/'.length)}`;
-      }
-      try {
-        const response = await fetch(resolved);
-        if (!response.ok) throw new Error(`Cartridge request failed (${response.status})`);
-        const ct = (response.headers.get('content-type') || '').toLowerCase();
-        if (ct.includes('text/html')) {
-          throw new Error(`Cartridge URL "${resolved}" returned HTML instead of a .pxz archive.`);
-        }
-        const blob = await response.blob();
-        const name = decodeURIComponent(resolved.split(/[?#]/)[0].split('/').pop() || fallbackName);
-        await handleLoadPackageFile(new File([blob], name, { type: 'application/zip' }));
-      } catch (err) {
-        toast(`Failed to open cartridge: ${err.message}`);
-      }
-    },
-    [handleLoadPackageFile, toast]
-  );
-
-  const handleLoadLanternPlazaDemo = useCallback(() => {
-    return handleLoadRemoteCartridge(
-      '../demos/lantern-plaza-mp/lantern-plaza-mp.pxz',
-      'lantern-plaza-mp.pxz'
-    );
-  }, [handleLoadRemoteCartridge]);
-
-  const handleLoadElementalTrialsDemo = useCallback(() => {
-    return handleLoadRemoteCartridge(
-      '../demos/example-spritz/elemental-trials.pxz',
-      'elemental-trials.pxz'
-    );
-  }, [handleLoadRemoteCartridge]);
-
-  const [remixSource, setRemixSource] = useState(null);
-  const bootQueryHandledRef = useRef(false);
-  useEffect(() => {
-    if (bootQueryHandledRef.current || typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const demoId = (params.get('demo') || '').trim().toLowerCase();
-    const pxzRaw = (params.get('pxz') || '').trim();
-    const packRaw = (params.get('pack') || '').trim();
-    if (!demoId && !pxzRaw && !packRaw) return;
-    bootQueryHandledRef.current = true;
-    if (packRaw) {
-      loadPackFromUrl(packRaw)
-        .then(loaded => {
-          setInitialPack(loaded);
-          setAssetImportInitialFormat('pack');
-          setAssetImportOpen(true);
-          toast(`Loaded PixoPack: ${loaded.manifest?.name || packRaw}`);
-        })
-        .catch(err => {
-          toast.error(`Failed to load PixoPack: ${err.message || err}`);
-        });
-      if (!demoId && !pxzRaw) return;
-    }
-    setRemixSource(
-      demoId ||
-        pxzRaw
-          .split(/[?#]/)[0]
-          .split('/')
-          .pop()
-          ?.replace(/\.pxz$/i, '') ||
-        'cartridge'
-    );
-    const demoLoaders = {
-      'emberfall-haven': handleLoadEmberfallHavenDemo,
-      'skyward-citadel': handleLoadSkywardCitadelDemo,
-      'verdant-sanctum': handleLoadVerdantSanctumDemo,
-      'aether-chronicles': handleLoadAetherChroniclesDemo,
-      'lantern-plaza-mp': handleLoadLanternPlazaDemo,
-      'example-spritz': handleLoadElementalTrialsDemo,
-      'elemental-trials': handleLoadElementalTrialsDemo,
-    };
-    if (demoId && demoLoaders[demoId]) {
-      demoLoaders[demoId]();
-      return;
-    }
-    if (pxzRaw) {
-      handleLoadRemoteCartridge(pxzRaw);
-      return;
-    }
-    if (demoId && /^[a-z0-9-]+$/i.test(demoId)) {
-      handleLoadRemoteCartridge(`../demos/${demoId}/${demoId}.pxz`, `${demoId}.pxz`);
-    }
-  }, [
-    handleLoadEmberfallHavenDemo,
-    handleLoadSkywardCitadelDemo,
-    handleLoadVerdantSanctumDemo,
-    handleLoadAetherChroniclesDemo,
-    handleLoadLanternPlazaDemo,
-    handleLoadElementalTrialsDemo,
-    handleLoadRemoteCartridge,
+  // (ED-01/ED-08) Unified 7-demo catalog, remote cartridge loader, and boot query handler.
+  const handleBootPackLoaded = useCallback(loaded => {
+    setInitialPack(loaded);
+    setAssetImportInitialFormat('pack');
+    setAssetImportOpen(true);
+  }, []);
+  const { loadDemo, remixSource, setRemixSource } = useDemoLoader({
+    handleLoadPackageFile,
     toast,
-  ]);
+    onPackLoaded: handleBootPackLoaded,
+  });
 
   // Hidden file input change -> load the chosen package.
   const handlePackageFileInputChange = useCallback(
@@ -4029,10 +3714,7 @@ const App = () => {
       .map(path => ({ path }));
   }, [assetCatalog]);
 
-  const intentTxRef = useRef(null);
-  if (!intentTxRef.current) {
-    intentTxRef.current = createIntentTransactionManager();
-  }
+  // intentTxRef is initialized above alongside useUnifiedHistory (ED-03).
   useEffect(() => {
     intentTxRef.current?.clear();
   }, [zip]);
@@ -4124,9 +3806,7 @@ const App = () => {
     }
   }, [removeIntentFile, syncAfterIntentReplay, toast, writeFile, zip]);
 
-  const handleUndoLastIntentRef = useRef(handleUndoLastIntent);
   handleUndoLastIntentRef.current = handleUndoLastIntent;
-  const handleRedoLastIntentRef = useRef(handleRedoLastIntent);
   handleRedoLastIntentRef.current = handleRedoLastIntent;
 
   const handleExecuteNewNpc = useCallback(
@@ -5886,8 +5566,8 @@ const App = () => {
         onSaveAll={handleSaveAll}
         autosaveEnabled={autosaveEnabled}
         onToggleAutosave={handleToggleAutosave}
-        onUndo={() => bus.undo()}
-        onRedo={() => bus.redo()}
+        onUndo={() => void unifiedHistory.undo()}
+        onRedo={() => void unifiedHistory.redo()}
         canUndo={canUndo}
         canRedo={canRedo}
         undoLabel={undoLabel}
@@ -6187,7 +5867,7 @@ const App = () => {
               <button
                 type="button"
                 className="editor-start-card editor-start-card--primary"
-                onClick={handleLoadEmberfallHavenDemo}
+                onClick={() => void loadDemo('emberfall-haven')}
               >
                 <span className="editor-start-card__kicker">Play a world</span>
                 <strong>Emberfall Haven</strong>
@@ -6225,20 +5905,47 @@ const App = () => {
             </div>
             {showMoreStart && (
               <div className="editor-empty-state__more">
-                <UIButton variant="secondary" size="md" onClick={handleLoadSkywardCitadelDemo}>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('skyward-citadel')}
+                >
                   Skyward Citadel (platformer)
                 </UIButton>
-                <UIButton variant="secondary" size="md" onClick={handleLoadVerdantSanctumDemo}>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('verdant-sanctum')}
+                >
                   Verdant Sanctum (tactical)
                 </UIButton>
-                <UIButton variant="secondary" size="md" onClick={handleLoadAetherChroniclesDemo}>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('aether-chronicles')}
+                >
                   Aether Chronicles (HD-2D)
                 </UIButton>
-                <UIButton variant="secondary" size="md" onClick={handleLoadLanternPlazaDemo}>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('lantern-plaza-mp')}
+                >
                   Lantern Plaza (multiplayer)
                 </UIButton>
-                <UIButton variant="secondary" size="md" onClick={handleLoadElementalTrialsDemo}>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('elemental-trials')}
+                >
                   The Elemental Trials (starter)
+                </UIButton>
+                <UIButton
+                  variant="secondary"
+                  size="md"
+                  onClick={() => void loadDemo('balamb-garden')}
+                >
+                  Balamb Garden (campus RPG)
                 </UIButton>
                 <UIButton variant="ghost" size="md" onClick={handleCreateBlankProject}>
                   New empty project
@@ -6376,7 +6083,7 @@ const App = () => {
       {showWizard && (
         <FirstTimeWizard
           onClose={handleWizardClose}
-          onTryDemo={handleLoadVerdantSanctumDemo}
+          onTryDemo={() => void loadDemo('verdant-sanctum')}
           onOpenPackage={() => zipFileInputRef.current?.click()}
           onCreateBlank={handleCreateBlankProject}
           onOpenShortcuts={() => setShortcutsOpen(true)}

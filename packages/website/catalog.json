@@ -1,160 +1,268 @@
 {
   "schemaVersion": "1.0.0",
   "hub": "PixoSpritz Catalog",
-  "count": 7,
+  "count": 8,
   "cartridges": [
     {
       "id": "aether-chronicles",
+      "packageKind": "spritz",
       "title": "Aether Chronicles: Eco Bastion",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "An original HD-2D tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
       "author": "PixoSpritz",
       "genre": "Sci-Fantasy",
-      "tags": ["Sci-Fantasy", "explore", "tactics"],
+      "tags": [
+        "Sci-Fantasy",
+        "explore",
+        "tactics"
+      ],
       "featured": true,
-      "initialZones": ["eco_sanctuary"],
-      "modes": ["explore", "tactics"],
+      "initialZones": [
+        "eco_sanctuary"
+      ],
+      "zones": 2,
+      "modes": [
+        "explore",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/aether-chronicles/manifest.json",
-      "manifestSha256": "655ee62e25de2ef7c6ef222d1df07a5834f308d08198fbc17800e1c67a478569",
+      "manifestSha256": "d851dc431c2f0f86d2f83c55472c76261fe988dc1e9ed7f8ef774357c7023e0e",
       "uncompressedMB": 0.58,
       "armReady": true,
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
-      "archiveBytes": 489900,
-      "archiveSha256": "033ae9e0dde59a1fb2b4d42c2296faf367a978c4c9b35024f6aaea4fa6adb608",
+      "archiveBytes": 483533,
+      "archiveSha256": "7af66a24bcc44b6ec4f2e135cfddc8e3dcecf1b15518e34ed5147421dab7e602",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
+      "id": "astral-sanctum",
+      "packageKind": "spritz",
+      "title": "Astral Sanctum — Sovereign of the Eclipse",
+      "version": "1.0.0",
+      "specVersion": "1.1.0",
+      "description": "Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
+      "author": "PixoSpritz",
+      "genre": "JRPG Showcase",
+      "tags": [
+        "Flagship",
+        "HD-2D",
+        "VFX",
+        "Shaders",
+        "Boss Showcase"
+      ],
+      "featured": true,
+      "initialZones": [
+        "astral_bridge"
+      ],
+      "zones": 2,
+      "modes": [
+        "explore",
+        "battle"
+      ],
+      "manifestUrl": "/packages/demos/astral-sanctum/manifest.json",
+      "manifestSha256": "d9ebabdd37db9a5e5d1a8e6db030e761c89643057a4123cc6b5184daf065ff34",
+      "uncompressedMB": 0.8,
+      "armReady": true,
+      "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
+      "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
+      "archiveBytes": 540385,
+      "archiveSha256": "156060f64173ab4367b70de358a2375b488a24919f5d95eff511d59c041369c0",
+      "sourcePath": "packages/demos/astral-sanctum"
+    },
+    {
       "id": "balamb-garden",
+      "packageKind": "spritz",
       "title": "Balamb Garden — SeeD Exam",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "Final Fantasy VIII Balamb Garden, Balamb Peninsula Overworld, and Fire Cavern demake featuring concentric Main Hall & 3D architectural landmarks, Triple Triad duels, Draw Points, GF Shiva/Ifrit summons, Gunblade Trigger combat, and integrated Editor RPG assets.",
       "author": "PixoSpritz",
       "genre": "JRPG",
-      "tags": ["JRPG", "explore", "battle"],
+      "tags": [
+        "JRPG",
+        "explore",
+        "battle"
+      ],
       "featured": true,
-      "initialZones": ["balamb_garden"],
-      "modes": ["explore", "battle"],
+      "initialZones": [
+        "balamb_garden"
+      ],
+      "zones": 4,
+      "modes": [
+        "explore",
+        "battle"
+      ],
       "manifestUrl": "/packages/demos/balamb-garden/manifest.json",
-      "manifestSha256": "c0b5261e523fc62e32ab17f386c356a11891ed36b5a641a2b52f719b0424b178",
+      "manifestSha256": "d46d574f2fb9f6a28716e10fd3f4db7fc15fb076869b48b2affb9b1b86bb404d",
       "uncompressedMB": 15.13,
       "armReady": true,
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
-      "archiveBytes": 14520500,
-      "archiveSha256": "a9620a98bc3b3f05d6309b5243360c6d4f54e73f275d88dd29bdd89f2a690b67",
+      "archiveBytes": 14460487,
+      "archiveSha256": "10ebb11ef1623052fa1487ebb27b4bb0a961a54acfa45bed53a415fae01c9b87",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
       "id": "emberfall-haven",
+      "packageKind": "spritz",
       "title": "Emberfall Haven: The Lantern Spire",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
       "author": "PixoSpritz",
       "genre": "Fantasy RPG",
-      "tags": ["Fantasy RPG", "adventure"],
+      "tags": [
+        "Fantasy RPG",
+        "adventure"
+      ],
       "featured": true,
-      "initialZones": ["lantern_square"],
-      "modes": ["adventure"],
+      "initialZones": [
+        "lantern_square"
+      ],
+      "zones": 3,
+      "modes": [
+        "adventure"
+      ],
       "manifestUrl": "/packages/demos/emberfall-haven/manifest.json",
-      "manifestSha256": "ee86cfbb773a8035e55739151dd158d65ef95ca24e20277224e2dfdff4c2d8e0",
+      "manifestSha256": "e23c2e1c195961b6a1c8f0a8037fd457d8bb8f683f856e646f4bf1e8bbab8791",
       "uncompressedMB": 2.95,
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1440691,
-      "archiveSha256": "529ba9866393d50f696ee529d71f64d54eaf27a89fc33627d7f43cddf850c48b",
+      "archiveBytes": 1401468,
+      "archiveSha256": "342d31f9a3963b7c17704c59026b918fbd1f5fb90b10043ed806b96831acf61a",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
       "id": "example-spritz",
+      "packageKind": "spritz",
       "title": "The Elemental Trials",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "A complete showcase of the PixoSpritz engine featuring exploration, combat, puzzles, and an epic quest to save the kingdom.",
       "author": "PixoSpritz",
       "genre": "Adventure",
-      "tags": ["Adventure", "explore", "fight"],
+      "tags": [
+        "Adventure",
+        "explore",
+        "fight"
+      ],
       "featured": false,
-      "initialZones": ["village-hub"],
-      "modes": ["explore", "fight", "debug", "tactics"],
+      "initialZones": [
+        "village-hub"
+      ],
+      "zones": 15,
+      "modes": [
+        "explore",
+        "fight",
+        "debug",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/example-spritz/manifest.json",
-      "manifestSha256": "3e5fb9af52bbaa939ff67f3ed67a1660ba64cdf6e7b625a7c798e064139ba5ad",
+      "manifestSha256": "96390428cde744df6c43171c34e64e51fd54eff112c4ae7bd955fb6a5a6cf61e",
       "uncompressedMB": 15.75,
       "armReady": true,
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
-      "archiveBytes": 12220844,
-      "archiveSha256": "2b00ef18f83ccc58187140bbc837a01427cbb812f51064d3c1796ab1cf4496c1",
+      "archiveBytes": 12211294,
+      "archiveSha256": "0ef4ee48849f03d884954786730c1b06db521692be3eff77054df826d6253483",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
       "id": "lantern-plaza-mp",
+      "packageKind": "spritz",
       "title": "Lantern Plaza Online",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
       "author": "PixoSpritz",
       "genre": "Multiplayer",
-      "tags": ["Multiplayer", "multiplayer"],
+      "tags": [
+        "Multiplayer",
+        "multiplayer"
+      ],
       "featured": true,
-      "initialZones": ["plaza_hub"],
-      "modes": ["multiplayer"],
+      "initialZones": [
+        "plaza_hub"
+      ],
+      "zones": 2,
+      "modes": [
+        "multiplayer"
+      ],
       "manifestUrl": "/packages/demos/lantern-plaza-mp/manifest.json",
-      "manifestSha256": "1025a985b4dbfff6f0746474a208231910ba0dc77f911285a89d0e903e8c18a0",
+      "manifestSha256": "89fc94ba3c89374f90a3fc0a9cd7501d2490172a2385767ba098132cc8a0916d",
       "uncompressedMB": 0.67,
       "armReady": true,
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
-      "archiveBytes": 622333,
-      "archiveSha256": "dac3f668a46255329d60dc0f2420017faeebaa15ee5dce8d0ad3e09e168dda00",
+      "archiveBytes": 613278,
+      "archiveSha256": "48b1f0f0ced6d5ef0181426b6656c440e73943055a059c732037e353fdce6721",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
       "id": "skyward-citadel",
+      "packageKind": "spritz",
       "title": "Skyward Citadel",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.",
       "author": "PixoSpritz",
       "genre": "Platformer",
-      "tags": ["Platformer", "platformer"],
+      "tags": [
+        "Platformer",
+        "platformer"
+      ],
       "featured": true,
-      "initialZones": ["sunlit_keep"],
-      "modes": ["platformer"],
+      "initialZones": [
+        "sunlit_keep"
+      ],
+      "zones": 2,
+      "modes": [
+        "platformer"
+      ],
       "manifestUrl": "/packages/demos/skyward-citadel/manifest.json",
-      "manifestSha256": "83e7d9def151f36e8c6c99be755dd0681998eeab927b7850bdd5c8697f823b81",
+      "manifestSha256": "03037bf89caa6e434bf3aeddee3931344aba2f80ba7c9446aa3bbd119cdc5ee8",
       "uncompressedMB": 1.54,
       "armReady": true,
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
-      "archiveBytes": 925193,
-      "archiveSha256": "f7946a443de660032ba331cd6be6a54075ae61d6d477b3787371a9692ea92ad3",
+      "archiveBytes": 907810,
+      "archiveSha256": "f39ec4d7c668bb22f40e54ce17fa715637aa2eb3815bd2b8fd492b85ca03c7cd",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
       "id": "verdant-sanctum",
+      "packageKind": "spritz",
       "title": "Verdant Sanctum",
       "version": "1.0.0",
       "specVersion": "1.1.0",
       "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
       "author": "PixoSpritz",
       "genre": "Tactical RPG",
-      "tags": ["Tactical RPG", "explore", "tactics"],
+      "tags": [
+        "Tactical RPG",
+        "explore",
+        "tactics"
+      ],
       "featured": true,
-      "initialZones": ["sunlit_terrace"],
-      "modes": ["explore", "tactics"],
+      "initialZones": [
+        "sunlit_terrace"
+      ],
+      "zones": 3,
+      "modes": [
+        "explore",
+        "tactics"
+      ],
       "manifestUrl": "/packages/demos/verdant-sanctum/manifest.json",
-      "manifestSha256": "5ca29354f9b482362ec9458e75549ae6d284b401f7b4e0e70d5141f33b2749f8",
+      "manifestSha256": "9e09521202bee5b6a14cb120214a726acaa76d5d179272edb08a6bddfc7b8a94",
       "uncompressedMB": 1.34,
       "armReady": true,
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
-      "archiveBytes": 895499,
-      "archiveSha256": "d7e3e5fb668517e60b8cfbb2b92d88e6dbedb27e39c2519d553e0eba3f7329fd",
+      "archiveBytes": 852894,
+      "archiveSha256": "421793fc1efe3c1dc20f3a4b19075bf2208413bd46ea6b115d572286927479a4",
       "sourcePath": "packages/demos/verdant-sanctum"
     }
   ],

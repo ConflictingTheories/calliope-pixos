@@ -20,7 +20,7 @@ HERO: [expression=smile,position=left] The beacons are waking up!
 @end
 ```
 
-3. Click **Play** in the preview stage. Notice that **Cutscene Director** uses the exact same `PxcParser` as the `core-js` runtime, so timing and commands match 1-to-1.
+3. Click **Play** in the preview stage. **Cutscene Director** parses your script with the shared `PxcParser` to preview dialogue, timing, portraits, and transitions; full live 3D camera moves and in-world VFX execute when you playtest in the `core-js` runtime (`Ctrl+T`).
 
 ## 2. Register & Trigger the Cutscene
 

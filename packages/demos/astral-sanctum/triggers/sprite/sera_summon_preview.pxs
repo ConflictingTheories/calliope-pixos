@@ -1,0 +1,4 @@
+pixos.show_message("Inspect the Summoning Pedestal across the Starlight Bridge to channel Bahamut Astralis, or step through the Dimensional Rift to face Aurelion!", {
+  speaker = 'Sera, Eidolon Summoner',
+  portrait = 'textures/portraits/sera_summoner.png'
+})

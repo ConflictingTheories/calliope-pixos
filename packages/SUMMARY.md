@@ -32,11 +32,11 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/console` (`pixospritz-console`)
 
-- React 18 + Vite web runtime player supporting local `.pxz`/`.zip` drop or file selection, `?manifest=<url>` loading, fullscreen/mute/controls bar, virtual gamepad, and standalone desktop integration.
+- React 18 + Vite web runtime player supporting demo catalog discovery, local `.pxz`/`.zip`/`.pxa` drop or file selection, `?pxz=<url>` / `?manifest=<url>` / `?embed=1` loading, save-slot drawer, fullscreen/mute/controls bar, 3-state virtual gamepad (`auto`/`on`/`off`), and standalone desktop integration.
 
 ### `packages/player-desktop` (`pixospritz-player-desktop`)
 
-- Electron desktop shell wrapping `packages/console/build`, providing filesystem-backed saves (`userData/saves`), `.pxz` file association handlers, and standalone single-game bundling (`assets/game.pxz` + `electron-builder.json`).
+- Electron desktop shell wrapping `packages/console/build` and `packages/editor/build`, providing filesystem-backed saves (`userData/saves`), `.pxz`/`.pxa` file association handlers, and standalone single-game bundling (`assets/game.pxz` + `electron-builder.json`).
 
 ### `packages/ui` (`@pixospritz/ui`)
 
@@ -48,8 +48,8 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/website` (`pixospritz-website`)
 
-- Static site (`index.html`, `docs.html`) and `scripts/sync-docs.mjs` build pipeline bundling authoritative markdown documentation into `packages/website/docs/` (gitignored).
+- Static site (`index.html`, `docs.html`) and `scripts/sync-docs.mjs` build pipeline bundling authoritative creator markdown documentation into `packages/website/docs/` (gitignored).
 
 ### `packages/demos`
 
-- Playable sample packages and archives (`verdant-sanctum`, `aether-chronicles`, `example-spritz`).
+- Seven playable sample packages and `.pxz` archives (`emberfall-haven`, `verdant-sanctum`, `aether-chronicles`, `lantern-plaza-mp`, `balamb-garden`, `skyward-citadel`, `example-spritz`).

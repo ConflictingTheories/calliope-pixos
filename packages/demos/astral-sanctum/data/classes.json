@@ -1,0 +1,29 @@
+[
+  {
+    "id": "astral_valkyrie",
+    "name": "Astral Valkyrie",
+    "hpBase": 9999,
+    "mpBase": 999,
+    "atk": 420,
+    "def": 180,
+    "spd": 95
+  },
+  {
+    "id": "chronomage",
+    "name": "Chronomage",
+    "hpBase": 8200,
+    "mpBase": 1400,
+    "atk": 310,
+    "def": 150,
+    "spd": 110
+  },
+  {
+    "id": "eidolon_summoner",
+    "name": "Eidolon Summoner",
+    "hpBase": 7800,
+    "mpBase": 1600,
+    "atk": 290,
+    "def": 160,
+    "spd": 102
+  }
+]

@@ -1,0 +1,15 @@
+[
+  {
+    "id": "astral_elixir",
+    "name": "Astral Elixir",
+    "type": "consumable",
+    "healHp": 9999,
+    "price": 1500
+  },
+  {
+    "id": "eclipse_crest",
+    "name": "Eclipse Crest",
+    "type": "accessory",
+    "atkBonus": 80
+  }
+]

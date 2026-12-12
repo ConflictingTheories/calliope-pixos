@@ -209,7 +209,8 @@ function validateNode(value, schema, path, issues, opts) {
 
   // objects
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    if (Array.isArray(schema.required)) {
+    const usesExtends = path === '' && Array.isArray(value.extends) && value.extends.length > 0;
+    if (Array.isArray(schema.required) && !usesExtends) {
       for (const field of schema.required) {
         if (!(field in value)) {
           issues.push({

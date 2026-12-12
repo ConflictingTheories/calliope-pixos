@@ -1,0 +1,138 @@
+{
+  "title": "Astral Sanctum — Sovereign of the Eclipse",
+  "version": "1.0.0",
+  "format": "pixozine",
+  "formatVersion": "1.1.0",
+  "description": "Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
+  "author": "PixoSpritz",
+  "genre": "JRPG Showcase",
+  "tags": [
+    "Flagship",
+    "HD-2D",
+    "VFX",
+    "Shaders",
+    "Boss Showcase"
+  ],
+  "initialZones": [
+    "astral_bridge"
+  ],
+  "maps": [
+    "astral_bridge",
+    "sanctum_throne"
+  ],
+  "modes": [
+    "explore",
+    "battle"
+  ],
+  "tilesets": [
+    "astral_temple"
+  ],
+  "sprites": [
+    "lyra_valkyrie",
+    "orion_chronomage",
+    "sera_summoner",
+    "aurelion_archon",
+    "bahamut_astralis",
+    "astral_brazier",
+    "eclipse_crystal",
+    "summon_pedestal",
+    "dimension_portal"
+  ],
+  "textures": [
+    "textures/astral_sanctum_tiles.png",
+    "textures/astral_eclipse_backdrop.png",
+    "textures/sprites/lyra_valkyrie.png",
+    "textures/portraits/lyra_valkyrie.png",
+    "textures/sprites/orion_chronomage.png",
+    "textures/portraits/orion_chronomage.png",
+    "textures/sprites/sera_summoner.png",
+    "textures/portraits/sera_summoner.png",
+    "textures/sprites/aurelion_archon.png",
+    "textures/portraits/aurelion_archon.png",
+    "textures/sprites/bahamut_astralis.png",
+    "textures/portraits/bahamut_astralis.png",
+    "textures/sprites/astral_brazier.png",
+    "textures/sprites/eclipse_crystal.png",
+    "textures/sprites/summon_pedestal.png",
+    "textures/sprites/dimension_portal.png"
+  ],
+  "audio": [
+    "audio/music/bgm_astral_sanctum.wav",
+    "audio/music/bgm_eclipse_boss.wav",
+    "audio/sfx/sfx_dimension_slash.wav",
+    "audio/sfx/sfx_holy_beam.wav",
+    "audio/sfx/sfx_supernova.wav",
+    "audio/sfx/sfx_summon.wav",
+    "audio/sfx/sfx_victory.wav"
+  ],
+  "cutscenes": [
+    "cutscenes/sanctum_arrival.pxc",
+    "cutscenes/astral_dimension_sever.pxc",
+    "cutscenes/celestial_judgment.pxc",
+    "cutscenes/eclipse_apocalypse.pxc"
+  ],
+  "triggers": [
+    "triggers/zone/astral_bridge_load.pxs",
+    "triggers/zone/sanctum_throne_load.pxs",
+    "triggers/sprite/orion_brief.pxs",
+    "triggers/sprite/sera_summon_preview.pxs",
+    "triggers/sprite/preview_celestial_judgment.pxs",
+    "triggers/sprite/to_throne.pxs",
+    "triggers/sprite/to_bridge.pxs",
+    "triggers/sprite/challenge_aurelion.pxs"
+  ],
+  "characters": [
+    "characters/lyra_valkyrie.json",
+    "characters/orion_chronomage.json",
+    "characters/sera_summoner.json"
+  ],
+  "vfx": [
+    "vfx/astral_dimension_sever.vfx.json",
+    "vfx/celestial_judgment.vfx.json",
+    "vfx/eclipse_apocalypse.vfx.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json",
+    "outfits": "data/outfits.json",
+    "stages": "data/stages.json"
+  },
+  "controls": {
+    "keyboard": {
+      "WASD / Arrows": "Move",
+      "E / Enter": "Interact",
+      "F": "Toggle HD-2D Focal Shift",
+      "M": "Visual Showcase Menu",
+      "B": "Boss Battle",
+      "Q / R": "Rotate Camera"
+    },
+    "gamepad": {
+      "D-Pad / Stick": "Move",
+      "A": "Interact",
+      "Start": "Showcase Menu"
+    },
+    "touch": {
+      "Virtual D-Pad": "Move",
+      "Tap Tile / Sprite": "Walk or Interact"
+    }
+  },
+  "theme": {
+    "preset": "cobalt-filigree",
+    "panelBg": "rgba(14, 14, 34, 0.94)",
+    "panelBorder": "#facc15",
+    "accentColor": "#38bdf8",
+    "textColor": "#f8fafc"
+  },
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.75,
+    "sfxVolume": 0.9,
+    "language": "en"
+  }
+}

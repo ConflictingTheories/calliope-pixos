@@ -16,6 +16,9 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # ECO-01: build demo .pxz archives before verify so tests (which read
+      # archives directly) pass on a clean checkout.
+      - run: npm run build:demos -- --if-missing
       - run: npm run verify
       - run: npm run build:catalog
 

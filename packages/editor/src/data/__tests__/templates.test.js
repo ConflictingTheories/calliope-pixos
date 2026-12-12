@@ -8,9 +8,9 @@ const templatesPath = path.resolve(__dirname, '../templates.json');
 const templatesData = JSON.parse(fs.readFileSync(templatesPath, 'utf8'));
 
 describe('Editor Templates Validation', () => {
-  it('has 6 valid templates with non-empty 16-bit PNGs and spec-compliant manifests, maps, and sprites', () => {
+  it('has 7 valid templates with non-empty PNGs and spec-compliant manifests, maps, and sprites', () => {
     expect(Array.isArray(templatesData.templates)).toBe(true);
-    expect(templatesData.templates.length).toBeGreaterThanOrEqual(6);
+    expect(templatesData.templates.length).toBeGreaterThanOrEqual(7);
 
     for (const tmpl of templatesData.templates) {
       const files = tmpl.files || {};

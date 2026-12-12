@@ -847,7 +847,10 @@ export default class World {
       }
       const gp = this.engine?.inputManager?.gamepad;
       if (!gp) return;
-      let touchmap = gp.checkInput();
+      let touchmap =
+        gp._lastPollTime === time
+          ? gp.touchmap || {}
+          : ((gp._lastPollTime = time), gp.checkInput());
       if (gp.keyPressed('start')) {
         touchmap['start'] = 0;
       }

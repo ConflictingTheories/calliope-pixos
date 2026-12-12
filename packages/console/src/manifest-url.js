@@ -34,11 +34,20 @@ export function resolveEmbedMode(search = window.location.search) {
   return normalized === '1' || normalized === 'true' || normalized === 'yes';
 }
 
+export function normalizeDemoAssetUrl(url) {
+  if (typeof url !== 'string') return url;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/packages/demos/')) {
+    return `../demos/${trimmed.slice('/packages/demos/'.length)}`;
+  }
+  return trimmed;
+}
+
 export function resolvePackageAssetUrl(url) {
   if (!isSafePackageUrl(url)) {
     throw new Error(`Blocked unsafe package URL: "${String(url || '').slice(0, 64)}"`);
   }
-  const trimmed = url.trim();
+  const trimmed = normalizeDemoAssetUrl(url);
   if (
     /^(?:https?:)?\/\//i.test(trimmed) ||
     trimmed.startsWith('/') ||

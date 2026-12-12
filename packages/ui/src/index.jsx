@@ -6,7 +6,10 @@
  * Shared across PixoSpritz Studio, Console, and web surfaces.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Button
 export function Button({
@@ -49,16 +52,55 @@ export function Modal({
   bodyClassName = '',
   footerStyle,
 }) {
+  const dialogRef = useRef(null);
+
   useEffect(() => {
-    if (embedded || !onClose) return undefined;
+    if (embedded) return undefined;
+    const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+    const container = dialogRef.current;
+    if (container && !container.contains(prevFocus)) {
+      const first = container.querySelector(FOCUSABLE_SELECTOR);
+      if (first && typeof first.focus === 'function') {
+        first.focus();
+      } else if (typeof container.focus === 'function') {
+        container.focus();
+      }
+    }
+
     const onKeyDown = e => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && onClose) {
         e.stopPropagation();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && container) {
+        const focusables = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+          el => el.offsetParent !== null
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !container.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+    };
   }, [embedded, onClose]);
 
   return (
@@ -76,6 +118,8 @@ export function Modal({
       }
     >
       <div
+        ref={dialogRef}
+        tabIndex={embedded ? undefined : -1}
         className={`ps-modal${wide ? ' ps-modal-wide' : ''}${modalClassName ? ` ${modalClassName}` : ''}`}
         style={modalStyle}
       >

@@ -24,7 +24,10 @@ packages/specs/
 │   ├── save.schema.json  # .pxsave save file format
 │   ├── sprite.schema.json # Sprite definition format
 │   ├── map.schema.json   # Map/zone definition format
-│   └── manifest.schema.json # Game package manifest format
+│   ├── manifest.schema.json # Game package manifest format
+│   ├── character.schema.json # Character definition format
+│   ├── character-schema.schema.json # Game character schema format
+│   └── pack.schema.json  # .pxpack asset pack manifest format
 ├── constants/            # Shared constant values
 │   ├── directions.json   # 8-directional movement constants
 │   ├── events.json       # Event type identifiers
@@ -50,7 +53,7 @@ const directions = constants.directions;
 // Validate data
 const result = validateSave(saveData);
 if (!result.valid) {
-  console.error('Invalid save:', result.errors);
+  console.error('Invalid save:', result.issues);
 }
 ```
 
@@ -235,12 +238,21 @@ Shader configurations by category:
 
 ## Validation
 
-The package includes simple validators for all format schemas:
+The package includes validators for all format schemas, character sheets, BYOC avatars, and asset packs:
 
 ```javascript
-import { validateSave, validateSprite, validateMap, validateManifest } from 'pixospritz-specs';
+import {
+  validateSave,
+  validateSprite,
+  validateMap,
+  validateManifest,
+  validateCharacter,
+  validateCharacterSchema,
+  validatePackArchive,
+  validateAvatarBundle,
+} from 'pixospritz-specs';
 
-// Returns { valid: boolean, errors: string[] }
+// Returns { valid: boolean, issues: Array<{ code, path, message, severity }> }
 const result = validateSave(mySaveData);
 ```
 

@@ -53,9 +53,9 @@ export class CommandBus {
     if (!store) throw new Error('CommandBus: ProjectStore is required');
     this.store = store;
     this.services = services;
-    /** @type {Array<{command: EditorCommand, doResult: *}>} */
+    /** @type {Array<{command: EditorCommand, doResult: *, timestamp: number}>} */
     this.undoStack = [];
-    /** @type {Array<{command: EditorCommand, doResult: *}>} */
+    /** @type {Array<{command: EditorCommand, doResult: *, timestamp: number}>} */
     this.redoStack = [];
     /** @type {UndoHandler|null} active tool that owns undo/redo (e.g. map editor) */
     this.undoHandler = null;
@@ -159,10 +159,11 @@ export class CommandBus {
       const doc = this.store.getDocument(docPath);
       if (doc) this.store.touchDocument(docPath, doc.data);
     }
-    this.undoStack.push({ command, doResult: result });
+    this.undoStack.push({ command, doResult: result, timestamp: Date.now() });
     if (this.undoStack.length > this.maxDepth) this.undoStack.shift();
     this.redoStack.length = 0;
     this.emit('executed', { command, result });
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
     return { ok: true, result };
   }
 
@@ -240,9 +241,10 @@ export class CommandBus {
           done[i].command.undo(c, results ? results[i] : done[i].doResult);
       },
     };
-    this.undoStack.push({ command: combo, doResult: null });
+    this.undoStack.push({ command: combo, doResult: null, timestamp: Date.now() });
     this.redoStack.length = 0;
     this.emit('transaction', { name, count: done.length });
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
     return { ok: true };
   }
 
@@ -291,6 +293,16 @@ export class CommandBus {
     return true;
   }
 
+  peekUndoTimestamp() {
+    const top = this.undoStack[this.undoStack.length - 1];
+    return top?.timestamp ?? 0;
+  }
+
+  peekRedoTimestamp() {
+    const top = this.redoStack[this.redoStack.length - 1];
+    return top?.timestamp ?? 0;
+  }
+
   get canUndo() {
     if (this.undoHandler && typeof this.undoHandler.canUndo === 'function') {
       return this.undoHandler.canUndo();
@@ -307,5 +319,6 @@ export class CommandBus {
     this.undoStack.length = 0;
     this.redoStack.length = 0;
     this.undoHandler = null;
+    this.emit('changed', { canUndo: false, canRedo: false });
   }
 }

@@ -73,7 +73,7 @@ export default defineConfig(() => {
                 res.setHeader(
                   'Content-Type',
                   ext === '.pxz'
-                    ? 'application/x-pixozine+zip'
+                    ? 'application/x-pixospritz+zip'
                     : ext === '.json'
                       ? 'application/json'
                       : 'application/octet-stream'

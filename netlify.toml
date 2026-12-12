@@ -3,7 +3,7 @@
 
 [build]
   # Build full monorepo static bundle (website + docs + editor + console + demos)
-  command = "npm ci && npm run build:script && npm run build:core-js && npm run build:console && npm run build:editor && npm run build:website"
+  command = "npm ci && npm run build:script && npm run build:core-js && npm run build:demos && npm run build:console && npm run build:editor && npm run build:website"
   publish = "packages/website/dist"
 
 [build.environment]

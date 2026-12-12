@@ -181,6 +181,24 @@
       "previewBadge": "Free · 6 UI Themes"
     },
     {
+      "id": "game-astral-sanctum",
+      "type": "game",
+      "title": "Astral Sanctum — Sovereign of the Eclipse",
+      "category": "JRPG Showcase Spritz",
+      "creatorId": "creator-studio",
+      "creatorName": "PixoSpritz Studio",
+      "universeId": "uni-aether-frontier",
+      "priceCents": 0,
+      "format": ".pxz",
+      "featured": true,
+      "tags": ["Flagship", "HD-2D", "VFX", "Shaders", "Boss Showcase"],
+      "description": "Flagship HD-2D & Cinematic VFX showcase featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea-intensity Overdrive cutaways, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders.",
+      "manifestUrl": "/demos/astral-sanctum/manifest.json",
+      "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
+      "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
+      "previewBadge": "Flagship · VFX & Shaders"
+    },
+    {
       "id": "game-emberfall-haven",
       "type": "game",
       "title": "Emberfall Haven",

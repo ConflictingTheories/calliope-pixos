@@ -24,19 +24,60 @@
  */
 export function parsePxcBracket(bracketContent) {
   const result = {};
-  const pairs = String(bracketContent || '').split(',');
+  const raw = String(bracketContent || '');
+  const rawTokens = [];
+  let current = '';
+  let quote = null;
 
-  for (const pair of pairs) {
-    const trimmed = pair.trim();
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (quote) {
+      if (ch === quote && raw[i - 1] !== '\\') {
+        quote = null;
+      }
+      current += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (ch === ',') {
+      rawTokens.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current) rawTokens.push(current);
+
+  // Re-join numeric tuple continuations (e.g. target=9.5,9.5,0.5)
+  const pairs = [];
+  for (const tok of rawTokens) {
+    const trimmed = tok.trim();
     if (!trimmed) continue;
+    if (
+      pairs.length > 0 &&
+      pairs[pairs.length - 1].includes('=') &&
+      !trimmed.includes('=') &&
+      /^-?\d+(?:\.\d+)?$/.test(trimmed)
+    ) {
+      pairs[pairs.length - 1] = `${pairs[pairs.length - 1]},${trimmed}`;
+    } else {
+      pairs.push(trimmed);
+    }
+  }
+
+  for (const trimmed of pairs) {
     if (trimmed.includes('=')) {
-      const [key, ...valueParts] = trimmed.split('=');
-      let value = valueParts.join('=').trim().replace(/^"|"$/g, '');
-      if (/^\d+$/.test(value)) value = parseInt(value, 10);
-      else if (/^\d+\.\d+$/.test(value)) value = parseFloat(value);
+      const eqIdx = trimmed.indexOf('=');
+      const key = trimmed.slice(0, eqIdx).trim();
+      let value = trimmed
+        .slice(eqIdx + 1)
+        .trim()
+        .replace(/^["']|["']$/g, '');
+      if (/^-?\d+$/.test(value)) value = parseInt(value, 10);
+      else if (/^-?\d+\.\d+$/.test(value)) value = parseFloat(value);
       else if (value === 'true') value = true;
       else if (value === 'false') value = false;
-      result[key.trim()] = value;
+      result[key] = value;
     } else {
       result[trimmed] = true;
     }
@@ -122,8 +163,18 @@ export function parsePxcCommand(line) {
       return { type: 'end' };
 
     case 'camera': {
-      const camParts = remaining.split(/\s+/);
-      return { type: 'camera', subcmd: camParts[0], params: camParts.slice(1), args };
+      const camParts = remaining.split(/\s+/).filter(Boolean);
+      const camArgs = { ...args };
+      const positional = [];
+      for (const tok of camParts) {
+        if (tok.includes('=')) {
+          Object.assign(camArgs, parsePxcBracket(tok));
+        } else {
+          positional.push(tok);
+        }
+      }
+      const subcmd = positional[0] || (camArgs.target !== undefined ? 'target' : '');
+      return { type: 'camera', subcmd, params: positional.slice(1), args: camArgs };
     }
 
     case 'effect': {
@@ -178,12 +229,44 @@ export function parsePxcCommand(line) {
     }
 
     case 'audio': {
-      const auParts = remaining.split(/\s+/);
+      const auParts = remaining.split(/\s+/).filter(Boolean);
       return {
         type: 'audio',
         subcmd: auParts[0],
         target: auParts[1],
         params: auParts.slice(2),
+        args,
+      };
+    }
+
+    case 'music': {
+      const mParts = remaining.split(/\s+/).filter(Boolean);
+      const first = (mParts[0] || '').toLowerCase();
+      if (first === 'stop' || first === 'play' || first === 'crossfade') {
+        return {
+          type: 'audio',
+          subcmd: first,
+          target: mParts[1] || args.track || args.file || args.name,
+          params: mParts.slice(2),
+          args,
+        };
+      }
+      return {
+        type: 'audio',
+        subcmd: 'play',
+        target: mParts[0] || args.track || args.file || args.name,
+        params: mParts.slice(1),
+        args,
+      };
+    }
+
+    case 'sfx': {
+      const sfxParts = remaining.split(/\s+/).filter(Boolean);
+      return {
+        type: 'audio',
+        subcmd: 'sfx',
+        target: sfxParts[0] || args.name || args.file,
+        params: sfxParts.slice(1),
         args,
       };
     }
@@ -267,6 +350,110 @@ export function parsePxcCommand(line) {
         kind:
           args.kind || args.type || (isSingleAmountForm ? dmgParts[1] : dmgParts[3]) || 'damage',
         args,
+      };
+    }
+
+    case 'atmosphere': {
+      const atmArgs = { ...args };
+      const atmParts = remaining.split(/\s+/).filter(Boolean);
+      const positional = [];
+      for (const tok of atmParts) {
+        if (tok.includes('=')) Object.assign(atmArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      return {
+        type: 'atmosphere',
+        preset: positional[0] || atmArgs.preset || null,
+        args: atmArgs,
+      };
+    }
+
+    case 'fog': {
+      const fogArgs = { ...args };
+      const fogParts = remaining.split(/\s+/).filter(Boolean);
+      const positional = [];
+      for (const tok of fogParts) {
+        if (tok.includes('=')) Object.assign(fogArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      const mode = (positional[0] || '').toLowerCase();
+      return {
+        type: 'fog',
+        enabled: mode === 'off' ? false : fogArgs.enabled !== false,
+        args: fogArgs,
+      };
+    }
+
+    case 'bloom': {
+      const bArgs = { ...args };
+      const bParts = remaining.split(/\s+/).filter(Boolean);
+      const positional = [];
+      for (const tok of bParts) {
+        if (tok.includes('=')) Object.assign(bArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      const mode = (positional[0] || '').toLowerCase();
+      return {
+        type: 'bloom',
+        enabled: mode !== 'off' && bArgs.enabled !== false,
+        args: bArgs,
+      };
+    }
+
+    case 'focal': {
+      const fArgs = { ...args };
+      const fParts = remaining.split(/\s+/).filter(Boolean);
+      const positional = [];
+      for (const tok of fParts) {
+        if (tok.includes('=')) Object.assign(fArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      const mode = (positional[0] || '').toLowerCase();
+      return {
+        type: 'focal',
+        enabled: mode !== 'off' && fArgs.enabled !== false,
+        args: fArgs,
+      };
+    }
+
+    case 'skybox': {
+      const sParts = remaining.split(/\s+/).filter(Boolean);
+      return {
+        type: 'skybox',
+        shader: sParts[0] || args.shader || args.name || 'cosmic',
+        args,
+      };
+    }
+
+    case 'light': {
+      const lParts = remaining.split(/\s+/).filter(Boolean);
+      const lArgs = { ...args };
+      const positional = [];
+      for (const tok of lParts) {
+        if (tok.includes('=')) Object.assign(lArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      return {
+        type: 'light',
+        subcmd: (positional[0] || 'add').toLowerCase(),
+        id: positional[1] || lArgs.id || 'cutscene_light',
+        args: lArgs,
+      };
+    }
+
+    case 'shader': {
+      const shParts = remaining.split(/\s+/).filter(Boolean);
+      const shArgs = { ...args };
+      const positional = [];
+      for (const tok of shParts) {
+        if (tok.includes('=')) Object.assign(shArgs, parsePxcBracket(tok));
+        else positional.push(tok);
+      }
+      return {
+        type: 'effect',
+        subcmd: positional[0] || shArgs.effect || 'clear',
+        params: positional.slice(1),
+        args: shArgs,
       };
     }
 

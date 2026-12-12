@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { createEnv } from 'pixoscript';
+import { validateManifest, validateMap, validateSprite } from 'pixospritz-specs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
@@ -28,6 +29,35 @@ async function verifyPxzArchive(archivePath) {
   const manifest = JSON.parse(await manifestEntry.async('string'));
   expect(Array.isArray(manifest.initialZones)).toBe(true);
   expect(manifest.initialZones.length).toBeGreaterThan(0);
+  const manifestRes = validateManifest(manifest);
+  expect(
+    manifestRes.valid,
+    `Manifest invalid in ${archivePath}: ${JSON.stringify(manifestRes.issues)}`
+  ).toBe(true);
+
+  const mapFiles = Object.keys(zip.files).filter(
+    name => !zip.files[name].dir && /^maps\/[^/]+\/map\.json$/i.test(name)
+  );
+  for (const mapPath of mapFiles) {
+    const mapData = JSON.parse(await zip.file(mapPath).async('string'));
+    const res = validateMap(mapData);
+    expect(
+      res.valid,
+      `Map ${mapPath} invalid in ${archivePath}: ${JSON.stringify(res.issues)}`
+    ).toBe(true);
+  }
+
+  const spriteFiles = Object.keys(zip.files).filter(
+    name => !zip.files[name].dir && /^sprites\/.*\.json$/i.test(name)
+  );
+  for (const spritePath of spriteFiles) {
+    const spriteData = JSON.parse(await zip.file(spritePath).async('string'));
+    const res = validateSprite(spriteData);
+    expect(
+      res.valid,
+      `Sprite ${spritePath} invalid in ${archivePath}: ${JSON.stringify(res.issues)}`
+    ).toBe(true);
+  }
 
   // Portals must be non-blocking so trigger tiles can be stepped onto / interacted cleanly
   const portalFiles = Object.keys(zip.files).filter(
@@ -40,6 +70,10 @@ async function verifyPxzArchive(archivePath) {
 }
 
 describe('All Demo Packages Integrity & Script Parse Check', () => {
+  it('validates astral-sanctum.pxz scripts, manifest, and portals', async () => {
+    await verifyPxzArchive(path.join(repoRoot, 'packages/demos/astral-sanctum/astral-sanctum.pxz'));
+  });
+
   it('validates balamb-garden.pxz scripts, manifest, and portals', async () => {
     await verifyPxzArchive(path.join(repoRoot, 'packages/demos/balamb-garden/balamb-garden.pxz'));
   });

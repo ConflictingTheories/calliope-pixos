@@ -1,0 +1,72 @@
+{
+  "id": "celestial_judgment",
+  "name": "Bahamut Astralis — Celestial Judgment",
+  "category": "summon",
+  "duration": 3200,
+  "cutawayScript": "cutscenes/celestial_judgment.pxc",
+  "tracks": [
+    {
+      "type": "skybox",
+      "start": 0,
+      "kind": "cosmic"
+    },
+    {
+      "type": "fog",
+      "start": 0,
+      "params": {
+        "color": [
+          0.06,
+          0.1,
+          0.28
+        ],
+        "density": 0.22
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 150,
+      "duration": 900,
+      "kind": "summon_circle",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 750,
+      "duration": 1100,
+      "kind": "holy_beam",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 1250,
+      "duration": 1200,
+      "kind": "meteor_rain",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "shader",
+      "start": 1400,
+      "duration": 700,
+      "kind": "bloom",
+      "params": {
+        "uIntensity": 0.85,
+        "uThreshold": 0.45
+      }
+    },
+    {
+      "type": "transition",
+      "start": 2200,
+      "duration": 500,
+      "kind": "white_out"
+    },
+    {
+      "type": "damage",
+      "start": 2300,
+      "target": "aurelion_boss",
+      "params": {
+        "amount": 888888,
+        "crit": true
+      }
+    }
+  ]
+}

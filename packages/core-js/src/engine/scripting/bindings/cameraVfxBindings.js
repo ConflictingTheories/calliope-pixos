@@ -118,8 +118,116 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
     },
     set_post_effect: (name, paramsTbl) => {
       const em = engine.renderManager?.effectManager;
-      if (!em || typeof em.applyEffect !== 'function') return false;
-      em.applyEffect(String(name), toPlainVal(paramsTbl) || {});
+      if (!em) return false;
+      const params = toPlainVal(paramsTbl) || {};
+      if (typeof em.applyEffect === 'function') {
+        return em.applyEffect(String(name), params);
+      }
+      if (typeof em.enableEffect === 'function') {
+        em.enableEffect(String(name));
+        em.setEffectParams?.(String(name), params);
+        return true;
+      }
+      return false;
+    },
+    disable_post_effect: name => {
+      const em = engine.renderManager?.effectManager;
+      if (!em || typeof em.disableEffect !== 'function') return false;
+      em.disableEffect(String(name));
+      return true;
+    },
+    tween_post_effect: (name, paramsTbl, durationMs = 400, disableOnComplete = false) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em || typeof em.tweenEffectParams !== 'function') return false;
+      return em.tweenEffectParams(
+        String(name),
+        toPlainVal(paramsTbl) || {},
+        Number(durationMs) || 400,
+        Boolean(disableOnComplete)
+      );
+    },
+    set_bloom: (cfgTbl = {}) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em) return false;
+      const cfg = toPlainVal(cfgTbl) || {};
+      if (cfg.enabled === false) {
+        em.disableEffect?.('bloom');
+        return true;
+      }
+      const params = {
+        ...(cfg.threshold !== undefined ? { uThreshold: Number(cfg.threshold) } : {}),
+        ...(cfg.intensity !== undefined ? { uIntensity: Number(cfg.intensity) } : {}),
+        ...(cfg.radius !== undefined ? { uRadius: Number(cfg.radius) } : {}),
+      };
+      const dur = Number(cfg.duration ?? 0);
+      if (dur > 0 && em.tweenEffectParams) {
+        return em.tweenEffectParams('bloom', params, dur);
+      }
+      return em.applyEffect?.('bloom', params) ?? false;
+    },
+    set_focal_shift: (cfgTbl = {}) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em) return false;
+      const cfg = toPlainVal(cfgTbl) || {};
+      if (cfg.enabled === false) {
+        em.disableEffect?.('focalShift');
+        return true;
+      }
+      const params = {
+        uFocusY: Number(cfg.focusY ?? cfg.y ?? 0.5),
+        uFocusRange: Number(cfg.focusRange ?? cfg.range ?? 0.22),
+        uBlurAmount: Number(cfg.blurAmount ?? cfg.blur ?? 1.8),
+        uBokehBoost: Number(cfg.bokehBoost ?? cfg.bokeh ?? 0.5),
+        uTiltAngle: Number(cfg.tiltAngle ?? cfg.tilt ?? 0.0),
+      };
+      const dur = Number(cfg.duration ?? 0);
+      if (dur > 0 && em.tweenEffectParams) {
+        return em.tweenEffectParams('focalShift', params, dur);
+      }
+      return em.applyEffect?.('focalShift', params) ?? false;
+    },
+    set_skybox: async shaderName => {
+      const sky = engine.renderManager?.skyboxManager;
+      if (!sky || typeof sky.setSkyboxShader !== 'function') return false;
+      await sky.setSkyboxShader(String(shaderName || 'cosmic'));
+      return true;
+    },
+    flash_screen: (colorTbl = [1, 1, 1], durationMs = 220, intensity = 0.85) => {
+      const col = Array.isArray(colorTbl) ? colorTbl : Object.values(toPlainVal(colorTbl) || [1, 1, 1]);
+      const dur = Math.max(40, Number(durationMs) || 220);
+      engine.renderManager?.cameraEffects?.flash?.({
+        color: [col[0] ?? 1, col[1] ?? 1, col[2] ?? 1, 1],
+        duration: dur / 1000,
+      });
+      const em = engine.renderManager?.effectManager;
+      if (em?.applyEffect) {
+        em.applyEffect('colorGrade', {
+          uFlash: Number(intensity) || 0.85,
+          uFlashColor: [col[0] ?? 1, col[1] ?? 1, col[2] ?? 1],
+        });
+        em.tweenEffectParams?.('colorGrade', { uFlash: 0.0 }, dur, false);
+      }
+      return true;
+    },
+    pulse_radial_blur: (strength = 0.08, durationMs = 350, centerTbl = [0.5, 0.5]) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em?.applyEffect) return false;
+      const center = Array.isArray(centerTbl)
+        ? centerTbl
+        : Object.values(toPlainVal(centerTbl) || [0.5, 0.5]);
+      em.applyEffect('radialBlur', {
+        uCenter: [center[0] ?? 0.5, center[1] ?? 0.5],
+        uStrength: Number(strength) || 0.08,
+        uEdgeDarken: 0.35,
+      });
+      em.tweenEffectParams?.('radialBlur', { uStrength: 0.0, uEdgeDarken: 0.0 }, Number(durationMs) || 350, true);
+      return true;
+    },
+    pulse_chromatic: (amount = 0.02, durationMs = 280) => {
+      const em = engine.renderManager?.effectManager;
+      if (!em?.applyEffect) return false;
+      em.applyEffect('chromaticAberration', { uAmount: Number(amount) || 0.02, uDirection: [0, 0] });
+      em.tweenEffectParams?.('chromaticAberration', { uAmount: 0.0 }, Number(durationMs) || 280, true);
       return true;
     },
     clear_post_effects: () => {

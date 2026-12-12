@@ -1,6 +1,6 @@
 # pixospritz-player-desktop
 
-Electron desktop player and standalone distribution wrapper for PixoSpritz `.pxz` (Pixozine) games on macOS, Windows, and Linux.
+Electron desktop player and standalone distribution wrapper for PixoSpritz `.pxz` games on macOS, Windows, and Linux.
 
 ## How It Works
 

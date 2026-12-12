@@ -8,9 +8,33 @@
   "required": ["type", "src", "sheetSize", "tileSize"],
 
   "properties": {
+    "id": {
+      "type": "string",
+      "description": "Optional sprite identifier"
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional display name"
+    },
+    "extends": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Parent sprite definitions to inherit from"
+    },
     "type": {
       "type": "string",
-      "enum": ["sprite", "avatar", "npc", "object", "effect"],
+      "enum": [
+        "sprite",
+        "avatar",
+        "npc",
+        "object",
+        "effect",
+        "overlay",
+        "character",
+        "monster",
+        "prop",
+        "portal"
+      ],
       "description": "Sprite category"
     },
     "src": {
@@ -164,16 +188,21 @@
       }
     },
     "actions": {
+      "type": ["array", "object"],
+      "description": "AI/behavior actions or action-to-animation mapping"
+    },
+    "blocking": {
+      "type": "boolean",
+      "description": "Whether this sprite blocks tile movement"
+    },
+    "walkable": {
+      "type": "boolean",
+      "description": "Whether entities can walk onto this sprite tile"
+    },
+    "sourceClips": {
       "type": "array",
-      "description": "AI/behavior actions",
-      "items": {
-        "type": "object",
-        "required": ["type"],
-        "properties": {
-          "type": { "type": "string" },
-          "params": { "type": "object" }
-        }
-      }
+      "items": { "type": "string" },
+      "description": "Source animation clips baked from 3D model"
     },
     "formatVersion": {
       "type": "integer",

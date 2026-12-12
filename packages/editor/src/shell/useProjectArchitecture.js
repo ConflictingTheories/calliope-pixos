@@ -17,6 +17,9 @@ import { SaveStatus } from '../core/project/saveCoordinator.js';
 import { commands } from './commands/commands.js';
 import { reportSaveOk, reportSaveError, reportSaveProgress } from './saveStatus.js';
 
+/** Maximum text payload size (256 KB) persisted per direct write in RecoveryJournal. */
+const MAX_JOURNAL_TEXT_BYTES = 256 * 1024;
+
 /**
  * Derive a deterministic project identifier for recovery journaling from
  * manifest metadata (or fallback label when no title is set).
@@ -36,9 +39,24 @@ export function deriveProjectId(manifestData, hasZip) {
 /**
  * Shared project architecture hook for App shell.
  *
- * @param {{ sessionRef: React.MutableRefObject<object>, manifestData: object|null, hasZip: boolean }} params
+ * @param {object} params
+ * @param {React.MutableRefObject<object>} params.sessionRef
+ * @param {object|null} params.manifestData
+ * @param {boolean} params.hasZip
+ * @param {boolean} [params.autosaveEnabled=true]
+ * @param {number} [params.autosaveIntervalMs=30000]
+ * @param {React.MutableRefObject<() => boolean>} [params.hasExternalDirtyRef]
+ * @param {React.MutableRefObject<() => (void|Promise<void>)>} [params.onAutosaveExternalRef]
  */
-export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
+export function useProjectArchitecture({
+  sessionRef,
+  manifestData,
+  hasZip,
+  autosaveEnabled = true,
+  autosaveIntervalMs = 30000,
+  hasExternalDirtyRef = null,
+  onAutosaveExternalRef = null,
+}) {
   const projectId = useMemo(() => deriveProjectId(manifestData, hasZip), [manifestData, hasZip]);
   const projectIdRef = useRef(projectId);
   projectIdRef.current = projectId;
@@ -102,6 +120,28 @@ export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
       offErr();
     };
   }, [toolCore]);
+
+  // Single autosave timer owned by SaveCoordinator (ED-04).
+  useEffect(() => {
+    const { saveCoordinator } = toolCore;
+    if (!saveCoordinator || !autosaveEnabled || !hasZip) {
+      saveCoordinator?.disableAutosave();
+      return undefined;
+    }
+    const stop = saveCoordinator.enableAutosave({
+      intervalMs: autosaveIntervalMs,
+      hasExternalDirty: () => Boolean(hasExternalDirtyRef?.current?.()),
+      onAutosaveExternal: () => onAutosaveExternalRef?.current?.(),
+    });
+    return () => stop();
+  }, [
+    toolCore,
+    autosaveEnabled,
+    autosaveIntervalMs,
+    hasZip,
+    hasExternalDirtyRef,
+    onAutosaveExternalRef,
+  ]);
 
   // Wire CommandBus executions and ProjectStore saves into RecoveryJournal.
   useEffect(() => {
@@ -180,11 +220,42 @@ export function useProjectArchitecture({ sessionRef, manifestData, hasZip }) {
     await toolCore.journal.markSaved(pid, toolCore.store.revisionCounter).catch(() => {});
   }, [toolCore]);
 
+  /**
+   * Journal a direct `writeFile` mutation into RecoveryJournal so edits made
+   * outside CommandBus are also crash-recoverable (ED-04).
+   */
+  const recordDirectWrite = useCallback(
+    (filePath, content) => {
+      const pid = projectIdRef.current;
+      if (!pid || !filePath) return;
+      const isText = typeof content === 'string' && content.length <= MAX_JOURNAL_TEXT_BYTES;
+      const payload = isText ? { files: { [filePath]: content } } : null;
+      toolCore.journal
+        .journalBatch(
+          pid,
+          [
+            {
+              name: 'direct.write',
+              documents: [filePath],
+              label: `Write ${filePath}`,
+              payload,
+            },
+          ],
+          toolCore.store.revisionCounter
+        )
+        .catch(() => {
+          /* non-fatal: recovery journaling is best-effort */
+        });
+    },
+    [toolCore]
+  );
+
   return {
     toolCore,
     projectId,
     recoveryInfo,
     dismissRecovery,
     markProjectSaved,
+    recordDirectWrite,
   };
 }

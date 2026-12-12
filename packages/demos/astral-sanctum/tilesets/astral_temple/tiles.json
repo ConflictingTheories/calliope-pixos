@@ -1,0 +1,101 @@
+{
+  "ASTRAL_MARBLE": [
+    "FLAT",
+    "ASTRAL_MARBLE",
+    0
+  ],
+  "ASTRAL_MARBLE_ALT": [
+    "FLAT",
+    "ASTRAL_MARBLE_ALT",
+    0
+  ],
+  "ASTRAL_RUNE_RING": [
+    "FLAT",
+    "ASTRAL_RUNE_RING",
+    0
+  ],
+  "ASTRAL_CARPET": [
+    "FLAT",
+    "ASTRAL_CARPET",
+    0
+  ],
+  "ASTRAL_WALL": [
+    "WALL_T",
+    "ASTRAL_WALL",
+    1,
+    "WALL_B",
+    "ASTRAL_WALL",
+    1,
+    "WALL_L",
+    "ASTRAL_WALL",
+    1,
+    "WALL_R",
+    "ASTRAL_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "ASTRAL_WALL",
+    1
+  ],
+  "ASTRAL_STAINED_GLASS": [
+    "WALL_T",
+    "ASTRAL_STAINED_GLASS",
+    1,
+    "WALL_B",
+    "ASTRAL_STAINED_GLASS",
+    1,
+    "WALL_L",
+    "ASTRAL_STAINED_GLASS",
+    1,
+    "WALL_R",
+    "ASTRAL_STAINED_GLASS",
+    1,
+    "FLAT_BLOCKED",
+    "ASTRAL_STAINED_GLASS",
+    1
+  ],
+  "ASTRAL_PILLAR": [
+    "PILLAR_3D",
+    "ASTRAL_PILLAR_TEX",
+    0
+  ],
+  "ASTRAL_DAIS": [
+    "FLAT",
+    "ASTRAL_DAIS",
+    0
+  ],
+  "ASTRAL_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "ASTRAL_BRIDGE",
+    0
+  ],
+  "ASTRAL_VOID_1": [
+    "FLAT_BLOCKED",
+    "ASTRAL_VOID_1",
+    0
+  ],
+  "ASTRAL_PORTAL_PAD": [
+    "FLAT",
+    "ASTRAL_PORTAL_PAD",
+    0
+  ],
+  "ASTRAL_STAIR_N": [
+    "STAIR_N_3D",
+    "ASTRAL_STAIR_N",
+    0
+  ],
+  "ASTRAL_STAIR_S": [
+    "STAIR_S_3D",
+    "ASTRAL_STAIR_S",
+    0
+  ],
+  "ASTRAL_STAIR_E": [
+    "STAIR_E_3D",
+    "ASTRAL_STAIR_E",
+    0
+  ],
+  "ASTRAL_STAIR_W": [
+    "STAIR_W_3D",
+    "ASTRAL_STAIR_W",
+    0
+  ]
+}

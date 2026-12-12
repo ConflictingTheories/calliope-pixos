@@ -20,6 +20,7 @@ const STEPS = [
   { pkg: 'pixospritz-specs', script: 'generate', label: 'specs codegen' },
   { pkg: 'pixospritz-math', script: 'build', label: 'math (no-op if absent)' },
   { pkg: 'pixospritz-core', script: 'build', label: 'engine core (vite)' },
+  { pkg: 'demos', rootScript: 'build:demos', args: ['--', '--if-missing'], label: 'demo .pxz archives' },
   { pkg: 'pixospritz-editor', script: 'build', label: 'editor (vite)' },
   { pkg: 'pixospritz-console', script: 'build', label: 'console player (vite)' },
   { pkg: 'pixospritz-website', script: 'build', label: 'website (static)' },
@@ -38,11 +39,10 @@ for (const step of STEPS) {
     continue;
   }
   console.log(`[build] STEP ${step.pkg}: ${step.label}`);
-  const r = spawnSync(
-    'npm',
-    ['run', step.script, '-w', step.pkg, '--if-present'],
-    { stdio: 'inherit', shell: true }
-  );
+  const npmArgs = step.rootScript
+    ? ['run', step.rootScript, ...(step.args || [])]
+    : ['run', step.script, '-w', step.pkg, '--if-present'];
+  const r = spawnSync('npm', npmArgs, { stdio: 'inherit', shell: true });
   if (r.status !== 0) {
     console.error(`[build] FAILED at step "${step.pkg}" (${step.label}) — aborting.`);
     process.exit(r.status ?? 1);

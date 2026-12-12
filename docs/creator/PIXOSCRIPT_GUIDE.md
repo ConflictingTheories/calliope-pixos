@@ -54,9 +54,10 @@ All flags, counters, and inventory items live in the **State & World Database** 
 pixos.set_flag("bridge_repaired", true)
 local repaired = pixos.get_flag("bridge_repaired")
 
--- Inventory
+-- Inventory & Quest Item Flags
 pixos.add_inventory("ember_key")
-if pixos.has_inventory("ember_key") then
+pixos.set_flag("has_ember_key", true)
+if pixos.get_flag("has_ember_key") then
   pixos.show_message("You unlocked the lantern chest!")
 end
 
@@ -103,7 +104,17 @@ pixos.play_vfx("fire_burst", { x = 6, y = 5, z = 1 })
 pixos.play_vfx("vfx/crimson_flame.vfx.json", { target = "boss" })
 
 -- Screen transition wipe
-pixos.transition("diamond_wipe", 500)
+pixos.play_transition("dimension_crack", 550)
+
+-- Post-processing shaders, HD-2D focal shift, skybox & screen bursts
+pixos.set_skybox("cosmic")
+pixos.set_bloom(0.42, 0.68, 1.8)
+pixos.set_focal_shift(0.48, 0.18, 0.45)
+pixos.pulse_radial_blur(0.5, 400)
+pixos.pulse_chromatic(0.02, 320)
+pixos.flash_screen(1, 0.96, 0.85, 350)
+pixos.tween_post_effect("bloom", { uIntensity = 0.85 }, 500)
+pixos.disable_post_effect("focalShift")
 ```
 
 ---

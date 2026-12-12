@@ -28,7 +28,7 @@ When `network.enabled` is `true` and `network.url` is set, `SpritzPlayer` connec
 From the repository root (or your self-hosted deployment):
 
 ```bash
-npm run start --workspace=pixospritz-server
+npm run start:server
 ```
 
 The server listens on port `8080` by default and handles:
@@ -40,7 +40,7 @@ The server listens on port `8080` by default and handles:
 
 ## 3. Scripting Multiplayer Events in PixoScript
 
-Use `pixos.net` (or the standard event hooks) inside your mode's `setup.pxs` and `update.pxs`:
+Use `pixos.send_action(actionTable)` (alongside your `manifest.network` configuration and standard mode hooks) inside `setup.pxs` and `update.pxs`:
 
 - **Co-op switches & beacons**: when a player activates a beacon, broadcast a custom event with the beacon ID and increment the shared counter.
 - **Emotes & quick chat**: bind a key (for example `1`–`3` or `E`) to display a speech bubble above the player's avatar and broadcast the emote to remote players.

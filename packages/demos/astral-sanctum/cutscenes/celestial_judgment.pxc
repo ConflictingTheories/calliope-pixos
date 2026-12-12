@@ -1,0 +1,20 @@
+# FFVI/Disgaea-Style Eidolon Summon: Bahamut Astralis — Celestial Judgment
+@mode live
+@skybox cosmic
+@fog color=#0f1848 density=0.22
+@light summon_flare pos=9,3,3 color=#5ce1ff radius=10 intensity=1.6
+@bloom intensity=0.82 threshold=0.46 radius=2.4
+@focal focus=0.44 range=0.15 blur=0.58
+@vfx summon_circle 9 3 1.0
+@speaker Sera, Eidolon Summoner [portrait=textures/portraits/sera_summoner.png]
+Descend from the Seventh Constellation, Sovereign Dragon — BAHAMUT ASTRALIS!!
+@speaker Bahamut Astralis [portrait=textures/portraits/bahamut_astralis.png]
+[A blinding pillar of starlight tears open the sanctuary vault — CELESTIAL JUDGMENT!]
+@vfx holy_beam 9 3 1.4
+@camera shake 0.6 420
+@vfx meteor_rain 9 3 1.6
+@hitstop 140
+@damage aurelion_boss 888888 [crit=true]
+@transition white_out [duration=500]
+@bloom intensity=0.32 threshold=0.78 radius=1.5
+@end

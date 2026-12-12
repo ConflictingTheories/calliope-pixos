@@ -1,0 +1,17 @@
+# Sovereign of the Eclipse — Opening Confrontation
+@mode backdrop
+@backdrop textures/astral_eclipse_backdrop.png [fadeIn=500]
+@skybox cosmic
+@fog color=#1b1038 density=0.18
+@bloom intensity=0.55 threshold=0.65 radius=1.8
+@focal focus=0.46 range=0.16 blur=0.48
+@camera shake 0.25 320
+@vfx summon_circle 9 3 1.2
+@speaker Aurelion, Sovereign of the Eclipse [portrait=textures/portraits/aurelion_archon.png]
+Six wings of starlight... and still mortals ascend the Astral Bridge to defy the Eclipse?
+@speaker Lyra, Astral Valkyrie [portrait=textures/portraits/lyra_valkyrie.png]
+Your sky-vault fractures the world below, Aurelion! Sera, Orion—ready our Overdrive Arts!
+@speaker Sera, Eidolon Summoner [portrait=textures/portraits/sera_summoner.png]
+Bahamut Astralis answers the Astral Sanctum's call! Let's shatter the Eclipse!
+@transition dimension_crack [duration=550]
+@end

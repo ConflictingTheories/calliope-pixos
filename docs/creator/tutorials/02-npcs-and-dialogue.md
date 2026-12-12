@@ -34,8 +34,8 @@ end
 
 ```lua
 if pixos.get_flag("has_sanctum_key") then
-  pixos.transition("diamond_wipe", 400)
-  pixos.load_map("sanctum", { spawn = "gate_in" })
+  pixos.play_transition("diamond_wipe", 400)
+  pixos.load_map("sanctum")
 else
   pixos.show_message("The Sanctum Gate is sealed. Speak to the Keeper first.")
 end

@@ -1,8 +1,8 @@
 /**
  * SelectPicker Component
- * A dropdown select component
+ * A dropdown select component with keyboard navigation and ARIA semantics.
  */
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import './SelectPicker.css';
 
@@ -32,8 +32,11 @@ export function SelectPicker({
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef(null);
+  const toggleRef = useRef(null);
   const inputRef = useRef(null);
+  const listboxId = useId();
 
   const currentValue = value !== undefined ? value : internalValue;
 
@@ -41,20 +44,35 @@ export function SelectPicker({
   const selectedItem = data.find(item => item[valueKey] === currentValue);
 
   // Filter items by search
-  const filteredData =
-    searchable && searchText
-      ? data.filter(item => String(item[labelKey]).toLowerCase().includes(searchText.toLowerCase()))
-      : data;
+  const filteredData = useMemo(
+    () =>
+      searchable && searchText
+        ? data.filter(item =>
+            String(item[labelKey]).toLowerCase().includes(searchText.toLowerCase())
+          )
+        : data,
+    [data, labelKey, searchText, searchable]
+  );
 
   // Group items if needed
-  const groupedData = groupBy
-    ? filteredData.reduce((acc, item) => {
-        const group = item[groupBy] || 'Other';
-        if (!acc[group]) acc[group] = [];
-        acc[group].push(item);
-        return acc;
-      }, {})
-    : null;
+  const groupedData = useMemo(
+    () =>
+      groupBy
+        ? filteredData.reduce((acc, item) => {
+            const group = item[groupBy] || 'Other';
+            if (!acc[group]) acc[group] = [];
+            acc[group].push(item);
+            return acc;
+          }, {})
+        : null,
+    [filteredData, groupBy]
+  );
+
+  // Flat list matching visual order for keyboard navigation
+  const orderedOptions = useMemo(
+    () => (groupedData ? Object.values(groupedData).flat() : filteredData),
+    [filteredData, groupedData]
+  );
 
   // Close on outside click
   useEffect(() => {
@@ -62,25 +80,34 @@ export function SelectPicker({
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
         setSearchText('');
+        setActiveIndex(-1);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Focus search input when opened
+  // Focus search input when opened and sync initial active index
   useEffect(() => {
-    if (isOpen && searchable && inputRef.current) {
-      inputRef.current.focus();
+    if (isOpen) {
+      const selectedIdx = orderedOptions.findIndex(item => item[valueKey] === currentValue);
+      setActiveIndex(selectedIdx >= 0 ? selectedIdx : orderedOptions.length > 0 ? 0 : -1);
+      if (searchable && inputRef.current) {
+        inputRef.current.focus();
+      }
+    } else {
+      setActiveIndex(-1);
     }
-  }, [isOpen, searchable]);
+  }, [isOpen, searchable, orderedOptions, currentValue, valueKey]);
 
   const handleSelect = item => {
     const newValue = item[valueKey];
     setInternalValue(newValue);
     setIsOpen(false);
     setSearchText('');
+    setActiveIndex(-1);
     onChange?.(newValue, item);
+    toggleRef.current?.focus();
   };
 
   const handleClear = e => {
@@ -88,6 +115,62 @@ export function SelectPicker({
     setInternalValue(undefined);
     onChange?.(null, null);
     onClean?.();
+  };
+
+  const handleKeyDown = e => {
+    if (disabled) return;
+    const count = orderedOptions.length;
+
+    if (e.key === 'Escape') {
+      if (isOpen) {
+        e.preventDefault();
+        setIsOpen(false);
+        setSearchText('');
+        toggleRef.current?.focus();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+      } else if (count > 0) {
+        setActiveIndex(prev => (prev + 1) % count);
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+      } else if (count > 0) {
+        setActiveIndex(prev => (prev <= 0 ? count - 1 : prev - 1));
+      }
+      return;
+    }
+
+    if (e.key === 'Home' && isOpen && count > 0) {
+      e.preventDefault();
+      setActiveIndex(0);
+      return;
+    }
+
+    if (e.key === 'End' && isOpen && count > 0) {
+      e.preventDefault();
+      setActiveIndex(count - 1);
+      return;
+    }
+
+    if (e.key === 'Enter' || (e.key === ' ' && e.target !== inputRef.current)) {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+      } else if (activeIndex >= 0 && activeIndex < count) {
+        handleSelect(orderedOptions[activeIndex]);
+      }
+    }
   };
 
   const classes = [
@@ -114,18 +197,44 @@ export function SelectPicker({
     return item[labelKey];
   };
 
+  const activeOptionId =
+    isOpen && activeIndex >= 0 && activeIndex < orderedOptions.length
+      ? `${listboxId}-opt-${activeIndex}`
+      : undefined;
+
+  let flatIndex = -1;
+
   return (
     <div ref={containerRef} className={classes} style={style} {...props}>
-      <div className="px-select-picker-toggle" onClick={() => !disabled && setIsOpen(!isOpen)}>
+      <div
+        ref={toggleRef}
+        className="px-select-picker-toggle"
+        role="combobox"
+        tabIndex={disabled ? -1 : 0}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
+        aria-controls={listboxId}
+        aria-activedescendant={activeOptionId}
+        aria-disabled={disabled || undefined}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onKeyDown={handleKeyDown}
+      >
         <span className="px-select-picker-value">
           {displayValue || <span className="px-select-picker-placeholder">{placeholder}</span>}
         </span>
-        {cleanable && currentValue !== undefined && currentValue !== null && (
-          <span className="px-select-picker-clear" onClick={handleClear}>
+        {cleanable && currentValue !== undefined && currentValue !== null && !disabled && (
+          <button
+            type="button"
+            className="px-select-picker-clear"
+            aria-label="Clear selection"
+            onClick={handleClear}
+          >
             ×
-          </span>
+          </button>
         )}
-        <span className="px-select-picker-caret">▼</span>
+        <span className="px-select-picker-caret" aria-hidden="true">
+          ▼
+        </span>
       </div>
 
       {isOpen && (
@@ -137,38 +246,58 @@ export function SelectPicker({
                 type="text"
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
+                onKeyDown={handleKeyDown}
                 placeholder="Search..."
+                aria-label="Filter options"
                 className="px-select-picker-search-input"
               />
             </div>
           )}
-          <div className="px-select-picker-options">
+          <div id={listboxId} role="listbox" className="px-select-picker-options">
             {groupedData
               ? Object.entries(groupedData).map(([group, items]) => (
-                  <div key={group} className="px-select-picker-group">
+                  <div key={group} className="px-select-picker-group" role="group">
                     <div className="px-select-picker-group-title">
                       {renderMenuGroup ? renderMenuGroup(group, items) : group}
                     </div>
-                    {items.map(item => (
-                      <div
-                        key={item[valueKey]}
-                        className={`px-select-picker-option ${item[valueKey] === currentValue ? 'px-select-picker-option-selected' : ''}`}
-                        onClick={() => handleSelect(item)}
-                      >
-                        {renderItem(item)}
-                      </div>
-                    ))}
+                    {items.map(item => {
+                      flatIndex += 1;
+                      const idx = flatIndex;
+                      const isSelected = item[valueKey] === currentValue;
+                      const isActive = idx === activeIndex;
+                      return (
+                        <div
+                          key={item[valueKey]}
+                          id={`${listboxId}-opt-${idx}`}
+                          role="option"
+                          aria-selected={isSelected}
+                          className={`px-select-picker-option ${isSelected ? 'px-select-picker-option-selected' : ''} ${isActive ? 'px-select-picker-option-active' : ''}`}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => handleSelect(item)}
+                        >
+                          {renderItem(item)}
+                        </div>
+                      );
+                    })}
                   </div>
                 ))
-              : filteredData.map(item => (
-                  <div
-                    key={item[valueKey]}
-                    className={`px-select-picker-option ${item[valueKey] === currentValue ? 'px-select-picker-option-selected' : ''}`}
-                    onClick={() => handleSelect(item)}
-                  >
-                    {renderItem(item)}
-                  </div>
-                ))}
+              : filteredData.map((item, idx) => {
+                  const isSelected = item[valueKey] === currentValue;
+                  const isActive = idx === activeIndex;
+                  return (
+                    <div
+                      key={item[valueKey]}
+                      id={`${listboxId}-opt-${idx}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`px-select-picker-option ${isSelected ? 'px-select-picker-option-selected' : ''} ${isActive ? 'px-select-picker-option-active' : ''}`}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => handleSelect(item)}
+                    >
+                      {renderItem(item)}
+                    </div>
+                  );
+                })}
             {filteredData.length === 0 && (
               <div className="px-select-picker-no-results">No results found</div>
             )}

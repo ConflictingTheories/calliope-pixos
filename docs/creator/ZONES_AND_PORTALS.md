@@ -54,8 +54,8 @@ Want a door to stay locked until the player finds a key or flips a State Databas
 return function(ctx)
   if pixos.get_flag("has_ember_key") then
     pixos.play_sfx("audio/door_open.ogg")
-    pixos.transition("iris_out", 450)
-    pixos.load_map("ember_sanctum", { spawn = "gate_arrival" })
+    pixos.play_transition("iris_out", 450)
+    pixos.load_map("ember_sanctum")
   else
     pixos.show_message("The Sanctum Gate is sealed. Find the Ember Key first.")
   end

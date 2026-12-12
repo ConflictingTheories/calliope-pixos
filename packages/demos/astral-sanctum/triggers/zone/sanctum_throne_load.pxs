@@ -1,0 +1,5 @@
+pixos.play_bgm('audio/music/bgm_astral_sanctum.wav')
+pixos.set_skybox('cosmic')
+pixos.set_bloom(0.38, 0.72, 1.7)
+pixos.set_focal_shift(0.48, 0.18, 0.46)
+pixos.show_banner('Sanctum Throne — Eclipse Altar (Approach Aurelion to Challenge!)', '#facc15', 2200)

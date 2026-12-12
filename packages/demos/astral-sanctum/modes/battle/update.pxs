@@ -1,0 +1,67 @@
+-- Astral Sanctum Boss Battle Update
+return function(time, params)
+  local world = pixos.get_world()
+  if world and pixos.from(world, 'isPaused') then return end
+  if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
+    return
+  end
+
+  if pixos.is_action_pressed('cam_left') then pixos.camera_snap_yaw(-90) end
+  if pixos.is_action_pressed('cam_right') then pixos.camera_snap_yaw(90) end
+  if pixos.is_action_pressed('explore') then
+    pixos.set_mode('explore')
+    return
+  end
+
+  if AstralBattle.phase ~= 'player' then return end
+  local chosen = pixos.consume_menu_action()
+  if not chosen then return end
+
+  if string.find(chosen, 'Dimension Sever', 1, true) then
+    pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
+    pixos.pulse_radial_blur(0.5, 420)
+    pixos.pulse_chromatic(0.02, 360)
+    pixos.play_pxc_cutscene('cutscenes/astral_dimension_sever.pxc')
+    pixos.play_sfx('audio/sfx/sfx_supernova.wav')
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 999999)
+    pixos.show_banner('CRITICAL OVERLOAD!! 999,999 DMG!!', '#38bdf8', 1600)
+  elseif string.find(chosen, 'Bahamut Astralis', 1, true) then
+    pixos.play_sfx('audio/sfx/sfx_summon.wav')
+    pixos.play_pxc_cutscene('cutscenes/celestial_judgment.pxc')
+    pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
+    pixos.flash_screen(1, 0.96, 0.85, 380)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 888888)
+    pixos.show_banner('BAHAMUT ASTRALIS — CELESTIAL JUDGMENT! 888,888 DMG!', '#facc15', 1600)
+  elseif string.find(chosen, 'Spirit Storm', 1, true) then
+    pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
+    pixos.play_pixel_vfx('spirit_storm', { targetId = 'aurelion_boss' })
+    pixos.play_pixel_vfx('meteor_rain', { targetId = 'aurelion_boss' })
+    pixos.pulse_radial_blur(0.38, 320)
+    pixos.screen_shake(0.45, 280)
+    AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 520000)
+    pixos.show_banner('CHRONO SPIRIT STORM! 520,000 DMG!', '#60a5fa', 1400)
+  elseif string.find(chosen, 'Astral Elixir', 1, true) then
+    pixos.play_sfx('audio/sfx/sfx_summon.wav')
+    pixos.play_pixel_vfx('heal_aura', { targetId = 'avatar' })
+    pixos.set_flag('astral_hp', pixos.get_flag('astral_max_hp') or 9999)
+    pixos.show_banner('ASTRAL ELIXIR — FULL HP RESTORED!', '#4ade80', 1300)
+  else
+    pixos.set_mode('explore')
+    return
+  end
+
+  astral_sync_hud()
+  if AstralBattle.bossHp <= 0 then
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.play_sfx('audio/sfx/sfx_victory.wav')
+    pixos.flash_screen(1, 1, 1, 500)
+    pixos.set_flag('aurelion_defeated', true)
+    pixos.show_banner('ECLIPSE SHATTERED! AURELION DEFEATED!', '#facc15', 2400)
+    pixos.reset_hud()
+    pixos.set_mode('explore')
+    return
+  end
+
+  astral_boss_counter()
+end

@@ -1,0 +1,23 @@
+# Disgaea 2-Intensity Overdrive: Astral Dimension Sever
+@mode live
+@skybox neon
+@focal focus=0.5 range=0.14 blur=0.6
+@bloom intensity=0.72 threshold=0.52 radius=2.2
+@effect radialBlur uStrength=0.52 uEdgeDarken=0.35 duration=450
+@vfx summon_circle 9 3 1.0
+@speaker Lyra, Astral Valkyrie [portrait=textures/portraits/lyra_valkyrie.png]
+SPACE ITSELF BENDS TO MY BLADE! OVERLOAD — ASTRAL DIMENSION SEVER!!
+@vfx dimension_slash 9 3 1.2
+@camera shake 0.55 320
+@hitstop 120
+@effect chromaticAberration uOffset=0.02 duration=350
+@vfx dimension_slash 9 3 1.4
+@vfx dimension_slash 9 3 1.1
+@vfx supernova 9 3 1.3
+@camera shake 0.8 480
+@damage aurelion_boss 999999 [crit=true]
+@transition white_out [duration=420]
+@effect radialBlur disable
+@effect chromaticAberration disable
+@skybox cosmic
+@end

@@ -28,7 +28,7 @@ When two browser tabs open your `.pxz` in **PixoSpritz Console**, both players s
 
 ## 2. Design a Modular Character in Craft
 
-1. Switch to **Craft -> Character Designer** (`character-designer`).
+1. Switch to **Craft -> Character Builder** (`character-builder`).
 2. Layer **Body**, **Hair**, **Eyes**, **Outfit**, **Cloak**, and **Weapon** sheets onto the shared pixel grid.
 3. Preview idle and 4-directional walk cycles in **Avatar Viewer** (`Craft -> Avatar Viewer`).
 

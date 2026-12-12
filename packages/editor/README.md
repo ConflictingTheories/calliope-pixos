@@ -62,7 +62,7 @@ src/
 
 ## PixoSpritz Package Paradigm
 
-A PixoSpritz package (`.pxz` / `pixozine`) is a **World** described by `manifest.json`:
+A PixoSpritz package (`.pxz` spritz cartridge) is a **World** described by `manifest.json`:
 
 - **World Overview (`world-overview`)**: Visualizes `initialZones`, map/zone linkages via doorway/portal sprites (`zones`), and semantic validation.
 - **Maps / Zones (`map-editor`)**: `maps/<id>/map.json` + `cells.json` using a `tileset`, a `mode` (`explore`, `tactics`, `fight`), placed `sprites` (NPCs, portals, chests), 3D `objects`, `lights`, and `menu`.

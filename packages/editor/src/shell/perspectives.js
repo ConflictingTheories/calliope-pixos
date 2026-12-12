@@ -89,18 +89,25 @@ export const TOOLS_WITH_OWN_INSPECTOR = new Set([
   'network-editor',
 ]);
 
-/** Canonical tool ID resolution (alias shims removed in ED-03). */
+/** Canonical tool ID resolution (normalizes known legacy aliases). */
 export function normalizeToolId(toolId) {
-  return toolId || 'world-overview';
+  if (!toolId) return 'world-overview';
+  if (toolId === 'project-overview') return 'world-overview';
+  if (toolId === 'geometry-editor-3d') return 'geometry-editor';
+  return toolId;
 }
 
-/** Resolve the Studio Perspective that owns a given tool ID. */
+/**
+ * Resolve the Studio Perspective that owns a given tool ID.
+ * Returns null for unknown tool IDs so callers can handle them explicitly.
+ */
 export function getPerspectiveForTool(toolId) {
+  if (!toolId) return null;
   const canonical = normalizeToolId(toolId);
   const found = PERSPECTIVES.find(
     p => p.tools.includes(canonical) || (p.advancedTools && p.advancedTools.includes(canonical))
   );
-  return found ? found.id : 'world';
+  return found ? found.id : null;
 }
 
 /** Get the default tool ID to activate when switching to a perspective. */

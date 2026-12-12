@@ -24,7 +24,6 @@ function Pixos({
   zipData,
   preValidatedArchive,
   manifest,
-  networkString,
   width = 480,
   height = 640,
   controlsHint,
@@ -33,20 +32,13 @@ function Pixos({
   onEngineReady,
   onErrorDismiss,
 }) {
-  const networkKey =
-    typeof networkString === 'string'
-      ? networkString
-      : networkString
-        ? JSON.stringify(networkString)
-        : '';
-
   // Instantiate a fresh SpritzProvider whenever primary source props change
   const { spritz, instanceKey } = useMemo(
     () => ({
       spritz: new SpritzProvider(),
       instanceKey: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     }),
-    [zipData, preValidatedArchive, manifest, networkKey]
+    [zipData, preValidatedArchive, manifest]
   );
 
   return (
@@ -103,7 +95,6 @@ Pixos.propTypes = {
     manifest: PropTypes.object,
   }),
   manifest: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
-  networkString: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   width: PropTypes.number,
   height: PropTypes.number,
   fontUrl: PropTypes.string,

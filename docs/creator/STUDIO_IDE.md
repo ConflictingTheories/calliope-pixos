@@ -9,7 +9,7 @@
 When you open PixoSpritz Studio, you can:
 
 - **Try a Flagship Demo** (such as _Emberfall Haven_ or _Verdant Sanctum_) — or click **Remix in Studio** on any cartridge in **PixoSpritz Console** — to inspect working maps, modular 48×64 character overlays, pixel-art VFX, cutscenes, and PixoScript triggers.
-- **Start from a Template** (Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, or Space Shooter). The template picker is the authoritative list.
+- **Start from a Template** (7 built-in templates including Starter Courtyard, Hello World, Dialog Sequence, Tactical Grid RPG, Pixel Art Challenge, Space Shooter, and more). The template picker is the authoritative list.
 - **Open a Local `.pxz` Package** by clicking **Open package** or dragging a `.pxz` file onto the Assets drawer.
 
 ---
@@ -21,7 +21,7 @@ When you open PixoSpritz Studio, you can:
 - **Document Tabs (Top)**: Keep multiple maps, scripts, and cutscenes open side by side. Unsaved tabs show a dot (`●`).
 - **Command Palette (`Ctrl+K` / `Cmd+K`)**: Jump to any tool, command, or editor dialog without leaving the keyboard.
 - **Quick Search (`Ctrl+P` / `Cmd+P`)**: Find any file or script reference inside your spritz.
-- **Playtest (`Ctrl+T`)**: Saves pending changes and launches the active zone immediately in a `4:3` Console preview. **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
+- **Playtest (`Ctrl+T`)**: Saves pending changes and launches the active zone immediately in the Console preview (`16:9` default, or the manifest's configured viewport). **Alt+Click** any NPC or portal during playtest to jump straight to its script or Portal Editor.
 
 ---
 

@@ -31,7 +31,7 @@ Account-only features display a clear offline badge in Desktop Studio so they ne
 ```bash
 npm run build --workspace=pixospritz-console
 npm run build --workspace=pixospritz-editor
-npm run dist --workspace=pixospritz-desktop
+npm run dist --workspace=pixospritz-player-desktop
 ```
 
 The Electron packager bundles `packages/console/build` and `packages/editor/build` into a single native installer (DMG/ZIP on macOS, NSIS/Portable on Windows, AppImage/DEB on Linux).

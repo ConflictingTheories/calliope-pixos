@@ -12,7 +12,7 @@
  *     console/  <- copied from packages/console/build (when built)
  *     demos/    <- copied from packages/demos
  */
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,6 +37,7 @@ const STATIC_ENTRIES = [
   'js',
   'data',
   'docs',
+  'packs',
 ];
 
 for (const entry of STATIC_ENTRIES) {
@@ -52,7 +53,7 @@ const APP_BUNDLES = [
   { src: resolve(repoRoot, 'packages', 'demos'), dest: resolve(distDir, 'demos'), name: 'demos' },
 ];
 
-const EXCLUDED_DEMO_DIRS = new Set(['balamb-garden', '__tests__', 'node_modules']);
+const EXCLUDED_DEMO_DIRS = new Set(['__tests__', 'node_modules']);
 const EXCLUDED_DEMO_FILE_RE = /(?:build-archive\.mjs|art-renderer\.mjs|overlay-renderer\.mjs|README\.md|\.test\.js|\.py|\.DS_Store)$/;
 
 for (const bundle of APP_BUNDLES) {
@@ -93,3 +94,24 @@ if (existsSync(sharedFontSrc)) {
 
 // Disable Jekyll processing on GitHub Pages so all static assets serve directly
 writeFileSync(resolve(distDir, '.nojekyll'), '');
+
+// Verify every downloadPath/archiveUrl in ecosystem.json exists in dist/ (ECO-02, ECO-04)
+const ecoPath = resolve(distDir, 'data', 'ecosystem.json');
+if (existsSync(ecoPath)) {
+  const eco = JSON.parse(readFileSync(ecoPath, 'utf8'));
+  const missing = [];
+  for (const item of eco.catalog || []) {
+    for (const field of ['downloadPath', 'archiveUrl']) {
+      const val = item[field];
+      if (!val || /^https?:\/\//i.test(val)) continue;
+      const target = resolve(distDir, val.replace(/^\/+/, ''));
+      if (!existsSync(target)) {
+        missing.push(`${item.id}.${field} -> ${val}`);
+      }
+    }
+  }
+  if (missing.length > 0) {
+    console.error('[assemble-site] Missing published assets in dist/:\n  - ' + missing.join('\n  - '));
+    process.exit(1);
+  }
+}

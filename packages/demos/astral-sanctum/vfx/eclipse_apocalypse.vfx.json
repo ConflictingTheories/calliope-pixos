@@ -1,0 +1,70 @@
+{
+  "id": "eclipse_apocalypse",
+  "name": "Eclipse Apocalypse",
+  "category": "limit_break",
+  "duration": 2900,
+  "cutawayScript": "cutscenes/eclipse_apocalypse.pxc",
+  "tracks": [
+    {
+      "type": "skybox",
+      "start": 0,
+      "kind": "sunset"
+    },
+    {
+      "type": "fog",
+      "start": 0,
+      "params": {
+        "color": [
+          0.32,
+          0.05,
+          0.14
+        ],
+        "density": 0.25
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 200,
+      "duration": 900,
+      "kind": "void",
+      "target": "avatar"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 650,
+      "duration": 1100,
+      "kind": "spirit_storm",
+      "target": "avatar"
+    },
+    {
+      "type": "skybox",
+      "start": 1100,
+      "kind": "matrix"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 1200,
+      "duration": 800,
+      "kind": "lightning",
+      "target": "avatar"
+    },
+    {
+      "type": "shader",
+      "start": 1350,
+      "duration": 600,
+      "kind": "displacement",
+      "params": {
+        "uStrength": 0.03
+      }
+    },
+    {
+      "type": "damage",
+      "start": 1800,
+      "target": "avatar",
+      "params": {
+        "amount": 4444,
+        "crit": true
+      }
+    }
+  ]
+}

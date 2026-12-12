@@ -33,8 +33,10 @@ npm run test
 ```
 src/
 ├── App.jsx            # Main React 18 player shell
+├── components/        # LauncherView, PlayingView, TouchPad, modals
+├── hooks/             # Cartridge loading & validation hooks
+├── manifest-url.js    # URL, embed mode, and asset path resolution
 ├── index.jsx          # Vite entry point
-├── utils/             # URL & dimension helpers
 └── index.css          # Player chrome & kiosk styling
 index.html             # Vite HTML entry
 ```
@@ -42,7 +44,7 @@ index.html             # Vite HTML entry
 ## Dependencies
 
 - `pixospritz-core` — Core WebGL2 engine & `SpritzPlayer`
-- `pixospritz-specs` — Manifest validation and inspection
+- `prop-types` — Component prop validation
 - React 18 & Vite
 
 ## Game Loading Modes

@@ -1,0 +1,73 @@
+-- Astral Sanctum Disgaea-Intensity Boss Battle Setup
+AstralBattle = AstralBattle or {
+  phase = 'player',
+  turn = 1,
+  bossHp = 2500000,
+  bossMaxHp = 2500000
+}
+
+function astral_sync_hud()
+  pixos.update_health_bar('Lyra Party', pixos.get_flag('astral_hp') or 9999, pixos.get_flag('astral_max_hp') or 9999)
+  pixos.update_mp_bar('Lyra Party', pixos.get_flag('astral_mp') or 999, pixos.get_flag('astral_max_mp') or 999)
+  pixos.update_health_bar('Aurelion, Sovereign', AstralBattle.bossHp, AstralBattle.bossMaxHp)
+  pixos.update_turn_order({ 'Lyra', 'Sera', 'Orion', 'Aurelion' })
+end
+
+function astral_open_battle_menu()
+  AstralBattle.phase = 'player'
+  pixos.show_action_menu({
+    unit = 'Starlight Overdrive',
+    items = {
+      'OVERLOAD: Astral Dimension Sever (999,999)',
+      'SUMMON: Bahamut Astralis — Celestial Judgment',
+      'CHRONO: Spirit Storm Barrage',
+      'GUARD: Astral Elixir (Full Heal)',
+      'Retreat to Sanctum'
+    }
+  })
+  pixos.show_interaction_prompt('Aurelion (' .. tostring(AstralBattle.bossHp) .. ' HP) — Unleash an Overdrive Art!')
+  astral_sync_hud()
+end
+
+function astral_boss_counter()
+  if AstralBattle.bossHp <= 0 then return end
+  AstralBattle.phase = 'enemy'
+  pixos.hide_action_menu()
+  if AstralBattle.turn % 2 == 0 then
+    pixos.play_sfx('audio/sfx/sfx_supernova.wav')
+    pixos.play_pxc_cutscene('cutscenes/eclipse_apocalypse.pxc')
+    local nextHp = math.max(1, (pixos.get_flag('astral_hp') or 9999) - 4444)
+    pixos.set_flag('astral_hp', nextHp)
+    pixos.show_banner('AURELION — ECLIPSE APOCALYPSE! -4,444 HP', '#f43f5e', 1600)
+  else
+    pixos.play_sfx('audio/sfx/sfx_dimension_slash.wav')
+    pixos.play_pixel_vfx('void', { targetId = 'avatar' })
+    pixos.pulse_chromatic(0.015, 280)
+    pixos.screen_shake(0.4, 240)
+    local nextHp = math.max(1, (pixos.get_flag('astral_hp') or 9999) - 1850)
+    pixos.set_flag('astral_hp', nextHp)
+    pixos.show_banner('Aurelion casts Eclipse Flare! -1,850 HP', '#c084fc', 1300)
+  end
+  AstralBattle.turn = AstralBattle.turn + 1
+  astral_open_battle_menu()
+end
+
+pixos.register_mode('battle', {
+  picker = true,
+  setup = function(params)
+    AstralBattle.turn = 1
+    AstralBattle.bossHp = AstralBattle.bossMaxHp
+    pixos.play_bgm('audio/music/bgm_eclipse_boss.wav')
+    pixos.camera_hd2d_preset()
+    pixos.set_bloom(0.42, 0.68, 1.8)
+    pixos.set_focal_shift(0.48, 0.18, 0.45)
+    pixos.show_banner('BOSS ENCOUNTER — AURELION, SOVEREIGN OF THE ECLIPSE', '#facc15', 1800)
+    astral_open_battle_menu()
+    return {}
+  end,
+  teardown = function(params)
+    pixos.hide_action_menu()
+    pixos.hide_interaction_prompt()
+    pixos.reset_hud()
+  end
+})

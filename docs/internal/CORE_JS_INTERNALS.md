@@ -9,7 +9,8 @@
 
 ## Unified Cutscene Pipeline
 
-- **`PxcParser`** (`src/engine/core/cutscene/PxcParser.js`) is a pure, zero-DOM SpritzCut 2.0 parser shared by both `core-js` (`PxcPlayer.js`) and `packages/editor` (`CutscenePlayer.jsx`).
+- **`PxcParser`** (`src/engine/core/cutscene/PxcParser.js`) is a pure, zero-DOM SpritzCut 2.0 parser shared by both `core-js` (`PxcPlayer.js`) and `packages/editor` (`CutscenePlayer.jsx`). `CutscenePlayer.jsx` previews dialogue, portraits, timing, choices, and 2D backdrop transitions, while `PxcPlayer.js` executes the full live 3D directive set (`@live3d`, `@camera`, `@sprite`, `@vfx`, `@damage`, `@hitstop`, `@timescale`, `@zone`, `@mode`).
+- **`PxcPlayer`** (`src/engine/core/cutscene/PxcPlayer.js`) unifies pixel-art transitions (`engine.playPixelTransition`) and WebGL shader transitions (`renderManager.startTransition`), tracks cancellable input/choice waiters for deterministic `skip()`/`cleanup()`, and restores `timeScale` and camera orbit state on teardown.
 - **`CutsceneManager`** (`src/engine/core/cutscene/manager.js`) uses a pause-aware frame clock (`update(dt)` / `pause()` / `resume()`) rather than raw `setTimeout`, and deterministically clears `_currentPromise`, `currentBackdrop`, and `currentCutouts` on `skip()`.
 
 ## Modular `PixoScriptLibrary` Bindings

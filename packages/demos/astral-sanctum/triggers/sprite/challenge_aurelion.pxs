@@ -1,0 +1,2 @@
+pixos.play_pxc_cutscene('cutscenes/sanctum_arrival.pxc')
+pixos.set_mode('battle')

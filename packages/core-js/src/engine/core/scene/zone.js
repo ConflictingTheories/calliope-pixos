@@ -1704,7 +1704,11 @@ export default class Zone extends Loadable {
   checkInput = async time => {
     const throttleMs = this.inputThrottleMs ?? 16;
     if (time <= this.lastKey + throttleMs) return;
-    this.engine.inputManager?.gamepad?.checkInput?.();
+    const gp = this.engine.inputManager?.gamepad;
+    if (gp && gp._lastPollTime !== time) {
+      gp._lastPollTime = time;
+      gp.checkInput?.();
+    }
     this.engine.inputManager?.handleInput?.(time);
     this.lastKey = time;
   };

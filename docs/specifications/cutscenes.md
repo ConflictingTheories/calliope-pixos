@@ -1,230 +1,97 @@
-# SpritzCut DSL Quick Reference Card
+# SpritzCut 2.0 (`.pxc`) Specification & Reference
+
+SpritzCut (`.pxc`) is the declarative cutscene scripting DSL parsed by `packages/core-js/src/engine/core/cutscene/PxcParser.js` and executed at runtime by `PxcPlayer.js`.
 
 ## Basic Syntax
 
-### Comments
+- **Comments**: `# This is a comment`
+- **Dialogue**: `SPEAKER: [expression=smile,position=left] Text`
+- **Multi-line Dialogue**:
+  ```text
+  SPEAKER: [expression=neutral,position=left]
+  """
+  Multiple lines of dialogue
+  """
+  ```
+- **Cutin (Dramatic Moment)**: `*SPEAKER: [cutin=size=large,expression=shocked] Text`
+- **Choice Options**: Lines starting with `? Label -> target_label` following `@choice`
+- **Wait**: `wait 1000`, `@wait 1000`, or `waitInput`
+- **Parameters**: Bracketed key-value pairs `[key=value,other="quoted, value",pos=1,2,3]` or inline `key=value` pairs on supported directives (`@camera`, `@char`).
 
-```
-# This is a comment
-```
+## Complete Directive Reference (`PxcParser`)
 
-### Character Definition
+### Stage, Characters & Dialogue
 
-```
-@char NAME sprite=path/to/sprite
-```
+| Directive    | Syntax / Example                            | Description                                           |
+| :----------- | :------------------------------------------ | :---------------------------------------------------- |
+| `@backdrop`  | `@backdrop textures/room.png [fadeIn=800]`  | Set or fade in a 2D backdrop image.                   |
+| `@char`      | `@char HERO sprite=characters/male`         | Register or configure a character portrait/actor.     |
+| `@speaker`   | `@speaker HERO [position=left]`             | Set default active speaker attributes.                |
+| `@bubble`    | `@bubble HERO "Over here!" [duration=2000]` | Show an in-world speech bubble above a sprite.        |
+| `@stagemode` | `@stagemode overlay` / `@stagemode theater` | Switch cutscene presentation stage mode.              |
+| `@live3d`    | `@live3d on` / `@live3d off`                | Toggle live 3D WebGL world rendering behind dialogue. |
 
-### Backdrop
+### Camera, Sprites, World & Actions
 
-```
-@backdrop path/to/image [fadeIn=duration]
-```
+| Directive | Syntax / Example                                                                                  | Description                                                              |
+| :-------- | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------- |
+| `@camera` | `@camera zoom target=avatar [distance=11,pitch=22,duration=450]` / `@camera reset [duration=350]` | Move, zoom, focus, pan, shake, or reset the 3D camera.                   |
+| `@sprite` | `@sprite hero moveTo [x=8,y=5,duration=600]`                                                      | Control an in-world sprite (move, animate, face, show/hide).             |
+| `@action` | `@action HERO moveTo [x=40,duration=600]`                                                         | Execute a stage actor action.                                            |
+| `@do`     | `@do playSfx [name=audio/chime.ogg]`                                                              | Invoke a named runtime action (`playSfx`, `playMusic`, `setFlag`, etc.). |
+| `@zone`   | `@zone ember_sanctum`                                                                             | Load or switch the active world zone.                                    |
+| `@mode`   | `@mode explore`                                                                                   | Switch the active gameplay mode.                                         |
 
-### Dialogue
+### Audio, VFX & Transitions
 
-```
-SPEAKER: [expression=emotion,position=location] Text
-```
+| Directive     | Syntax / Example                                                                    | Description                                                                                                                                                           |
+| :------------ | :---------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@audio`      | `@audio play [name=audio/theme.ogg,loop=true]`                                      | Control music or sound effect playback.                                                                                                                               |
+| `@music`      | `@music audio/haven_theme.ogg [loop=true]`                                          | Shorthand alias for background music playback.                                                                                                                        |
+| `@sfx`        | `@sfx audio/chime.ogg`                                                              | Shorthand alias for one-shot sound effect playback.                                                                                                                   |
+| `@transition` | `@transition dimension_crack [duration=550]` / `@transition white_out [duration=420]` | Play a pixel-art transition (`bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`) or WebGL shader transition (`fade`, `wipe`, `dissolve`, `blur`, `zoom`, `iris`). |
+| `@vfx`        | `@vfx dimension_slash 9 3 1.2` / `@vfx supernova 9 3 1.3`                             | Trigger a pixel-art VFX preset (`slash`, `explosion`, `impact`, `fire`, `lightning`, `ice_nova`, `heal_aura`, `void`, `power_up`, `rain`, `embers`, `sparkle`, `summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`) or `.vfx.json` timeline. |
+| `@effect`     | `@effect radialBlur uStrength=0.5 duration=400` / `@effect radialBlur disable`        | Enable, tween, or disable any post-processing shader (`bloom`, `focalShift`, `radialBlur`, `colorGrade`, `chromaticAberration`, `vignette`, `displacement`, `crt`, etc.). |
+| `@shader`     | `@shader chromaticAberration uOffset=0.02 duration=350`                               | Alias for `@effect` to configure or tween post-processing shaders. |
+| `@atmosphere` | `@atmosphere sunIntensity=0.5 fogDensity=0.22`                                        | Update live 3D atmosphere lighting, sun direction/color, and ambient balance. |
+| `@fog`        | `@fog color=#1b1038 density=0.18`                                                     | Configure live 3D volumetric fog color, density, and height falloff. |
+| `@bloom`      | `@bloom intensity=0.72 threshold=0.52 radius=2.2`                                     | Configure or tween post-processing bloom glow (`intensity=0` disables). |
+| `@focal`      | `@focal focus=0.48 range=0.16 blur=0.5`                                               | Configure HD-2D tilt-shift depth-of-field focal plane (`blur=0` disables). |
+| `@skybox`     | `@skybox cosmic` / `@skybox neon` / `@skybox sunset`                                  | Switch the active 3D skybox shader (`cosmic`, `sunset`, `morning`, `sky`, `neon`, `matrix`, `texture`). |
+| `@light`      | `@light flare pos=9,3,3 color=#5ce1ff radius=10 intensity=1.6`                        | Spawn or update a dynamic point light in the active 3D scene. |
+| `@damage`     | `@damage hero 42 [crit=true]`                                                         | Spawn a floating damage/heal number in world space. |
+| `@hitstop`    | `@hitstop 120`                                                                        | Freeze simulation for impact emphasis (ms). |
+| `@timescale`  | `@timescale 0.25 [duration=800]`                                                      | Temporarily scale simulation speed (restored automatically on cleanup/skip). |
 
-### Multi-line Dialogue
+### Flow Control, State & Timing
 
-```
-SPEAKER: [expression=emotion,position=location]
-"""
-Multiple
-lines
-"""
-```
+| Directive                    | Syntax / Example                               | Description                                                            |
+| :--------------------------- | :--------------------------------------------- | :--------------------------------------------------------------------- |
+| `@wait` / `wait`             | `@wait 1000` / `waitInput`                     | Pause for milliseconds or wait for player input (cancellable on skip). |
+| `@label`                     | `@label branch_accept`                         | Define a jump target label.                                            |
+| `@goto`                      | `@goto branch_accept`                          | Jump unconditionally to a label.                                       |
+| `@choice` / `?`              | `@choice "Proceed?"` followed by `? Yes -> go` | Present interactive player choices branching to labels.                |
+| `@set`                       | `@set met_elder=true`                          | Set a persistent game flag.                                            |
+| `@if` / `@else` / `@endif`   | `@if met_elder == true` ... `@endif`           | Conditional branching against game flags.                              |
+| `@parallel` / `@endparallel` | `@parallel` ... `@endparallel`                 | Run enclosed commands concurrently until all complete.                 |
+| `@end`                       | `@end`                                         | End cutscene execution and run cleanup.                                |
 
-### Cutin (Dramatic Moment)
+## Preview vs. Runtime Scope
 
-```
-*SPEAKER: [cutin=size=large,expression=emotion] Text
-```
+- **Studio Preview Stage (`CutscenePlayer.jsx`)**: Parses `.pxc` scripts with the shared `PxcParser` to preview dialogue, portraits, cutins, timing, choices, and 2D backdrop transitions.
+- **Full Engine Runtime (`PxcPlayer.js` in `core-js`)**: Executes the full SpritzCut 2.0 directive set including `@live3d`, `@camera`, `@sprite`, `@vfx`, `@damage`, `@hitstop`, `@timescale`, `@zone`, and `@mode`. Use **Playtest (`Ctrl+T`)** to verify live 3D cutscenes in context.
 
-### Sound Effect
+## Expressions & Positions
 
-```
-@do playSfx [name=audio/file.mp3]
-```
-
-### Action
-
-```
-@action ACTOR verb [param=value,duration=ms]
-```
-
-### Transitions
-
-```
-@transition fadeOutBackdrop [duration=ms]
-@transition wipe [duration=ms]
-```
-
-### Wait
-
-```
-wait 1000
-waitInput
-```
-
-### End
-
-```
-@end
-```
-
-## Expressions
-
-- `smile` 😊 | `sad` 😢 | `annoyed` 😠 | `shocked` 😨
-- `neutral` 😐 | `smirk` 😏 | `worried` 😰 | `tired` 😴
-
-## Positions
-
-- `left` | `right` | `center`
-- `top-left` | `top-right` | `top-center`
-
-## Asset Paths
-
-### Characters
-
-```
-@char HERO sprite=characters/male
-@char WITCH sprite=characters/female
-@char KNIGHT sprite=npc/air-knight
-```
-
-### Direct Portraits
-
-```
-@char FIRE sprite=fire_portrait
-@char WATER sprite=water_portrait
-```
-
-### Backdrops
-
-```
-@backdrop textures/room.gif [fadeIn=800]
-@backdrop textures/sewer.gif [fadeIn=600]
-@backdrop textures/darkness.gif [fadeIn=1000]
-```
-
-### Audio
-
-```
-@do playSfx [name=audio/opening.mp3]
-@do playSfx [name=audio/brass-loop.mp3]
-@do playSfx [name=audio/dungeon-beat.mp3]
-```
-
-## Common Patterns
-
-### Scene Start
-
-```
-@backdrop textures/room.gif [fadeIn=800]
-@char HERO sprite=characters/male
-@do playSfx [name=audio/opening.mp3]
-wait 1000
-```
-
-### Dialogue Exchange
-
-```
-HERO: [expression=smile,position=left] Hello!
-WITCH: [expression=neutral,position=right] Greetings.
-```
-
-### Dramatic Moment
-
-```
-@do playSfx [name=audio/organ.mp3]
-*HERO: [cutin=size=large,expression=shocked]
-"""
-What's happening?!
-"""
-wait 1200
-```
-
-### Scene Transition
-
-```
-@transition fadeOutBackdrop [duration=600]
-wait 800
-@backdrop textures/next-scene.gif [fadeIn=700]
-```
-
-### Action Sequence
-
-```
-@do playSfx [name=audio/dungeon-beat.mp3]
-@action HERO moveTo [x=40,duration=600]
-wait 800
-```
-
-### User Pause
-
-```
-waitInput
-```
-
-## Available Assets
-
-### Audio Files (16 total)
-
-- `brass-loop.mp3` - Heroic
-- `calm-escape.mp3` - Peaceful
-- `dawns-peak.mp3` - Victory
-- `deep-unknown-beat.mp3` - Dark
-- `dial-in.mp3` - Alert
-- `distorted-communication.mp3` - Eerie
-- `dungeon-beat.mp3` - Combat
-- `fields.mp3` - Outdoor
-- `icy-passage.mp3` - Temple
-- `jungle-rhythm.mp3` - Tropical
-- `lonely-mountain.mp3` - Epic
-- `menu.mp3` - UI
-- `ocean-waves.mp3` - Water
-- `opening.mp3` - Theme
-- `organ.mp3` - Ominous
-- `sewer-beat.mp3` - Underground
-
-### Character Portraits
-
-- `hero_portrait.gif`
-- `witch_portrait.gif`
-- `air_portrait.gif`
-- `fire_portrait.gif`
-- `water_portrait.gif`
-- `earth_portrait.gif`
-- `soldier_portrait.gif`
-- `skull_portrait.gif`
-- `spirit_portrait.gif`
-- `succubus_portrait.gif`
-- `potion_portrait.gif`
-
-### Backdrops
-
-- `room.gif` / `room.png`
-- `sewer.gif` / `sewer.png`
-- `sewer-lava.gif`
-- `sewer-mud.gif`
-- `darkness.gif`
-
-## Tips
-
-1. **Pacing**: 800-1500ms wait between scenes
-2. **Audio**: Preload before major story beats
-3. **Expressions**: Match dialogue tone
-4. **Cutins**: Use sparingly for impact
-5. **Comments**: Mark scene boundaries
-6. **Testing**: Play frequently while editing
+- **Expressions**: `smile`, `sad`, `annoyed`, `shocked`, `neutral`, `smirk`, `worried`, `tired`
+- **Positions**: `left`, `right`, `center`, `top-left`, `top-right`, `top-center`
 
 ## Examples
 
 See working cutscenes inside the bundled demos:
 
-- `packages/demos/example-spritz/cutscenes/` (`intro-story.pxc`, etc.)
+- `packages/demos/emberfall-haven/cutscenes/`
+- `packages/demos/verdant-sanctum/cutscenes/`
 - `packages/demos/aether-chronicles/cutscenes/`
 
 ## Related Documentation

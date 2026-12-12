@@ -18,12 +18,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { validatePackArchive } from '../packages/specs/src/pack.js';
+import { validateCatalogListing } from '../packages/specs/src/ecosystem.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
 const outPath = join(repoRoot, 'packages', 'website', 'catalog.json');
+const consoleCatalogPath = join(repoRoot, 'packages', 'console', 'public', 'demos', 'catalog.json');
 
 const GENRE_BY_DEMO = {
+  'astral-sanctum': 'JRPG Showcase',
   'emberfall-haven': 'Fantasy RPG',
   'lantern-plaza-mp': 'Multiplayer',
   'skyward-citadel': 'Platformer',
@@ -34,6 +37,7 @@ const GENRE_BY_DEMO = {
 };
 
 const FEATURED_DEMOS = new Set([
+  'astral-sanctum',
   'emberfall-haven',
   'lantern-plaza-mp',
   'skyward-citadel',
@@ -170,8 +174,9 @@ export function buildCatalog({ root = repoRoot } = {}) {
 
     const archiveUrl = archive ? `/packages/demos/${id}/${archive.filename}` : undefined;
 
-    cartridges.push({
+    const listing = {
       id,
+      packageKind: 'spritz',
       title: manifest.title || manifest.name || id,
       version: manifest.version || '1.0.0',
       specVersion: manifest.specVersion || '1.1.0',
@@ -181,6 +186,7 @@ export function buildCatalog({ root = repoRoot } = {}) {
       tags,
       featured: FEATURED_DEMOS.has(id),
       initialZones: Array.isArray(manifest.initialZones) ? manifest.initialZones : [],
+      zones: Array.isArray(manifest.maps) ? manifest.maps.length : 1,
       modes: Array.isArray(manifest.modes) ? manifest.modes : [],
       manifestUrl: `/packages/demos/${id}/manifest.json`,
       manifestSha256: sha256File(manifestPath),
@@ -195,7 +201,14 @@ export function buildCatalog({ root = repoRoot } = {}) {
           }
         : {}),
       sourcePath: `packages/demos/${id}`,
-    });
+    };
+
+    const listingCheck = validateCatalogListing(listing);
+    if (!listingCheck.valid) {
+      throw new Error(`Invalid catalog listing for "${id}": ${listingCheck.errors.join('; ')}`);
+    }
+
+    cartridges.push(listing);
   }
 
   const packs = [];
@@ -231,6 +244,26 @@ export function buildCatalog({ root = repoRoot } = {}) {
   };
 }
 
+export function buildConsoleCatalog(catalog) {
+  return (catalog?.cartridges || []).map(entry => ({
+    id: entry.id,
+    packageKind: entry.packageKind || 'spritz',
+    title: entry.title,
+    label: `${entry.title} (${entry.genre})`,
+    author: entry.author,
+    version: entry.version,
+    genre: entry.genre,
+    featured: Boolean(entry.featured),
+    description: entry.description,
+    manifest: entry.manifestUrl.replace(/^\/packages\/demos\//, '../demos/'),
+    ...(entry.pxzUrl ? { pxzUrl: entry.pxzUrl.replace(/^\/packages\/demos\//, '../demos/') } : {}),
+    zones: entry.zones || 1,
+    uncompressedMB: entry.uncompressedMB,
+    armReady: entry.armReady,
+    tags: entry.tags,
+  }));
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const ecoCheck = await validateEcosystemCatalog();
   if (!ecoCheck.valid) {
@@ -242,7 +275,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const catalog = buildCatalog();
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(catalog, null, 2) + '\n', 'utf8');
+  const consoleEntries = buildConsoleCatalog(catalog);
+  mkdirSync(dirname(consoleCatalogPath), { recursive: true });
+  writeFileSync(consoleCatalogPath, JSON.stringify(consoleEntries, null, 2) + '\n', 'utf8');
   console.log(
-    `[catalog] Wrote ${catalog.count} cartridges and ${catalog.packs.length} packs to ${outPath}`
+    `[catalog] Wrote ${catalog.count} cartridges and ${catalog.packs.length} packs to ${outPath} and ${consoleCatalogPath}`
   );
 }

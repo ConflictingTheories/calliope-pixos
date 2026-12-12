@@ -51,6 +51,9 @@ export default class PxcPlayer {
 
     // Playback state
     this.skipRequested = false;
+    this._pendingWaiters = new Set();
+    this._prevTimeScale = null;
+    this._live3dActivated = false;
 
     // Explicit playback state machine: stopped <-> playing <-> paused
     /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
@@ -454,6 +457,30 @@ export default class PxcPlayer {
         this.handleEffectCommand(event.subcmd, event.params, event.args);
         break;
 
+      case 'atmosphere':
+        this.handleAtmosphereCommand(event.preset, event.args);
+        break;
+
+      case 'fog':
+        this.handleFogCommand(event.enabled, event.args);
+        break;
+
+      case 'bloom':
+        this.handleBloomCommand(event.enabled, event.args);
+        break;
+
+      case 'focal':
+        this.handleFocalCommand(event.enabled, event.args);
+        break;
+
+      case 'skybox':
+        await this.handleSkyboxCommand(event.shader, event.args);
+        break;
+
+      case 'light':
+        this.handleLightCommand(event.subcmd, event.id, event.args);
+        break;
+
       case 'text':
         await this.showDialogue({
           actor: event.args?.actor || event.args?.speaker || '',
@@ -494,6 +521,9 @@ export default class PxcPlayer {
         break;
 
       case 'timescale':
+        if (this._prevTimeScale === null) {
+          this._prevTimeScale = this.engine?.timeScale ?? 1.0;
+        }
         this.engine?.setTimeScale?.(event.scale ?? 1.0, event.durationMs ?? 0);
         break;
 
@@ -699,18 +729,58 @@ export default class PxcPlayer {
   async handleCameraCommand(subcmd, params = [], args = {}) {
     const cam = this.engine?.renderManager?.camera;
     const ce = this.engine?.renderManager?.cameraEffects;
-    if (subcmd === 'shake') {
+    const cmd = String(subcmd || '').toLowerCase();
+    if (cmd === 'shake') {
       const intensity = Number(params[0] ?? args.intensity ?? 0.3);
       const durationSec = Number(params[1] ?? args.duration ?? 300) / 1000;
       ce?.startShake?.({ intensity, duration: durationSec });
-    } else if (subcmd === 'zoom') {
+    } else if (cmd === 'zoom') {
       const dist = Number(params[0] ?? args.distance ?? 10);
       cam?.pushCutaway?.({ distance: dist, durationMs: Number(args.duration ?? 300) });
-    } else if (subcmd === 'pan') {
+    } else if (cmd === 'pan') {
       cam?.snapYaw?.(Number(params[0] ?? 90), Number(args.duration ?? 250));
-    } else if (subcmd === 'pop') {
+    } else if (cmd === 'pop') {
       cam?.popCutaway?.(Number(params[0] ?? 280));
-    } else if ((subcmd === 'spline' || subcmd === 'rail') && cam) {
+    } else if (cmd === 'reset') {
+      const durationMs = Number(params[0] ?? args.duration ?? 280);
+      if (this._live3dActivated) {
+        cam?.disableOrbitMode?.();
+        this._live3dActivated = false;
+      }
+      if (typeof cam?.popCutaway === 'function') {
+        cam.popCutaway(durationMs);
+      } else if (typeof cam?.reset === 'function') {
+        cam.reset();
+      } else {
+        cam?.resetForZoneTransition?.();
+      }
+    } else if (cmd === 'target' || args.target !== undefined) {
+      const rawTarget = args.target ?? params[0];
+      const coords = Array.isArray(rawTarget)
+        ? rawTarget.map(Number)
+        : String(rawTarget ?? '')
+            .replace(/[()]/g, '')
+            .split(',')
+            .map(Number);
+      if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
+        const target = [coords[0], coords[1], coords[2] ?? 0];
+        const durationMs = Number(args.duration ?? 400);
+        if (typeof cam?.pushCutaway === 'function') {
+          cam.pushCutaway({
+            target,
+            ...(args.distance !== undefined ? { distance: Number(args.distance) } : {}),
+            ...(args.yaw !== undefined ? { yaw: Number(args.yaw) } : {}),
+            ...(args.pitch !== undefined ? { pitch: Number(args.pitch) } : {}),
+            durationMs,
+          });
+        } else if (cam?.cameraTarget) {
+          cam.cameraTarget.x = target[0];
+          cam.cameraTarget.y = target[1];
+          cam.cameraTarget.z = target[2];
+          cam.updateViewFromAngles?.();
+        }
+      }
+    } else if ((cmd === 'spline' || cmd === 'rail') && cam) {
       // Parse keyframes like "(0,0,0) (4,2,1) (8,0,0)"
       const keyframes = params
         .map(tok => tok.replace(/[()]/g, '').split(',').map(Number))
@@ -775,19 +845,194 @@ export default class PxcPlayer {
     }
   }
 
+  _parseVec(raw, fallback) {
+    if (Array.isArray(raw)) return raw.map(Number);
+    if (typeof raw === 'string') {
+      const cleaned = raw.replace(/[()[\]]/g, '').trim();
+      if (cleaned.startsWith('#') && cleaned.length === 7) {
+        return [
+          parseInt(cleaned.slice(1, 3), 16) / 255,
+          parseInt(cleaned.slice(3, 5), 16) / 255,
+          parseInt(cleaned.slice(5, 7), 16) / 255,
+        ];
+      }
+      const nums = cleaned.split(',').map(Number);
+      if (nums.length > 0 && nums.every(n => Number.isFinite(n))) return nums;
+    }
+    return fallback;
+  }
+
   handleEffectCommand(subcmd, params = [], args = {}) {
     const em = this.engine?.renderManager?.effectManager;
     const ce = this.engine?.renderManager?.cameraEffects;
     if (!em && !ce) return;
-    if (subcmd === 'flash') {
+    const cmd = String(subcmd || '').trim();
+    if (cmd === 'flash') {
+      const col = this._parseVec(args.color, [1, 1, 1, 1]);
       ce?.flash?.({
-        color: args.color || [1, 1, 1, 1],
-        duration: Number(params[0] ?? 200) / 1000,
+        color: col,
+        duration: Number(params[0] ?? args.duration ?? 200) / 1000,
       });
-    } else if (subcmd === 'clear') {
+      if (em?.applyEffect) {
+        const dur = Number(params[0] ?? args.duration ?? 200);
+        em.applyEffect('colorGrade', { uFlash: Number(args.intensity ?? 0.85), uFlashColor: col.slice(0, 3) });
+        em.tweenEffectParams?.('colorGrade', { uFlash: 0.0 }, dur, false);
+      }
+    } else if (cmd === 'clear') {
       em?.clearEffects?.();
-    } else if (subcmd && em?.enableEffect) {
-      em.enableEffect(subcmd);
+    } else if (cmd === 'disable' || cmd === 'off') {
+      const target = params[0] || args.effect || args.name;
+      if (target) em?.disableEffect?.(target);
+    } else if (cmd) {
+      const uniformParams = {};
+      for (const [k, v] of Object.entries(args || {})) {
+        if (k === 'duration' || k === 'effect' || k === 'name') continue;
+        uniformParams[k] = typeof v === 'string' && v.includes(',') ? this._parseVec(v, v) : v;
+      }
+      const dur = Number(args.duration ?? 0);
+      if (dur > 0 && typeof em?.tweenEffectParams === 'function' && Object.keys(uniformParams).length > 0) {
+        em.tweenEffectParams(cmd, uniformParams, dur);
+      } else if (typeof em?.applyEffect === 'function') {
+        em.applyEffect(cmd, Object.keys(uniformParams).length > 0 ? uniformParams : null);
+      } else if (typeof em?.enableEffect === 'function') {
+        em.enableEffect(cmd);
+        if (Object.keys(uniformParams).length > 0) em.setEffectParams?.(cmd, uniformParams);
+      }
+    }
+  }
+
+  handleAtmosphereCommand(preset, args = {}) {
+    const zone = this.engine?.spritz?.world?.currentZone;
+    const rm = this.engine?.renderManager;
+    const em = rm?.effectManager;
+    const presets = {
+      astral: { fogColor: [0.06, 0.05, 0.16], fogNear: 8, fogFar: 28, bloom: 0.45, vignette: 0.3, focalY: 0.52, focalBlur: 1.4 },
+      eclipse: { fogColor: [0.16, 0.04, 0.08], fogNear: 6, fogFar: 22, bloom: 0.55, vignette: 0.42, focalY: 0.5, focalBlur: 1.8 },
+      celestial: { fogColor: [0.09, 0.14, 0.28], fogNear: 10, fogFar: 34, bloom: 0.5, vignette: 0.22, focalY: 0.48, focalBlur: 1.2 },
+      clear: { fogEnabled: false, bloom: 0.22, vignette: 0.15, focalBlur: 0.0 },
+    };
+    const base = preset && presets[String(preset).toLowerCase()] ? presets[String(preset).toLowerCase()] : {};
+    const cfg = { ...base, ...args };
+    if (cfg.fogColor !== undefined || cfg.fogNear !== undefined || cfg.fogFar !== undefined || cfg.fogEnabled !== undefined) {
+      this.handleFogCommand(cfg.fogEnabled !== false, {
+        color: cfg.fogColor,
+        near: cfg.fogNear,
+        far: cfg.fogFar,
+      });
+    }
+    if (cfg.bloom !== undefined) {
+      this.handleBloomCommand(Number(cfg.bloom) > 0, { intensity: Number(cfg.bloom), threshold: cfg.bloomThreshold ?? 0.68, radius: cfg.bloomRadius ?? 2.0 });
+    }
+    if (cfg.vignette !== undefined && em?.applyEffect) {
+      em.applyEffect('vignette', { uIntensity: Number(cfg.vignette), uSoftness: Number(cfg.vignetteSoftness ?? 0.62) });
+    }
+    if (cfg.focalY !== undefined || cfg.focalBlur !== undefined) {
+      this.handleFocalCommand(Number(cfg.focalBlur ?? 1.4) > 0, {
+        y: cfg.focalY ?? 0.5,
+        range: cfg.focalRange ?? 0.22,
+        blur: cfg.focalBlur ?? 1.4,
+        duration: cfg.duration ?? 350,
+      });
+    }
+    if (zone?.applyAtmosphere) {
+      zone.applyAtmosphere(cfg);
+    }
+  }
+
+  handleFogCommand(enabled, args = {}) {
+    const rm = this.engine?.renderManager;
+    if (!rm) return;
+    rm.fogEnabled = Boolean(enabled);
+    if (args.color !== undefined) rm.fogColor = this._parseVec(args.color, [0.08, 0.08, 0.16]);
+    if (args.near !== undefined) rm.fogNear = Number(args.near);
+    if (args.far !== undefined) rm.fogFar = Number(args.far);
+    rm.fogConfig = {
+      enabled: rm.fogEnabled,
+      color: rm.fogColor,
+      near: rm.fogNear,
+      far: rm.fogFar,
+    };
+  }
+
+  handleBloomCommand(enabled, args = {}) {
+    const em = this.engine?.renderManager?.effectManager;
+    if (!em) return;
+    if (!enabled) {
+      em.disableEffect?.('bloom');
+      return;
+    }
+    const params = {
+      ...(args.threshold !== undefined ? { uThreshold: Number(args.threshold) } : {}),
+      ...(args.intensity !== undefined ? { uIntensity: Number(args.intensity) } : {}),
+      ...(args.radius !== undefined ? { uRadius: Number(args.radius) } : {}),
+    };
+    const dur = Number(args.duration ?? 0);
+    if (dur > 0 && em.tweenEffectParams && Object.keys(params).length > 0) {
+      em.tweenEffectParams('bloom', params, dur);
+    } else if (em.applyEffect) {
+      em.applyEffect('bloom', params);
+    }
+  }
+
+  handleFocalCommand(enabled, args = {}) {
+    const em = this.engine?.renderManager?.effectManager;
+    if (!em) return;
+    if (!enabled) {
+      em.disableEffect?.('focalShift');
+      return;
+    }
+    const params = {
+      uFocusY: Number(args.y ?? args.focusY ?? 0.5),
+      uFocusRange: Number(args.range ?? args.focusRange ?? 0.22),
+      uBlurAmount: Number(args.blur ?? args.blurAmount ?? 1.8),
+      uBokehBoost: Number(args.bokeh ?? args.bokehBoost ?? 0.5),
+      uTiltAngle: Number(args.tilt ?? args.tiltAngle ?? 0.0),
+    };
+    const dur = Number(args.duration ?? 0);
+    if (dur > 0 && em.tweenEffectParams) {
+      em.tweenEffectParams('focalShift', params, dur);
+    } else if (em.applyEffect) {
+      em.applyEffect('focalShift', params);
+    }
+  }
+
+  async handleSkyboxCommand(shaderName) {
+    const sky = this.engine?.renderManager?.skyboxManager;
+    if (!sky || typeof sky.setSkyboxShader !== 'function') return;
+    await sky.setSkyboxShader(String(shaderName || 'cosmic'));
+  }
+
+  handleLightCommand(subcmd, id, args = {}) {
+    const lm = this.engine?.renderManager?.lightManager;
+    if (!lm) return;
+    const lightId = String(id || 'cutscene_light');
+    if (subcmd === 'remove' || subcmd === 'off') {
+      if (typeof lm.removeLight === 'function') lm.removeLight(lightId);
+      else if (lm.lights && lightId in lm.lights) delete lm.lights[lightId];
+      return;
+    }
+    const pos = this._parseVec(args.pos ?? args.position, [0, 0, 2]);
+    const color = this._parseVec(args.color, [1, 1, 1]);
+    if (subcmd === 'update' && typeof lm.updateLight === 'function') {
+      lm.updateLight(lightId, {
+        ...(args.pos || args.position ? { position: pos } : {}),
+        ...(args.color ? { color } : {}),
+        ...(args.intensity !== undefined ? { density: Number(args.intensity) } : {}),
+      });
+      return;
+    }
+    if (typeof lm.addLight === 'function') {
+      lm.addLight(
+        lightId,
+        pos,
+        color,
+        this._parseVec(args.attenuation, [1, 0.12, 0.02]),
+        this._parseVec(args.direction, [0, 0, -1]),
+        Number(args.intensity ?? args.density ?? 1.2),
+        this._parseVec(args.scattering, [0.1, 0.1, 0.1]),
+        true,
+        args.flicker || null
+      );
     }
   }
 
@@ -962,6 +1207,7 @@ export default class PxcPlayer {
     if (!cam) return;
 
     if (enabled) {
+      this._live3dActivated = true;
       cam.enableOrbitMode?.({
         autoRotate: true,
         speed: 0.3,
@@ -971,6 +1217,7 @@ export default class PxcPlayer {
       });
       debug('PxcPlayer', 'Live 3D Stage Mode: ENABLED');
     } else {
+      this._live3dActivated = false;
       cam.disableOrbitMode?.();
       debug('PxcPlayer', 'Live 3D Stage Mode: DISABLED');
     }
@@ -1042,20 +1289,34 @@ export default class PxcPlayer {
 
   async showChoice(options = []) {
     if (!Array.isArray(options) || options.length === 0) return 0;
+    if (this.skipRequested) return 0;
     if (typeof this.callbacks?.onChoiceShow === 'function') {
       return Number(await this.callbacks.onChoiceShow(options)) || 0;
     }
     const world =
       this.engine?.spritz?.world || (typeof window !== 'undefined' ? window.__pixosWorld : null);
-    if (world && world._dialogUIActive) {
+    const hasChoiceUI = Boolean(
+      world && (world._dialogUIActive || this.engine?.hud?.supportsChoices)
+    );
+    if (hasChoiceUI) {
       if (typeof window !== 'undefined') window.__pixosWorld = world;
       return new Promise(resolve => {
         let settled = false;
         const done = idx => {
           if (settled) return;
           settled = true;
+          this._pendingWaiters.delete(cancel);
           resolve(Number(idx) || 0);
         };
+        const cancel = () => {
+          if (typeof world.clearPendingChoice === 'function') {
+            world.clearPendingChoice(0);
+          } else {
+            world._pendingChoice = null;
+          }
+          done(0);
+        };
+        this._pendingWaiters.add(cancel);
         const entry = {
           prompt: '',
           options: options.map(o => (typeof o === 'string' ? o : o.text)),
@@ -1075,6 +1336,10 @@ export default class PxcPlayer {
         }
       });
     }
+    console.warn(
+      '[PxcPlayer] No choice UI mounted; falling back to option 0 for choices:',
+      options.map(o => (typeof o === 'string' ? o : o.text))
+    );
     return 0;
   }
 
@@ -1544,13 +1809,68 @@ export default class PxcPlayer {
    */
   async doTransition(effect, options = {}) {
     debug('PxcPlayer', 'Transition:', effect, options);
+    const raw = String(effect || 'fade')
+      .trim()
+      .toLowerCase();
+    if (raw === 'none') return;
 
-    if (this.engine?.renderManager) {
-      const duration = options.duration || 500;
-      const direction = options.direction || 'out';
-      await this.engine.renderManager.startTransition({ effect, direction, duration });
+    const duration = Number(options.duration ?? 500);
+    let direction = options.direction || 'out';
+    if (!options.direction) {
+      if (raw.endsWith('-in') || raw.endsWith('_in')) direction = 'in';
+      else if (raw.endsWith('-out') || raw.endsWith('_out')) direction = 'out';
+    }
+
+    const pixelAliases = {
+      bayer_fade: 'bayer_fade',
+      iris_wipe: 'iris_wipe',
+      iris_in: 'iris_wipe',
+      iris_out: 'iris_wipe',
+      scanline_wipe: 'scanline_wipe',
+      battle_shatter: 'battle_shatter',
+      pixelate_dissolve: 'pixelate_dissolve',
+      pixel_dissolve: 'pixelate_dissolve',
+      radial_flash: 'radial_flash',
+      dimension_crack: 'dimension_crack',
+      white_out: 'white_out',
+    };
+    const shaderTransitions = new Set([
+      'fade',
+      'fade-in',
+      'fade-out',
+      'fade_in',
+      'fade_out',
+      'cross',
+      'crossblur',
+      'cross-blur',
+      'swirl',
+      'blur',
+      'blur-in',
+      'blur-out',
+    ]);
+
+    const pixelKind = pixelAliases[raw];
+    if (pixelKind && typeof this.engine?.playPixelTransition === 'function') {
+      await this.engine.playPixelTransition(pixelKind, { ...options, direction, duration });
+      return;
+    }
+
+    let resolvedEffect = raw;
+    if (!pixelKind && !shaderTransitions.has(raw)) {
+      console.warn(`[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`);
+      resolvedEffect = 'fade';
+    } else if (raw === 'fade_in' || raw === 'fade_out') {
+      resolvedEffect = 'fade';
+    }
+
+    if (this.engine?.renderManager?.startTransition) {
+      await this.engine.renderManager.startTransition({
+        effect: resolvedEffect,
+        direction,
+        duration,
+      });
     } else {
-      await this.wait(options.duration || 500);
+      await this.wait(duration);
     }
   }
 
@@ -1584,18 +1904,44 @@ export default class PxcPlayer {
   }
 
   /**
+   * Cancel all pending input/choice waiters cleanly.
+   * @private
+   */
+  _cancelPendingWaiters() {
+    if (!this._pendingWaiters || this._pendingWaiters.size === 0) return;
+    const waiters = Array.from(this._pendingWaiters);
+    this._pendingWaiters.clear();
+    for (const cancel of waiters) {
+      try {
+        cancel();
+      } catch {
+        // ignore waiter cancellation error
+      }
+    }
+  }
+
+  /**
    * Wait for user input (click, key, or touch)
    */
   waitForInput() {
-    if (this.skipRequested) return Promise.resolve();
+    if (this.skipRequested || this.playbackMachine.matches('stopped')) return Promise.resolve();
     return new Promise(resolve => {
+      let settled = false;
       const cleanup = () => {
         if (typeof document !== 'undefined') {
           document.removeEventListener('click', handler, true);
           document.removeEventListener('keydown', handler, true);
           document.removeEventListener('touchend', handler, true);
         }
+        this._pendingWaiters.delete(cancel);
       };
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      const cancel = () => finish();
       const handler = e => {
         // Ignore if modifier keys are held
         if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -1603,11 +1949,11 @@ export default class PxcPlayer {
           e.preventDefault?.();
         }
         e.stopPropagation?.();
-        cleanup();
-        resolve();
+        finish();
       };
 
       if (typeof document !== 'undefined') {
+        this._pendingWaiters.add(cancel);
         document.addEventListener('click', handler, true);
         document.addEventListener('keydown', handler, true);
         document.addEventListener('touchend', handler, true);
@@ -1622,6 +1968,7 @@ export default class PxcPlayer {
    */
   skip() {
     this.skipRequested = true;
+    this._cancelPendingWaiters();
   }
 
   /**
@@ -1646,7 +1993,16 @@ export default class PxcPlayer {
    * Cleanup resources
    */
   cleanup() {
+    this._cancelPendingWaiters();
     this.stopAll();
+    if (this._prevTimeScale !== null) {
+      this.engine?.setTimeScale?.(this._prevTimeScale, 0);
+      this._prevTimeScale = null;
+    }
+    if (this._live3dActivated) {
+      this.engine?.renderManager?.camera?.disableOrbitMode?.();
+      this._live3dActivated = false;
+    }
     if (this._focusId) {
       this.engine?.uiFocus?.pop(this._focusId);
       this._focusId = null;

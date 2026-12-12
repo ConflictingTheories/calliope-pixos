@@ -18,6 +18,8 @@ export default function LauncherView({
   onEjectAvatar,
   onOpenAccount,
   demoCatalog,
+  catalogStatus = 'ready',
+  onRetryCatalog,
   genres,
   selectedGenre,
   onSelectGenre,
@@ -130,15 +132,60 @@ export default function LauncherView({
           </div>
         )}
 
+        {demoCatalog.length === 0 && catalogStatus === 'loading' && (
+          <div className="launcher-notice launcher-notice--info" role="status">
+            <span>Loading demo cartridge library…</span>
+          </div>
+        )}
+
+        {demoCatalog.length === 0 && catalogStatus === 'error' && (
+          <div className="launcher-notice launcher-notice--warning" role="status">
+            <span>
+              Demo catalog could not be loaded. You can retry or open a local <code>.pxz</code>{' '}
+              cartridge or manifest URL below.
+            </span>
+            {onRetryCatalog && (
+              <div className="launcher-notice-actions">
+                <button
+                  type="button"
+                  className="launcher-button secondary compact"
+                  onClick={onRetryCatalog}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {demoCatalog.length > 0 && (
           <div className="hub-arcade">
-            <div className="hub-genre-pills" role="tablist" aria-label="Filter by genre">
+            <div
+              className="hub-genre-pills"
+              role="tablist"
+              aria-label="Filter by genre"
+              onKeyDown={e => {
+                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+                const idx = genres.indexOf(selectedGenre);
+                let nextIdx = idx;
+                if (e.key === 'ArrowRight') nextIdx = (idx + 1) % genres.length;
+                else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + genres.length) % genres.length;
+                else if (e.key === 'Home') nextIdx = 0;
+                else if (e.key === 'End') nextIdx = genres.length - 1;
+                e.preventDefault();
+                onSelectGenre(genres[nextIdx]);
+                const tabs = e.currentTarget.querySelectorAll('[role="tab"]');
+                tabs[nextIdx]?.focus();
+              }}
+            >
               {genres.map(genre => (
                 <button
                   key={genre}
                   type="button"
                   role="tab"
                   aria-selected={selectedGenre === genre}
+                  aria-controls="hub-arcade-grid"
+                  tabIndex={selectedGenre === genre ? 0 : -1}
                   className={`hub-pill${selectedGenre === genre ? ' is-active' : ''}`}
                   onClick={() => onSelectGenre(genre)}
                 >
@@ -147,7 +194,7 @@ export default function LauncherView({
               ))}
             </div>
 
-            <div className="hub-grid">
+            <div id="hub-arcade-grid" role="tabpanel" className="hub-grid">
               {filteredCatalog.map(demo => (
                 <article
                   key={demo.id}
@@ -327,6 +374,8 @@ LauncherView.propTypes = {
   onEjectAvatar: PropTypes.func.isRequired,
   onOpenAccount: PropTypes.func.isRequired,
   demoCatalog: PropTypes.array.isRequired,
+  catalogStatus: PropTypes.oneOf(['loading', 'ready', 'error']),
+  onRetryCatalog: PropTypes.func,
   genres: PropTypes.array.isRequired,
   selectedGenre: PropTypes.string.isRequired,
   onSelectGenre: PropTypes.func.isRequired,

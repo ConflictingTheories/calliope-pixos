@@ -1,0 +1,5 @@
+pixos.play_bgm('audio/music/bgm_astral_sanctum.wav')
+pixos.set_skybox('cosmic')
+pixos.set_bloom(0.32, 0.76, 1.5)
+pixos.set_focal_shift(0.5, 0.2, 0.42)
+pixos.show_banner('Astral Bridge — Press [F] for Focal Shift | [M] Showcase Menu | [B] Boss Battle', '#38bdf8', 2600)

@@ -1,0 +1,72 @@
+{
+  "id": "astral_dimension_sever",
+  "name": "Astral Dimension Sever",
+  "category": "limit_break",
+  "duration": 2800,
+  "cutawayScript": "cutscenes/astral_dimension_sever.pxc",
+  "tracks": [
+    {
+      "type": "skybox",
+      "start": 0,
+      "kind": "neon"
+    },
+    {
+      "type": "shader",
+      "start": 0,
+      "duration": 500,
+      "kind": "focalShift",
+      "params": {
+        "uFocusY": 0.48,
+        "uBlurAmount": 0.55
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 100,
+      "duration": 700,
+      "kind": "summon_circle",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 450,
+      "duration": 600,
+      "kind": "dimension_slash",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "shader",
+      "start": 500,
+      "duration": 400,
+      "kind": "radialBlur",
+      "params": {
+        "uStrength": 0.52
+      }
+    },
+    {
+      "type": "shader",
+      "start": 700,
+      "duration": 350,
+      "kind": "chromaticAberration",
+      "params": {
+        "uOffset": 0.018
+      }
+    },
+    {
+      "type": "pixel_vfx",
+      "start": 1200,
+      "duration": 1200,
+      "kind": "supernova",
+      "target": "aurelion_boss"
+    },
+    {
+      "type": "damage",
+      "start": 1500,
+      "target": "aurelion_boss",
+      "params": {
+        "amount": 999999,
+        "crit": true
+      }
+    }
+  ]
+}

@@ -982,7 +982,14 @@ const CutscenePlayer = forwardRef(
         ev.type === 'camera' ||
         ev.type === 'hitstop' ||
         ev.type === 'damage' ||
-        ev.type === 'effect'
+        ev.type === 'effect' ||
+        ev.type === 'atmosphere' ||
+        ev.type === 'fog' ||
+        ev.type === 'bloom' ||
+        ev.type === 'focal' ||
+        ev.type === 'skybox' ||
+        ev.type === 'light' ||
+        ev.type === 'shader'
       ) {
         setZoneBanner(`✨ @${ev.type} ${ev.payload?.raw || ''}`.trim());
         await waitMs(ev.type === 'hitstop' ? Number(ev.payload?.raw) || 140 : 280);
@@ -1659,6 +1666,20 @@ const CutscenePlayer = forwardRef(
             }}
           >
             {sceneMode === 'live' && !backdropSrc ? '🎬 Live In-Scene' : '🖼️ Background Cutscene'}
+          </span>
+          <span
+            title="Editor stage renders a lightweight 2D preview. Run Playtest (Ctrl+T) for full 3D WebGL shaders, fog, bloom, focal shift, and particle lighting."
+            style={{
+              padding: '3px 8px',
+              borderRadius: 999,
+              fontSize: 10,
+              fontWeight: 500,
+              background: 'rgba(15, 23, 42, 0.72)',
+              border: '1px solid rgba(148, 163, 184, 0.35)',
+              color: '#cbd5e1',
+            }}
+          >
+            2D Stage Preview · Run Playtest for 3D WebGL
           </span>
           {zoneBanner && (
             <span

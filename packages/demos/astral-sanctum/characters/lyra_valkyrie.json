@@ -1,0 +1,11 @@
+{
+  "id": "lyra_valkyrie",
+  "name": "Lyra, Astral Valkyrie",
+  "classId": "astral_valkyrie",
+  "outfitId": "valkyrie_plate",
+  "sprite": "sprites/lyra_valkyrie.json",
+  "portraitSrc": "textures/portraits/lyra_valkyrie.png",
+  "skills": [
+    "astral_dimension_sever"
+  ]
+}

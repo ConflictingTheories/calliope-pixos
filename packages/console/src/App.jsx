@@ -21,11 +21,21 @@ import pkg from '../package.json';
 export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 
 const DEMO_CATALOG_URLS = [
-  '../catalog.json',
-  './catalog.json',
   '../demos/catalog.json',
   './demos/catalog.json',
+  '../catalog.json',
+  './catalog.json',
 ];
+
+function normalizeCatalogUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/packages/demos/')) {
+    return `../demos/${trimmed.slice('/packages/demos/'.length)}`;
+  }
+  return trimmed;
+}
 
 function normalizeCatalogEntries(payload) {
   const raw = Array.isArray(payload)
@@ -35,8 +45,8 @@ function normalizeCatalogEntries(payload) {
       : [];
   return raw.map(entry => ({
     ...entry,
-    pxzUrl: entry.pxzUrl || entry.archiveUrl || null,
-    manifest: entry.manifest || entry.manifestUrl || null,
+    pxzUrl: normalizeCatalogUrl(entry.pxzUrl || entry.archiveUrl || null),
+    manifest: normalizeCatalogUrl(entry.manifest || entry.manifestUrl || null),
     genre: entry.genre || entry.category || 'Game',
   }));
 }
@@ -62,6 +72,7 @@ function App() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [demoCatalog, setDemoCatalog] = useState([]);
+  const [catalogStatus, setCatalogStatus] = useState('loading');
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [embedModalItem, setEmbedModalItem] = useState(null);
   const [copiedEmbed, setCopiedEmbed] = useState(null);
@@ -222,6 +233,29 @@ function App() {
     });
   }, []);
 
+  const loadDemoCatalog = useCallback(async (isActive = () => true) => {
+    setCatalogStatus('loading');
+    for (const candidate of DEMO_CATALOG_URLS) {
+      try {
+        const res = await fetch(resolvePackageAssetUrl(candidate));
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!res.ok || ct.includes('text/html')) continue;
+        const payload = await res.json();
+        const list = normalizeCatalogEntries(payload);
+        if (isActive() && list.length > 0) {
+          setDemoCatalog(list);
+          setCatalogStatus('ready');
+          return;
+        }
+      } catch {
+        // try next catalog path
+      }
+    }
+    if (isActive()) {
+      setCatalogStatus('error');
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     const desktop = typeof window !== 'undefined' ? window.pixosDesktop : null;
@@ -262,23 +296,7 @@ function App() {
       }
     }
 
-    (async () => {
-      for (const candidate of DEMO_CATALOG_URLS) {
-        try {
-          const res = await fetch(resolvePackageAssetUrl(candidate));
-          const ct = (res.headers.get('content-type') || '').toLowerCase();
-          if (!res.ok || ct.includes('text/html')) continue;
-          const payload = await res.json();
-          const list = normalizeCatalogEntries(payload);
-          if (active && list.length > 0) {
-            setDemoCatalog(list);
-            return;
-          }
-        } catch {
-          // try next catalog path
-        }
-      }
-    })();
+    loadDemoCatalog(() => active);
 
     (async () => {
       const apiBase = (typeof window !== 'undefined' && window.PIXOS_API_BASE) || '/api';
@@ -300,7 +318,15 @@ function App() {
       if (typeof unsub === 'function') unsub();
       if (typeof unsubAvatar === 'function') unsubAvatar();
     };
-  }, [loadLocalAvatarPath, loadLocalPath, loadManifest, loadRemotePackage, requestId, setPhase]);
+  }, [
+    loadDemoCatalog,
+    loadLocalAvatarPath,
+    loadLocalPath,
+    loadManifest,
+    loadRemotePackage,
+    requestId,
+    setPhase,
+  ]);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -382,8 +408,8 @@ function App() {
     return demoCatalog.filter(d => d.genre === selectedGenre);
   }, [demoCatalog, selectedGenre, ownedSpritzIds]);
 
-  const signInAccount = useCallback((user, token = 'local-console-token') => {
-    const next = user ? { user, token } : null;
+  const signInAccount = useCallback((user, token = null) => {
+    const next = user && token ? { user, token } : null;
     setAccountSession(next);
     try {
       if (next) localStorage.setItem('pixospritz_account_session', JSON.stringify(next));
@@ -640,6 +666,8 @@ function App() {
           onEjectAvatar={ejectAvatar}
           onOpenAccount={() => setShowAccountModal(true)}
           demoCatalog={demoCatalog}
+          catalogStatus={catalogStatus}
+          onRetryCatalog={() => loadDemoCatalog()}
           genres={genres}
           selectedGenre={selectedGenre}
           onSelectGenre={setSelectedGenre}
@@ -691,7 +719,9 @@ function App() {
           muted={muted}
           onToggleMute={toggleMute}
           touchPadMode={touchPadMode}
-          onToggleTouchPad={() => setTouchPadMode(v => (v === true ? false : true))}
+          onToggleTouchPad={() =>
+            setTouchPadMode(v => (v === 'auto' ? true : v === true ? false : 'auto'))
+          }
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
           showSaveDrawer={showSaveDrawer}

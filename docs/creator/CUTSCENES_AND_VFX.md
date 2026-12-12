@@ -37,8 +37,11 @@ wait 400
 | `@live3d on / off`           | Stage the cutscene directly inside the active 2.5D/3D Zone                                           |
 | `@camera zoom / pan / shake` | Smooth camera rails, tactical zoom-ins, and impact shakes                                            |
 | `@sprite <id> move / anim`   | Direct NPC and hero movement or animations on the live map                                           |
-| `@vfx <preset-or-file>`      | Fire a native PixoSpritz pixel-art VFX burst or `.vfx.json` timeline                                 |
-| `@transition <type>`         | Crisp pixel transitions (`fade`, `iris_in`, `iris_out`, `diamond_wipe`, `pixel_dissolve`, `curtain`) |
+| `@vfx <preset-or-file>`      | Fire a native PixoSpritz pixel-art VFX burst (`summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`, `sparkle`, etc.) or `.vfx.json` timeline |
+| `@transition <type>`         | Crisp pixel transitions (`bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`) |
+| `@skybox` / `@atmosphere` / `@fog` | Live-switch 3D skybox shaders (`cosmic`, `sunset`, `neon`, `matrix`, `morning`), atmospheric lighting, and volumetric fog |
+| `@bloom` / `@focal` / `@effect` | Control HD-2D tilt-shift depth-of-field (`focalShift`), `bloom`, `radialBlur` speed-lines, `colorGrade`, and `chromaticAberration` with smooth tweening |
+| `@light <id> ...`            | Spawn or update dynamic colored point lights in the active 3D scene |
 | `@music` / `@sfx`            | Play, crossfade, or trigger OGG/WAV audio cues                                                       |
 | `wait <ms>` / `waitInput`    | Pause for beat timing or wait for player confirmation                                                |
 
@@ -52,10 +55,11 @@ Open the **VFX & Skill Editor** from the **Craft** perspective to compose multi-
 
 Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor scaled, palette-quantized, and frame-locked to your game's art style):
 
-- **Elemental Bursts**: Fire bursts, ember showers, frost shards, lightning bolts, and mana sparkles
-- **Impact Rings & Slashes**: Expanding shockwaves, arcane rune circles, and sword slash arcs
-- **Pixel-Art Transitions**: Iris wipes, diamond wipes, pixel dissolves, and horizontal curtains
-- **Camera & Hit Feel**: Screen shake, flash tints, hit-stop freeze frames, and cutaway zooms
+- **Elemental & Ambient Bursts**: `fire`, `embers`, `ice_nova`, `lightning`, `rain`, `sparkle`, `heal_aura`, `power_up`, `void`
+- **Boss & Overdrive Cinematic VFX**: `summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`
+- **Impact Rings & Slashes**: `slash`, `explosion`, `impact`, `dash_blink`
+- **Pixel-Art Transitions**: `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`
+- **Camera, Shaders & Hit Feel**: Screen shake, hit-stop freeze frames, `focalShift` tilt-shift DOF, `radialBlur` anime speed lines, `chromaticAberration`, `bloom`, and cutaway zooms (see `packages/demos/astral-sanctum` for full working examples)
 
 ### Staging a Multi-Beat Skill or Event Timeline
 

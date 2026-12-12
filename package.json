@@ -13,6 +13,7 @@
     "build:editor": "npm run build -w pixospritz-editor",
     "build:console": "npm run build -w pixospritz-console",
     "build:website": "npm run build -w pixospritz-website",
+    "build:demos": "node scripts/build-demos.mjs",
     "build:catalog": "node scripts/build-catalog.mjs",
     "build:arm": "echo \"Please see /packages/core-c/README.md and toolchain-arm.cmake\"",
     "build:core-c": "echo \"Please see /packages/core-c/build.sh and packages/core-c/README.md\"",

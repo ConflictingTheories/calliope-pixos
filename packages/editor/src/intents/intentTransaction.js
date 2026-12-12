@@ -9,7 +9,24 @@
 export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   const undoStack = [];
   const redoStack = [];
+  const listeners = new Set();
   let seq = 0;
+
+  function notify() {
+    const snapshot = {
+      canUndo: undoStack.length > 0,
+      canRedo: redoStack.length > 0,
+      undoLabel: undoStack.length > 0 ? undoStack[undoStack.length - 1].label : null,
+      redoLabel: redoStack.length > 0 ? redoStack[redoStack.length - 1].label : null,
+    };
+    for (const fn of [...listeners]) {
+      try {
+        fn(snapshot);
+      } catch {
+        /* listener errors must not break transaction state */
+      }
+    }
+  }
 
   async function restoreChanges(changes, { writeFile, removeFile }) {
     for (let i = changes.length - 1; i >= 0; i -= 1) {
@@ -33,6 +50,12 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
   }
 
   return {
+    subscribe(listener) {
+      if (typeof listener !== 'function') return () => {};
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
     /**
      * Snapshot `touchedPaths`, run `apply()`, and record an undoable transaction.
      * Automatically rolls back to pre-mutation snapshots if `apply()` throws.
@@ -78,6 +101,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
         undoStack.shift();
       }
       redoStack.length = 0;
+      notify();
       return { transaction, result };
     },
 
@@ -86,6 +110,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
       if (!tx) return null;
       await restoreChanges(tx.changes, { writeFile, removeFile });
       redoStack.push(tx);
+      notify();
       return tx;
     },
 
@@ -94,6 +119,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
       if (!tx) return null;
       await replayChanges(tx.changes, { writeFile, removeFile });
       undoStack.push(tx);
+      notify();
       return tx;
     },
 
@@ -116,6 +142,7 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
     clear() {
       undoStack.length = 0;
       redoStack.length = 0;
+      notify();
     },
   };
 }

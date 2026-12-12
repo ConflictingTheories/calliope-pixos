@@ -45,6 +45,7 @@ export function buildFlow(events = []) {
   };
 
   events.forEach((event, index) => {
+    const ast = event.ast || null;
     const command = (event.command || '').trim();
     const isDialogue =
       event.type === 'dialogue' || event.type === 'cutin' || event.type === 'comment';
@@ -70,6 +71,18 @@ export function buildFlow(events = []) {
 
     dialogueRun = null;
 
+    if (ast?.type === 'label' && ast.name) {
+      const node = push({
+        id: `label-${index}`,
+        kind: 'label',
+        index,
+        name: ast.name,
+        targets: [],
+      });
+      labels.set(ast.name, node.id);
+      return;
+    }
+
     const label = command.match(/^@label\s+(\S+)/i);
     if (label) {
       const node = push({
@@ -83,9 +96,34 @@ export function buildFlow(events = []) {
       return;
     }
 
+    if (ast?.type === 'goto' && ast.target) {
+      const node = push({
+        id: `goto-${index}`,
+        kind: 'goto',
+        index,
+        command: command || `@goto ${ast.target}`,
+        targets: [ast.target],
+      });
+      node.pending = true;
+      return;
+    }
+
     const jump = command.match(/^@(?:goto|jump)\s+(\S+)/i);
     if (jump) {
       const node = push({ id: `goto-${index}`, kind: 'goto', index, command, targets: [jump[1]] });
+      node.pending = true;
+      return;
+    }
+
+    if (ast?.type === 'choice' && Array.isArray(ast.options)) {
+      const targets = ast.options.map(o => o.label).filter(Boolean);
+      const node = push({
+        id: `choice-${index}`,
+        kind: 'choice',
+        index,
+        command: command || ast.options.map(o => o.text).join(' | '),
+        targets,
+      });
       node.pending = true;
       return;
     }
