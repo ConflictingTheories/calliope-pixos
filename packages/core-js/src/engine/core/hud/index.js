@@ -1001,12 +1001,12 @@ export class textScrollBox {
       ctx.beginPath();
       ctx.rect(this.x + 84, this.y, this.width - this.scrollBox.width - 84, this.height);
       ctx.clip();
-      ctx.setTransform(1, 0, 0, 1, this.x + 84, Math.floor(this.y + this.scrollY));
+      ctx.setTransform?.(1, 0, 0, 1, this.x + 84, Math.floor(this.y + this.scrollY));
     } else {
       ctx.beginPath();
       ctx.rect(this.x, this.y, this.width - this.scrollBox.width, this.height);
       ctx.clip();
-      ctx.setTransform(1, 0, 0, 1, this.x, Math.floor(this.y + this.scrollY));
+      ctx.setTransform?.(1, 0, 0, 1, this.x, Math.floor(this.y + this.scrollY));
     }
 
     ctx.fillStyle = this.fontStyle;

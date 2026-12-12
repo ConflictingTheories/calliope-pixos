@@ -32,13 +32,13 @@ const renderEditor = (overrides = {}) =>
   );
 
 describe('TilesetEditor — tabbed layout', () => {
-  it('exposes consolidated Atlas, Setup and JSON tabs', () => {
+  it('exposes consolidated Atlas, Setup and Issues tabs', () => {
     renderEditor();
     const tablist = screen.getByRole('tablist', { name: 'Tileset sections' });
     expect(tablist).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /Atlas/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /Setup/ })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /JSON/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Issues/ })).toBeInTheDocument();
   });
 
   it('summary reports the sheet metrics and texture count', () => {
@@ -75,7 +75,7 @@ describe('TilesetEditor — validation', () => {
 describe('TilesetEditor — atlas texture sidebar & inspector', () => {
   it('filters the texture list directly inside the Atlas tab', () => {
     renderEditor();
-    const filter = screen.getByLabelText('Filter textures');
+    const filter = screen.getByLabelText(/Filter textures/i);
     fireEvent.change(filter, { target: { value: 'WALL' } });
     expect(screen.queryByRole('button', { name: /FLOOR/ })).not.toBeInTheDocument();
   });
