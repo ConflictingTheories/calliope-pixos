@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "magitek-precursor-foundry",
+  "name": "Magitek & Precursor Foundry Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Riveted iron and rusted steel decking, grated vents, copper pipe networks, animated magitek fluid conduits, brass gears, and industrial catwalks.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Magitek",
+    "Steampunk",
+    "Industrial"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "magitek_foundry",
+        "name": "Magitek & Precursor Foundry Tileset",
+        "files": [
+          "tilesets/magitek_foundry/tileset.json",
+          "tilesets/magitek_foundry/tiles.json",
+          "tilesets/magitek_foundry/geometry.json",
+          "textures/magitek_foundry_tiles.png"
+        ],
+        "preview": "textures/magitek_foundry_tiles.png"
+      }
+    ]
+  }
+}

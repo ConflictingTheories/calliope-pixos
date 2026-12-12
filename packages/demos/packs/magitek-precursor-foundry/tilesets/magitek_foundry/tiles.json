@@ -1,0 +1,151 @@
+{
+  "MAGITEK_FLOOR": [
+    "FLAT",
+    "MAGITEK_FLOOR",
+    0
+  ],
+  "MAGITEK_FLOOR_ALT": [
+    "FLAT",
+    "MAGITEK_FLOOR_ALT",
+    0
+  ],
+  "MAGITEK_PATH": [
+    "FLAT",
+    "MAGITEK_PATH",
+    0
+  ],
+  "MAGITEK_ACCENT_FLOOR": [
+    "FLAT",
+    "MAGITEK_ACCENT_FLOOR",
+    0
+  ],
+  "MAGITEK_DAIS": [
+    "FLAT",
+    "MAGITEK_DAIS",
+    0
+  ],
+  "MAGITEK_PORTAL_PAD": [
+    "FLAT",
+    "MAGITEK_PORTAL_PAD",
+    0
+  ],
+  "MAGITEK_WALL": [
+    "WALL_T",
+    "MAGITEK_WALL",
+    1,
+    "WALL_B",
+    "MAGITEK_WALL",
+    1,
+    "WALL_L",
+    "MAGITEK_WALL",
+    1,
+    "WALL_R",
+    "MAGITEK_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "MAGITEK_WALL",
+    1
+  ],
+  "MAGITEK_WINDOW": [
+    "WALL_T",
+    "MAGITEK_WINDOW",
+    1,
+    "WALL_B",
+    "MAGITEK_WINDOW",
+    1,
+    "WALL_L",
+    "MAGITEK_WINDOW",
+    1,
+    "WALL_R",
+    "MAGITEK_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "MAGITEK_WINDOW",
+    1
+  ],
+  "MAGITEK_ANIM_1": [
+    "FLAT_BLOCKED",
+    "MAGITEK_ANIM_1",
+    0
+  ],
+  "MAGITEK_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "MAGITEK_BRIDGE",
+    0
+  ],
+  "MAGITEK_TERRACE": [
+    "SLAB_HALF_3D",
+    "MAGITEK_TERRACE",
+    0
+  ],
+  "MAGITEK_PILLAR": [
+    "PILLAR_3D",
+    "MAGITEK_PILLAR",
+    0
+  ],
+  "MAGITEK_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "MAGITEK_PILLAR_BROKEN",
+    0
+  ],
+  "MAGITEK_ARCH_N": [
+    "ARCH_N_3D",
+    "MAGITEK_ARCH",
+    0
+  ],
+  "MAGITEK_ARCH_E": [
+    "ARCH_E_3D",
+    "MAGITEK_ARCH",
+    0
+  ],
+  "MAGITEK_RAILING": [
+    "RAILING_N_3D",
+    "MAGITEK_RAILING",
+    0
+  ],
+  "MAGITEK_PROP": [
+    "CRATE_3D",
+    "MAGITEK_PROP",
+    0
+  ],
+  "MAGITEK_CRYSTAL": [
+    "OBELISK_3D",
+    "MAGITEK_CRYSTAL",
+    0
+  ],
+  "MAGITEK_PIPE_H": [
+    "FLAT_BLOCKED",
+    "MAGITEK_PIPE_H",
+    0
+  ],
+  "MAGITEK_PIPE_V": [
+    "FLAT_BLOCKED",
+    "MAGITEK_PIPE_V",
+    0
+  ],
+  "MAGITEK_TORCH": [
+    "OBELISK_3D",
+    "MAGITEK_TORCH_1",
+    0
+  ],
+  "MAGITEK_STAIR_N": [
+    "STAIR_N_3D",
+    "MAGITEK_STAIR_N",
+    0
+  ],
+  "MAGITEK_STAIR_S": [
+    "STAIR_S_3D",
+    "MAGITEK_STAIR_S",
+    0
+  ],
+  "MAGITEK_STAIR_E": [
+    "STAIR_E_3D",
+    "MAGITEK_STAIR_E",
+    0
+  ],
+  "MAGITEK_STAIR_W": [
+    "STAIR_W_3D",
+    "MAGITEK_STAIR_W",
+    0
+  ]
+}

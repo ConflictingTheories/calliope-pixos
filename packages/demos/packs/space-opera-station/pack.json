@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "space-opera-station",
+  "name": "Space Opera & Precursor Spaceport Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Brushed bulkhead plating, animated cyan energy conduits, viewport starfields, hex grates, airlocks, reactor consoles, and modular 3D catwalk geometry for sci-fi RPGs.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Space Opera",
+    "Sci-Fi",
+    "3D Geometry"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "spaceport_deck",
+        "name": "Space Opera & Precursor Spaceport Tileset",
+        "files": [
+          "tilesets/spaceport_deck/tileset.json",
+          "tilesets/spaceport_deck/tiles.json",
+          "tilesets/spaceport_deck/geometry.json",
+          "textures/spaceport_deck_tiles.png"
+        ],
+        "preview": "textures/spaceport_deck_tiles.png"
+      }
+    ]
+  }
+}

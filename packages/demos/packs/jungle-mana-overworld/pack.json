@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "jungle-mana-overworld",
+  "name": "Jungle & Mana Overworld Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Lush layered meadows, wildflower glades, dirt paths, vine-draped earthen cliffs, animated rivers, wooden & mossy stone bridges, and floating island geometry.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Jungle",
+    "Overworld",
+    "Fantasy"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "mana_overworld",
+        "name": "Jungle & Mana Overworld Tileset",
+        "files": [
+          "tilesets/mana_overworld/tileset.json",
+          "tilesets/mana_overworld/tiles.json",
+          "tilesets/mana_overworld/geometry.json",
+          "textures/mana_overworld_tiles.png"
+        ],
+        "preview": "textures/mana_overworld_tiles.png"
+      }
+    ]
+  }
+}

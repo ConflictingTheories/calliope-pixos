@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "ancient-colossus-ruins",
+  "name": "Overgrown Colossus & Ancient Ruins Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Weathered mossy monoliths, glowing cyan rune stones, cracked flagstones, shattered & intact fluted 3D columns, ruined arches, and crystal obelisks.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Ruins",
+    "Ancient",
+    "3D Geometry"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "colossus_ruins",
+        "name": "Overgrown Colossus & Ancient Ruins Tileset",
+        "files": [
+          "tilesets/colossus_ruins/tileset.json",
+          "tilesets/colossus_ruins/tiles.json",
+          "tilesets/colossus_ruins/geometry.json",
+          "textures/colossus_ruins_tiles.png"
+        ],
+        "preview": "textures/colossus_ruins_tiles.png"
+      }
+    ]
+  }
+}

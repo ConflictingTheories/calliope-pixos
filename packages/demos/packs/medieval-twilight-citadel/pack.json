@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "medieval-twilight-citadel",
+  "name": "Medieval & Twilight Clockwork Citadel Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Gothic castle ashlar, checkerboard marble halls, luminous stained-glass lancets, animated brass clockwork gears, wrought-iron railings, and vaulted 3D arches.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Medieval",
+    "Castle",
+    "Clockwork"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "twilight_citadel",
+        "name": "Medieval & Twilight Clockwork Citadel Tileset",
+        "files": [
+          "tilesets/twilight_citadel/tileset.json",
+          "tilesets/twilight_citadel/tiles.json",
+          "tilesets/twilight_citadel/geometry.json",
+          "textures/twilight_citadel_tiles.png"
+        ],
+        "preview": "textures/twilight_citadel_tiles.png"
+      }
+    ]
+  }
+}

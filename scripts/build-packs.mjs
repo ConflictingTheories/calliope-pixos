@@ -12,6 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { PACK_FORMAT, PACK_FORMAT_VERSION, validatePackArchive } from '../packages/specs/src/pack.js';
+import { buildThemedPacks } from './build-themed-packs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
@@ -269,6 +270,10 @@ export async function buildPacks({ targetDir = outDir } = {}) {
     const outPath = join(targetDir, def.filename);
     writeFileSync(outPath, buf);
     built.push({ id: def.pack.id, filename: def.filename, bytes: buf.length });
+  }
+  const themed = await buildThemedPacks({ outDir: targetDir });
+  for (const item of themed) {
+    built.push({ id: item.id, filename: item.filename, bytes: item.bytes });
   }
   return built;
 }

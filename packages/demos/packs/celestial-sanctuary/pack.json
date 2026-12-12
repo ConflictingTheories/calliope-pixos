@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "celestial-sanctuary",
+  "name": "Celestial & Astral Sanctuary Tileset",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Animated starfield void, floating astral flagstones, stained-glass mosaic medallions, luminous crystal spires, and arcane portal rings.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Celestial",
+    "Astral",
+    "Fantasy"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "celestial_sanctuary",
+        "name": "Celestial & Astral Sanctuary Tileset",
+        "files": [
+          "tilesets/celestial_sanctuary/tileset.json",
+          "tilesets/celestial_sanctuary/tiles.json",
+          "tilesets/celestial_sanctuary/geometry.json",
+          "textures/celestial_sanctuary_tiles.png"
+        ],
+        "preview": "textures/celestial_sanctuary_tiles.png"
+      }
+    ]
+  }
+}

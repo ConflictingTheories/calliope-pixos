@@ -1,0 +1,329 @@
+{
+  "name": "spaceport_deck",
+  "src": "spaceport_deck_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    10,
+    14,
+    24
+  ],
+  "textures": {
+    "SPACE_FLOOR": [
+      0,
+      0
+    ],
+    "SPACE_FLOOR_ALT": [
+      1,
+      0
+    ],
+    "SPACE_PATH": [
+      2,
+      0
+    ],
+    "SPACE_ACCENT_FLOOR": [
+      3,
+      0
+    ],
+    "SPACE_WALL": [
+      4,
+      0
+    ],
+    "SPACE_WINDOW": [
+      5,
+      0
+    ],
+    "SPACE_DAIS": [
+      6,
+      0
+    ],
+    "SPACE_BRIDGE": [
+      7,
+      0
+    ],
+    "SPACE_ANIM_1": [
+      0,
+      1
+    ],
+    "SPACE_ANIM_2": [
+      1,
+      1
+    ],
+    "SPACE_ANIM_3": [
+      2,
+      1
+    ],
+    "SPACE_ANIM_4": [
+      3,
+      1
+    ],
+    "SPACE_STAIR_N": [
+      4,
+      1
+    ],
+    "SPACE_STAIR_S": [
+      5,
+      1
+    ],
+    "SPACE_STAIR_E": [
+      6,
+      1
+    ],
+    "SPACE_STAIR_W": [
+      7,
+      1
+    ],
+    "SPACE_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "SPACE_PILLAR": [
+      1,
+      2
+    ],
+    "SPACE_PILLAR_BROKEN": [
+      2,
+      2
+    ],
+    "SPACE_ARCH": [
+      3,
+      2
+    ],
+    "SPACE_RAILING": [
+      4,
+      2
+    ],
+    "SPACE_TERRACE": [
+      5,
+      2
+    ],
+    "SPACE_PROP": [
+      6,
+      2
+    ],
+    "SPACE_CRYSTAL": [
+      7,
+      2
+    ],
+    "SPACE_PIPE_H": [
+      0,
+      3
+    ],
+    "SPACE_PIPE_V": [
+      1,
+      3
+    ],
+    "SPACE_TORCH_1": [
+      2,
+      3
+    ],
+    "SPACE_TORCH_2": [
+      3,
+      3
+    ]
+  },
+  "sideTextures": {
+    "SPACE_FLOOR": "SPACE_WALL",
+    "SPACE_FLOOR_ALT": "SPACE_WALL",
+    "SPACE_PATH": "SPACE_WALL",
+    "SPACE_ACCENT_FLOOR": "SPACE_WALL",
+    "SPACE_DAIS": "SPACE_WALL",
+    "SPACE_BRIDGE": "SPACE_WALL",
+    "SPACE_TERRACE": "SPACE_WALL",
+    "SPACE_STAIR_N": "SPACE_WALL",
+    "SPACE_STAIR_S": "SPACE_WALL",
+    "SPACE_STAIR_E": "SPACE_WALL",
+    "SPACE_STAIR_W": "SPACE_WALL"
+  },
+  "animations": {
+    "SPACE_ANIM_1": {
+      "frames": [
+        "SPACE_ANIM_1",
+        "SPACE_ANIM_2",
+        "SPACE_ANIM_3",
+        "SPACE_ANIM_4"
+      ],
+      "fps": 4
+    },
+    "SPACE_TORCH_1": {
+      "frames": [
+        "SPACE_TORCH_1",
+        "SPACE_TORCH_2"
+      ],
+      "fps": 6
+    }
+  },
+  "emissive": {
+    "SPACE_ACCENT_FLOOR": 0.38,
+    "SPACE_WINDOW": 0.45,
+    "SPACE_DAIS": 0.35,
+    "SPACE_PORTAL_PAD": 0.6,
+    "SPACE_CRYSTAL": 0.65,
+    "SPACE_TORCH_1": 0.7
+  },
+  "tileLights": {
+    "SPACE_PORTAL_PAD": {
+      "color": [
+        0.22,
+        0.88,
+        1
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.1
+      }
+    },
+    "SPACE_CRYSTAL": {
+      "color": [
+        0.22,
+        0.88,
+        1
+      ],
+      "radius": 3.6,
+      "intensity": 0.58,
+      "flicker": {
+        "speed": 1.8,
+        "amount": 0.08
+      }
+    },
+    "SPACE_TORCH_1": {
+      "color": [
+        1,
+        0.68,
+        0.25
+      ],
+      "radius": 3.2,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 5.5,
+        "amount": 0.16
+      }
+    }
+  },
+  "tileEmitters": {
+    "SPACE_PORTAL_PAD": {
+      "preset": "sparks",
+      "rate": 4
+    },
+    "SPACE_TORCH_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "SPACE_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_FLOOR_ALT": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_PATH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_ACCENT_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_TERRACE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_PORTAL_PAD": {
+      "flags": {
+        "solid": false,
+        "interactive": true
+      }
+    },
+    "SPACE_ARCH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "SPACE_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SPACE_WINDOW": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SPACE_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SPACE_PILLAR_BROKEN": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SPACE_RAILING": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "SPACE_PROP": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "SPACE_CRYSTAL": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "SPACE_ANIM_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "SPACE_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "SPACE_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "SPACE_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "SPACE_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

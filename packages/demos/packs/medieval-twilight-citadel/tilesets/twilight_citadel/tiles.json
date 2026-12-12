@@ -1,0 +1,151 @@
+{
+  "CITADEL_FLOOR": [
+    "FLAT",
+    "CITADEL_FLOOR",
+    0
+  ],
+  "CITADEL_FLOOR_ALT": [
+    "FLAT",
+    "CITADEL_FLOOR_ALT",
+    0
+  ],
+  "CITADEL_PATH": [
+    "FLAT",
+    "CITADEL_PATH",
+    0
+  ],
+  "CITADEL_ACCENT_FLOOR": [
+    "FLAT",
+    "CITADEL_ACCENT_FLOOR",
+    0
+  ],
+  "CITADEL_DAIS": [
+    "FLAT",
+    "CITADEL_DAIS",
+    0
+  ],
+  "CITADEL_PORTAL_PAD": [
+    "FLAT",
+    "CITADEL_PORTAL_PAD",
+    0
+  ],
+  "CITADEL_WALL": [
+    "WALL_T",
+    "CITADEL_WALL",
+    1,
+    "WALL_B",
+    "CITADEL_WALL",
+    1,
+    "WALL_L",
+    "CITADEL_WALL",
+    1,
+    "WALL_R",
+    "CITADEL_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "CITADEL_WALL",
+    1
+  ],
+  "CITADEL_WINDOW": [
+    "WALL_T",
+    "CITADEL_WINDOW",
+    1,
+    "WALL_B",
+    "CITADEL_WINDOW",
+    1,
+    "WALL_L",
+    "CITADEL_WINDOW",
+    1,
+    "WALL_R",
+    "CITADEL_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "CITADEL_WINDOW",
+    1
+  ],
+  "CITADEL_ANIM_1": [
+    "FLAT_BLOCKED",
+    "CITADEL_ANIM_1",
+    0
+  ],
+  "CITADEL_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "CITADEL_BRIDGE",
+    0
+  ],
+  "CITADEL_TERRACE": [
+    "SLAB_HALF_3D",
+    "CITADEL_TERRACE",
+    0
+  ],
+  "CITADEL_PILLAR": [
+    "PILLAR_3D",
+    "CITADEL_PILLAR",
+    0
+  ],
+  "CITADEL_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "CITADEL_PILLAR_BROKEN",
+    0
+  ],
+  "CITADEL_ARCH_N": [
+    "ARCH_N_3D",
+    "CITADEL_ARCH",
+    0
+  ],
+  "CITADEL_ARCH_E": [
+    "ARCH_E_3D",
+    "CITADEL_ARCH",
+    0
+  ],
+  "CITADEL_RAILING": [
+    "RAILING_N_3D",
+    "CITADEL_RAILING",
+    0
+  ],
+  "CITADEL_PROP": [
+    "CRATE_3D",
+    "CITADEL_PROP",
+    0
+  ],
+  "CITADEL_CRYSTAL": [
+    "OBELISK_3D",
+    "CITADEL_CRYSTAL",
+    0
+  ],
+  "CITADEL_PIPE_H": [
+    "FLAT_BLOCKED",
+    "CITADEL_PIPE_H",
+    0
+  ],
+  "CITADEL_PIPE_V": [
+    "FLAT_BLOCKED",
+    "CITADEL_PIPE_V",
+    0
+  ],
+  "CITADEL_TORCH": [
+    "OBELISK_3D",
+    "CITADEL_TORCH_1",
+    0
+  ],
+  "CITADEL_STAIR_N": [
+    "STAIR_N_3D",
+    "CITADEL_STAIR_N",
+    0
+  ],
+  "CITADEL_STAIR_S": [
+    "STAIR_S_3D",
+    "CITADEL_STAIR_S",
+    0
+  ],
+  "CITADEL_STAIR_E": [
+    "STAIR_E_3D",
+    "CITADEL_STAIR_E",
+    0
+  ],
+  "CITADEL_STAIR_W": [
+    "STAIR_W_3D",
+    "CITADEL_STAIR_W",
+    0
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "PROP_FLOOR": [
+    "FLAT",
+    "PROP_FLOOR",
+    0
+  ],
+  "PROP_FLOOR_ALT": [
+    "FLAT",
+    "PROP_FLOOR_ALT",
+    0
+  ],
+  "PROP_PATH": [
+    "FLAT",
+    "PROP_PATH",
+    0
+  ],
+  "PROP_ACCENT_FLOOR": [
+    "FLAT",
+    "PROP_ACCENT_FLOOR",
+    0
+  ],
+  "PROP_DAIS": [
+    "FLAT",
+    "PROP_DAIS",
+    0
+  ],
+  "PROP_PORTAL_PAD": [
+    "FLAT",
+    "PROP_PORTAL_PAD",
+    0
+  ],
+  "PROP_WALL": [
+    "WALL_T",
+    "PROP_WALL",
+    1,
+    "WALL_B",
+    "PROP_WALL",
+    1,
+    "WALL_L",
+    "PROP_WALL",
+    1,
+    "WALL_R",
+    "PROP_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "PROP_WALL",
+    1
+  ],
+  "PROP_WINDOW": [
+    "WALL_T",
+    "PROP_WINDOW",
+    1,
+    "WALL_B",
+    "PROP_WINDOW",
+    1,
+    "WALL_L",
+    "PROP_WINDOW",
+    1,
+    "WALL_R",
+    "PROP_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "PROP_WINDOW",
+    1
+  ],
+  "PROP_ANIM_1": [
+    "FLAT_BLOCKED",
+    "PROP_ANIM_1",
+    0
+  ],
+  "PROP_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "PROP_BRIDGE",
+    0
+  ],
+  "PROP_TERRACE": [
+    "SLAB_HALF_3D",
+    "PROP_TERRACE",
+    0
+  ],
+  "PROP_PILLAR": [
+    "PILLAR_3D",
+    "PROP_PILLAR",
+    0
+  ],
+  "PROP_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "PROP_PILLAR_BROKEN",
+    0
+  ],
+  "PROP_ARCH_N": [
+    "ARCH_N_3D",
+    "PROP_ARCH",
+    0
+  ],
+  "PROP_ARCH_E": [
+    "ARCH_E_3D",
+    "PROP_ARCH",
+    0
+  ],
+  "PROP_RAILING": [
+    "RAILING_N_3D",
+    "PROP_RAILING",
+    0
+  ],
+  "PROP_PROP": [
+    "CRATE_3D",
+    "PROP_PROP",
+    0
+  ],
+  "PROP_CRYSTAL": [
+    "OBELISK_3D",
+    "PROP_CRYSTAL",
+    0
+  ],
+  "PROP_PIPE_H": [
+    "FLAT_BLOCKED",
+    "PROP_PIPE_H",
+    0
+  ],
+  "PROP_PIPE_V": [
+    "FLAT_BLOCKED",
+    "PROP_PIPE_V",
+    0
+  ],
+  "PROP_TORCH": [
+    "OBELISK_3D",
+    "PROP_TORCH_1",
+    0
+  ],
+  "PROP_STAIR_N": [
+    "STAIR_N_3D",
+    "PROP_STAIR_N",
+    0
+  ],
+  "PROP_STAIR_S": [
+    "STAIR_S_3D",
+    "PROP_STAIR_S",
+    0
+  ],
+  "PROP_STAIR_E": [
+    "STAIR_E_3D",
+    "PROP_STAIR_E",
+    0
+  ],
+  "PROP_STAIR_W": [
+    "STAIR_W_3D",
+    "PROP_STAIR_W",
+    0
+  ]
+}

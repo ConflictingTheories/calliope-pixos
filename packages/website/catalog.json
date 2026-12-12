@@ -33,7 +33,7 @@
       "archiveUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "pxzUrl": "/packages/demos/aether-chronicles/aether-chronicles.pxz",
       "archiveBytes": 483533,
-      "archiveSha256": "7af66a24bcc44b6ec4f2e135cfddc8e3dcecf1b15518e34ed5147421dab7e602",
+      "archiveSha256": "ba8b833bbae67c076882d63638a02a18753a1ac5d05edf650f9d46cec3c7f5e7",
       "sourcePath": "packages/demos/aether-chronicles"
     },
     {
@@ -62,13 +62,13 @@
         "battle"
       ],
       "manifestUrl": "/packages/demos/astral-sanctum/manifest.json",
-      "manifestSha256": "d9ebabdd37db9a5e5d1a8e6db030e761c89643057a4123cc6b5184daf065ff34",
+      "manifestSha256": "e4c1de243f68c54fb62b8f3d9d44eebdf22149bfddf13724a19122194de8510c",
       "uncompressedMB": 0.8,
       "armReady": true,
       "archiveUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
       "pxzUrl": "/packages/demos/astral-sanctum/astral-sanctum.pxz",
-      "archiveBytes": 540385,
-      "archiveSha256": "156060f64173ab4367b70de358a2375b488a24919f5d95eff511d59c041369c0",
+      "archiveBytes": 541184,
+      "archiveSha256": "8cc568c98842a26396827c5a2d52704893784b4712bde62a5024864869f4e0ec",
       "sourcePath": "packages/demos/astral-sanctum"
     },
     {
@@ -101,7 +101,7 @@
       "archiveUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "pxzUrl": "/packages/demos/balamb-garden/balamb-garden.pxz",
       "archiveBytes": 14460487,
-      "archiveSha256": "10ebb11ef1623052fa1487ebb27b4bb0a961a54acfa45bed53a415fae01c9b87",
+      "archiveSha256": "ff5bbc9b3bd972e34df673fcd5d4f0c681f5b0ebf3c6dc1a60dff975b3a5af60",
       "sourcePath": "packages/demos/balamb-garden"
     },
     {
@@ -131,8 +131,8 @@
       "armReady": true,
       "archiveUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
       "pxzUrl": "/packages/demos/emberfall-haven/emberfall-haven.pxz",
-      "archiveBytes": 1401468,
-      "archiveSha256": "342d31f9a3963b7c17704c59026b918fbd1f5fb90b10043ed806b96831acf61a",
+      "archiveBytes": 1401492,
+      "archiveSha256": "7e30a856a17f5a8966132a36a146f3fac64c9f12567cec9421e258fef51b9c98",
       "sourcePath": "packages/demos/emberfall-haven"
     },
     {
@@ -167,7 +167,7 @@
       "archiveUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "pxzUrl": "/packages/demos/example-spritz/elemental-trials.pxz",
       "archiveBytes": 12211294,
-      "archiveSha256": "0ef4ee48849f03d884954786730c1b06db521692be3eff77054df826d6253483",
+      "archiveSha256": "4c5117fda338dbb2f0461b25a2c67271b6144ecc19866f6f58215dcb24882635",
       "sourcePath": "packages/demos/example-spritz"
     },
     {
@@ -198,7 +198,7 @@
       "archiveUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "pxzUrl": "/packages/demos/lantern-plaza-mp/lantern-plaza-mp.pxz",
       "archiveBytes": 613278,
-      "archiveSha256": "48b1f0f0ced6d5ef0181426b6656c440e73943055a059c732037e353fdce6721",
+      "archiveSha256": "eb356d32686016239d92a4bc76854f3666505db8e75287862ebe639fe4d78b74",
       "sourcePath": "packages/demos/lantern-plaza-mp"
     },
     {
@@ -229,7 +229,7 @@
       "archiveUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "pxzUrl": "/packages/demos/skyward-citadel/skyward-citadel.pxz",
       "archiveBytes": 907810,
-      "archiveSha256": "f39ec4d7c668bb22f40e54ce17fa715637aa2eb3815bd2b8fd492b85ca03c7cd",
+      "archiveSha256": "e2bac0daf5862eb558c91113bee14d394abdd0da783973657c91d6aea7d35735",
       "sourcePath": "packages/demos/skyward-citadel"
     },
     {
@@ -262,11 +262,51 @@
       "archiveUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "pxzUrl": "/packages/demos/verdant-sanctum/verdant-sanctum.pxz",
       "archiveBytes": 852894,
-      "archiveSha256": "421793fc1efe3c1dc20f3a4b19075bf2208413bd46ea6b115d572286927479a4",
+      "archiveSha256": "25a3cdf3e4d2d1fd50176e6085912e8020ca5c8832053ec5ba090b1095eb2adb",
       "sourcePath": "packages/demos/verdant-sanctum"
     }
   ],
   "packs": [
+    {
+      "id": "ancient-colossus-ruins",
+      "title": "Overgrown Colossus & Ancient Ruins Tileset",
+      "version": "1.0.0",
+      "description": "Weathered mossy monoliths, glowing cyan rune stones, cracked flagstones, shattered & intact fluted 3D columns, ruined arches, and crystal obelisks.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/ancient-colossus-ruins"
+    },
+    {
+      "id": "celestial-sanctuary",
+      "title": "Celestial & Astral Sanctuary Tileset",
+      "version": "1.0.0",
+      "description": "Animated starfield void, floating astral flagstones, stained-glass mosaic medallions, luminous crystal spires, and arcane portal rings.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/celestial-sanctuary"
+    },
+    {
+      "id": "jungle-mana-overworld",
+      "title": "Jungle & Mana Overworld Tileset",
+      "version": "1.0.0",
+      "description": "Lush layered meadows, wildflower glades, dirt paths, vine-draped earthen cliffs, animated rivers, wooden & mossy stone bridges, and floating island geometry.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/jungle-mana-overworld"
+    },
+    {
+      "id": "magitek-precursor-foundry",
+      "title": "Magitek & Precursor Foundry Tileset",
+      "version": "1.0.0",
+      "description": "Riveted iron and rusted steel decking, grated vents, copper pipe networks, animated magitek fluid conduits, brass gears, and industrial catwalks.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/magitek-precursor-foundry"
+    },
+    {
+      "id": "medieval-twilight-citadel",
+      "title": "Medieval & Twilight Clockwork Citadel Tileset",
+      "version": "1.0.0",
+      "description": "Gothic castle ashlar, checkerboard marble halls, luminous stained-glass lancets, animated brass clockwork gears, wrought-iron railings, and vaulted 3D arches.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/medieval-twilight-citadel"
+    },
     {
       "id": "quest-journal",
       "title": "Quest Journal",
@@ -274,6 +314,22 @@
       "description": "Drop-in quest tracking: register, start, and complete quests with a HUD journal panel and toasts.",
       "format": ".pxpack",
       "sourcePath": "packages/demos/packs/quest-journal"
+    },
+    {
+      "id": "rpg-props-interactables",
+      "title": "RPG Props, Breakables & Interactables Pack",
+      "version": "1.0.0",
+      "description": "Treasure chests (closed/open), glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/rpg-props-interactables"
+    },
+    {
+      "id": "space-opera-station",
+      "title": "Space Opera & Precursor Spaceport Tileset",
+      "version": "1.0.0",
+      "description": "Brushed bulkhead plating, animated cyan energy conduits, viewport starfields, hex grates, airlocks, reactor consoles, and modular 3D catwalk geometry for sci-fi RPGs.",
+      "format": ".pxpack",
+      "sourcePath": "packages/demos/packs/space-opera-station"
     },
     {
       "id": "turn-battle",

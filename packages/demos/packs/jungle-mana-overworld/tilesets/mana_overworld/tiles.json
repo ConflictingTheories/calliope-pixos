@@ -1,0 +1,151 @@
+{
+  "MANA_FLOOR": [
+    "FLAT",
+    "MANA_FLOOR",
+    0
+  ],
+  "MANA_FLOOR_ALT": [
+    "FLAT",
+    "MANA_FLOOR_ALT",
+    0
+  ],
+  "MANA_PATH": [
+    "FLAT",
+    "MANA_PATH",
+    0
+  ],
+  "MANA_ACCENT_FLOOR": [
+    "FLAT",
+    "MANA_ACCENT_FLOOR",
+    0
+  ],
+  "MANA_DAIS": [
+    "FLAT",
+    "MANA_DAIS",
+    0
+  ],
+  "MANA_PORTAL_PAD": [
+    "FLAT",
+    "MANA_PORTAL_PAD",
+    0
+  ],
+  "MANA_WALL": [
+    "WALL_T",
+    "MANA_WALL",
+    1,
+    "WALL_B",
+    "MANA_WALL",
+    1,
+    "WALL_L",
+    "MANA_WALL",
+    1,
+    "WALL_R",
+    "MANA_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "MANA_WALL",
+    1
+  ],
+  "MANA_WINDOW": [
+    "WALL_T",
+    "MANA_WINDOW",
+    1,
+    "WALL_B",
+    "MANA_WINDOW",
+    1,
+    "WALL_L",
+    "MANA_WINDOW",
+    1,
+    "WALL_R",
+    "MANA_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "MANA_WINDOW",
+    1
+  ],
+  "MANA_ANIM_1": [
+    "FLAT_BLOCKED",
+    "MANA_ANIM_1",
+    0
+  ],
+  "MANA_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "MANA_BRIDGE",
+    0
+  ],
+  "MANA_TERRACE": [
+    "SLAB_HALF_3D",
+    "MANA_TERRACE",
+    0
+  ],
+  "MANA_PILLAR": [
+    "PILLAR_3D",
+    "MANA_PILLAR",
+    0
+  ],
+  "MANA_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "MANA_PILLAR_BROKEN",
+    0
+  ],
+  "MANA_ARCH_N": [
+    "ARCH_N_3D",
+    "MANA_ARCH",
+    0
+  ],
+  "MANA_ARCH_E": [
+    "ARCH_E_3D",
+    "MANA_ARCH",
+    0
+  ],
+  "MANA_RAILING": [
+    "RAILING_N_3D",
+    "MANA_RAILING",
+    0
+  ],
+  "MANA_PROP": [
+    "CRATE_3D",
+    "MANA_PROP",
+    0
+  ],
+  "MANA_CRYSTAL": [
+    "OBELISK_3D",
+    "MANA_CRYSTAL",
+    0
+  ],
+  "MANA_PIPE_H": [
+    "FLAT_BLOCKED",
+    "MANA_PIPE_H",
+    0
+  ],
+  "MANA_PIPE_V": [
+    "FLAT_BLOCKED",
+    "MANA_PIPE_V",
+    0
+  ],
+  "MANA_TORCH": [
+    "OBELISK_3D",
+    "MANA_TORCH_1",
+    0
+  ],
+  "MANA_STAIR_N": [
+    "STAIR_N_3D",
+    "MANA_STAIR_N",
+    0
+  ],
+  "MANA_STAIR_S": [
+    "STAIR_S_3D",
+    "MANA_STAIR_S",
+    0
+  ],
+  "MANA_STAIR_E": [
+    "STAIR_E_3D",
+    "MANA_STAIR_E",
+    0
+  ],
+  "MANA_STAIR_W": [
+    "STAIR_W_3D",
+    "MANA_STAIR_W",
+    0
+  ]
+}

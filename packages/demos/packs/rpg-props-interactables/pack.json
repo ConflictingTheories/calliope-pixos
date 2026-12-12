@@ -1,0 +1,31 @@
+{
+  "format": "pixopack",
+  "formatVersion": "1.0.0",
+  "id": "rpg-props-interactables",
+  "name": "RPG Props, Breakables & Interactables Pack",
+  "version": "1.0.0",
+  "author": "PixoSpritz Official",
+  "description": "Treasure chests (closed/open), glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
+  "tags": [
+    "Free",
+    "Tileset",
+    "Props",
+    "Interactables",
+    "RPG"
+  ],
+  "contents": {
+    "tilesets": [
+      {
+        "id": "rpg_props",
+        "name": "RPG Props, Breakables & Interactables Pack",
+        "files": [
+          "tilesets/rpg_props/tileset.json",
+          "tilesets/rpg_props/tiles.json",
+          "tilesets/rpg_props/geometry.json",
+          "textures/rpg_props_tiles.png"
+        ],
+        "preview": "textures/rpg_props_tiles.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "RUINS_FLOOR": [
+    "FLAT",
+    "RUINS_FLOOR",
+    0
+  ],
+  "RUINS_FLOOR_ALT": [
+    "FLAT",
+    "RUINS_FLOOR_ALT",
+    0
+  ],
+  "RUINS_PATH": [
+    "FLAT",
+    "RUINS_PATH",
+    0
+  ],
+  "RUINS_ACCENT_FLOOR": [
+    "FLAT",
+    "RUINS_ACCENT_FLOOR",
+    0
+  ],
+  "RUINS_DAIS": [
+    "FLAT",
+    "RUINS_DAIS",
+    0
+  ],
+  "RUINS_PORTAL_PAD": [
+    "FLAT",
+    "RUINS_PORTAL_PAD",
+    0
+  ],
+  "RUINS_WALL": [
+    "WALL_T",
+    "RUINS_WALL",
+    1,
+    "WALL_B",
+    "RUINS_WALL",
+    1,
+    "WALL_L",
+    "RUINS_WALL",
+    1,
+    "WALL_R",
+    "RUINS_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "RUINS_WALL",
+    1
+  ],
+  "RUINS_WINDOW": [
+    "WALL_T",
+    "RUINS_WINDOW",
+    1,
+    "WALL_B",
+    "RUINS_WINDOW",
+    1,
+    "WALL_L",
+    "RUINS_WINDOW",
+    1,
+    "WALL_R",
+    "RUINS_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "RUINS_WINDOW",
+    1
+  ],
+  "RUINS_ANIM_1": [
+    "FLAT_BLOCKED",
+    "RUINS_ANIM_1",
+    0
+  ],
+  "RUINS_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "RUINS_BRIDGE",
+    0
+  ],
+  "RUINS_TERRACE": [
+    "SLAB_HALF_3D",
+    "RUINS_TERRACE",
+    0
+  ],
+  "RUINS_PILLAR": [
+    "PILLAR_3D",
+    "RUINS_PILLAR",
+    0
+  ],
+  "RUINS_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "RUINS_PILLAR_BROKEN",
+    0
+  ],
+  "RUINS_ARCH_N": [
+    "ARCH_N_3D",
+    "RUINS_ARCH",
+    0
+  ],
+  "RUINS_ARCH_E": [
+    "ARCH_E_3D",
+    "RUINS_ARCH",
+    0
+  ],
+  "RUINS_RAILING": [
+    "RAILING_N_3D",
+    "RUINS_RAILING",
+    0
+  ],
+  "RUINS_PROP": [
+    "CRATE_3D",
+    "RUINS_PROP",
+    0
+  ],
+  "RUINS_CRYSTAL": [
+    "OBELISK_3D",
+    "RUINS_CRYSTAL",
+    0
+  ],
+  "RUINS_PIPE_H": [
+    "FLAT_BLOCKED",
+    "RUINS_PIPE_H",
+    0
+  ],
+  "RUINS_PIPE_V": [
+    "FLAT_BLOCKED",
+    "RUINS_PIPE_V",
+    0
+  ],
+  "RUINS_TORCH": [
+    "OBELISK_3D",
+    "RUINS_TORCH_1",
+    0
+  ],
+  "RUINS_STAIR_N": [
+    "STAIR_N_3D",
+    "RUINS_STAIR_N",
+    0
+  ],
+  "RUINS_STAIR_S": [
+    "STAIR_S_3D",
+    "RUINS_STAIR_S",
+    0
+  ],
+  "RUINS_STAIR_E": [
+    "STAIR_E_3D",
+    "RUINS_STAIR_E",
+    0
+  ],
+  "RUINS_STAIR_W": [
+    "STAIR_W_3D",
+    "RUINS_STAIR_W",
+    0
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "CELESTIAL_FLOOR": [
+    "FLAT",
+    "CELESTIAL_FLOOR",
+    0
+  ],
+  "CELESTIAL_FLOOR_ALT": [
+    "FLAT",
+    "CELESTIAL_FLOOR_ALT",
+    0
+  ],
+  "CELESTIAL_PATH": [
+    "FLAT",
+    "CELESTIAL_PATH",
+    0
+  ],
+  "CELESTIAL_ACCENT_FLOOR": [
+    "FLAT",
+    "CELESTIAL_ACCENT_FLOOR",
+    0
+  ],
+  "CELESTIAL_DAIS": [
+    "FLAT",
+    "CELESTIAL_DAIS",
+    0
+  ],
+  "CELESTIAL_PORTAL_PAD": [
+    "FLAT",
+    "CELESTIAL_PORTAL_PAD",
+    0
+  ],
+  "CELESTIAL_WALL": [
+    "WALL_T",
+    "CELESTIAL_WALL",
+    1,
+    "WALL_B",
+    "CELESTIAL_WALL",
+    1,
+    "WALL_L",
+    "CELESTIAL_WALL",
+    1,
+    "WALL_R",
+    "CELESTIAL_WALL",
+    1,
+    "FLAT_BLOCKED",
+    "CELESTIAL_WALL",
+    1
+  ],
+  "CELESTIAL_WINDOW": [
+    "WALL_T",
+    "CELESTIAL_WINDOW",
+    1,
+    "WALL_B",
+    "CELESTIAL_WINDOW",
+    1,
+    "WALL_L",
+    "CELESTIAL_WINDOW",
+    1,
+    "WALL_R",
+    "CELESTIAL_WINDOW",
+    1,
+    "FLAT_BLOCKED",
+    "CELESTIAL_WINDOW",
+    1
+  ],
+  "CELESTIAL_ANIM_1": [
+    "FLAT_BLOCKED",
+    "CELESTIAL_ANIM_1",
+    0
+  ],
+  "CELESTIAL_BRIDGE": [
+    "BRIDGE_DECK_3D",
+    "CELESTIAL_BRIDGE",
+    0
+  ],
+  "CELESTIAL_TERRACE": [
+    "SLAB_HALF_3D",
+    "CELESTIAL_TERRACE",
+    0
+  ],
+  "CELESTIAL_PILLAR": [
+    "PILLAR_3D",
+    "CELESTIAL_PILLAR",
+    0
+  ],
+  "CELESTIAL_PILLAR_BROKEN": [
+    "PILLAR_BROKEN_3D",
+    "CELESTIAL_PILLAR_BROKEN",
+    0
+  ],
+  "CELESTIAL_ARCH_N": [
+    "ARCH_N_3D",
+    "CELESTIAL_ARCH",
+    0
+  ],
+  "CELESTIAL_ARCH_E": [
+    "ARCH_E_3D",
+    "CELESTIAL_ARCH",
+    0
+  ],
+  "CELESTIAL_RAILING": [
+    "RAILING_N_3D",
+    "CELESTIAL_RAILING",
+    0
+  ],
+  "CELESTIAL_PROP": [
+    "CRATE_3D",
+    "CELESTIAL_PROP",
+    0
+  ],
+  "CELESTIAL_CRYSTAL": [
+    "OBELISK_3D",
+    "CELESTIAL_CRYSTAL",
+    0
+  ],
+  "CELESTIAL_PIPE_H": [
+    "FLAT_BLOCKED",
+    "CELESTIAL_PIPE_H",
+    0
+  ],
+  "CELESTIAL_PIPE_V": [
+    "FLAT_BLOCKED",
+    "CELESTIAL_PIPE_V",
+    0
+  ],
+  "CELESTIAL_TORCH": [
+    "OBELISK_3D",
+    "CELESTIAL_TORCH_1",
+    0
+  ],
+  "CELESTIAL_STAIR_N": [
+    "STAIR_N_3D",
+    "CELESTIAL_STAIR_N",
+    0
+  ],
+  "CELESTIAL_STAIR_S": [
+    "STAIR_S_3D",
+    "CELESTIAL_STAIR_S",
+    0
+  ],
+  "CELESTIAL_STAIR_E": [
+    "STAIR_E_3D",
+    "CELESTIAL_STAIR_E",
+    0
+  ],
+  "CELESTIAL_STAIR_W": [
+    "STAIR_W_3D",
+    "CELESTIAL_STAIR_W",
+    0
+  ]
+}

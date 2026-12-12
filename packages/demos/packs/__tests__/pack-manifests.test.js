@@ -7,7 +7,18 @@ import { validatePackManifest } from '../../../editor/src/core/packs/packManifes
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('shipped asset packs', () => {
-  for (const id of ['quest-journal', 'turn-battle', 'world-clock']) {
+  for (const id of [
+    'quest-journal',
+    'turn-battle',
+    'world-clock',
+    'space-opera-station',
+    'medieval-twilight-citadel',
+    'jungle-mana-overworld',
+    'ancient-colossus-ruins',
+    'magitek-precursor-foundry',
+    'celestial-sanctuary',
+    'rpg-props-interactables',
+  ]) {
     it(`${id} has a valid pack.json whose listed files exist`, () => {
       const dir = path.join(root, id);
       const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'pack.json'), 'utf8'));

@@ -1,0 +1,329 @@
+{
+  "name": "celestial_sanctuary",
+  "src": "celestial_sanctuary_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    10,
+    8,
+    24
+  ],
+  "textures": {
+    "CELESTIAL_FLOOR": [
+      0,
+      0
+    ],
+    "CELESTIAL_FLOOR_ALT": [
+      1,
+      0
+    ],
+    "CELESTIAL_PATH": [
+      2,
+      0
+    ],
+    "CELESTIAL_ACCENT_FLOOR": [
+      3,
+      0
+    ],
+    "CELESTIAL_WALL": [
+      4,
+      0
+    ],
+    "CELESTIAL_WINDOW": [
+      5,
+      0
+    ],
+    "CELESTIAL_DAIS": [
+      6,
+      0
+    ],
+    "CELESTIAL_BRIDGE": [
+      7,
+      0
+    ],
+    "CELESTIAL_ANIM_1": [
+      0,
+      1
+    ],
+    "CELESTIAL_ANIM_2": [
+      1,
+      1
+    ],
+    "CELESTIAL_ANIM_3": [
+      2,
+      1
+    ],
+    "CELESTIAL_ANIM_4": [
+      3,
+      1
+    ],
+    "CELESTIAL_STAIR_N": [
+      4,
+      1
+    ],
+    "CELESTIAL_STAIR_S": [
+      5,
+      1
+    ],
+    "CELESTIAL_STAIR_E": [
+      6,
+      1
+    ],
+    "CELESTIAL_STAIR_W": [
+      7,
+      1
+    ],
+    "CELESTIAL_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "CELESTIAL_PILLAR": [
+      1,
+      2
+    ],
+    "CELESTIAL_PILLAR_BROKEN": [
+      2,
+      2
+    ],
+    "CELESTIAL_ARCH": [
+      3,
+      2
+    ],
+    "CELESTIAL_RAILING": [
+      4,
+      2
+    ],
+    "CELESTIAL_TERRACE": [
+      5,
+      2
+    ],
+    "CELESTIAL_PROP": [
+      6,
+      2
+    ],
+    "CELESTIAL_CRYSTAL": [
+      7,
+      2
+    ],
+    "CELESTIAL_PIPE_H": [
+      0,
+      3
+    ],
+    "CELESTIAL_PIPE_V": [
+      1,
+      3
+    ],
+    "CELESTIAL_TORCH_1": [
+      2,
+      3
+    ],
+    "CELESTIAL_TORCH_2": [
+      3,
+      3
+    ]
+  },
+  "sideTextures": {
+    "CELESTIAL_FLOOR": "CELESTIAL_WALL",
+    "CELESTIAL_FLOOR_ALT": "CELESTIAL_WALL",
+    "CELESTIAL_PATH": "CELESTIAL_WALL",
+    "CELESTIAL_ACCENT_FLOOR": "CELESTIAL_WALL",
+    "CELESTIAL_DAIS": "CELESTIAL_WALL",
+    "CELESTIAL_BRIDGE": "CELESTIAL_WALL",
+    "CELESTIAL_TERRACE": "CELESTIAL_WALL",
+    "CELESTIAL_STAIR_N": "CELESTIAL_WALL",
+    "CELESTIAL_STAIR_S": "CELESTIAL_WALL",
+    "CELESTIAL_STAIR_E": "CELESTIAL_WALL",
+    "CELESTIAL_STAIR_W": "CELESTIAL_WALL"
+  },
+  "animations": {
+    "CELESTIAL_ANIM_1": {
+      "frames": [
+        "CELESTIAL_ANIM_1",
+        "CELESTIAL_ANIM_2",
+        "CELESTIAL_ANIM_3",
+        "CELESTIAL_ANIM_4"
+      ],
+      "fps": 4
+    },
+    "CELESTIAL_TORCH_1": {
+      "frames": [
+        "CELESTIAL_TORCH_1",
+        "CELESTIAL_TORCH_2"
+      ],
+      "fps": 6
+    }
+  },
+  "emissive": {
+    "CELESTIAL_ACCENT_FLOOR": 0.38,
+    "CELESTIAL_WINDOW": 0.45,
+    "CELESTIAL_DAIS": 0.35,
+    "CELESTIAL_PORTAL_PAD": 0.6,
+    "CELESTIAL_CRYSTAL": 0.65,
+    "CELESTIAL_TORCH_1": 0.7
+  },
+  "tileLights": {
+    "CELESTIAL_PORTAL_PAD": {
+      "color": [
+        0.64,
+        0.48,
+        1
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.1
+      }
+    },
+    "CELESTIAL_CRYSTAL": {
+      "color": [
+        0.64,
+        0.48,
+        1
+      ],
+      "radius": 3.6,
+      "intensity": 0.58,
+      "flicker": {
+        "speed": 1.8,
+        "amount": 0.08
+      }
+    },
+    "CELESTIAL_TORCH_1": {
+      "color": [
+        1,
+        0.68,
+        0.25
+      ],
+      "radius": 3.2,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 5.5,
+        "amount": 0.16
+      }
+    }
+  },
+  "tileEmitters": {
+    "CELESTIAL_PORTAL_PAD": {
+      "preset": "sparks",
+      "rate": 4
+    },
+    "CELESTIAL_TORCH_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "CELESTIAL_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_FLOOR_ALT": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_PATH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_ACCENT_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_TERRACE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_PORTAL_PAD": {
+      "flags": {
+        "solid": false,
+        "interactive": true
+      }
+    },
+    "CELESTIAL_ARCH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "CELESTIAL_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "CELESTIAL_WINDOW": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "CELESTIAL_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "CELESTIAL_PILLAR_BROKEN": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "CELESTIAL_RAILING": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "CELESTIAL_PROP": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "CELESTIAL_CRYSTAL": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "CELESTIAL_ANIM_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "CELESTIAL_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "CELESTIAL_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "CELESTIAL_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "CELESTIAL_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

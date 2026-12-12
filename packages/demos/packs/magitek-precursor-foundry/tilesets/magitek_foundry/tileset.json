@@ -1,0 +1,329 @@
+{
+  "name": "magitek_foundry",
+  "src": "magitek_foundry_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    24,
+    18,
+    14
+  ],
+  "textures": {
+    "MAGITEK_FLOOR": [
+      0,
+      0
+    ],
+    "MAGITEK_FLOOR_ALT": [
+      1,
+      0
+    ],
+    "MAGITEK_PATH": [
+      2,
+      0
+    ],
+    "MAGITEK_ACCENT_FLOOR": [
+      3,
+      0
+    ],
+    "MAGITEK_WALL": [
+      4,
+      0
+    ],
+    "MAGITEK_WINDOW": [
+      5,
+      0
+    ],
+    "MAGITEK_DAIS": [
+      6,
+      0
+    ],
+    "MAGITEK_BRIDGE": [
+      7,
+      0
+    ],
+    "MAGITEK_ANIM_1": [
+      0,
+      1
+    ],
+    "MAGITEK_ANIM_2": [
+      1,
+      1
+    ],
+    "MAGITEK_ANIM_3": [
+      2,
+      1
+    ],
+    "MAGITEK_ANIM_4": [
+      3,
+      1
+    ],
+    "MAGITEK_STAIR_N": [
+      4,
+      1
+    ],
+    "MAGITEK_STAIR_S": [
+      5,
+      1
+    ],
+    "MAGITEK_STAIR_E": [
+      6,
+      1
+    ],
+    "MAGITEK_STAIR_W": [
+      7,
+      1
+    ],
+    "MAGITEK_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "MAGITEK_PILLAR": [
+      1,
+      2
+    ],
+    "MAGITEK_PILLAR_BROKEN": [
+      2,
+      2
+    ],
+    "MAGITEK_ARCH": [
+      3,
+      2
+    ],
+    "MAGITEK_RAILING": [
+      4,
+      2
+    ],
+    "MAGITEK_TERRACE": [
+      5,
+      2
+    ],
+    "MAGITEK_PROP": [
+      6,
+      2
+    ],
+    "MAGITEK_CRYSTAL": [
+      7,
+      2
+    ],
+    "MAGITEK_PIPE_H": [
+      0,
+      3
+    ],
+    "MAGITEK_PIPE_V": [
+      1,
+      3
+    ],
+    "MAGITEK_TORCH_1": [
+      2,
+      3
+    ],
+    "MAGITEK_TORCH_2": [
+      3,
+      3
+    ]
+  },
+  "sideTextures": {
+    "MAGITEK_FLOOR": "MAGITEK_WALL",
+    "MAGITEK_FLOOR_ALT": "MAGITEK_WALL",
+    "MAGITEK_PATH": "MAGITEK_WALL",
+    "MAGITEK_ACCENT_FLOOR": "MAGITEK_WALL",
+    "MAGITEK_DAIS": "MAGITEK_WALL",
+    "MAGITEK_BRIDGE": "MAGITEK_WALL",
+    "MAGITEK_TERRACE": "MAGITEK_WALL",
+    "MAGITEK_STAIR_N": "MAGITEK_WALL",
+    "MAGITEK_STAIR_S": "MAGITEK_WALL",
+    "MAGITEK_STAIR_E": "MAGITEK_WALL",
+    "MAGITEK_STAIR_W": "MAGITEK_WALL"
+  },
+  "animations": {
+    "MAGITEK_ANIM_1": {
+      "frames": [
+        "MAGITEK_ANIM_1",
+        "MAGITEK_ANIM_2",
+        "MAGITEK_ANIM_3",
+        "MAGITEK_ANIM_4"
+      ],
+      "fps": 4
+    },
+    "MAGITEK_TORCH_1": {
+      "frames": [
+        "MAGITEK_TORCH_1",
+        "MAGITEK_TORCH_2"
+      ],
+      "fps": 6
+    }
+  },
+  "emissive": {
+    "MAGITEK_ACCENT_FLOOR": 0.38,
+    "MAGITEK_WINDOW": 0.45,
+    "MAGITEK_DAIS": 0.35,
+    "MAGITEK_PORTAL_PAD": 0.6,
+    "MAGITEK_CRYSTAL": 0.65,
+    "MAGITEK_TORCH_1": 0.7
+  },
+  "tileLights": {
+    "MAGITEK_PORTAL_PAD": {
+      "color": [
+        0.35,
+        0.95,
+        0.55
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.1
+      }
+    },
+    "MAGITEK_CRYSTAL": {
+      "color": [
+        0.35,
+        0.95,
+        0.55
+      ],
+      "radius": 3.6,
+      "intensity": 0.58,
+      "flicker": {
+        "speed": 1.8,
+        "amount": 0.08
+      }
+    },
+    "MAGITEK_TORCH_1": {
+      "color": [
+        1,
+        0.68,
+        0.25
+      ],
+      "radius": 3.2,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 5.5,
+        "amount": 0.16
+      }
+    }
+  },
+  "tileEmitters": {
+    "MAGITEK_PORTAL_PAD": {
+      "preset": "sparks",
+      "rate": 4
+    },
+    "MAGITEK_TORCH_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "MAGITEK_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_FLOOR_ALT": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_PATH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_ACCENT_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_TERRACE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_PORTAL_PAD": {
+      "flags": {
+        "solid": false,
+        "interactive": true
+      }
+    },
+    "MAGITEK_ARCH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MAGITEK_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MAGITEK_WINDOW": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MAGITEK_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MAGITEK_PILLAR_BROKEN": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MAGITEK_RAILING": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MAGITEK_PROP": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "MAGITEK_CRYSTAL": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "MAGITEK_ANIM_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "MAGITEK_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MAGITEK_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MAGITEK_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MAGITEK_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

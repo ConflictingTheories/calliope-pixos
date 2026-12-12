@@ -1,0 +1,329 @@
+{
+  "name": "mana_overworld",
+  "src": "mana_overworld_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    14,
+    28,
+    18
+  ],
+  "textures": {
+    "MANA_FLOOR": [
+      0,
+      0
+    ],
+    "MANA_FLOOR_ALT": [
+      1,
+      0
+    ],
+    "MANA_PATH": [
+      2,
+      0
+    ],
+    "MANA_ACCENT_FLOOR": [
+      3,
+      0
+    ],
+    "MANA_WALL": [
+      4,
+      0
+    ],
+    "MANA_WINDOW": [
+      5,
+      0
+    ],
+    "MANA_DAIS": [
+      6,
+      0
+    ],
+    "MANA_BRIDGE": [
+      7,
+      0
+    ],
+    "MANA_ANIM_1": [
+      0,
+      1
+    ],
+    "MANA_ANIM_2": [
+      1,
+      1
+    ],
+    "MANA_ANIM_3": [
+      2,
+      1
+    ],
+    "MANA_ANIM_4": [
+      3,
+      1
+    ],
+    "MANA_STAIR_N": [
+      4,
+      1
+    ],
+    "MANA_STAIR_S": [
+      5,
+      1
+    ],
+    "MANA_STAIR_E": [
+      6,
+      1
+    ],
+    "MANA_STAIR_W": [
+      7,
+      1
+    ],
+    "MANA_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "MANA_PILLAR": [
+      1,
+      2
+    ],
+    "MANA_PILLAR_BROKEN": [
+      2,
+      2
+    ],
+    "MANA_ARCH": [
+      3,
+      2
+    ],
+    "MANA_RAILING": [
+      4,
+      2
+    ],
+    "MANA_TERRACE": [
+      5,
+      2
+    ],
+    "MANA_PROP": [
+      6,
+      2
+    ],
+    "MANA_CRYSTAL": [
+      7,
+      2
+    ],
+    "MANA_PIPE_H": [
+      0,
+      3
+    ],
+    "MANA_PIPE_V": [
+      1,
+      3
+    ],
+    "MANA_TORCH_1": [
+      2,
+      3
+    ],
+    "MANA_TORCH_2": [
+      3,
+      3
+    ]
+  },
+  "sideTextures": {
+    "MANA_FLOOR": "MANA_WALL",
+    "MANA_FLOOR_ALT": "MANA_WALL",
+    "MANA_PATH": "MANA_WALL",
+    "MANA_ACCENT_FLOOR": "MANA_WALL",
+    "MANA_DAIS": "MANA_WALL",
+    "MANA_BRIDGE": "MANA_WALL",
+    "MANA_TERRACE": "MANA_WALL",
+    "MANA_STAIR_N": "MANA_WALL",
+    "MANA_STAIR_S": "MANA_WALL",
+    "MANA_STAIR_E": "MANA_WALL",
+    "MANA_STAIR_W": "MANA_WALL"
+  },
+  "animations": {
+    "MANA_ANIM_1": {
+      "frames": [
+        "MANA_ANIM_1",
+        "MANA_ANIM_2",
+        "MANA_ANIM_3",
+        "MANA_ANIM_4"
+      ],
+      "fps": 4
+    },
+    "MANA_TORCH_1": {
+      "frames": [
+        "MANA_TORCH_1",
+        "MANA_TORCH_2"
+      ],
+      "fps": 6
+    }
+  },
+  "emissive": {
+    "MANA_ACCENT_FLOOR": 0.38,
+    "MANA_WINDOW": 0.45,
+    "MANA_DAIS": 0.35,
+    "MANA_PORTAL_PAD": 0.6,
+    "MANA_CRYSTAL": 0.65,
+    "MANA_TORCH_1": 0.7
+  },
+  "tileLights": {
+    "MANA_PORTAL_PAD": {
+      "color": [
+        0.45,
+        0.95,
+        0.62
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.1
+      }
+    },
+    "MANA_CRYSTAL": {
+      "color": [
+        0.45,
+        0.95,
+        0.62
+      ],
+      "radius": 3.6,
+      "intensity": 0.58,
+      "flicker": {
+        "speed": 1.8,
+        "amount": 0.08
+      }
+    },
+    "MANA_TORCH_1": {
+      "color": [
+        1,
+        0.68,
+        0.25
+      ],
+      "radius": 3.2,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 5.5,
+        "amount": 0.16
+      }
+    }
+  },
+  "tileEmitters": {
+    "MANA_PORTAL_PAD": {
+      "preset": "fireflies",
+      "rate": 4
+    },
+    "MANA_TORCH_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "MANA_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_FLOOR_ALT": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_PATH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_ACCENT_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_TERRACE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_PORTAL_PAD": {
+      "flags": {
+        "solid": false,
+        "interactive": true
+      }
+    },
+    "MANA_ARCH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "MANA_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MANA_WINDOW": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MANA_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MANA_PILLAR_BROKEN": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MANA_RAILING": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "MANA_PROP": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "MANA_CRYSTAL": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "MANA_ANIM_1": {
+      "flags": {
+        "solid": true,
+        "water": true
+      }
+    },
+    "MANA_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MANA_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MANA_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "MANA_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

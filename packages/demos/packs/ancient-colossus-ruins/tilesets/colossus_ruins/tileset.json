@@ -1,0 +1,329 @@
+{
+  "name": "colossus_ruins",
+  "src": "colossus_ruins_tiles.png",
+  "sheetSize": [
+    512,
+    512
+  ],
+  "tileSize": 64,
+  "bgColor": [
+    18,
+    22,
+    20
+  ],
+  "textures": {
+    "RUINS_FLOOR": [
+      0,
+      0
+    ],
+    "RUINS_FLOOR_ALT": [
+      1,
+      0
+    ],
+    "RUINS_PATH": [
+      2,
+      0
+    ],
+    "RUINS_ACCENT_FLOOR": [
+      3,
+      0
+    ],
+    "RUINS_WALL": [
+      4,
+      0
+    ],
+    "RUINS_WINDOW": [
+      5,
+      0
+    ],
+    "RUINS_DAIS": [
+      6,
+      0
+    ],
+    "RUINS_BRIDGE": [
+      7,
+      0
+    ],
+    "RUINS_ANIM_1": [
+      0,
+      1
+    ],
+    "RUINS_ANIM_2": [
+      1,
+      1
+    ],
+    "RUINS_ANIM_3": [
+      2,
+      1
+    ],
+    "RUINS_ANIM_4": [
+      3,
+      1
+    ],
+    "RUINS_STAIR_N": [
+      4,
+      1
+    ],
+    "RUINS_STAIR_S": [
+      5,
+      1
+    ],
+    "RUINS_STAIR_E": [
+      6,
+      1
+    ],
+    "RUINS_STAIR_W": [
+      7,
+      1
+    ],
+    "RUINS_PORTAL_PAD": [
+      0,
+      2
+    ],
+    "RUINS_PILLAR": [
+      1,
+      2
+    ],
+    "RUINS_PILLAR_BROKEN": [
+      2,
+      2
+    ],
+    "RUINS_ARCH": [
+      3,
+      2
+    ],
+    "RUINS_RAILING": [
+      4,
+      2
+    ],
+    "RUINS_TERRACE": [
+      5,
+      2
+    ],
+    "RUINS_PROP": [
+      6,
+      2
+    ],
+    "RUINS_CRYSTAL": [
+      7,
+      2
+    ],
+    "RUINS_PIPE_H": [
+      0,
+      3
+    ],
+    "RUINS_PIPE_V": [
+      1,
+      3
+    ],
+    "RUINS_TORCH_1": [
+      2,
+      3
+    ],
+    "RUINS_TORCH_2": [
+      3,
+      3
+    ]
+  },
+  "sideTextures": {
+    "RUINS_FLOOR": "RUINS_WALL",
+    "RUINS_FLOOR_ALT": "RUINS_WALL",
+    "RUINS_PATH": "RUINS_WALL",
+    "RUINS_ACCENT_FLOOR": "RUINS_WALL",
+    "RUINS_DAIS": "RUINS_WALL",
+    "RUINS_BRIDGE": "RUINS_WALL",
+    "RUINS_TERRACE": "RUINS_WALL",
+    "RUINS_STAIR_N": "RUINS_WALL",
+    "RUINS_STAIR_S": "RUINS_WALL",
+    "RUINS_STAIR_E": "RUINS_WALL",
+    "RUINS_STAIR_W": "RUINS_WALL"
+  },
+  "animations": {
+    "RUINS_ANIM_1": {
+      "frames": [
+        "RUINS_ANIM_1",
+        "RUINS_ANIM_2",
+        "RUINS_ANIM_3",
+        "RUINS_ANIM_4"
+      ],
+      "fps": 4
+    },
+    "RUINS_TORCH_1": {
+      "frames": [
+        "RUINS_TORCH_1",
+        "RUINS_TORCH_2"
+      ],
+      "fps": 6
+    }
+  },
+  "emissive": {
+    "RUINS_ACCENT_FLOOR": 0.38,
+    "RUINS_WINDOW": 0.45,
+    "RUINS_DAIS": 0.35,
+    "RUINS_PORTAL_PAD": 0.6,
+    "RUINS_CRYSTAL": 0.65,
+    "RUINS_TORCH_1": 0.7
+  },
+  "tileLights": {
+    "RUINS_PORTAL_PAD": {
+      "color": [
+        0.32,
+        0.96,
+        0.88
+      ],
+      "radius": 4,
+      "intensity": 0.65,
+      "flicker": {
+        "speed": 2.5,
+        "amount": 0.1
+      }
+    },
+    "RUINS_CRYSTAL": {
+      "color": [
+        0.32,
+        0.96,
+        0.88
+      ],
+      "radius": 3.6,
+      "intensity": 0.58,
+      "flicker": {
+        "speed": 1.8,
+        "amount": 0.08
+      }
+    },
+    "RUINS_TORCH_1": {
+      "color": [
+        1,
+        0.68,
+        0.25
+      ],
+      "radius": 3.2,
+      "intensity": 0.6,
+      "flicker": {
+        "speed": 5.5,
+        "amount": 0.16
+      }
+    }
+  },
+  "tileEmitters": {
+    "RUINS_PORTAL_PAD": {
+      "preset": "pollen",
+      "rate": 4
+    },
+    "RUINS_TORCH_1": {
+      "preset": "embers",
+      "rate": 5
+    }
+  },
+  "tileMetadata": {
+    "RUINS_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_FLOOR_ALT": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_PATH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_ACCENT_FLOOR": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_DAIS": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_BRIDGE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_TERRACE": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_PORTAL_PAD": {
+      "flags": {
+        "solid": false,
+        "interactive": true
+      }
+    },
+    "RUINS_ARCH": {
+      "flags": {
+        "solid": false
+      }
+    },
+    "RUINS_WALL": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "RUINS_WINDOW": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "RUINS_PILLAR": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "RUINS_PILLAR_BROKEN": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "RUINS_RAILING": {
+      "flags": {
+        "solid": true
+      }
+    },
+    "RUINS_PROP": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "RUINS_CRYSTAL": {
+      "flags": {
+        "solid": true,
+        "interactive": true
+      }
+    },
+    "RUINS_ANIM_1": {
+      "flags": {
+        "solid": true,
+        "hazard": true
+      }
+    },
+    "RUINS_STAIR_N": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "RUINS_STAIR_S": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "RUINS_STAIR_E": {
+      "flags": {
+        "stairs": true
+      }
+    },
+    "RUINS_STAIR_W": {
+      "flags": {
+        "stairs": true
+      }
+    }
+  }
+}

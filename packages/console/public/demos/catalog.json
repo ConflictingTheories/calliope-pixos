@@ -21,6 +21,29 @@
     ]
   },
   {
+    "id": "astral-sanctum",
+    "packageKind": "spritz",
+    "title": "Astral Sanctum — Sovereign of the Eclipse",
+    "label": "Astral Sanctum — Sovereign of the Eclipse (JRPG Showcase)",
+    "author": "PixoSpritz",
+    "version": "1.0.0",
+    "genre": "JRPG Showcase",
+    "featured": true,
+    "description": "Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
+    "manifest": "../demos/astral-sanctum/manifest.json",
+    "pxzUrl": "../demos/astral-sanctum/astral-sanctum.pxz",
+    "zones": 2,
+    "uncompressedMB": 0.8,
+    "armReady": true,
+    "tags": [
+      "Flagship",
+      "HD-2D",
+      "VFX",
+      "Shaders",
+      "Boss Showcase"
+    ]
+  },
+  {
     "id": "balamb-garden",
     "packageKind": "spritz",
     "title": "Balamb Garden — SeeD Exam",
