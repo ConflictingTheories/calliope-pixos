@@ -154,6 +154,14 @@ export default class CameraEffects {
   }
 
   /**
+   * Returns true if screen shake is currently active.
+   * @returns {boolean}
+   */
+  isShaking() {
+    return Boolean(this._shakeState.active);
+  }
+
+  /**
    * Get current shake offset (apply to camera position)
    * @returns {Vector}
    */
@@ -301,14 +309,33 @@ export default class CameraEffects {
   // ===================== ZOOM EFFECT =====================
 
   /**
-   * Smoothly zoom to a target level
-   * @param {number} targetZoom - Target zoom level
+   * Smoothly zoom to a target multiplier (non-destructive; applied by Camera._rebuildViewMatrix).
+   * @param {number} targetZoom - Target zoom multiplier (1.0 = default, >1 = zoomed in, <1 = zoomed out)
    * @param {number} [speed=0.1] - Zoom speed
    */
   zoomTo(targetZoom, speed = 0.1) {
+    const safeZoom = Math.max(0.25, Math.min(4.0, Number(targetZoom) || 1.0));
     this._zoomState.active = true;
-    this._zoomState.targetZoom = targetZoom;
+    this._zoomState.targetZoom = safeZoom;
     this._zoomState.speed = speed;
+  }
+
+  /**
+   * Resets non-destructive zoom multiplier back to 1.0 immediately.
+   */
+  resetZoom() {
+    this._zoomState.active = false;
+    this._zoomState.targetZoom = 1.0;
+    this._zoomState.currentZoom = 1.0;
+  }
+
+  /**
+   * Returns current non-destructive zoom multiplier (1.0 = neutral).
+   * @returns {number}
+   */
+  getZoomScale() {
+    const z = Number(this._zoomState.currentZoom);
+    return Number.isFinite(z) && z > 0 ? Math.max(0.25, Math.min(4.0, z)) : 1.0;
   }
 
   _updateZoom(deltaTime) {
@@ -322,12 +349,6 @@ export default class CameraEffects {
     }
 
     this._zoomState.currentZoom += diff * this._zoomState.speed * deltaTime * 60;
-
-    // Apply zoom to camera
-    if (this.camera.zoom) {
-      this.camera.cameraDistance = 15 / this._zoomState.currentZoom;
-      this.camera.updateViewFromAngles?.();
-    }
   }
 
   // ===================== FLASH EFFECT =====================

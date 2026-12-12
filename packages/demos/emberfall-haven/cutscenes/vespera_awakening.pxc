@@ -7,4 +7,5 @@ Soraia: Master Orin entrusted me with the Brass Lantern Charm—let our flames h
 @else
 Soraia: My lantern burns bright enough to steady the Sanctum!
 @endif
+@camera reset 320
 @end

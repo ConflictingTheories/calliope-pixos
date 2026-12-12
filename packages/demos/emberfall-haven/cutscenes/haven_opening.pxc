@@ -2,6 +2,7 @@
 @camera target=9.5,9.5,0.5 duration=900
 @bubble master_orin "Soraia! The Lantern Spire just flickered!" duration=2200
 Master Orin: The clockwork beacon atop the Obsidian Sanctum has dimmed, Soraia.
-Soraia: Don't worry, Master Orin—I'll cross the Skyward Viaduct and rekindle the flame!
+Soraia: Don’t worry, Master Orin—I’ll cross the Skyward Viaduct and rekindle the flame!
 @bubble avatar "Time to light the Spire!" duration=1800
+@camera reset 320
 @end

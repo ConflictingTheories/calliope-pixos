@@ -1155,6 +1155,7 @@ putFile(
 @wait 60
 @damage 1850 [x=5] [y=5] [kind=crit]
 @live3d off
+@camera reset 280
 @end
 `
 );
@@ -2337,6 +2338,7 @@ putFile(
 Master Orin: The clockwork beacon atop the Obsidian Sanctum has dimmed, Soraia.
 Soraia: Don't worry, Master Orin—I'll cross the Skyward Viaduct and rekindle the flame!
 @bubble avatar "Time to light the Spire!" duration=1800
+@camera reset 320
 @end
 `
 );
@@ -2352,6 +2354,7 @@ Soraia: Master Orin entrusted me with the Brass Lantern Charm—let our flames h
 @else
 Soraia: My lantern burns bright enough to steady the Sanctum!
 @endif
+@camera reset 320
 @end
 `
 );

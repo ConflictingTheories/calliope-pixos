@@ -358,18 +358,47 @@ export default class PixoScriptLibrary {
           direction: camera.cameraDir,
         });
       },
-      bind_camera: target => {
+      bind_camera: (target, opts) => {
         try {
+          const camera = engine.renderManager?.camera;
           const world = engine.world || engine.spritz?.world;
-          if (!world) return;
-          const targetId = typeof target === 'string' ? target : target?.id;
-          if (targetId) {
-            world._cameraTarget = targetId;
-            const camera = engine.renderManager?.camera;
-            if (camera) camera.setMode('fixed');
+          const plainOpts = toPlainVal(opts) || {};
+          const targetId = typeof target === 'string' ? target : target?.id || null;
+          if (world && targetId) world._cameraTarget = targetId;
+          if (camera && typeof camera.bindTarget === 'function') {
+            camera.bindTarget(target, plainOpts);
+            return;
+          }
+          if (world && targetId && camera) {
+            camera.setMode('follow');
           }
         } catch (e) {
           console.warn('bind_camera failed', e);
+        }
+      },
+      unbind_camera: () => {
+        try {
+          const camera = engine.renderManager?.camera;
+          const world = engine.world || engine.spritz?.world;
+          if (world) world._cameraTarget = null;
+          if (camera && typeof camera.unbindTarget === 'function') {
+            camera.unbindTarget();
+            return;
+          }
+        } catch (e) {
+          console.warn('unbind_camera failed', e);
+        }
+      },
+      get_camera_target: () => {
+        try {
+          const camera = engine.renderManager?.camera;
+          if (camera && typeof camera.getBoundTarget === 'function') {
+            return camera.getBoundTarget();
+          }
+          const world = engine.world || engine.spritz?.world;
+          return world?._cameraTarget || null;
+        } catch {
+          return null;
         }
       },
 

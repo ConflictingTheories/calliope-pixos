@@ -23,6 +23,41 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
     camera_pop_cutaway: (durationMs = 280) =>
       engine.renderManager?.camera?.popCutaway?.(durationMs),
     camera_hd2d_preset: () => engine.renderManager?.camera?.applyHD2DPreset?.(),
+    camera_focus: (targetOrX, yOrOpts, z, opts) => {
+      const cam = engine.renderManager?.camera;
+      if (!cam || typeof cam.focusOn !== 'function') return false;
+      if (typeof targetOrX === 'number') {
+        const cfg = toPlainVal(opts) || {};
+        return cam.focusOn([targetOrX, Number(yOrOpts) || 0, Number(z) || 0], cfg);
+      }
+      const plainTarget = typeof targetOrX === 'string' ? targetOrX : toPlainVal(targetOrX);
+      const cfg = toPlainVal(yOrOpts) || {};
+      return cam.focusOn(plainTarget, cfg);
+    },
+    camera_reset: (durationMs = 280) => {
+      engine.renderManager?.camera?.reset?.(Number(durationMs) || 280);
+    },
+    camera_set_angle: (yawDeg, pitchDeg, distance, durationMs = 0) => {
+      engine.renderManager?.camera?.setAngles?.(
+        yawDeg !== undefined && yawDeg !== null ? Number(yawDeg) : undefined,
+        pitchDeg !== undefined && pitchDeg !== null ? Number(pitchDeg) : undefined,
+        distance !== undefined && distance !== null ? Number(distance) : undefined,
+        Number(durationMs) || 0
+      );
+    },
+    camera_set_mode: (mode, opts) => {
+      engine.renderManager?.camera?.setMode?.(String(mode || 'fixed'), toPlainVal(opts) || {});
+    },
+    camera_snapshot: () => {
+      const snap = engine.renderManager?.camera?.snapshot?.();
+      return snap ? toLuaVal(snap) : null;
+    },
+    camera_restore: (snapTbl, durationMs = 280) => {
+      const snap = toPlainVal(snapTbl);
+      if (snap) {
+        engine.renderManager?.camera?.restore?.(snap, { durationMs: Number(durationMs) || 280 });
+      }
+    },
     camera_orbit: (dYaw = 0, dPitch = 0) => {
       engine.renderManager?.camera?.orbitBy?.(Number(dYaw) || 0, Number(dPitch) || 0);
     },
@@ -146,10 +181,20 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         Boolean(disableOnComplete)
       );
     },
-    set_bloom: (cfgTbl = {}) => {
+    set_bloom: (cfgOrIntensity = {}, threshold, radius, duration) => {
       const em = engine.renderManager?.effectManager;
       if (!em) return false;
-      const cfg = toPlainVal(cfgTbl) || {};
+      const cfg =
+        typeof cfgOrIntensity === 'number'
+          ? {
+              intensity: cfgOrIntensity,
+              ...(threshold !== undefined ? { threshold } : {}),
+              ...(radius !== undefined ? { radius } : {}),
+              ...(duration !== undefined ? { duration } : {}),
+            }
+          : typeof cfgOrIntensity === 'boolean'
+            ? { enabled: cfgOrIntensity }
+            : toPlainVal(cfgOrIntensity) || {};
       if (cfg.enabled === false) {
         em.disableEffect?.('bloom');
         return true;
@@ -165,10 +210,21 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       }
       return em.applyEffect?.('bloom', params) ?? false;
     },
-    set_focal_shift: (cfgTbl = {}) => {
+    set_focal_shift: (cfgOrY = {}, range, blur, bokeh, duration) => {
       const em = engine.renderManager?.effectManager;
       if (!em) return false;
-      const cfg = toPlainVal(cfgTbl) || {};
+      const cfg =
+        typeof cfgOrY === 'number'
+          ? {
+              focusY: cfgOrY,
+              ...(range !== undefined ? { focusRange: range } : {}),
+              ...(blur !== undefined ? { blurAmount: blur } : {}),
+              ...(bokeh !== undefined ? { bokehBoost: bokeh } : {}),
+              ...(duration !== undefined ? { duration } : {}),
+            }
+          : typeof cfgOrY === 'boolean'
+            ? { enabled: cfgOrY }
+            : toPlainVal(cfgOrY) || {};
       if (cfg.enabled === false) {
         em.disableEffect?.('focalShift');
         return true;
@@ -192,9 +248,21 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       await sky.setSkyboxShader(String(shaderName || 'cosmic'));
       return true;
     },
-    flash_screen: (colorTbl = [1, 1, 1], durationMs = 220, intensity = 0.85) => {
-      const col = Array.isArray(colorTbl) ? colorTbl : Object.values(toPlainVal(colorTbl) || [1, 1, 1]);
-      const dur = Math.max(40, Number(durationMs) || 220);
+    flash_screen: (colorOrR = [1, 1, 1], durationOrG = 220, intensityOrB = 0.85, posDuration, posIntensity) => {
+      let col;
+      let dur;
+      let inten;
+      if (typeof colorOrR === 'number') {
+        col = [colorOrR, Number(durationOrG ?? 1), Number(intensityOrB ?? 1)];
+        dur = Math.max(40, Number(posDuration) || 220);
+        inten = Number(posIntensity) || 0.85;
+      } else {
+        col = Array.isArray(colorOrR)
+          ? colorOrR
+          : Object.values(toPlainVal(colorOrR) || [1, 1, 1]);
+        dur = Math.max(40, Number(durationOrG) || 220);
+        inten = Number(intensityOrB) || 0.85;
+      }
       engine.renderManager?.cameraEffects?.flash?.({
         color: [col[0] ?? 1, col[1] ?? 1, col[2] ?? 1, 1],
         duration: dur / 1000,
@@ -202,7 +270,7 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       const em = engine.renderManager?.effectManager;
       if (em?.applyEffect) {
         em.applyEffect('colorGrade', {
-          uFlash: Number(intensity) || 0.85,
+          uFlash: inten,
           uFlashColor: [col[0] ?? 1, col[1] ?? 1, col[2] ?? 1],
         });
         em.tweenEffectParams?.('colorGrade', { uFlash: 0.0 }, dur, false);

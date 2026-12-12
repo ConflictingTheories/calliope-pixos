@@ -54,6 +54,10 @@ export default class PxcPlayer {
     this._pendingWaiters = new Set();
     this._prevTimeScale = null;
     this._live3dActivated = false;
+    this._cameraSnapshot = null;
+    this._cutsceneChangedCamera = false;
+    this._cutsceneReboundCamera = false;
+    this._cutsceneChangedZone = false;
 
     // Explicit playback state machine: stopped <-> playing <-> paused
     /** @type {import('../stateMachine.js').ReturnType<typeof createMachine>} */
@@ -231,6 +235,11 @@ export default class PxcPlayer {
 
     this.playbackMachine.send({ type: 'PLAY' });
     this.skipRequested = false;
+    this._cutsceneChangedCamera = false;
+    this._cutsceneReboundCamera = false;
+    this._cutsceneChangedZone = false;
+    const cam = this.engine?.renderManager?.camera;
+    this._cameraSnapshot = typeof cam?.snapshot === 'function' ? cam.snapshot() : null;
     this._focusId = `cutscene:pxc:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     this.engine?.uiFocus?.push(this._focusId, { blocksGameplay: true, blocksPicker: true });
     if (this.engine?.hud?.registerElement) {
@@ -734,23 +743,69 @@ export default class PxcPlayer {
       const intensity = Number(params[0] ?? args.intensity ?? 0.3);
       const durationSec = Number(params[1] ?? args.duration ?? 300) / 1000;
       ce?.startShake?.({ intensity, duration: durationSec });
+      this._cutsceneChangedCamera = true;
     } else if (cmd === 'zoom') {
       const dist = Number(params[0] ?? args.distance ?? 10);
-      cam?.pushCutaway?.({ distance: dist, durationMs: Number(args.duration ?? 300) });
+      cam?.pushCutaway?.({
+        distance: dist,
+        ...(args.yaw !== undefined ? { yaw: Number(args.yaw) } : {}),
+        ...(args.pitch !== undefined ? { pitch: Number(args.pitch) } : {}),
+        ...(args.fov !== undefined ? { fov: Number(args.fov) } : {}),
+        durationMs: Number(args.duration ?? 300),
+      });
+      this._cutsceneChangedCamera = true;
     } else if (cmd === 'pan') {
       cam?.snapYaw?.(Number(params[0] ?? 90), Number(args.duration ?? 250));
+      this._cutsceneChangedCamera = true;
     } else if (cmd === 'pop') {
-      cam?.popCutaway?.(Number(params[0] ?? 280));
+      cam?.popCutaway?.(Number(params[0] ?? args.duration ?? 280));
+    } else if (cmd === 'bind' || cmd === 'follow') {
+      const targetId = params[0] ?? args.target ?? args.id ?? 'avatar';
+      const durationMs = Number(args.duration ?? 250);
+      cam?.bindTarget?.(targetId, { snap: durationMs <= 0 });
+      this._cutsceneReboundCamera = true;
+    } else if (cmd === 'unbind') {
+      cam?.unbindTarget?.();
+      this._cutsceneReboundCamera = true;
+    } else if (cmd === 'focus') {
+      const rawTarget = params[0] ?? args.target;
+      const durationMs = Number(args.duration ?? 350);
+      const opts = {
+        durationMs,
+        ...(args.distance !== undefined ? { distance: Number(args.distance) } : {}),
+        ...(args.yaw !== undefined ? { yaw: Number(args.yaw) } : {}),
+        ...(args.pitch !== undefined ? { pitch: Number(args.pitch) } : {}),
+      };
+      if (typeof rawTarget === 'string' && !rawTarget.includes(',')) {
+        cam?.focusOn?.(rawTarget, opts);
+      } else {
+        const coords = this._parseVec(rawTarget, null);
+        if (coords && coords.length >= 2) {
+          cam?.focusOn?.([coords[0], coords[1], coords[2] ?? 0], opts);
+        }
+      }
+      this._cutsceneChangedCamera = true;
     } else if (cmd === 'reset') {
       const durationMs = Number(params[0] ?? args.duration ?? 280);
       if (this._live3dActivated) {
         cam?.disableOrbitMode?.();
         this._live3dActivated = false;
       }
-      if (typeof cam?.popCutaway === 'function') {
+      ce?.stopShake?.();
+      ce?.resetZoom?.();
+      if (this._cameraSnapshot && typeof cam?.restore === 'function') {
+        cam.restore(this._cameraSnapshot, {
+          durationMs,
+          preserveBinding: this._cutsceneReboundCamera,
+        });
+        this._cutsceneChangedCamera = false;
+      } else if (typeof cam?.clearCutaways === 'function') {
+        cam.clearCutaways(durationMs);
+        this._cutsceneChangedCamera = false;
+      } else if (typeof cam?.popCutaway === 'function') {
         cam.popCutaway(durationMs);
       } else if (typeof cam?.reset === 'function') {
-        cam.reset();
+        cam.reset(durationMs);
       } else {
         cam?.resetForZoneTransition?.();
       }
@@ -779,6 +834,7 @@ export default class PxcPlayer {
           cam.cameraTarget.z = target[2];
           cam.updateViewFromAngles?.();
         }
+        this._cutsceneChangedCamera = true;
       }
     } else if ((cmd === 'spline' || cmd === 'rail') && cam) {
       // Parse keyframes like "(0,0,0) (4,2,1) (8,0,0)"
@@ -788,6 +844,7 @@ export default class PxcPlayer {
         .map(c => ({ x: c[0], y: c[1], z: c[2] ?? 0 }));
       if (keyframes.length < 2) return;
 
+      this._cutsceneChangedCamera = true;
       const durationMs = Math.max(50, Number(args.duration ?? 1200));
       const steps = Math.max(2, Math.round(durationMs / 32));
       const catmullRom = (p0, p1, p2, p3, t) => {
@@ -822,26 +879,25 @@ export default class PxcPlayer {
       if (args.yaw !== undefined) cam.yaw = Number(args.yaw);
       if (args.pitch !== undefined) cam.pitch = Number(args.pitch);
 
-      for (let s = 1; s <= steps; s++) {
-        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
-        const rawU = s / steps;
-        const smoothU = rawU * rawU * (3 - 2 * rawU);
-        const pt = sampleSpline(smoothU);
-        if (cam.cameraTarget) {
+      const applyFocus = pt => {
+        if (typeof cam._setFocusPoint === 'function') {
+          cam._setFocusPoint(pt.x, pt.y, pt.z);
+        } else if (cam.cameraTarget) {
           cam.cameraTarget.x = pt.x;
           cam.cameraTarget.y = pt.y;
           cam.cameraTarget.z = pt.z;
         }
         cam.updateViewFromAngles?.();
+      };
+
+      for (let s = 1; s <= steps; s++) {
+        if (this.skipRequested || !this.playbackMachine.matches('playing')) break;
+        const rawU = s / steps;
+        const smoothU = rawU * rawU * (3 - 2 * rawU);
+        applyFocus(sampleSpline(smoothU));
         await this.wait(Math.round(durationMs / steps));
       }
-      const endPt = keyframes[keyframes.length - 1];
-      if (cam.cameraTarget) {
-        cam.cameraTarget.x = endPt.x;
-        cam.cameraTarget.y = endPt.y;
-        cam.cameraTarget.z = endPt.z;
-      }
-      cam.updateViewFromAngles?.();
+      applyFocus(keyframes[keyframes.length - 1]);
     }
   }
 
@@ -1040,6 +1096,7 @@ export default class PxcPlayer {
     if (!zoneId) return;
     const world = this.engine?.spritz?.world;
     if (!world) return;
+    this._cutsceneChangedZone = true;
     const effect = options.effect || 'fade';
     const duration = Number(options.duration ?? 450);
     const rm = this.engine?.renderManager;
@@ -1175,6 +1232,7 @@ export default class PxcPlayer {
     if (unitId && zone) {
       const spr = zone.getSpriteById?.(unitId);
       if (spr) {
+        this._cutsceneChangedCamera = true;
         // Camera zooms to the unit
         cam?.pushCutaway?.({
           target: [spr.pos?.x ?? 0, spr.pos?.y ?? 0, spr.pos?.z ?? 0],
@@ -1208,6 +1266,7 @@ export default class PxcPlayer {
 
     if (enabled) {
       this._live3dActivated = true;
+      this._cutsceneChangedCamera = true;
       cam.enableOrbitMode?.({
         autoRotate: true,
         speed: 0.3,
@@ -1999,10 +2058,28 @@ export default class PxcPlayer {
       this.engine?.setTimeScale?.(this._prevTimeScale, 0);
       this._prevTimeScale = null;
     }
+    const cam = this.engine?.renderManager?.camera;
+    const ce = this.engine?.renderManager?.cameraEffects;
     if (this._live3dActivated) {
-      this.engine?.renderManager?.camera?.disableOrbitMode?.();
+      cam?.disableOrbitMode?.();
       this._live3dActivated = false;
     }
+    if (this._cutsceneChangedCamera || (cam?._cutawayStack?.length ?? 0) > 0) {
+      ce?.stopShake?.();
+      ce?.resetZoom?.();
+      if (this._cameraSnapshot && !this._cutsceneChangedZone && typeof cam?.restore === 'function') {
+        cam.restore(this._cameraSnapshot, {
+          durationMs: this.skipRequested ? 0 : 280,
+          preserveBinding: this._cutsceneReboundCamera,
+        });
+      } else if (!this._cutsceneChangedZone && typeof cam?.clearCutaways === 'function') {
+        cam.clearCutaways(this.skipRequested ? 0 : 280);
+      }
+    }
+    this._cameraSnapshot = null;
+    this._cutsceneChangedCamera = false;
+    this._cutsceneReboundCamera = false;
+    this._cutsceneChangedZone = false;
     if (this._focusId) {
       this.engine?.uiFocus?.pop(this._focusId);
       this._focusId = null;

@@ -144,17 +144,18 @@ export default {
           const instant = this.options.instant || false;
 
           // Calculate target camera state based on mode
+          // Pitch convention: 0 rad = straight top-down, ~0.73 rad (42°) = isometric, ~1.43 rad (82°) = low angle
           let targetYaw, targetPitch;
           switch (mode) {
             case 'top-down':
-              // Camera directly above looking down
+              // Camera directly above looking down (clamped safely to 5° to avoid gimbal lock)
               targetYaw = camera.yaw; // Keep current yaw
-              targetPitch = Math.PI / 2 - 0.01; // Almost straight down
+              targetPitch = (5 * Math.PI) / 180;
               break;
             case 'isometric':
-              // Classic isometric angle (45° yaw, ~35° pitch)
+              // Classic isometric / HD-2D angle (45° yaw, 42° pitch)
               targetYaw = this.options.yaw !== undefined ? this.options.yaw : Math.PI / 4;
-              targetPitch = this.options.pitch !== undefined ? this.options.pitch : Math.PI / 6;
+              targetPitch = this.options.pitch !== undefined ? this.options.pitch : (42 * Math.PI) / 180;
               break;
             case 'fps':
               // First-person: camera at target position, looking forward

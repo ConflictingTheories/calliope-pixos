@@ -12,4 +12,5 @@
 @wait 60
 @damage 1850 [x=5] [y=5] [kind=crit]
 @live3d off
+@camera reset 280
 @end

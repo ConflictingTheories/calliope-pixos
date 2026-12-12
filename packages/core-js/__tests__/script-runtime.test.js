@@ -112,7 +112,7 @@ describe('PixoScript runtime integration', () => {
     await interpreter.run("pixos.bind_camera('avatar')");
     camera.updateByMode();
 
-    expect(camera.mode).toBe('fixed');
+    expect(camera.mode).toBe('follow');
     expect(world._cameraTarget).toBe('avatar');
     expect(panCamera).not.toHaveBeenCalled();
   });

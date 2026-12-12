@@ -556,7 +556,51 @@ export const PIXOS_API = {
   // Extended Camera
   'pixos.bind_camera': {
     signature: 'bind_camera(spriteId: string, opts?: table)',
-    description: 'Binds the camera to follow a sprite.',
+    description: 'Binds the camera to smoothly follow a sprite (pass opts = { snap = true, lerp = 0.2 } to customize).',
+    category: 'Camera',
+  },
+  'pixos.unbind_camera': {
+    signature: 'unbind_camera()',
+    description: 'Stops automatic camera follow so the camera stays at its current focus point.',
+    category: 'Camera',
+  },
+  'pixos.get_camera_target': {
+    signature: 'get_camera_target()',
+    description: 'Returns the ID of the sprite the camera is currently bound to, or nil.',
+    returns: 'string | nil',
+    category: 'Camera',
+  },
+  'pixos.camera_focus': {
+    signature: 'camera_focus(target: string | table, opts?: table)',
+    description: 'Smoothly focuses the camera on a sprite ID or {x, y, z} coordinate.',
+    params: ['target: Sprite ID or {x, y, z}', 'opts: { distance, yaw, pitch, durationMs, bind }'],
+    category: 'Camera',
+  },
+  'pixos.camera_reset': {
+    signature: 'camera_reset(durationMs?: number)',
+    description: 'Clears active cutaways/orbit mode and restores the camera to its default angle and bound target.',
+    params: ['durationMs: Optional transition time in ms'],
+    category: 'Camera',
+  },
+  'pixos.camera_set_angle': {
+    signature: 'camera_set_angle(yawDeg: number, pitchDeg: number, distance?: number, durationMs?: number)',
+    description: 'Sets explicit camera yaw, pitch (5°-82°), and optional distance.',
+    category: 'Camera',
+  },
+  'pixos.camera_set_mode': {
+    signature: 'camera_set_mode(mode: string)',
+    description: 'Sets camera control mode ("fixed", "follow", "free", "scripted").',
+    category: 'Camera',
+  },
+  'pixos.camera_snapshot': {
+    signature: 'camera_snapshot()',
+    description: 'Captures a snapshot of the current camera state and binding for later restoration.',
+    returns: 'table',
+    category: 'Camera',
+  },
+  'pixos.camera_restore': {
+    signature: 'camera_restore(snapshot: table, opts?: table)',
+    description: 'Restores a previously captured camera snapshot.',
     category: 'Camera',
   },
   'pixos.camera_move_relative': {
