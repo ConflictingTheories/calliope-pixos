@@ -23,6 +23,17 @@ const CORE_CONCEPTS = [
   ['SpritzCut (.pxc)', 'A cutscene timeline for dialogue, camera beats, cut-ins and effects.'],
 ];
 
+const TUTORIAL_GUIDES = [
+  { id: '01-first-world', tool: 'Map Editor', title: '1. Build Your First Playable World' },
+  { id: '02-npcs-and-dialogue', tool: 'World Overview', title: '2. NPCs, Dialogue & Zone Portals' },
+  { id: '03-cutscenes-and-vfx', tool: 'Cutscene & VFX', title: '3. Directing Cutscenes & Pixel-Art VFX' },
+  { id: '04-custom-modes-and-hud', tool: 'Modes & HUD', title: '4. Custom Modes, Input & HUD Studio' },
+  { id: '05-multiplayer-and-byoc', tool: 'Network & BYOC', title: '5. Multiplayer & Portable .pxa Avatars' },
+  { id: '06-tileset-and-3d-blocks', tool: 'Tileset & 3D', title: '6. Tilesets, Multi-Cell Selection & 3D Blocks' },
+  { id: '07-characters-database-and-saves', tool: 'Characters & DB', title: '7. Characters, State DB & Save Slots' },
+  { id: '08-triggers-behaviors-and-debugging', tool: 'Behaviors & Debug', title: '8. Triggers, VFX Hooks & Live Debugging' },
+];
+
 const WHATS_NEW = [
   [
     'Studio perspectives',
@@ -33,12 +44,12 @@ const WHATS_NEW = [
     'Find dialogue, flags, functions and file names across the whole package.',
   ],
   [
-    'Spritz package export',
-    'Package a portable .pxz cartridge or .pxpack asset pack from the Export dialog.',
+    'Playtest Save & Flag Inspector',
+    'Inspect live StateRegistry flags and test runtime save slots directly inside Playtest.',
   ],
   [
-    'Coach marks',
-    'Each tool explains itself the first time you open it, and can replay the tip on demand.',
+    'Unified VFX Picker & Hooks',
+    'Bind presets or custom .vfx.json files directly from Behaviors, Map Emitters, and Cutscenes.',
   ],
 ];
 
@@ -109,6 +120,26 @@ export default function HelpHub({
           </ol>
         </section>
 
+        <section className="help-hub__section" aria-labelledby="help-hub-tutorials">
+          <h3 id="help-hub-tutorials">Step-by-step tutorials by tool</h3>
+          <ul className="help-hub__news">
+            {TUTORIAL_GUIDES.map(guide => (
+              <li key={guide.id}>
+                <strong>{guide.tool}</strong>
+                <span>
+                  {onOpenDocs ? (
+                    <button type="button" onClick={() => onOpenDocs(guide.id)}>
+                      {guide.title} →
+                    </button>
+                  ) : (
+                    guide.title
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section className="help-hub__section" aria-labelledby="help-hub-new">
           <h3 id="help-hub-new">What&apos;s new</h3>
           <ul className="help-hub__news">
@@ -143,7 +174,7 @@ export default function HelpHub({
             <p className="help-hub__docs">
               The creator documentation covers the studio, the package format, PixoScript and
               SpritzCut.{' '}
-              <button type="button" onClick={onOpenDocs}>
+              <button type="button" onClick={() => onOpenDocs()}>
                 Open the docs →
               </button>
             </p>

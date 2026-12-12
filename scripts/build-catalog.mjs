@@ -149,6 +149,33 @@ function findDemoArchive(dir, id) {
   return null;
 }
 
+function scanDemoCapabilities(dir, manifest) {
+  const caps = {
+    hasCutscenes: false,
+    hasVfx: false,
+    hasCharacters: false,
+    hasMultiplayer: Boolean(manifest?.network?.enabled || manifest?.network?.wsUrl || manifest?.multiplayer),
+    hasSaveConfig: Boolean(manifest?.saveConfig),
+  };
+  const walk = cur => {
+    for (const entry of readdirSync(cur, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || entry.name === '__tests__') continue;
+      const full = join(cur, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'cutscenes') caps.hasCutscenes = true;
+        else if (entry.name === 'vfx') caps.hasVfx = true;
+        else if (entry.name === 'characters') caps.hasCharacters = true;
+        walk(full);
+      } else if (entry.isFile()) {
+        if (entry.name.endsWith('.pxc')) caps.hasCutscenes = true;
+        else if (entry.name.endsWith('.vfx.json')) caps.hasVfx = true;
+      }
+    }
+  };
+  walk(dir);
+  return caps;
+}
+
 export function buildCatalog({ root = repoRoot } = {}) {
   const baseDemosDir = join(root, 'packages', 'demos');
   const entries = readdirSync(baseDemosDir, { withFileTypes: true })
@@ -168,9 +195,17 @@ export function buildCatalog({ root = repoRoot } = {}) {
     const uncompressedMB = Number((uncompressedBytes / (1024 * 1024)).toFixed(2));
     const armReady = uncompressedMB <= 64;
     const genre = manifest.genre || GENRE_BY_DEMO[id] || 'Game';
-    const tags = Array.isArray(manifest.tags)
+    const capabilities = scanDemoCapabilities(dir, manifest);
+    const derivedTags = [
+      ...(capabilities.hasMultiplayer ? ['Multiplayer'] : []),
+      ...(capabilities.hasCutscenes ? ['Cutscenes'] : []),
+      ...(capabilities.hasVfx ? ['Pixel VFX'] : []),
+      ...(capabilities.hasCharacters ? ['Characters'] : []),
+    ];
+    const baseTags = Array.isArray(manifest.tags)
       ? manifest.tags
       : [genre, ...(Array.isArray(manifest.modes) ? manifest.modes.slice(0, 2) : [])];
+    const tags = Array.from(new Set([...baseTags, ...derivedTags]));
 
     const archiveUrl = archive ? `/packages/demos/${id}/${archive.filename}` : undefined;
 
@@ -179,11 +214,12 @@ export function buildCatalog({ root = repoRoot } = {}) {
       packageKind: 'spritz',
       title: manifest.title || manifest.name || id,
       version: manifest.version || '1.0.0',
-      specVersion: manifest.specVersion || '1.1.0',
+      specVersion: manifest.specVersion || manifest.formatVersion || '1.2.0',
       description: manifest.description || '',
       author: manifest.author || 'PixoSpritz',
       genre,
       tags,
+      capabilities,
       featured: FEATURED_DEMOS.has(id),
       initialZones: Array.isArray(manifest.initialZones) ? manifest.initialZones : [],
       zones: Array.isArray(manifest.maps) ? manifest.maps.length : 1,

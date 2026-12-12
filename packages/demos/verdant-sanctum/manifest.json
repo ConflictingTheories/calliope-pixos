@@ -2,13 +2,24 @@
   "title": "Verdant Sanctum",
   "version": "1.0.0",
   "format": "spritz",
-  "formatVersion": "1.1.0",
+  "formatVersion": "1.2.0",
   "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
   "author": "PixoSpritz",
-  "initialZones": ["sunlit_terrace"],
-  "maps": ["sunlit_terrace", "whispering_grotto", "rosewood_bastion"],
-  "modes": ["explore", "tactics"],
-  "tilesets": ["garden"],
+  "initialZones": [
+    "sunlit_terrace"
+  ],
+  "maps": [
+    "sunlit_terrace",
+    "whispering_grotto",
+    "rosewood_bastion"
+  ],
+  "modes": [
+    "explore",
+    "tactics"
+  ],
+  "tilesets": [
+    "garden"
+  ],
   "sprites": [
     "aurelia",
     "bramble",
@@ -61,7 +72,10 @@
     "audio/sfx/hit.ogg",
     "audio/sfx/spell.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctum_intro.pxc", "cutscenes/bastion_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctum_intro.pxc",
+    "cutscenes/bastion_victory.pxc"
+  ],
   "triggers": [
     "triggers/zone/terrace_load.pxs",
     "triggers/zone/grotto_load.pxs",
@@ -89,7 +103,10 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
@@ -100,5 +117,11 @@
     "autosave": true,
     "autosaveInterval": 300,
     "quicksave": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": false
   }
 }

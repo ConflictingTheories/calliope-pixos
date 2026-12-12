@@ -22,7 +22,7 @@
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
       "description": "Spritz package format version (semver). Absent in pre-1.0 packages; filled by the migration runner.",
-      "default": "1.0.0"
+      "default": "1.2.0"
     },
     "title": {
       "type": "string",

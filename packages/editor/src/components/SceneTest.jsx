@@ -16,6 +16,7 @@ import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import {
   Bug,
+  Database,
   Maximize2,
   Minimize2,
   Pause,
@@ -32,6 +33,7 @@ import { addLogListener, removeLogListener } from 'pixospritz-core/engine/utils/
 import TacticalHudOverlay from 'pixospritz-core/components/TacticalHudOverlay.jsx';
 import { normalizePointerEvent } from 'pixospritz-core/engine/core/input/normalizePointerEvent.js';
 import PlaytestDevTools from './PlaytestDevTools.jsx';
+import PlaytestSaveInspector from './PlaytestSaveInspector.jsx';
 import { pickInspectTarget } from './sceneTestInspect.js';
 
 async function readPackageText(zip, path) {
@@ -85,6 +87,7 @@ export default function SceneTest({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
   const [showDevTools, setShowDevTools] = useState(false);
+  const [showSaveInspector, setShowSaveInspector] = useState(false);
   const [logs, setLogs] = useState([]);
   const [runKey, setRunKey] = useState(0);
   const [aspectPreset, setAspectPreset] = useState('16:9'); // 'fit' | '16:10' | '16:9' | '4:3'
@@ -622,6 +625,15 @@ export default function SceneTest({
             </button>
             <button
               type="button"
+              className={`ps-btn${showSaveInspector ? ' ps-btn-secondary' : ''}`}
+              onClick={() => setShowSaveInspector(v => !v)}
+              title="Toggle Live Game Saves & Flags Inspector"
+            >
+              <Database size={13} />
+              Saves
+            </button>
+            <button
+              type="button"
               className={`ps-btn${showDevTools ? ' ps-btn-secondary' : ''}`}
               onClick={() => setShowDevTools(v => !v)}
               title="Toggle In-Player DevTools Drawer"
@@ -754,6 +766,13 @@ export default function SceneTest({
               </div>
             )}
           </div>
+
+          {showSaveInspector && (
+            <PlaytestSaveInspector
+              engineRef={engineRef}
+              onClose={() => setShowSaveInspector(false)}
+            />
+          )}
 
           {showDevTools && (
             <PlaytestDevTools

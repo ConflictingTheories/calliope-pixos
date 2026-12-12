@@ -44,6 +44,7 @@ export function useModalManager(initialState = {}) {
   const [newNpcContext, setNewNpcContext] = useState(null);
   const [newRoomContext, setNewRoomContext] = useState(null);
   const [newPortalContext, setNewPortalContext] = useState(null);
+  const [projectSettingsSection, setProjectSettingsSection] = useState('general');
 
   const openModal = useCallback((name, payload = true) => {
     setModals(prev => ({ ...prev, [name]: payload }));
@@ -165,6 +166,8 @@ export function useModalManager(initialState = {}) {
     setNewRoomContext,
     newPortalContext,
     setNewPortalContext,
+    projectSettingsSection,
+    setProjectSettingsSection,
   };
 }
 

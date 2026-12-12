@@ -20,7 +20,7 @@ HERO: [expression=smile,position=left] The beacons are waking up!
 @end
 ```
 
-3. Click **Play** in the preview stage. **Cutscene Director** parses your script with the shared `PxcParser` to preview dialogue, timing, portraits, and transitions; full live 3D camera moves and in-world VFX execute when you playtest in the `core-js` runtime (`Ctrl+T`).
+3. Click **Play** in the preview stage. **Cutscene Director** parses your script with the shared `PxcParser` and `evaluateCutsceneStateAt` evaluator to preview dialogue, portraits, camera framing, transitions, and concurrent canvas VFX; full live 3D camera moves execute when you playtest in the `core-js` runtime (`Ctrl+T`).
 
 ## 2. Register & Trigger the Cutscene
 
@@ -36,12 +36,19 @@ function onStart()
 end
 ```
 
-## 3. Author a Custom Pixel-Art VFX Preset
+## 3. Author & Wire a Custom Pixel-Art VFX Asset
 
-Switch to **Craft -> VFX Editor**, duplicate a spark burst preset into `vfx/ember_burst.vfx.json`, adjust palette stops and particle velocity, and trigger it from any PixoScript file:
+1. Switch to **Craft -> VFX Editor**, duplicate a spark burst preset into `vfx/ember_burst.vfx.json`, and customize its palette stops, particle count, and caster/target preview coordinates.
+2. Trigger `vfx/ember_burst.vfx.json` directly from your cutscene (`@vfx`), from PixoScript, or declaratively via **VFX Hooks** in the Behavior Editor or Map Layer Inspector:
+
+```text
+# Inside cutscenes/opening.pxc
+@vfx vfx/ember_burst.vfx.json [x=5] [y=5] [z=1]
+```
 
 ```lua
-pixos.play_pixel_vfx("sparkle", { count = 24 })
+-- Inside any .pxs script
+pixos.play_pixel_vfx("vfx/ember_burst.vfx.json", { x = 5, y = 5, z = 1 })
 ```
 
 ## Next Step

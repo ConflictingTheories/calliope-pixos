@@ -2,7 +2,7 @@
   "title": "Astral Sanctum — Sovereign of the Eclipse",
   "version": "1.0.0",
   "format": "pixozine",
-  "formatVersion": "1.1.0",
+  "formatVersion": "1.2.0",
   "description": "Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
   "author": "PixoSpritz",
   "genre": "JRPG Showcase",
@@ -135,5 +135,18 @@
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
     "language": "en"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "maxSlots": 3,
+    "autosave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": true,
+    "showMinimap": false
   }
 }

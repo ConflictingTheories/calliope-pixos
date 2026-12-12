@@ -28,11 +28,11 @@ const SNAPSHOT = join(root, 'scripts', 'lint-budget.json');
 const wantSnapshot = process.argv.includes('--snapshot');
 
 function runEslint() {
-  const r = spawnSync('npx', ['eslint', '.', '--format', 'json'], {
+  const isWin = process.platform === 'win32';
+  const r = spawnSync(isWin ? 'npx.cmd' : 'npx', ['eslint', '.', '--format', 'json'], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    shell: true,
   });
   if (!r.stdout) {
     console.error('[lint-budget] eslint produced no output.');

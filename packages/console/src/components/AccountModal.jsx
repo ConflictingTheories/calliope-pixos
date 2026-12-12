@@ -90,8 +90,9 @@ export default function AccountModal({
         ) : (
           <div>
             <p className="hub-modal-copy">
-              Public spritzes are free to play without an account. Sign in to link purchased{' '}
-              <code>.pxz</code> spritzes from the PixoSpritz Hub to your PixoSpritz Console.
+              Public spritzes are free to play without an account. Sign in to connect to a
+              self-hosted or configured PixoSpritz Hub server to sync your <code>.pxz</code> library
+              and <code>.pxa</code> avatars.
             </p>
             <form
               onSubmit={async e => {

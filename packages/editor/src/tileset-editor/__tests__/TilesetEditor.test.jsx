@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import TilesetEditor from '../TilesetEditor.jsx';
+import TilesetEditor, { renameTextureInTileset } from '../TilesetEditor.jsx';
 
 const SHEET = {
   name: 'dungeon',
@@ -32,13 +32,13 @@ const renderEditor = (overrides = {}) =>
   );
 
 describe('TilesetEditor — tabbed layout', () => {
-  it('exposes Sheet, Textures and Setup tabs', () => {
+  it('exposes consolidated Atlas, Setup and JSON tabs', () => {
     renderEditor();
     const tablist = screen.getByRole('tablist', { name: 'Tileset sections' });
     expect(tablist).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Sheet/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /Textures/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Atlas/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /Setup/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /JSON/ })).toBeInTheDocument();
   });
 
   it('summary reports the sheet metrics and texture count', () => {
@@ -63,7 +63,6 @@ describe('TilesetEditor — validation', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Issues/ }));
     const before = screen.getAllByRole('button', { name: 'Place on free cell' }).length;
     expect(before).toBeGreaterThan(0);
-    // Resolve every reported issue; the Issues tab should then be gone/empty.
     for (let i = 0; i < before; i++) {
       const [first] = screen.queryAllByRole('button', { name: 'Place on free cell' });
       if (!first) break;
@@ -73,10 +72,9 @@ describe('TilesetEditor — validation', () => {
   });
 });
 
-describe('TilesetEditor — textures tab', () => {
-  it('filters the texture list', () => {
+describe('TilesetEditor — atlas texture sidebar & inspector', () => {
+  it('filters the texture list directly inside the Atlas tab', () => {
     renderEditor();
-    fireEvent.click(screen.getByRole('tab', { name: /Textures/ }));
     const filter = screen.getByLabelText('Filter textures');
     fireEvent.change(filter, { target: { value: 'WALL' } });
     expect(screen.queryByRole('button', { name: /FLOOR/ })).not.toBeInTheDocument();
@@ -85,16 +83,34 @@ describe('TilesetEditor — textures tab', () => {
   it('edits coordinates on separate column (X) and row (Y) axes', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     renderEditor({ onSave });
-    fireEvent.click(screen.getByRole('tab', { name: /Textures/ }));
     fireEvent.click(screen.getByRole('button', { name: /FLOOR/ }));
 
     const [columnField] = screen.getAllByRole('spinbutton');
     fireEvent.change(columnField, { target: { value: '2' } });
 
-    // The edit is committed to state immediately (Save enables once React
-    // flushes the dirty flag); both axes stay on their own slots.
     expect(screen.getAllByRole('spinbutton')[0].value).toBe('2');
     expect(screen.getByRole('button', { name: /Save tileset/ })).toBeEnabled();
+  });
+
+  it('atomically migrates all dependent metadata maps on texture rename', () => {
+    const source = {
+      textures: { LAVA: [0, 0] },
+      animations: { LAVA: { fps: 4, frames: [[0, 0]] } },
+      sideTextures: { LAVA: { north: 'LAVA' } },
+      tileMetadata: { LAVA: { hazard: true } },
+      emissive: { LAVA: '#ff5500' },
+      tileLights: { LAVA: { color: '#ff5500', intensity: 2 } },
+      tileEmitters: { LAVA: { preset: 'fire', rate: 6 } },
+    };
+    const next = renameTextureInTileset(source, 'LAVA', 'MAGMA');
+    expect(next.textures.MAGMA).toEqual([0, 0]);
+    expect(next.textures.LAVA).toBeUndefined();
+    expect(next.animations.MAGMA).toEqual({ fps: 4, frames: [[0, 0]] });
+    expect(next.sideTextures.MAGMA).toEqual({ north: 'LAVA' });
+    expect(next.tileMetadata.MAGMA).toEqual({ hazard: true });
+    expect(next.emissive.MAGMA).toBe('#ff5500');
+    expect(next.tileLights.MAGMA).toEqual({ color: '#ff5500', intensity: 2 });
+    expect(next.tileEmitters.MAGMA).toEqual({ preset: 'fire', rate: 6 });
   });
 });
 

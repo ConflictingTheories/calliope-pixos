@@ -234,7 +234,10 @@ export default function PlayingView({
                         className="console-more-item"
                         onClick={() => {
                           setShowMoreMenu(false);
-                          window.pixosDesktop.openStudioWindow();
+                          window.pixosDesktop.openStudioWindow({
+                            pxz: activePxzUrl || undefined,
+                            manifestUrl: manifestUrl || undefined,
+                          });
                         }}
                       >
                         Remix in Studio ↗
@@ -267,35 +270,57 @@ export default function PlayingView({
         </div>
       )}
 
-      {embedMode && (
-        <div className="embed-floating-controls" aria-label="Player controls">
-          <button
-            type="button"
-            className="launcher-button secondary compact"
-            onClick={onToggleTouchPad}
-            aria-pressed={touchPadMode === true}
-          >
-            Pad
-          </button>
-          <button
-            type="button"
-            className="launcher-button secondary compact"
-            onClick={onToggleMute}
-            aria-pressed={muted}
-          >
-            {muted ? 'Unmute' : 'Mute'}
-          </button>
-          <button
-            type="button"
-            className="launcher-button secondary compact"
-            onClick={onToggleFullscreen}
-          >
-            {isFullscreen ? 'Exit' : 'Full'}
-          </button>
-        </div>
-      )}
+      {embedMode &&
+        !(
+          typeof window !== 'undefined' &&
+          new URLSearchParams(window.location.search).get('controls') === '0'
+        ) && (
+          <div className="embed-floating-controls" aria-label="Player controls">
+            <button
+              type="button"
+              className="launcher-button secondary compact"
+              onClick={onToggleControls}
+              aria-expanded={showControls}
+              title="Controls Help"
+            >
+              ?
+            </button>
+            <button
+              type="button"
+              className="launcher-button secondary compact"
+              onClick={onToggleSaveDrawer}
+              aria-expanded={showSaveDrawer}
+              title="Saves & Avatar"
+            >
+              Saves
+            </button>
+            <button
+              type="button"
+              className="launcher-button secondary compact"
+              onClick={onToggleTouchPad}
+              aria-pressed={touchPadMode === true}
+            >
+              Pad
+            </button>
+            <button
+              type="button"
+              className="launcher-button secondary compact"
+              onClick={onToggleMute}
+              aria-pressed={muted}
+            >
+              {muted ? 'Unmute' : 'Mute'}
+            </button>
+            <button
+              type="button"
+              className="launcher-button secondary compact"
+              onClick={onToggleFullscreen}
+            >
+              {isFullscreen ? 'Exit' : 'Full'}
+            </button>
+          </div>
+        )}
 
-      {!embedMode && showSaveDrawer && (
+      {showSaveDrawer && (
         <SaveAvatarDrawer
           slots={saveSlots}
           maxSlots={maxSaveSlots}
@@ -310,7 +335,7 @@ export default function PlayingView({
         />
       )}
 
-      {!embedMode && showControls && (
+      {showControls && (
         <div className="console-controls-popover" role="dialog" aria-label="Game controls">
           <div className="drawer-header-row">
             <strong>Controls</strong>

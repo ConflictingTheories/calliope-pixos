@@ -2,14 +2,33 @@
   "title": "Aether Chronicles: Eco Bastion",
   "version": "1.0.0",
   "format": "spritz",
-  "formatVersion": "1.1.0",
+  "formatVersion": "1.2.0",
   "description": "An original HD-2D tactical mini-RPG blending ancient eco-ruins, sci-fantasy exploration, and strategic Geo Panel chains.",
   "author": "PixoSpritz",
-  "initialZones": ["eco_sanctuary"],
-  "maps": ["eco_sanctuary", "aether_spire"],
-  "modes": ["explore", "tactics"],
-  "tilesets": ["precursor"],
-  "sprites": ["kael", "lyra", "pip", "sentinel", "fountain", "chest", "portal", "torch"],
+  "initialZones": [
+    "eco_sanctuary"
+  ],
+  "maps": [
+    "eco_sanctuary",
+    "aether_spire"
+  ],
+  "modes": [
+    "explore",
+    "tactics"
+  ],
+  "tilesets": [
+    "precursor"
+  ],
+  "sprites": [
+    "kael",
+    "lyra",
+    "pip",
+    "sentinel",
+    "fountain",
+    "chest",
+    "portal",
+    "torch"
+  ],
   "models": [
     "obelisk",
     "models/dungeon-column.obj",
@@ -38,9 +57,15 @@
     "audio/sfx/chime.ogg",
     "audio/sfx/hit.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctuary_intro.pxc", "cutscenes/spire_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctuary_intro.pxc",
+    "cutscenes/spire_victory.pxc"
+  ],
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
@@ -61,5 +86,11 @@
     "triggers/sprite/pip_talk.pxs",
     "triggers/sprite/chest_open.pxs",
     "triggers/sprite/portal_warp.pxs"
-  ]
+  ],
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
+  }
 }

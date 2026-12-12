@@ -3,13 +3,23 @@
   "version": "1.0.0",
   "format": "spritz",
   "kind": "game",
-  "formatVersion": "1.1.0",
+  "formatVersion": "1.2.0",
   "description": "Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.",
   "author": "PixoSpritz",
-  "initialZones": ["lantern_square"],
-  "maps": ["lantern_square", "clockwork_bridge", "obsidian_sanctum"],
-  "modes": ["adventure"],
-  "tilesets": ["emberfall"],
+  "initialZones": [
+    "lantern_square"
+  ],
+  "maps": [
+    "lantern_square",
+    "clockwork_bridge",
+    "obsidian_sanctum"
+  ],
+  "modes": [
+    "adventure"
+  ],
+  "tilesets": [
+    "emberfall"
+  ],
   "sprites": [
     "hero_base",
     "soraia",
@@ -102,12 +112,20 @@
     "cutscenes/vespera_awakening.pxc",
     "cutscenes/vfx_lantern_flare.pxc"
   ],
-  "vfx": ["vfx/lantern_flare.vfx.json", "vfx/spire_resonance.vfx.json"],
+  "vfx": [
+    "vfx/lantern_flare.vfx.json",
+    "vfx/spire_resonance.vfx.json"
+  ],
   "byoc": {
     "enabled": true,
     "policy": "universe",
-    "allowedRigProfiles": ["rig_96x128_4dir", "hd2d_96x128_8dir"],
-    "allowedUniverses": ["pixospritz-festival"],
+    "allowedRigProfiles": [
+      "rig_96x128_4dir",
+      "hd2d_96x128_8dir"
+    ],
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
     "allowCrossWorldWardrobe": true,
     "allowCrossWorldItems": true,
     "allowCrossWorldSkills": true,
@@ -165,7 +183,10 @@
     "backdropBlur": 10
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.78,
     "sfxVolume": 0.9,
@@ -176,5 +197,11 @@
     "autosave": true,
     "autosaveInterval": 300,
     "quicksave": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": true
   }
 }

@@ -3,9 +3,9 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 const DEFAULT_MAX_HISTORY = 100;
 
 function cloneValue(value) {
-  if (typeof structuredClone === 'function') {
+  if (typeof globalThis.structuredClone === 'function') {
     try {
-      return structuredClone(value);
+      return globalThis.structuredClone(value);
     } catch {
       // Fallback for non-cloneable values
     }

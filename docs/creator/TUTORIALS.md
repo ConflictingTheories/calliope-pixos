@@ -9,6 +9,9 @@ Hands-on walkthroughs designed entirely around **PixoSpritz Studio**, **SpritzCu
 3. [Tutorial 3: Directing Cutscenes & Pixel-Art VFX](tutorials/03-cutscenes-and-vfx.md) (~12 min) — Author `.pxc` cutscenes with live 3D camera moves, transitions, and native pixel-art VFX.
 4. [Tutorial 4: Custom Modes, Input & HUD Studio](tutorials/04-custom-modes-and-hud.md) (~15 min) — Build custom gameplay modes (`setup.pxs` / `update.pxs`), declare controls, and design HUD overlays.
 5. [Tutorial 5: Multiplayer & Portable `.pxa` Avatars (BYOC)](tutorials/05-multiplayer-and-byoc.md) (~15 min) — Enable WebSocket multiplayer, design modular characters in Craft, and export `.pxa` BYOC avatars.
+6. [Tutorial 6: Tilesets, Multi-Cell Selection & 3D Block Geometry](tutorials/06-tileset-and-3d-blocks.md) (~12 min) — Slice atlases safely, bulk-edit collision/lighting/emitters, and assemble 3D block tiles.
+7. [Tutorial 7: Characters, State Database & Runtime Save Slots](tutorials/07-characters-database-and-saves.md) (~12 min) — Manage your cast roster, edit structured RPG tables, and test live save slots in Playtest.
+8. [Tutorial 8: Triggers, Behaviors, VFX Hooks & Live Debugging](tutorials/08-triggers-behaviors-and-debugging.md) (~12 min) — Wire declarative VFX hooks, inspect live entities with Alt+Click, and hot-reload PixoScript.
 
 ## Related Guides
 

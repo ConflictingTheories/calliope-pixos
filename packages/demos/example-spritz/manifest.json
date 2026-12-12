@@ -2,17 +2,22 @@
   "title": "The Elemental Trials",
   "version": "1.0.0",
   "format": "spritz",
-  "formatVersion": "1.1.0",
-  "consoleVersion": "1.0.0",
-  "supportedConsoleVersions": ">=1.0.0 <2.0.0",
+  "formatVersion": "1.2.0",
   "description": "A complete showcase of the PixoSpritz engine featuring exploration, combat, puzzles, and an epic quest to save the kingdom.",
   "controls": {
     "move": "WASD / Arrow Keys",
     "interact": "Space / Enter",
     "menu": "Esc / M"
   },
-  "initialZones": ["village-hub"],
-  "modes": ["explore", "fight", "debug", "tactics"],
+  "initialZones": [
+    "village-hub"
+  ],
+  "modes": [
+    "explore",
+    "fight",
+    "debug",
+    "tactics"
+  ],
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -30,7 +35,11 @@
     "particle-demo",
     "town-village"
   ],
-  "tilesets": ["common", "sewer", "village"],
+  "tilesets": [
+    "common",
+    "sewer",
+    "village"
+  ],
   "network": {
     "enabled": false,
     "authority": "client"
@@ -164,5 +173,18 @@
     "air_trial_complete": false,
     "boss_defeated": false,
     "intro_played": false
+  },
+  "saveConfig": {
+    "enabled": true,
+    "maxSlots": 3,
+    "autosave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": false
   }
 }

@@ -90,6 +90,50 @@ for (const dir of pkgDirs) {
   }
 }
 
+// First-party demo manifests and templates must not contain deprecated fields
+const DEPRECATED_MANIFEST_FIELDS = ['consoleVersion', 'supportedConsoleVersions', 'callbacks'];
+const demosDir = join(root, 'packages', 'demos');
+if (existsSync(demosDir)) {
+  for (const entry of readdirSync(demosDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === 'packs' || entry.name === 'avatars') continue;
+    const mfPath = join(demosDir, entry.name, 'manifest.json');
+    if (!existsSync(mfPath)) continue;
+    try {
+      const mf = JSON.parse(readFileSync(mfPath, 'utf8'));
+      for (const field of DEPRECATED_MANIFEST_FIELDS) {
+        if (field in mf) {
+          errors.push(`demos/${entry.name}/manifest.json: uses deprecated field "${field}"`);
+        }
+      }
+    } catch (err) {
+      errors.push(`demos/${entry.name}/manifest.json: invalid JSON (${err.message})`);
+    }
+  }
+}
+
+const templatesPath = join(root, 'packages', 'editor', 'src', 'data', 'templates.json');
+if (existsSync(templatesPath)) {
+  try {
+    const templates = JSON.parse(readFileSync(templatesPath, 'utf8'));
+    const list = Array.isArray(templates)
+      ? templates
+      : Array.isArray(templates?.templates)
+        ? templates.templates
+        : Object.values(templates || {});
+    for (const tpl of list) {
+      const mf = tpl?.files?.['manifest.json'] || tpl?.manifest;
+      if (!mf || typeof mf !== 'object') continue;
+      for (const field of DEPRECATED_MANIFEST_FIELDS) {
+        if (field in mf) {
+          errors.push(`templates.json (${tpl.id || tpl.name || 'unknown'}): uses deprecated manifest field "${field}"`);
+        }
+      }
+    }
+  } catch (err) {
+    errors.push(`templates.json: invalid JSON (${err.message})`);
+  }
+}
+
 if (errors.length) {
   console.error('[contracts] FAILED:');
   for (const e of errors) console.error('  - ' + e);

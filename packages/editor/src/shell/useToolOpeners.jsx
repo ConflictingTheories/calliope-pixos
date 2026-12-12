@@ -1514,6 +1514,10 @@ export function useToolOpeners({
                 handleAssetSelectRef.current?.(targetPath);
               }}
               onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+              onOpenSaveSettings={() => {
+                modals.setProjectSettingsSection?.('display');
+                modals.setProjectSettingsOpen(true);
+              }}
               onSelectTable={async tableKey => {
                 const tablePath = `data/${tableKey}.json`;
                 let targetEntry = findEntryByPath(tablePath);
@@ -1988,7 +1992,23 @@ export function useToolOpeners({
           return;
         }
         if (activeMapPath && activeMapData?.menu) {
-          modals.setMenuEditorOpen(true);
+          const zoneMenuText = JSON.stringify(activeMapData.menu, null, 2);
+          openTab(
+            `${activeMapPath}#menu`,
+            'Zone Menu',
+            <MenuEditorTool
+              key={`${activeMapPath}#menu`}
+              documentPath="menus.json"
+              core={toolCore}
+              text={zoneMenuText}
+              initialProps={{
+                theme: manifestData?.theme || null,
+                onSaveTheme: nextTheme =>
+                  handleSaveManifest({ ...(manifestData || {}), theme: nextTheme }),
+                onOpenHudStudio: () => handleRailToolSelectRef.current?.('hud-editor'),
+              }}
+            />
+          );
           return;
         }
         const defaultMenus = JSON.stringify(
@@ -2166,6 +2186,10 @@ export function useToolOpeners({
               if (targetEntry) openFileRef.current?.(targetEntry);
             }}
             onOpenTool={targetToolId => handleRailToolSelectRef.current?.(targetToolId)}
+            onOpenSaveSettings={() => {
+              modals.setProjectSettingsSection?.('display');
+              modals.setProjectSettingsOpen(true);
+            }}
             onSelectTable={loadTableIntoTab}
             onSave={async (serialized, tableKey) => {
               if (!zip) {

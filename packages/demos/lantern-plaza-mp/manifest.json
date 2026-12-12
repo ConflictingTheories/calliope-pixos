@@ -3,14 +3,28 @@
   "version": "1.0.0",
   "format": "spritz",
   "kind": "game",
-  "formatVersion": "1.1.0",
+  "formatVersion": "1.2.0",
   "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
   "author": "PixoSpritz",
-  "initialZones": ["plaza_hub"],
-  "maps": ["plaza_hub", "duel_courtyard"],
-  "modes": ["multiplayer"],
-  "tilesets": ["plaza"],
-  "sprites": ["traveler", "guide_lyra", "lantern_post", "portal_arch"],
+  "initialZones": [
+    "plaza_hub"
+  ],
+  "maps": [
+    "plaza_hub",
+    "duel_courtyard"
+  ],
+  "modes": [
+    "multiplayer"
+  ],
+  "tilesets": [
+    "plaza"
+  ],
+  "sprites": [
+    "traveler",
+    "guide_lyra",
+    "lantern_post",
+    "portal_arch"
+  ],
   "textures": [
     "textures/plaza_tiles.png",
     "textures/sprites/traveler.png",
@@ -27,8 +41,13 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "scripts": ["scripts/sprites/traveler.pxs", "scripts/sprites/guide_lyra.pxs"],
-  "cutscenes": ["cutscenes/plaza_welcome.pxc"],
+  "scripts": [
+    "scripts/sprites/traveler.pxs",
+    "scripts/sprites/guide_lyra.pxs"
+  ],
+  "cutscenes": [
+    "cutscenes/plaza_welcome.pxc"
+  ],
   "triggers": [
     "triggers/zone/plaza_hub_load.pxs",
     "triggers/zone/duel_courtyard_load.pxs",
@@ -56,10 +75,26 @@
     "borderRadius": 10
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
     "language": "en"
+  },
+  "saveConfig": {
+    "enabled": true,
+    "maxSlots": 3,
+    "autosave": true,
+    "includeFlags": true,
+    "includeInventory": true
+  },
+  "hud": {
+    "showControlsHint": true,
+    "showZoneBanner": true,
+    "showPartyBar": false,
+    "showMinimap": true
   }
 }

@@ -8,7 +8,6 @@ import PortalEditor from '../components/PortalEditor.jsx';
 import BehaviorEditor from '../components/BehaviorEditor.jsx';
 import LightEditor from '../components/LightEditor.jsx';
 import SceneTest from '../components/SceneTest.jsx';
-import MenuEditor from '../components/MenuEditor.jsx';
 import TriggerReferenceDrawer from '../components/TriggerReferenceDrawer.jsx';
 import AssetImportDialog from '../components/AssetImportDialog.jsx';
 import PackExportDialog from '../components/PackExportDialog.jsx';
@@ -99,7 +98,6 @@ export function EditorModals({
       targetUri: s.targetUri || s.url || null,
     }));
   const mapLights = Array.isArray(mapData.lights) ? mapData.lights : [];
-  const mapMenu = mapData.menu || null;
   const mapObjects = Array.isArray(mapData.objects) ? mapData.objects : [];
 
   return (
@@ -328,10 +326,14 @@ export function EditorModals({
       {modals.projectSettingsOpen && (
         <ProjectSettings
           manifest={manifestData || DEFAULT_PROJECT_MANIFEST}
+          initialSection={modals.projectSettingsSection || 'general'}
           onSave={handleSaveManifest}
           onOpenHudStudio={() => handleRailToolSelect('hud-editor')}
           onOpenAvatarViewer={() => modals.setAvatarViewerOpen(true)}
-          onClose={() => modals.setProjectSettingsOpen(false)}
+          onClose={() => {
+            modals.setProjectSettingsOpen(false);
+            modals.setProjectSettingsSection?.('general');
+          }}
         />
       )}
       {modals.avatarViewerOpen && (
@@ -555,37 +557,7 @@ export function EditorModals({
           onError={err => toast(`Scene test error: ${err.message}`)}
         />
       )}
-      {modals.menuEditorOpen && (
-        <MenuEditor
-          menu={mapMenu}
-          theme={manifestData?.theme || null}
-          onSaveTheme={nextTheme =>
-            handleSaveManifest({ ...(manifestData || {}), theme: nextTheme })
-          }
-          onOpenHudStudio={() => {
-            modals.setMenuEditorOpen(false);
-            handleRailToolSelect('hud-editor');
-          }}
-          onSave={menu => {
-            if (!zip) return;
-            if (activeMapPath) {
-              const cleanMap = stripMapSidecars(activeMapData);
-              const next = { ...cleanMap, menu };
-              return writeFile(activeMapPath, JSON.stringify(next, null, 2)).then(() => {
-                setActiveMapData(next);
-                modals.setMenuEditorOpen(false);
-                toast('Menu saved');
-              });
-            }
-            return writeFile('menus.json', JSON.stringify(menu, null, 2)).then(() => {
-              refreshPackageView();
-              modals.setMenuEditorOpen(false);
-              toast('Saved menus.json');
-            });
-          }}
-          onClose={() => modals.setMenuEditorOpen(false)}
-        />
-      )}
+
       {saveStatus.kind !== 'idle' && (
         <div
           className={`editor-save-status editor-save-status--${saveStatus.kind}`}

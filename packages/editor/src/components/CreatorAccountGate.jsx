@@ -244,9 +244,9 @@ export default function CreatorAccountGate({
             </div>
           )}
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45 }}>
-            <strong>Public Demo Mode</strong> lets you explore flagship spritzes right away. Sign in
-            with your <strong>PixoSpritz Creator Account</strong> to unlock full saving, publishing,
-            and Storefront listings.
+            <strong>Local / Demo Authoring</strong> lets you create, edit, playtest, and export{' '}
+            <code>.pxz</code> packages locally without signing in. Sign in to a configured
+            PixoSpritz Hub server to sync cloud exports and Game Gallery listings.
           </p>
 
           <div style={{ display: 'flex', gap: 8 }}>

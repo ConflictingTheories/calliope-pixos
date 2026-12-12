@@ -17,9 +17,9 @@ import {
   BUILTIN_VFX_DEFINITIONS,
   buildVfxArgs,
 } from 'pixospritz-core/engine/core/vfx/builtinVfxDefinitions.js';
+import { Button } from '@pixospritz/ui';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
-import { Button } from '../ui';
 import './VFXSkillEditor.css';
 
 const EMPTY_FILES = [];
@@ -166,7 +166,10 @@ function formatBracketArgs(positional = [], params = {}) {
   return parts.join(' ');
 }
 
-function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
+function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs, previewOpts = {}) {
+  const casterCoord = previewOpts.casterCoord || { x: 2, y: 5 };
+  const targetCoord = previewOpts.targetCoord || { x: 5, y: 5 };
+  const casterLabel = previewOpts.casterLabel || 'hero';
   ctx.clearRect(0, 0, width, height);
 
   let zoom = 1.0;
@@ -228,7 +231,7 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
       ctx.lineTo(p2.x, p2.y);
       ctx.lineTo(p3.x, p3.y);
       ctx.closePath();
-      const isTarget = x === 5 && y === 5;
+      const isTarget = x === targetCoord.x && y === targetCoord.y;
       ctx.fillStyle = isTarget
         ? 'rgba(239, 68, 68, 0.22)'
         : (x + y) % 2 === 0
@@ -241,7 +244,7 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
     }
   }
 
-  const casterPos = iso(2 - 4, 5 - 4);
+  const casterPos = iso(casterCoord.x - 4, casterCoord.y - 4);
   let casterLift = 0;
   let casterGlow = false;
   for (const step of sorted) {
@@ -263,14 +266,20 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
   ctx.fillRect(casterPos.x - 8, casterPos.y - 24 - casterLift, 16, 24);
   ctx.fillStyle = '#e0f2fe';
   ctx.fillRect(casterPos.x - 5, casterPos.y - 21 - casterLift, 10, 8);
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#93c5fd';
+  ctx.fillText(casterLabel, casterPos.x, casterPos.y - 28 - casterLift);
 
-  const targetPos = iso(5 - 4, 5 - 4);
+  const targetPos = iso(targetCoord.x - 4, targetCoord.y - 4);
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
   ctx.ellipse?.(targetPos.x, targetPos.y + 4, 10, 5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#f87171';
   ctx.fillRect(targetPos.x - 8, targetPos.y - 24, 16, 24);
+  ctx.fillStyle = '#fca5a5';
+  ctx.fillText('target', targetPos.x, targetPos.y - 28);
 
   // Native Dual-Buffer Pixel-Art VFX & Transitions (rendered at 2x crisp integer pixel scale)
   const pxW = Math.max(1, Math.floor(width / 2));
@@ -723,8 +732,8 @@ function TypedArgsEditor({
         />
         {onOpenAsset && hasSpriteAsset && (
           <Button
-            size="xs"
-            appearance="ghost"
+            size="small"
+            variant="ghost"
             onClick={() => onOpenAsset(matchingSpritePath)}
             title={`Open ${matchingSpritePath}`}
           >
@@ -929,6 +938,9 @@ export default function VFXSkillEditor({
   const [libraryCategory, setLibraryCategory] = useState('all');
   const [playheadMs, setPlayheadMs] = useState(500);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [previewCaster, setPreviewCaster] = useState('hero');
+  const [casterCoord, setCasterCoord] = useState({ x: 2, y: 5 });
+  const [targetCoord, setTargetCoord] = useState({ x: 5, y: 5 });
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const lastFrameRef = useRef(null);
@@ -1128,8 +1140,12 @@ export default function VFXSkillEditor({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderVfxPreviewFrame(ctx, canvas.width, canvas.height, tracks, playheadMs);
-  }, [tracks, playheadMs]);
+    renderVfxPreviewFrame(ctx, canvas.width, canvas.height, tracks, playheadMs, {
+      casterCoord,
+      targetCoord,
+      casterLabel: previewCaster || 'hero',
+    });
+  }, [tracks, playheadMs, casterCoord, targetCoord, previewCaster]);
 
   const addKeyframe = useCallback(
     command => {
@@ -1272,12 +1288,12 @@ export default function VFXSkillEditor({
         </div>
 
         <div className="vfx-skill-editor__actions">
-          <Button size="sm" appearance="default" disabled={historyIndex <= 0} onClick={undo}>
+          <Button size="small" variant="secondary" disabled={historyIndex <= 0} onClick={undo}>
             Undo
           </Button>
           <Button
-            size="sm"
-            appearance="default"
+            size="small"
+            variant="secondary"
             disabled={historyIndex >= history.length - 1}
             onClick={redo}
           >
@@ -1285,8 +1301,8 @@ export default function VFXSkillEditor({
           </Button>
           {onSave && (
             <Button
-              size="sm"
-              appearance="primary"
+              size="small"
+              variant="primary"
               onClick={async () => {
                 await onSave(buildSavePayload());
                 setDirty(false);
@@ -1296,16 +1312,16 @@ export default function VFXSkillEditor({
             </Button>
           )}
           <Button
-            size="sm"
-            appearance={onSave ? 'default' : 'primary'}
+            size="small"
+            variant={onSave ? 'secondary' : 'primary'}
             onClick={() => onExportPxc?.(pxcSource, skillName)}
           >
             Export .pxc
           </Button>
           {onSave && (
             <Button
-              size="sm"
-              appearance="default"
+              size="small"
+              variant="secondary"
               title="Save this timeline as a new vfx/<name>.vfx.json file"
               onClick={async () => {
                 const payload = buildSavePayload();
@@ -1337,23 +1353,23 @@ export default function VFXSkillEditor({
             '@audio',
             '@effect',
           ].map(cmd => (
-            <Button key={cmd} size="xs" appearance="default" onClick={() => addKeyframe(cmd)}>
+            <Button key={cmd} size="small" variant="secondary" onClick={() => addKeyframe(cmd)}>
               + {cmd}
             </Button>
           ))}
         </div>
         <div className="vfx-skill-editor__actions">
           <Button
-            size="xs"
-            appearance={showLibrary ? 'primary' : 'default'}
+            size="small"
+            variant={showLibrary ? 'primary' : 'secondary'}
             aria-pressed={showLibrary}
             onClick={() => setShowLibrary(v => !v)}
           >
             {showLibrary ? 'Hide Library' : 'Effect Library'}
           </Button>
           <Button
-            size="xs"
-            appearance="ghost"
+            size="small"
+            variant="ghost"
             onClick={cloneSelectedVfx}
             title="Clone the selected @vfx keyframe with a new seed"
           >
@@ -1361,8 +1377,8 @@ export default function VFXSkillEditor({
           </Button>
           {onOpenAsset && companionPxc && (
             <Button
-              size="xs"
-              appearance="ghost"
+              size="small"
+              variant="ghost"
               onClick={() => onOpenAsset(companionPxc)}
               title={`Open ${companionPxc}`}
             >
@@ -1371,8 +1387,8 @@ export default function VFXSkillEditor({
           )}
           {onOpenAsset && hasSkillsDb && (
             <Button
-              size="xs"
-              appearance="ghost"
+              size="small"
+              variant="ghost"
               onClick={() => onOpenAsset('data/skills.json')}
               title="Open Skills Database"
             >
@@ -1380,16 +1396,16 @@ export default function VFXSkillEditor({
             </Button>
           )}
           <Button
-            size="xs"
-            appearance={rawMode ? 'primary' : 'default'}
+            size="small"
+            variant={rawMode ? 'primary' : 'secondary'}
             aria-pressed={rawMode}
             onClick={() => setRawMode(v => !v)}
           >
             {rawMode ? 'Typed' : 'Raw'}
           </Button>
           <Button
-            size="xs"
-            appearance="ghost"
+            size="small"
+            variant="ghost"
             aria-pressed={showDsl}
             onClick={() => setShowDsl(v => !v)}
           >
@@ -1434,8 +1450,8 @@ export default function VFXSkillEditor({
                     <span title={def.description}>{def.description}</span>
                   </div>
                   <Button
-                    size="xs"
-                    appearance="default"
+                    size="small"
+                    variant="secondary"
                     onClick={() => insertLibraryEffect(def.id, def)}
                     title={`Insert @vfx ${def.id} at ${playheadMs}ms`}
                   >
@@ -1456,10 +1472,107 @@ export default function VFXSkillEditor({
               style={{ width: '100%', maxWidth: 560, height: 220, display: 'block' }}
             />
           </div>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 8,
+              alignItems: 'center',
+              padding: '4px 8px',
+              fontSize: 11,
+              borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
+            }}
+          >
+            <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              Caster:
+              <select
+                aria-label="Preview caster sprite"
+                className="ps-input"
+                style={{ width: 96, padding: '2px 4px', fontSize: 11 }}
+                value={previewCaster}
+                onChange={e => setPreviewCaster(e.target.value)}
+              >
+                <option value="hero">hero</option>
+                {spriteIds
+                  .filter(id => id !== 'hero')
+                  .map(id => (
+                    <option key={id} value={id}>
+                      {id}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              Caster XY:
+              <input
+                type="number"
+                min={0}
+                max={7}
+                aria-label="Preview caster X"
+                value={casterCoord.x}
+                onChange={e =>
+                  setCasterCoord(c => ({
+                    ...c,
+                    x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
+                  }))
+                }
+                className="ps-input"
+                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+              />
+              <input
+                type="number"
+                min={0}
+                max={7}
+                aria-label="Preview caster Y"
+                value={casterCoord.y}
+                onChange={e =>
+                  setCasterCoord(c => ({
+                    ...c,
+                    y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
+                  }))
+                }
+                className="ps-input"
+                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+              />
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              Target XY:
+              <input
+                type="number"
+                min={0}
+                max={7}
+                aria-label="Preview target X"
+                value={targetCoord.x}
+                onChange={e =>
+                  setTargetCoord(c => ({
+                    ...c,
+                    x: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
+                  }))
+                }
+                className="ps-input"
+                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+              />
+              <input
+                type="number"
+                min={0}
+                max={7}
+                aria-label="Preview target Y"
+                value={targetCoord.y}
+                onChange={e =>
+                  setTargetCoord(c => ({
+                    ...c,
+                    y: Math.max(0, Math.min(7, Number(e.target.value) || 0)),
+                  }))
+                }
+                className="ps-input"
+                style={{ width: 42, padding: '2px 4px', fontSize: 11 }}
+              />
+            </label>
+          </div>
           <div className="vfx-skill-editor__transport">
             <Button
-              size="sm"
-              appearance="primary"
+              size="small"
+              variant="primary"
               onClick={() => setIsPlaying(p => !p)}
               aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
             >
@@ -1467,8 +1580,8 @@ export default function VFXSkillEditor({
               {isPlaying ? 'Pause' : 'Play'}
             </Button>
             <Button
-              size="sm"
-              appearance="default"
+              size="small"
+              variant="secondary"
               onClick={() => {
                 setIsPlaying(false);
                 setPlayheadMs(0);
@@ -1601,8 +1714,8 @@ export default function VFXSkillEditor({
                     />
                   )}
                   <Button
-                    size="xs"
-                    appearance="ghost"
+                    size="small"
+                    variant="ghost"
                     aria-label="Duplicate keyframe"
                     title="Duplicate keyframe (+100ms)"
                     onClick={() => {
@@ -1619,9 +1732,8 @@ export default function VFXSkillEditor({
                     ⧉
                   </Button>
                   <Button
-                    size="xs"
-                    appearance="primary"
-                    color="red"
+                    size="small"
+                    variant="danger"
                     aria-label="Delete keyframe"
                     onClick={() =>
                       commitState(

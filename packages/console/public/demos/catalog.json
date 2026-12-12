@@ -17,7 +17,8 @@
     "tags": [
       "Sci-Fantasy",
       "explore",
-      "tactics"
+      "tactics",
+      "Cutscenes"
     ]
   },
   {
@@ -40,7 +41,10 @@
       "HD-2D",
       "VFX",
       "Shaders",
-      "Boss Showcase"
+      "Boss Showcase",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
     ]
   },
   {
@@ -61,7 +65,10 @@
     "tags": [
       "JRPG",
       "explore",
-      "battle"
+      "battle",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
     ]
   },
   {
@@ -81,7 +88,10 @@
     "armReady": true,
     "tags": [
       "Fantasy RPG",
-      "adventure"
+      "adventure",
+      "Cutscenes",
+      "Pixel VFX",
+      "Characters"
     ]
   },
   {
@@ -102,7 +112,9 @@
     "tags": [
       "Adventure",
       "explore",
-      "fight"
+      "fight",
+      "Cutscenes",
+      "Characters"
     ]
   },
   {
@@ -122,7 +134,8 @@
     "armReady": true,
     "tags": [
       "Multiplayer",
-      "multiplayer"
+      "multiplayer",
+      "Cutscenes"
     ]
   },
   {
@@ -142,7 +155,8 @@
     "armReady": true,
     "tags": [
       "Platformer",
-      "platformer"
+      "platformer",
+      "Cutscenes"
     ]
   },
   {
@@ -163,7 +177,8 @@
     "tags": [
       "Tactical RPG",
       "explore",
-      "tactics"
+      "tactics",
+      "Cutscenes"
     ]
   }
 ]
