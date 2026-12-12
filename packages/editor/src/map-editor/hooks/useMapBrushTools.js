@@ -1,0 +1,316 @@
+/*
+ * ---------------------------------------------------------------
+ *        PixoSpritz – Editor – Map Brush Tools Controller Hook
+ * ---------------------------------------------------------------
+ * Owns tile painting, erasing, flood-fill, rectangle, line, height
+ * sculpting, eyedropper, copy/paste cell, resize, and clear map
+ * operations for UnifiedMapEditor.
+ */
+
+import { useState, useCallback } from 'react';
+import { inBounds } from '../model/mapDocument.js';
+import {
+  lineCells,
+  resolveAutotileVariant as resolveAutotileVariantOp,
+  refreshAutotileNeighbors as refreshAutotileNeighborsOp,
+  computeHeightOpAt,
+} from '../model/mapBrushOps.js';
+
+export function useMapBrushTools({
+  map,
+  setMap,
+  cells,
+  setCells,
+  heights,
+  setHeights,
+  attributes,
+  setAttributes,
+  tiles,
+  selectedTile,
+  setSelectedTile,
+  autotileEnabled,
+  preserveHeight,
+  heightBrushOp,
+  currentHeight,
+  setCurrentHeight,
+  selectedCell,
+  setSelectedCell,
+  hoveredCell,
+  pushHistory,
+  toast,
+}) {
+  const [copiedCell, setCopiedCell] = useState(null);
+
+  const resolveAutotileVariant = useCallback(
+    (x, y, baseTile, grid) =>
+      resolveAutotileVariantOp(x, y, baseTile, grid, tiles, autotileEnabled),
+    [tiles, autotileEnabled]
+  );
+
+  const refreshAutotileNeighbors = useCallback(
+    (grid, cx, cy, stem) =>
+      refreshAutotileNeighborsOp(grid, cx, cy, stem, tiles, autotileEnabled),
+    [tiles, autotileEnabled]
+  );
+
+  function paintCell(x, y, options = {}) {
+    const newCells = cells.map(row => [...row]);
+    if (inBounds(newCells, x, y)) {
+      const targetTile = resolveAutotileVariant(x, y, selectedTile, newCells);
+      newCells[y][x] = targetTile;
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      refreshAutotileNeighbors(newCells, x, y, stem);
+    }
+    const newHeights = preserveHeight
+      ? heights
+      : heights.map((row, rowIdx) =>
+          row.map((h, colIdx) => (rowIdx === y && colIdx === x ? currentHeight : h))
+        );
+    setCells(newCells);
+    if (!preserveHeight) setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function applyHeightOpAt(grid, x, y) {
+    return computeHeightOpAt(grid, x, y, {
+      op: heightBrushOp,
+      currentHeight,
+      inBounds: (cx, cy) => inBounds(cells, cx, cy),
+    });
+  }
+
+  function paintHeightCell(x, y, options = {}) {
+    const nextVal = applyHeightOpAt(heights, x, y);
+    const newHeights = heights.map((row, rowIdx) =>
+      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? nextVal : h))
+    );
+    setHeights(newHeights);
+    pushHistory(cells, newHeights, attributes, {}, options);
+  }
+
+  function paintHeightLine(x0, y0, x1, y1, options = {}) {
+    const newHeights = heights.map(row => [...row]);
+    lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
+      if (inBounds(cells, cx, cy)) newHeights[cy][cx] = applyHeightOpAt(heights, cx, cy);
+    });
+    setHeights(newHeights);
+    pushHistory(cells, newHeights, attributes, {}, options);
+  }
+
+  function paintLine(x0, y0, x1, y1, options = {}) {
+    const newCells = cells.map(row => [...row]);
+    const newHeights = preserveHeight ? heights : heights.map(row => [...row]);
+    const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+    const pts = lineCells(x0, y0, x1, y1);
+    pts.forEach(([cx, cy]) => {
+      if (cy >= 0 && cy < newCells.length && cx >= 0 && cx < newCells[0].length) {
+        newCells[cy][cx] = resolveAutotileVariant(cx, cy, selectedTile, newCells);
+        if (!preserveHeight) newHeights[cy][cx] = currentHeight;
+      }
+    });
+    if (autotileEnabled) {
+      pts.forEach(([cx, cy]) => refreshAutotileNeighbors(newCells, cx, cy, stem));
+    }
+    setCells(newCells);
+    if (!preserveHeight) setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function eraseLine(x0, y0, x1, y1, options = {}) {
+    const newCells = cells.map(row => [...row]);
+    const newHeights = heights.map(row => [...row]);
+    for (const [cx, cy] of lineCells(x0, y0, x1, y1)) {
+      if (inBounds(newCells, cx, cy)) {
+        newCells[cy][cx] = 'EMPTY';
+        newHeights[cy][cx] = 0;
+      }
+    }
+    setCells(newCells);
+    setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function eraseCell(x, y, options = {}) {
+    const prevTile = cells[y]?.[x];
+    const newCells = cells.map((row, rowIdx) =>
+      row.map((cell, colIdx) => (rowIdx === y && colIdx === x ? 'EMPTY' : cell))
+    );
+    if (autotileEnabled && typeof prevTile === 'string' && prevTile !== 'EMPTY') {
+      const stem = prevTile.replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      refreshAutotileNeighbors(newCells, x, y, stem);
+    }
+    const newHeights = heights.map((row, rowIdx) =>
+      row.map((h, colIdx) => (rowIdx === y && colIdx === x ? 0 : h))
+    );
+    setCells(newCells);
+    setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes, {}, options);
+  }
+
+  function fillCell(startX, startY) {
+    if (!inBounds(cells, startX, startY)) return;
+    const targetTile = cells[startY][startX];
+    const targetHeight = heights[startY]?.[startX] ?? 0;
+    if (targetTile === selectedTile && (preserveHeight || targetHeight === currentHeight)) return;
+    const newCells = cells.map(row => [...row]);
+    const newHeights = preserveHeight ? heights : heights.map(row => [...row]);
+    const visited = new Set();
+    const filled = [];
+    const queue = [[startX, startY]];
+    while (queue.length > 0) {
+      const [cx, cy] = queue.shift();
+      const key = `${cx},${cy}`;
+      if (visited.has(key) || !inBounds(newCells, cx, cy)) continue;
+      if (newCells[cy][cx] !== targetTile) continue;
+      visited.add(key);
+      newCells[cy][cx] = selectedTile;
+      if (!preserveHeight) newHeights[cy][cx] = currentHeight;
+      filled.push([cx, cy]);
+      queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    }
+    if (autotileEnabled) {
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      for (const [fx, fy] of filled) {
+        newCells[fy][fx] = resolveAutotileVariant(fx, fy, selectedTile, newCells);
+        refreshAutotileNeighbors(newCells, fx, fy, stem);
+      }
+    }
+    setCells(newCells);
+    if (!preserveHeight) setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes);
+  }
+
+  function paintRect(x0, y0, x1, y1) {
+    const minX = Math.max(0, Math.min(x0, x1));
+    const maxX = Math.min((cells[0]?.length || 1) - 1, Math.max(x0, x1));
+    const minY = Math.max(0, Math.min(y0, y1));
+    const maxY = Math.min(cells.length - 1, Math.max(y0, y1));
+    const newCells = cells.map((row, ry) =>
+      ry >= minY && ry <= maxY
+        ? row.map((c, cx) => (cx >= minX && cx <= maxX ? selectedTile : c))
+        : [...row]
+    );
+    if (autotileEnabled) {
+      const stem = String(selectedTile || '').replace(/_(N|S|E|W|NE|NW|SE|SW|EDGE)$/i, '');
+      for (let ry = minY; ry <= maxY; ry++) {
+        for (let cx = minX; cx <= maxX; cx++) {
+          newCells[ry][cx] = resolveAutotileVariant(cx, ry, selectedTile, newCells);
+          refreshAutotileNeighbors(newCells, cx, ry, stem);
+        }
+      }
+    }
+    const newHeights = preserveHeight
+      ? heights
+      : heights.map((row, ry) =>
+          ry >= minY && ry <= maxY
+            ? row.map((h, cx) => (cx >= minX && cx <= maxX ? currentHeight : h))
+            : [...row]
+        );
+    setCells(newCells);
+    if (!preserveHeight) setHeights(newHeights);
+    pushHistory(newCells, newHeights, attributes);
+  }
+
+  function pickCell(x, y) {
+    const pickedTile = cells[y]?.[x];
+    if (pickedTile && pickedTile !== 'EMPTY') {
+      setSelectedTile(pickedTile);
+      setCurrentHeight(heights[y]?.[x] || 0);
+      setSelectedCell({ x, y });
+    }
+  }
+
+  function resizeMap(width, height) {
+    const newCells = [];
+    const newHeights = [];
+    const newAttributes = [];
+
+    for (let y = 0; y < height; y++) {
+      const row = [];
+      const heightRow = [];
+      const attrRow = [];
+      for (let x = 0; x < width; x++) {
+        if (y < cells.length && x < (cells[0]?.length || 0)) {
+          row.push(cells[y][x]);
+          heightRow.push(heights[y]?.[x] || 0);
+          attrRow.push(attributes[y]?.[x] || {});
+        } else {
+          row.push('EMPTY');
+          heightRow.push(0);
+          attrRow.push({});
+        }
+      }
+      newCells.push(row);
+      newHeights.push(heightRow);
+      newAttributes.push(attrRow);
+    }
+
+    setCells(newCells);
+    setHeights(newHeights);
+    setAttributes(newAttributes);
+    pushHistory(newCells, newHeights, newAttributes);
+
+    if (map) {
+      setMap({ ...map, bounds: [0, 0, width, height] });
+    }
+  }
+
+  function clearMap() {
+    const newCells = cells.map(row => row.map(() => 'EMPTY'));
+    const newHeights = heights.map(row => row.map(() => 0));
+    const newAttributes = attributes.map(row => row.map(() => ({})));
+    setCells(newCells);
+    setHeights(newHeights);
+    setAttributes(newAttributes);
+    setCurrentHeight(0);
+    pushHistory(newCells, newHeights, newAttributes);
+  }
+
+  function copyCell() {
+    const target = selectedCell || hoveredCell;
+    if (!target || !inBounds(cells, target.x, target.y)) return;
+    setCopiedCell({
+      tile: cells[target.y][target.x],
+      height: heights[target.y]?.[target.x] ?? 0,
+      attr: attributes[target.y]?.[target.x] ? { ...attributes[target.y][target.x] } : {},
+    });
+    toast.info(`Copied cell (${target.x}, ${target.y})`);
+  }
+
+  function pasteCell() {
+    if (!copiedCell) return;
+    const target = hoveredCell || selectedCell;
+    if (!target || !inBounds(cells, target.x, target.y)) return;
+    const newCells = cells.map((row, ry) =>
+      ry === target.y ? row.map((c, cx) => (cx === target.x ? copiedCell.tile : c)) : row
+    );
+    const newHeights = heights.map((row, ry) =>
+      ry === target.y ? row.map((h, cx) => (cx === target.x ? copiedCell.height : h)) : row
+    );
+    const newAttrs = attributes.map((row, ry) =>
+      ry === target.y ? row.map((a, cx) => (cx === target.x ? { ...copiedCell.attr } : a)) : row
+    );
+    setCells(newCells);
+    setHeights(newHeights);
+    setAttributes(newAttrs);
+    pushHistory(newCells, newHeights, newAttrs);
+    toast.info(`Pasted cell at (${target.x}, ${target.y})`);
+  }
+
+  return {
+    copiedCell,
+    paintCell,
+    paintHeightCell,
+    paintHeightLine,
+    paintLine,
+    eraseLine,
+    eraseCell,
+    fillCell,
+    paintRect,
+    pickCell,
+    resizeMap,
+    clearMap,
+    copyCell,
+    pasteCell,
+  };
+}

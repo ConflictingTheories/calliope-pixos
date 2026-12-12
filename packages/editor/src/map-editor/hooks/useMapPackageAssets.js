@@ -1,0 +1,402 @@
+/*
+ * ---------------------------------------------------------------
+ *        PixoSpritz – Editor – Map Package Assets & Hot-Reload Hook
+ * ---------------------------------------------------------------
+ * Discovers sprites, 3D models (.obj/.gltf/.glb), scripts, tilesets,
+ * audio, modes, GLTF animation clips, preview meshes, and cross-map
+ * portals from the active ZIP package, and handles live tileset
+ * hot-reloading.
+ */
+
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { debug } from '../../shared/debug-logger.js';
+import { loadTilesetWithExtends } from '../../shared/extends-utils.js';
+import { readZipEntryData } from '../../shell/zipEntryData.js';
+import { resolveAssetPath } from '../model/mapDocument.js';
+import {
+  discoverPackageModels,
+  extractGltfAnimations,
+  parseObjPreviewMesh,
+  parseGltfPreviewMesh,
+} from '../model/mapModels.js';
+import { isPortalSprite } from '../render/mapWebGLRenderer.js';
+
+async function readZipTextSafe(zip, targetPath) {
+  if (!zip || !targetPath) return null;
+  if (typeof zip.file === 'function') {
+    const entry = zip.file(targetPath);
+    return entry?.async ? entry.async('string') : null;
+  }
+  const walk = (node, prefix = '') => {
+    for (const child of node?.children || []) {
+      const parentPath = prefix ? `${prefix}/${child.name}` : child.name;
+      const fullPath = child.fullName?.includes('/') ? child.fullName : parentPath;
+      if (!child.directory && fullPath === targetPath) return child;
+      if (child.directory) {
+        const found = walk(child, parentPath);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const entry = walk(zip.root || zip);
+  if (!entry) return null;
+  if (typeof entry.getText === 'function') return entry.getText();
+  if (entry.data?.getData) {
+    const stream = new TransformStream();
+    const textPromise = new Response(stream.readable).text();
+    await entry.data.getData(stream.writable);
+    return textPromise;
+  }
+  return null;
+}
+
+export function useMapPackageAssets({
+  zip,
+  manifest,
+  map,
+  objects,
+  propTileset,
+  propGeometry,
+  propTiles,
+  propTextureAtlas,
+  onDefaultObjectType,
+}) {
+  const [tileset, setLiveTileset] = useState(propTileset);
+  const [geometry, setLiveGeometry] = useState(propGeometry);
+  const [tiles, setLiveTiles] = useState(propTiles);
+  const [textureAtlas, setLiveTextureAtlas] = useState(propTextureAtlas);
+
+  useEffect(() => {
+    setLiveTileset(propTileset);
+  }, [propTileset]);
+  useEffect(() => {
+    setLiveGeometry(propGeometry);
+  }, [propGeometry]);
+  useEffect(() => {
+    setLiveTiles(propTiles);
+  }, [propTiles]);
+  useEffect(() => {
+    setLiveTextureAtlas(propTextureAtlas);
+  }, [propTextureAtlas]);
+
+  const [availableSprites, setAvailableSprites] = useState([]);
+  const [availableObjects, setAvailableObjects] = useState([]);
+  const [availableModelAssets, setAvailableModelAssets] = useState([]);
+  const [gltfAnimationsByType, setGltfAnimationsByType] = useState({});
+  const zipEntryMapRef = useRef(new Map());
+  const modelMeshCacheRef = useRef(new Map());
+  const [modelMeshVersion, setModelMeshVersion] = useState(0);
+  const [availableScripts, setAvailableScripts] = useState([]);
+  const [availableTilesets, setAvailableTilesets] = useState([]);
+  const [availableAudio, setAvailableAudio] = useState([]);
+  const [availableModes, setAvailableModes] = useState([]);
+  const [portalsByMap, setPortalsByMap] = useState({});
+
+  const onDefaultObjectTypeRef = useRef(onDefaultObjectType);
+  onDefaultObjectTypeRef.current = onDefaultObjectType;
+
+  const reloadActiveTileset = useCallback(
+    async targetTilesetName => {
+      const tsName = targetTilesetName || map?.tileset || propTileset?.name;
+      if (!zip || !tsName) return;
+      try {
+        const resolved = await loadTilesetWithExtends(zip, tsName, readZipEntryData);
+        if (!resolved) return;
+        setLiveTileset(resolved);
+        setLiveGeometry(resolved.geometry || {});
+        setLiveTiles(resolved.tiles || {});
+
+        if (resolved.src) {
+          const allEntries = [];
+          const walk = (node, prefix = '') => {
+            for (const child of node?.children || []) {
+              const p = prefix ? `${prefix}/${child.name}` : child.name;
+              if (p.includes('__MACOSX') || child.name.startsWith('._')) continue;
+              if (child.directory) walk(child, p);
+              else
+                allEntries.push({
+                  entry: child,
+                  path: child.fullName?.includes('/') ? child.fullName : p,
+                });
+            }
+          };
+          walk(zip.root || zip);
+          const resolvedPath = resolveAssetPath(
+            resolved.src,
+            allEntries.map(e => e.path),
+            { fromPath: `tilesets/${tsName}/tileset.json` }
+          );
+          const texMatch = resolvedPath ? allEntries.find(e => e.path === resolvedPath) : null;
+          if (texMatch) {
+            const bytes = await readZipEntryData(texMatch.entry, false);
+            if (bytes && bytes.length) {
+              const ext = resolvedPath.split('.').pop().toLowerCase();
+              const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+              let binary = '';
+              const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+              for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
+              setLiveTextureAtlas(`data:${mime};base64,${btoa(binary)}`);
+            }
+          }
+        }
+      } catch (err) {
+        debug('MapEditor3D', 'Failed to hot-reload tileset:', err);
+      }
+    },
+    [zip, map?.tileset, propTileset?.name]
+  );
+
+  // Hot-reload tiles, geometry, and tileset atlas whenever those files are saved
+  useEffect(() => {
+    if (!zip) return undefined;
+    const onPackageFileSaved = event => {
+      const savedPath = String(event?.detail?.path || '').toLowerCase();
+      if (!savedPath) return;
+      const isTilesetAsset =
+        savedPath.endsWith('/tiles.json') ||
+        savedPath === 'tiles.json' ||
+        savedPath.endsWith('/geometry.json') ||
+        savedPath === 'geometry.json' ||
+        savedPath.endsWith('/tileset.json') ||
+        savedPath === 'tileset.json' ||
+        (tileset?.src && savedPath.endsWith(String(tileset.src).toLowerCase().split('/').pop()));
+      if (isTilesetAsset) {
+        reloadActiveTileset();
+      }
+    };
+    document.addEventListener('px:package-file-saved', onPackageFileSaved);
+    return () => document.removeEventListener('px:package-file-saved', onPackageFileSaved);
+  }, [zip, tileset?.src, reloadActiveTileset]);
+
+  // Reload if the user switches the map's Tileset Reference in Sky & Mode
+  const initialTilesetNameRef = useRef(propTileset?.name || null);
+  useEffect(() => {
+    if (!zip || !map?.tileset) return;
+    if (initialTilesetNameRef.current === null) {
+      initialTilesetNameRef.current = map.tileset;
+      return;
+    }
+    if (map.tileset !== initialTilesetNameRef.current) {
+      initialTilesetNameRef.current = map.tileset;
+      reloadActiveTileset(map.tileset);
+    }
+  }, [zip, map?.tileset, reloadActiveTileset]);
+
+  // Discover available sprite, 3D model (.obj/.gltf/.glb), object, and script files from package
+  useEffect(() => {
+    if (!zip) return undefined;
+    let cancelled = false;
+
+    const spriteTypes = new Set();
+    const scriptPaths = new Set();
+    const tilesetNames = new Set();
+    const audioPaths = new Set();
+    const modeNames = new Set(
+      (manifest?.modes || []).map(m => (typeof m === 'string' ? m : m?.name)).filter(Boolean)
+    );
+
+    try {
+      let entries = [];
+      const entryMap = new Map();
+      if (typeof zip.entries === 'function') {
+        entries = Array.from(zip.entries());
+        for (const e of entries) {
+          if (!e.directory) {
+            const p = String(e.fullName || e.name || '').replace(/^\/+/, '');
+            if (p) entryMap.set(p, e);
+          }
+        }
+      } else if (zip.root) {
+        const buildList = (node, path = '', list = []) => {
+          if (node.children) {
+            node.children.forEach(child => {
+              const fullPath = path ? `${path}/${child.name}` : child.name;
+              if (!child.directory) {
+                const item = { name: child.name, fullName: fullPath, entry: child };
+                list.push(item);
+                entryMap.set(fullPath, child);
+              }
+              buildList(child, fullPath, list);
+            });
+          }
+          return list;
+        };
+        entries = buildList(zip.root);
+      }
+      zipEntryMapRef.current = entryMap;
+      modelMeshCacheRef.current.clear();
+
+      entries.forEach(entry => {
+        const fullPath = entry.fullName || entry.name;
+        if (fullPath.includes('__MACOSX') || fullPath.includes('/.')) return;
+
+        if (fullPath.startsWith('sprites/') && fullPath.endsWith('.json')) {
+          const typePath = fullPath.replace('sprites/', '').replace('.json', '');
+          if (!typePath.startsWith('objects/') && !typePath.startsWith('furniture/')) {
+            spriteTypes.add(typePath);
+          }
+        }
+        if (fullPath.endsWith('.pxs') || fullPath.endsWith('.pxc')) {
+          scriptPaths.add(fullPath);
+        }
+        const tsMatch = fullPath.match(/^tilesets\/([^/]+)\/tileset\.json$/);
+        if (tsMatch) tilesetNames.add(tsMatch[1]);
+        if (/\.(mp3|wav|ogg)$/i.test(fullPath)) audioPaths.add(fullPath);
+        const modeMatch = fullPath.match(/^modes\/([^/]+)\//);
+        if (modeMatch) modeNames.add(modeMatch[1]);
+      });
+
+      const modelAssets = discoverPackageModels(entries);
+      setAvailableModelAssets(modelAssets);
+      setAvailableObjects(modelAssets.map(m => m.type));
+      onDefaultObjectTypeRef.current?.(modelAssets);
+      setAvailableSprites(Array.from(spriteTypes).sort());
+      setAvailableScripts(Array.from(scriptPaths).sort());
+      setAvailableTilesets(Array.from(tilesetNames).sort());
+      setAvailableAudio(Array.from(audioPaths).sort());
+      setAvailableModes(Array.from(modeNames).sort());
+
+      const gltfModels = modelAssets.filter(m => m.format === 'gltf' || m.format === 'glb');
+      if (gltfModels.length > 0) {
+        (async () => {
+          const animMap = {};
+          for (const m of gltfModels) {
+            try {
+              const rawEntry = entryMap.get(m.path);
+              if (!rawEntry) continue;
+              const data = await readZipEntryData(rawEntry, m.format === 'gltf');
+              animMap[m.type] = extractGltfAnimations(data, m.format === 'glb');
+            } catch {
+              animMap[m.type] = [];
+            }
+          }
+          if (!cancelled) setGltfAnimationsByType(animMap);
+        })();
+      } else {
+        setGltfAnimationsByType({});
+      }
+    } catch (err) {
+      console.error('[MapEditor3D] Failed to discover package assets:', err);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, manifest?.modes]);
+
+  // Load lightweight 3D preview meshes for placed .obj/.gltf/.glb objects
+  useEffect(() => {
+    if (!zip || !objects.length || !availableModelAssets.length) return undefined;
+    let cancelled = false;
+    const entryMap = zipEntryMapRef.current;
+    const cache = modelMeshCacheRef.current;
+    const needed = new Set(objects.map(o => o?.type).filter(Boolean));
+
+    (async () => {
+      let loadedAny = false;
+      for (const type of needed) {
+        if (cache.has(type)) continue;
+        const asset = availableModelAssets.find(m => m.type === type);
+        if (!asset || asset.format === 'sprite') {
+          cache.set(type, null);
+          continue;
+        }
+        const rawEntry = entryMap.get(asset.path);
+        if (!rawEntry) {
+          cache.set(type, null);
+          continue;
+        }
+        try {
+          if (asset.format === 'obj') {
+            const txt = await readZipEntryData(rawEntry, true);
+            cache.set(type, parseObjPreviewMesh(txt));
+          } else if (asset.format === 'glb') {
+            const bytes = await readZipEntryData(rawEntry, false);
+            cache.set(type, parseGltfPreviewMesh(bytes, true));
+          } else if (asset.format === 'gltf') {
+            const txt = await readZipEntryData(rawEntry, true);
+            const dir = asset.path.includes('/')
+              ? asset.path.slice(0, asset.path.lastIndexOf('/') + 1)
+              : '';
+            const parsedJson = JSON.parse(txt || '{}');
+            const extBufs = [];
+            for (const buf of parsedJson.buffers || []) {
+              if (buf.uri && !buf.uri.startsWith('data:')) {
+                const binEntry =
+                  entryMap.get(`${dir}${buf.uri}`) || entryMap.get(`models/${buf.uri}`);
+                const binBytes = binEntry ? await readZipEntryData(binEntry, false) : null;
+                extBufs.push(
+                  binBytes
+                    ? binBytes.buffer.slice(
+                        binBytes.byteOffset,
+                        binBytes.byteOffset + binBytes.byteLength
+                      )
+                    : new ArrayBuffer(0)
+                );
+              } else {
+                extBufs.push(new ArrayBuffer(0));
+              }
+            }
+            cache.set(type, parseGltfPreviewMesh(txt, false, extBufs));
+          }
+          loadedAny = true;
+        } catch {
+          cache.set(type, null);
+        }
+      }
+      if (!cancelled && loadedAny) setModelMeshVersion(v => v + 1);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, objects, availableModelAssets]);
+
+  // Discover portals across all maps in manifest for seamless portal linking
+  useEffect(() => {
+    if (!zip || !manifest?.maps?.length) return undefined;
+    let cancelled = false;
+    (async () => {
+      const result = {};
+      for (const mapId of manifest.maps) {
+        try {
+          const txt = await readZipTextSafe(zip, `maps/${mapId}/map.json`);
+          if (!txt) continue;
+          const data = JSON.parse(txt);
+          result[mapId] = (data.sprites || []).filter(isPortalSprite).map(s => ({
+            id: s.id,
+            x: Array.isArray(s.pos) ? (s.pos[0] ?? 0) : 0,
+            y: Array.isArray(s.pos) ? (s.pos[1] ?? 0) : 0,
+            z: Array.isArray(s.pos) ? (s.pos[2] ?? 0) : 0,
+            targetMap: s.zones?.[0] || null,
+            targetPortal: s.targetPortal || null,
+          }));
+        } catch {
+          // ignore unreadable map
+        }
+      }
+      if (!cancelled) setPortalsByMap(result);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [zip, manifest?.maps]);
+
+  return {
+    tileset,
+    geometry,
+    tiles,
+    textureAtlas,
+    reloadActiveTileset,
+    availableSprites,
+    availableObjects,
+    availableModelAssets,
+    gltfAnimationsByType,
+    modelMeshCacheRef,
+    modelMeshVersion,
+    availableScripts,
+    availableTilesets,
+    availableAudio,
+    availableModes,
+    portalsByMap,
+  };
+}

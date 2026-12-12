@@ -178,7 +178,11 @@ function parseScript(text) {
         scene.events.push({ type: 'end', payload: {}, blocking: false });
         return;
       case 'parallel':
-        for (const sub of ev.events || []) adaptEvent(sub);
+        scene.events.push({
+          type: 'parallel',
+          payload: { events: (ev.events || []).map(sub => ({ ...sub })) },
+          blocking: true,
+        });
         return;
       case 'text':
         scene.events.push({
@@ -186,6 +190,115 @@ function parseScript(text) {
           actor: ev.args?.speaker || ev.args?.actor || '',
           payload: { text: ev.raw || '', meta: ev.args || {} },
           blocking: true,
+        });
+        return;
+      case 'audio':
+      case 'music':
+      case 'sfx':
+        scene.events.push({
+          type: 'audio',
+          payload: {
+            subcmd: ev.subcmd || 'play',
+            target: ev.target || '',
+            args: { ...(ev.args || {}), subcmd: ev.subcmd || 'play', target: ev.target || '' },
+          },
+          blocking: false,
+        });
+        return;
+      case 'set':
+        scene.events.push({
+          type: 'set',
+          payload: {
+            key: ev.key || '',
+            value: ev.value !== undefined ? ev.value : '',
+            args: { key: ev.key || '', value: ev.value !== undefined ? ev.value : '' },
+          },
+          blocking: false,
+        });
+        return;
+      case 'timescale':
+        scene.events.push({
+          type: 'timescale',
+          payload: {
+            scale: Number(ev.scale ?? 1),
+            durationMs: Number(ev.durationMs ?? 0),
+            args: { scale: Number(ev.scale ?? 1), durationMs: Number(ev.durationMs ?? 0) },
+          },
+          blocking: false,
+        });
+        return;
+      case 'damage':
+        scene.events.push({
+          type: 'damage',
+          payload: {
+            amount: Number(ev.amount ?? 0),
+            x: Number(ev.x ?? 0),
+            y: Number(ev.y ?? 0),
+            kind: ev.kind || 'damage',
+            args: { amount: Number(ev.amount ?? 0), x: Number(ev.x ?? 0), y: Number(ev.y ?? 0), kind: ev.kind || 'damage' },
+          },
+          blocking: true,
+        });
+        return;
+      case 'vfx':
+        scene.events.push({
+          type: 'vfx',
+          payload: {
+            preset: ev.preset || 'spark',
+            x: Number(ev.x ?? 0),
+            y: Number(ev.y ?? 0),
+            z: Number(ev.z ?? 1),
+            args: { preset: ev.preset || 'spark', x: Number(ev.x ?? 0), y: Number(ev.y ?? 0), z: Number(ev.z ?? 1) },
+          },
+          blocking: false,
+        });
+        return;
+      case 'camera':
+        scene.events.push({
+          type: 'camera',
+          payload: {
+            subcmd: ev.subcmd || '',
+            params: ev.params || [],
+            args: { subcmd: ev.subcmd || '', ...(ev.args || {}) },
+          },
+          blocking: false,
+        });
+        return;
+      case 'hitstop':
+        scene.events.push({
+          type: 'hitstop',
+          payload: {
+            duration: Number(ev.duration || 140),
+            args: { duration: Number(ev.duration || 140) },
+          },
+          blocking: true,
+        });
+        return;
+      case 'effect':
+      case 'atmosphere':
+      case 'fog':
+      case 'bloom':
+      case 'focal':
+      case 'skybox':
+      case 'light':
+      case 'shader':
+        scene.events.push({
+          type: ev.type,
+          payload: {
+            raw: [ev.subcmd, ev.preset, ev.target, ...(ev.params || [])].filter(Boolean).join(' '),
+            args: { ...(ev.args || {}), subcmd: ev.subcmd || '' },
+          },
+          blocking: false,
+        });
+        return;
+      case 'stagemode':
+        scene.events.push({
+          type: 'stagemode',
+          payload: {
+            enabled: ev.enabled !== false,
+            args: { enabled: ev.enabled !== false },
+          },
+          blocking: false,
         });
         return;
       default:
@@ -236,6 +349,10 @@ const CutscenePlayer = forwardRef(
     const [pendingChoice, setPendingChoice] = useState(null);
     const [zoneBanner, setZoneBanner] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
+    const [cameraTransform, setCameraTransform] = useState({ x: 0, y: 0, scale: 1, rotate: 0 });
+    const [activeVFX, setActiveVFX] = useState(null);
+    const [damagePopups, setDamagePopups] = useState([]);
+    const [playbackSpeed, setPlaybackSpeed] = useState(1);
     const stopFlag = useRef(false);
     const resourceCache = useRef({});
     const stageRef = useRef(null);
@@ -988,11 +1105,38 @@ const CutscenePlayer = forwardRef(
         ev.type === 'bloom' ||
         ev.type === 'focal' ||
         ev.type === 'skybox' ||
-        ev.type === 'light' ||
-        ev.type === 'shader'
+        ev.type === 'light'
       ) {
-        setZoneBanner(`✨ @${ev.type} ${ev.payload?.raw || ''}`.trim());
-        await waitMs(ev.type === 'hitstop' ? Number(ev.payload?.raw) || 140 : 280);
+        const args = ev.payload?.args || {};
+        // Camera commands apply visual transforms to the stage
+        if (ev.type === 'camera') {
+          return handleCameraEvent(args);
+        }
+        // VFX: show particle burst overlay
+        if (ev.type === 'vfx') {
+          setActiveVFX({ preset: args.preset || 'spark', x: args.x, y: args.y, z: args.z });
+          const tid = setTimeout(() => setActiveVFX(null), 600);
+          pendingTimersRef.current.add(tid);
+          return waitMs(Number(args.duration) || 280);
+        }
+        // Hit-stop: freeze playback briefly
+        if (ev.type === 'hitstop') {
+          return waitMs(Number(args.duration || args.ms || 140));
+        }
+        // Damage: show floating damage popup
+        if (ev.type === 'damage') {
+          const amount = args.amount ?? 0;
+          const kind = args.kind || 'damage';
+          const color = kind === 'crit' ? '#fbbf24' : '#ffffff';
+          const popup = { x: args.x ?? 50, y: args.y ?? 30, amount, kind, color };
+          setDamagePopups(prev => [...prev, popup]);
+          const tid = setTimeout(() => setDamagePopups(prev => prev.slice(0, -1)), 1000);
+          pendingTimersRef.current.add(tid);
+          return waitMs(280);
+        }
+        // Atmospheric / render effects: apply to stage via banner + state
+        setZoneBanner(`✨ @${ev.type} ${args.raw || ''}`.trim());
+        await waitMs(280);
         setZoneBanner(null);
         return;
       }
@@ -1003,6 +1147,98 @@ const CutscenePlayer = forwardRef(
       if (ev.type === 'transition') return doTransition(ev);
       if (ev.type === 'waitInput') return waitInput();
       if (ev.type === 'wait') return waitMs(ev.payload.ms || 200);
+
+      // Audio: play BGM/SFX through Audio element
+      if (ev.type === 'audio') {
+        const subcmd = ev.payload?.subcmd || 'play';
+        const target = ev.payload?.target || '';
+        const aArgs = ev.payload?.args || {};
+        if (target && typeof Audio !== 'undefined') {
+          try {
+            if (subcmd === 'sfx') {
+              const sfx = new Audio(target);
+              sfx.volume = Number(aArgs.volume ?? 0.8);
+              sfx.play().catch(() => {});
+            } else {
+              // play/crossfade/stop BGM
+              if (bgmRef.current) {
+                bgmRef.current.pause();
+                bgmRef.current = null;
+              }
+              if (subcmd !== 'stop') {
+                const audio = new Audio(target);
+                audio.loop = subcmd === 'play' || subcmd === 'crossfade';
+                audio.volume = Number(aArgs.volume ?? 0.7);
+                bgmRef.current = audio;
+                audio.play().catch(() => {});
+              }
+            }
+          } catch {
+            // Audio playback blocked or failed — non-fatal in preview
+          }
+        }
+        return waitMs(Number(aArgs.duration || aArgs.dur) || 200);
+      }
+
+      // Timescale: adjust playback speed multiplier
+      if (ev.type === 'timescale') {
+        const tArgs = ev.payload?.args || {};
+        setPlaybackSpeed(Number(tArgs.scale ?? 1));
+        const durationMs = Number(tArgs.durationMs ?? 0);
+        if (durationMs > 0) {
+          const prev = playbackSpeed;
+          await waitMs(durationMs);
+          setPlaybackSpeed(prev);
+        }
+        return;
+      }
+
+      // Stagemode: toggle live/backdrop mode
+      if (ev.type === 'stagemode' || ev.type === 'live3d') {
+        const sArgs = ev.payload?.args || {};
+        const enabled = sArgs.enabled !== false;
+        setSceneMode(enabled ? 'live' : 'backdrop');
+        if (!enabled) setBackdropSrc(null);
+        return waitMs(Number(sArgs.duration || 350));
+      }
+
+      // Set / setFlag: set a cutscene variable
+      if (ev.type === 'set') {
+        const sArgs = ev.payload?.args || {};
+        setZoneBanner(`🏷️ ${sArgs.key} = ${sArgs.value}`);
+        await waitMs(280);
+        setZoneBanner(null);
+        return;
+      }
+
+      // RunScript: execute a PixoScript (preview shows banner; full runtime executes)
+      if (ev.type === 'runScript' || ev.type === 'hook') {
+        const rArgs = ev.payload?.args || {};
+        const name = rArgs.name || rArgs.script || '';
+        setZoneBanner(`▶️ runScript ${name}`);
+        await waitMs(400);
+        setZoneBanner(null);
+        return;
+      }
+
+      // Parallel: execute sub-events concurrently
+      if (ev.type === 'parallel') {
+        const subEvents = ev.payload?.events || [];
+        await Promise.allSettled(
+          subEvents.map(sub => handleEvent(sub))
+        );
+        return;
+      }
+
+      // Shader: apply visual effect banner
+      if (ev.type === 'shader') {
+        const sArgs = ev.payload?.args || {};
+        setZoneBanner(`🎨 @effect ${sArgs.effect || sArgs.name || 'clear'}`);
+        await waitMs(280);
+        setZoneBanner(null);
+        return;
+      }
+
       return Promise.resolve();
     }
 
@@ -1433,24 +1669,109 @@ const CutscenePlayer = forwardRef(
         return Promise.resolve();
       }
 
+      // runScript - Execute a PixoScript (preview shows banner; full runtime executes)
+      if (hookType === 'runScript') {
+        const scriptName = ev.payload.args?.name || ev.payload.args?.script || '';
+        setZoneBanner(`▶️ runScript ${scriptName}`);
+        return waitMs(400).then(() => {
+          setZoneBanner(null);
+        });
+      }
+
       return Promise.resolve();
     }
 
     function doTransition(ev) {
       return new Promise(resolve => {
-        const name = ev.payload.name;
+        const name = String(ev.payload.name || 'fade').toLowerCase();
         const params = ev.payload.params || {};
-        if (name === 'fadeOutBackdrop') {
+        const duration = Number(params.duration || 300);
+        if (name === 'fadeoutbackdrop' || name === 'fade' || name === 'fade-out') {
           setBackdropSrc(null);
-          setTimeout(resolve, params.duration || 300);
+          setTimeout(resolve, duration);
         } else if (name === 'wipe') {
           setCutinVisible(false);
           setPortraitVisible(false);
-          setTimeout(resolve, params.duration || 300);
+          setTimeout(resolve, duration);
+        } else if (name === 'iris_in' || name === 'iris-in') {
+          setZoneBanner('🌀 Iris In transition');
+          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
+        } else if (name === 'pixel_dissolve' || name === 'pixel-dissolve') {
+          setZoneBanner('🟫 Pixel Dissolve transition');
+          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
+        } else if (name === 'curtain' || name === 'wipe') {
+          setZoneBanner('🎭 Curtain transition');
+          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
         } else {
-          resolve();
+          setZoneBanner(`✨ Transition: ${name}`);
+          setTimeout(() => { setZoneBanner(null); resolve(); }, duration);
         }
       });
+    }
+
+    /**
+     * Apply camera commands as visual transforms on the preview stage.
+     * Mirrors PxcPlayer camera subcmds: shake, zoom, pan, pop, reset, target, focus, bind/unbind.
+     */
+    function handleCameraEvent(args = {}) {
+      const subcmd = String(args.subcmd || '').toLowerCase();
+      const durationMs = Number(args.duration || 300);
+      if (subcmd === 'shake') {
+        const intensity = Number(args.intensity ?? 8);
+        let shake = 0;
+        const shakeInterval = setInterval(() => {
+          if (stopFlag.current) { clearInterval(shakeInterval); setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 }); return; }
+          shake = (shake + 1) % 6;
+          const dx = (Math.random() - 0.5) * intensity;
+          const dy = (Math.random() - 0.5) * intensity;
+          setCameraTransform({ x: dx, y: dy, scale: 1, rotate: 0 });
+        }, 25);
+        setTimeout(() => {
+          clearInterval(shakeInterval);
+          setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+        }, durationMs);
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'zoom') {
+        const dist = Number(args.distance ?? 10);
+        const scale = Math.max(0.5, Math.min(2, 10 / dist));
+        setCameraTransform({ x: 0, y: 0, scale, rotate: 0 });
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'pan') {
+        const deg = Number(args.yaw ?? 90);
+        setCameraTransform({ x: deg * 2, y: 0, scale: 1, rotate: 0 });
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'pop') {
+        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'reset') {
+        setCameraTransform({ x: 0, y: 0, scale: 1, rotate: 0 });
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'target') {
+        const raw = args.target ?? '';
+        const coords = String(raw).replace(/][()[]/g, '').split(',').map(Number);
+        if (coords.length >= 2 && coords.every(n => Number.isFinite(n))) {
+          setCameraTransform({ x: coords[0] * 4, y: -coords[1] * 4, scale: 1, rotate: 0 });
+        }
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'focus') {
+        setZoneBanner('🎯 Camera focus');
+        setTimeout(() => setZoneBanner(null), durationMs);
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'bind' || subcmd === 'follow') {
+        setSceneMode('live');
+        return waitMs(durationMs);
+      }
+      if (subcmd === 'unbind') {
+        return waitMs(durationMs);
+      }
+      return waitMs(durationMs);
     }
 
     function waitInput() {
@@ -1510,6 +1831,8 @@ const CutscenePlayer = forwardRef(
           borderRadius: 12,
           overflow: 'hidden',
           boxShadow: '0 16px 50px rgba(0,0,0,0.6)',
+          transform: `translate(${cameraTransform.x}px, ${cameraTransform.y}px) scale(${cameraTransform.scale}) rotate(${cameraTransform.rotate}deg)`,
+          transition: 'transform 0.25s ease-out',
         }}
       >
         <div
@@ -1811,6 +2134,78 @@ const CutscenePlayer = forwardRef(
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {activeVFX && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              zIndex: 20,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              animation: 'vfxPulse 0.6s ease-in-out infinite',
+            }}
+          >
+            <div
+              style={{
+                width: 120,
+                height: 120,
+                border: '3px solid #fbbf24',
+                borderRadius: '50%',
+                boxShadow: '0 0 40px #fbbf24',
+                opacity: 0.9,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                fontSize: 10,
+                fontWeight: 700,
+                color: '#fbbf24',
+                textShadow: '0 0 8px rgba(0,0,0,0.8)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              ✨ {activeVFX.preset || activeVFX.type || 'VFX'}
+            </div>
+          </div>
+        )}
+        {damagePopups.length > 0 && (
+          <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 25 }}>
+            {damagePopups.map((dp, i) => (
+              <div
+                key={i}
+                style={{
+                  position: 'absolute',
+                  left: `${dp.x || 50}%`,
+                  top: `${dp.y || 30}%`,
+                  transform: 'translate(-50%, -50%)',
+                  animation: `damageFloat 1s ease-out forwards`,
+                  fontWeight: 800,
+                  fontSize: 16,
+                  color: '#ffffff',
+                  textShadow: '0 0 10px rgba(0,0,0,0.9)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {dp.amount}
+              </div>
+            ))}
+            <style>
+              {`
+                @keyframes damageFloat {
+                  0% { transform: translate(-50%, -50%) translateY(0); opacity: 1; }
+                  100% { transform: translate(-50%, -50%) translateY(-40px); opacity: 0; }
+                }
+                @keyframes vfxPulse {
+                  0%, 100% { transform: scale(1); opacity: 0.8; }
+                  50% { transform: scale(1.15); opacity: 1; }
+                }
+              `}
+            </style>
           </div>
         )}
         {pendingChoice && (

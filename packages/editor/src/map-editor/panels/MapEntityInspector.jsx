@@ -1,0 +1,927 @@
+/*
+ * ---------------------------------------------------------------
+ *        PixoSpritz – Editor – Map Entity & Cell Inspector
+ * ---------------------------------------------------------------
+ * Contextual right-hand inspector for selected sprites, portals,
+ * 3D/2D objects, lights, or map cells.
+ */
+
+import { Fragment } from 'react';
+import PropTypes from 'prop-types';
+import { ExternalLink } from 'lucide-react';
+import { Button, Input, InputNumber, SelectPicker } from '../../ui';
+import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
+import { inBounds, rgbToHex, hexToRgb } from '../model/mapDocument.js';
+import { FACINGS } from '../model/mapUi.js';
+import {
+  BUILT_IN_BEHAVIORS,
+  SCRIPT_HOOKS,
+  isPortalSprite,
+} from '../render/mapWebGLRenderer.js';
+
+export function MapEntityInspector({
+  editorMode,
+  cells,
+  heights,
+  attributes,
+  setAttributes,
+  sprites,
+  setSprites,
+  objects,
+  setObjects,
+  lights,
+  setLights,
+  selectedSprite,
+  setSelectedSprite,
+  selectedObject,
+  setSelectedObject,
+  selectedLight,
+  setSelectedLight,
+  selectedCell,
+  setSelectedCell,
+  updateSprite,
+  removeSprite,
+  updateObject,
+  removeObject,
+  updateLight,
+  removeLight,
+  availableSprites,
+  availableObjects,
+  availableModelAssets,
+  gltfAnimationsByType,
+  availableScripts,
+  portalsByMap,
+  manifest,
+  pushHistory,
+  onOpenAsset,
+  onCreateAsset,
+  toast,
+}) {
+  const openScriptPath = raw => {
+    if (!raw || !onOpenAsset) return;
+    const clean = raw.trim();
+    if (!clean) return;
+    const candidate =
+      clean.endsWith('.pxs') || clean.endsWith('.pxc')
+        ? clean
+        : clean.startsWith('scripts/') || clean.startsWith('triggers/')
+          ? `${clean}.pxs`
+          : `scripts/${clean}.pxs`;
+    onOpenAsset(candidate);
+  };
+
+  // Render script selector using unified AssetPicker (supports pick, open, and inline create)
+  const renderScriptConnector = (label, value, onChange, placeholder = 'scripts/event.pxs') => (
+    <AssetPicker
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={availableScripts}
+      placeholder={placeholder}
+      onOpenAsset={onOpenAsset ? () => openScriptPath(value) : null}
+      onCreateAsset={onCreateAsset}
+      resolveOpenPath={raw => {
+        const clean = String(raw || '').trim();
+        if (!clean) return '';
+        return clean.endsWith('.pxs') || clean.endsWith('.pxc')
+          ? clean
+          : clean.startsWith('scripts/') || clean.startsWith('triggers/')
+            ? `${clean}.pxs`
+            : `scripts/${clean}.pxs`;
+      }}
+      createDefaultPath={`scripts/${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pxs`}
+    />
+  );
+
+  // Contextual Inspector for Sprite / Object / Portal / Light
+  const renderEntityInspector = (item, idx, updateFn, removeFn, kind) => {
+    const pos = Array.isArray(item.pos) ? item.pos : [0, 0, 0];
+    const setPosAxis = (axis, value) => {
+      const nextPos = [...pos];
+      nextPos[axis] = value;
+      updateFn(idx, { pos: nextPos });
+    };
+    const isPortal = kind === 'portals' || isPortalSprite(item);
+    const behaviors = item.behaviors || {};
+    const scripts = item.scripts || {};
+    const targetMap = item.zones?.[0] || '';
+    const targetPortals = targetMap ? portalsByMap[targetMap] || [] : [];
+    const availableMaps = manifest?.maps || Object.keys(portalsByMap);
+
+    const duplicateEntity = () => {
+      const copy = JSON.parse(JSON.stringify(item));
+      copy.id = `${item.id || kind}_copy`;
+      copy.pos = [
+        Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + 1),
+        pos[1] ?? 0,
+        pos[2] ?? 0,
+      ];
+      if (kind === 'light') {
+        const nextLights = [...lights, copy];
+        setLights(nextLights);
+        setSelectedLight(nextLights.length - 1);
+        pushHistory(cells, heights, attributes, { lights: nextLights });
+      } else if (kind === 'objects') {
+        const nextObjects = [...objects, copy];
+        setObjects(nextObjects);
+        setSelectedObject(nextObjects.length - 1);
+        pushHistory(cells, heights, attributes, { objects: nextObjects });
+      } else {
+        const nextSprites = [...sprites, copy];
+        setSprites(nextSprites);
+        setSelectedSprite(nextSprites.length - 1);
+        pushHistory(cells, heights, attributes, { sprites: nextSprites });
+      }
+      toast.success(`Duplicated "${copy.id}"`);
+    };
+
+    const nudgePos = (dx, dy) => {
+      const nx = Math.max(0, Math.min((cells[0]?.length || 1) - 1, (pos[0] ?? 0) + dx));
+      const ny = Math.max(0, Math.min(cells.length - 1, (pos[1] ?? 0) + dy));
+      updateFn(idx, { pos: [nx, ny, pos[2] ?? 0] });
+    };
+
+    return (
+      <div className="map-editor__panel">
+        <div className="map-editor__panel-header">
+          <span>
+            {isPortal
+              ? 'Portal'
+              : kind === 'light'
+                ? 'Light'
+                : kind === 'objects'
+                  ? 'Object'
+                  : 'Sprite'}
+            : {item.id}
+          </span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
+              Duplicate
+            </Button>
+            <Button size="sm" appearance="primary" color="red" onClick={() => removeFn(idx)}>
+              Remove
+            </Button>
+          </div>
+        </div>
+        <div className="map-editor__panel-body">
+          <div className="map-editor__field">
+            <label className="map-editor__label">ID</label>
+            <Input
+              value={item.id || ''}
+              onChange={v =>
+                updateFn(idx, { id: typeof v === 'string' ? v : (v?.target?.value ?? '') })
+              }
+            />
+          </div>
+
+          {kind !== 'light' &&
+            (() => {
+              const matchedModel =
+                kind === 'objects' ? availableModelAssets.find(m => m.type === item.type) : null;
+              const openPath = matchedModel?.path || `sprites/${item.type}.json`;
+              const isGltfModel =
+                kind === 'objects' &&
+                (matchedModel?.format === 'gltf' ||
+                  matchedModel?.format === 'glb' ||
+                  Boolean(item.animation));
+              const modelClips = isGltfModel ? gltfAnimationsByType[item.type] || [] : [];
+              const scaleArr = Array.isArray(item.scale)
+                ? item.scale
+                : typeof item.scale === 'number'
+                  ? [item.scale, item.scale, item.scale]
+                  : [1, 1, 1];
+              const rotArr = Array.isArray(item.rotation) ? item.rotation : [0, 0, 0];
+
+              return (
+                <>
+                  <div className="map-editor__field">
+                    <label className="map-editor__label">
+                      {kind === 'objects' ? 'Model / Object Asset' : 'Sprite / Asset Type'}
+                    </label>
+                    <div className="map-editor__script-row">
+                      {kind === 'objects' && availableModelAssets.length > 0 ? (
+                        <select
+                          className="ps-input"
+                          aria-label="Object model asset"
+                          value={item.type || ''}
+                          onChange={e => {
+                            const nextType = e.target.value;
+                            const nextModel = availableModelAssets.find(m => m.type === nextType);
+                            const nextClips = gltfAnimationsByType[nextType] || [];
+                            const patch = {
+                              type: nextType,
+                              mtl: nextModel?.mtl || undefined,
+                            };
+                            if (nextModel?.format === 'gltf' || nextModel?.format === 'glb') {
+                              patch.animation = nextClips[0]?.name || '';
+                              if (patch.animation) {
+                                patch.animationAutoplay = item.animationAutoplay !== false;
+                                patch.animationLoop = item.animationLoop !== false;
+                                patch.animationSpeed = item.animationSpeed ?? 1;
+                              }
+                            } else {
+                              patch.animation = undefined;
+                            }
+                            updateFn(idx, patch);
+                          }}
+                        >
+                          {item.type && !availableModelAssets.some(m => m.type === item.type) && (
+                            <option value={item.type}>{item.type}</option>
+                          )}
+                          {availableModelAssets.map(m => (
+                            <option key={m.type} value={m.type}>
+                              {m.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input
+                          value={item.type || ''}
+                          onChange={v =>
+                            updateFn(idx, {
+                              type: typeof v === 'string' ? v : (v?.target?.value ?? ''),
+                            })
+                          }
+                        />
+                      )}
+                      {onOpenAsset && item.type && (
+                        <Button
+                          size="sm"
+                          appearance="ghost"
+                          title={`Open ${openPath}`}
+                          onClick={() => onOpenAsset(openPath)}
+                        >
+                          <ExternalLink size={12} />
+                        </Button>
+                      )}
+                    </div>
+                    {kind === 'objects' && (matchedModel?.format === 'obj' || item.mtl) && (
+                      <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                        Material (.mtl): <code>{item.mtl || matchedModel?.mtl || 'none'}</code>
+                      </div>
+                    )}
+                  </div>
+
+                  {kind === 'objects' && (
+                    <>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Scale X / Y / Z</label>
+                        <div className="map-editor__row">
+                          {['X', 'Y', 'Z'].map((axis, i) => (
+                            <InputNumber
+                              key={axis}
+                              step={0.1}
+                              min={0.05}
+                              value={scaleArr[i] ?? 1}
+                              onChange={v => {
+                                const next = [...scaleArr];
+                                next[i] = v;
+                                updateFn(idx, { scale: next });
+                              }}
+                              aria-label={`${axis} scale`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Rotation X / Y / Z (°)</label>
+                        <div className="map-editor__row">
+                          {['X', 'Y', 'Z'].map((axis, i) => (
+                            <InputNumber
+                              key={axis}
+                              step={15}
+                              value={rotArr[i] ?? 0}
+                              onChange={v => {
+                                const next = [...rotArr];
+                                next[i] = v;
+                                updateFn(idx, { rotation: next });
+                              }}
+                              aria-label={`${axis} rotation`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {isGltfModel && (
+                    <div className="map-editor__divider">
+                      <div className="map-editor__section-title">
+                        <span>GLTF Animation ({modelClips.length})</span>
+                      </div>
+                      <div className="map-editor__field" style={{ marginTop: 6 }}>
+                        <label className="map-editor__label" htmlFor="inspector-gltf-anim">
+                          Clip
+                        </label>
+                        <select
+                          id="inspector-gltf-anim"
+                          className="ps-input"
+                          value={item.animation || ''}
+                          onChange={e =>
+                            updateFn(idx, {
+                              animation: e.target.value || undefined,
+                              ...(e.target.value
+                                ? {
+                                    animationAutoplay: item.animationAutoplay !== false,
+                                    animationLoop: item.animationLoop !== false,
+                                    animationSpeed: item.animationSpeed ?? 1,
+                                  }
+                                : {}),
+                            })
+                          }
+                        >
+                          <option value="">— None (static) —</option>
+                          {item.animation && !modelClips.some(c => c.name === item.animation) && (
+                            <option value={item.animation}>{item.animation}</option>
+                          )}
+                          {modelClips.map(c => (
+                            <option key={c.index} value={c.name}>
+                              {c.name}
+                              {c.duration > 0 ? ` (${c.duration.toFixed(2)}s)` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div
+                        className="map-editor__row"
+                        style={{ flexWrap: 'wrap', gap: 10, marginTop: 6 }}
+                      >
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={item.animationAutoplay !== false}
+                            onChange={e => updateFn(idx, { animationAutoplay: e.target.checked })}
+                          />
+                          Autoplay
+                        </label>
+                        <label className="map-editor__toggle">
+                          <input
+                            type="checkbox"
+                            checked={item.animationLoop !== false}
+                            onChange={e => updateFn(idx, { animationLoop: e.target.checked })}
+                          />
+                          Loop
+                        </label>
+                      </div>
+                      <div className="map-editor__field" style={{ marginTop: 6 }}>
+                        <label className="map-editor__label">Playback Speed</label>
+                        <InputNumber
+                          min={0}
+                          step={0.1}
+                          value={item.animationSpeed ?? 1}
+                          onChange={v => updateFn(idx, { animationSpeed: v })}
+                          aria-label="GLTF animation speed"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
+          {kind !== 'light' && (
+            <div className="map-editor__field">
+              <label className="map-editor__label">Facing</label>
+              <SelectPicker
+                data={FACINGS}
+                value={item.facing || 'Down'}
+                onChange={v => updateFn(idx, { facing: v })}
+                cleanable={false}
+                block
+              />
+            </div>
+          )}
+
+          <div className="map-editor__field">
+            <label className="map-editor__label">Position X / Y / Z</label>
+            <div className="map-editor__row">
+              {['X', 'Y', 'Z'].map((axis, i) => (
+                <InputNumber
+                  key={axis}
+                  value={pos[i] ?? 0}
+                  onChange={v => setPosAxis(i, v)}
+                  aria-label={`${axis} position`}
+                />
+              ))}
+            </div>
+            <div className="map-editor__row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 4 }}>
+              <Button
+                size="xs"
+                appearance="ghost"
+                onClick={() => nudgePos(-1, 0)}
+                title="Nudge West"
+              >
+                ←
+              </Button>
+              <Button
+                size="xs"
+                appearance="ghost"
+                onClick={() => nudgePos(1, 0)}
+                title="Nudge East"
+              >
+                →
+              </Button>
+              <Button
+                size="xs"
+                appearance="ghost"
+                onClick={() => nudgePos(0, -1)}
+                title="Nudge North"
+              >
+                ↑
+              </Button>
+              <Button
+                size="xs"
+                appearance="ghost"
+                onClick={() => nudgePos(0, 1)}
+                title="Nudge South"
+              >
+                ↓
+              </Button>
+              {selectedCell && (selectedCell.x !== pos[0] || selectedCell.y !== pos[1]) && (
+                <Button
+                  size="xs"
+                  appearance="subtle"
+                  onClick={() =>
+                    updateFn(idx, {
+                      pos: [
+                        selectedCell.x,
+                        selectedCell.y,
+                        heights[selectedCell.y]?.[selectedCell.x] ?? pos[2] ?? 0,
+                      ],
+                    })
+                  }
+                  title={`Move to selected cell (${selectedCell.x}, ${selectedCell.y})`}
+                >
+                  Move to ({selectedCell.x}, {selectedCell.y})
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {isPortal && (
+            <div className="map-editor__divider">
+              <div className="map-editor__section-title">
+                <span>Portal Destination &amp; Transition</span>
+              </div>
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Target Map</label>
+                <div className="map-editor__script-row">
+                  <select
+                    className="ps-input"
+                    value={targetMap}
+                    onChange={e =>
+                      updateFn(idx, {
+                        zones: e.target.value ? [e.target.value] : [],
+                        targetPortal: null,
+                      })
+                    }
+                  >
+                    <option value="">— Unlinked —</option>
+                    {availableMaps.map(m => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  {onOpenAsset && targetMap && (
+                    <Button
+                      size="sm"
+                      appearance="ghost"
+                      title={`Open maps/${targetMap}/map.json`}
+                      onClick={() => onOpenAsset(`maps/${targetMap}/map.json`)}
+                    >
+                      <ExternalLink size={12} />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {targetMap && (
+                <div className="map-editor__field" style={{ marginTop: 8 }}>
+                  <label className="map-editor__label">Target Portal</label>
+                  <select
+                    className="ps-input"
+                    value={item.targetPortal || ''}
+                    onChange={e => updateFn(idx, { targetPortal: e.target.value || null })}
+                  >
+                    <option value="">— Default spawn —</option>
+                    {targetPortals.map(p => (
+                      <option key={p.id} value={p.id}>
+                        {p.id} ({p.x}, {p.y})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Transition Effect &amp; Duration (ms)</label>
+                <div className="map-editor__row">
+                  <select
+                    className="ps-input"
+                    aria-label="Transition effect"
+                    value={item.transition?.effect || 'fade'}
+                    onChange={e =>
+                      updateFn(idx, {
+                        transition: {
+                          ...(item.transition || {}),
+                          effect: e.target.value,
+                          duration: item.transition?.duration ?? 450,
+                        },
+                      })
+                    }
+                  >
+                    <option value="fade">Fade</option>
+                    <option value="cross">Crossfade</option>
+                    <option value="swirl">Swirl</option>
+                    <option value="wipe">Wipe</option>
+                    <option value="none">Instant (None)</option>
+                  </select>
+                  <InputNumber
+                    min={0}
+                    max={5000}
+                    step={50}
+                    value={item.transition?.duration ?? 450}
+                    onChange={v =>
+                      updateFn(idx, {
+                        transition: {
+                          ...(item.transition || {}),
+                          effect: item.transition?.effect || 'fade',
+                          duration: Math.max(0, Number(v) || 0),
+                        },
+                      })
+                    }
+                    aria-label="Transition duration ms"
+                  />
+                </div>
+              </div>
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Arrival Facing</label>
+                <SelectPicker
+                  data={FACINGS}
+                  value={item.targetFacing || 'Down'}
+                  onChange={v => updateFn(idx, { targetFacing: v })}
+                  cleanable={false}
+                  block
+                />
+              </div>
+            </div>
+          )}
+
+          {kind === 'light' && (
+            <>
+              <label className="map-editor__toggle">
+                <input
+                  type="checkbox"
+                  checked={item.enabled !== false}
+                  onChange={e => updateFn(idx, { enabled: e.target.checked })}
+                />
+                Enabled in preview
+              </label>
+              <div className="map-editor__field">
+                <label className="map-editor__label">Color</label>
+                <input
+                  type="color"
+                  value={rgbToHex(item.color)}
+                  onChange={e => updateFn(idx, { color: hexToRgb(e.target.value) })}
+                  aria-label="Light color"
+                />
+              </div>
+              <div className="map-editor__field">
+                <label className="map-editor__label">Intensity</label>
+                <InputNumber
+                  min={0}
+                  step={0.1}
+                  value={item.density ?? 1}
+                  onChange={v => updateFn(idx, { density: v })}
+                />
+              </div>
+            </>
+          )}
+
+          {kind !== 'light' && (
+            <>
+              <div className="map-editor__divider">
+                <div className="map-editor__section-title">
+                  <span>Quick Links (Interact · VFX · Cutscene)</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                  {renderScriptConnector(
+                    'Interact Trigger (selectTrigger)',
+                    item.selectTrigger || '',
+                    val => updateFn(idx, { selectTrigger: val.trim() || undefined }),
+                    'sprite/npc_talk'
+                  )}
+                  {renderScriptConnector(
+                    'Step / Particle Script (onStep)',
+                    item.onStep || '',
+                    val => updateFn(idx, { onStep: val.trim() || undefined }),
+                    'sprite/fountain_particles'
+                  )}
+                  {renderScriptConnector(
+                    'Cutscene (.pxc)',
+                    item.cutscene || '',
+                    val => updateFn(idx, { cutscene: val.trim() || undefined }),
+                    'cutscenes/intro.pxc'
+                  )}
+                </div>
+              </div>
+
+              <details className="map-editor__divider" open={Object.keys(behaviors).length > 0}>
+                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
+                  <span>Behaviors ({Object.keys(behaviors).length})</span>
+                </summary>
+                <div className="map-editor__chips" style={{ marginTop: 6 }}>
+                  {BUILT_IN_BEHAVIORS.map(b => {
+                    const active = Boolean(behaviors[b.id]);
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={`map-editor__conn-chip${active ? '' : ' map-editor__conn-chip--warn'}`}
+                        style={
+                          active
+                            ? undefined
+                            : {
+                                opacity: 0.6,
+                                background: 'var(--color-bg-base)',
+                                borderColor: 'var(--color-border-default)',
+                                color: 'var(--color-text-secondary)',
+                              }
+                        }
+                        onClick={() => {
+                          const next = { ...behaviors };
+                          if (active) delete next[b.id];
+                          else next[b.id] = { ...b.defaults };
+                          updateFn(idx, { behaviors: next });
+                        }}
+                      >
+                        {active ? `✓ ${b.label}` : `+ ${b.label}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+
+              <details
+                className="map-editor__divider"
+                open={Object.values(scripts).some(v => Boolean(v))}
+              >
+                <summary className="map-editor__section-title" style={{ cursor: 'pointer' }}>
+                  <span>Script Hooks ({Object.values(scripts).filter(Boolean).length})</span>
+                </summary>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                  {SCRIPT_HOOKS.map(hook => (
+                    <Fragment key={hook}>
+                      {renderScriptConnector(
+                        hook,
+                        scripts[hook] || '',
+                        val => {
+                          const nextScripts = { ...scripts };
+                          if (val.trim()) nextScripts[hook] = val.trim();
+                          else delete nextScripts[hook];
+                          updateFn(idx, { scripts: nextScripts });
+                        },
+                        `scripts/${hook}.pxs`
+                      )}
+                    </Fragment>
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Compact list row with visible connection chips
+
+  // Determine what appears in the Right Contextual Inspector
+  const activeInspectorNode = (() => {
+    if (
+      (editorMode === 'sprites' || editorMode === 'portals') &&
+      selectedSprite != null &&
+      sprites[selectedSprite]
+    ) {
+      return renderEntityInspector(
+        sprites[selectedSprite],
+        selectedSprite,
+        updateSprite,
+        removeSprite,
+        editorMode === 'portals' ? 'portals' : 'sprites'
+      );
+    }
+    if (editorMode === 'objects' && selectedObject != null && objects[selectedObject]) {
+      return renderEntityInspector(
+        objects[selectedObject],
+        selectedObject,
+        updateObject,
+        removeObject,
+        'objects'
+      );
+    }
+    if (editorMode === 'lights' && selectedLight != null && lights[selectedLight]) {
+      return renderEntityInspector(
+        lights[selectedLight],
+        selectedLight,
+        updateLight,
+        removeLight,
+        'light'
+      );
+    }
+    if (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y)) {
+      const cellAttr = attributes[selectedCell.y]?.[selectedCell.x] || {};
+      return (
+        <div className="map-editor__panel">
+          <div className="map-editor__panel-header">
+            <span>
+              Cell ({selectedCell.x}, {selectedCell.y})
+            </span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <Button
+                size="sm"
+                appearance="ghost"
+                onClick={() => {
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) => (j === selectedCell.y && i === selectedCell.x ? {} : attr))
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+                title="Reset all attributes on this cell"
+              >
+                Clear attributes
+              </Button>
+              <Button size="sm" appearance="ghost" onClick={() => setSelectedCell(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+          <div className="map-editor__panel-body">
+            <div className="map-editor__hint">
+              Tile: <strong>{cells[selectedCell.y]?.[selectedCell.x] || 'EMPTY'}</strong> · Z:{' '}
+              <strong>{heights[selectedCell.y]?.[selectedCell.x] || 0}</strong>
+            </div>
+            <label className="map-editor__toggle">
+              <input
+                type="checkbox"
+                checked={!!cellAttr.walkable}
+                onChange={e => {
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) =>
+                      j === selectedCell.y && i === selectedCell.x
+                        ? { ...attr, walkable: e.target.checked }
+                        : attr
+                    )
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+              />
+              Walkable
+            </label>
+            {renderScriptConnector(
+              'Event / Script',
+              cellAttr.event || '',
+              val => {
+                const next = attributes.map((row, j) =>
+                  row.map((attr, i) =>
+                    j === selectedCell.y && i === selectedCell.x ? { ...attr, event: val } : attr
+                  )
+                );
+                setAttributes(next);
+                pushHistory(cells, heights, next);
+              },
+              'e.g. door_open'
+            )}
+            <div className="map-editor__field">
+              <label className="map-editor__label" htmlFor="cell-geo-color">
+                Tile Zone Color
+              </label>
+              <select
+                id="cell-geo-color"
+                className="ps-input"
+                value={cellAttr.geoColor || 'none'}
+                onChange={e => {
+                  const val = e.target.value;
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) =>
+                      j === selectedCell.y && i === selectedCell.x
+                        ? { ...attr, geoColor: val === 'none' ? null : val }
+                        : attr
+                    )
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+              >
+                <option value="none">None</option>
+                <option value="red">Red</option>
+                <option value="blue">Blue</option>
+                <option value="green">Green</option>
+                <option value="yellow">Yellow</option>
+                <option value="purple">Purple</option>
+                <option value="aqua">Aqua</option>
+                <option value="null">Clear</option>
+              </select>
+            </div>
+            <div className="map-editor__field">
+              <label className="map-editor__label" htmlFor="cell-geo-symbol">
+                Tile Effect Tag
+              </label>
+              <input
+                id="cell-geo-symbol"
+                type="text"
+                list="cell-tile-effect-presets"
+                className="ps-input"
+                placeholder="e.g. atk_up_50, regen, hazard, no_entry, null"
+                value={cellAttr.geoSymbol || ''}
+                onChange={e => {
+                  const val = e.target.value.trim();
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) =>
+                      j === selectedCell.y && i === selectedCell.x
+                        ? { ...attr, geoSymbol: val && val !== 'none' ? val : null }
+                        : attr
+                    )
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+              />
+              <datalist id="cell-tile-effect-presets">
+                <option value="atk_up_50" />
+                <option value="def_up_50" />
+                <option value="regen" />
+                <option value="hazard" />
+                <option value="no_entry" />
+                <option value="null" />
+              </datalist>
+            </div>
+            <label className="map-editor__toggle">
+              <input
+                type="checkbox"
+                checked={!!cellAttr.basePanel}
+                onChange={e => {
+                  const next = attributes.map((row, j) =>
+                    row.map((attr, i) =>
+                      j === selectedCell.y && i === selectedCell.x
+                        ? { ...attr, basePanel: e.target.checked }
+                        : attr
+                    )
+                  );
+                  setAttributes(next);
+                  pushHistory(cells, heights, next);
+                }}
+              />
+              Spawn / Deploy Point
+            </label>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  })();
+
+
+  return activeInspectorNode;
+}
+
+MapEntityInspector.propTypes = {
+  editorMode: PropTypes.string.isRequired,
+  cells: PropTypes.array.isRequired,
+  heights: PropTypes.array.isRequired,
+  attributes: PropTypes.array.isRequired,
+  setAttributes: PropTypes.func.isRequired,
+  sprites: PropTypes.array.isRequired,
+  setSprites: PropTypes.func.isRequired,
+  objects: PropTypes.array.isRequired,
+  setObjects: PropTypes.func.isRequired,
+  lights: PropTypes.array.isRequired,
+  setLights: PropTypes.func.isRequired,
+  selectedSprite: PropTypes.number,
+  setSelectedSprite: PropTypes.func.isRequired,
+  selectedObject: PropTypes.number,
+  setSelectedObject: PropTypes.func.isRequired,
+  selectedLight: PropTypes.number,
+  setSelectedLight: PropTypes.func.isRequired,
+  selectedCell: PropTypes.object,
+  setSelectedCell: PropTypes.func.isRequired,
+  updateSprite: PropTypes.func.isRequired,
+  removeSprite: PropTypes.func.isRequired,
+  updateObject: PropTypes.func.isRequired,
+  removeObject: PropTypes.func.isRequired,
+  updateLight: PropTypes.func.isRequired,
+  removeLight: PropTypes.func.isRequired,
+  availableSprites: PropTypes.array.isRequired,
+  availableObjects: PropTypes.array.isRequired,
+  availableModelAssets: PropTypes.array.isRequired,
+  gltfAnimationsByType: PropTypes.object.isRequired,
+  availableScripts: PropTypes.array.isRequired,
+  portalsByMap: PropTypes.object.isRequired,
+  manifest: PropTypes.object,
+  pushHistory: PropTypes.func.isRequired,
+  onOpenAsset: PropTypes.func,
+  onCreateAsset: PropTypes.func,
+  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]).isRequired,
+};
