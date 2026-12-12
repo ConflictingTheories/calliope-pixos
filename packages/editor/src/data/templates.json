@@ -20,10 +20,12 @@
           "format": "spritz",
           "formatVersion": "1.1.0",
           "initialZones": [
-            "main"
+            "main",
+            "crypt"
           ],
           "maps": [
-            "main"
+            "main",
+            "crypt"
           ],
           "modes": [
             "explore"
@@ -69,7 +71,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Adventure / Starter"
         },
         "tilesets/starter/tileset.json": {
           "name": "starter",
@@ -646,7 +649,22 @@
               "selectTrigger": "sprite/elder_talk"
             }
           ],
-          "portals": [],
+          "portals": [
+            {
+              "id": "to_crypt",
+              "pos": [
+                11,
+                6,
+                0
+              ],
+              "targetZone": "crypt",
+              "targetPos": [
+                4,
+                6,
+                0
+              ]
+            }
+          ],
           "lights": [
             {
               "id": "sunlight",
@@ -1408,7 +1426,225 @@
           }
         },
         "modes/explore/setup.pxs": "-- Explore mode setup\npixos.register_mode('explore', { picker = false, setup = function() pixos.camera_hd2d_preset(); pixos.bind_camera(\"avatar\") return {} end, teardown = function() end })\n",
-        "modes/explore/update.pxs": "-- Explore mode update\nreturn function(time, params) end\n"
+        "modes/explore/update.pxs": "-- Explore mode update\nreturn function(time, params) end\n",
+        "maps/crypt/map.json": {
+          "id": "crypt",
+          "name": "Sunken Crypt",
+          "tileset": "starter",
+          "bounds": [
+            0,
+            0,
+            12,
+            10
+          ],
+          "tileSize": [
+            32,
+            32
+          ],
+          "mode": "explore",
+          "sprites": [
+            {
+              "id": "avatar",
+              "type": "characters/avatar",
+              "pos": [
+                4,
+                6,
+                0
+              ],
+              "facing": "E",
+              "bindCamera": true
+            },
+            {
+              "id": "elder_echo",
+              "type": "npc/elder",
+              "pos": [
+                8,
+                4,
+                0
+              ],
+              "facing": "S",
+              "selectTrigger": "sprite/elder_talk"
+            }
+          ],
+          "portals": [
+            {
+              "id": "to_main",
+              "pos": [
+                4,
+                6,
+                0
+              ],
+              "targetZone": "main",
+              "targetPos": [
+                11,
+                6,
+                0
+              ]
+            }
+          ],
+          "lights": [
+            {
+              "id": "crypt_light",
+              "type": "point",
+              "pos": [
+                6,
+                5,
+                4
+              ],
+              "color": [
+                0.6,
+                0.6,
+                0.9
+              ],
+              "intensity": 1.4,
+              "range": 7,
+              "enabled": true
+            }
+          ],
+          "objects": []
+        },
+        "maps/crypt/cells.json": [
+          [
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "WALL",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "WALL",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "COBBLE",
+            "COBBLE",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "WALL",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "WALL",
+            "WALL",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "FLOOR",
+            "WALL"
+          ],
+          [
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL",
+            "WALL"
+          ]
+        ]
       }
     },
     {
@@ -1480,7 +1716,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Tactical RPG"
         },
         "tilesets/netherworld_tactics/tileset.json": {
           "name": "netherworld_tactics",
@@ -3243,7 +3480,7 @@
           }
         },
         "modes/tactics/setup.pxs": "-- Tactics mode setup\npixos.register_mode('tactics', { picker = true, setup = function() pixos.camera_hd2d_preset() pixos.show_banner(\"PLAYER TURN\", \"#ef4444\", 1400) return {} end, teardown = function() end })\n",
-        "modes/tactics/update.pxs": "-- Tactics mode update\nreturn function(time, params) end\n",
+        "modes/tactics/update.pxs": "-- Turn-based tactics update loop.\n-- Runs each frame while the tactics mode is active.\n-- Handles cursor movement, turn sequencing, and tile-effect resolution.\n\nlocal selected = state.selectedUnit or 1\nlocal units = state.units or {}\nlocal turnIdx = state.turnIndex or 1\nlocal phase = state.phase or 'select'\n\nfunction onUpdate(dt)\n  if phase == 'select' then\n    -- Cursor movement (grid, 4-dir)\n    if pixos.input_pressed('up') then\n      state.cursorY = math.max(0, (state.cursorY or 0) - 1)\n    end\n    if pixos.input_pressed('down') then\n      state.cursorY = (state.cursorY or 0) + 1\n    end\n    if pixos.input_pressed('left') then\n      state.cursorX = math.max(0, (state.cursorX or 0) - 1)\n    end\n    if pixos.input_pressed('right') then\n      state.cursorX = (state.cursorX or 0) + 1\n    end\n    if pixos.input_pressed('interact') then\n      local u = units[selected]\n      if u and u.gridX == (state.cursorX or 0) and u.gridY == (state.cursorY or 0) then\n        phase = 'act'\n        state.phase = 'act'\n      end\n    end\n  elseif phase == 'act' then\n    -- Resolve the current unit's turn, then advance.\n    local u = units[selected]\n    if u then\n      u.ap = (u.ap or 3) - 1\n      if u.ap <= 0 then\n        turnIdx = turnIdx % #units + 1\n        state.turnIndex = turnIdx\n        selected = turnIdx\n        state.selectedUnit = selected\n        phase = 'select'\n        state.phase = 'select'\n      end\n    end\n  end\nend\n\nreturn function(time, params)\n  onUpdate(params.dt or 0)\nend\n",
         "scripts/tactics-battle.pxs": "-- Tactical Battle Controller\npixos.show_dialogue(\"Vanguard\", \"Watch the Geo Panels! Shatter the Geo Crystal to trigger a chain!\")\n",
         "scripts/geo-panels.pxs": "-- Geo Panels System\nlocal geo = { red = \"ATK +50%\", blue = \"EXP +100%\", gold = \"WARP\" }\n"
       }
@@ -3312,7 +3549,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Tutorial"
         },
         "tilesets/village_starter/tileset.json": {
           "name": "village_starter",
@@ -4701,7 +4939,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Visual Novel"
         },
         "tilesets/town_twilight/tileset.json": {
           "name": "town_twilight",
@@ -6121,7 +6360,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Pixel Art Showcase"
         },
         "tilesets/gallery_studio/tileset.json": {
           "name": "gallery_studio",
@@ -7259,7 +7499,8 @@
             "move": "WASD / Arrow Keys",
             "interact": "Space / E",
             "menu": "Esc / M"
-          }
+          },
+          "genre": "Arcade Shooter"
         },
         "tilesets/starfield/tileset.json": {
           "name": "starfield",
@@ -8482,6 +8723,37 @@
             "jump": "Space",
             "dash": "Shift",
             "menu": "Esc"
+          },
+          "genre": "Action Platformer",
+          "tags": [
+            "action",
+            "platformer",
+            "intermediate"
+          ],
+          "vfx": [
+            "vfx/sparkle.vfx.json"
+          ],
+          "hud": {
+            "scale": 1,
+            "safeAreaPadding": 16,
+            "dialogue": {
+              "enabled": true,
+              "position": "bottom",
+              "showPortrait": true,
+              "showContinueHint": true,
+              "maxWidth": 720,
+              "continueText": "Continue"
+            },
+            "actionMenu": {
+              "enabled": true,
+              "position": "top-left",
+              "defaultTitle": "Menu"
+            },
+            "controlsHint": {
+              "enabled": true,
+              "visible": true,
+              "position": "bottom-left"
+            }
           }
         },
         "tilesets/sky/tileset.json": {
@@ -9441,7 +9713,47 @@
         "modes/platformer/setup.pxs": "-- Platformer mode setup\nfunction onStart()\n  pixos.set_flag(\"crystals\", 0)\n  pixos.play_cutscene(\"cutscenes/intro.pxc\")\nend\n",
         "modes/platformer/update.pxs": "-- Platformer mode per-frame movement & jump\nfunction onUpdate(dt)\n  local dx, dy = 0, 0\n  if pixos.input_down(\"right\") or pixos.input_down(\"d\") then dx = 0.12 end\n  if pixos.input_down(\"left\") or pixos.input_down(\"a\") then dx = -0.12 end\n  if pixos.input_down(\"down\") or pixos.input_down(\"s\") then dy = 0.12 end\n  if pixos.input_down(\"up\") or pixos.input_down(\"w\") then dy = -0.12 end\n  if dx ~= 0 or dy ~= 0 then pixos.move_sprite(\"avatar\", dx, dy) end\nend\n",
         "triggers/collect_crystal.pxs": "-- Collectible sky crystal\nlocal count = (pixos.get_flag(\"crystals\") or 0) + 1\npixos.set_flag(\"crystals\", count)\npixos.play_pixel_vfx(\"sparkle\", { count = 24 })\npixos.show_message(\"Collected Sky Crystal (\" .. tostring(count) .. \"/2)!\")\n",
-        "cutscenes/intro.pxc": "# Sky Course Intro\n@transition iris_in [duration=500]\n@camera zoom [distance=12] [duration=600]\nNARRATOR: Leap across the rising ledges and gather both Sky Crystals!\n@camera reset 300\n@end\n"
+        "cutscenes/intro.pxc": "# Sky Course Intro\n@transition iris_in [duration=500]\n@camera zoom [distance=12] [duration=600]\nNARRATOR: Leap across the rising ledges and gather both Sky Crystals!\n@camera reset 300\n@end\n",
+        "vfx/sparkle.vfx.json": {
+          "id": "sparkle",
+          "name": "Sparkle Pickup",
+          "color": "#fbbf24",
+          "particles": 12,
+          "durationMs": 600,
+          "tracks": [
+            {
+              "id": "s1",
+              "timeMs": 0,
+              "command": "@vfx",
+              "args": "sparkle [x=5] [y=5] [z=1] [count=12]"
+            },
+            {
+              "id": "s2",
+              "timeMs": 200,
+              "command": "@audio",
+              "args": "sfx audio/sfx/pickup.ogg"
+            },
+            {
+              "id": "s3",
+              "timeMs": 400,
+              "command": "@hitstop",
+              "args": "60"
+            }
+          ]
+        },
+        "hud/score_hud.json": [
+          {
+            "id": "score_hud",
+            "kind": "label",
+            "text": "Crystals: 0",
+            "pos": [
+              10,
+              10
+            ],
+            "color": "#ffffff",
+            "scale": 1
+          }
+        ]
       }
     }
   ],

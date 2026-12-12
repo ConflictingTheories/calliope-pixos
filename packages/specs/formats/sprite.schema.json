@@ -25,6 +25,8 @@
       "type": "string",
       "enum": [
         "sprite",
+        "animated-sprite",
+        "animated-tile",
         "avatar",
         "npc",
         "object",

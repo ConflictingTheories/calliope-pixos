@@ -109,6 +109,9 @@
           "useScale": { "type": ["boolean", "array"] },
           "blocking": { "type": "boolean" },
           "walkable": { "type": "boolean" },
+          "mtl": { "type": "boolean", "description": "Whether the object uses an .mtl material sidecar" },
+          "random": { "type": "boolean", "description": "Whether the object is randomly placed within its cell" },
+          "selectTrigger": { "type": "string", "description": "Trigger script id selected when the object is interacted with" },
           "data": { "type": "object" }
         }
       }
@@ -202,6 +205,22 @@
           "script": { "type": "string" },
           "once": { "type": "boolean", "default": false },
           "active": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    "onLoad": {
+      "type": "string",
+      "description": "Zone load script id executed when the map is entered"
+    },
+    "scenes": {
+      "type": "array",
+      "description": "Map-level cutscene/scripted scenes",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" },
+          "actions": { "type": "array" }
         }
       }
     },
@@ -338,6 +357,14 @@
     "ambientSound": {
       "type": "string",
       "description": "Ambient sound loop ID"
+    },
+    "menu": {
+      "type": "object",
+      "description": "Map-level menu configuration (start screen, pause menu, etc.)"
+    },
+    "dynamicState": {
+      "type": "object",
+      "description": "Persistent dynamic state keys and initial values for this map"
     },
     "data": {
       "type": "object",

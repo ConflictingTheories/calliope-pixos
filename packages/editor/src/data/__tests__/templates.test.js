@@ -51,4 +51,41 @@ describe('Editor Templates Validation', () => {
       }
     }
   });
+
+  it('TM-01: every template declares a genre and action-platformer ships VFX/HUD', () => {
+    const byId = Object.fromEntries(templatesData.templates.map(t => [t.id, t]));
+
+    for (const tmpl of templatesData.templates) {
+      const m = tmpl.files['manifest.json'];
+      expect(typeof m.genre, `Template ${tmpl.id} manifest must declare genre`).toBe('string');
+      expect(m.genre.length).toBeGreaterThan(0);
+    }
+
+    // action-platformer previously had no tags and promised VFX pickups without shipping any.
+    const ap = byId['action-platformer'];
+    const am = ap.files['manifest.json'];
+    expect(Array.isArray(am.tags) && am.tags.length > 0).toBe(true);
+    expect(Array.isArray(am.vfx) && am.vfx.length > 0).toBe(true);
+    expect(Array.isArray(am.hud)).toBe(false);
+    expect(typeof am.hud).toBe('object');
+    expect(am.hud).not.toBeNull();
+    expect(Object.keys(ap.files).some(p => p.startsWith('vfx/') && p.endsWith('.vfx.json'))).toBe(true);
+    expect(Object.keys(ap.files).some(p => p.startsWith('hud/') && p.endsWith('.json'))).toBe(true);
+
+    // tactical-grid-rpg previously shipped an empty tactics update loop.
+    const tg = byId['tactical-grid-rpg'];
+    const tacticsUpdate = tg.files['modes/tactics/update.pxs'];
+    expect(tacticsUpdate).not.toMatch(/return function\(time, params\) end/);
+    expect(tacticsUpdate.length).toBeGreaterThan(200);
+
+    // blank now demonstrates a multi-zone portal transition.
+    const blank = byId['blank'];
+    const bm = blank.files['manifest.json'];
+    expect(bm.maps).toContain('crypt');
+    expect(bm.initialZones).toContain('crypt');
+    expect(blank.files['maps/crypt/map.json']).toBeDefined();
+    expect(blank.files['maps/crypt/cells.json']).toBeDefined();
+    const mainPortals = blank.files['maps/main/map.json'].portals || [];
+    expect(mainPortals.some(p => p.targetZone === 'crypt')).toBe(true);
+  });
 });

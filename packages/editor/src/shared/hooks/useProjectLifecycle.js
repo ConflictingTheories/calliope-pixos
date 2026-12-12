@@ -1,28 +1,1217 @@
-import { useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { debug } from '../debug-logger.js';
+import { readZipEntryData } from '../../shell/zipEntryData.js';
+import { buildAssetCatalog } from '../../shell/useAssetCatalog.js';
+import { useProjectArchitecture } from '../../shell/useProjectArchitecture.js';
+import { useZipLoader } from '../../shell/useZipLoader.js';
+import { loadPack } from '../../core/packs/packLoader.js';
+import { zipService } from '../../core/project/zipFsAdapter.js';
+import templatesData from '../../data/templates.json';
+import { getZipEntries } from '../../shell/zipHelpers.js';
 
 /**
- * Coordinates package-wide dirty save flushing and autosave triggers (ED-04).
+ * Coordinates the full package lifecycle for PixoSpritz Studio (ED-01):
+ * ZIP filesystem state, manifest & update-log loading, dirty tracking,
+ * SaveCoordinator / RecoveryJournal integration, file/asset/mode/shader/skybox
+ * persistence, template loading, and baked sprite imports.
  */
-export function useProjectLifecycle({ dirtyPathsRef, inFlightWritesRef, toast } = {}) {
-  const flushDirtySaves = useCallback(async () => {
-    if (!dirtyPathsRef?.current?.length) return false;
-    for (const tabId of dirtyPathsRef.current) {
+export function useProjectLifecycle({
+  toast,
+  confirm,
+  modals,
+  sceneTestOpenRef,
+  openFileRef,
+  resetTabsRef,
+} = {}) {
+  const { loadZipFile } = useZipLoader();
+  const sessionRef = useRef({});
+  const inFlightWritesRef = useRef(new Set());
+
+  // Dirty paths from the project store (plus direct-tool dirty tabs) -> dirty-dot indicators.
+  const [storeDirtyPaths, setStoreDirtyPaths] = useState([]);
+  const [directDirtyPaths, setDirectDirtyPaths] = useState([]);
+  const dirtyPaths = useMemo(
+    () => Array.from(new Set([...storeDirtyPaths, ...directDirtyPaths])),
+    [storeDirtyPaths, directDirtyPaths]
+  );
+  const dirtyPathsRef = useRef([]);
+  useEffect(() => {
+    dirtyPathsRef.current = dirtyPaths;
+  }, [dirtyPaths]);
+  const directDirtyPathsRef = useRef([]);
+  useEffect(() => {
+    directDirtyPathsRef.current = directDirtyPaths;
+  }, [directDirtyPaths]);
+
+  // Direct (non-ProjectStore) tools report dirty state via 'px:tool-dirty'.
+  useEffect(() => {
+    const onToolDirty = e => {
+      const { path, dirty } = e?.detail || {};
+      if (!path) return;
+      setDirectDirtyPaths(prev => {
+        const has = prev.includes(path);
+        if (dirty && !has) return [...prev, path];
+        if (!dirty && has) return prev.filter(p => p !== path);
+        return prev;
+      });
+    };
+    document.addEventListener('px:tool-dirty', onToolDirty);
+    return () => document.removeEventListener('px:tool-dirty', onToolDirty);
+  }, []);
+
+  // Guard against accidental tab/window close when unsaved changes exist.
+  useEffect(() => {
+    const handleBeforeUnload = e => {
+      if (dirtyPathsRef.current.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  const [zip, setZip] = useState(null);
+  const refreshPackageView = useCallback(() => {
+    if (zip) setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+  }, [zip]);
+  const refreshPackageViewRef = useRef(refreshPackageView);
+  refreshPackageViewRef.current = refreshPackageView;
+
+  const [manifestData, setManifestData] = useState(null);
+  const manifestDataRef = useRef(manifestData);
+  manifestDataRef.current = manifestData;
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('px:manifest-updated', { detail: { manifest: manifestData } })
+    );
+  }, [manifestData]);
+
+  const [pendingPackageOverview, setPendingPackageOverview] = useState(false);
+  const [assets, setAssets] = useState([]);
+  const [activeMapData, setActiveMapData] = useState(null);
+  const [activeMapPath, setActiveMapPath] = useState(null);
+  const activeMapPathRef = useRef(activeMapPath);
+  activeMapPathRef.current = activeMapPath;
+  const [portalsByMap, setPortalsByMap] = useState({});
+  const [updateLog, setUpdateLog] = useState([]);
+
+  const [autosaveEnabled, setAutosaveEnabled] = useState(() => {
+    try {
+      const stored = localStorage.getItem('pixospritz_autosave');
+      return stored === null || stored === '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleAutosave = useCallback(next => {
+    const enabled = Boolean(next);
+    setAutosaveEnabled(enabled);
+    try {
+      localStorage.setItem('pixospritz_autosave', enabled ? '1' : '0');
+    } catch {
+      /* ignore storage error */
+    }
+  }, []);
+
+  // External (direct-tool) dirty tab coordination refs for SaveCoordinator (ED-04).
+  const hasExternalDirtyRef = useRef(() => directDirtyPathsRef.current.length > 0);
+  hasExternalDirtyRef.current = () => directDirtyPathsRef.current.length > 0;
+  const onAutosaveExternalRef = useRef(() => {
+    for (const tabId of directDirtyPathsRef.current) {
       document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
     }
-    await Promise.resolve();
-    if (inFlightWritesRef?.current?.size > 0) {
-      await Promise.allSettled([...inFlightWritesRef.current]);
+  });
+  onAutosaveExternalRef.current = () => {
+    for (const tabId of directDirtyPathsRef.current) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
     }
-    toast?.info?.('Saved pending edits before playtesting');
-    return true;
-  }, [dirtyPathsRef, inFlightWritesRef, toast]);
+  };
+
+  const { toolCore, recoveryInfo, dismissRecovery, markProjectSaved, recordDirectWrite } =
+    useProjectArchitecture({
+      sessionRef,
+      manifestData,
+      hasZip: Boolean(zip),
+      autosaveEnabled,
+      hasExternalDirtyRef,
+      onAutosaveExternalRef,
+    });
+
+  // Dirty-dot indicators from the project store.
+  useEffect(() => {
+    const store = toolCore.store;
+    if (!store || typeof store.on !== 'function') return undefined;
+    const sync = () => {
+      try {
+        setStoreDirtyPaths(store.dirtyDocuments());
+      } catch {
+        /* store unavailable */
+      }
+    };
+    sync();
+    const off = store.on('dirty-change', sync);
+    return () => off();
+  }, [toolCore]);
+
+  const handleSaveAll = useCallback(async () => {
+    const dirty = dirtyPathsRef.current;
+    if (!dirty.length) {
+      toast?.info?.('No unsaved changes to save');
+      return;
+    }
+    if (toolCore.store?.isDirty) {
+      await toolCore.saveCoordinator?.saveAll();
+    }
+    for (const tabId of directDirtyPathsRef.current) {
+      document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+    }
+    await markProjectSaved();
+  }, [markProjectSaved, toast, toolCore]);
+
+  const getData = useCallback(async (entry, asText = false) => {
+    if (!entry) return null;
+    if (typeof Blob !== 'undefined' && entry.data instanceof Blob) {
+      debug('App', '[getData] Entry has Blob data directly, reading...');
+    }
+    const data = await readZipEntryData(entry, asText);
+    if (data === null) {
+      console.error('[getData] Entry missing data.getData and is not a Blob:', entry);
+    }
+    return data;
+  }, []);
+
+  const assetCatalog = useMemo(() => {
+    if (!zip || !zip.root) return { categories: [], byPath: new Map(), total: 0 };
+    return buildAssetCatalog(zip, manifestData || null, getData);
+  }, [zip, manifestData, getData]);
+
+  const catalogWithSync = useMemo(() => {
+    const byPath = new Map(assetCatalog.byPath);
+    for (const path of dirtyPaths) {
+      const item = byPath.get(path);
+      if (item) byPath.set(path, { ...item, sync: 'warn' });
+    }
+    const withSync = item => byPath.get(item.path) || item;
+    const categories = assetCatalog.categories.map(cat => ({
+      ...cat,
+      items: cat.items.map(item => {
+        const synced = { ...withSync(item) };
+        if (item.managedItems) {
+          synced.managedItems = item.managedItems.map(withSync);
+        }
+        return synced;
+      }),
+    }));
+    return { categories, byPath, total: assetCatalog.total };
+  }, [assetCatalog, dirtyPaths]);
+
+  const toDataUri = useCallback((binaryString, mimeType) => {
+    if (!binaryString) return '';
+    const bytes =
+      typeof binaryString !== 'string'
+        ? binaryString
+        : new Uint8Array([...binaryString].map(c => c.charCodeAt(0)));
+    let binary = '';
+    bytes.forEach(b => (binary += String.fromCharCode(b)));
+    const base64String = btoa(binary);
+    return `data:${mimeType};base64,${base64String}`;
+  }, []);
+
+  const writeFile = useCallback(
+    async (filePath, content) => {
+      if (!zip) {
+        throw new Error('Package filesystem not available');
+      }
+
+      const findFile = (node, path = '', targetPath) => {
+        if (node.children) {
+          for (const child of node.children) {
+            const fullPath = path ? `${path}/${child.name}` : child.name;
+            if (!child.directory && fullPath === targetPath) {
+              return child;
+            }
+            if (child.directory) {
+              const found = findFile(child, fullPath, targetPath);
+              if (found) return found;
+            }
+          }
+        }
+        return null;
+      };
+
+      const findDirectory = (node, path = '', targetPath) => {
+        const currentPath = path || (node === zip.root ? '' : node.name);
+        if (currentPath === targetPath) {
+          return node;
+        }
+        if (node.children) {
+          for (const child of node.children) {
+            if (child.directory) {
+              const childPath = path ? `${path}/${child.name}` : child.name;
+              const found = findDirectory(child, childPath, targetPath);
+              if (found) return found;
+            }
+          }
+        }
+        return null;
+      };
+
+      const existingFile = findFile(zip.root, '', filePath);
+      const fileName = filePath.split('/').pop();
+      const dirPath = filePath.substring(0, filePath.lastIndexOf('/'));
+
+      let parentFolder;
+
+      if (existingFile) {
+        parentFolder = existingFile.parent;
+        if (!parentFolder) {
+          throw new Error(`Cannot find parent folder for: ${filePath}`);
+        }
+        await zip.remove(existingFile);
+      } else {
+        parentFolder = dirPath ? findDirectory(zip.root, '', dirPath) : zip.root;
+        if (!parentFolder) {
+          const pathParts = dirPath.split('/');
+          let currentDir = zip.root;
+          let currentPath = '';
+          for (const part of pathParts) {
+            if (!part) continue;
+            currentPath = currentPath ? `${currentPath}/${part}` : part;
+            const existingDir = findDirectory(zip.root, '', currentPath);
+            if (existingDir) {
+              currentDir = existingDir;
+            } else {
+              currentDir = await currentDir.addDirectory(part);
+            }
+          }
+          parentFolder = currentDir;
+        }
+      }
+
+      const blob =
+        content instanceof Blob ? content : new Blob([content], { type: 'text/plain' });
+
+      const op = (async () => {
+        await parentFolder.addBlob(fileName, blob);
+        recordDirectWrite(filePath, content);
+        if (typeof document !== 'undefined') {
+          document.dispatchEvent(
+            new CustomEvent('px:package-file-saved', { detail: { path: filePath } })
+          );
+        }
+        if (
+          typeof window !== 'undefined' &&
+          sceneTestOpenRef?.current &&
+          typeof content === 'string' &&
+          (/\.(pxs|pxc|vfx\.json)$/i.test(filePath) ||
+            /^(data|characters|sprites)\/.*\.json$/i.test(filePath))
+        ) {
+          window.dispatchEvent(
+            new CustomEvent('pixos:hot-reload-file', { detail: { path: filePath, content } })
+          );
+        }
+      })();
+      inFlightWritesRef.current.add(op);
+      try {
+        await op;
+      } finally {
+        inFlightWritesRef.current.delete(op);
+      }
+    },
+    [zip, recordDirectWrite, sceneTestOpenRef]
+  );
+
+  const getEntryFullPath = useCallback(entry => {
+    if (entry.fullName) {
+      debug('App', '[getEntryFullPath] Using entry.fullName:', entry.fullName);
+      return entry.fullName;
+    }
+    const parts = [];
+    let current = entry;
+    while (current && current.name) {
+      parts.unshift(current.name);
+      current = current.parent;
+      if (parts.length > 20) {
+        console.error('[getEntryFullPath] Loop detected, breaking');
+        break;
+      }
+    }
+    const fullPath = parts.join('/');
+    debug('App', '[getEntryFullPath] Constructed path:', fullPath, 'from parts:', parts);
+    return fullPath;
+  }, []);
+
+  const findEntryByPath = useCallback(
+    target => {
+      let found = null;
+      const walk = node => {
+        for (const child of node?.children || []) {
+          if (getEntryFullPath(child) === target) {
+            found = child;
+            return;
+          }
+          if (child.directory) walk(child);
+          if (found) return;
+        }
+      };
+      walk(zip?.root || zip);
+      return found;
+    },
+    [zip, getEntryFullPath]
+  );
+
+  sessionRef.current = {
+    zip,
+    writeFile,
+    findEntryByPath,
+    getData,
+    refreshPackageView,
+  };
+
+  const flushDirtySaves = useCallback(async () => {
+    if (dirtyPathsRef.current.length > 0) {
+      if (toolCore.store?.isDirty) {
+        await toolCore.saveCoordinator?.saveAll();
+      }
+      for (const tabId of directDirtyPathsRef.current) {
+        document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId } }));
+      }
+      await Promise.resolve();
+      if (inFlightWritesRef.current.size > 0) {
+        await Promise.allSettled([...inFlightWritesRef.current]);
+      }
+      await markProjectSaved();
+      toast?.info?.('Saved pending edits before playtesting');
+      return true;
+    }
+    return false;
+  }, [markProjectSaved, toast, toolCore]);
 
   const flushDirtySavesRef = useRef(flushDirtySaves);
   flushDirtySavesRef.current = flushDirtySaves;
 
+  const readPackageText = useCallback(
+    async path => {
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`File not found in package: ${path}`);
+      return getData(entry, true);
+    },
+    [findEntryByPath, getData]
+  );
+
+  // Portal linking needs doorway inventory for every map when Portal Editor opens.
+  useEffect(() => {
+    if (!modals?.portalEditorOpen || !zip) return undefined;
+    let cancelled = false;
+    const load = async () => {
+      const result = {};
+      for (const mapId of manifestData?.maps || []) {
+        try {
+          const data = JSON.parse(await readPackageText(`maps/${mapId}/map.json`));
+          result[mapId] = (data.sprites || [])
+            .filter(s => (Array.isArray(s.zones) && s.zones.length > 0) || s.targetUri || s.url)
+            .map(s => ({
+              id: s.id,
+              x: typeof s.pos === 'number' ? s.pos : (s.pos?.[0] ?? 0),
+              y: typeof s.pos === 'number' ? 0 : (s.pos?.[1] ?? 0),
+              z: typeof s.pos === 'number' ? 0 : (s.pos?.[2] ?? 0),
+              targetMap: Array.isArray(s.zones) ? s.zones[0] || null : null,
+              targetPortal: s.targetPortal || null,
+              targetUri: s.targetUri || s.url || null,
+            }));
+        } catch {
+          // A map with no map.json is simply unavailable as a link target.
+        }
+      }
+      if (!cancelled) setPortalsByMap(result);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [modals?.portalEditorOpen, zip, manifestData, readPackageText]);
+
+  const buildAssetList = useCallback(
+    async zipFs => {
+      const allEntries = getZipEntries(zipFs);
+      if (!zipFs || allEntries.length === 0) {
+        setAssets([]);
+        return;
+      }
+      const pathOf = entry => {
+        if (entry.fullName) return entry.fullName;
+        const parts = [];
+        let current = entry;
+        while (current && current.name) {
+          parts.unshift(current.name);
+          current = current.parent;
+        }
+        return parts.join('/');
+      };
+      const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'bmp'];
+      const list = [];
+      const promises = [];
+      for (const entry of allEntries) {
+        if (entry.directory) continue;
+        const ext = entry.name.split('.').pop().toLowerCase();
+        if (imageExts.includes(ext)) {
+          promises.push(
+            getData(entry, false).then(bin => {
+              const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+              const uri = toDataUri(bin, mime);
+              list.push({ name: entry.name, path: pathOf(entry), uri });
+            })
+          );
+        }
+      }
+      await Promise.all(promises);
+      setAssets(list);
+    },
+    [getData, toDataUri]
+  );
+
+  useEffect(() => {
+    if (zip) {
+      buildAssetList(zip);
+    } else {
+      setAssets([]);
+    }
+  }, [zip, buildAssetList]);
+
+  // Load manifest.json and project-log.json whenever zip changes.
+  useEffect(() => {
+    if (!zip) {
+      setManifestData(null);
+      setUpdateLog([]);
+      return;
+    }
+    const manifestEntry = findEntryByPath('manifest.json');
+    if (manifestEntry) {
+      (async () => {
+        try {
+          const txt = manifestEntry.getText
+            ? await manifestEntry.getText()
+            : await manifestEntry.async('string');
+          setManifestData(JSON.parse(txt));
+        } catch (e) {
+          console.warn('Failed to parse manifest.json:', e);
+        }
+      })();
+    }
+    const logEntry = findEntryByPath('project-log.json');
+    if (logEntry) {
+      (async () => {
+        try {
+          const txt = await getData(logEntry, true);
+          const parsed = JSON.parse(txt || '[]');
+          setUpdateLog(Array.isArray(parsed) ? parsed : []);
+        } catch (e) {
+          console.warn('Failed to parse project-log.json:', e);
+          setUpdateLog([]);
+        }
+      })();
+    } else {
+      setUpdateLog([]);
+    }
+  }, [zip, findEntryByPath, getData]);
+
+  const handleSaveManifest = useCallback(
+    async newManifest => {
+      if (!zip) {
+        toast?.('Open or create a project before saving manifest.json');
+        return;
+      }
+      try {
+        const jsonStr = JSON.stringify(newManifest, null, 2);
+        await writeFile('manifest.json', jsonStr);
+        setManifestData(newManifest);
+        toast?.('Project settings saved');
+        modals?.setProjectSettingsOpen?.(false);
+      } catch (err) {
+        toast?.(`Failed to save settings: ${err.message}`);
+      }
+    },
+    [zip, writeFile, toast, modals]
+  );
+
+  const handleSaveManifestRef = useRef(handleSaveManifest);
+  handleSaveManifestRef.current = handleSaveManifest;
+  const writeFileRef = useRef(writeFile);
+  writeFileRef.current = writeFile;
+  const buildAssetListRef = useRef(buildAssetList);
+  buildAssetListRef.current = buildAssetList;
+
+  const handleSaveMode = useCallback(
+    async (mode, originalMode) => {
+      if (!zip || !manifestData) throw new Error('Open a package before editing modes.');
+      const oldName = originalMode?.name || null;
+      const setupPath = `modes/${mode.name}/setup.pxs`;
+      const updatePath = `modes/${mode.name}/update.pxs`;
+      const teardownPath = `modes/${mode.name}/teardown.pxs`;
+      const hasTeardown = Boolean(mode.teardown && mode.teardown.trim());
+
+      await writeFile(setupPath, mode.setup);
+      await writeFile(updatePath, mode.update);
+      if (hasTeardown) {
+        await writeFile(teardownPath, mode.teardown);
+      } else {
+        const existingTeardown = findEntryByPath(teardownPath);
+        if (existingTeardown) await zip.remove(existingTeardown);
+      }
+      await writeFile(
+        `modes/${mode.name}/mode.json`,
+        JSON.stringify(
+          {
+            name: mode.name,
+            setup: 'setup.pxs',
+            update: 'update.pxs',
+            ...(hasTeardown ? { teardown: 'teardown.pxs' } : {}),
+          },
+          null,
+          2
+        )
+      );
+
+      if (oldName && oldName !== mode.name) {
+        for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
+          const oldPath = `modes/${oldName}/${file}`;
+          const entry = findEntryByPath(oldPath);
+          if (entry) await zip.remove(entry);
+        }
+      }
+
+      const currentModes = (manifestData.modes || []).map(item =>
+        typeof item === 'string' ? item : item.name
+      );
+      const nextModes = currentModes.filter(item => item && item !== oldName && item !== mode.name);
+      nextModes.push(mode.name);
+      const nextManifest = { ...manifestData, modes: nextModes };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      modals?.setSelectedMode?.(null);
+      toast?.(`Saved ${mode.name} mode and scripts`);
+    },
+    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleDeleteMode = useCallback(
+    async mode => {
+      if (!zip || !manifestData) return;
+      for (const file of ['setup.pxs', 'update.pxs', 'teardown.pxs', 'mode.json']) {
+        const entry = findEntryByPath(`modes/${mode.name}/${file}`);
+        if (entry) await zip.remove(entry);
+      }
+      const nextManifest = {
+        ...manifestData,
+        modes: (manifestData.modes || []).filter(
+          item => (typeof item === 'string' ? item : item.name) !== mode.name
+        ),
+      };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      modals?.setSelectedMode?.(null);
+      toast?.(`Deleted ${mode.name} mode`);
+    },
+    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleSaveShader = useCallback(
+    async shaderData => {
+      if (!zip || !manifestData) throw new Error('Open a package before editing shaders.');
+      const path = shaderData.path || `shaders/${shaderData.name}.pxsl`;
+      if (shaderData.previousPath && shaderData.previousPath !== path) {
+        const previous = findEntryByPath(shaderData.previousPath);
+        if (previous) await zip.remove(previous);
+      }
+      await writeFile(path, shaderData.source);
+
+      const shaderPaths = (manifestData.shaders || []).map(item =>
+        typeof item === 'string' ? item : item.path || item.name
+      );
+      const nextShaders = shaderPaths.filter(
+        item => item && item !== shaderData.previousPath && item !== path
+      );
+      nextShaders.push(path);
+      const nextManifest = { ...manifestData, shaders: nextShaders };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      modals?.setSelectedShader?.(null);
+      toast?.(`Saved ${path}`);
+    },
+    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const handleDeleteShader = useCallback(
+    async shaderItem => {
+      if (!zip || !manifestData) return;
+      const path = shaderItem.path;
+      if (path) {
+        const entry = findEntryByPath(path);
+        if (entry) await zip.remove(entry);
+      }
+      const nextManifest = {
+        ...manifestData,
+        shaders: (manifestData.shaders || []).filter(
+          item => (typeof item === 'string' ? item : item.path || item.name) !== path
+        ),
+      };
+      await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+      setManifestData(nextManifest);
+      refreshPackageView();
+      modals?.setSelectedShader?.(null);
+      toast?.(path ? `Deleted ${path}` : 'Deleted shader');
+    },
+    [findEntryByPath, manifestData, modals, refreshPackageView, toast, writeFile, zip]
+  );
+
+  const readMapSkybox = useCallback(
+    async mapId => {
+      const entry = findEntryByPath(`maps/${mapId}/map.json`);
+      if (!entry) return '';
+      const map = JSON.parse(await getData(entry, true));
+      return map.skyboxShader || map.skybox || '';
+    },
+    [findEntryByPath, getData]
+  );
+
+  const handleApplySkybox = useCallback(
+    async ({ mapId, shader }) => {
+      const path = `maps/${mapId}/map.json`;
+      const entry = findEntryByPath(path);
+      if (!entry) throw new Error(`Map not found in package: ${mapId}`);
+      const current = JSON.parse(await getData(entry, true));
+      const updated = { ...current, skyboxShader: shader };
+      delete updated.skybox;
+      await writeFile(path, JSON.stringify(updated, null, 2));
+      if (activeMapPath === path) setActiveMapData(updated);
+      refreshPackageView();
+      toast?.(`Applied ${shader} skybox to ${mapId}`);
+    },
+    [activeMapPath, findEntryByPath, getData, refreshPackageView, toast, writeFile]
+  );
+
+  const handleLoadPackageFile = useCallback(
+    async file => {
+      if (!file) return;
+      if (/\.pxpack$/i.test(file.name)) {
+        try {
+          const loaded = await loadPack([file]);
+          modals?.openPackImport?.(loaded);
+          toast?.(`Loaded PixoPack: ${loaded.manifest?.name || file.name}`);
+        } catch (err) {
+          toast?.error?.(`Failed to open PixoPack: ${err.message || err}`);
+        }
+        return;
+      }
+      if (/\.pxa$/i.test(file.name)) {
+        try {
+          const buf = await file.arrayBuffer();
+          modals?.setAvatarViewerData?.({ bytes: new Uint8Array(buf), fileName: file.name });
+          modals?.setAvatarViewerOpen?.(true);
+          toast?.(`Opened avatar: ${file.name}`);
+        } catch (err) {
+          toast?.(`Failed to open avatar: ${err.message}`);
+        }
+        return;
+      }
+      if (dirtyPathsRef.current.length > 0 && confirm) {
+        const ok = await confirm(
+          `You have ${dirtyPathsRef.current.length} unsaved file(s). Load "${file.name}" and discard unsaved changes?`
+        );
+        if (!ok) return;
+      }
+      try {
+        const fs = await loadZipFile(file);
+        resetTabsRef?.current?.();
+        setStoreDirtyPaths([]);
+        setDirectDirtyPaths([]);
+        setZip(fs);
+        setPendingPackageOverview(true);
+        toast?.(`Loaded package: ${file.name}`);
+      } catch (err) {
+        toast?.(`Failed to load package: ${err.message}`);
+      }
+    },
+    [confirm, loadZipFile, modals, resetTabsRef, toast]
+  );
+
+  const handleAssetsDropFiles = useCallback(
+    async files => {
+      const fileList = Array.from(files);
+      if (fileList.length === 0) return;
+      const [first] = fileList;
+      const isPackage = /\.(zip|pxz|pxa|pxpack)$/i.test(first.name);
+      if (isPackage && fileList.length === 1) {
+        await handleLoadPackageFile(first);
+        return;
+      }
+      if (!zip) {
+        toast?.('Load a package first, then drop files to add them.');
+        return;
+      }
+      try {
+        for (const f of fileList) {
+          await zip.root.addFile(f);
+        }
+        setZip(Object.assign(Object.create(Object.getPrototypeOf(zip)), zip));
+        toast?.(`Added ${fileList.length} file(s)`);
+      } catch (err) {
+        toast?.(`Failed to add files: ${err.message}`);
+      }
+    },
+    [zip, handleLoadPackageFile, toast]
+  );
+
+  const handleCreateFileFromDialog = useCallback(
+    async (name, content, extraFiles = [], manifestPatch = null) => {
+      if (!zip) return;
+      const clean = name.trim().replace(/^\/+/, '');
+      try {
+        if (findEntryByPath(clean)) {
+          toast?.(`A file named "${clean}" already exists.`);
+          return;
+        }
+        await writeFile(clean, content || '');
+        for (const extra of extraFiles) {
+          if (extra?.path) {
+            await writeFile(extra.path, extra.content ?? '');
+          }
+        }
+        if (typeof manifestPatch === 'function' && manifestData) {
+          const patch = manifestPatch(manifestData);
+          if (patch && typeof patch === 'object') {
+            const nextManifest = { ...manifestData, ...patch };
+            await writeFile('manifest.json', JSON.stringify(nextManifest, null, 2));
+            setManifestData(nextManifest);
+          }
+        }
+        refreshPackageView();
+        toast?.(`Created ${clean}`);
+        const entry = findEntryByPath(clean);
+        if (entry) openFileRef?.current?.(entry);
+      } catch (err) {
+        toast?.(`Failed to create file: ${err.message}`);
+      }
+    },
+    [zip, findEntryByPath, writeFile, manifestData, refreshPackageView, openFileRef, toast]
+  );
+
+  const handleImportFilesToFolder = useCallback(
+    async (files, folder = '') => {
+      if (!zip || !files?.length) return;
+      const prefix = folder ? `${folder.replace(/\/+$/, '')}/` : '';
+      const list = Array.from(files);
+      const has3DModel = list.some(f => /\.(glb|gltf|obj|mtl)$/i.test(f.name));
+      try {
+        for (const f of list) {
+          const isModelTex =
+            prefix === 'models/' && has3DModel && /\.(png|jpe?g|webp)$/i.test(f.name);
+          const targetPath = isModelTex ? `models/Textures/${f.name}` : `${prefix}${f.name}`;
+          await writeFile(targetPath, f);
+        }
+        refreshPackageView();
+        toast?.(`Imported ${list.length} asset(s) into ${prefix || 'package root'}`);
+      } catch (err) {
+        toast?.(`Failed to import assets: ${err.message}`);
+      }
+    },
+    [zip, writeFile, refreshPackageView, toast]
+  );
+
+  const handleLoadTemplate = useCallback(
+    async template => {
+      if (dirtyPathsRef.current.length > 0 && confirm) {
+        const ok = await confirm(
+          `You have ${dirtyPathsRef.current.length} unsaved file(s). Load "${template.name}" and discard unsaved changes?`
+        );
+        if (!ok) return;
+      }
+      try {
+        const fs = zipService.createZipFileSystem();
+        const files = template.files || {};
+        const ensureDir = (root, segments) => {
+          let node = root;
+          for (const seg of segments) {
+            if (!seg) continue;
+            let child = node.children?.find(c => c.directory && c.name === seg);
+            if (!child) child = node.addDirectory(seg);
+            node = child;
+          }
+          return node;
+        };
+        const findNested = (root, targetPath) => {
+          const parts = targetPath.split('/').filter(Boolean);
+          let node = root;
+          for (let i = 0; i < parts.length; i++) {
+            const seg = parts[i];
+            const isLast = i === parts.length - 1;
+            const child = node.children?.find(c =>
+              isLast ? !c.directory && c.name === seg : c.directory && c.name === seg
+            );
+            if (!child) return null;
+            node = child;
+          }
+          return node;
+        };
+        for (const [rawPath, content] of Object.entries(files)) {
+          const parts = rawPath.split('/').filter(Boolean);
+          const fileName = parts.pop();
+          if (!fileName) continue;
+          const parent = ensureDir(fs.root, parts);
+          if (
+            typeof content === 'string' &&
+            content.startsWith('data:') &&
+            content.includes(';base64,')
+          ) {
+            parent.addData64URI(fileName, content);
+          } else {
+            const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+            parent.addText(fileName, text);
+          }
+        }
+        resetTabsRef?.current?.();
+        setStoreDirtyPaths([]);
+        setDirectDirtyPaths([]);
+        setZip(fs);
+        toast?.(`Loaded template: ${template.name}`);
+        setTimeout(() => {
+          const firstMap =
+            Object.keys(files).find(p => p.startsWith('maps/') && p.endsWith('/map.json')) ||
+            Object.keys(files).find(p => p.includes('map') && p.endsWith('.json'));
+          if (firstMap) {
+            const entry =
+              findNested(fs.root, firstMap) ||
+              fs.root.children.find(c => c.name === firstMap || firstMap.endsWith(c.name));
+            if (entry && openFileRef?.current) openFileRef.current(entry);
+          }
+        }, 150);
+      } catch (err) {
+        toast?.(`Failed to load template: ${err.message}`);
+      }
+    },
+    [confirm, openFileRef, resetTabsRef, toast]
+  );
+
+  const handleCreateBlankProject = useCallback(() => {
+    const starter = templatesData?.templates?.find(t => t.id === 'blank');
+    const starterMapPath = starter
+      ? Object.keys(starter.files || {}).find(p => p.startsWith('maps/') && p.endsWith('/map.json'))
+      : null;
+    if (starter && starterMapPath) {
+      const files = { ...starter.files };
+      const map = JSON.parse(JSON.stringify(files[starterMapPath]));
+      map.sprites = (map.sprites || []).filter(s => s.bindCamera);
+      map.portals = [];
+      map.lights = [];
+      map.objects = [];
+      files[starterMapPath] = map;
+      const cellsPath = starterMapPath.replace(/map\.json$/, 'cells.json');
+      const prevCells = files[cellsPath];
+      const h = Array.isArray(prevCells) ? prevCells.length : map.bounds?.[3] || 10;
+      const w = Array.isArray(prevCells?.[0]) ? prevCells[0].length : map.bounds?.[2] || 10;
+      files[cellsPath] = Array.from({ length: h }, () => Array(w).fill('FLOOR'));
+      handleLoadTemplate({ ...starter, id: 'blank-workspace', name: 'Empty Zone', files });
+      return;
+    }
+    const floorRow = Array(10).fill('FLOOR');
+    const blank = {
+      name: 'Blank Project',
+      files: {
+        'manifest.json': {
+          title: 'My First World',
+          version: '1.0.0',
+          description: 'A new PixoSpritz game',
+          author: '',
+          format: 'spritz',
+          formatVersion: '1.1.0',
+          initialZones: ['main'],
+          maps: ['main'],
+          modes: ['explore'],
+          tilesets: ['default'],
+          scripts: ['scripts/main.pxs'],
+          cutscenes: ['cutscenes/intro.pxc'],
+        },
+        'tilesets/default/tileset.json': {
+          name: 'default',
+          tileSize: 16,
+          sheetSize: [64, 64],
+          textures: { FLOOR: [0, 0], WALL: [1, 0] },
+        },
+        'tilesets/default/geometry.json': {
+          FLAT: {
+            vertices: [
+              [
+                [0, 0, 0],
+                [1, 0, 0],
+                [1, 1, 0],
+              ],
+              [
+                [0, 0, 0],
+                [1, 1, 0],
+                [0, 1, 0],
+              ],
+            ],
+            surfaces: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1],
+              ],
+            ],
+          },
+          BLOCK: {
+            vertices: [
+              [
+                [0, 0, 1],
+                [1, 0, 1],
+                [1, 1, 1],
+              ],
+              [
+                [0, 0, 1],
+                [1, 1, 1],
+                [0, 1, 1],
+              ],
+            ],
+            surfaces: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+              ],
+              [
+                [0, 0],
+                [1, 1],
+                [0, 1],
+              ],
+            ],
+          },
+        },
+        'tilesets/default/tiles.json': {
+          FLOOR: ['FLAT', 'FLOOR', 0],
+          WALL: ['BLOCK', 'WALL', 0],
+        },
+        'maps/main/map.json': {
+          id: 'main',
+          name: 'Main Map',
+          bounds: [0, 0, 10, 10],
+          mode: 'explore',
+          tileset: 'default',
+          sprites: [],
+          portals: [],
+          lights: [],
+          objects: [],
+        },
+        'maps/main/cells.json': Array.from({ length: 10 }, () => [...floorRow]),
+        'modes/explore/setup.pxs':
+          '-- Explore mode setup\nfunction onStart()\n  pixos.set_flag("started", true)\nend\n',
+        'modes/explore/update.pxs':
+          '-- Explore mode per-frame update\nfunction onUpdate(dt)\nend\n',
+        'menus.json': {
+          menus: {
+            pause: {
+              title: 'Paused',
+              items: [
+                { id: 'resume', label: 'Resume', action: 'close_menu' },
+                { id: 'save', label: 'Save Game', action: 'save_game' },
+              ],
+            },
+          },
+        },
+        'cutscenes/intro.pxc': '# Intro Cutscene\nHERO: Ready to explore this world!\n',
+        'scripts/main.pxs':
+          '-- Main game script\nfunction onStart()\n  print("Game started!")\nend\n',
+      },
+    };
+    handleLoadTemplate(blank);
+  }, [handleLoadTemplate]);
+
+  const handleImportBakedSprite = useCallback(
+    async ({ spriteId, pngBlob, spriteJson, pixoscriptDecl = null }) => {
+      if (!zip) {
+        toast?.warning?.('Open or create a package first to import baked sprites.');
+        return;
+      }
+      const texPath = `textures/sprites/${spriteId}.png`;
+      const jsonPath = `sprites/${spriteId}.json`;
+      const pxsPath = `scripts/sprites/${spriteId}.pxs`;
+      await writeFile(texPath, pngBlob);
+      await writeFile(jsonPath, `${JSON.stringify(spriteJson, null, 2)}\n`);
+      if (pixoscriptDecl) {
+        await writeFile(pxsPath, pixoscriptDecl);
+      }
+      if (manifestData) {
+        const nextSprites = Array.from(new Set([...(manifestData.sprites || []), spriteId]));
+        const nextTextures = Array.from(new Set([...(manifestData.textures || []), texPath]));
+        const nextScripts = pixoscriptDecl
+          ? Array.from(new Set([...(manifestData.scripts || []), pxsPath]))
+          : manifestData.scripts;
+        const nextSpriteAnimations = {
+          ...(manifestData.spriteAnimations || {}),
+          [spriteId]: {
+            config: jsonPath,
+            texture: texPath,
+            defaultAnimation: spriteJson?.defaultAnimation || 'idle',
+            actions: spriteJson?.actions || {},
+            animations: Object.keys(spriteJson?.animations || {}),
+            ...(pixoscriptDecl ? { declaration: pxsPath } : {}),
+          },
+        };
+        const nextManifest = {
+          ...manifestData,
+          sprites: nextSprites,
+          textures: nextTextures,
+          ...(nextScripts ? { scripts: nextScripts } : {}),
+          spriteAnimations: nextSpriteAnimations,
+        };
+        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
+        setManifestData(nextManifest);
+      }
+      refreshPackageView();
+      await buildAssetList(zip);
+      const linkedCount = Object.keys(spriteJson?.actions || spriteJson?.animations || {}).length;
+      toast?.success?.(
+        `Imported baked sprite '${spriteId}' (${linkedCount} linked animations · ${jsonPath}${pixoscriptDecl ? ` + ${pxsPath}` : ''})`
+      );
+      const createdEntry = findEntryByPath(jsonPath);
+      if (createdEntry && openFileRef?.current) {
+        openFileRef.current(createdEntry);
+      }
+    },
+    [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast, findEntryByPath, openFileRef]
+  );
+
+  const handleImportBakedLayerSet = useCallback(
+    async ({ baseId, layers = [] }) => {
+      if (!zip) {
+        toast?.warning?.('Open or create a package first to import baked layers.');
+        return;
+      }
+      const addedSprites = [];
+      const addedTextures = [];
+      const baseLayerRefs = [];
+
+      for (const layer of layers) {
+        const texPath = layer.isBody
+          ? `textures/sprites/${layer.id}.png`
+          : `textures/sprites/overlays/${layer.slot}/${layer.id}.png`;
+        const jsonPath = layer.isBody
+          ? `sprites/${layer.id}.json`
+          : `sprites/overlays/${layer.slot}/${layer.id}.json`;
+
+        await writeFile(texPath, layer.pngBlob);
+        await writeFile(jsonPath, `${JSON.stringify(layer.spriteJson, null, 2)}\n`);
+        addedTextures.push(texPath);
+        if (layer.isBody) {
+          addedSprites.push(layer.id);
+        } else {
+          baseLayerRefs.push({
+            slot: layer.slot,
+            src: layer.spriteJson?.src || `sprites/overlays/${layer.slot}/${layer.id}.png`,
+            visible: true,
+          });
+        }
+      }
+
+      const bodyLayer = layers.find(l => l.isBody);
+      if (bodyLayer && baseLayerRefs.length > 0) {
+        const mergedJson = { ...bodyLayer.spriteJson, layers: baseLayerRefs };
+        await writeFile(`sprites/${bodyLayer.id}.json`, `${JSON.stringify(mergedJson, null, 2)}\n`);
+      }
+
+      if (manifestData) {
+        const nextManifest = {
+          ...manifestData,
+          sprites: Array.from(new Set([...(manifestData.sprites || []), ...addedSprites])),
+          textures: Array.from(new Set([...(manifestData.textures || []), ...addedTextures])),
+        };
+        await writeFile('manifest.json', `${JSON.stringify(nextManifest, null, 2)}\n`);
+        setManifestData(nextManifest);
+      }
+
+      refreshPackageView();
+      await buildAssetList(zip);
+      toast?.success?.(
+        `Imported ${layers.length} modular sprite layer(s) for '${baseId}' into package.`
+      );
+    },
+    [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast]
+  );
+
   return {
+    sessionRef,
+    inFlightWritesRef,
+    zip,
+    setZip,
+    refreshPackageView,
+    refreshPackageViewRef,
+    manifestData,
+    setManifestData,
+    manifestDataRef,
+    updateLog,
+    setUpdateLog,
+    assets,
+    activeMapData,
+    setActiveMapData,
+    activeMapPath,
+    setActiveMapPath,
+    activeMapPathRef,
+    portalsByMap,
+    pendingPackageOverview,
+    setPendingPackageOverview,
+    storeDirtyPaths,
+    setStoreDirtyPaths,
+    directDirtyPaths,
+    setDirectDirtyPaths,
+    dirtyPaths,
+    dirtyPathsRef,
+    directDirtyPathsRef,
+    autosaveEnabled,
+    handleToggleAutosave,
+    toolCore,
+    recoveryInfo,
+    dismissRecovery,
+    markProjectSaved,
+    recordDirectWrite,
+    getData,
+    toDataUri,
+    writeFile,
+    writeFileRef,
+    getEntryFullPath,
+    findEntryByPath,
+    readPackageText,
+    buildAssetList,
+    buildAssetListRef,
+    assetCatalog,
+    catalogWithSync,
     flushDirtySaves,
     flushDirtySavesRef,
+    handleSaveAll,
+    handleLoadPackageFile,
+    handleAssetsDropFiles,
+    handleSaveManifest,
+    handleSaveManifestRef,
+    handleSaveMode,
+    handleDeleteMode,
+    handleSaveShader,
+    handleDeleteShader,
+    readMapSkybox,
+    handleApplySkybox,
+    handleCreateFileFromDialog,
+    handleImportFilesToFolder,
+    handleLoadTemplate,
+    handleCreateBlankProject,
+    handleImportBakedSprite,
+    handleImportBakedLayerSet,
   };
 }
 
