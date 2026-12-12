@@ -192,10 +192,11 @@ const App = () => {
     toast,
   });
 
-  // Unified undo/redo across focused tool handlers, CommandBus, and intent stack
+  // Unified tab-scoped undo/redo across active tool, CommandBus, and intent stack (ED-03)
   const unifiedHistory = useUnifiedHistory({
     bus: lifecycle.toolCore.bus,
     intentTx: intents.intentTxRef.current,
+    activeTabId: workspace.activeTabId,
     onUndoIntent: () => intents.handleUndoLastIntentRef.current?.(),
     onRedoIntent: () => intents.handleRedoLastIntentRef.current?.(),
     commands,
@@ -478,6 +479,9 @@ const App = () => {
         canRedo={unifiedHistory.canRedo}
         undoLabel={unifiedHistory.undoLabel}
         redoLabel={unifiedHistory.redoLabel}
+        historyStacks={unifiedHistory.historyStacks}
+        onUndoScope={source => void unifiedHistory.undoScope(source)}
+        onRedoScope={source => void unifiedHistory.redoScope(source)}
         onOpenAsText={path => {
           const entry = lifecycle.findEntryByPath(path);
           if (entry) openers.renderScriptEditor(entry, 'json');

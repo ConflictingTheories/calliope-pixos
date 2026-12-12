@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { Button, Input, InputNumber } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import './GeometryEditor3D.css';
 
 const DEFAULT_TRIANGLE = [
@@ -390,6 +391,7 @@ export default function GeometryEditor3D({
   onSave,
   siblingLinks = null,
   onOpenSibling = null,
+  onRegisterUndoHandler = null,
 }) {
   const [geometry, setGeometry] = useState({});
   const [historyState, setHistoryState] = useState({ entries: [], index: -1 });
@@ -460,7 +462,37 @@ export default function GeometryEditor3D({
   undoRef.current = undo;
   redoRef.current = redo;
 
+  const undoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
+        id: `geo_u_${historyIndex - i}`,
+        label: `Geometry edit #${historyIndex - i}`,
+      })),
+    [historyIndex]
+  );
+  const redoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, history.length - 1 - historyIndex) }, (_, i) => ({
+        id: `geo_r_${historyIndex + 1 + i}`,
+        label: `Geometry edit #${historyIndex + 1 + i}`,
+      })),
+    [history.length, historyIndex]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: '3D Geometry',
+    canUndo: historyIndex > 0,
+    canRedo: historyIndex < history.length - 1,
+    undoLabel: historyIndex > 0 ? 'Geometry edit' : null,
+    redoLabel: historyIndex < history.length - 1 ? 'Geometry edit' : null,
+    undoEntries,
+    redoEntries,
+    undo,
+    redo,
+  });
+
   useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
       keymap.register('geometry.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
@@ -470,7 +502,7 @@ export default function GeometryEditor3D({
       keymap.register('geometry.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
     ];
     return () => offs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
   const names = Object.keys(geometry);
   const filteredNames = useMemo(() => {
@@ -884,4 +916,5 @@ GeometryEditor3D.propTypes = {
   onSave: PropTypes.func,
   siblingLinks: PropTypes.array,
   onOpenSibling: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };

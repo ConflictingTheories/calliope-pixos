@@ -3,7 +3,10 @@ import { CommandBus } from '../../../core/commands/commandBus.js';
 import { ProjectStore } from '../../../core/project/projectStore.js';
 import { InMemoryProjectRepository } from '../../../core/project/repository.js';
 import { createIntentTransactionManager } from '../../../intents/intentTransaction.js';
-import { resolveUnifiedHistoryState } from '../useUnifiedHistory.js';
+import {
+  resolveUnifiedHistoryStacks,
+  resolveUnifiedHistoryState,
+} from '../useUnifiedHistory.js';
 
 function makeEnv() {
   const repo = new InMemoryProjectRepository();
@@ -51,6 +54,50 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
     expect(state.undoLabel).toBe('Paint tiles');
   });
 
+  it('switches active tool undo handler deterministically when active tab scope changes', () => {
+    const { bus, intentTx } = makeEnv();
+    const mapUndo = vi.fn(() => true);
+    const geomUndo = vi.fn(() => true);
+
+    bus.registerUndoHandler('tab-map', {
+      scopeLabel: 'Map Editor',
+      canUndo: () => true,
+      canRedo: () => false,
+      getUndoLabel: () => 'Paint grass',
+      getRedoLabel: () => null,
+      getUndoEntries: () => [{ id: 'm1', label: 'Paint grass' }],
+      getRedoEntries: () => [],
+      undo: mapUndo,
+      redo: () => false,
+    });
+    bus.registerUndoHandler('tab-geom', {
+      scopeLabel: 'Geometry Editor 3D',
+      canUndo: () => true,
+      canRedo: () => false,
+      getUndoLabel: () => 'Extrude face',
+      getRedoLabel: () => null,
+      getUndoEntries: () => [{ id: 'g1', label: 'Extrude face' }],
+      getRedoEntries: () => [],
+      undo: geomUndo,
+      redo: () => false,
+    });
+
+    bus.setActiveUndoScope('tab-map');
+    expect(resolveUnifiedHistoryState({ bus, intentTx }).undoLabel).toBe('Paint grass');
+    bus.undo();
+    expect(mapUndo).toHaveBeenCalledTimes(1);
+    expect(geomUndo).not.toHaveBeenCalled();
+
+    bus.setActiveUndoScope('tab-geom');
+    expect(resolveUnifiedHistoryState({ bus, intentTx }).undoLabel).toBe('Extrude face');
+    bus.undo();
+    expect(geomUndo).toHaveBeenCalledTimes(1);
+
+    // Unregistering active scope falls back cleanly to empty
+    bus.registerUndoHandler('tab-geom', null);
+    expect(resolveUnifiedHistoryState({ bus, intentTx }).canUndo).toBe(false);
+  });
+
   it('falls through to intentTransaction when focused tool cannot undo', async () => {
     const { bus, intentTx } = makeEnv();
     const files = new Map();
@@ -76,6 +123,64 @@ describe('resolveUnifiedHistoryState (ED-03)', () => {
     expect(state.canUndo).toBe(true);
     expect(state.undoSource).toBe('intent');
     expect(state.undoLabel).toBe('New NPC: Elder');
+  });
+
+  it('exposes all three stacks and next precedence via resolveUnifiedHistoryStacks', async () => {
+    const { bus, intentTx } = makeEnv();
+    const files = new Map();
+    let globalUndone = false;
+
+    bus.execute({
+      name: 'doc.edit',
+      documents: [],
+      label: 'Rename project',
+      do: () => {
+        globalUndone = false;
+      },
+      undo: () => {
+        globalUndone = true;
+      },
+    });
+
+    await intentTx.execute({
+      label: 'New Portal: Town -> Cave',
+      touchedPaths: ['maps/town.json'],
+      readFile: async p => files.get(p) ?? null,
+      writeFile: async (p, c) => files.set(p, c),
+      removeFile: async p => files.delete(p),
+      apply: async () => files.set('maps/town.json', '{"portals":[1]}'),
+    });
+
+    bus.registerUndoHandler('tab-tileset', {
+      scopeLabel: 'Tileset Editor',
+      canUndo: () => true,
+      canRedo: () => false,
+      getUndoLabel: () => 'Toggle solid tile',
+      getRedoLabel: () => null,
+      getUndoEntries: () => [{ id: 't1', label: 'Toggle solid tile' }],
+      getRedoEntries: () => [],
+      undo: () => true,
+      redo: () => false,
+    });
+    bus.setActiveUndoScope('tab-tileset');
+
+    const stacks = resolveUnifiedHistoryStacks({ bus, intentTx });
+    expect(stacks.nextUndo).toMatchObject({
+      source: 'tool',
+      label: 'Toggle solid tile',
+      scopeLabel: 'Tileset Editor',
+    });
+    expect(stacks.tool.undo).toHaveLength(1);
+    expect(stacks.bus.undo).toHaveLength(1);
+    expect(stacks.bus.undo[0].label).toBe('Rename project');
+    expect(stacks.intent.undo).toHaveLength(1);
+    expect(stacks.intent.undo[0].label).toBe('New Portal: Town -> Cave');
+
+    // Direct bus stack undo bypasses active tool handler
+    expect(bus.undoBusStack()).toBe(true);
+    expect(globalUndone).toBe(true);
+    expect(bus.redoBusStack()).toBe(true);
+    expect(globalUndone).toBe(false);
   });
 
   it('notifies intentTransaction subscribers on execute, undo, redo, and clear', async () => {

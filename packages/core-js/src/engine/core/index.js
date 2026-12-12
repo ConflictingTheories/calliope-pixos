@@ -16,7 +16,6 @@ import Database from './database/index.js';
 import UnitDatabase from './database/UnitDatabase.js';
 import Store from './store/index.js';
 import StateRegistry from './store/StateRegistry.js';
-import PxcPlayer from './cutscene/PxcPlayer.js';
 import PixelVfxOverlayRenderer from './render/PixelVfxOverlayRenderer.js';
 import ScenePicker from './render/ScenePicker.js';
 import Hud from './hud/index.js';
@@ -336,14 +335,14 @@ export default class GLEngine {
 
   /**
    * Play a `.vfx.json` timeline or `.pxc` cutaway directly on the engine.
+   * Routes through CutsceneManager so playback shares the single owned PxcPlayer.
    * @param {string|object} vfxPathOrDef
    */
   async playVfx(vfxPathOrDef) {
-    const player = new PxcPlayer(this);
     if (typeof vfxPathOrDef === 'string') {
-      await player.playCutsceneFile(vfxPathOrDef);
+      await this.cutsceneManager.playPxc(vfxPathOrDef);
     } else if (vfxPathOrDef && typeof vfxPathOrDef === 'object') {
-      await player.playVfxTimeline(vfxPathOrDef);
+      await this.cutsceneManager.playVfxTimeline(vfxPathOrDef);
     }
   }
 

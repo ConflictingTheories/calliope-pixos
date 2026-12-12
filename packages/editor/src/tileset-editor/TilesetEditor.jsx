@@ -29,6 +29,7 @@ import PropTypes from 'prop-types';
 import { Button, Input, InputNumber, Tabs } from '../ui';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import {
   buildTileTriangles,
   trianglesBounds,
@@ -75,6 +76,7 @@ export default function TilesetEditor({
   textureUsage = null,
   siblingLinks = null,
   onOpenSibling = null,
+  onRegisterUndoHandler = null,
 }) {
   const [data, setData] = useState(null);
   const [history, setHistory] = useState([]);
@@ -167,7 +169,37 @@ export default function TilesetEditor({
   undoRef.current = undo;
   redoRef.current = redo;
 
+  const undoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
+        id: `tileset_u_${historyIndex - i}`,
+        label: `Tileset edit #${historyIndex - i}`,
+      })),
+    [historyIndex]
+  );
+  const redoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, history.length - 1 - historyIndex) }, (_, i) => ({
+        id: `tileset_r_${historyIndex + 1 + i}`,
+        label: `Tileset edit #${historyIndex + 1 + i}`,
+      })),
+    [history.length, historyIndex]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'Tileset Editor',
+    canUndo: historyIndex > 0,
+    canRedo: historyIndex < history.length - 1,
+    undoLabel: historyIndex > 0 ? 'Tileset edit' : null,
+    redoLabel: historyIndex < history.length - 1 ? 'Tileset edit' : null,
+    undoEntries,
+    redoEntries,
+    undo,
+    redo,
+  });
+
   useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
       keymap.register('tileset.undo', 'ctrl+z', () => undoRef.current?.(), { when: isActive }),
@@ -177,7 +209,7 @@ export default function TilesetEditor({
       keymap.register('tileset.redo-alt', 'ctrl+y', () => redoRef.current?.(), { when: isActive }),
     ];
     return () => offs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
   // Locate the atlas image asset from the package's image list.
   const imageAsset = useMemo(() => {
@@ -2004,6 +2036,7 @@ TilesetEditor.propTypes = {
   textureUsage: PropTypes.object,
   siblingLinks: PropTypes.object,
   onOpenSibling: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 CellSwatch.propTypes = {

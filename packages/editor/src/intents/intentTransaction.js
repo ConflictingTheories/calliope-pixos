@@ -139,6 +139,23 @@ export function createIntentTransactionManager({ maxEntries = 20 } = {}) {
       return redoStack.length > 0 ? redoStack[redoStack.length - 1] : null;
     },
 
+    getEntries() {
+      return {
+        undo: [...undoStack].reverse().map(tx => ({
+          id: tx.id,
+          label: tx.label,
+          timestamp: tx.timestamp,
+          fileCount: tx.changes?.length || 0,
+        })),
+        redo: [...redoStack].reverse().map(tx => ({
+          id: tx.id,
+          label: tx.label,
+          timestamp: tx.timestamp,
+          fileCount: tx.changes?.length || 0,
+        })),
+      };
+    },
+
     clear() {
       undoStack.length = 0;
       redoStack.length = 0;

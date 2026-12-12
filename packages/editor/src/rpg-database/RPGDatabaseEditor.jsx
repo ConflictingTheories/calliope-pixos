@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Button } from '../ui';
 import { keymap } from '../shell/commands/keymap.js';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import './RPGDatabaseEditor.css';
 
 const TABLE_SCHEMAS = {
@@ -190,6 +191,7 @@ export default function RPGDatabaseEditor({
   onOpenTool = null,
   onSelectTable = null,
   onSave,
+  onRegisterUndoHandler = null,
 }) {
   const parsed = useMemo(() => {
     try {
@@ -277,7 +279,38 @@ export default function RPGDatabaseEditor({
   undoRef.current = undo;
   redoRef.current = redo;
 
+  const tableLabel = TABLE_SCHEMAS[tableKey]?.label || 'Database';
+  const undoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
+        id: `rpgdb_u_${historyIndex - i}`,
+        label: `${tableLabel} edit #${historyIndex - i}`,
+      })),
+    [historyIndex, tableLabel]
+  );
+  const redoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, history.length - 1 - historyIndex) }, (_, i) => ({
+        id: `rpgdb_r_${historyIndex + 1 + i}`,
+        label: `${tableLabel} edit #${historyIndex + 1 + i}`,
+      })),
+    [history.length, historyIndex, tableLabel]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: `State DB (${tableLabel})`,
+    canUndo: historyIndex > 0,
+    canRedo: historyIndex < history.length - 1,
+    undoLabel: historyIndex > 0 ? `${tableLabel} edit` : null,
+    redoLabel: historyIndex < history.length - 1 ? `${tableLabel} edit` : null,
+    undoEntries,
+    redoEntries,
+    undo,
+    redo,
+  });
+
   useEffect(() => {
+    if (typeof onRegisterUndoHandler === 'function') return undefined;
     const isActive = () => Boolean(rootRef.current?.offsetParent);
     const offs = [
       keymap.register('rpgdb.undo', 'ctrl+z', () => undoRef.current?.(), {
@@ -294,7 +327,7 @@ export default function RPGDatabaseEditor({
       }),
     ];
     return () => offs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
   const updateRowField = (field, value) => {
     commitRows(rows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row)));
@@ -733,4 +766,5 @@ RPGDatabaseEditor.propTypes = {
   onOpenTool: PropTypes.func,
   onSave: PropTypes.func,
   onSelectTable: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };

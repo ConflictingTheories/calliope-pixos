@@ -50,12 +50,16 @@
     },
     "consoleVersion": {
       "type": "string",
-      "description": "Target console/runtime version"
+      "description": "Target console/runtime version",
+      "deprecated": true,
+      "note": "Deprecated in spritz format 1.2.0. Use formatVersion instead. Will be removed in 2.0.0."
     },
     "supportedConsoleVersions": {
       "type": "string",
       "description": "Semver range of supported console versions",
-      "examples": [">=1.0.0 <2.0.0"]
+      "examples": [">=1.0.0 <2.0.0"],
+      "deprecated": true,
+      "note": "Deprecated in spritz format 1.2.0. Console compatibility is declared through the ecosystem catalog instead. Will be removed in 2.0.0."
     },
     "initialZones": {
       "type": "array",
@@ -200,7 +204,9 @@
       "items": {
         "type": "string"
       },
-      "description": "Callback script paths"
+      "description": "Callback script paths",
+      "deprecated": true,
+      "note": "Deprecated in spritz format 1.2.0. Use triggers instead. Will be removed in 2.0.0."
     },
     "triggers": {
       "type": "array",

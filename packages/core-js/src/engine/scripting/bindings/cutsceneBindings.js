@@ -1,4 +1,3 @@
-import PxcPlayer from '@Engine/core/cutscene/PxcPlayer.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
 /**
@@ -96,14 +95,13 @@ export function createCutsceneBindings({
     play_vfx: async vfxPathOrDef => {
       try {
         const raw = toPlainVal(vfxPathOrDef);
-        const player = new PxcPlayer(engine);
         if (typeof raw === 'string') {
           const text = await loadPackageText(raw);
           if (text) {
             if (raw.toLowerCase().endsWith('.vfx.json')) {
-              await player.playVfxTimeline(JSON.parse(text));
+              await engine.cutsceneManager.playVfxTimeline(JSON.parse(text));
             } else {
-              await player.playCutscene(text);
+              await engine.cutsceneManager.playPxc(text);
             }
             return true;
           }
@@ -111,7 +109,7 @@ export function createCutsceneBindings({
           return false;
         }
         if (raw && typeof raw === 'object') {
-          await player.playVfxTimeline(raw);
+          await engine.cutsceneManager.playVfxTimeline(raw);
           return true;
         }
         return false;
@@ -129,14 +127,12 @@ export function createCutsceneBindings({
           const scriptText = await loadPackageText(cutscene);
           if (scriptText) {
             await new Promise(resolve => {
-              const player = new PxcPlayer(engine, {
-                onEnd: () => resolve(),
-              });
-              const run = cutscene.endsWith('.vfx.json')
-                ? player.playVfxTimeline(JSON.parse(scriptText))
-                : player.playCutscene(scriptText);
-              run.catch(() => resolve());
-            });
+              if (cutscene.endsWith('.vfx.json')) {
+                engine.cutsceneManager.playVfxTimeline(JSON.parse(scriptText)).then(resolve);
+              } else {
+                engine.cutsceneManager.playPxc(scriptText, { onEnd: resolve }).then(resolve);
+              }
+            }).catch(() => {});
           } else {
             console.warn('[play_cutscene] Failed to load cutscene file:', cutscene);
           }
@@ -212,8 +208,7 @@ export function createCutsceneBindings({
               resolve();
             },
           };
-          const player = new PxcPlayer(engine, callbacks);
-          player.playCutscene(scriptText).catch(e => {
+          engine.cutsceneManager.playPxc(scriptText, callbacks).catch(e => {
             console.error('[PixoScript] Error playing .pxc cutscene:', e);
             resolve();
           });
@@ -244,8 +239,7 @@ export function createCutsceneBindings({
                 resolve();
               },
             };
-            const player = new PxcPlayer(engine, callbacks);
-            player.playCutscene(scriptText).catch(e => {
+            engine.cutsceneManager.playPxc(scriptText, callbacks).catch(e => {
               console.error('[PixoScript] Error playing inline .pxc script:', e);
               resolve();
             });

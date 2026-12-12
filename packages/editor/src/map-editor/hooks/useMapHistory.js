@@ -134,6 +134,24 @@ export class MapHistoryStore {
   getRedoLabel() {
     return this._snapshot.redoLabel;
   }
+
+  getUndoEntries() {
+    if (this.index <= 0) return [];
+    const out = [];
+    for (let i = this.index; i >= 1; i -= 1) {
+      out.push({ id: `map_u_${i}`, label: this.entries[i]?.label || 'Map edit' });
+    }
+    return out;
+  }
+
+  getRedoEntries() {
+    if (this.index < 0 || this.index >= this.entries.length - 1) return [];
+    const out = [];
+    for (let i = this.index + 1; i < this.entries.length; i += 1) {
+      out.push({ id: `map_r_${i}`, label: this.entries[i]?.label || 'Map edit' });
+    }
+    return out;
+  }
 }
 
 /**
@@ -185,12 +203,16 @@ export function useMapHistory({ onRestore, onRegisterUndoHandler, maxDepth = DEF
   // Register this editor's undo/redo as the active shell handler while mounted.
   useEffect(() => {
     const handler = {
+      scopeLabel: 'Map Editor',
       undo: () => undo(),
       redo: () => redo(),
       getUndoLabel: () => store.getUndoLabel() || 'Map edit',
       getRedoLabel: () => store.getRedoLabel() || 'Map edit',
       canUndo: () => store.canUndo(),
       canRedo: () => store.canRedo(),
+      getUndoEntries: () => store.getUndoEntries(),
+      getRedoEntries: () => store.getRedoEntries(),
+      subscribe: store.subscribe,
     };
     onRegisterRef.current?.(handler);
     return () => onRegisterRef.current?.(null);

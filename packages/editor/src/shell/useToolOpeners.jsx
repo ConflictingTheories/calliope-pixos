@@ -738,10 +738,7 @@ export function useToolOpeners({
               throw err;
             }
           }}
-          onRegisterUndoHandler={handler => {
-            if (handler) bus.setUndoHandler(handler);
-            else bus.setUndoHandler(null);
-          }}
+          onRegisterUndoHandler={handler => bus.registerUndoHandler(mapTabId, handler)}
         />
       );
     },
@@ -877,6 +874,7 @@ export function useToolOpeners({
           content={geoContent}
           siblingLinks={siblingLinks}
           onOpenSibling={handleOpenSiblingPath}
+          onRegisterUndoHandler={handler => bus.registerUndoHandler(geoTabId, handler)}
           onSave={async obj => {
             try {
               const fullPath = getEntryFullPath(entry);
@@ -955,6 +953,7 @@ export function useToolOpeners({
           textureUsage={textureUsage}
           siblingLinks={siblingLinks}
           onOpenSibling={handleOpenSiblingPath}
+          onRegisterUndoHandler={handler => bus.registerUndoHandler(path, handler)}
           onSave={async next => {
             try {
               await writeFile(path, JSON.stringify(next, null, 2));
@@ -1338,6 +1337,7 @@ export function useToolOpeners({
               packageFiles={Array.from(assetCatalog.byPath.keys())}
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
+              onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
               onSave={async vfxData => {
                 await writeFileRef.current?.(fullPath, JSON.stringify(vfxData, null, 2));
                 refreshPackageViewRef.current?.();
@@ -1468,6 +1468,7 @@ export function useToolOpeners({
               filePath={fullPath}
               content={text}
               packageFiles={packageFilePaths}
+              onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
               onOpenAsset={targetPath => {
                 const targetEntry = findEntryByPath(targetPath);
                 if (targetEntry) openFileRef.current?.(targetEntry);
@@ -2077,6 +2078,7 @@ export function useToolOpeners({
             documentPath="vfx-skill-editor"
             initialSkillName="Crimson Flame"
             packageFiles={Array.from(assetCatalog.byPath.keys())}
+            onRegisterUndoHandler={handler => bus.registerUndoHandler('vfx-skill-editor', handler)}
             onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
             onSave={async vfxData => {
@@ -2151,6 +2153,7 @@ export function useToolOpeners({
             filePath="data/flags.json"
             content="[]"
             packageFiles={Array.from(assetCatalog.byPath.keys())}
+            onRegisterUndoHandler={handler => bus.registerUndoHandler('rpg-database-editor', handler)}
             onOpenAsset={targetPath => {
               const targetEntry = findEntryByPath(targetPath);
               if (targetEntry) openFileRef.current?.(targetEntry);
@@ -2241,6 +2244,7 @@ export function useToolOpeners({
             key="geometry-editor"
             documentPath="geometry-editor"
             content={defaultGeo}
+            onRegisterUndoHandler={handler => bus.registerUndoHandler('geometry-editor', handler)}
             onSave={async obj => {
               if (!zip) {
                 toast.info('Open or create a package to save geometry.');

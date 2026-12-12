@@ -12,6 +12,7 @@
 
 import * as v0ToV1 from './v0-to-v1.js';
 import * as v1ToV1_1 from './v1-to-v1-1.js';
+import * as v1_1ToV1_2 from './v1-1-to-v1-2.js';
 
 /** Ordered migration chain. New migrations append here. */
 export const MIGRATIONS = [
@@ -21,6 +22,12 @@ export const MIGRATIONS = [
     to: v1ToV1_1.to,
     description: v1ToV1_1.description,
     migrate: v1ToV1_1.migrate,
+  },
+  {
+    from: v1_1ToV1_2.from,
+    to: v1_1ToV1_2.to,
+    description: v1_1ToV1_2.description,
+    migrate: v1_1ToV1_2.migrate,
   },
 ];
 

@@ -57,8 +57,12 @@ export class CommandBus {
     this.undoStack = [];
     /** @type {Array<{command: EditorCommand, doResult: *, timestamp: number}>} */
     this.redoStack = [];
-    /** @type {UndoHandler|null} active tool that owns undo/redo (e.g. map editor) */
+    /** @type {UndoHandler|null} legacy single-slot undo handler (backwards-compatible) */
     this.undoHandler = null;
+    /** @type {Map<string, { handler: UndoHandler, unsub: Function|null }>} tab-scoped handlers (ED-03) */
+    this.undoHandlers = new Map();
+    /** @type {string|null} currently active document/tab undo scope */
+    this.activeUndoScope = null;
     /** @type {Map<string, Function>} named precondition guards (P1-04 seam) */
     this.guards = new Map();
     this.listeners = new Map();
@@ -66,7 +70,76 @@ export class CommandBus {
   }
 
   /**
-   * Register (or replace) the active undo handler, typically the focused tool.
+   * Notify listeners that an external tool undo handler changed its stack.
+   */
+  notifyUndoStateChanged() {
+    this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+  }
+
+  /**
+   * Resolve the currently active tool undo handler.
+   * Prefers the handler registered for `activeUndoScope` (active tab),
+   * falling back to the legacy `setUndoHandler` slot when no scoped handler matches.
+   * @returns {UndoHandler|null}
+   */
+  getActiveUndoHandler() {
+    if (this.activeUndoScope !== null && this.undoHandlers.has(this.activeUndoScope)) {
+      return this.undoHandlers.get(this.activeUndoScope).handler;
+    }
+    return this.undoHandler;
+  }
+
+  /**
+   * Register (or unregister) a tab-scoped undo handler (ED-03).
+   * Switching tabs via `setActiveUndoScope(tabId)` deterministically activates
+   * that tab's handler without last-mounted-wins collisions.
+   * @param {string} scopeId
+   * @param {UndoHandler|null} handler
+   */
+  registerUndoHandler(scopeId, handler) {
+    if (!scopeId) {
+      this.setUndoHandler(handler);
+      return;
+    }
+    const prev = this.undoHandlers.get(scopeId);
+    if (prev?.unsub) {
+      try {
+        prev.unsub();
+      } catch {
+        /* ignore unsubscribe errors */
+      }
+    }
+    if (handler) {
+      const unsub =
+        typeof handler.subscribe === 'function'
+          ? handler.subscribe(() => {
+              if (this.activeUndoScope === scopeId) {
+                this.notifyUndoStateChanged();
+              }
+            })
+          : null;
+      this.undoHandlers.set(scopeId, { handler, unsub });
+    } else {
+      this.undoHandlers.delete(scopeId);
+    }
+    if (this.activeUndoScope === scopeId || this.activeUndoScope === null) {
+      this.notifyUndoStateChanged();
+    }
+  }
+
+  /**
+   * Switch the active undo scope (typically synced to the active workspace tab ID).
+   * @param {string|null} scopeId
+   */
+  setActiveUndoScope(scopeId) {
+    const next = scopeId ?? null;
+    if (this.activeUndoScope === next) return;
+    this.activeUndoScope = next;
+    this.notifyUndoStateChanged();
+  }
+
+  /**
+   * Register (or replace) the legacy single-slot active undo handler.
    * Passing null clears the handler so the shell command stack resumes.
    * @param {UndoHandler|null} handler
    */
@@ -80,8 +153,10 @@ export class CommandBus {
    * @returns {string|null}
    */
   getUndoLabel() {
-    if (this.undoHandler && typeof this.undoHandler.getUndoLabel === 'function') {
-      return this.undoHandler.getUndoLabel() || null;
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.getUndoLabel === 'function') {
+      const toolCanUndo = typeof handler.canUndo === 'function' ? handler.canUndo() : true;
+      if (toolCanUndo) return handler.getUndoLabel() || null;
     }
     const top = this.undoStack[this.undoStack.length - 1];
     if (!top) return null;
@@ -93,12 +168,32 @@ export class CommandBus {
    * @returns {string|null}
    */
   getRedoLabel() {
-    if (this.undoHandler && typeof this.undoHandler.getRedoLabel === 'function') {
-      return this.undoHandler.getRedoLabel() || null;
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.getRedoLabel === 'function') {
+      const toolCanRedo = typeof handler.canRedo === 'function' ? handler.canRedo() : true;
+      if (toolCanRedo) return handler.getRedoLabel() || null;
     }
     const top = this.redoStack[this.redoStack.length - 1];
     if (!top) return null;
     return top.command.undoLabel || top.command.label || null;
+  }
+
+  /**
+   * Return newest-first inspection entries for the global CommandBus stack (ED-03).
+   */
+  getStackEntries() {
+    return {
+      undo: [...this.undoStack].reverse().map((entry, idx) => ({
+        id: `bus_u_${this.undoStack.length - idx}`,
+        label: entry.command.undoLabel || entry.command.label || entry.command.name,
+        timestamp: entry.timestamp,
+      })),
+      redo: [...this.redoStack].reverse().map((entry, idx) => ({
+        id: `bus_r_${this.redoStack.length - idx}`,
+        label: entry.command.undoLabel || entry.command.label || entry.command.name,
+        timestamp: entry.timestamp,
+      })),
+    };
   }
 
   on(event, fn) {
@@ -167,14 +262,8 @@ export class CommandBus {
     return { ok: true, result };
   }
 
-  /** @returns {boolean} whether an undo happened */
-  undo() {
-    if (this.undoHandler && typeof this.undoHandler.undo === 'function') {
-      const did = this.undoHandler.undo();
-      this.emit('undone', { command: null });
-      this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
-      return did;
-    }
+  /** Undo strictly on the global CommandBus stack (bypassing focused tool handler). */
+  undoBusStack() {
     const entry = this.undoStack.pop();
     if (!entry) return false;
     entry.command.undo(this.ctx(), entry.doResult);
@@ -188,14 +277,8 @@ export class CommandBus {
     return true;
   }
 
-  /** @returns {boolean} whether a redo happened */
-  redo() {
-    if (this.undoHandler && typeof this.undoHandler.redo === 'function') {
-      const did = this.undoHandler.redo();
-      this.emit('redone', { command: null });
-      this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
-      return did;
-    }
+  /** Redo strictly on the global CommandBus stack (bypassing focused tool handler). */
+  redoBusStack() {
     const entry = this.redoStack.pop();
     if (!entry) return false;
     const result = entry.command.do(this.ctx());
@@ -208,6 +291,36 @@ export class CommandBus {
     this.emit('redone', { command: entry.command });
     this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
     return true;
+  }
+
+  /** @returns {boolean} whether an undo happened */
+  undo() {
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.undo === 'function') {
+      const toolCanUndo = typeof handler.canUndo === 'function' ? handler.canUndo() : true;
+      if (toolCanUndo) {
+        const did = handler.undo();
+        this.emit('undone', { command: null });
+        this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+        return did;
+      }
+    }
+    return this.undoBusStack();
+  }
+
+  /** @returns {boolean} whether a redo happened */
+  redo() {
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.redo === 'function') {
+      const toolCanRedo = typeof handler.canRedo === 'function' ? handler.canRedo() : true;
+      if (toolCanRedo) {
+        const did = handler.redo();
+        this.emit('redone', { command: null });
+        this.emit('changed', { canUndo: this.canUndo, canRedo: this.canRedo });
+        return did;
+      }
+    }
+    return this.redoBusStack();
   }
 
   /**
@@ -304,14 +417,16 @@ export class CommandBus {
   }
 
   get canUndo() {
-    if (this.undoHandler && typeof this.undoHandler.canUndo === 'function') {
-      return this.undoHandler.canUndo();
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.canUndo === 'function' && handler.canUndo()) {
+      return true;
     }
     return this.undoStack.length > 0;
   }
   get canRedo() {
-    if (this.undoHandler && typeof this.undoHandler.canRedo === 'function') {
-      return this.undoHandler.canRedo();
+    const handler = this.getActiveUndoHandler();
+    if (handler && typeof handler.canRedo === 'function' && handler.canRedo()) {
+      return true;
     }
     return this.redoStack.length > 0;
   }
@@ -319,6 +434,15 @@ export class CommandBus {
     this.undoStack.length = 0;
     this.redoStack.length = 0;
     this.undoHandler = null;
+    for (const entry of this.undoHandlers.values()) {
+      try {
+        entry.unsub?.();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.undoHandlers.clear();
+    this.activeUndoScope = null;
     this.emit('changed', { canUndo: false, canRedo: false });
   }
 }

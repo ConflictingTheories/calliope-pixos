@@ -55,9 +55,19 @@ export default class CutsceneManager {
     this._waitRemainingMs = 0;
     this._waitResolve = null;
     this._onCompleteResolvers = [];
-    this.activePxcPlayer = null;
     this.currentBackdrop = null;
     this.currentCutouts = [];
+
+    // Single owned playback engine. All .pxc / .vfx / imperative step playback
+    // routes through this one PxcPlayer so pause/skip/teardown are centralized.
+    this.player = new PxcPlayer(engine, {
+      onCutsceneStart: () => {
+        // Notify any completion resolvers that a new cutscene has started
+      },
+      onCutsceneEnd: () => {
+        this._flushCompletion();
+      },
+    });
   }
 
   register = (name, steps) => {
@@ -112,7 +122,7 @@ export default class CutsceneManager {
   };
 
   /**
-   * Plays a SpritzCut 2.0 (.pxc) script string via PxcPlayer.
+   * Plays a SpritzCut 2.0 (.pxc) script string via the owned PxcPlayer.
    * @param {string} scriptText
    * @param {object} [callbacks]
    * @returns {Promise<void>}
@@ -122,27 +132,33 @@ export default class CutsceneManager {
       this.skip();
     }
     this.active = true;
-    const player = new PxcPlayer(this.engine, callbacks);
-    this.activePxcPlayer = player;
+    // Wrap caller-provided callbacks so the owned player's onCutsceneEnd
+    // (which flushes completion) is always preserved.
+    const wrapped = {
+      ...this.player.callbacks,
+      ...callbacks,
+      onCutsceneEnd: () => {
+        this._flushCompletion();
+        if (typeof callbacks.onCutsceneEnd === 'function') callbacks.onCutsceneEnd();
+        if (typeof callbacks.onEnd === 'function') callbacks.onEnd();
+      },
+    };
+    Object.assign(this.player.callbacks, wrapped);
     try {
-      await player.playCutscene(scriptText);
+      await this.player.playCutscene(scriptText);
     } finally {
-      if (this.activePxcPlayer === player) {
-        this.activePxcPlayer = null;
-        this.active = false;
-      }
-      this._flushCompletion();
+      this.active = false;
     }
   };
 
   pause = () => {
     this.paused = true;
-    this.activePxcPlayer?.pause?.();
+    this.player.pause?.();
   };
 
   resume = () => {
     this.paused = false;
-    this.activePxcPlayer?.resume?.();
+    this.player.resume?.();
   };
 
   _isEnginePaused = () => {
@@ -175,11 +191,7 @@ export default class CutsceneManager {
       this._waitResolve = null;
       res();
     }
-    if (this.activePxcPlayer) {
-      this.activePxcPlayer.skip();
-      this.activePxcPlayer.stop();
-      this.activePxcPlayer = null;
-    }
+    this.player.stop();
     this.currentBackdrop = null;
     this.currentCutouts = [];
     this.engine?.hud?.setBackdrop?.(null);
@@ -188,7 +200,7 @@ export default class CutsceneManager {
   };
 
   isRunning = () => {
-    return Boolean(this.active || this.activePxcPlayer?.playbackMachine?.matches?.('playing'));
+    return Boolean(this.active || this.player?.playbackMachine?.matches?.('playing'));
   };
 
   /**
@@ -243,21 +255,13 @@ export default class CutsceneManager {
         promise = this.showCutout(step);
         break;
       case 'pxc': {
-        const player = new PxcPlayer(this.engine);
-        this.activePxcPlayer = player;
-        promise = (
-          step.file ? player.playCutsceneFile(step.file) : player.playCutscene(step.script || '')
-        ).finally(() => {
-          if (this.activePxcPlayer === player) this.activePxcPlayer = null;
-        });
+        promise = step.file
+          ? this.player.playCutsceneFile(step.file)
+          : this.player.playCutscene(step.script || '');
         break;
       }
       case 'vfx': {
-        const player = new PxcPlayer(this.engine);
-        this.activePxcPlayer = player;
-        promise = player.playVfxTimeline(step.vfx || step).finally(() => {
-          if (this.activePxcPlayer === player) this.activePxcPlayer = null;
-        });
+        promise = this.player.playVfxTimeline(step.vfx || step);
         break;
       }
       case 'camera':
@@ -265,8 +269,7 @@ export default class CutsceneManager {
       case 'bubble':
       case 'hitstop':
       case 'effect': {
-        const player = new PxcPlayer(this.engine);
-        promise = player.handleEvent(step);
+        promise = this.player.handleEvent(step);
         break;
       }
       default:
@@ -323,6 +326,24 @@ export default class CutsceneManager {
       return this.engine.spritz.world.loadZoneFromZip(zone, zip, false, null);
     }
     return this.engine.spritz.world.loadZone(zone, remotely, false, null);
+  };
+
+  /**
+   * Play a `.vfx.json` timeline definition through the owned PxcPlayer.
+   * @param {object} vfxDef
+   * @returns {Promise<void>}
+   */
+  playVfxTimeline = async vfxDef => {
+    if (this.active) {
+      this.skip();
+    }
+    this.active = true;
+    try {
+      await this.player.playVfxTimeline(vfxDef);
+    } finally {
+      this.active = false;
+      this._flushCompletion();
+    }
   };
 
   setBackdrop = step => {

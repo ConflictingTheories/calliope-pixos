@@ -157,8 +157,9 @@ describe('playable compat: migrate-on-load no-op for old packages', () => {
     const { manifest, applied, from, to } = migrateManifest(old);
     expect(from).toBe('1.0.0');
     expect(to).toBe(LATEST_FORMAT_VERSION);
-    expect(applied).toEqual(['1.0.0 -> 1.1.0']);
+    expect(applied).toEqual(['1.0.0 -> 1.1.0', '1.1.0 -> 1.2.0']);
     expect(manifest.playables).toEqual([]);
+    expect(manifest.formatVersion).toBe('1.2.0');
     expect(validateManifest(manifest).valid).toBe(true);
     // every other field untouched
     const { playables: _p1, formatVersion: _v1, ...restBefore } = old;
@@ -170,7 +171,7 @@ describe('playable compat: migrate-on-load no-op for old packages', () => {
     const doc = minimalManifest({ formatVersion: '1.0.0', playables: [validPlayable()] });
     const { manifest } = migrateManifest(doc);
     expect(manifest.playables).toEqual([validPlayable()]);
-    expect(manifest.formatVersion).toBe('1.1.0');
+    expect(manifest.formatVersion).toBe('1.2.0');
   });
 
   it('migration is idempotent', () => {

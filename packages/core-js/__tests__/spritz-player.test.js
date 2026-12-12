@@ -18,19 +18,23 @@ function fixture(path) {
 }
 
 describe('SpritzPlayer.prepareManifest', () => {
-  it('prepares a valid manifest (1.1.0, no migration needed)', () => {
+  it('prepares a valid manifest (1.2.0, no migration needed)', () => {
     const prepared = SpritzPlayer.prepareManifest(fixture('valid-minimal/manifest.json'));
     expect(prepared.manifest.format).toBe('pixozine');
-    expect(prepared.manifest.formatVersion).toBe('1.1.0');
+    expect(prepared.manifest.formatVersion).toBe('1.2.0');
     expect(prepared.migration).toBe('no-op');
     expect(prepared.warnings).toEqual([]);
   });
 
   it('migrates legacy manifests before validating', () => {
     const prepared = SpritzPlayer.prepareManifest(fixture('legacy-pre-v1/manifest.json'));
-    expect(prepared.manifest.formatVersion).toBe('1.1.0');
+    expect(prepared.manifest.formatVersion).toBe('1.2.0');
     expect(prepared.manifest.initialZones).toEqual(['zone-1']);
-    expect(prepared.migration).toContain('1.1.0');
+    expect(prepared.migration).toContain('1.2.0');
+    // legacy console fields stripped by v1.1.0 -> v1.2.0 migration
+    expect(prepared.manifest.consoleVersion).toBeUndefined();
+    expect(prepared.manifest.supportedConsoleVersions).toBeUndefined();
+    expect(prepared.manifest.callbacks).toBeUndefined();
   });
 
   it('throws PackageValidationError (typed) for invalid manifests', () => {
