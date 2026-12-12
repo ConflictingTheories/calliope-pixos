@@ -958,7 +958,10 @@ export default class PxcPlayer {
       });
       if (em?.applyEffect) {
         const dur = Number(params[0] ?? args.duration ?? 200);
-        em.applyEffect('colorGrade', { uFlash: Number(args.intensity ?? 0.85), uFlashColor: col.slice(0, 3) });
+        em.applyEffect('colorGrade', {
+          uFlash: Number(args.intensity ?? 0.85),
+          uFlashColor: col.slice(0, 3),
+        });
         em.tweenEffectParams?.('colorGrade', { uFlash: 0.0 }, dur, false);
       }
     } else if (cmd === 'clear') {
@@ -973,7 +976,11 @@ export default class PxcPlayer {
         uniformParams[k] = typeof v === 'string' && v.includes(',') ? this._parseVec(v, v) : v;
       }
       const dur = Number(args.duration ?? 0);
-      if (dur > 0 && typeof em?.tweenEffectParams === 'function' && Object.keys(uniformParams).length > 0) {
+      if (
+        dur > 0 &&
+        typeof em?.tweenEffectParams === 'function' &&
+        Object.keys(uniformParams).length > 0
+      ) {
         em.tweenEffectParams(cmd, uniformParams, dur);
       } else if (typeof em?.applyEffect === 'function') {
         em.applyEffect(cmd, Object.keys(uniformParams).length > 0 ? uniformParams : null);
@@ -989,16 +996,80 @@ export default class PxcPlayer {
     const rm = this.engine?.renderManager;
     const em = rm?.effectManager;
     const presets = {
-      astral: { fogColor: [0.06, 0.05, 0.16], fogNear: 8, fogFar: 28, bloom: 0.45, vignette: 0.3, focalY: 0.52, focalBlur: 1.4 },
-      eclipse: { fogColor: [0.16, 0.04, 0.08], fogNear: 6, fogFar: 22, bloom: 0.55, vignette: 0.42, focalY: 0.5, focalBlur: 1.8 },
-      celestial: { fogColor: [0.09, 0.14, 0.28], fogNear: 10, fogFar: 34, bloom: 0.5, vignette: 0.22, focalY: 0.48, focalBlur: 1.2 },
+      astral: {
+        fogColor: [0.06, 0.05, 0.16],
+        fogNear: 8,
+        fogFar: 28,
+        bloom: 0.45,
+        vignette: 0.3,
+        focalY: 0.52,
+        focalBlur: 1.4,
+      },
+      eclipse: {
+        fogColor: [0.16, 0.04, 0.08],
+        fogNear: 6,
+        fogFar: 22,
+        bloom: 0.55,
+        vignette: 0.42,
+        focalY: 0.5,
+        focalBlur: 1.8,
+      },
+      celestial: {
+        fogColor: [0.09, 0.14, 0.28],
+        fogNear: 10,
+        fogFar: 34,
+        bloom: 0.5,
+        vignette: 0.22,
+        focalY: 0.48,
+        focalBlur: 1.2,
+      },
       clear: { fogEnabled: false, bloom: 0.22, vignette: 0.15, focalBlur: 0.0 },
       // Additional named moods for cutscenes
-      dawn: { fogColor: [0.28, 0.2, 0.24], fogNear: 12, fogFar: 40, bloom: 0.38, vignette: 0.18, focalY: 0.5, focalBlur: 1.0 },
-      dusk: { fogColor: [0.24, 0.1, 0.18], fogNear: 10, fogFar: 32, bloom: 0.5, vignette: 0.32, focalY: 0.5, focalBlur: 1.5 },
-      night: { fogColor: [0.03, 0.04, 0.1], fogNear: 7, fogFar: 24, bloom: 0.6, vignette: 0.4, focalY: 0.52, focalBlur: 1.6 },
-      storm: { fogColor: [0.1, 0.12, 0.16], fogNear: 5, fogFar: 18, bloom: 0.35, vignette: 0.5, focalY: 0.5, focalBlur: 1.9 },
-      mist: { fogColor: [0.55, 0.6, 0.66], fogNear: 4, fogFar: 20, bloom: 0.28, vignette: 0.12, focalY: 0.55, focalBlur: 2.2 },
+      dawn: {
+        fogColor: [0.28, 0.2, 0.24],
+        fogNear: 12,
+        fogFar: 40,
+        bloom: 0.38,
+        vignette: 0.18,
+        focalY: 0.5,
+        focalBlur: 1.0,
+      },
+      dusk: {
+        fogColor: [0.24, 0.1, 0.18],
+        fogNear: 10,
+        fogFar: 32,
+        bloom: 0.5,
+        vignette: 0.32,
+        focalY: 0.5,
+        focalBlur: 1.5,
+      },
+      night: {
+        fogColor: [0.03, 0.04, 0.1],
+        fogNear: 7,
+        fogFar: 24,
+        bloom: 0.6,
+        vignette: 0.4,
+        focalY: 0.52,
+        focalBlur: 1.6,
+      },
+      storm: {
+        fogColor: [0.1, 0.12, 0.16],
+        fogNear: 5,
+        fogFar: 18,
+        bloom: 0.35,
+        vignette: 0.5,
+        focalY: 0.5,
+        focalBlur: 1.9,
+      },
+      mist: {
+        fogColor: [0.55, 0.6, 0.66],
+        fogNear: 4,
+        fogFar: 20,
+        bloom: 0.28,
+        vignette: 0.12,
+        focalY: 0.55,
+        focalBlur: 2.2,
+      },
     };
     // Accept friendly aliases for preset names.
     const aliases = {
@@ -1013,7 +1084,12 @@ export default class PxcPlayer {
     const resolvedKey = aliases[key] || key;
     const base = resolvedKey && presets[resolvedKey] ? presets[resolvedKey] : {};
     const cfg = { ...base, ...args };
-    if (cfg.fogColor !== undefined || cfg.fogNear !== undefined || cfg.fogFar !== undefined || cfg.fogEnabled !== undefined) {
+    if (
+      cfg.fogColor !== undefined ||
+      cfg.fogNear !== undefined ||
+      cfg.fogFar !== undefined ||
+      cfg.fogEnabled !== undefined
+    ) {
       this.handleFogCommand(cfg.fogEnabled !== false, {
         color: cfg.fogColor,
         near: cfg.fogNear,
@@ -1021,10 +1097,17 @@ export default class PxcPlayer {
       });
     }
     if (cfg.bloom !== undefined) {
-      this.handleBloomCommand(Number(cfg.bloom) > 0, { intensity: Number(cfg.bloom), threshold: cfg.bloomThreshold ?? 0.68, radius: cfg.bloomRadius ?? 2.0 });
+      this.handleBloomCommand(Number(cfg.bloom) > 0, {
+        intensity: Number(cfg.bloom),
+        threshold: cfg.bloomThreshold ?? 0.68,
+        radius: cfg.bloomRadius ?? 2.0,
+      });
     }
     if (cfg.vignette !== undefined && em?.applyEffect) {
-      em.applyEffect('vignette', { uIntensity: Number(cfg.vignette), uSoftness: Number(cfg.vignetteSoftness ?? 0.62) });
+      em.applyEffect('vignette', {
+        uIntensity: Number(cfg.vignette),
+        uSoftness: Number(cfg.vignetteSoftness ?? 0.62),
+      });
     }
     if (cfg.focalY !== undefined || cfg.focalBlur !== undefined) {
       this.handleFocalCommand(Number(cfg.focalBlur ?? 1.4) > 0, {
@@ -2121,7 +2204,11 @@ export default class PxcPlayer {
     if (this._cutsceneChangedCamera || (cam?._cutawayStack?.length ?? 0) > 0) {
       ce?.stopShake?.();
       ce?.resetZoom?.();
-      if (this._cameraSnapshot && !this._cutsceneChangedZone && typeof cam?.restore === 'function') {
+      if (
+        this._cameraSnapshot &&
+        !this._cutsceneChangedZone &&
+        typeof cam?.restore === 'function'
+      ) {
         cam.restore(this._cameraSnapshot, {
           durationMs: this.skipRequested ? 0 : 280,
           preserveBinding: this._cutsceneReboundCamera,

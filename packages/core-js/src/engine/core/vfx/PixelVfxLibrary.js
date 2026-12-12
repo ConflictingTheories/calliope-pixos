@@ -136,7 +136,9 @@ function resolvePalette(defaults, override) {
   if (Array.isArray(override) && override.length > 0) return override;
   if (typeof override === 'object') {
     const roles = ['light', 'primary', 'secondary', 'accent', 'dark'];
-    const mapped = defaults.map((fallback, idx) => override[roles[idx]] || override[idx] || fallback);
+    const mapped = defaults.map(
+      (fallback, idx) => override[roles[idx]] || override[idx] || fallback
+    );
     for (const role of roles) {
       if (override[role] && !mapped.includes(override[role])) mapped.push(override[role]);
     }
@@ -772,7 +774,8 @@ registerPixelVfx('sparkle', {
 registerPixelVfx('summon_circle', {
   category: 'magic',
   label: 'Astral Summon Circle',
-  description: 'Ornate concentric pixel rune sigil expanding beneath the caster with rising light pillars.',
+  description:
+    'Ornate concentric pixel rune sigil expanding beneath the caster with rising light pillars.',
   defaultDuration: 1.15,
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 66 };
@@ -831,7 +834,8 @@ registerPixelVfx('summon_circle', {
 registerPixelVfx('holy_beam', {
   category: 'magic',
   label: 'Celestial Holy Beam',
-  description: 'Colossal orbital pillar of golden-white light with rotating halo rings and starlight.',
+  description:
+    'Colossal orbital pillar of golden-white light with rotating halo rings and starlight.',
   defaultDuration: 1.0,
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 64 };
@@ -847,7 +851,7 @@ registerPixelVfx('holy_beam', {
       render(frame, layer, t) {
         const { x, y } = origin;
         const pulse = Math.sin(Math.min(1, t * 1.15) * Math.PI);
-        const halfW = Math.max(1, Math.round((width * 0.5) * pulse));
+        const halfW = Math.max(1, Math.round(width * 0.5 * pulse));
         if (layer === 'back') {
           drawPixelRing(frame, x, y + 2, 10 + t * 38, (10 + t * 38) * 0.42, gold, glow, 2);
           drawPixelRing(frame, x, y + 2, 6 + t * 24, (6 + t * 24) * 0.42, sky, glow, 1);
@@ -917,8 +921,26 @@ registerPixelVfx('dimension_slash', {
           const thickness = lt < 0.35 ? 3 : lt < 0.7 ? 2 : 1;
           // Chromatic split outer lines + blazing white core
           drawPixelLine(frame, cx - dx - 2, cy - dy - 1, cx + dx - 2, cy + dy - 1, cyan, glow, 1);
-          drawPixelLine(frame, cx - dx + 2, cy - dy + 1, cx + dx + 2, cy + dy + 1, crimson, glow, 1);
-          drawPixelLine(frame, cx - dx, cy - dy, cx + dx, cy + dy, lt < 0.5 ? white : dark, glow, thickness);
+          drawPixelLine(
+            frame,
+            cx - dx + 2,
+            cy - dy + 1,
+            cx + dx + 2,
+            cy + dy + 1,
+            crimson,
+            glow,
+            1
+          );
+          drawPixelLine(
+            frame,
+            cx - dx,
+            cy - dy,
+            cx + dx,
+            cy + dy,
+            lt < 0.5 ? white : dark,
+            glow,
+            thickness
+          );
         }
         if (t > 0.52 && t < 0.88) {
           const st = (t - 0.52) / 0.36;
@@ -933,7 +955,8 @@ registerPixelVfx('dimension_slash', {
 registerPixelVfx('meteor_rain', {
   category: 'elements',
   label: 'Cataclysm Meteor Rain',
-  description: 'Volley of blazing pixel meteors slamming down with fiery trails and crater shockwaves.',
+  description:
+    'Volley of blazing pixel meteors slamming down with fiery trails and crater shockwaves.',
   defaultDuration: 1.2,
   create(opts = {}) {
     const origin = { x: opts.x ?? 140, y: opts.y ?? 62 };
@@ -976,7 +999,14 @@ registerPixelVfx('meteor_rain', {
             } else {
               const r = Math.max(0, Math.round(Math.sin(bt * Math.PI) * 11));
               if (r > 0) {
-                drawPixelCircle(frame, ix, iy - bt * 5, r, bt < 0.35 ? white : bt < 0.7 ? yellow : orange, glow);
+                drawPixelCircle(
+                  frame,
+                  ix,
+                  iy - bt * 5,
+                  r,
+                  bt < 0.35 ? white : bt < 0.7 ? yellow : orange,
+                  glow
+                );
               }
             }
           }
@@ -1012,14 +1042,30 @@ registerPixelVfx('supernova', {
           // Phase 1: Implosion gathering starlight into a dense core
           const it = t / 0.42;
           if (layer === 'back') {
-            drawPixelRing(frame, x, y, (1 - it) * 44 + 4, ((1 - it) * 44 + 4) * 0.6, indigo, glow, 2);
+            drawPixelRing(
+              frame,
+              x,
+              y,
+              (1 - it) * 44 + 4,
+              ((1 - it) * 44 + 4) * 0.6,
+              indigo,
+              glow,
+              2
+            );
             return;
           }
           for (const r of rays) {
             const d = (1 - it) * 52 + 3;
             plotPixel(frame, x + Math.cos(r.a) * d, y + Math.sin(r.a) * d * 0.75, cyan, glow);
           }
-          drawPixelCircle(frame, x, y, Math.max(2, Math.round(3 + it * 7)), it > 0.7 ? white : magenta, glow);
+          drawPixelCircle(
+            frame,
+            x,
+            y,
+            Math.max(2, Math.round(3 + it * 7)),
+            it > 0.7 ? white : magenta,
+            glow
+          );
         } else {
           // Phase 2: Cataclysmic supernova expansion
           const et = (t - 0.42) / 0.58;
@@ -1030,7 +1076,14 @@ registerPixelVfx('supernova', {
           }
           const coreR = Math.max(0, Math.round(Math.sin(Math.min(1, et * 1.15) * Math.PI) * 26));
           if (coreR > 0) {
-            drawPixelCircle(frame, x, y, coreR, et < 0.35 ? white : et < 0.65 ? gold : magenta, glow);
+            drawPixelCircle(
+              frame,
+              x,
+              y,
+              coreR,
+              et < 0.35 ? white : et < 0.65 ? gold : magenta,
+              glow
+            );
           }
           for (const r of rays) {
             const d0 = et * r.spd * 0.45;
@@ -1197,7 +1250,8 @@ registerPixelVfx('snow', {
       render(frame, layer, t) {
         if (layer !== 'front') return;
         for (const f of flakes) {
-          const px = (((f.u * frame.w + Math.sin(t * 3 + f.phase) * f.sway) % frame.w) + frame.w) % frame.w;
+          const px =
+            (((f.u * frame.w + Math.sin(t * 3 + f.phase) * f.sway) % frame.w) + frame.w) % frame.w;
           const py = (((f.v * frame.h + t * f.fall) % frame.h) + frame.h) % frame.h;
           if (f.big) drawPixelSparkle(frame, px, py, 1, flake, glow);
           else plotPixel(frame, px, py, f.big ? sparkle : flake, glow);
@@ -1382,7 +1436,9 @@ registerPixelVfx('earth_spike', {
           const delay = i * 0.08;
           const lt = (t - delay) / (1 - delay);
           if (lt < 0 || lt > 1) return;
-          const h = Math.round(Math.sin(Math.min(1, lt * 2) * Math.PI * 0.5) * (16 + (i === 2 ? 8 : 0)));
+          const h = Math.round(
+            Math.sin(Math.min(1, lt * 2) * Math.PI * 0.5) * (16 + (i === 2 ? 8 : 0))
+          );
           for (let py = 0; py < h; py++) {
             const half = Math.max(0, Math.round((1 - py / Math.max(1, h)) * 3));
             for (let px = -half; px <= half; px++) {
@@ -1418,7 +1474,16 @@ registerPixelVfx('laser_sweep', {
         const half = Math.round(sweep * (frame.w * 0.5));
         const thickness = t < 0.3 ? 3 : t < 0.7 ? 2 : 1;
         for (let dx = -half; dx <= half; dx++) {
-          drawPixelLine(frame, x + dx, y - thickness, x + dx, y + thickness, dx === 0 ? core : mid, glow, 1);
+          drawPixelLine(
+            frame,
+            x + dx,
+            y - thickness,
+            x + dx,
+            y + thickness,
+            dx === 0 ? core : mid,
+            glow,
+            1
+          );
         }
         if (t < 0.5) drawPixelCircle(frame, x, y, 2, edge, glow);
       },
@@ -1452,7 +1517,16 @@ registerPixelVfx('shield_aura', {
           const a1 = ((i + 1) / 6) * Math.PI * 2 + t * 1.5;
           const p0 = [x + Math.cos(a0) * rx, y + Math.sin(a0) * ry];
           const p1 = [x + Math.cos(a1) * rx, y + Math.sin(a1) * ry];
-          drawPixelLine(frame, p0[0], p0[1], p1[0], p1[1], draw ? bright : mid, scaleAlpha(glow, pulse), 1);
+          drawPixelLine(
+            frame,
+            p0[0],
+            p0[1],
+            p1[0],
+            p1[1],
+            draw ? bright : mid,
+            scaleAlpha(glow, pulse),
+            1
+          );
         }
         if (draw) drawPixelRing(frame, x, y, rx, ry, mid, scaleAlpha(dark, pulse), 1);
       },
@@ -1847,7 +1921,9 @@ export function hasPixelVfx(kind) {
 export function createPixelVfx(kind, options = {}) {
   const resolved = resolvePixelVfxId(kind);
   const entry =
-    VFX_REGISTRY.get(resolved) || VFX_REGISTRY.get(VFX_ALIASES[resolved]) || VFX_REGISTRY.get('fire');
+    VFX_REGISTRY.get(resolved) ||
+    VFX_REGISTRY.get(VFX_ALIASES[resolved]) ||
+    VFX_REGISTRY.get('fire');
   return entry.create(options);
 }
 
@@ -2025,7 +2101,8 @@ registerTransition('radial_flash', {
 
 registerTransition('dimension_crack', {
   label: 'Dimension Crack Shatter',
-  description: 'Jagged luminous fissures fracturing across the viewport before shattering into darkness.',
+  description:
+    'Jagged luminous fissures fracturing across the viewport before shattering into darkness.',
   defaultDuration: 0.8,
   create(opts = {}) {
     const duration = opts.duration ?? 0.8;

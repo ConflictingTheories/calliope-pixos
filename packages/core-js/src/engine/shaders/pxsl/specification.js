@@ -76,6 +76,20 @@
  *   scaleUV(uv, scale, center)                   -> Scale UVs
  *   waveUV(uv, amplitude, frequency, time)       -> Wave distortion
  *
+ *   // Pixel-Art Control
+ *   snapPixel(uv, grid)                          -> Snap to logical pixel grid
+ *   bayer4(pixel) / dither(value, pixel)         -> 4x4 ordered Bayer dither
+ *   quantize(color, steps)                       -> Palette band quantization
+ *   pixelOutline(tex, uv, texel, width, color)   -> 1px sprite outline
+ *   composite(src, dst)                          -> Alpha-over composite
+ *
+ *   // Atmosphere & Sky
+ *   skyGradient(horizon, zenith, elevation)      -> Vertical sky gradient
+ *   sunDisc(viewDir, sunDir, size, softness)     -> Sun disc with corona
+ *   stars(dir, density)                          -> Procedural star field
+ *   heightFog(worldY, base, falloff, density)    -> Height-based fog
+ *   edgeFade(uv, margin)                         -> Viewport edge fade
+ *
  * ───────────────────────────────────────────────────────────────────────────
  * EFFECTS (Automatic Shader Generation)
  * ───────────────────────────────────────────────────────────────────────────

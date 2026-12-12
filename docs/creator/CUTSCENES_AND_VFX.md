@@ -30,20 +30,20 @@ wait 400
 
 ### Core SpritzCut Commands
 
-| Command                      | Purpose                                                                                              |
-| :--------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `SPEAKER: text`              | Standard dialogue box with speaker name and expression                                               |
-| `*SPEAKER: text`             | Dramatic character cut-in portrait                                                                   |
-| `@live3d on / off`           | Stage the cutscene directly inside the active 2.5D/3D Zone                                           |
-| `@camera zoom / pan / shake` | Smooth camera rails, tactical zoom-ins, and impact shakes                                            |
-| `@sprite <id> move / anim`   | Direct NPC and hero movement or animations on the live map                                           |
-| `@vfx <preset-or-file>`      | Fire a native PixoSpritz pixel-art VFX burst (`summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`, `sparkle`, etc.) or `.vfx.json` timeline |
-| `@transition <type>`         | Crisp pixel transitions (`bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`) |
-| `@skybox` / `@atmosphere` / `@fog` | Live-switch 3D skybox shaders (`cosmic`, `sunset`, `neon`, `matrix`, `morning`), atmospheric lighting, and volumetric fog |
-| `@bloom` / `@focal` / `@effect` | Control HD-2D tilt-shift depth-of-field (`focalShift`), `bloom`, `radialBlur` speed-lines, `colorGrade`, and `chromaticAberration` with smooth tweening |
-| `@light <id> ...`            | Spawn or update dynamic colored point lights in the active 3D scene |
-| `@music` / `@sfx`            | Play, crossfade, or trigger OGG/WAV audio cues                                                       |
-| `wait <ms>` / `waitInput`    | Pause for beat timing or wait for player confirmation                                                |
+| Command                            | Purpose                                                                                                                                                                             |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SPEAKER: text`                    | Standard dialogue box with speaker name and expression                                                                                                                              |
+| `*SPEAKER: text`                   | Dramatic character cut-in portrait                                                                                                                                                  |
+| `@live3d on / off`                 | Stage the cutscene directly inside the active 2.5D/3D Zone                                                                                                                          |
+| `@camera zoom / pan / shake`       | Smooth camera rails, tactical zoom-ins, and impact shakes                                                                                                                           |
+| `@sprite <id> move / anim`         | Direct NPC and hero movement or animations on the live map                                                                                                                          |
+| `@vfx <preset-or-file>`            | Fire a native PixoSpritz pixel-art VFX burst (`summon_circle`, `holy_beam`, `dimension_slash`, `meteor_rain`, `supernova`, `spirit_storm`, `sparkle`, etc.) or `.vfx.json` timeline |
+| `@transition <type>`               | Crisp pixel transitions (`bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out`)                         |
+| `@skybox` / `@atmosphere` / `@fog` | Live-switch 3D skybox shaders (`cosmic`, `sunset`, `neon`, `matrix`, `morning`), atmospheric lighting, and volumetric fog                                                           |
+| `@bloom` / `@focal` / `@effect`    | Control HD-2D tilt-shift depth-of-field (`focalShift`), `bloom`, `radialBlur` speed-lines, `colorGrade`, and `chromaticAberration` with smooth tweening                             |
+| `@light <id> ...`                  | Spawn or update dynamic colored point lights in the active 3D scene                                                                                                                 |
+| `@music` / `@sfx`                  | Play, crossfade, or trigger OGG/WAV audio cues                                                                                                                                      |
+| `wait <ms>` / `waitInput`          | Pause for beat timing or wait for player confirmation                                                                                                                               |
 
 ---
 
@@ -64,7 +64,7 @@ Every effect renders on PixoSpritz's crisp pixel-art canvas (nearest-neighbor sc
 
 ### Designed Variants & Cloning
 
-The engine ships ready-made *designed variants* of the base effects (registered from `packages/core-js/src/engine/core/vfx/builtinVfxDefinitions.js`) that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
+The engine ships ready-made _designed variants_ of the base effects (registered from `packages/core-js/src/engine/core/vfx/builtinVfxDefinitions.js`) that re-skin a base effect through palette and timing overrides — `crimson_flame`, `frost_bloom`, `verdant_spark`, `aether_slash`, `shadow_bolt`, `golden_holy`, `toxic_miasma`, `sakura_drift`, `arcane_sigil`, `storm_fury`, `stardust`, and `jade_barrier`.
 
 Open the **Effect Library** in the VFX & Skill Editor to browse every effect by category and **+ Insert** one at the playhead. Use **Clone VFX** to duplicate a selected `@vfx` keyframe with a fresh seed (so its random shapes differ), and **Save as new…** to fork the timeline into its own `vfx/<name>.vfx.json`.
 
@@ -72,16 +72,16 @@ Open the **Effect Library** in the VFX & Skill Editor to browse every effect by 
 
 Every `@vfx` keyframe accepts shared tuning brackets so you can dial in pixel-perfect looks without editing shaders:
 
-| Parameter             | Effect                                                              |
-| :-------------------- | :------------------------------------------------------------------ |
-| `[scale=1.4]`         | Multiplies effect size (fireball radius, slash reach, etc.)         |
-| `[intensity=1.5]`     | Multiplies emissive/glow brightness                                 |
-| `[duration=0.9]`      | Overrides the effect's lifetime in seconds                          |
-| `[count=64]`          | Particle / flame-tongue / chunk count                               |
-| `[palette=#fff,#f43f5e]` | Full palette replacement (comma-separated hex)                   |
-| `[seed=101]`          | Deterministic randomness; change it to reroll a shape               |
-| `[loop=true]`         | Ambient looping (rain, snow, embers, fireflies, star showers)       |
-| `[ambient=true]`      | Anchor to the screen instead of a world position                    |
+| Parameter                | Effect                                                        |
+| :----------------------- | :------------------------------------------------------------ |
+| `[scale=1.4]`            | Multiplies effect size (fireball radius, slash reach, etc.)   |
+| `[intensity=1.5]`        | Multiplies emissive/glow brightness                           |
+| `[duration=0.9]`         | Overrides the effect's lifetime in seconds                    |
+| `[count=64]`             | Particle / flame-tongue / chunk count                         |
+| `[palette=#fff,#f43f5e]` | Full palette replacement (comma-separated hex)                |
+| `[seed=101]`             | Deterministic randomness; change it to reroll a shape         |
+| `[loop=true]`            | Ambient looping (rain, snow, embers, fireflies, star showers) |
+| `[ambient=true]`         | Anchor to the screen instead of a world position              |
 
 ```text
 @vfx meteor_rain [x=5] [y=5] [scale=1.6] [count=9] [palette=#fff,#fde047,#f97316,#7f1d1d] [seed=88]
@@ -120,18 +120,18 @@ pixos.set_skybox_params({ timeScale = 0.5, tint = { 1.0, 0.6, 0.9 } })
 
 The **Shader Editor** now ships PXSL templates for pixel-art control and sky/atmosphere work. New built-in functions:
 
-| Function                                              | Purpose                                                        |
-| :---------------------------------------------------- | :------------------------------------------------------------- |
-| `snapPixel(uv, grid)`                                 | Snap UVs to a logical low-res grid for crisp nearest sampling  |
-| `bayer4(pixel)` / `dither(value, pixel)`              | 4×4 Bayer ordered dithering for retro gradients                |
-| `quantize(color, steps)`                              | Quantize a color to a fixed palette band count                 |
-| `pixelOutline(tex, uv, texel, thickness, color)`      | Crisp 1px sprite outline                                       |
-| `composite(src, dst)`                                 | Alpha-over composite of an effect onto the scene               |
-| `skyGradient(horizon, zenith, elevation)`             | Vertical sky gradient                                          |
-| `sunDisc(viewDir, sunDir, size, softness)`            | Sun disc with soft corona                                      |
-| `stars(dir, density)`                                 | Procedural star field for night skyboxes                       |
-| `heightFog(worldY, base, falloff, density)`           | Atmospheric height fog                                         |
-| `edgeFade(uv, margin)`                                | Soft fade-out at viewport edges                                |
+| Function                                         | Purpose                                                       |
+| :----------------------------------------------- | :------------------------------------------------------------ |
+| `snapPixel(uv, grid)`                            | Snap UVs to a logical low-res grid for crisp nearest sampling |
+| `bayer4(pixel)` / `dither(value, pixel)`         | 4×4 Bayer ordered dithering for retro gradients               |
+| `quantize(color, steps)`                         | Quantize a color to a fixed palette band count                |
+| `pixelOutline(tex, uv, texel, thickness, color)` | Crisp 1px sprite outline                                      |
+| `composite(src, dst)`                            | Alpha-over composite of an effect onto the scene              |
+| `skyGradient(horizon, zenith, elevation)`        | Vertical sky gradient                                         |
+| `sunDisc(viewDir, sunDir, size, softness)`       | Sun disc with soft corona                                     |
+| `stars(dir, density)`                            | Procedural star field for night skyboxes                      |
+| `heightFog(worldY, base, falloff, density)`      | Atmospheric height fog                                        |
+| `edgeFade(uv, margin)`                           | Soft fade-out at viewport edges                               |
 
 ### Staging a Multi-Beat Skill or Event Timeline
 

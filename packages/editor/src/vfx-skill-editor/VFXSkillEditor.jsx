@@ -292,9 +292,9 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
       const screenY = height * 0.56 + shakeY + origin.y * zoom;
       const palette = parsed.palette
         ? String(parsed.palette)
-          .split(',')
-          .map(c => c.trim())
-          .filter(Boolean)
+            .split(',')
+            .map(c => c.trim())
+            .filter(Boolean)
         : undefined;
       const fx = createPixelVfx(kind, {
         x: screenX / 2,
@@ -305,7 +305,9 @@ function renderVfxPreviewFrame(ctx, width, height, tracks, playheadMs) {
         ...(parsed.intensity !== undefined ? { intensity: Number(parsed.intensity) } : {}),
         ...(parsed.seed !== undefined ? { seed: Number(parsed.seed) } : {}),
         ...(parsed.duration !== undefined ? { duration: Number(parsed.duration) } : {}),
-        ...(parsed.loop !== undefined ? { loop: parsed.loop === 'true' || parsed.loop === true } : {}),
+        ...(parsed.loop !== undefined
+          ? { loop: parsed.loop === 'true' || parsed.loop === true }
+          : {}),
       });
       if (elapsedMs / 1000 <= (fx.duration || 0.85)) {
         fx.seek(elapsedMs / 1000);
@@ -561,9 +563,7 @@ function TypedArgsEditor({
             aria-label="VFX scale"
             value={parsed.scale !== undefined ? Number(parsed.scale) : ''}
             placeholder="1"
-            onChange={e =>
-              emit({ scale: e.target.value === '' ? undefined : e.target.value })
-            }
+            onChange={e => emit({ scale: e.target.value === '' ? undefined : e.target.value })}
             style={{ ...inputStyle, width: 52 }}
           />
         </label>
@@ -575,9 +575,7 @@ function TypedArgsEditor({
             aria-label="VFX intensity"
             value={parsed.intensity !== undefined ? Number(parsed.intensity) : ''}
             placeholder="1"
-            onChange={e =>
-              emit({ intensity: e.target.value === '' ? undefined : e.target.value })
-            }
+            onChange={e => emit({ intensity: e.target.value === '' ? undefined : e.target.value })}
             style={{ ...inputStyle, width: 48 }}
           />
         </label>
@@ -1181,7 +1179,8 @@ export default function VFXSkillEditor({
 
   // Clone the selected @vfx keyframe into a new timeline track with a tinted palette.
   const cloneSelectedVfx = useCallback(() => {
-    const step = tracks.find(t => t.id === selectedTrackId) || tracks.find(t => t.command === '@vfx');
+    const step =
+      tracks.find(t => t.id === selectedTrackId) || tracks.find(t => t.command === '@vfx');
     if (!step) return;
     const parsed = parseBracketArgs(step.args);
     const kind = parsed.positional[0] || 'fire';
@@ -1203,7 +1202,8 @@ export default function VFXSkillEditor({
 
   const libraryEffects = useMemo(() => {
     const defs = BUILTIN_VFX_DEFINITIONS;
-    const filtered = libraryCategory === 'all' ? defs : defs.filter(d => d.category === libraryCategory);
+    const filtered =
+      libraryCategory === 'all' ? defs : defs.filter(d => d.category === libraryCategory);
     return filtered;
   }, [libraryCategory]);
 

@@ -556,7 +556,8 @@ export const PIXOS_API = {
   // Extended Camera
   'pixos.bind_camera': {
     signature: 'bind_camera(spriteId: string, opts?: table)',
-    description: 'Binds the camera to smoothly follow a sprite (pass opts = { snap = true, lerp = 0.2 } to customize).',
+    description:
+      'Binds the camera to smoothly follow a sprite (pass opts = { snap = true, lerp = 0.2 } to customize).',
     category: 'Camera',
   },
   'pixos.unbind_camera': {
@@ -578,12 +579,14 @@ export const PIXOS_API = {
   },
   'pixos.camera_reset': {
     signature: 'camera_reset(durationMs?: number)',
-    description: 'Clears active cutaways/orbit mode and restores the camera to its default angle and bound target.',
+    description:
+      'Clears active cutaways/orbit mode and restores the camera to its default angle and bound target.',
     params: ['durationMs: Optional transition time in ms'],
     category: 'Camera',
   },
   'pixos.camera_set_angle': {
-    signature: 'camera_set_angle(yawDeg: number, pitchDeg: number, distance?: number, durationMs?: number)',
+    signature:
+      'camera_set_angle(yawDeg: number, pitchDeg: number, distance?: number, durationMs?: number)',
     description: 'Sets explicit camera yaw, pitch (5°-82°), and optional distance.',
     category: 'Camera',
   },
@@ -594,7 +597,8 @@ export const PIXOS_API = {
   },
   'pixos.camera_snapshot': {
     signature: 'camera_snapshot()',
-    description: 'Captures a snapshot of the current camera state and binding for later restoration.',
+    description:
+      'Captures a snapshot of the current camera state and binding for later restoration.',
     returns: 'table',
     category: 'Camera',
   },

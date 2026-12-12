@@ -39,12 +39,7 @@
       "kind": "aether_slash",
       "target": "aurelion_boss",
       "options": {
-        "palette": [
-          "#ffffff",
-          "#38bdf8",
-          "#22d3ee",
-          "#1e3a8a"
-        ],
+        "palette": ["#ffffff", "#38bdf8", "#22d3ee", "#1e3a8a"],
         "count": 7,
         "seed": 512
       }
@@ -56,12 +51,7 @@
       "kind": "meteor_rain",
       "target": "aurelion_boss",
       "options": {
-        "palette": [
-          "#ffffff",
-          "#fde047",
-          "#f97316",
-          "#7f1d1d"
-        ],
+        "palette": ["#ffffff", "#fde047", "#f97316", "#7f1d1d"],
         "count": 9,
         "scale": 1.4,
         "seed": 88
@@ -100,10 +90,7 @@
       "kind": "chromaticAberration",
       "params": {
         "uAmount": 0.03,
-        "uDirection": [
-          0.4,
-          0.1
-        ]
+        "uDirection": [0.4, 0.1]
       }
     },
     {

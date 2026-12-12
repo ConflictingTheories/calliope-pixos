@@ -30,7 +30,10 @@ describe('Expanded Pixel VFX library & built-in definitions', () => {
       instance.seek((instance.duration || 0.6) * 0.45);
       instance.draw(frame, 'back');
       instance.draw(frame, 'front');
-      expect(frame.color.some(v => v !== 0), `effect ${fx.id} rendered nothing`).toBe(true);
+      expect(
+        frame.color.some(v => v !== 0),
+        `effect ${fx.id} rendered nothing`
+      ).toBe(true);
     }
   });
 

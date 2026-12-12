@@ -43,7 +43,11 @@ export default class SkyboxManager {
     return [
       { value: 'cosmic', label: 'Cosmic', description: 'Starfield nebula with drifting auroras.' },
       { value: 'morning', label: 'Morning', description: 'Soft blue dawn with warm horizon glow.' },
-      { value: 'sky', label: 'Clear Sky', description: 'Bright daytime gradient with cloud wisps.' },
+      {
+        value: 'sky',
+        label: 'Clear Sky',
+        description: 'Bright daytime gradient with cloud wisps.',
+      },
       { value: 'sunset', label: 'Sunset', description: 'Violet-orange dusk banding.' },
       { value: 'matrix', label: 'Matrix', description: 'Digital code rain void.' },
       { value: 'neon', label: 'Neon', description: 'Cyberpunk magenta/cyan gradient.' },

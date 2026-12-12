@@ -324,7 +324,13 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
       engine.setPixelVfxTimeScale?.(Number(scale));
       return true;
     },
-    flash_screen: (colorOrR = [1, 1, 1], durationOrG = 220, intensityOrB = 0.85, posDuration, posIntensity) => {
+    flash_screen: (
+      colorOrR = [1, 1, 1],
+      durationOrG = 220,
+      intensityOrB = 0.85,
+      posDuration,
+      posIntensity
+    ) => {
       let col;
       let dur;
       let inten;
@@ -333,9 +339,7 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         dur = Math.max(40, Number(posDuration) || 220);
         inten = Number(posIntensity) || 0.85;
       } else {
-        col = Array.isArray(colorOrR)
-          ? colorOrR
-          : Object.values(toPlainVal(colorOrR) || [1, 1, 1]);
+        col = Array.isArray(colorOrR) ? colorOrR : Object.values(toPlainVal(colorOrR) || [1, 1, 1]);
         dur = Math.max(40, Number(durationOrG) || 220);
         inten = Number(intensityOrB) || 0.85;
       }
@@ -364,14 +368,27 @@ export function createRenderBindings({ engine, toPlainVal, toLuaVal }) {
         uStrength: Number(strength) || 0.08,
         uEdgeDarken: 0.35,
       });
-      em.tweenEffectParams?.('radialBlur', { uStrength: 0.0, uEdgeDarken: 0.0 }, Number(durationMs) || 350, true);
+      em.tweenEffectParams?.(
+        'radialBlur',
+        { uStrength: 0.0, uEdgeDarken: 0.0 },
+        Number(durationMs) || 350,
+        true
+      );
       return true;
     },
     pulse_chromatic: (amount = 0.02, durationMs = 280) => {
       const em = engine.renderManager?.effectManager;
       if (!em?.applyEffect) return false;
-      em.applyEffect('chromaticAberration', { uAmount: Number(amount) || 0.02, uDirection: [0, 0] });
-      em.tweenEffectParams?.('chromaticAberration', { uAmount: 0.0 }, Number(durationMs) || 280, true);
+      em.applyEffect('chromaticAberration', {
+        uAmount: Number(amount) || 0.02,
+        uDirection: [0, 0],
+      });
+      em.tweenEffectParams?.(
+        'chromaticAberration',
+        { uAmount: 0.0 },
+        Number(durationMs) || 280,
+        true
+      );
       return true;
     },
     clear_post_effects: () => {

@@ -284,8 +284,7 @@ export function useProjectLifecycle({
         }
       }
 
-      const blob =
-        content instanceof Blob ? content : new Blob([content], { type: 'text/plain' });
+      const blob = content instanceof Blob ? content : new Blob([content], { type: 'text/plain' });
 
       const op = (async () => {
         await parentFolder.addBlob(fileName, blob);
@@ -1107,7 +1106,16 @@ export function useProjectLifecycle({
         openFileRef.current(createdEntry);
       }
     },
-    [zip, writeFile, manifestData, refreshPackageView, buildAssetList, toast, findEntryByPath, openFileRef]
+    [
+      zip,
+      writeFile,
+      manifestData,
+      refreshPackageView,
+      buildAssetList,
+      toast,
+      findEntryByPath,
+      openFileRef,
+    ]
   );
 
   const handleImportBakedLayerSet = useCallback(

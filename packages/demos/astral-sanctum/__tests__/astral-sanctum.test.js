@@ -4,11 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import {
-  validateManifest,
-  validateMap,
-  validateSprite,
-} from 'pixospritz-specs';
+import { validateManifest, validateMap, validateSprite } from 'pixospritz-specs';
 import { parsePxcScript } from 'pixospritz-core/engine/core/cutscene/PxcParser.js';
 import { hasPixelVfx, hasTransition } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 
@@ -34,7 +30,12 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
       expect(mapData.lights.length).toBeGreaterThanOrEqual(3);
     }
 
-    for (const spriteId of ['aurelion_archon', 'bahamut_astralis', 'lyra_valkyrie', 'dimension_portal']) {
+    for (const spriteId of [
+      'aurelion_archon',
+      'bahamut_astralis',
+      'lyra_valkyrie',
+      'dimension_portal',
+    ]) {
       const sp = JSON.parse(await zip.file(`sprites/${spriteId}.json`).async('string'));
       expect(validateSprite(sp).valid).toBe(true);
       if (spriteId === 'aurelion_archon' || spriteId === 'bahamut_astralis') {
@@ -49,7 +50,9 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
 
   it('ships designed pixel VFX variants and new transitions in the storm convergence demo', async () => {
     const zip = await JSZip.loadAsync(fs.readFileSync(pxzPath));
-    const storm = JSON.parse(await zip.file('vfx/astral_storm_convergence.vfx.json').async('string'));
+    const storm = JSON.parse(
+      await zip.file('vfx/astral_storm_convergence.vfx.json').async('string')
+    );
     expect(storm.id).toBe('astral_storm_convergence');
     expect(Array.isArray(storm.tracks)).toBe(true);
     for (const track of storm.tracks) {
@@ -84,11 +87,23 @@ describe('Astral Sanctum Flagship Tech Demo', () => {
           expect(hasPixelVfx(ev.preset), `Unknown pixel VFX "${ev.preset}" in ${rel}`).toBe(true);
         }
         if (ev.type === 'transition' && ev.effect) {
-          expect(hasTransition(ev.effect), `Unknown transition "${ev.effect}" in ${rel}`).toBe(true);
+          expect(hasTransition(ev.effect), `Unknown transition "${ev.effect}" in ${rel}`).toBe(
+            true
+          );
         }
       }
     }
-    for (const expected of ['skybox', 'fog', 'bloom', 'focal', 'light', 'atmosphere', 'vfx', 'effect', 'transition']) {
+    for (const expected of [
+      'skybox',
+      'fog',
+      'bloom',
+      'focal',
+      'light',
+      'atmosphere',
+      'vfx',
+      'effect',
+      'transition',
+    ]) {
       expect(seenTypes.has(expected), `Expected SpritzCut command @${expected}`).toBe(true);
     }
   });
