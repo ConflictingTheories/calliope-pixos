@@ -2,102 +2,162 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="PixoSpritz Game Gallery & Community Showcase — Play .pxz spritzes in the PixoSpritz Console, discover featured games, and explore Shared Universes.">
-    <title>Game Gallery &amp; Shared Universes — PixoSpritz</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="PixoSpritz Game Gallery & Shared Universes — Play free .pxz RPGs, tactical adventures, and live multiplayer worlds in the PixoSpritz Console or remix them in Studio.">
+  <title>Game Gallery &amp; Shared Universes — PixoSpritz</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
 </head>
 
 <body>
-    <nav class="navbar scrolled" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
-                <span class="logo">🎮</span>
-                <span class="brand-name">PixoSpritz</span>
-            </a>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="docs.html" class="nav-link">Docs &amp; Tutorials</a></li>
-                <li><a href="store.html" class="nav-link">Asset Library</a></li>
-                <li><a href="games.html" class="nav-link active">Game Gallery</a></li>
-                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">PixoSpritz Studio</a></li>
-                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
-            </ul>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="index.html" class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <rect x="7" y="6" width="10" height="6" />
+            <path d="M8 16h3M15 16h1" />
+          </svg>
+        </span>
+        <span>PixoSpritz</span>
+        <span class="brand__tag">.pxz</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links" id="navMenu">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="games.html" class="is-active">Game Gallery</a></li>
+          <li><a href="store.html">Asset Library</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
+        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
+      </div>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container page-hero__top">
+        <div>
+          <div class="eyebrow">Playable 2.5HD Spritz Cartridges</div>
+          <h1>Game Gallery</h1>
+          <p>
+            Launch flagship 2.5HD RPGs, tactical arenas, and live multiplayer <strong>Spritz Cartridges</strong>
+            directly in the PixoSpritz Console — bring your own <code>.pxa</code> character where supported, or open
+            any cartridge in Studio to remix its source.
+          </p>
         </div>
-    </nav>
+        <span class="badge badge--teal" id="gameResultCount">Loading worlds…</span>
+      </div>
+    </section>
 
-    <main style="padding-top: 84px;">
-        <div class="preview-banner" role="note">
-            Community Game Gallery — All .pxz games are free to play at launch. Creators can publish their worlds for free via Creator Accounts.
+    <section id="games" class="section" style="padding-top:32px;">
+      <div class="container">
+        <div class="filter-pills" id="gameUniversePills" aria-label="Filter by Shared Universe"></div>
+
+        <div class="toolbar">
+          <input type="search" id="gameSearchInput" class="input input--grow"
+            placeholder="Search worlds by title, genre, creator, or tag…" aria-label="Search playable worlds">
+          <form id="dynamic-console-form" action="console/index.html" method="get" target="_blank"
+            style="display:flex;gap:8px;align-items:center;flex:1 1 280px;">
+            <input type="text" name="manifest" class="input input--grow"
+              placeholder="Paste a custom .pxz or manifest.json URL…" required aria-label="Custom cartridge URL">
+            <button type="submit" class="btn btn-secondary btn-sm">Launch URL</button>
+          </form>
         </div>
-        <!-- Game Gallery & Featured Showcase -->
-        <section id="games" class="section games">
-            <div class="container">
-                <h1 class="section-title">Game Gallery &amp; PixoSpritz Console Showcase</h1>
-                <p class="section-subtitle">
-                    Play free flagship RPGs, tactical adventures, and live multiplayer <code>.pxz</code> spritzes instantly in the PixoSpritz Console — or click
-                    <strong>Remix in Studio</strong> to open any world and mod it yourself.
-                </p>
 
-                <div class="eco-toolbar">
-                    <input type="search" id="gameSearchInput" class="eco-input"
-                        placeholder="Search playable .pxz spritzes, RPGs, visual novels, dioramas...">
-                    <form id="dynamic-console-form" action="console/index.html" method="get" target="_blank"
-                        style="display:flex;gap:8px;align-items:center;flex:1;min-width:260px;">
-                        <input type="text" name="manifest" class="eco-input"
-                            placeholder="Load custom manifest or .pxz URL in Console..." required>
-                        <button type="submit" class="btn btn-secondary btn-sm">Launch Console</button>
-                    </form>
-                </div>
+        <div id="gameStoreGrid" class="card-grid"></div>
+      </div>
+    </section>
 
-                <div id="gameStoreGrid" class="eco-grid"></div>
-            </div>
-        </section>
-
-        <!-- Community Shared Universes -->
-        <section id="universes" class="section about">
-            <div class="container">
-                <h2 class="section-title">Community Shared Universes</h2>
-                <p class="section-subtitle">
-                    Collaborate across shared lore, canonical modular hero packs, and interconnected <code>.pxz</code>
-                    spritzes linked by <code>pxz://</code> portals.
-                </p>
-                <div id="universesGrid" class="eco-grid"></div>
-            </div>
-        </section>
-    </main>
-
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h4>PixoSpritz Game Gallery</h4>
-                    <p>Playable <code>.pxz</code> spritzes &amp; community-curated Shared Universes.</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Platform</h4>
-                    <ul class="footer-links">
-                        <li><a href="index.html">Marketing Home</a></li>
-                        <li><a href="store.html">Asset Library</a></li>
-                        <li><a href="creator.html">Creator Dashboard</a></li>
-                        <li><a href="console/index.html" target="_blank">PixoSpritz Console</a></li>
-                    </ul>
-                </div>
-            </div>
+    <section id="universes" class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--gold">Connected Worlds</div>
+            <h2 class="section-title">Community Shared Universes</h2>
+            <p class="section-lead">
+              Curated lore settings with compatible <code>.pxpack</code> art kits and <code>pxz://</code> portal
+              conventions so multiple creators can build worlds that feel like one living continent.
+            </p>
+          </div>
+          <a href="docs.html?topic=zones-portals" class="btn btn-ghost btn-sm">How Portals Work →</a>
         </div>
-    </footer>
 
-    <script src="config.js"></script>
-    <script src="js/script.js"></script>
-    <script src="js/ecosystem.js"></script>
+        <div id="universesGrid" class="card-grid card-grid--3"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div>
+          <a href="index.html" class="brand" style="margin-bottom:12px;">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <rect x="7" y="6" width="10" height="6" />
+                <path d="M8 16h3M15 16h1" />
+              </svg>
+            </span>
+            <span>PixoSpritz</span>
+          </a>
+          <p>Playable <code>.pxz</code> cartridges and community-curated Shared Universes.</p>
+        </div>
+        <div>
+          <h4>Ecosystem</h4>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="store.html">Asset Library</a></li>
+            <li><a href="editor/index.html?mode=demo" target="_blank" rel="noopener">PixoSpritz Studio</a></li>
+            <li><a href="console/index.html" target="_blank" rel="noopener">PixoSpritz Console</a></li>
+            <li><a href="creator.html">Creator Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="docs.html?topic=mental-models">Mental Models</a></li>
+            <li><a href="docs.html?topic=zones-portals">Zones &amp; Portals</a></li>
+            <li><a href="docs.html?topic=multiplayer">Multiplayer Guide</a></li>
+            <li><a href="docs.html?topic=tutorials">Tutorials</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Community</h4>
+          <ul>
+            <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
+                rel="noopener noreferrer">GitHub Repository</a></li>
+            <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
+                rel="noopener noreferrer">Creator Discussions</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <span>© 2026 PixoSpritz. All launch showcase worlds are free to play and remix.</span>
+        <span>Open <code>.pxz</code> Spec</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/ecosystem.js"></script>
 </body>
 
 </html>

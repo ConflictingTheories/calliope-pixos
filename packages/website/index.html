@@ -2,381 +2,509 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="PixoSpritz — Craft layered pixel-art RPGs, tactical adventures, and interactive worlds in PixoSpritz Studio with PixoScript and SpritzCut 2.0.">
-    <meta name="keywords"
-        content="pixospritz, spritz, pxz, pixoscript, hd-2d, pixel art vfx, cutscene editor, indie game studio, arm handheld">
-    <meta name="author" content="Kyle Derby MacInnis">
-    <link rel="canonical" href="https://pixospritz.com/">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="PixoSpritz">
-    <meta property="og:title" content="PixoSpritz — One Cartridge, Every Screen">
-    <meta property="og:description"
-        content="Build layered pixel-art RPGs, tactical adventures, and interactive story worlds in PixoSpritz Studio and ship them as one portable .pxz cartridge.">
-    <meta property="og:url" content="https://pixospritz.com/">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="PixoSpritz — One Cartridge, Every Screen">
-    <meta name="twitter:description"
-        content="Build layered pixel-art worlds in your browser and ship them as one portable .pxz cartridge.">
-
-    <title>PixoSpritz — One Cartridge, Every Screen</title>
-
-    <link rel="preload" href="css/styles.css" as="style">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="icon" type="image/png" href="assets/favicon.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="PixoSpritz — Craft 2.5HD pixel-art RPGs and Shared Universes in PixoSpritz Studio, Bring Your Own Character (.pxa), and ship every world as a portable Spritz Cartridge (.pxz).">
+  <meta name="author" content="Kyle Derby MacInnis">
+  <link rel="canonical" href="https://pixospritz.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PixoSpritz">
+  <meta property="og:title" content="PixoSpritz — 2.5HD Spritz Cartridges & Shared Universes">
+  <meta property="og:description"
+    content="Craft 2.5HD RPGs, tactical adventures, and Shared Universes with Bring Your Own Character (.pxa) support — shipped as portable Spritz Cartridges (.pxz).">
+  <meta property="og:url" content="https://pixospritz.com/">
+  <title>PixoSpritz — 2.5HD Spritz Cartridges &amp; Shared Universes</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
 </head>
 
 <body>
-    <!-- Consistent Top Navigation -->
-    <nav class="navbar" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
-                <span class="logo">🎮</span>
-                <span class="brand-name">PixoSpritz</span>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="index.html" class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <rect x="7" y="6" width="10" height="6" />
+            <path d="M8 16h3M15 16h1" />
+          </svg>
+        </span>
+        <span>PixoSpritz</span>
+        <span class="brand__tag">.pxz</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links" id="navMenu">
+          <li><a href="index.html" class="is-active">Home</a></li>
+          <li><a href="games.html">Game Gallery</a></li>
+          <li><a href="store.html">Asset Library</a></li>
+          <li><a href="docs.html">Docs</a></li>
+          <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
+        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
+      </div>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div>
+          <div class="eyebrow">2.5HD Engine · Spritz Cartridges · Shared Universes</div>
+          <h1 class="hero__title">2.5HD worlds that travel as a <em>Spritz Cartridge</em>.</h1>
+          <p class="hero__lead">
+            Craft lit <strong>2.5HD</strong> RPGs, tactical adventures, and connected <strong>Shared Universes</strong>
+            in PixoSpritz Studio. Players <strong>Bring Your Own Character</strong> (<code>.pxa</code>) through
+            <code>pxz://</code> portals, and every world ships as one portable <strong>Spritz Cartridge</strong>
+            (<code>.pxz</code>) — playable on web &amp; desktop today, with Cross Platform handhelds coming soon.
+          </p>
+          <div class="hero__actions">
+            <a href="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz" target="_blank" rel="noopener"
+              class="btn btn-primary" id="demo-link">
+              Play Emberfall Haven
             </a>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="index.html" class="nav-link active">Home</a></li>
-                <li><a href="docs.html" class="nav-link">Docs &amp; Tutorials</a></li>
-                <li><a href="store.html" class="nav-link">Asset Library</a></li>
-                <li><a href="games.html" class="nav-link">Game Gallery</a></li>
-                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">PixoSpritz Studio</a></li>
-                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
-            </ul>
+            <a href="editor/index.html?mode=demo" target="_blank" rel="noopener"
+              class="btn btn-secondary" id="editor-link">
+              Open PixoSpritz Studio
+            </a>
+            <a href="games.html" class="btn btn-ghost">Explore 8 Playable Worlds</a>
+          </div>
+          <div class="hero__proof">
+            <span><strong>Spritz Cartridges</strong> (<code>.pxz</code>) &amp; zero royalties</span>
+            <span><strong>Bring Your Own Character</strong> (<code>.pxa</code>)</span>
+            <span><strong>Cross Platform</strong> (Coming Soon)</span>
+          </div>
         </div>
-    </nav>
 
-    <!-- Hero Section -->
-    <section id="home" class="hero">
-        <div class="hero-content">
-            <h1 class="hero-title">
-                <span class="glitch" data-text="PixoSpritz">PixoSpritz</span>
-            </h1>
-            <p class="hero-subtitle">One Cartridge, Every Screen</p>
-            <p class="hero-description">
-                Craft layered pixel-art RPGs, tactical adventures, and interactive story worlds in
-                <strong>PixoSpritz Studio</strong> with <strong>PixoScript</strong>, native pixel-art VFX, and
-                <strong>SpritzCut 2.0</strong>. Package your work into one portable <code>.pxz</code> cartridge that plays
-                in web browsers and desktop — with native Linux &amp; ARM handheld support in progress.
+        <aside class="cartridge-stage" id="heroCartridgeStage" aria-label="Featured playable cartridges">
+          <div class="cartridge-stage__bar">
+            <span class="cartridge-stage__dots" aria-hidden="true">
+              <span class="cartridge-stage__dot cartridge-stage__dot--ember"></span>
+              <span class="cartridge-stage__dot cartridge-stage__dot--gold"></span>
+              <span class="cartridge-stage__dot cartridge-stage__dot--teal"></span>
+            </span>
+            <span>CARTRIDGE // EMBERFALL-HAVEN.PXZ</span>
+          </div>
+          <div class="cartridge-stage__body">
+            <div class="cartridge-stage__featured">
+              <div class="cartridge-art">
+                <img src="assets/worlds/emberfall-haven.svg" alt="Emberfall Haven cartridge art">
+              </div>
+              <div>
+                <div class="cartridge-stage__meta">
+                  <span class="badge badge--ember">Flagship RPG</span>
+                  <span class="badge">.pxz</span>
+                </div>
+                <h2 class="cartridge-stage__name">Emberfall Haven</h2>
+                <p class="cartridge-stage__desc">
+                  Explore a lantern-lit frontier village, customize a 48×64 modular hero live, and step through
+                  pixel-art VFX cutscenes.
+                </p>
+                <div class="cartridge-stage__actions">
+                  <a class="btn btn-primary btn-sm"
+                    href="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz" target="_blank"
+                    rel="noopener">Play in Console</a>
+                  <a class="btn btn-secondary btn-sm"
+                    href="editor/index.html?pxz=..%2Fdemos%2Femberfall-haven%2Femberfall-haven.pxz&remix=1"
+                    target="_blank" rel="noopener">Remix in Studio</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Five Brand Pillars -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--teal">Five Pillars · One Connected Ecosystem</div>
+            <h2 class="section-title">Built around cartridges, characters, and shared worlds.</h2>
+            <p class="section-lead">
+              Every piece of PixoSpritz — from Studio and Console to the Game Gallery and Asset Library — is designed
+              so your 2.5HD worlds stay portable, remixable, and connected.
             </p>
-            <div class="hero-buttons">
-                <a href="console/index.html?pxz=../demos/emberfall-haven/emberfall-haven.pxz" target="_blank"
-                    class="btn btn-primary" id="demo-link">Play Flagship Demo</a>
-                <a href="editor/index.html?mode=demo" target="_blank" class="btn btn-secondary" id="editor-link">
-                    Open PixoSpritz Studio
-                </a>
-                <a href="docs.html" class="btn btn-outline">Creator Docs</a>
+          </div>
+        </div>
+
+        <div class="pillars-grid pillars-grid--5">
+          <article class="pillar-card">
+            <div class="pillar-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <rect x="7" y="6" width="10" height="6" />
+                <path d="M8 16h3M15 16h1" />
+              </svg>
             </div>
+            <h3>Spritz Cartridges</h3>
+            <p>One self-contained <code>.pxz</code> archive is both your editable Studio project and your playable
+              Console release — shareable anywhere with zero cloud lock-in.</p>
+            <a href="games.html" class="text-link">Play Cartridges →</a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-card__icon pillar-card__icon--teal" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3l9 5-9 5-9-5 9-5z" />
+                <path d="M3 13l9 5 9-5" />
+                <path d="M3 18l9 5 9-5" />
+              </svg>
+            </div>
+            <h3>2.5HD</h3>
+            <p>Crisp pixel sprites framed inside lit 3D dioramas with tilt-shift depth of field, volumetric fog,
+              dual-buffer pixel VFX, and SpritzCut 2.0 camera rails.</p>
+            <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="text-link">Launch Studio →</a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-card__icon pillar-card__icon--gold" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+              </svg>
+            </div>
+            <h3>Shared Universes</h3>
+            <p>Link creator cartridges together through <code>pxz://</code> portals, canonical lore settings, and
+              matching <code>.pxpack</code> art kits so stories grow across communities.</p>
+            <a href="games.html#universes" class="text-link">Explore Universes →</a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-card__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </div>
+            <h3>Bring Your Own Character</h3>
+            <p>Customize a 48×64 modular <code>.pxa</code> hero with layered hair, cloaks, and gear — then carry that
+              same character across compatible BYOC worlds.</p>
+            <a href="store.html" class="text-link">Browse BYOC Kits →</a>
+          </article>
+
+          <article class="pillar-card">
+            <div class="pillar-card__icon pillar-card__icon--teal" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="6" width="20" height="12" rx="3" />
+                <path d="M6 12h4M8 10v4M15 11h.01M17 13h.01" />
+              </svg>
+            </div>
+            <div class="badge-row" style="margin-bottom:8px;">
+              <span class="badge badge--gold">Coming Soon</span>
+            </div>
+            <h3>Cross Platform</h3>
+            <p>Play in WebGL2 browsers and offline desktop today, with native Linux and ARM retro handheld Console
+              builds on the roadmap for your <code>.pxz</code> library.</p>
+            <a href="docs.html?topic=desktop-offline" class="text-link">Platform Roadmap →</a>
+          </article>
         </div>
-        <div class="hero-visual">
-            <div class="pixel-grid"></div>
-        </div>
+      </div>
     </section>
 
-    <!-- About Section -->
-    <section id="about" class="section about">
-        <div class="container">
-            <h2 class="section-title">Built for Worldbuilders &amp; Storytellers</h2>
-            <div class="about-content">
-                <div class="about-text">
-                    <p class="lead">
-                        PixoSpritz brings together PixoSpritz Studio, approachable PixoScript event scripting,
-                        native dual-buffer pixel-art VFX, and a unified <code>.pxz</code> cartridge ecosystem so you
-                        can focus on art, story, and play.
-                    </p>
-                    <div class="features-grid">
-                        <div class="feature-card">
-                            <div class="feature-icon">📦</div>
-                            <h3>Portable Spritz (.pxz) Packages</h3>
-                            <p>Every RPG, tactics game, or story-driven adventure ships as a single self-contained
-                                <code>.pxz</code> spritz ready to play, share, or publish.</p>
-                        </div>
-                        <div class="feature-card">
-                            <div class="feature-icon">🛠️</div>
-                            <h3>PixoSpritz Studio</h3>
-                            <p>Four focused workspaces — <strong>World</strong>, <strong>Story</strong>,
-                                <strong>Craft</strong>, and <strong>Code</strong> — with 2.5D/3D mapping, a modular
-                                48×64 character designer, and a universal state database.</p>
-                        </div>
-                        <div class="feature-card">
-                            <div class="feature-icon">✨</div>
-                            <h3>Native Pixel-Art VFX &amp; Lighting</h3>
-                            <p>Crisp pixel-snapped spell bursts, slash arcs, hit flashes, screen transitions, dynamic
-                                lights, and <code>.glb</code>/<code>.obj</code> 3D props.</p>
-                        </div>
-                        <div class="feature-card">
-                            <div class="feature-icon">🎬</div>
-                            <h3>PixoScript &amp; SpritzCut 2.0</h3>
-                            <p>Clean Lua-style scripting (<code>.pxs</code>) paired with live-world cutscenes
-                                (<code>.pxc</code>), camera rails, branching choices, and dialogue triggers.</p>
-                        </div>
-                        <div class="feature-card">
-                            <div class="feature-icon">🌐</div>
-                            <h3>Portals &amp; Connected Worlds</h3>
-                            <p>Link rooms and zones inside your spritz with the World Overview graph, and prepare
-                                cross-world travel with federated <code>pxz://</code> portals and portable
-                                <code>.pxa</code> avatars (shared-universe travel coming in a future update).</p>
-                        </div>
-                        <div class="feature-card">
-                            <div class="feature-icon">🕹️</div>
-                            <h3>Web &amp; Desktop</h3>
-                            <p>Play instantly in the PixoSpritz Console, or share standalone desktop builds. ARM
-                                handheld support is in development — not yet shipping.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="about-video">
-                    <div class="video-placeholder" style="text-align:left;padding:1.75rem;align-items:flex-start;">
-                        <h3 style="margin-bottom:1rem;">Four Studio Perspectives</h3>
-                        <ul
-                            style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.75rem;font-size:0.95rem;line-height:1.45;">
-                            <li><strong>🗺️ World:</strong> Zone portal graph, 2.5D/3D map editor, elevation, lights &amp; skybox.</li>
-                            <li><strong>🎬 Story:</strong> SpritzCut 2.0 cutscenes (<code>.pxc</code>), State Database, modes &amp; menus.</li>
-                            <li><strong>✨ Craft:</strong> Sprites, 48×64 Character Designer, tilesets, Pixel-Art VFX &amp; 3D props.</li>
-                            <li><strong>💻 Code:</strong> PixoScript (<code>.pxs</code>), Mushu Flow shaders (<code>.pxsl</code>) &amp; instant playtest.</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
+    <!-- Featured Playable Worlds -->
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow">Playable Right Now</div>
+            <h2 class="section-title">Real cartridges running in your browser.</h2>
+            <p class="section-lead">
+              Every showcase below is a genuine <code>.pxz</code> archive — play it in Console or open its source
+              directly in Studio to see how zones, shaders, and cutscenes are wired.
+            </p>
+          </div>
+          <a href="games.html" class="btn btn-secondary btn-sm">All 8 Playable Worlds →</a>
         </div>
+
+        <div id="homeFeaturedGames" class="card-grid card-grid--3"></div>
+      </div>
     </section>
 
-    <!-- Platform Surfaces Directory (Cleanly separated from Marketing) -->
-    <section id="platform" class="section">
-        <div class="container">
-            <h2 class="section-title">Explore the PixoSpritz Platform</h2>
-            <p class="section-subtitle">Play free games in the Gallery, grab starter packs, build offline on Desktop, or jump straight into live multiplayer</p>
-            <div class="docs-grid">
-                <div class="doc-card">
-                    <h3>🎮 Free Game Gallery &amp; Multiplayer</h3>
-                    <p>Play flagship RPGs, tactical adventures, and <strong>Lantern Plaza Online</strong> (live WebSocket multiplayer) directly in the Console — every game is free at launch.</p>
-                    <a href="games.html" class="doc-link">Browse Game Gallery →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>📦 Free Asset Library</h3>
-                    <p>Download free 48×64 hero overlays, audio loops, UI themes, and official <code>.pxpack</code> starter bundles ready for PixoSpritz Studio.</p>
-                    <a href="store.html" class="doc-link">Browse Asset Library →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🖥️ Offline Desktop Suite</h3>
-                    <p>Run <strong>PixoSpritz Studio + Console Player</strong> completely offline on macOS, Windows, and Linux — no account required to build, mod, and export <code>.pxz</code> worlds.</p>
-                    <a href="docs.html?topic=desktop-offline" class="doc-link">Desktop &amp; Offline Guide →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🚀 Creator Signup &amp; Publishing</h3>
-                    <p>Create a free Creator Account to publish your <code>.pxz</code> games to the community Game Gallery and sync your developer profile.</p>
-                    <a href="creator.html" class="doc-link">Creator Signup →</a>
-                </div>
+    <!-- Technical Proof Without Burden -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--gold">Craft &amp; Architecture</div>
+            <h2 class="section-title">Designed like a classic RPG workshop, built on clean text files.</h2>
+            <p class="section-lead">
+              Studio organizes every tool into four focused perspectives so you can paint maps visually, then drop into
+              readable Lua-style scripts and cutscene timelines whenever your story calls for it.
+            </p>
+          </div>
+        </div>
+
+        <div class="craft-grid">
+          <div class="perspectives-list">
+            <div class="perspective-row">
+              <div class="perspective-row__label">World</div>
+              <p><strong>2.5D/3D Tilemaps &amp; Portals.</strong> Sculpt multi-tier elevations, place dynamic point
+                lights and <code>.glb</code>/<code>.obj</code> landmarks, and wire zone transitions in the World
+                Overview graph.</p>
             </div>
-        </div>
-    </section>
+            <div class="perspective-row">
+              <div class="perspective-row__label">Story</div>
+              <p><strong>SpritzCut 2.0 &amp; State Database.</strong> Direct live-world camera rails, branching
+                dialogue, and pixel-art VFX timelines backed by a unified RPG State Registry.</p>
+            </div>
+            <div class="perspective-row">
+              <div class="perspective-row__label">Craft</div>
+              <p><strong>48×64 Modular Heroes &amp; Pixel VFX.</strong> Layer hair, cloaks, gear, and auras on a
+                formalized 48×64 rig, bake sprites, and tune dual-buffer spell bursts and iris wipes.</p>
+            </div>
+            <div class="perspective-row">
+              <div class="perspective-row__label">Code</div>
+              <p><strong>PixoScript &amp; Mushu Flow Shaders.</strong> Write concise Lua-style <code>.pxs</code> event
+                scripts and custom <code>.pxsl</code>/GLSL post-process shaders with instant live playtest.</p>
+            </div>
+          </div>
 
-    <!-- Announcements Section -->
-    <section id="announcements" class="section about">
-        <div class="container">
-            <h2 class="section-title">Announcements &amp; Releases</h2>
-            <p class="section-subtitle">Latest Studio updates, modular 48×64 character rigs, and platform news</p>
-            <div id="announcementsGrid" class="eco-grid"></div>
-        </div>
-    </section>
-
-    <!-- Tutorials Section -->
-    <section id="tutorials" class="section">
-        <div class="container">
-            <h2 class="section-title">Creator Tutorials &amp; Walkthroughs</h2>
-            <p class="section-subtitle">Hands-on guides using PixoSpritz Studio and PixoScript — from linking zones and portals to directing cutscenes and pixel-art VFX</p>
-            <div id="tutorialsGrid" class="eco-grid"></div>
-        </div>
-    </section>
-
-    <!-- Documentation Section -->
-    <section id="docs" class="section docs">
-        <div class="container">
-            <h2 class="section-title">Creator Documentation &amp; Guides</h2>
-            <div class="docs-grid">
-                <div class="doc-card">
-                    <h3>🧠 Mental Models</h3>
-                    <p>Understand how a <code>.pxz</code> spritz works: Zones, Portals, Modes, the Universal State
-                        Database, portable <code>.pxa</code> Avatars, and the 4 Studio perspectives.</p>
-                    <a href="docs.html?topic=mental-models" class="doc-link">Learn Mental Models →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🛠️ PixoSpritz Studio Guide</h3>
-                    <p>Master World, Story, Craft, and Code — paint maps, design modular characters, manage state
-                        records, playtest with <code>Ctrl+T</code>, and export.</p>
-                    <a href="docs.html?topic=editor-guide" class="doc-link">Open Studio Guide →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🗺️ Zones, Maps &amp; Portals</h3>
-                    <p>Sculpt 2.5D/3D zones, place lighting and spawn points, wire door portals in the World Overview
-                        graph, and connect shared worlds with <code>pxz://</code> links.</p>
-                    <a href="docs.html?topic=zones-portals" class="doc-link">Zones &amp; Portals →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>📜 PixoScript (.pxs) Guide</h3>
-                    <p>Script NPC interactions, trigger zones, State DB flags, inventory items, dialogue choices, audio,
-                        and camera beats with clean Lua-style <code>pixos.*</code> commands.</p>
-                    <a href="docs.html?topic=scripting" class="doc-link">PixoScript Guide →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🎬 Cutscenes &amp; Pixel-Art VFX</h3>
-                    <p>Direct live-world <strong>SpritzCut 2.0</strong> (<code>.pxc</code>) timelines and craft crisp
-                        dual-buffer pixel-art effects, hit flashes, and screen transitions.</p>
-                    <a href="docs.html?topic=cutscenes-vfx" class="doc-link">Cutscenes &amp; VFX →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>🎓 Step-by-Step Tutorials</h3>
-                    <p>Five hands-on Studio walkthroughs: your first spritz, linking portals, scripting events,
-                        directing cutscenes with VFX, and building <code>.pxa</code> avatars.</p>
-                    <a href="docs.html?topic=tutorials" class="doc-link">Start Tutorials →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>❓ Creator Help &amp; FAQ</h3>
-                    <p>Answers on spritzes, PixoSpritz Studio workflows, PixoScript, custom assets, Creator Accounts, and
-                        licensing.</p>
-                    <a href="docs.html?topic=faq" class="doc-link">Read FAQ →</a>
-                </div>
-                <div class="doc-card">
-                    <h3>💬 Creator Community</h3>
-                    <p>Share your spritzes, swap pixel-art packs, join shared universes, and ask questions with other
-                        PixoSpritz creators.</p>
-                    <a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
-                        rel="noopener noreferrer" class="doc-link">Join Community →</a>
-                </div>
+          <div class="code-proof" data-code-tabs>
+            <div class="code-proof__tabs" role="tablist" aria-label="Cartridge source examples">
+              <button type="button" class="code-proof__tab is-active" data-tab-target="pxs" role="tab"
+                aria-selected="true">lantern_gate.pxs</button>
+              <button type="button" class="code-proof__tab" data-tab-target="pxc" role="tab"
+                aria-selected="false">eclipse_intro.pxc</button>
+              <button type="button" class="code-proof__tab" data-tab-target="pxz" role="tab"
+                aria-selected="false">emberfall.pxz</button>
             </div>
 
-            <!-- FAQ Section -->
-            <div id="faq" class="faq-section">
-                <h3 class="faq-title">Frequently Asked Questions</h3>
-                <div class="faq-list">
-                    <details class="faq-item">
-                        <summary>What is a spritz (.pxz)?</summary>
-                        <p>A <strong>spritz</strong> is a self-contained <code>.pxz</code> package created in
-                            PixoSpritz Studio. It can be an RPG, tactics game, or story-driven adventure — bundling
-                            your zones, sprites, 3D props, cutscenes, VFX, audio, and PixoScript into one portable
-                            file.</p>
-                    </details>
-                    <details class="faq-item">
-                        <summary>Do I need to know programming to build in PixoSpritz Studio?</summary>
-                        <p>No. You can sculpt zones, paint maps, link portals, design modular characters, manage
-                            your State Database, and direct <strong>SpritzCut 2.0</strong> cutscenes and pixel-art
-                            VFX visually in Studio. When you want custom puzzles or branching events, approachable
-                            <strong>PixoScript</strong> (<code>.pxs</code>) is built right in.</p>
-                    </details>
-                    <details class="faq-item">
-                        <summary>Where can players play my spritz?</summary>
-                        <p>Every <code>.pxz</code> spritz plays directly in the web via the <strong>PixoSpritz
-                            Console</strong>, on macOS, Windows, and Linux with the Desktop Player.</p>
-                    </details>
-                    <details class="faq-item">
-                        <summary>Can I import my own pixel art, 3D props, and music?</summary>
-                        <p>Yes. Drop custom sprite sheets, tileset atlases, <code>.glb</code>/<code>.gltf</code>/
-                            <code>.obj</code> 3D props, OGG/WAV music and SFX, and 48×64 Character Designer overlays
-                            straight into the Craft perspective, or install packs from the Asset Store.</p>
-                    </details>
-                    <details class="faq-item">
-                        <summary>How do portals and Shared Universes work?</summary>
-                        <p>Inside a spritz, place a Portal in the World perspective to link rooms and zones. To
-                            connect with other creators in a Shared Universe, point a portal to a
-                            <code>pxz://</code> address so players can walk between worlds with their
-                            <code>.pxa</code> avatar.</p>
-                    </details>
-                    <details class="faq-item">
-                        <summary>Is PixoSpritz free to use — and do I own my games?</summary>
-                        <p>Yes. You own 100% of your original <code>.pxz</code> worlds, art, music, and scripts.
-                            PixoSpritz Studio is free for individuals and education. The runtime and open spec are
-                            permissively licensed so anyone can play and host your cartridge. Commercial use of
-                            Studio requires a seat license — creators keep their games, we take no royalty.
-                            See the <a href="docs.html?topic=faq">Licensing &amp; Creator Promise</a>.</p>
-                    </details>
-                </div>
+            <pre class="code-proof__panel is-active" data-tab-panel="pxs"><code><span class="tok-com">-- PixoScript (.pxs): Lua-style zone &amp; NPC event logic</span>
+<span class="tok-kw">if</span> <span class="tok-fn">pixos.getFlag</span>(<span class="tok-str">"lantern_lit"</span>) <span class="tok-kw">then</span>
+  <span class="tok-fn">pixos.say</span>(<span class="tok-str">"Keeper"</span>, <span class="tok-str">"The spire answers. Step through the arch."</span>)
+  <span class="tok-fn">pixos.playVfx</span>(<span class="tok-str">"arcane_ring"</span>, subject.x, subject.y)
+  <span class="tok-fn">pixos.warp</span>(<span class="tok-str">"lantern_spire"</span>, 12, 8)
+<span class="tok-kw">else</span>
+  <span class="tok-fn">pixos.say</span>(<span class="tok-str">"Keeper"</span>, <span class="tok-str">"Bring an ember shard from the courtyard first."</span>)
+<span class="tok-kw">end</span></code></pre>
+
+            <pre class="code-proof__panel" data-tab-panel="pxc"><code><span class="tok-com"># SpritzCut 2.0 (.pxc): live-world cutscene choreography</span>
+<span class="tok-kw">@mode</span> cutscene
+<span class="tok-fn">camera.pan</span> 14, 9, 1.4s
+<span class="tok-fn">vfx.spawn</span> <span class="tok-str">"eclipse_bloom"</span>, 14, 9
+<span class="tok-fn">say</span> <span class="tok-str">"Sovereign"</span>, <span class="tok-str">"Every world remembered leaves a lantern behind."</span>
+<span class="tok-fn">transition</span> iris_in, 0.8s
+<span class="tok-kw">@mode</span> explore</code></pre>
+
+            <pre class="code-proof__panel" data-tab-panel="pxz"><code><span class="tok-com"># Standard ZIP-based .pxz cartridge layout</span>
+emberfall-haven.pxz
+├── manifest.json          <span class="tok-com"># zones, modes, shaders, network config</span>
+├── maps/lantern_square/   <span class="tok-com"># map.json + cells + heights + lights</span>
+├── sprites/ &amp; characters/ <span class="tok-com"># 48x64 modular overlays &amp; .pxa rigs</span>
+├── cutscenes/             <span class="tok-com"># SpritzCut 2.0 (.pxc) timelines</span>
+├── scripts/               <span class="tok-com"># PixoScript (.pxs) triggers &amp; AI</span>
+├── shaders/               <span class="tok-com"># Mushu Flow (.pxsl) &amp; GLSL passes</span>
+└── audio/                 <span class="tok-com"># OGG music stems &amp; retro foley</span></code></pre>
+
+            <div class="code-proof__note">
+              Every cartridge is human-inspectable, version-control friendly, and runs offline with zero cloud lock-in.
             </div>
+          </div>
         </div>
+      </div>
     </section>
 
-    <!-- Support/Donation Section -->
-    <section id="support" class="section support">
-        <div class="container">
-            <h2 class="section-title">Support Development</h2>
-            <div class="support-content">
-                <div class="support-text">
-                    <p class="lead">
-                        PixoSpritz is an independent passion project created with love and dedication in Canada,
-                        built to empower creators and bring PS1/PS2-era HD-2D worlds to life.
-                    </p>
-                    <p>
-                        PixoSpritz is free for education, non-commercial creators, and individual artists.
-                        Commercial use of Studio requires a seat license. Creators own their games — we take no
-                        royalty on what you sell.
-                    </p>
-                </div>
-                <div class="support-options">
-                    <h3>Ways to Support</h3>
-                    <div class="support-links">
-                        <a href="https://github.com/sponsors/ConflictingTheories" target="_blank" class="support-link"
-                            rel="noopener noreferrer">
-                            <span class="support-icon">❤️</span>
-                            <span>Support development on GitHub Sponsors</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
+    <!-- Starter Asset Packs -->
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--teal">Free Starter Asset Library</div>
+            <h2 class="section-title">Modular <code>.pxpack</code> kits ready for Studio.</h2>
+            <p class="section-lead">
+              Start building immediately with verified tilesets, 48×64 character overlays, pixel-art VFX grimoires, and
+              OGG audio loops — free to download or import straight into your project.
+            </p>
+          </div>
+          <a href="store.html" class="btn btn-secondary btn-sm">Browse All 12 Packs →</a>
         </div>
+
+        <div id="homeFeaturedPacks" class="card-grid card-grid--3"></div>
+      </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h4>PixoSpritz</h4>
-                    <p>HD-2D game engine, PixoSpritz Studio, and portable <code>.pxz</code> spritz ecosystem.</p>
-                    <p class="footer-copyright">© 2026 PixoSpritz. Studio seats licensed; runtime and spec permissive. Creators own their games.</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Platform</h4>
-                    <ul class="footer-links">
-                        <li><a href="store.html">Asset Library</a></li>
-                        <li><a href="games.html">Game Gallery &amp; Universes</a></li>
-                        <li><a href="creator.html">Creator Dashboard</a></li>
-                        <li><a href="editor/index.html?mode=demo" target="_blank">PixoSpritz Studio</a></li>
-                        <li><a href="console/index.html" target="_blank">PixoSpritz Console</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Creator Docs</h4>
-                    <ul class="footer-links">
-                        <li><a href="docs.html?topic=mental-models">Mental Models</a></li>
-                        <li><a href="docs.html?topic=editor-guide">PixoSpritz Studio Guide</a></li>
-                        <li><a href="docs.html?topic=zones-portals">Zones &amp; Portals</a></li>
-                        <li><a href="docs.html?topic=scripting">PixoScript Guide</a></li>
-                        <li><a href="docs.html?topic=cutscenes-vfx">Cutscenes &amp; VFX</a></li>
-                        <li><a href="docs.html?topic=tutorials">Tutorials</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Community</h4>
-                    <ul class="footer-links">
-                        <li><a href="#support">Support Development</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
-                                rel="noopener noreferrer">Discussions</a></li>
-                        <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
-                                rel="noopener noreferrer">GitHub</a></li>
-                    </ul>
-                </div>
+    <!-- Ethos & Shared Universes -->
+    <section class="section">
+      <div class="container">
+        <div class="ethos-box">
+          <div>
+            <div class="eyebrow">Independent Craft · Shared Universes</div>
+            <h2>Built for storytellers who want their worlds to outlive platforms.</h2>
+            <p>
+              PixoSpritz is an independent project crafted in Canada for creators who grew up on 16-bit and PS1/PS2
+              RPGs — pairing modern <strong>2.5HD</strong> presentation with zero bloat, zero subscription traps, and
+              zero walled gardens.
+            </p>
+            <p>
+              Ship every world as an open <strong>Spritz Cartridge</strong> (<code>.pxz</code>), let players
+              <strong>Bring Your Own Character</strong> (<code>.pxa</code>) across <strong>Shared Universes</strong>,
+              and prepare for <strong>Cross Platform</strong> handhelds coming soon.
+            </p>
+            <div class="hero__actions" style="margin-bottom:0;margin-top:20px;">
+              <a href="docs.html?topic=mental-models" class="btn btn-primary btn-sm">Read Mental Models</a>
+              <a href="docs.html?topic=tutorials" class="btn btn-secondary btn-sm">Start 5-Part Tutorial</a>
+              <a href="https://github.com/sponsors/ConflictingTheories" target="_blank" rel="noopener noreferrer"
+                class="btn btn-ghost btn-sm">Sponsor on GitHub</a>
             </div>
-        </div>
-    </footer>
+          </div>
 
-    <script src="config.js"></script>
-    <script src="js/script.js"></script>
-    <script src="js/ecosystem.js"></script>
+          <ul class="ethos-list">
+            <li>
+              <strong>100% Creator Ownership</strong>
+              You own your original <code>.pxz</code> worlds, art, music, and scripts. Zero royalties on what you sell.
+            </li>
+            <li>
+              <strong>Free for Individuals &amp; Education</strong>
+              PixoSpritz Studio is free for personal and classroom use; the runtime and cartridge spec are permissively
+              licensed.
+            </li>
+            <li>
+              <strong>Offline-First Desktop &amp; Web</strong>
+              Author and playtest completely offline with no account required — connect to community hubs only when you
+              choose to share.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Latest Releases & Tutorials -->
+    <section class="section section--alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--gold">Dispatches &amp; Walkthroughs</div>
+            <h2 class="section-title">What’s new in the workshop.</h2>
+          </div>
+          <a href="docs.html?topic=tutorials" class="btn btn-ghost btn-sm">All Creator Docs →</a>
+        </div>
+
+        <div id="announcementsGrid" class="card-grid card-grid--3" style="margin-bottom:28px;"></div>
+        <div id="tutorialsGrid" class="card-grid card-grid--compact"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head__copy">
+            <div class="eyebrow eyebrow--teal">Straight Answers</div>
+            <h2 class="section-title">Frequently asked questions.</h2>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <details class="faq-item">
+            <summary>What is a spritz (.pxz)?</summary>
+            <p>A self-contained ZIP-based cartridge created in PixoSpritz Studio. It bundles your zones, tilesets,
+              sprites, 3D props, cutscenes, pixel VFX, audio, and PixoScript into one portable file.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need to know how to code?</summary>
+            <p>No. You can paint 2.5D/3D maps, link portals, design 48×64 characters, and direct SpritzCut 2.0
+              cutscenes visually. PixoScript is there whenever you want custom puzzles or quests.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Where can players run my cartridge?</summary>
+            <p>Directly in modern web browsers via the PixoSpritz Console, or locally on macOS, Windows, and Linux via
+              the offline desktop suite. Native Linux/ARM handheld support is in active development.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I bring my own pixel art, 3D models, and music?</summary>
+            <p>Yes. Import PNG sprite sheets, tilesets, <code>.glb</code>/<code>.gltf</code>/<code>.obj</code> props,
+              and OGG/WAV audio straight into the Craft perspective, or install <code>.pxpack</code> bundles.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do Shared Universes and portals work?</summary>
+            <p>Inside a spritz, portals connect zones and interiors. Shared Universes pair canonical asset packs with
+              <code>pxz://</code> portal conventions and portable <code>.pxa</code> avatars so creators can build
+              connected stories.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What is the licensing model?</summary>
+            <p>You own 100% of your games and assets with zero royalties. Studio is free for individuals and education;
+              commercial teams use a seat license. The runtime and <code>.pxz</code> spec are permissively licensed.
+              See the <a href="docs.html?topic=faq">full Creator FAQ</a>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div>
+          <a href="index.html" class="brand" style="margin-bottom:12px;">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <rect x="7" y="6" width="10" height="6" />
+                <path d="M8 16h3M15 16h1" />
+              </svg>
+            </span>
+            <span>PixoSpritz</span>
+          </a>
+          <p>2.5HD game engine, Spritz Cartridges (<code>.pxz</code>), Shared Universes, and Bring Your Own Character.</p>
+        </div>
+        <div>
+          <h4>Ecosystem</h4>
+          <ul>
+            <li><a href="games.html">Game Gallery &amp; Universes</a></li>
+            <li><a href="store.html">Asset Library</a></li>
+            <li><a href="editor/index.html?mode=demo" target="_blank" rel="noopener">PixoSpritz Studio</a></li>
+            <li><a href="console/index.html" target="_blank" rel="noopener">PixoSpritz Console</a></li>
+            <li><a href="creator.html">Creator Portal</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="docs.html?topic=mental-models">Mental Models</a></li>
+            <li><a href="docs.html?topic=editor-guide">Studio IDE Guide</a></li>
+            <li><a href="docs.html?topic=scripting">PixoScript Guide</a></li>
+            <li><a href="docs.html?topic=cutscenes-vfx">Cutscenes &amp; VFX</a></li>
+            <li><a href="docs.html?topic=spritz-format">Spritz (.pxz) Spec</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Community</h4>
+          <ul>
+            <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
+                rel="noopener noreferrer">GitHub Repository</a></li>
+            <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
+                rel="noopener noreferrer">Creator Discussions</a></li>
+            <li><a href="https://github.com/sponsors/ConflictingTheories" target="_blank"
+                rel="noopener noreferrer">GitHub Sponsors</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="site-footer__bottom">
+        <span>© 2026 PixoSpritz. Creators own their games; zero royalties.</span>
+        <span>Crafted in Canada · Open <code>.pxz</code> Spec</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/ecosystem.js"></script>
 </body>
 
 </html>

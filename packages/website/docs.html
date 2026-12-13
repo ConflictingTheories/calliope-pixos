@@ -2,186 +2,82 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentation — PixoSpritz</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <style>
-        main {
-            max-width: 860px;
-            margin: 2rem auto;
-            padding: 2rem;
-            background-color: #1a1a1a;
-            border-radius: 8px;
-        }
-
-        .docs-nav {
-            max-width: 860px;
-            margin: 1.25rem auto 0;
-            padding: 0 1rem;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            align-items: center;
-        }
-
-        .docs-nav a {
-            color: #c8d2e0;
-            text-decoration: none;
-            padding: 0.35rem 0.65rem;
-            border-radius: 4px;
-        }
-
-        .docs-nav a:hover,
-        .docs-nav a.active {
-            background-color: #2a2a38;
-            color: #4ecdc4;
-        }
-
-        #doc-content h1,
-        #doc-content h2,
-        #doc-content h3 {
-            border-bottom: 1px solid #444;
-            padding-bottom: 0.5rem;
-            margin-top: 1.5rem;
-        }
-
-        #doc-content a {
-            color: #4ecdc4;
-        }
-
-        #doc-content code {
-            background-color: #2a2a2a;
-            padding: 0.2em 0.4em;
-            border-radius: 3px;
-        }
-
-        #doc-content pre {
-            background-color: #2a2a2a;
-            padding: 1rem;
-            border-radius: 5px;
-            overflow-x: auto;
-        }
-
-        #doc-content table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.92rem;
-        }
-
-        #doc-content th,
-        #doc-content td {
-            border: 1px solid #3a3a4a;
-            padding: 0.5rem 0.75rem;
-            text-align: left;
-        }
-
-        #doc-content th {
-            background-color: #252534;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="PixoSpritz Creator Documentation — Mental models, Studio IDE guides, PixoScript reference, SpritzCut 2.0 cutscenes, pixel VFX, tutorials, and the .pxz cartridge spec.">
+  <title>Documentation — PixoSpritz</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
 </head>
 
 <body>
-    <nav class="navbar scrolled" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
-                <span class="logo">🎮</span>
-                <span class="brand-name">PixoSpritz</span>
-            </a>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="docs.html" class="nav-link active">Docs &amp; Tutorials</a></li>
-                <li><a href="store.html" class="nav-link">Asset Library</a></li>
-                <li><a href="games.html" class="nav-link">Game Gallery</a></li>
-                <li><a href="editor/index.html?mode=demo" target="_blank" class="nav-link">PixoSpritz Studio</a></li>
-                <li><a href="creator.html" id="navAccountLink" class="nav-link nav-link-github">Creator Login</a></li>
-            </ul>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="index.html" class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <rect x="7" y="6" width="10" height="6" />
+            <path d="M8 16h3M15 16h1" />
+          </svg>
+        </span>
+        <span>PixoSpritz</span>
+        <span class="brand__tag">docs</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links" id="navMenu">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="games.html">Game Gallery</a></li>
+          <li><a href="store.html">Asset Library</a></li>
+          <li><a href="docs.html" class="is-active">Docs</a></li>
+          <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
+        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
+      </div>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" id="docsSidebar" aria-label="Documentation topics"></aside>
+
+      <article class="docs-article">
+        <div id="doc-content" class="docs-prose">
+          <h1>Loading documentation…</h1>
         </div>
-    </nav>
-    <nav class="docs-nav" id="docs-nav" style="margin-top: 84px;">
-        <a href="docs.html?topic=mental-models" data-topic="mental-models">Mental Models</a>
-        <a href="docs.html?topic=editor-guide" data-topic="editor-guide">Studio IDE</a>
-        <a href="docs.html?topic=zones-portals" data-topic="zones-portals">Zones &amp; Portals</a>
-        <a href="docs.html?topic=scripting" data-topic="scripting">PixoScript</a>
-        <a href="docs.html?topic=cutscenes-vfx" data-topic="cutscenes-vfx">Cutscenes &amp; VFX</a>
-        <a href="docs.html?topic=multiplayer" data-topic="multiplayer">Multiplayer</a>
-        <a href="docs.html?topic=desktop-offline" data-topic="desktop-offline">Desktop &amp; Offline</a>
-        <a href="docs.html?topic=modding-packs" data-topic="modding-packs">Modding &amp; Packs</a>
-        <a href="docs.html?topic=tutorials" data-topic="tutorials">Tutorials</a>
-        <a href="docs.html?topic=faq" data-topic="faq">FAQ</a>
-    </nav>
-    <main>
-        <div id="doc-content">
-            <h1>Loading Documentation...</h1>
-        </div>
-    </main>
+        <nav class="docs-pager" id="docsPager" aria-label="Documentation pagination"></nav>
+      </article>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const contentEl = document.getElementById('doc-content');
-            const params = new URLSearchParams(window.location.search);
-            const rawTopic = params.get('topic') || 'mental-models';
+      <aside class="docs-toc" id="docsToc" aria-label="On this page"></aside>
+    </div>
+  </main>
 
-            const topicAliases = {
-                'getting-started': 'mental-models',
-                'format': 'mental-models',
-                'api': 'scripting',
-                'vfx-cutscenes': 'cutscenes-vfx',
-                'character-designer': 'editor-guide',
-                'state-database': 'mental-models'
-            };
-            const topic = topicAliases[rawTopic] || rawTopic;
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__bottom" style="padding-top:0;border-top:0;">
+        <span>© 2026 PixoSpritz Creator Docs · Synced directly from the repository</span>
+        <a href="index.html">← Back to PixoSpritz Home</a>
+      </div>
+    </div>
+  </footer>
 
-            const activeLink = document.querySelector(`.docs-nav a[data-topic="${topic}"]`);
-            if (activeLink) activeLink.classList.add('active');
-
-            const docFiles = {
-                'mental-models': 'docs/MENTAL_MODELS.md',
-                'editor-guide': 'docs/STUDIO_IDE.md',
-                'zones-portals': 'docs/ZONES_AND_PORTALS.md',
-                'scripting': 'docs/PIXOSCRIPT_GUIDE.md',
-                'cutscenes-vfx': 'docs/CUTSCENES_AND_VFX.md',
-                'multiplayer': 'docs/MULTIPLAYER_GUIDE.md',
-                'desktop-offline': 'docs/DESKTOP_AND_OFFLINE.md',
-                'modding-packs': 'docs/MODDING_AND_PACKS.md',
-                'tutorials': 'docs/TUTORIALS.md',
-                'faq': 'docs/FAQ.md'
-            };
-
-            const filePath = docFiles[topic];
-
-            if (filePath) {
-                fetch(filePath)
-                    .then(response => response.ok ? response.text() : Promise.reject('File not found.'))
-                    .then(markdown => {
-                        const converter = new showdown.Converter({
-                            tables: true,
-                            strikethrough: true,
-                            tasklists: true,
-                            ghCodeBlocks: true,
-                            simplifiedAutoLink: true
-                        });
-                        contentEl.innerHTML = converter.makeHtml(markdown);
-                    })
-                    .catch(error => {
-                        contentEl.innerHTML = `<h1>Error</h1><p>Could not load documentation for "${topic}".</p><p>${error}</p>`;
-                    });
-            } else {
-                contentEl.innerHTML = `<h1>Topic Not Found</h1><p>The documentation topic "${topic}" does not exist. Try <a href="docs.html?topic=mental-models">Mental Models</a> or <a href="docs.html?topic=tutorials">Tutorials</a>.</p>`;
-            }
-        });
-    </script>
-    <script src="config.js"></script>
-    <script src="js/script.js"></script>
-    <script src="js/ecosystem.js"></script>
+  <script src="config.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/markdown.js"></script>
+  <script src="js/docs.js"></script>
+  <script src="js/ecosystem.js"></script>
 </body>
 
 </html>

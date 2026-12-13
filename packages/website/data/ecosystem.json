@@ -68,7 +68,7 @@
       "curator": "PixoSpritz Studio",
       "license": "Creator-defined — see .pxz NOTICE",
       "featuredSpritzId": "game-emberfall-haven",
-      "tags": ["Fantasy", "HD-2D", "RPG", "BYOC Ready"]
+      "tags": ["Fantasy", "2.5HD", "RPG", "BYOC Ready"]
     },
     {
       "id": "uni-verdant-isles",
@@ -77,12 +77,12 @@
       "curator": "Calliope Collective",
       "license": "Open Shared Universe",
       "featuredSpritzId": "game-verdant-sanctum",
-      "tags": ["Tactics", "Diorama", "Botanical", "3D-Pixel"]
+      "tags": ["Tactics", "Diorama", "Botanical", "2.5HD"]
     },
     {
       "id": "uni-aether-frontier",
       "name": "Aether Frontier",
-      "tagline": "HD-2D sky ruins, crystalline obelisks, and collaborative episodic visual novels.",
+      "tagline": "2.5HD sky ruins, crystalline obelisks, and collaborative episodic visual novels.",
       "curator": "Starlight Guild",
       "license": "Creator-defined — see .pxz NOTICE",
       "featuredSpritzId": "game-aether-chronicles",
@@ -317,8 +317,8 @@
       "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["Flagship", "HD-2D", "VFX", "Shaders", "Boss Showcase"],
-      "description": "Flagship HD-2D & Cinematic VFX showcase featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea-intensity Overdrive cutaways, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders.",
+      "tags": ["Flagship", "2.5HD", "VFX", "Shaders", "Boss Showcase"],
+      "description": "Flagship 2.5HD & Cinematic VFX showcase featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea-intensity Overdrive cutaways, volumetric fog, bloom, tilt-shift focal shifting, and skybox shaders.",
       "manifestUrl": "/demos/astral-sanctum/manifest.json",
       "pxzUrl": "/demos/astral-sanctum/astral-sanctum.pxz",
       "downloadPath": "/demos/astral-sanctum/astral-sanctum.pxz",
@@ -335,7 +335,7 @@
       "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["Flagship", "BYOC", "HD-2D Art", "VFX"],
+      "tags": ["Flagship", "BYOC", "2.5HD Art", "VFX"],
       "description": "Explore a warm lantern-lit village, customize your 48x64 modular hero live in the Character Designer, and experience native pixel-art VFX & cutscenes.",
       "manifestUrl": "/demos/emberfall-haven/manifest.json",
       "pxzUrl": "/demos/emberfall-haven/emberfall-haven.pxz",
@@ -443,8 +443,8 @@
       "priceCents": 0,
       "format": ".pxz",
       "featured": true,
-      "tags": ["HD-2D", "Tactics", "Free Gallery"],
-      "description": "HD-2D sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.",
+      "tags": ["2.5HD", "Tactics", "Free Gallery"],
+      "description": "2.5HD sci-fantasy tactical mini-RPG with Geo Chains, crystalline obelisk props, and multi-character branching cutscenes.",
       "manifestUrl": "/demos/aether-chronicles/manifest.json",
       "pxzUrl": "/demos/aether-chronicles/aether-chronicles.pxz",
       "downloadPath": "/demos/aether-chronicles/aether-chronicles.pxz",

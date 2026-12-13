@@ -1,0 +1,209 @@
+/**
+ * PixoSpritz Website — Creator Documentation Portal
+ * Loads synced Markdown docs from `docs/` using `window.PixoSpritzMarkdown`.
+ */
+(function () {
+  const DOC_GROUPS = [
+    {
+      label: 'Start Here',
+      items: [
+        { topic: 'mental-models', title: 'Mental Models', file: 'MENTAL_MODELS.md' },
+        { topic: 'getting-started', title: 'Getting Started', file: 'GETTING_STARTED.md' },
+        { topic: 'editor-guide', title: 'PixoSpritz Studio IDE', file: 'STUDIO_IDE.md' },
+        { topic: 'glossary', title: 'Glossary', file: 'GLOSSARY.md' },
+      ],
+    },
+    {
+      label: 'Worldbuilding & Code',
+      items: [
+        { topic: 'zones-portals', title: 'Zones & Portals', file: 'ZONES_AND_PORTALS.md' },
+        { topic: 'scripting', title: 'PixoScript Guide', file: 'PIXOSCRIPT_GUIDE.md' },
+        { topic: 'pixoscript-ref', title: 'PixoScript Reference', file: 'PIXOSCRIPT_REFERENCE.md' },
+        { topic: 'cutscenes-vfx', title: 'Cutscenes & VFX', file: 'CUTSCENES_AND_VFX.md' },
+        { topic: 'multiplayer', title: 'Multiplayer Guide', file: 'MULTIPLAYER_GUIDE.md' },
+        { topic: 'modding-packs', title: 'Modding & Asset Packs', file: 'MODDING_AND_PACKS.md' },
+      ],
+    },
+    {
+      label: 'Tutorials',
+      items: [
+        { topic: 'tutorials', title: 'Tutorials Overview', file: 'TUTORIALS.md' },
+        { topic: 'tut-01', title: '01 · Your First World', file: 'tutorials/01-first-world.md' },
+        {
+          topic: 'tut-02',
+          title: '02 · NPCs & Dialogue',
+          file: 'tutorials/02-npcs-and-dialogue.md',
+        },
+        {
+          topic: 'tut-03',
+          title: '03 · Cutscenes & VFX',
+          file: 'tutorials/03-cutscenes-and-vfx.md',
+        },
+        {
+          topic: 'tut-04',
+          title: '04 · Modes & HUD',
+          file: 'tutorials/04-custom-modes-and-hud.md',
+        },
+        {
+          topic: 'tut-05',
+          title: '05 · Multiplayer & BYOC',
+          file: 'tutorials/05-multiplayer-and-byoc.md',
+        },
+      ],
+    },
+    {
+      label: 'Reference & Desktop',
+      items: [
+        { topic: 'desktop-offline', title: 'Desktop & Offline', file: 'DESKTOP_AND_OFFLINE.md' },
+        { topic: 'spritz-format', title: 'Spritz (.pxz) Spec', file: 'SPRITZ_FORMAT.md' },
+        { topic: 'faq', title: 'Creator FAQ', file: 'FAQ.md' },
+      ],
+    },
+  ];
+
+  const FLAT_DOCS = DOC_GROUPS.flatMap(g => g.items);
+
+  const TOPIC_ALIASES = {
+    format: 'spritz-format',
+    api: 'pixoscript-ref',
+    'vfx-cutscenes': 'cutscenes-vfx',
+    'character-designer': 'editor-guide',
+    'state-database': 'mental-models',
+  };
+
+  function findDocByTopicOrFile(rawTopic, rawFile) {
+    if (rawFile) {
+      const clean = rawFile.replace(/^\/?docs\//i, '').replace(/^\.\//, '');
+      const byFile = FLAT_DOCS.find(d => d.file.toLowerCase() === clean.toLowerCase());
+      if (byFile) return byFile;
+    }
+    const key = TOPIC_ALIASES[rawTopic] || rawTopic || 'mental-models';
+    return FLAT_DOCS.find(d => d.topic === key) || null;
+  }
+
+  function rewriteDocLink(href, currentFile) {
+    const [pathPart, hashPart] = href.split('#');
+    if (!pathPart || !/\.md$/i.test(pathPart)) return href;
+
+    // Resolve relative paths like `tutorials/01-first-world.md` or `../GLOSSARY.md`
+    const baseDir = currentFile.includes('/')
+      ? currentFile.slice(0, currentFile.lastIndexOf('/') + 1)
+      : '';
+    const segments = `${baseDir}${pathPart}`.split('/');
+    const resolved = [];
+    for (const seg of segments) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') resolved.pop();
+      else resolved.push(seg);
+    }
+    const normalized = resolved.join('/');
+    const matched = FLAT_DOCS.find(
+      d =>
+        d.file.toLowerCase() === normalized.toLowerCase() ||
+        d.file.toLowerCase() === pathPart.replace(/^\.\//, '').toLowerCase()
+    );
+    const hash = hashPart ? `#${hashPart}` : '';
+    if (matched) return `docs.html?topic=${encodeURIComponent(matched.topic)}${hash}`;
+    return `docs.html?doc=${encodeURIComponent(normalized)}${hash}`;
+  }
+
+  function renderSidebar(activeTopic) {
+    const navEl = document.getElementById('docsSidebar');
+    if (!navEl) return;
+    const esc = window.PixoSpritzSite.esc;
+    navEl.innerHTML = DOC_GROUPS.map(
+      group => `
+      <div class="docs-sidebar__group">
+        <h2 class="docs-sidebar__heading">${esc(group.label)}</h2>
+        <ul class="docs-sidebar__list">
+          ${group.items
+            .map(
+              item => `
+            <li>
+              <a href="docs.html?topic=${encodeURIComponent(item.topic)}"
+                 class="${item.topic === activeTopic ? 'is-active' : ''}">
+                ${esc(item.title)}
+              </a>
+            </li>`
+            )
+            .join('')}
+        </ul>
+      </div>`
+    ).join('');
+  }
+
+  function renderToc(toc) {
+    const tocEl = document.getElementById('docsToc');
+    if (!tocEl) return;
+    const esc = window.PixoSpritzSite.esc;
+    if (!toc || toc.length === 0) {
+      tocEl.innerHTML = '';
+      return;
+    }
+    tocEl.innerHTML = `
+      <h2 class="docs-toc__title">On this page</h2>
+      <ul class="docs-toc__list">
+        ${toc
+          .map(
+            item => `
+          <li class="${item.level === 3 ? 'is-sub' : ''}">
+            <a href="#${esc(item.id)}">${esc(item.text)}</a>
+          </li>`
+          )
+          .join('')}
+      </ul>`;
+  }
+
+  function renderPager(activeTopic) {
+    const pagerEl = document.getElementById('docsPager');
+    if (!pagerEl) return;
+    const esc = window.PixoSpritzSite.esc;
+    const idx = FLAT_DOCS.findIndex(d => d.topic === activeTopic);
+    const prev = idx > 0 ? FLAT_DOCS[idx - 1] : null;
+    const next = idx >= 0 && idx < FLAT_DOCS.length - 1 ? FLAT_DOCS[idx + 1] : null;
+    pagerEl.innerHTML = `
+      <div>${prev ? `<a class="btn btn-ghost btn-sm" href="docs.html?topic=${encodeURIComponent(prev.topic)}">← ${esc(prev.title)}</a>` : ''}</div>
+      <div>${next ? `<a class="btn btn-secondary btn-sm" href="docs.html?topic=${encodeURIComponent(next.topic)}">${esc(next.title)} →</a>` : ''}</div>
+    `;
+  }
+
+  async function initDocs() {
+    const contentEl = document.getElementById('doc-content');
+    if (!contentEl) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const docEntry = findDocByTopicOrFile(params.get('topic'), params.get('doc'));
+    const esc = window.PixoSpritzSite.esc;
+
+    renderSidebar(docEntry?.topic || '');
+
+    if (!docEntry) {
+      contentEl.innerHTML = `
+        <h1>Document Not Found</h1>
+        <p>That documentation topic could not be found. Start with <a href="docs.html?topic=mental-models">Mental Models</a> or browse the sidebar.</p>
+      `;
+      return;
+    }
+
+    document.title = `${docEntry.title} — PixoSpritz Docs`;
+    renderPager(docEntry.topic);
+
+    try {
+      const res = await fetch(`docs/${docEntry.file}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const markdown = await res.text();
+      const rendered = window.PixoSpritzMarkdown.renderMarkdown(markdown, {
+        rewriteDocLink: href => rewriteDocLink(href, docEntry.file),
+      });
+      contentEl.innerHTML = rendered.html;
+      renderToc(rendered.toc);
+    } catch (err) {
+      contentEl.innerHTML = `
+        <h1>Unable to Load Documentation</h1>
+        <p>Could not fetch <code>docs/${esc(docEntry.file)}</code> (${esc(err.message)}).</p>
+      `;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', initDocs);
+})();

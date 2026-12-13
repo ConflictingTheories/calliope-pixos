@@ -1,0 +1,193 @@
+/**
+ * PixoSpritz Website — Core UI & Shared URL Helpers
+ * Zero dependencies. Attaches `window.PixoSpritzSite` for page scripts.
+ */
+(function () {
+  const WORLD_ART_BY_ID = {
+    'game-aether-chronicles': 'assets/worlds/aether-chronicles.svg',
+    'game-astral-sanctum': 'assets/worlds/astral-sanctum.svg',
+    'game-balamb-garden': 'assets/worlds/balamb-garden.svg',
+    'game-emberfall-haven': 'assets/worlds/emberfall-haven.svg',
+    'game-elemental-trials': 'assets/worlds/example-spritz.svg',
+    'game-lantern-plaza-mp': 'assets/worlds/lantern-plaza-mp.svg',
+    'game-skyward-citadel': 'assets/worlds/skyward-citadel.svg',
+    'game-verdant-sanctum': 'assets/worlds/verdant-sanctum.svg',
+  };
+
+  const PACK_ART_BY_ID = {
+    'asset-ancient-colossus-ruins': 'assets/packs/ancient-colossus-ruins.svg',
+    'asset-celestial-sanctuary': 'assets/packs/celestial-sanctuary.svg',
+    'asset-hearth-chiptune-ost': 'assets/packs/hearth-chiptune-ost.svg',
+    'asset-hero-rig-pack': 'assets/packs/hero-rig-pack.svg',
+    'asset-jungle-mana-overworld': 'assets/packs/jungle-mana-overworld.svg',
+    'asset-magitek-precursor-foundry': 'assets/packs/magitek-precursor-foundry.svg',
+    'asset-medieval-twilight-citadel': 'assets/packs/medieval-twilight-citadel.svg',
+    'asset-pixel-vfx-grimoire': 'assets/packs/pixel-vfx-grimoire.svg',
+    'asset-rpg-props-interactables': 'assets/packs/rpg-props-interactables.svg',
+    'asset-space-opera-station': 'assets/packs/space-opera-station.svg',
+    'asset-verdant-terrace-tiles': 'assets/packs/verdant-terrace-tiles.svg',
+    'asset-vn-dialogue-frames': 'assets/packs/vn-dialogue-frames.svg',
+  };
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatPrice(cents) {
+    if (!cents || cents <= 0) return 'Free';
+    return `$${(cents / 100).toFixed(2)}`;
+  }
+
+  function resolveSitePath(rawPath) {
+    const val = String(rawPath || '').trim();
+    if (!val) return '';
+    if (/^(?:https?:)?\/\//i.test(val)) return val;
+    if (val.startsWith('/packages/demos/')) return `demos/${val.slice('/packages/demos/'.length)}`;
+    if (val.startsWith('/demos/')) return `demos/${val.slice('/demos/'.length)}`;
+    if (val.startsWith('/packs/')) return `packs/${val.slice('/packs/'.length)}`;
+    return val.replace(/^\/+/, '');
+  }
+
+  function resolveConsoleDemoPath(rawPath) {
+    const val = String(rawPath || '').trim();
+    if (!val) return '../demos/emberfall-haven/emberfall-haven.pxz';
+    if (/^(?:https?:)?\/\//i.test(val) || val.startsWith('../') || val.startsWith('./')) return val;
+    if (val.startsWith('/packages/demos/')) {
+      return `../demos/${val.slice('/packages/demos/'.length)}`;
+    }
+    if (val.startsWith('/demos/')) return `../demos/${val.slice('/demos/'.length)}`;
+    if (val.startsWith('demos/')) return `../${val}`;
+    return val;
+  }
+
+  function consolePlayUrl(itemOrPath) {
+    const base = window.PixoSpritzConfig?.current?.console || 'console/index.html';
+    if (itemOrPath && typeof itemOrPath === 'object') {
+      if (itemOrPath.pxzUrl) {
+        return `${base}?pxz=${encodeURIComponent(resolveConsoleDemoPath(itemOrPath.pxzUrl))}`;
+      }
+      if (itemOrPath.manifestUrl) {
+        return `${base}?manifest=${encodeURIComponent(resolveConsoleDemoPath(itemOrPath.manifestUrl))}`;
+      }
+    }
+    const raw = resolveConsoleDemoPath(
+      itemOrPath || '../demos/emberfall-haven/emberfall-haven.pxz'
+    );
+    const param = /\.pxz(\?.*)?$/i.test(raw) ? 'pxz' : 'manifest';
+    return `${base}?${param}=${encodeURIComponent(raw)}`;
+  }
+
+  function studioRemixUrl(item) {
+    const base = window.PixoSpritzConfig?.current?.editor || 'editor/index.html';
+    if (item?.pxzUrl) {
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}pxz=${encodeURIComponent(resolveConsoleDemoPath(item.pxzUrl))}&remix=1`;
+    }
+    return window.PixoSpritzConfig?.current?.editorDemo || 'editor/index.html?mode=demo';
+  }
+
+  function studioPackImportUrl(downloadPath) {
+    const sitePath = resolveSitePath(downloadPath);
+    const relativeFromEditor = sitePath.startsWith('http') ? sitePath : `../${sitePath}`;
+    const base = window.PixoSpritzConfig?.current?.editor || 'editor/index.html';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}pack=${encodeURIComponent(relativeFromEditor)}`;
+  }
+
+  function worldArtworkUrl(item) {
+    if (!item) return 'assets/worlds/placeholder.svg';
+    return WORLD_ART_BY_ID[item.id] || 'assets/worlds/placeholder.svg';
+  }
+
+  function packArtworkUrl(item) {
+    if (!item) return 'assets/packs/placeholder.svg';
+    return PACK_ART_BY_ID[item.id] || 'assets/packs/placeholder.svg';
+  }
+
+  function initHeaderNav() {
+    const header = document.querySelector('.site-header');
+    const toggle = document.getElementById('navToggle');
+    if (!header || !toggle) return;
+
+    toggle.addEventListener('click', () => {
+      const open = header.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    header.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        header.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  function initConfigLinks() {
+    const cfg = window.PixoSpritzConfig?.current;
+    if (!cfg) return;
+
+    const demoLink = document.getElementById('demo-link');
+    if (demoLink) demoLink.href = cfg.demo;
+
+    const editorLink = document.getElementById('editor-link');
+    if (editorLink) editorLink.href = cfg.editorDemo;
+
+    const consoleForm = document.getElementById('dynamic-console-form');
+    if (consoleForm) {
+      consoleForm.action = cfg.console;
+      consoleForm.addEventListener('submit', e => {
+        const input = consoleForm.querySelector('input[name="manifest"], input[name="pxz"]');
+        if (!input) return;
+        const val = input.value.trim();
+        if (!val) {
+          e.preventDefault();
+          return;
+        }
+        input.name = /\.(pxz|zip)(\?.*)?$/i.test(val) ? 'pxz' : 'manifest';
+      });
+    }
+  }
+
+  function initCodeProofTabs() {
+    const container = document.querySelector('[data-code-tabs]');
+    if (!container) return;
+
+    const tabs = container.querySelectorAll('[data-tab-target]');
+    const panels = container.querySelectorAll('[data-tab-panel]');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-tab-target');
+        tabs.forEach(t => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        panels.forEach(p => {
+          p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === target);
+        });
+      });
+    });
+  }
+
+  window.PixoSpritzSite = {
+    esc,
+    formatPrice,
+    resolveSitePath,
+    resolveConsoleDemoPath,
+    consolePlayUrl,
+    studioRemixUrl,
+    studioPackImportUrl,
+    worldArtworkUrl,
+    packArtworkUrl,
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initHeaderNav();
+    initConfigLinks();
+    initCodeProofTabs();
+  });
+})();
