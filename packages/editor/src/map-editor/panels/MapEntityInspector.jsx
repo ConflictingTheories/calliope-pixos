@@ -11,6 +11,7 @@ import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
 import { Button, Input, InputNumber, SelectPicker } from '../../ui';
 import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
+import { resolveScriptAssetPath } from '../../shared/scriptPaths.js';
 import { inBounds, rgbToHex, hexToRgb } from '../model/mapDocument.js';
 import { FACINGS } from '../model/mapUi.js';
 import {
@@ -66,16 +67,9 @@ export function MapEntityInspector({
   toast,
 }) {
   const openScriptPath = raw => {
-    if (!raw || !onOpenAsset) return;
-    const clean = raw.trim();
-    if (!clean) return;
-    const candidate =
-      clean.endsWith('.pxs') || clean.endsWith('.pxc')
-        ? clean
-        : clean.startsWith('scripts/') || clean.startsWith('triggers/')
-          ? `${clean}.pxs`
-          : `scripts/${clean}.pxs`;
-    onOpenAsset(candidate);
+    if (!onOpenAsset) return;
+    const candidate = resolveScriptAssetPath(raw);
+    if (candidate) onOpenAsset(candidate);
   };
 
   // Render script selector using unified AssetPicker (supports pick, open, and inline create)
@@ -88,15 +82,7 @@ export function MapEntityInspector({
       placeholder={placeholder}
       onOpenAsset={onOpenAsset ? () => openScriptPath(value) : null}
       onCreateAsset={onCreateAsset}
-      resolveOpenPath={raw => {
-        const clean = String(raw || '').trim();
-        if (!clean) return '';
-        return clean.endsWith('.pxs') || clean.endsWith('.pxc')
-          ? clean
-          : clean.startsWith('scripts/') || clean.startsWith('triggers/')
-            ? `${clean}.pxs`
-            : `scripts/${clean}.pxs`;
-      }}
+      resolveOpenPath={resolveScriptAssetPath}
       createDefaultPath={`scripts/${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pxs`}
     />
   );

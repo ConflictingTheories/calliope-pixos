@@ -20,7 +20,7 @@ import Editor, { loader } from '@monaco-editor/react';
 
 // Import Monaco with pre-configured web workers
 import { monaco } from '../monaco-setup.js';
-import { registerSpritzCutLanguage } from '../shared/spritzcut-language.js';
+import { getMonacoTheme, registerAllEditorLanguages } from '../shared/monaco-languages.js';
 import CutscenePlayer from './CutscenePlayer';
 import FlowView from './FlowView.jsx';
 import { keymap } from '../shell/commands/keymap.js';
@@ -32,8 +32,8 @@ import {
 // Configure Monaco to use local bundle
 loader.config({ monaco });
 
-// Register SpritzCut language
-registerSpritzCutLanguage(monaco);
+// Register all custom languages and unified themes
+registerAllEditorLanguages(monaco);
 
 // =============================================================================
 // StoryboardEditor - A visual, beginner-friendly cutscene editor
@@ -910,17 +910,21 @@ function CutsceneTool({
   const [editorMode, setEditorMode] = useState('text');
   // Sync Monaco theme with Forge Dark / Studio Light
   const [editorThemeMode, setEditorThemeMode] = useState(() =>
-    typeof document !== 'undefined' &&
-    document.documentElement.getAttribute('data-theme') === 'light'
-      ? 'vs'
-      : 'spritzcut-dark'
+    getMonacoTheme(
+      typeof document !== 'undefined' &&
+        document.documentElement.getAttribute('data-theme') === 'light'
+        ? 'light'
+        : 'dark'
+    )
   );
   useEffect(() => {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
       return undefined;
     const syncTheme = () => {
       setEditorThemeMode(
-        document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'spritzcut-dark'
+        getMonacoTheme(
+          document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
+        )
       );
     };
     const obs = new MutationObserver(syncTheme);

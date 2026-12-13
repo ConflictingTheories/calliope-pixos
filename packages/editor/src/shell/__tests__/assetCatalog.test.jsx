@@ -58,4 +58,34 @@ describe('AssetCatalog', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('No assets match');
   });
+
+  it('categorizes markdown and script files under Scripts & Docs in buildAssetCatalog', async () => {
+    const { buildAssetCatalog } = await import('../useAssetCatalog.js');
+    const mockZip = {
+      root: {
+        children: [
+          { name: 'README.md', directory: false },
+          {
+            name: 'docs',
+            directory: true,
+            children: [{ name: 'guide.markdown', directory: false }],
+          },
+          {
+            name: 'scripts',
+            directory: true,
+            children: [{ name: 'intro.pxs', directory: false }],
+          },
+        ],
+      },
+    };
+    const catalog = buildAssetCatalog(mockZip, null, null);
+    const scriptsCategory = catalog.categories.find(c => c.key === 'scripts');
+    expect(scriptsCategory).toBeDefined();
+    expect(scriptsCategory.title).toBe('Scripts & Docs');
+    expect(scriptsCategory.items.map(i => i.path)).toEqual([
+      'docs/guide.markdown',
+      'scripts/intro.pxs',
+      'README.md',
+    ]);
+  });
 });

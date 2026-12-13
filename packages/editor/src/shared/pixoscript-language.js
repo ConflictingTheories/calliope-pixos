@@ -1215,6 +1215,11 @@ export function registerPixoScriptLanguage(monaco) {
       'package',
       'string',
       'table',
+      'self',
+      '_G',
+      '_this',
+      'zone',
+      'subject',
     ],
 
     // PixoScript API functions
@@ -1249,7 +1254,7 @@ export function registerPixoScriptLanguage(monaco) {
       ':',
     ],
 
-    symbols: /[=><!~?:&|+\-*/^%#]+/,
+    symbols: /[=><!~?:&|+\-*/^%#.]+/,
 
     tokenizer: {
       root: [
@@ -1310,12 +1315,14 @@ export function registerPixoScriptLanguage(monaco) {
 
       multiLineComment: [
         [/\]=*\]/, 'comment', '@pop'],
-        [/./, 'comment'],
+        [/[^\]]+/, 'comment'],
+        [/\]/, 'comment'],
       ],
 
       multiLineString: [
         [/\]=*\]/, 'string', '@pop'],
-        [/./, 'string'],
+        [/[^\]]+/, 'string'],
+        [/\]/, 'string'],
       ],
 
       doubleQuoteString: [
@@ -1334,8 +1341,16 @@ export function registerPixoScriptLanguage(monaco) {
 
   // Register completion provider
   monaco.languages.registerCompletionItemProvider('pixoscript', {
+    triggerCharacters: ['.'],
     provideCompletionItems: (model, position) => {
       const word = model.getWordUntilPosition(position);
+      const linePrefix = model.getValueInRange({
+        startLineNumber: position.lineNumber,
+        startColumn: 1,
+        endLineNumber: position.lineNumber,
+        endColumn: word.startColumn,
+      });
+      const hasPixosPrefix = /\bpixos\.$/.test(linePrefix);
       const range = {
         startLineNumber: position.lineNumber,
         endLineNumber: position.lineNumber,
@@ -1350,7 +1365,7 @@ export function registerPixoScriptLanguage(monaco) {
         suggestions.push({
           label: name,
           kind: monaco.languages.CompletionItemKind.Function,
-          insertText: name.replace('pixos.', ''),
+          insertText: hasPixosPrefix ? name.replace(/^pixos\./, '') : name,
           insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
           documentation: {
             value: `**${doc.signature}**\n\n${doc.description}\n\n${doc.example ? '```lua\n' + doc.example + '\n```' : ''}`,
@@ -1359,38 +1374,40 @@ export function registerPixoScriptLanguage(monaco) {
         });
       }
 
-      // Add Lua keywords
-      const keywords = [
-        'local',
-        'function',
-        'end',
-        'if',
-        'then',
-        'else',
-        'elseif',
-        'for',
-        'while',
-        'do',
-        'repeat',
-        'until',
-        'return',
-        'break',
-        'and',
-        'or',
-        'not',
-        'true',
-        'false',
-        'nil',
-        'in',
-      ];
-      keywords.forEach(kw => {
-        suggestions.push({
-          label: kw,
-          kind: monaco.languages.CompletionItemKind.Keyword,
-          insertText: kw,
-          range,
+      // Add Lua keywords (skip when completing after "pixos.")
+      if (!hasPixosPrefix) {
+        const keywords = [
+          'local',
+          'function',
+          'end',
+          'if',
+          'then',
+          'else',
+          'elseif',
+          'for',
+          'while',
+          'do',
+          'repeat',
+          'until',
+          'return',
+          'break',
+          'and',
+          'or',
+          'not',
+          'true',
+          'false',
+          'nil',
+          'in',
+        ];
+        keywords.forEach(kw => {
+          suggestions.push({
+            label: kw,
+            kind: monaco.languages.CompletionItemKind.Keyword,
+            insertText: kw,
+            range,
+          });
         });
-      });
+      }
 
       return { suggestions };
     },
@@ -1402,38 +1419,30 @@ export function registerPixoScriptLanguage(monaco) {
       const word = model.getWordAtPosition(position);
       if (!word) return null;
 
-      const text = word.word;
-      const fullText = model.getValueInRange({
-        startLineNumber: position.lineNumber,
-        startColumn: 1,
-        endLineNumber: position.lineNumber,
-        endColumn: position.column + text.length,
-      });
-
-      // Check for pixos.* API calls
-      const apiMatch = fullText.match(/pixos\.(\w+)/);
-      if (apiMatch) {
-        const apiName = 'pixos.' + apiMatch[1];
+      // Inspect the exact pixos.<method> token at the hovered column rather
+      // than matching the first pixos.* occurrence on the line.
+      const lineContent = model.getLineContent(position.lineNumber);
+      const beforeWord = lineContent.slice(0, word.startColumn - 1);
+      const apiName = /\bpixos\.$/.test(beforeWord) ? `pixos.${word.word}` : null;
+      if (apiName && PIXOS_API[apiName]) {
         const doc = PIXOS_API[apiName];
-        if (doc) {
-          return {
-            range: new monaco.Range(
-              position.lineNumber,
-              word.startColumn,
-              position.lineNumber,
-              word.endColumn
-            ),
-            contents: [
-              { value: `**${doc.signature}**` },
-              { value: doc.description },
-              ...(doc.params
-                ? [{ value: '**Parameters:**\n' + doc.params.map(p => `- ${p}`).join('\n') }]
-                : []),
-              ...(doc.returns ? [{ value: `**Returns:** ${doc.returns}` }] : []),
-              ...(doc.example ? [{ value: '**Example:**\n```lua\n' + doc.example + '\n```' }] : []),
-            ],
-          };
-        }
+        return {
+          range: new monaco.Range(
+            position.lineNumber,
+            word.startColumn,
+            position.lineNumber,
+            word.endColumn
+          ),
+          contents: [
+            { value: `**${doc.signature}**` },
+            { value: doc.description },
+            ...(doc.params
+              ? [{ value: '**Parameters:**\n' + doc.params.map(p => `- ${p}`).join('\n') }]
+              : []),
+            ...(doc.returns ? [{ value: `**Returns:** ${doc.returns}` }] : []),
+            ...(doc.example ? [{ value: '**Example:**\n```lua\n' + doc.example + '\n```' }] : []),
+          ],
+        };
       }
 
       return null;

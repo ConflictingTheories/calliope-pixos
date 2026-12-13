@@ -74,10 +74,10 @@
 }
 
 .icon-rail__label {
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: var(--font-medium);
   letter-spacing: 0.01em;
-  line-height: 1.1;
+  line-height: 1.15;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -96,11 +96,11 @@
 }
 
 .icon-rail__group-label {
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: var(--font-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   text-align: center;
   padding: 2px 2px 1px;
   user-select: none;
@@ -113,8 +113,8 @@
 }
 
 .icon-rail__all-toggle {
-  min-height: 34px;
-  opacity: 0.82;
+  min-height: 36px;
+  opacity: 0.92;
 }
 
 .icon-rail__all-toggle:hover {

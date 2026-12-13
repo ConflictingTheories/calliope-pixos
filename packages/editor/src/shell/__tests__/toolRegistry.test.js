@@ -33,4 +33,12 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(craft.tools).toContain('avatar-viewer');
     expect(getPerspectiveForTool('nonexistent-tool')).toBeNull();
   });
+
+  it('routes markdown, script, and shader text files to script-editor', () => {
+    expect(resolveToolForFile('README.md')?.id).toBe('script-editor');
+    expect(resolveToolForFile('docs/lore.markdown')?.id).toBe('script-editor');
+    expect(resolveToolForFile('scripts/intro.pxs')?.id).toBe('script-editor');
+    expect(resolveToolForFile('shaders/bloom.pxsl')?.id).toBe('script-editor');
+    expect(resolveToolForFile('notes.txt')?.id).toBe('script-editor');
+  });
 });

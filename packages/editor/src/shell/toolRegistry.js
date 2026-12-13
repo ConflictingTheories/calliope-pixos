@@ -56,6 +56,28 @@ const AI_GENERATOR_ENABLED = (() => {
   }
 })();
 
+/**
+ * File extensions opened directly in the Script Editor (code, shaders, data, and docs).
+ */
+export const SCRIPT_EDITOR_EXTENSIONS = [
+  '.pxs',
+  '.pxsl',
+  '.lua',
+  '.md',
+  '.markdown',
+  '.txt',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.css',
+  '.html',
+  '.yml',
+  '.yaml',
+  '.xml',
+  '.csv',
+];
+
 export const TOOLS = [
   defineTool({
     id: 'world-overview',
@@ -67,9 +89,8 @@ export const TOOLS = [
   defineTool({
     id: 'script-editor',
     title: 'Script Editor',
-    load: () => import('../script-editor/index.jsx'),
-    matches: n =>
-      n.endsWith('.pxs') || n.endsWith('.pxsl') || n.endsWith('.txt') || n.endsWith('.js'),
+    load: () => import('../script-editor/ScriptEditorTool.jsx'),
+    matches: n => SCRIPT_EDITOR_EXTENSIONS.some(ext => n.endsWith(ext)),
     chunk: 'tool-script',
   }),
   defineTool({

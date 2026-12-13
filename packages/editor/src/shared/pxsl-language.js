@@ -251,6 +251,10 @@ const PXSL_DIRECTIVES = ['@vertex', '@fragment', '@shader', '@effect'];
  * @param {typeof import('monaco-editor')} monaco
  */
 export function registerPXSLLanguage(monaco) {
+  if (monaco.languages.getLanguages().some(lang => lang.id === 'pxsl')) {
+    return;
+  }
+
   // Register the language
   monaco.languages.register({
     id: 'pxsl',

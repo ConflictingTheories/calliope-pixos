@@ -51,7 +51,7 @@ export function AssetPicker({
             <select
               aria-label={`${label || 'Asset'} quick pick`}
               className="ps-input"
-              style={{ maxWidth: 110, fontSize: 11 }}
+              style={{ minWidth: 112, maxWidth: 168, fontSize: 12 }}
               value={options.includes(cleanValue) ? cleanValue : ''}
               onChange={e => {
                 if (e.target.value) onChange(e.target.value);
@@ -74,7 +74,7 @@ export function AssetPicker({
             aria-label={`Open ${openTarget}`}
             onClick={() => onOpenAsset(openTarget)}
           >
-            <ExternalLink size={12} />
+            <ExternalLink size={14} />
           </Button>
         )}
         {onCreateAsset && (
@@ -88,7 +88,7 @@ export function AssetPicker({
               if (target) onCreateAsset(target, nextPath => onChange(nextPath || target));
             }}
           >
-            <Plus size={12} />
+            <Plus size={14} />
           </Button>
         )}
       </div>

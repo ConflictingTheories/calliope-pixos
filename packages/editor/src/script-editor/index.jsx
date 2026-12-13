@@ -15,34 +15,43 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
-import { Button } from '../ui';
+import { Badge, Button } from '../ui';
 
 // Import Monaco with pre-configured web workers
 import { monaco } from '../monaco-setup.js';
-import { registerPixoScriptLanguage } from '../shared/pixoscript-language.js';
-import { registerSpritzCutLanguage } from '../shared/spritzcut-language.js';
-import { registerPXSLLanguage } from '../shared/pxsl-language.js';
+import {
+  getMonacoTheme,
+  registerAllEditorLanguages,
+  resolveMonacoLanguage,
+} from '../shared/monaco-languages.js';
 // (UX Phase 2) Live pixoscript diagnostics (finding A5.1) — errors
 // surface in the editor, not only at play time.
 import { lintPixoScript, toMonacoMarkers } from './pixoscript-lint.js';
-import { Badge } from '../ui';
 
 // Configure Monaco to use local bundle instead of CDN
 loader.config({ monaco });
 
-// Register custom languages
-registerPixoScriptLanguage(monaco);
-registerSpritzCutLanguage(monaco);
-registerPXSLLanguage(monaco);
+// Register all custom languages (PixoScript, SpritzCut, PXSL, GLSL) and unified themes
+registerAllEditorLanguages(monaco);
+
+const EMPTY_PLACEHOLDERS = {
+  json: '// Start editing JSON… (Ctrl+S to save)',
+  markdown: '# Start writing Markdown… (Ctrl+S to save)',
+  pxsl: '// Start writing PXSL shader… (Ctrl+S to save)',
+  glsl: '// Start writing GLSL shader… (Ctrl+S to save)',
+  spritzcut: '# Start writing SpritzCut cutscene… (Ctrl+S to save)',
+  javascript: '// Start writing JavaScript… (Ctrl+S to save)',
+  typescript: '// Start writing TypeScript… (Ctrl+S to save)',
+  plaintext: 'Start typing… (Ctrl+S to save)',
+};
 
 /**
- * ScriptEditor component allows editing and viewing of script and text files
- * with syntax highlighting and language support via Monaco Editor.
+ * ScriptEditor component allows editing and viewing of script, shader, data,
+ * and documentation files with syntax highlighting via Monaco Editor.
  *
  * @param {object} props
  * @param {string} props.content - Initial content to display in editor
- * @param {string} props.lang - Programming language identifier for syntax highlighting
- * @param {string} props.type - Layout type; 'script-only' uses full width, otherwise split panes
+ * @param {string} props.lang - Programming language identifier or file extension
  * @param {function(string):void} [props.onSave] - Optional callback to save edited content
  * @param {string} [props.tabId] - Tab identity; the editor only answers 'px:shell-save'
  *   when event.detail.tabId matches it (supplied by ScriptEditorTool)
@@ -51,7 +60,6 @@ registerPXSLLanguage(monaco);
 function ScriptEditor({
   content: initialContent,
   lang: initialLang,
-  type: initialType,
   onSave,
   tabId,
   documentPath,
@@ -71,7 +79,7 @@ function ScriptEditor({
   // (rendered as an overlay below), never editor state, so saving an untouched
   // empty file writes '' instead of the placeholder string.
   const [content, setContent] = useState(initialContent || '');
-  const [lang, setLang] = useState(initialLang || 'lua');
+  const [lang, setLang] = useState(() => resolveMonacoLanguage(initialLang, documentPath || ''));
   const [hasChanges, setHasChanges] = useState(false);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
@@ -98,17 +106,11 @@ function ScriptEditor({
     return () => observer.disconnect();
   }, []);
 
-  // Map file extensions to appropriate languages
-  const getLanguage = useCallback(langOrExt => {
-    if (!langOrExt) return 'lua';
-    const ext = langOrExt.toLowerCase();
-    if (ext === 'pxs' || ext === 'pixoscript') return 'pixoscript';
-    if (ext === 'pxc' || ext === 'spritzcut') return 'spritzcut';
-    if (ext === 'pxsl') return 'pxsl'; // PixoSpritz Shader Language
-    if (ext === 'glsl' || ext === 'vert' || ext === 'frag') return 'glsl';
-    if (ext === 'lua') return 'pixoscript'; // Use enhanced PixoScript for .lua files
-    return langOrExt;
-  }, []);
+  // Map file extensions or language aliases to valid Monaco language IDs
+  const getLanguage = useCallback(
+    langOrExt => resolveMonacoLanguage(langOrExt, documentPath || ''),
+    [documentPath]
+  );
 
   // (UX Phase 2) Live pixoscript diagnostics (finding A5.1).
   /** Run the linter and push markers into Monaco. */
@@ -160,11 +162,9 @@ function ScriptEditor({
     }
   }, [initialContent]);
 
-  // Update lang when props change
+  // Update lang when props or documentPath change
   useEffect(() => {
-    if (initialLang !== undefined) {
-      setLang(getLanguage(initialLang));
-    }
+    setLang(getLanguage(initialLang));
   }, [initialLang, getLanguage]);
 
   /**
@@ -186,15 +186,7 @@ function ScriptEditor({
     (editor, monacoInstance) => {
       editorRef.current = editor;
       monacoRef.current = monacoInstance;
-
-      // Apply theme matching both language and Studio Dark/Light mode
-      if (editorThemeMode === 'light') {
-        monacoInstance.editor.setTheme('vs');
-      } else if (lang === 'pixoscript') {
-        monacoInstance.editor.setTheme('pixoscript-dark');
-      } else if (lang === 'spritzcut') {
-        monacoInstance.editor.setTheme('spritzcut-dark');
-      }
+      monacoInstance.editor.setTheme(getMonacoTheme(editorThemeMode));
       // Initial lint pass.
       runLint(editor.getValue(), editor, monacoInstance);
       if (Number.isFinite(Number(initialLine)) && Number(initialLine) > 0) {
@@ -203,7 +195,7 @@ function ScriptEditor({
         editor.setPosition?.({ lineNumber: ln, column: 1 });
       }
     },
-    [lang, runLint, initialLine]
+    [editorThemeMode, runLint, initialLine]
   );
 
   useEffect(() => {
@@ -273,6 +265,10 @@ function ScriptEditor({
       } catch (err) {
         setRunStatus({ ok: false, text: `JSON error: ${err.message}` });
       }
+      return;
+    }
+    if (language !== 'pixoscript' && language !== 'lua') {
+      setRunStatus({ ok: true, text: `Editing ${language.toUpperCase()} document` });
       return;
     }
     runLint(content, editorRef.current, monacoRef.current);
@@ -399,21 +395,11 @@ function ScriptEditor({
                 zIndex: 1,
               }}
             >
-              {lang === 'json'
-                ? '// Start editing JSON… (Ctrl+S to save)'
-                : '-- Start writing PixoScript… (Ctrl+S to save)'}
+              {EMPTY_PLACEHOLDERS[lang] || '-- Start writing PixoScript… (Ctrl+S to save)'}
             </div>
           )}
           <Editor
-            theme={
-              editorThemeMode === 'light'
-                ? 'vs'
-                : lang === 'pixoscript'
-                  ? 'pixoscript-dark'
-                  : lang === 'spritzcut'
-                    ? 'spritzcut-dark'
-                    : 'vs-dark'
-            }
+            theme={getMonacoTheme(editorThemeMode)}
             height="100%"
             value={content}
             language={lang}
@@ -460,14 +446,16 @@ function ScriptEditor({
           >
             Format
           </Button>
-          <Button
-            appearance="subtle"
-            size="sm"
-            onClick={handleRunCheck}
-            title="Run syntax & API check"
-          >
-            ▶ Run Check
-          </Button>
+          {(lang === 'pixoscript' || lang === 'lua' || lang === 'json') && (
+            <Button
+              appearance="subtle"
+              size="sm"
+              onClick={handleRunCheck}
+              title="Run syntax & API check"
+            >
+              ▶ Run Check
+            </Button>
+          )}
           {hasChanges && (
             <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px' }}>
               Unsaved changes (Ctrl+S)
@@ -500,20 +488,21 @@ function ScriptEditor({
           {/* (UX Phase 2) Live validation pill (finding A5.1/A5.2) — the
               manual "click to validate" ritual is replaced by continuous
               linting; the pill reflects the current marker counts. */}
-          <span style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
-            {diagCounts.errors > 0 && (
+          <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Badge color="blue">{lang}</Badge>
+            {(lang === 'pixoscript' || lang === 'lua') && diagCounts.errors > 0 && (
               <Badge color="red">
                 {diagCounts.errors} error{diagCounts.errors === 1 ? '' : 's'}
               </Badge>
             )}
-            {diagCounts.warnings > 0 && (
+            {(lang === 'pixoscript' || lang === 'lua') && diagCounts.warnings > 0 && (
               <Badge color="yellow">
                 {diagCounts.warnings} warning{diagCounts.warnings === 1 ? '' : 's'}
               </Badge>
             )}
-            {diagCounts.errors === 0 && diagCounts.warnings === 0 && (
-              <Badge color="green">✓ clean</Badge>
-            )}
+            {(lang === 'pixoscript' || lang === 'lua') &&
+              diagCounts.errors === 0 &&
+              diagCounts.warnings === 0 && <Badge color="green">✓ clean</Badge>}
           </span>
         </div>
       </div>

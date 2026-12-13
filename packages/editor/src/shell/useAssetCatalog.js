@@ -70,7 +70,7 @@ const CATEGORY_LABELS = {
   cutscenes: 'Cutscenes',
   audio: 'Audio',
   shaders: 'Shaders',
-  scripts: 'Scripts',
+  scripts: 'Scripts & Docs',
   other: 'Other',
 };
 
@@ -97,7 +97,18 @@ const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp']);
 const MODEL_EXTS = new Set(['obj', 'gltf', 'glb', 'mtl']);
 const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'm4a']);
 const JSON_EXTS = new Set(['json']);
-const LUA_EXTS = new Set(['pxs', 'pxsl', 'lua', 'js']);
+const SCRIPT_AND_DOC_EXTS = new Set([
+  'pxs',
+  'pxsl',
+  'lua',
+  'js',
+  'mjs',
+  'cjs',
+  'ts',
+  'md',
+  'markdown',
+  'txt',
+]);
 const CUTSCENE_EXTS = new Set(['pxc']);
 
 /**
@@ -205,7 +216,7 @@ function categorizePath(path, manifestCategories) {
   }
   if (MODEL_EXTS.has(ext)) return 'models';
   if (AUDIO_EXTS.has(ext)) return 'audio';
-  if (LUA_EXTS.has(ext)) return 'scripts';
+  if (SCRIPT_AND_DOC_EXTS.has(ext)) return 'scripts';
   if (CUTSCENE_EXTS.has(ext)) return 'cutscenes';
   return 'other';
 }

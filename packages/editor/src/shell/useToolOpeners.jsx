@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { getTool, resolveToolForFile } from './toolRegistry.js';
+import { getTool, resolveToolForFile, SCRIPT_EDITOR_EXTENSIONS } from './toolRegistry.js';
 import { getPerspectiveForTool, getDefaultToolForPerspective } from './perspectives.js';
 import { reportSaveOk, reportSaveError } from './saveStatus.js';
 import { createPreviewUrl } from '../shared/blobUrls.js';
 import { loadTilesetWithExtends } from '../shared/extends-utils.js';
+import { resolveMonacoLanguage } from '../shared/monaco-languages.js';
 import { resolveAssetPath } from '../map-editor/model/mapDocument.js';
 import { SIDECARS } from './useAssetCatalog.js';
 import { debug } from '../shared/debug-logger.js';
@@ -1283,11 +1284,7 @@ export function useToolOpeners({
 
       const name = entry.name.toLowerCase();
       if (openRaw) {
-        renderScriptEditor(entry, name.endsWith('.json') ? 'json' : 'plaintext', lineNumber);
-        return;
-      }
-      if (name.endsWith('.pxs')) {
-        renderScriptEditor(entry, 'lua', lineNumber);
+        renderScriptEditor(entry, resolveMonacoLanguage(name), lineNumber);
         return;
       }
       if (name.endsWith('.pxc')) {
@@ -1305,8 +1302,11 @@ export function useToolOpeners({
         }
         return;
       }
-      if (name.endsWith('.txt')) {
-        renderScriptEditor(entry, 'plaintext', lineNumber);
+      if (
+        SCRIPT_EDITOR_EXTENSIONS.some(ext => name.endsWith(ext)) ||
+        ['.glsl', '.vert', '.frag'].some(ext => name.endsWith(ext))
+      ) {
+        renderScriptEditor(entry, resolveMonacoLanguage(name), lineNumber);
         return;
       }
       if (name.endsWith('.json')) {
@@ -2086,6 +2086,11 @@ export function useToolOpeners({
                 candidates[0];
             } else if (toolId === 'model-preview') {
               chosen = candidates.find(c => /\.(glb|gltf|obj)$/i.test(c.path)) || candidates[0];
+            } else if (toolId === 'script-editor') {
+              chosen =
+                candidates.find(c => c.path.endsWith('.pxs')) ||
+                candidates.find(c => /\.(md|markdown)$/i.test(c.path)) ||
+                candidates[0];
             }
             openFileRef.current(chosen.entry);
             return;

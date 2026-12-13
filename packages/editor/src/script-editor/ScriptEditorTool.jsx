@@ -23,10 +23,9 @@ export const ScriptEditorTool = createMigratedTool({
     onOpenAsset,
     onOpenMode,
   }),
-  commands: [
-    // Note: Run and Format commands removed — they dispatched dead px:* events
-    // with no handlers. Re-add when the script editor implements these actions.
-  ],
+  // Format, Run Check, and Save actions live directly on ScriptEditor's toolbar
+  // and respond to `px:shell-save` scoped by `tabId`.
+  commands: [],
 });
 
 export default ScriptEditorTool;
