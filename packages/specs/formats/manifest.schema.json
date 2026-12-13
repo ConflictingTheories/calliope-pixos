@@ -717,6 +717,31 @@
         "blockedTags": { "type": "array", "items": { "type": "string" } }
       },
       "additionalProperties": false
+    },
+    "player": {
+      "type": "object",
+      "description": "Formalized player, party, leader-swap, and default avatar / BYOC binding configuration.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["single", "party", "multi_protagonist", "custom_avatar"],
+          "default": "single"
+        },
+        "defaultCharacterId": { "type": "string" },
+        "startingParty": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "maxPartySize": { "type": "integer", "minimum": 1, "maximum": 12, "default": 4 },
+        "allowLeaderSwap": { "type": "boolean", "default": true },
+        "showFollowersOnMap": { "type": "boolean", "default": false },
+        "byocTarget": {
+          "type": "string",
+          "enum": ["active_leader", "default_avatar", "custom_slot", "disabled"],
+          "default": "default_avatar"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

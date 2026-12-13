@@ -2,7 +2,7 @@
 ** ----------------------------------------------- **
 **          Calliope - Pixos Game Engine           **
 ** ----------------------------------------------- **
-**  Copyright (c) 2020-2025 - Kyle Derby MacInnis  **
+**  Copyright (c) 2020-2026 - Kyle Derby MacInnis  **
 **                                                 **
 ** PixoSpritz Dual License - see LICENSE.          **
 ** Free for education, non-commercial use, and     **
@@ -12,14 +12,13 @@
 \*                                                 */
 
 /**
- * AvatarManager: the player character as a persistent traveler.
+ * AvatarManager: the player character & party leader as a persistent traveler.
  *
- * The avatar is NOT part of any map's sprite list. It exists independently
- * and is placed into each map when loaded.
- *
- * - On initial game start: placed at map's default spawn
- * - On portal travel: placed at the linked portal's destination
- * - State (position, facing, inventory, stats) persists across maps
+ * The avatar slot is NOT hardcoded to a single character or map sprite:
+ * - Can bind to any CharacterSheet (fixed protagonist, custom avatar, or an NPC promoted at runtime)
+ * - Supports party rosters (`party[0]` = active leader, `party.slice(1)` = followers) with leader swap
+ * - Supports BYOC `.pxa` Universal Avatar overrides while preserving `defaultCharacterId` as fallback
+ * - Persists position, facing, active character, party, inventory, stats, and flags across maps
  */
 
 import { debug } from '@Engine/utils/debug-logger.js';
@@ -28,6 +27,22 @@ export default class AvatarManager {
   constructor(world) {
     this.world = world;
     this.avatar = null;
+    this.playerConfig = {
+      mode: 'single',
+      defaultCharacterId: null,
+      startingParty: [],
+      maxPartySize: 4,
+      allowLeaderSwap: true,
+      showFollowersOnMap: false,
+      byocTarget: 'default_avatar',
+    };
+    this.defaultCharacterId = null;
+    this.activeCharacterId = null;
+    /** @type {string[]} */
+    this.party = [];
+    this.byocApplied = false;
+    this.byocAvatarId = null;
+    this._preByocCharacterId = null;
     this.state = {
       // Persistent state that survives map changes
       inventory: [],
@@ -37,19 +52,49 @@ export default class AvatarManager {
   }
 
   /**
+   * Initializes player, party, and default avatar rules from `manifest.player` & `manifest.byoc`.
+   * @param {object} manifest
+   */
+  configureFromManifest(manifest = {}) {
+    const p = manifest?.player || {};
+    const startingParty = Array.isArray(p.startingParty)
+      ? p.startingParty.filter(Boolean)
+      : p.defaultCharacterId
+        ? [p.defaultCharacterId]
+        : [];
+    const defaultCharacterId = p.defaultCharacterId || startingParty[0] || null;
+    this.playerConfig = {
+      mode: p.mode || (startingParty.length > 1 ? 'party' : 'single'),
+      defaultCharacterId,
+      startingParty,
+      maxPartySize: Math.max(1, Number(p.maxPartySize) || 4),
+      allowLeaderSwap: p.allowLeaderSwap !== false,
+      showFollowersOnMap: Boolean(p.showFollowersOnMap),
+      byocTarget: p.byocTarget || (manifest?.byoc?.enabled ? 'default_avatar' : 'disabled'),
+    };
+    this.defaultCharacterId = defaultCharacterId;
+    if (!this.party.length && startingParty.length > 0) {
+      this.party = [...startingParty].slice(0, this.playerConfig.maxPartySize);
+    }
+    if (!this.activeCharacterId && defaultCharacterId) {
+      this.activeCharacterId = defaultCharacterId;
+    }
+    return this.playerConfig;
+  }
+
+  /**
    * Create the avatar (once per game session).
    */
   createAvatar(spriteType = 'characters/male') {
     if (this.avatar) return this.avatar;
 
-    // Avatar is a special sprite, not tied to any map
     this.avatar = {
       id: 'avatar',
       type: spriteType,
+      characterId: this.activeCharacterId || this.defaultCharacterId || null,
       pos: [0, 0, 0],
       facing: 'Down',
       isAvatar: true,
-      // Reference persistent state
       get inventory() {
         return this._manager.state.inventory;
       },
@@ -59,6 +104,171 @@ export default class AvatarManager {
       _manager: this,
     };
     return this.avatar;
+  }
+
+  /**
+   * Binds the active player-controlled avatar to any CharacterSheet ID
+   * (supports single hero, multi-protagonist switching, or promoting an NPC to playable).
+   * @param {string} charId
+   * @param {{ addToParty?: boolean, makeLeader?: boolean }} [opts]
+   */
+  async setActiveCharacter(charId, opts = {}) {
+    if (!charId) return false;
+    this.activeCharacterId = charId;
+
+    const sheet = this.world?.characters?.getCharacter?.(charId) || null;
+    if (this.avatar) {
+      this.avatar.characterId = charId;
+      if (sheet?.sprite) {
+        this.avatar.type = sheet.sprite;
+      }
+      if (sheet && typeof this.world?.characters?.bindSprite === 'function') {
+        await this.world.characters.bindSprite(charId, this.avatar);
+      }
+    }
+
+    if (opts.addToParty) {
+      this.addPartyMember(charId);
+    }
+    if (opts.makeLeader && this.party.includes(charId)) {
+      this.party = [charId, ...this.party.filter(id => id !== charId)];
+    }
+
+    this.world?.engine?._callbackManager?.emit?.('avatar:character-changed', {
+      characterId: charId,
+      party: [...this.party],
+      byocApplied: this.byocApplied,
+    });
+    return true;
+  }
+
+  getActiveCharacterId() {
+    return this.activeCharacterId || this.party[0] || this.defaultCharacterId || null;
+  }
+
+  getLeaderId() {
+    return this.party[0] || this.activeCharacterId || this.defaultCharacterId || null;
+  }
+
+  getFollowers() {
+    return this.party.length > 1 ? this.party.slice(1) : [];
+  }
+
+  /**
+   * Replaces the active party roster (`party[0]` becomes the leader).
+   * @param {string[]} charIds
+   */
+  setParty(charIds = []) {
+    const unique = Array.from(new Set((Array.isArray(charIds) ? charIds : []).filter(Boolean)));
+    const max = Math.max(1, Number(this.playerConfig?.maxPartySize) || 4);
+    this.party = unique.slice(0, max);
+    if (this.party.length > 0) {
+      this.setActiveCharacter(this.party[0]);
+    }
+    return [...this.party];
+  }
+
+  /**
+   * Recruits a character into the party (if not already present and under `maxPartySize`).
+   * @param {string} charId
+   */
+  addPartyMember(charId) {
+    if (!charId) return false;
+    if (this.party.includes(charId)) return true;
+    const max = Math.max(1, Number(this.playerConfig?.maxPartySize) || 4);
+    if (this.party.length >= max) return false;
+    this.party.push(charId);
+    if (this.party.length === 1 && !this.activeCharacterId) {
+      this.setActiveCharacter(charId);
+    }
+    return true;
+  }
+
+  /**
+   * Removes a character from the party. If the leader was removed, promotes the next member.
+   * @param {string} charId
+   */
+  removePartyMember(charId) {
+    const idx = this.party.indexOf(charId);
+    if (idx < 0) return false;
+    this.party.splice(idx, 1);
+    if (idx === 0 && this.party.length > 0) {
+      this.setActiveCharacter(this.party[0]);
+    }
+    return true;
+  }
+
+  /**
+   * Swaps the party leader by character ID or 0-based party index.
+   * @param {string|number} charIdOrIndex
+   */
+  swapLeader(charIdOrIndex) {
+    if (this.playerConfig?.allowLeaderSwap === false) return false;
+    if (this.party.length < 2) return false;
+    let targetIdx = -1;
+    if (typeof charIdOrIndex === 'number') {
+      targetIdx = charIdOrIndex;
+    } else if (typeof charIdOrIndex === 'string') {
+      targetIdx = this.party.indexOf(charIdOrIndex);
+    }
+    if (targetIdx < 0 || targetIdx >= this.party.length) return false;
+    if (targetIdx === 0) return true;
+    const [nextLeader] = this.party.splice(targetIdx, 1);
+    this.party.unshift(nextLeader);
+    this.setActiveCharacter(nextLeader);
+    return true;
+  }
+
+  /**
+   * Applies a projected `.pxa` BYOC character onto the active avatar slot while
+   * remembering the fallback character ID so the game can revert cleanly.
+   * @param {object} projectedCharSpec
+   */
+  async applyByocAvatar(projectedCharSpec) {
+    if (!projectedCharSpec || typeof projectedCharSpec !== 'object') return false;
+    const charMgr = this.world?.characters;
+    const byocId = projectedCharSpec.id || 'byoc_avatar';
+    if (!this.byocApplied) {
+      this._preByocCharacterId = this.getActiveCharacterId() || this.defaultCharacterId;
+    }
+    if (charMgr && typeof charMgr.createCharacter === 'function') {
+      charMgr.createCharacter({
+        ...projectedCharSpec,
+        id: byocId,
+        role: projectedCharSpec.role || 'protagonist',
+      });
+    }
+    this.byocApplied = true;
+    this.byocAvatarId = byocId;
+    if (this.party.length > 0) {
+      const replaceIdx = this.party.indexOf(this._preByocCharacterId);
+      if (replaceIdx >= 0) this.party[replaceIdx] = byocId;
+      else this.party[0] = byocId;
+    } else {
+      this.party = [byocId];
+    }
+    await this.setActiveCharacter(byocId);
+    return true;
+  }
+
+  /**
+   * Clears an active `.pxa` BYOC override and restores the game's default/previous character.
+   */
+  async clearByocAvatar() {
+    if (!this.byocApplied) return false;
+    const fallbackId = this._preByocCharacterId || this.defaultCharacterId;
+    const prevByocId = this.byocAvatarId;
+    this.byocApplied = false;
+    this.byocAvatarId = null;
+    this._preByocCharacterId = null;
+    if (prevByocId && fallbackId) {
+      const idx = this.party.indexOf(prevByocId);
+      if (idx >= 0) this.party[idx] = fallbackId;
+    }
+    if (fallbackId) {
+      await this.setActiveCharacter(fallbackId);
+    }
+    return true;
   }
 
   /**
@@ -93,18 +303,28 @@ export default class AvatarManager {
     }
 
     if (x === undefined) {
-      // Last resort: map default spawn
+      // Check for an explicit player_avatar spawn sprite in the map before falling back
       const map = this.world.getMap(mapId);
-      const spawn = map?.defaultSpawn || map?.spawn || { x: 0, y: 0 };
-      x = spawn.x;
-      y = spawn.y;
-      facing = spawn.facing || 'Down';
+      const avatarSpawn = Array.isArray(map?.sprites)
+        ? map.sprites.find(s => s?.actorBinding === 'player_avatar' || s?.isAvatarSpawn || s?.id === 'avatar')
+        : null;
+      if (avatarSpawn && Array.isArray(avatarSpawn.pos)) {
+        x = avatarSpawn.pos[0] ?? 0;
+        y = avatarSpawn.pos[1] ?? 0;
+        facing = avatarSpawn.facing || 'Down';
+      } else {
+        const spawn = map?.defaultSpawn || map?.spawn || { x: 0, y: 0 };
+        x = spawn.x;
+        y = spawn.y;
+        facing = spawn.facing || 'Down';
+      }
       debug('AvatarManager', `using default spawn for ${mapId}`);
     }
 
     avatar.pos = [x, y, 0];
     avatar.facing = facing;
     avatar.currentMap = mapId;
+    avatar.characterId = this.getActiveCharacterId();
 
     // Inject into the zone's sprite list
     const zone = this.world.getZone(mapId);
@@ -188,16 +408,32 @@ export default class AvatarManager {
       avatarFacing: this.avatar?.facing,
       currentMap: this.avatar?.currentMap,
       spriteType: this.avatar?.type,
+      activeCharacterId: this.activeCharacterId,
+      defaultCharacterId: this.defaultCharacterId,
+      party: [...this.party],
+      byocApplied: this.byocApplied,
+      byocAvatarId: this.byocAvatarId,
     };
   }
 
   /**
    * Restore persistent state (from save game).
    */
-  deserialize(data) {
+  deserialize(data = {}) {
     this.state.inventory = data.inventory || [];
     this.state.stats = data.stats || {};
     this.state.flags = data.flags || {};
+    if (data.defaultCharacterId !== undefined) {
+      this.defaultCharacterId = data.defaultCharacterId;
+    }
+    if (Array.isArray(data.party)) {
+      this.party = [...data.party];
+    }
+    if (data.activeCharacterId !== undefined) {
+      this.activeCharacterId = data.activeCharacterId;
+    }
+    this.byocApplied = Boolean(data.byocApplied);
+    this.byocAvatarId = data.byocAvatarId || null;
     if (data.spriteType) {
       this.createAvatar(data.spriteType);
     }
@@ -205,6 +441,7 @@ export default class AvatarManager {
       this.avatar.pos = data.avatarPos || [0, 0, 0];
       this.avatar.facing = data.avatarFacing || 'Down';
       this.avatar.currentMap = data.currentMap;
+      this.avatar.characterId = this.getActiveCharacterId();
     }
   }
 }

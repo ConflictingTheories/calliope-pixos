@@ -106,6 +106,37 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "role": {
+      "type": "string",
+      "enum": ["protagonist", "playable", "party_member", "npc", "enemy", "boss", "avatar_template"],
+      "description": "Formalized cast role distinguishing main/playable characters and avatar templates from NPCs and enemies."
+    },
+    "playability": {
+      "type": "object",
+      "description": "Runtime control and party-membership capabilities for this character.",
+      "properties": {
+        "canBeControlled": { "type": "boolean", "default": false },
+        "canJoinParty": { "type": "boolean", "default": false },
+        "startsAsNpc": { "type": "boolean", "default": false },
+        "avatarSlot": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "customization": {
+      "type": "object",
+      "description": "Declares whether this character uses fixed creator art, swappable outfits/gear, modular layers, or full custom character creation.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["fixed", "outfits_only", "modular", "custom_creator"],
+          "default": "fixed"
+        },
+        "allowNameChange": { "type": "boolean", "default": false },
+        "lockedSlots": { "type": "array", "items": { "type": "string" } },
+        "editableSlots": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
     "tags": {
       "type": "array",
       "items": { "type": "string" }

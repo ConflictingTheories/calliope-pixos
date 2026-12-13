@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Copy,
+  Crown,
   Download,
   Edit3,
   Layers,
@@ -13,12 +14,11 @@ import {
   Shield,
   Sliders,
   Sparkles,
+  UserCheck,
   UserCog,
-  Users,
 } from 'lucide-react';
 import {
   CANONICAL_LAYER_SLOTS,
-  CHARACTER_SCHEMA_PRESETS,
   checkOverlayCompatibility,
   resolveLayerZOrder,
 } from 'pixospritz-specs';
@@ -31,6 +31,14 @@ import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { readZipEntryData } from '../shell/zipEntryData.js';
 import { buildAvatarDocumentFromSheet, exportAvatarArchive } from './exportAvatarBundle.js';
+import {
+  getRoleMeta,
+  inferCharacterRole,
+  normalizePlayerConfig,
+} from './characterModel.js';
+import { CastRosterSidebar } from './CastRosterSidebar.jsx';
+import { CharacterRolePanel } from './CharacterRolePanel.jsx';
+import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
 import './CharacterBuilderTool.css';
 
 const DIRECTIONS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
@@ -51,16 +59,20 @@ const RANDOM_PALETTE = [
   '#e2e8f0',
 ];
 
-function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Character') {
+function createDefaultCharacter(schema, id = 'hero_custom', name = 'New Character', role = 'npc') {
   const stats = {};
   for (const st of schema?.stats || []) {
     stats[st.id] = st.default ?? 10;
   }
+  const meta = getRoleMeta(role);
   return {
     id,
     name,
-    title: 'Adventurer',
-    classId: 'fighter',
+    title: '',
+    role,
+    playability: { ...meta.defaultPlayability },
+    customization: { mode: 'fixed', allowNameChange: false },
+    classId: '',
     level: 1,
     exp: 0,
     sprite: '',
@@ -143,11 +155,8 @@ async function readZipImage(zip, srcPath, cache) {
   if (!zip || !srcPath) return null;
   const clean = srcPath.replace(/^\/+/, '');
   const candidates = [clean];
-  if (!clean.startsWith('textures/')) {
-    candidates.push(`textures/${clean}`);
-  } else {
-    candidates.push(clean.replace(/^textures\//, ''));
-  }
+  if (!clean.startsWith('textures/')) candidates.push(`textures/${clean}`);
+  else candidates.push(clean.replace(/^textures\//, ''));
   for (const cand of candidates) {
     if (cache.has(cand)) return cache.get(cand);
     const entry = findEntryInZip(zip, cand);
@@ -197,8 +206,11 @@ export default function CharacterBuilderTool({
   onOpenAvatarHub = null,
 }) {
   const toast = useToast();
-  const [activeTab, setActiveTab] = useState('appearance'); // 'appearance' | 'equipment' | 'status' | 'schema'
+  const isStandaloneSchema = Boolean((filePath || documentPath || '').endsWith('character-schema.json'));
+  const [viewMode, setViewMode] = useState(isStandaloneSchema ? 'schema' : 'character');
+  const [activeTab, setActiveTab] = useState('role'); // 'role' | 'appearance' | 'equipment' | 'status'
   const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
+  const [manifestDoc, setManifestDoc] = useState(null);
   const [statusesFromDb, setStatusesFromDb] = useState(false);
   const [itemsCatalog, setItemsCatalog] = useState([]);
   const [skillsCatalog, setSkillsCatalog] = useState([]);
@@ -222,24 +234,20 @@ export default function CharacterBuilderTool({
   const previewCanvasRef = useRef(null);
   const imageCacheRef = useRef(new Map());
 
-  // Schema editor quick-add states
-  const [newEquipId, setNewEquipId] = useState('');
-  const [newStatId, setNewStatId] = useState('');
-
   const mutateSchema = useCallback(updater => {
     setSchema(prev => (typeof updater === 'function' ? updater(prev) : updater));
     setSchemaDirty(true);
   }, []);
 
-  // Load project schema, items, statuses (single source of truth: data/statuses.json), sprites, roster, and initial character
+  // Load project manifest, schema, items, statuses, skills, sprites, roster, and initial character
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      const loadedManifest = await readZipJson(zip, 'manifest.json');
+
       let loadedSchema = resolveCharacterSchema('classic-rpg');
       const schemaFromZip = await readZipJson(zip, 'data/character-schema.json');
-      if (schemaFromZip) {
-        loadedSchema = resolveCharacterSchema(schemaFromZip);
-      }
+      if (schemaFromZip) loadedSchema = resolveCharacterSchema(schemaFromZip);
 
       const itemsJson = await readZipJson(zip, 'data/items.json');
       const normalizedItems = Array.isArray(itemsJson) ? itemsJson : [];
@@ -276,6 +284,9 @@ export default function CharacterBuilderTool({
           name: cJson?.name || cf.replace(/^characters\//, '').replace(/\.json$/i, ''),
           classId: cJson?.classId || '',
           level: cJson?.level ?? 1,
+          role: cJson?.role || null,
+          playability: cJson?.playability || null,
+          tags: Array.isArray(cJson?.tags) ? cJson.tags : [],
           skillCount: Array.isArray(cJson?.skills) ? cJson.skills.length : 0,
         });
       }
@@ -309,17 +320,18 @@ export default function CharacterBuilderTool({
         const matched = spritesArr.some(s => {
           const st = String(s?.type || '');
           const sid = String(s?.id || '');
+          const cid = String(s?.characterId || '');
           return (
-            (targetId && (sid === targetId || st === targetId || st.endsWith(`/${targetId}`))) ||
+            (targetId &&
+              (cid === targetId || sid === targetId || st === targetId || st.endsWith(`/${targetId}`))) ||
             (targetSpriteStem && (st === targetSpriteStem || st === targetSprite))
           );
         });
-        if (matched) {
-          foundMaps.push({ id: mp.split('/')[1] || mp, path: mp });
-        }
+        if (matched) foundMaps.push({ id: mp.split('/')[1] || mp, path: mp });
       }
 
       if (cancelled) return;
+      setManifestDoc(loadedManifest);
       setSchema(loadedSchema);
       setStatusesFromDb(hasDbStatuses);
       setItemsCatalog(normalizedItems);
@@ -330,29 +342,31 @@ export default function CharacterBuilderTool({
       setSchemaDirty(false);
 
       if (effectivePath.endsWith('character-schema.json')) {
-        setActiveTab('schema');
+        setViewMode('schema');
+        if (parsedChar && typeof parsedChar === 'object') {
+          setSchema(resolveCharacterSchema(parsedChar));
+        }
+        setDirty(false);
+        return;
       }
 
+      setViewMode('character');
       if (parsedChar && typeof parsedChar === 'object') {
-        if (effectivePath.endsWith('character-schema.json')) {
-          setSchema(resolveCharacterSchema(parsedChar));
-        } else {
-          setCharData({
-            ...createDefaultCharacter(loadedSchema),
-            ...parsedChar,
-            appearance: {
-              ...createDefaultCharacter(loadedSchema).appearance,
-              ...(parsedChar.appearance || {}),
-            },
-          });
-        }
+        setCharData({
+          ...createDefaultCharacter(loadedSchema),
+          ...parsedChar,
+          appearance: {
+            ...createDefaultCharacter(loadedSchema).appearance,
+            ...(parsedChar.appearance || {}),
+          },
+        });
         setDirty(false);
         return;
       }
 
       const firstBaseSprite =
         spritePaths.find(p => !p.includes('/overlays/')) || spritePaths[0] || '';
-      const fresh = createDefaultCharacter(loadedSchema);
+      const fresh = createDefaultCharacter(loadedSchema, 'hero_custom', 'New Character', 'protagonist');
       if (firstBaseSprite) fresh.sprite = firstBaseSprite;
       setCharData(fresh);
       setDirty(false);
@@ -361,6 +375,17 @@ export default function CharacterBuilderTool({
       cancelled = true;
     };
   }, [zip, packageFiles, initialContent, filePath, documentPath]);
+
+  const playerConfig = useMemo(
+    () => normalizePlayerConfig(manifestDoc, rosterEntries),
+    [manifestDoc, rosterEntries]
+  );
+
+  const effectiveRole = useMemo(
+    () => inferCharacterRole(charData, playerConfig),
+    [charData, playerConfig]
+  );
+  const roleMeta = useMemo(() => getRoleMeta(effectiveRole), [effectiveRole]);
 
   const itemMap = useMemo(() => {
     const m = new Map();
@@ -399,6 +424,68 @@ export default function CharacterBuilderTool({
     setCharData(prev => (typeof updater === 'function' ? updater(prev) : { ...prev, ...updater }));
     setDirty(true);
   }, []);
+
+  // Persist manifest.player updates cleanly
+  const handleSavePlayerConfig = useCallback(
+    async nextPlayerBlock => {
+      if (!zip || typeof writeFile !== 'function') {
+        toast.warning('Open a package first to update manifest.json player settings.');
+        return;
+      }
+      const baseManifest = manifestDoc || (await readZipJson(zip, 'manifest.json')) || {};
+      const cleanedPlayer = {
+        mode: nextPlayerBlock.mode || 'single',
+        defaultCharacterId: nextPlayerBlock.defaultCharacterId || '',
+        startingParty: Array.isArray(nextPlayerBlock.startingParty)
+          ? nextPlayerBlock.startingParty.filter(Boolean)
+          : [],
+        maxPartySize: Math.max(1, Math.min(12, Number(nextPlayerBlock.maxPartySize) || 4)),
+        allowLeaderSwap: nextPlayerBlock.allowLeaderSwap !== false,
+        showFollowersOnMap: Boolean(nextPlayerBlock.showFollowersOnMap),
+        byocTarget: nextPlayerBlock.byocTarget || 'default_avatar',
+      };
+      const updatedManifest = { ...baseManifest, player: cleanedPlayer };
+      try {
+        await writeFile('manifest.json', JSON.stringify(updatedManifest, null, 2) + '\n');
+        setManifestDoc(updatedManifest);
+        await onRefresh?.();
+        toast.success('Updated Player & Party settings in manifest.json');
+      } catch (err) {
+        toast.error(`Failed to update manifest.json: ${err?.message || err}`);
+      }
+    },
+    [zip, writeFile, manifestDoc, onRefresh, toast]
+  );
+
+  const handleQuickPlayerAction = useCallback(
+    action => {
+      const currentParty = [...(playerConfig.startingParty || [])];
+      if (action.setDefaultAvatar) {
+        const id = action.setDefaultAvatar;
+        const nextParty = currentParty.includes(id) ? currentParty : [id, ...currentParty];
+        handleSavePlayerConfig({
+          ...playerConfig,
+          defaultCharacterId: id,
+          startingParty: nextParty,
+        });
+      } else if (action.addToParty) {
+        const id = action.addToParty;
+        if (!currentParty.includes(id)) {
+          handleSavePlayerConfig({
+            ...playerConfig,
+            startingParty: [...currentParty, id],
+            mode: currentParty.length + 1 > 1 && playerConfig.mode === 'single' ? 'party' : playerConfig.mode,
+          });
+        }
+      } else if (action.removeFromParty) {
+        handleSavePlayerConfig({
+          ...playerConfig,
+          startingParty: currentParty.filter(item => item !== action.removeFromParty),
+        });
+      }
+    },
+    [playerConfig, handleSavePlayerConfig]
+  );
 
   // Animation loop
   useEffect(() => {
@@ -755,9 +842,10 @@ export default function CharacterBuilderTool({
   const handleNewCharacter = useCallback(async () => {
     const existingIds = new Set(rosterEntries.map(r => r.id));
     let n = rosterEntries.length + 1;
-    let id = `hero_${n}`;
-    while (existingIds.has(id)) id = `hero_${++n}`;
-    const fresh = createDefaultCharacter(schema, id, `Character ${n}`);
+    let id = `char_${n}`;
+    while (existingIds.has(id)) id = `char_${++n}`;
+    const defaultRole = rosterEntries.length === 0 ? 'protagonist' : 'npc';
+    const fresh = createDefaultCharacter(schema, id, `Character ${n}`, defaultRole);
     if (availableSpriteChoices[0]?.path) fresh.sprite = availableSpriteChoices[0].path;
     const targetPath = `characters/${id}.json`;
     if (typeof writeFile === 'function') {
@@ -768,6 +856,7 @@ export default function CharacterBuilderTool({
       toast.success(`Created ${targetPath}`);
     } else {
       setCharData(fresh);
+      setViewMode('character');
       setDirty(true);
     }
   }, [rosterEntries, schema, availableSpriteChoices, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
@@ -819,7 +908,6 @@ export default function CharacterBuilderTool({
     }
   }, [renameIdDraft, charData, rosterEntries, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
 
-  // Notify EditorShell of dirty state
   const activeTabDocPath = documentPath || filePath || 'character-builder';
   useEffect(() => {
     document.dispatchEvent(
@@ -829,7 +917,6 @@ export default function CharacterBuilderTool({
     );
   }, [activeTabDocPath, dirty, schemaDirty]);
 
-  // Decoupled save: Save Character writes ONLY the character file (never silently writes schema).
   const handleSaveCharacter = useCallback(async () => {
     if (!zip) {
       toast.warning('Open a package first to save character definitions.');
@@ -861,16 +948,13 @@ export default function CharacterBuilderTool({
     }
   }, [zip, charData, filePath, onSave, writeFile, onRefresh, toast]);
 
-  // Decoupled save: Save Schema writes ONLY data/character-schema.json (without duplicating data/statuses.json).
   const handleSaveSchemaOnly = useCallback(async () => {
     if (!zip) {
       toast.warning('Open a package first to save character schema.');
       return;
     }
     const schemaToPersist = { ...schema };
-    if (statusesFromDb) {
-      delete schemaToPersist.statuses;
-    }
+    if (statusesFromDb) delete schemaToPersist.statuses;
     const payload = JSON.stringify(schemaToPersist, null, 2) + '\n';
     try {
       if (typeof onSave === 'function' && filePath?.endsWith('character-schema.json')) {
@@ -893,7 +977,7 @@ export default function CharacterBuilderTool({
     const onShellSave = e => {
       const targetTab = e?.detail?.tabId;
       if (targetTab && targetTab !== activeTabDocPath) return;
-      if (activeTab === 'schema' || filePath?.endsWith('character-schema.json')) {
+      if (viewMode === 'schema' || filePath?.endsWith('character-schema.json')) {
         handleSaveSchemaOnly();
       } else {
         handleSaveCharacter();
@@ -901,7 +985,14 @@ export default function CharacterBuilderTool({
     };
     document.addEventListener('px:shell-save', onShellSave);
     return () => document.removeEventListener('px:shell-save', onShellSave);
-  }, [activeTabDocPath, activeTab, filePath, handleSaveCharacter, handleSaveSchemaOnly]);
+  }, [activeTabDocPath, viewMode, filePath, handleSaveCharacter, handleSaveSchemaOnly]);
+
+  const isDefaultAvatar = Boolean(
+    playerConfig.defaultCharacterId && charData.id === playerConfig.defaultCharacterId
+  );
+  const customizationMode =
+    charData.customization?.mode ||
+    ((charData.appearance?.layers || []).length > 0 ? 'modular' : 'fixed');
 
   return (
     <div className="char-builder">
@@ -909,69 +1000,104 @@ export default function CharacterBuilderTool({
         <div className="char-builder__title">
           <UserCog size={18} aria-hidden="true" />
           <div>
-            <h2>Character Builder &amp; Status Studio</h2>
+            <div className="char-builder__title-row">
+              <h2>
+                {viewMode === 'schema'
+                  ? 'Project Character Schema & Party Rules'
+                  : charData.name || charData.id || 'Character Designer'}
+              </h2>
+              {viewMode === 'character' && (
+                <>
+                  <span className={`char-badge char-badge--${roleMeta.group}`}>
+                    {roleMeta.label}
+                  </span>
+                  {isDefaultAvatar && (
+                    <span className="char-badge char-badge--leader">
+                      <Crown size={10} /> Default Avatar
+                    </span>
+                  )}
+                  {playerConfig.byocEnabled && isDefaultAvatar && (
+                    <span className="char-badge char-badge--byoc">BYOC .pxa Target</span>
+                  )}
+                </>
+              )}
+            </div>
             <p>
-              Integrate interchangeable sprite overlays, hair/outfit tints, inventory, equipment,
-              stats, and game-wide status schemas.
+              {viewMode === 'schema'
+                ? 'Project-wide stats, equipment slots, party mode, and BYOC avatar binding.'
+                : `characters/${charData.id || 'hero'}.json · Lv.${charData.level}`}
             </p>
           </div>
         </div>
-        <div className="char-builder__tabs" role="tablist" aria-label="Character Builder Tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'appearance'}
-            className={`char-builder__tab${activeTab === 'appearance' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('appearance')}
+
+        {viewMode === 'character' && (
+          <div className="char-builder__tabs" role="tablist" aria-label="Character Editor Tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'role'}
+              className={`char-builder__tab${activeTab === 'role' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('role')}
+            >
+              <UserCheck size={13} /> Role &amp; Avatar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'appearance'}
+              className={`char-builder__tab${activeTab === 'appearance' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('appearance')}
+            >
+              <Layers size={13} /> Appearance &amp; Rig
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'equipment'}
+              className={`char-builder__tab${activeTab === 'equipment' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('equipment')}
+            >
+              <Shield size={13} /> Gear &amp; Inventory
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'status'}
+              className={`char-builder__tab${activeTab === 'status' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('status')}
+            >
+              <Sparkles size={13} /> Stats &amp; Statuses
+            </button>
+          </div>
+        )}
+
+        <div className="char-builder__save-bar">
+          <Button
+            size="small"
+            variant={viewMode === 'schema' ? 'primary' : 'ghost'}
+            onClick={() => setViewMode(m => (m === 'schema' ? 'character' : 'schema'))}
+            title="Edit project-wide character schema and player/party rules"
           >
-            <Layers size={13} /> Appearance &amp; Overlays
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'equipment'}
-            className={`char-builder__tab${activeTab === 'equipment' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('equipment')}
-          >
-            <Shield size={13} /> Equipment &amp; Inventory
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'status'}
-            className={`char-builder__tab${activeTab === 'status' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('status')}
-          >
-            <Sparkles size={13} /> Stats &amp; Statuses
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'schema'}
-            className={`char-builder__tab${activeTab === 'schema' ? ' is-active' : ''}`}
-            onClick={() => setActiveTab('schema')}
-          >
-            <Sliders size={13} /> Game Schema{schemaDirty ? '*' : ''}
-          </button>
-        </div>
-        <div
-          className="char-builder__save-bar"
-          style={{ display: 'flex', gap: 6, alignItems: 'center' }}
-        >
+            <Sliders size={13} /> Schema &amp; Party{schemaDirty ? '*' : ''}
+          </Button>
           <Button size="small" variant="secondary" onClick={handleNewCharacter} title="New character file">
             <Plus size={13} /> New
           </Button>
-          <Button size="small" variant="secondary" onClick={handleDuplicateCharacter} title="Duplicate character">
-            <Copy size={13} /> Duplicate
-          </Button>
-          <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSaveCharacter}>
-            <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
-          </Button>
+          {viewMode === 'character' && (
+            <>
+              <Button size="small" variant="secondary" onClick={handleDuplicateCharacter} title="Duplicate character">
+                <Copy size={13} /> Duplicate
+              </Button>
+              <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSaveCharacter}>
+                <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
+              </Button>
+            </>
+          )}
         </div>
       </header>
 
       <div className="char-builder__body">
-        {/* Left Paper-Doll Preview Stage + Cast Roster */}
+        {/* Left Preview Stage + Grouped Cast Roster */}
         <aside className="char-builder__preview-pane">
           <div className="char-builder__stage px-checkerboard">
             <canvas
@@ -1030,10 +1156,12 @@ export default function CharacterBuilderTool({
                 <option value={3}>3×</option>
               </select>
             </div>
-            <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
-              <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
-                <RefreshCw size={12} /> Randomize
-              </Button>
+            <div className="char-builder__row char-builder__row--wrap">
+              {customizationMode !== 'fixed' && (
+                <Button size="small" variant="secondary" onClick={handleRandomizeLook}>
+                  <RefreshCw size={12} /> Randomize
+                </Button>
+              )}
               <Button size="small" variant="ghost" onClick={handleExportFlattened}>
                 <Download size={12} /> PNG
               </Button>
@@ -1053,7 +1181,6 @@ export default function CharacterBuilderTool({
             </div>
           </div>
 
-          {/* Live Stat & Resource Summary Card */}
           <div className="char-builder__stats-summary">
             <h4>
               {charData.name} · Lv.{charData.level}
@@ -1068,795 +1195,566 @@ export default function CharacterBuilderTool({
             </div>
           </div>
 
-          {/* Cast / Roster Sidebar */}
-          {rosterEntries.length > 0 && (
-            <div className="char-builder__stats-summary" aria-label="Cast roster">
-              <h4 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Users size={13} /> Cast Roster ({rosterEntries.length})
-              </h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {rosterEntries.map(entry => {
-                  const isCurrent = entry.path === (filePath || documentPath) || entry.id === charData.id;
-                  return (
-                    <button
-                      key={entry.path}
-                      type="button"
-                      className={`ps-btn ${isCurrent ? 'ps-btn-primary' : 'ps-btn-ghost'} ps-btn-small`}
-                      style={{ justifyContent: 'space-between', fontSize: 11 }}
-                      onClick={() => {
-                        if (typeof onSelectCharacter === 'function') onSelectCharacter(entry.path);
-                        else onOpenAsset?.(entry.path);
-                      }}
-                    >
-                      <span>{entry.name}</span>
-                      <span style={{ opacity: 0.75 }}>
-                        {entry.classId || 'hero'} · Lv.{entry.level}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <CastRosterSidebar
+            rosterEntries={rosterEntries}
+            playerConfig={playerConfig}
+            currentPath={filePath || documentPath}
+            currentCharId={charData.id}
+            onSelectEntry={targetPath => {
+              setViewMode('character');
+              if (typeof onSelectCharacter === 'function') onSelectCharacter(targetPath);
+              else onOpenAsset?.(targetPath);
+            }}
+            onOpenProjectRules={() => setViewMode('schema')}
+            onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+          />
         </aside>
 
         {/* Right Editor Pane */}
         <main className="char-builder__editor-pane">
-          {/* Mental Model Guide: 3D Baker -> Character Sheet -> Map Placement -> Portable .pxa Avatar & Save */}
-          <details
-            className="char-builder__card"
-            style={{ marginBottom: 12, padding: '8px 12px' }}
-          >
-            <summary
-              style={{
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: 12,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <span>How Sprites, Characters, Maps &amp; .pxa Avatars Fit Together</span>
-              <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.7 }}>
-                4-step pipeline guide
-              </span>
-            </summary>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-                gap: 8,
-                marginTop: 10,
-                fontSize: 11,
-                lineHeight: 1.45,
-              }}
-            >
-              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
-                <strong>1. 3D Sprite Baker</strong>
-                <div style={{ opacity: 0.8, marginTop: 2 }}>
-                  Converts 3D models (GLB/VRM) into 8-direction sprite sheets &amp; configs in{' '}
-                  <code>sprites/*.json</code>.
-                </div>
-              </div>
-              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
-                <strong>2. Character Sheet (Here)</strong>
-                <div style={{ opacity: 0.8, marginTop: 2 }}>
-                  Combines base sprite + paper-doll overlays + stats/gear/skills into{' '}
-                  <code>characters/{charData.id || 'hero'}.json</code>.
-                </div>
-              </div>
-              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
-                <strong>3. Map Placement</strong>
-                <div style={{ opacity: 0.8, marginTop: 2 }}>
-                  Place this character as the player spawn or an NPC on any map in the Map Editor.
-                </div>
-              </div>
-              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
-                <strong>4. Portable Avatar &amp; Save (.pxa)</strong>
-                <div style={{ opacity: 0.8, marginTop: 2 }}>
-                  Exports a self-contained player avatar + progress bundle used by Start Menu
-                  &ldquo;Continue&rdquo; &amp; BYOC worlds.
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              {onOpenTool && (
-                <Button size="small" variant="ghost" onClick={() => onOpenTool('sprite-baker')}>
-                  Open 3D Sprite Baker
-                </Button>
+          {viewMode === 'schema' ? (
+            <CharacterSchemaEditor
+              schema={schema}
+              schemaDirty={schemaDirty}
+              onMutateSchema={mutateSchema}
+              onSaveSchema={handleSaveSchemaOnly}
+              playerConfig={playerConfig}
+              rosterEntries={rosterEntries}
+              onSavePlayerConfig={handleSavePlayerConfig}
+              onOpenAsset={onOpenAsset}
+              onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+              onBackToCharacter={() => setViewMode('character')}
+              standaloneSchemaFile={isStandaloneSchema}
+            />
+          ) : (
+            <>
+              {activeTab === 'role' && (
+                <CharacterRolePanel
+                  charData={charData}
+                  playerConfig={playerConfig}
+                  linkedMaps={linkedMaps}
+                  onMutateChar={mutateChar}
+                  onUpdatePlayerConfig={handleQuickPlayerAction}
+                  onOpenProjectRules={() => setViewMode('schema')}
+                  onOpenByocSettings={onOpenTool ? () => onOpenTool('project-settings') : null}
+                  onOpenAsset={onOpenAsset}
+                  toast={toast}
+                />
               )}
-              {onOpenAvatarHub && (
-                <Button
-                  size="small"
-                  variant="ghost"
-                  onClick={() => handleExportPxa({ openInHub: true })}
-                >
-                  Test in Avatar / BYOC Hub
-                </Button>
-              )}
-              <Button
-                size="small"
-                variant="ghost"
-                onClick={() => {
-                  const snippet = [
-                    `// Load or save playable avatar (.pxa) in PixoScript`,
-                    `const saved = await avatar.load_pxa("save_slot_1.pxa")`,
-                    `if (saved) { state.set("player", saved) }`,
-                    `// To save current progress:`,
-                    `await avatar.save_pxa("save_slot_1.pxa", state.get("player"))`,
-                  ].join('\n');
-                  navigator.clipboard?.writeText?.(snippet);
-                  toast.success('Copied .pxa load/save PixoScript snippet to clipboard');
-                }}
-              >
-                Copy .pxa Load/Save PixoScript
-              </Button>
-            </div>
-          </details>
 
-          {activeTab === 'appearance' && (
-            <div className="char-builder__section-stack">
-              <section className="char-builder__card">
-                <h3>Identity &amp; Base Sprite Rig</h3>
-                <div className="char-builder__form-grid">
-                  <label className="char-builder__field">
-                    <span>Character ID (file key)</span>
-                    {renamingId ? (
-                      <div className="char-builder__row">
+              {activeTab === 'appearance' && (
+                <div className="char-builder__section-stack">
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Identity &amp; Base Art (Sprite / 3D Baked Rig)</h3>
+                      <span className="char-scope-tag char-scope-tag--char">
+                        {customizationMode === 'fixed' ? 'Fixed Creator Art' : 'Modular / Swappable'}
+                      </span>
+                    </div>
+                    <div className="char-builder__form-grid">
+                      <label className="char-builder__field">
+                        <span>Character ID (file key)</span>
+                        {renamingId ? (
+                          <div className="char-builder__row">
+                            <Input
+                              value={renameIdDraft}
+                              onChange={e => setRenameIdDraft(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') handleCommitRenameId();
+                                if (e.key === 'Escape') setRenamingId(false);
+                              }}
+                              placeholder="hero_custom"
+                            />
+                            <Button size="small" variant="primary" onClick={handleCommitRenameId}>
+                              Apply
+                            </Button>
+                            <Button size="small" variant="ghost" onClick={() => setRenamingId(false)}>
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="char-builder__row">
+                            <Input value={charData.id} readOnly aria-readonly="true" />
+                            <Button
+                              size="small"
+                              variant="secondary"
+                              onClick={() => {
+                                setRenameIdDraft(charData.id || '');
+                                setRenamingId(true);
+                              }}
+                              title="Rename character ID and save under new filename"
+                            >
+                              <Edit3 size={12} /> Rename
+                            </Button>
+                          </div>
+                        )}
+                      </label>
+                      <label className="char-builder__field">
+                        <span>Display Name</span>
                         <Input
-                          value={renameIdDraft}
-                          onChange={e => setRenameIdDraft(e.target.value)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') handleCommitRenameId();
-                            if (e.key === 'Escape') setRenamingId(false);
-                          }}
-                          placeholder="hero_custom"
+                          value={charData.name}
+                          onChange={e => mutateChar({ name: e.target.value })}
+                          placeholder="Soraia"
                         />
-                        <Button size="small" variant="primary" onClick={handleCommitRenameId}>
-                          Apply
-                        </Button>
-                        <Button size="small" variant="ghost" onClick={() => setRenamingId(false)}>
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : (
+                      </label>
+                      <label className="char-builder__field">
+                        <span>Class / Role</span>
+                        <div className="char-builder__row">
+                          <Input
+                            value={charData.classId || ''}
+                            onChange={e => mutateChar({ classId: e.target.value })}
+                            placeholder="lantern_keeper"
+                          />
+                          {onOpenAsset && (
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => onOpenAsset('data/classes.json')}
+                            >
+                              Classes DB
+                            </Button>
+                          )}
+                        </div>
+                      </label>
+                      <label className="char-builder__field">
+                        <span>Base Sprite Config</span>
+                        <div className="char-builder__row">
+                          <select
+                            className="ps-input"
+                            value={charData.sprite || ''}
+                            onChange={e => mutateChar({ sprite: e.target.value })}
+                          >
+                            <option value="">-- Select base sprite --</option>
+                            {availableSpriteChoices.map(({ path }) => (
+                              <option key={path} value={path}>
+                                {path}
+                              </option>
+                            ))}
+                          </select>
+                          {onOpenAsset && charData.sprite && (
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => onOpenAsset(charData.sprite)}
+                            >
+                              Edit Sprite
+                            </Button>
+                          )}
+                          {onOpenTool && (
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => onOpenTool('sprite-baker')}
+                            >
+                              3D Baker
+                            </Button>
+                          )}
+                        </div>
+                      </label>
+                      <label className="char-builder__field">
+                        <span>Skin / Base Tint</span>
+                        <input
+                          type="color"
+                          value={charData.appearance?.skinTint || '#ffffff'}
+                          onChange={e =>
+                            mutateChar(prev => ({
+                              ...prev,
+                              appearance: { ...(prev.appearance || {}), skinTint: e.target.value },
+                            }))
+                          }
+                        />
+                      </label>
+                    </div>
+                  </section>
+
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Optional Modular Overlay Layers</h3>
+                      <span className="char-scope-tag char-scope-tag--engine">
+                        Optional · Canonical Z-Order
+                      </span>
+                    </div>
+                    <p className="char-builder__hint">
+                      {customizationMode === 'fixed'
+                        ? 'This character is set to Fixed Creator Art—you can leave all overlays empty and rely purely on your base sprite, or assign optional overlays below.'
+                        : 'Assign compatible sprite sheets per slot (hair, eyes, outfit, armor, cape, weapon). Equipped items automatically override matching visual slots.'}
+                    </p>
+                    <div className="char-builder__layers-list">
+                      {(schema.layerSlots || CANONICAL_LAYER_SLOTS).map(slotDef => {
+                        const currentLayer =
+                          (charData.appearance?.layers || []).find(l => l.slot === slotDef.id) ||
+                          null;
+                        const matchedOverlayDef = currentLayer?.spriteConfig
+                          ? spriteDefs[currentLayer.spriteConfig]
+                          : null;
+                        const compat =
+                          baseSpriteDef && matchedOverlayDef
+                            ? checkOverlayCompatibility(baseSpriteDef, matchedOverlayDef)
+                            : null;
+
+                        return (
+                          <div key={slotDef.id} className="char-builder__layer-row">
+                            <div className="char-builder__layer-meta">
+                              <strong>{slotDef.label || slotDef.id}</strong>
+                              <span>
+                                z:{resolveLayerZOrder(slotDef, previewDir)}
+                                {compat && (
+                                  <em
+                                    className={
+                                      compat.compatible
+                                        ? 'char-builder__badge-ok'
+                                        : 'char-builder__badge-warn'
+                                    }
+                                  >
+                                    {compat.compatible ? 'Compatible' : compat.errors[0]}
+                                  </em>
+                                )}
+                              </span>
+                            </div>
+                            <select
+                              className="ps-input"
+                              aria-label={`Overlay sprite for ${slotDef.id}`}
+                              value={currentLayer?.spriteConfig || ''}
+                              onChange={e => {
+                                const val = e.target.value;
+                                if (!val) {
+                                  removeAppearanceLayer(slotDef.id);
+                                } else {
+                                  const def = spriteDefs[val];
+                                  setAppearanceLayer(slotDef.id, {
+                                    spriteConfig: val,
+                                    src: def?.src || val,
+                                    visible: true,
+                                  });
+                                }
+                              }}
+                            >
+                              <option value="">(None)</option>
+                              {availableSpriteChoices.map(({ path, def }) => (
+                                <option key={path} value={path}>
+                                  {def.layerSlot ? `[${def.layerSlot}] ` : ''}
+                                  {path}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="color"
+                              aria-label={`Tint color for ${slotDef.id}`}
+                              value={currentLayer?.tint || '#ffffff'}
+                              onChange={e => setAppearanceLayer(slotDef.id, { tint: e.target.value })}
+                            />
+                            <label className="char-builder__check">
+                              <input
+                                type="checkbox"
+                                checked={currentLayer ? currentLayer.visible !== false : false}
+                                disabled={!currentLayer}
+                                onChange={e =>
+                                  setAppearanceLayer(slotDef.id, { visible: e.target.checked })
+                                }
+                              />
+                              <span>Show</span>
+                            </label>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </div>
+              )}
+
+              {activeTab === 'equipment' && (
+                <div className="char-builder__section-stack">
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
                       <div className="char-builder__row">
-                        <Input value={charData.id} readOnly aria-readonly="true" />
-                        <Button
-                          size="small"
-                          variant="secondary"
-                          onClick={() => {
-                            setRenameIdDraft(charData.id || '');
-                            setRenamingId(true);
-                          }}
-                          title="Rename character ID and save under new filename"
-                        >
-                          <Edit3 size={12} /> Rename
+                        <Button size="small" variant="ghost" onClick={() => setViewMode('schema')}>
+                          Edit Slots
+                        </Button>
+                        {onOpenAsset && (
+                          <>
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => onOpenAsset('data/items.json')}
+                            >
+                              Items DB
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => onOpenAsset('data/outfits.json')}
+                            >
+                              Outfits DB
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <div className="char-builder__layers-list">
+                      {(schema.equipmentSlots || []).map(slotDef => {
+                        const equippedRaw = charData.equipment?.[slotDef.id];
+                        const equippedId =
+                          typeof equippedRaw === 'string' ? equippedRaw : equippedRaw?.id || '';
+                        return (
+                          <div key={slotDef.id} className="char-builder__equip-row">
+                            <div>
+                              <strong>{slotDef.label || slotDef.id}</strong>
+                              <div className="char-builder__hint">
+                                Visual slot: <code>{slotDef.visualSlot || slotDef.id}</code>
+                              </div>
+                            </div>
+                            <select
+                              className="ps-input"
+                              aria-label={`Equipment for ${slotDef.id}`}
+                              value={equippedId}
+                              onChange={e => handleEquipSlot(slotDef.id, e.target.value)}
+                            >
+                              <option value="">(Empty)</option>
+                              {itemsCatalog.map(item => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name || item.id} ({item.category || 'item'})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {itemsCatalog.length === 0 && (
+                      <p className="char-builder__hint">
+                        Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
+                        <code>data/items.json</code> via the RPG Database Editor to equip them here.
+                      </p>
+                    )}
+                  </section>
+
+                  <section className="char-builder__card">
+                    <h3>Starting Inventory</h3>
+                    <div className="char-builder__row">
+                      <select
+                        className="ps-input"
+                        aria-label="Add item to starting inventory"
+                        defaultValue=""
+                        onChange={e => {
+                          const val = e.target.value;
+                          if (!val) return;
+                          mutateChar(prev => ({
+                            ...prev,
+                            inventory: [...(prev.inventory || []), { id: val, quantity: 1 }],
+                          }));
+                          e.target.value = '';
+                        }}
+                      >
+                        <option value="">+ Add item from catalog…</option>
+                        {itemsCatalog.map(item => (
+                          <option key={item.id} value={item.id}>
+                            {item.name || item.id}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="char-builder__chips">
+                      {(charData.inventory || []).map((entry, idx) => {
+                        const id = typeof entry === 'string' ? entry : entry.id;
+                        const qty = typeof entry === 'object' ? (entry.quantity ?? 1) : 1;
+                        return (
+                          <span key={`${id}-${idx}`} className="char-builder__chip">
+                            {id} ×{qty}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                mutateChar(prev => ({
+                                  ...prev,
+                                  inventory: (prev.inventory || []).filter((_, i) => i !== idx),
+                                }))
+                              }
+                              aria-label={`Remove ${id}`}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </div>
+              )}
+
+              {activeTab === 'status' && (
+                <div className="char-builder__section-stack">
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Base Stats &amp; Level</h3>
+                      <Button size="small" variant="ghost" onClick={() => setViewMode('schema')}>
+                        Customize Stat Schema
+                      </Button>
+                    </div>
+                    <div className="char-builder__form-grid">
+                      <label className="char-builder__field">
+                        <span>Level</span>
+                        <input
+                          type="number"
+                          className="ps-input"
+                          min={1}
+                          max={9999}
+                          value={charData.level}
+                          onChange={e =>
+                            mutateChar({ level: Math.max(1, Number(e.target.value) || 1) })
+                          }
+                        />
+                      </label>
+                      {(schema.stats || []).map(st => (
+                        <label key={st.id} className="char-builder__field">
+                          <span>{st.label || st.id}</span>
+                          <input
+                            type="number"
+                            className="ps-input"
+                            min={st.min ?? 0}
+                            max={st.max ?? 99999}
+                            value={charData.stats?.[st.id] ?? st.default ?? 10}
+                            onChange={e =>
+                              mutateChar(prev => ({
+                                ...prev,
+                                stats: {
+                                  ...(prev.stats || {}),
+                                  [st.id]: Number(e.target.value) || 0,
+                                },
+                              }))
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Status Effects Sandbox</h3>
+                      <div className="char-builder__row">
+                        {onOpenAsset && (
+                          <Button
+                            size="small"
+                            variant="ghost"
+                            onClick={() => onOpenAsset('data/statuses.json')}
+                          >
+                            Edit Statuses DB
+                          </Button>
+                        )}
+                        <Button size="small" variant="primary" onClick={handleSimulateTickTurn}>
+                          Tick Turn (Simulate)
                         </Button>
                       </div>
-                    )}
-                  </label>
-                  <label className="char-builder__field">
-                    <span>Display Name</span>
-                    <Input
-                      value={charData.name}
-                      onChange={e => mutateChar({ name: e.target.value })}
-                      placeholder="Aurelia"
-                    />
-                  </label>
-                  <label className="char-builder__field">
-                    <span>Class / Role</span>
-                    <div className="char-builder__row">
-                      <Input
-                        value={charData.classId || ''}
-                        onChange={e => mutateChar({ classId: e.target.value })}
-                        placeholder="valkyrie"
-                      />
+                    </div>
+                    <div className="char-builder__row char-builder__row--wrap">
+                      {(schema.resources || []).map(res => (
+                        <span key={res.id} className="char-builder__chip">
+                          {res.label}: {sheet.resources[res.id] ?? derivedStats[res.maxStat] ?? 0} /{' '}
+                          {derivedStats[res.maxStat] ?? 0}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="char-builder__status-grid">
+                      {(schema.statuses || []).map(st => {
+                        const isActive = (charData.statuses || []).some(
+                          a => (typeof a === 'string' ? a : a.id) === st.id
+                        );
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            className={`char-builder__status-btn${isActive ? ' is-active' : ''}`}
+                            onClick={() => handleToggleSandboxStatus(st)}
+                          >
+                            <strong>{st.name || st.id}</strong>
+                            <span>
+                              {st.category} · {st.defaultDuration ?? 3} {st.durationType || 'turns'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="char-builder__card">
+                    <div className="char-role__section-head">
+                      <h3>Character Skills &amp; Limit Breaks</h3>
                       {onOpenAsset && (
                         <Button
                           size="small"
                           variant="ghost"
-                          onClick={() => onOpenAsset('data/classes.json')}
+                          onClick={() => onOpenAsset('data/skills.json')}
                         >
-                          Classes DB
+                          Edit Skills DB
                         </Button>
                       )}
                     </div>
-                  </label>
-                  <label className="char-builder__field">
-                    <span>Base Sprite Config</span>
-                    <div className="char-builder__row">
-                      <select
-                        className="ps-input"
-                        value={charData.sprite || ''}
-                        onChange={e => mutateChar({ sprite: e.target.value })}
-                      >
-                        <option value="">-- Select base sprite --</option>
-                        {availableSpriteChoices.map(({ path }) => (
-                          <option key={path} value={path}>
-                            {path}
-                          </option>
-                        ))}
-                      </select>
-                      {onOpenAsset && charData.sprite && (
-                        <Button
-                          size="small"
-                          variant="ghost"
-                          onClick={() => onOpenAsset(charData.sprite)}
-                        >
-                          Edit Sprite
-                        </Button>
-                      )}
-                      {onOpenTool && (
-                        <Button
-                          size="small"
-                          variant="ghost"
-                          onClick={() => onOpenTool('sprite-baker')}
-                        >
-                          3D Baker
-                        </Button>
-                      )}
-                    </div>
-                  </label>
-                  <label className="char-builder__field">
-                    <span>Skin / Base Tint</span>
-                    <input
-                      type="color"
-                      value={charData.appearance?.skinTint || '#ffffff'}
-                      onChange={e =>
-                        mutateChar(prev => ({
-                          ...prev,
-                          appearance: { ...(prev.appearance || {}), skinTint: e.target.value },
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <h3>Interchangeable Overlay Layers</h3>
-                <p className="char-builder__hint">
-                  Assign compatible sprite sheets per slot (hair, eyes, outfit, armor, cape, weapon,
-                  accessories). Equipment slots automatically override matching visual slots.
-                </p>
-                <div className="char-builder__layers-list">
-                  {(schema.layerSlots || CANONICAL_LAYER_SLOTS).map(slotDef => {
-                    const currentLayer =
-                      (charData.appearance?.layers || []).find(l => l.slot === slotDef.id) || null;
-                    const matchedOverlayDef = currentLayer?.spriteConfig
-                      ? spriteDefs[currentLayer.spriteConfig]
-                      : null;
-                    const compat =
-                      baseSpriteDef && matchedOverlayDef
-                        ? checkOverlayCompatibility(baseSpriteDef, matchedOverlayDef)
-                        : null;
-
-                    return (
-                      <div key={slotDef.id} className="char-builder__layer-row">
-                        <div className="char-builder__layer-meta">
-                          <strong>{slotDef.label || slotDef.id}</strong>
-                          <span>
-                            z:{resolveLayerZOrder(slotDef, previewDir)}
-                            {compat && (
-                              <em
-                                className={
-                                  compat.compatible
-                                    ? 'char-builder__badge-ok'
-                                    : 'char-builder__badge-warn'
-                                }
-                              >
-                                {compat.compatible ? 'Compatible' : compat.errors[0]}
-                              </em>
-                            )}
-                          </span>
-                        </div>
+                    {skillsCatalog.length > 0 && (
+                      <div className="char-builder__row">
                         <select
                           className="ps-input"
-                          aria-label={`Overlay sprite for ${slotDef.id}`}
-                          value={currentLayer?.spriteConfig || ''}
+                          aria-label="Add skill to character"
+                          defaultValue=""
                           onChange={e => {
-                            const val = e.target.value;
-                            if (!val) {
-                              removeAppearanceLayer(slotDef.id);
-                            } else {
-                              const def = spriteDefs[val];
-                              setAppearanceLayer(slotDef.id, {
-                                spriteConfig: val,
-                                src: def?.src || val,
-                                visible: true,
-                              });
-                            }
+                            const skillId = e.target.value;
+                            if (!skillId) return;
+                            mutateChar(prev => ({
+                              ...prev,
+                              skills: (prev.skills || []).includes(skillId)
+                                ? prev.skills
+                                : [...(prev.skills || []), skillId],
+                            }));
+                            e.target.value = '';
                           }}
                         >
-                          <option value="">(None)</option>
-                          {availableSpriteChoices.map(({ path, def }) => (
-                            <option key={path} value={path}>
-                              {def.layerSlot ? `[${def.layerSlot}] ` : ''}
-                              {path}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="color"
-                          aria-label={`Tint color for ${slotDef.id}`}
-                          value={currentLayer?.tint || '#ffffff'}
-                          onChange={e => setAppearanceLayer(slotDef.id, { tint: e.target.value })}
-                        />
-                        <label className="char-builder__check">
-                          <input
-                            type="checkbox"
-                            checked={currentLayer ? currentLayer.visible !== false : false}
-                            disabled={!currentLayer}
-                            onChange={e =>
-                              setAppearanceLayer(slotDef.id, { visible: e.target.checked })
-                            }
-                          />
-                          <span>Show</span>
-                        </label>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {linkedMaps.length > 0 && (
-                <section className="char-builder__card">
-                  <h3>Placed on Maps</h3>
-                  <div className="char-builder__chips">
-                    {linkedMaps.map(m => (
-                      <Button
-                        key={m.path}
-                        size="small"
-                        variant="ghost"
-                        onClick={() => onOpenAsset?.(m.path)}
-                      >
-                        🗺️ {m.id}
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'equipment' && (
-            <div className="char-builder__section-stack">
-              <section className="char-builder__card">
-                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
-                  <h3>Equipped Gear (Live Stat &amp; Visual Sync)</h3>
-                  {onOpenAsset && (
-                    <div className="char-builder__row" style={{ gap: 6 }}>
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        onClick={() => onOpenAsset('data/items.json')}
-                      >
-                        Edit Items DB
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        onClick={() => onOpenAsset('data/outfits.json')}
-                      >
-                        Edit Outfits DB
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                <div className="char-builder__layers-list">
-                  {(schema.equipmentSlots || []).map(slotDef => {
-                    const equippedRaw = charData.equipment?.[slotDef.id];
-                    const equippedId =
-                      typeof equippedRaw === 'string' ? equippedRaw : equippedRaw?.id || '';
-                    return (
-                      <div key={slotDef.id} className="char-builder__equip-row">
-                        <div>
-                          <strong>{slotDef.label || slotDef.id}</strong>
-                          <div className="char-builder__hint">
-                            Visual slot: <code>{slotDef.visualSlot || slotDef.id}</code>
-                          </div>
-                        </div>
-                        <select
-                          className="ps-input"
-                          aria-label={`Equipment for ${slotDef.id}`}
-                          value={equippedId}
-                          onChange={e => handleEquipSlot(slotDef.id, e.target.value)}
-                        >
-                          <option value="">(Empty)</option>
-                          {itemsCatalog.map(item => (
-                            <option key={item.id} value={item.id}>
-                              {item.name || item.id} ({item.category || 'item'})
+                          <option value="">+ Assign skill from RPG Database…</option>
+                          {skillsCatalog.map(sk => (
+                            <option key={sk.id} value={sk.id}>
+                              {sk.name || sk.id} ({sk.element || 'none'})
                             </option>
                           ))}
                         </select>
                       </div>
-                    );
-                  })}
-                </div>
-                {itemsCatalog.length === 0 && (
-                  <p className="char-builder__hint">
-                    Add items with <code>equipSlot</code> &amp; <code>overlayLayer</code> in{' '}
-                    <code>data/items.json</code> via the RPG Database Editor to equip them here.
-                  </p>
-                )}
-              </section>
-
-              <section className="char-builder__card">
-                <h3>Starting Inventory</h3>
-                <div className="char-builder__row">
-                  <select
-                    className="ps-input"
-                    aria-label="Add item to starting inventory"
-                    defaultValue=""
-                    onChange={e => {
-                      const val = e.target.value;
-                      if (!val) return;
-                      mutateChar(prev => ({
-                        ...prev,
-                        inventory: [...(prev.inventory || []), { id: val, quantity: 1 }],
-                      }));
-                      e.target.value = '';
-                    }}
-                  >
-                    <option value="">+ Add item from catalog…</option>
-                    {itemsCatalog.map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.name || item.id}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="char-builder__chips">
-                  {(charData.inventory || []).map((entry, idx) => {
-                    const id = typeof entry === 'string' ? entry : entry.id;
-                    const qty = typeof entry === 'object' ? (entry.quantity ?? 1) : 1;
-                    return (
-                      <span key={`${id}-${idx}`} className="char-builder__chip">
-                        {id} ×{qty}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            mutateChar(prev => ({
-                              ...prev,
-                              inventory: (prev.inventory || []).filter((_, i) => i !== idx),
-                            }))
-                          }
-                          aria-label={`Remove ${id}`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeTab === 'status' && (
-            <div className="char-builder__section-stack">
-              <section className="char-builder__card">
-                <h3>Base Stats &amp; Level</h3>
-                <div className="char-builder__form-grid">
-                  <label className="char-builder__field">
-                    <span>Level</span>
-                    <input
-                      type="number"
-                      className="ps-input"
-                      min={1}
-                      max={9999}
-                      value={charData.level}
-                      onChange={e => mutateChar({ level: Math.max(1, Number(e.target.value) || 1) })}
-                    />
-                  </label>
-                  {(schema.stats || []).map(st => (
-                    <label key={st.id} className="char-builder__field">
-                      <span>{st.label || st.id}</span>
-                      <input
-                        type="number"
-                        className="ps-input"
-                        min={st.min ?? 0}
-                        max={st.max ?? 99999}
-                        value={charData.stats?.[st.id] ?? st.default ?? 10}
-                        onChange={e =>
-                          mutateChar(prev => ({
-                            ...prev,
-                            stats: { ...(prev.stats || {}), [st.id]: Number(e.target.value) || 0 },
-                          }))
-                        }
-                      />
-                    </label>
-                  ))}
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
-                  <h3>Status Effects Sandbox</h3>
-                  <div className="char-builder__row" style={{ gap: 6 }}>
-                    {onOpenAsset && (
-                      <Button
-                        size="small"
-                        variant="ghost"
-                        onClick={() => onOpenAsset('data/statuses.json')}
-                      >
-                        Edit Statuses DB
-                      </Button>
                     )}
-                    <Button size="small" variant="primary" onClick={handleSimulateTickTurn}>
-                      Tick Turn (Simulate)
-                    </Button>
-                  </div>
+                    <div className="char-builder__chips">
+                      {(charData.skills || []).map(skId => {
+                        const skObj = skillsCatalog.find(s => s.id === skId);
+                        const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
+                        return (
+                          <span key={skId} className="char-builder__chip">
+                            {skObj?.name || skId}
+                            {onOpenAsset && vfxTarget && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenAsset(vfxTarget)}
+                                title={`Open ${vfxTarget}`}
+                              >
+                                VFX
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                mutateChar(prev => ({
+                                  ...prev,
+                                  skills: (prev.skills || []).filter(s => s !== skId),
+                                }))
+                              }
+                              aria-label={`Remove skill ${skId}`}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        );
+                      })}
+                      {(charData.skills || []).length === 0 && (
+                        <span className="char-builder__hint">No skills assigned yet.</span>
+                      )}
+                    </div>
+                  </section>
                 </div>
-                <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
-                  {(schema.resources || []).map(res => (
-                    <span key={res.id} className="char-builder__chip">
-                      {res.label}: {sheet.resources[res.id] ?? derivedStats[res.maxStat] ?? 0} /{' '}
-                      {derivedStats[res.maxStat] ?? 0}
-                    </span>
-                  ))}
-                </div>
-                <div className="char-builder__status-grid">
-                  {(schema.statuses || []).map(st => {
-                    const isActive = (charData.statuses || []).some(
-                      a => (typeof a === 'string' ? a : a.id) === st.id
-                    );
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        className={`char-builder__status-btn${isActive ? ' is-active' : ''}`}
-                        onClick={() => handleToggleSandboxStatus(st)}
-                      >
-                        <strong>{st.name || st.id}</strong>
-                        <span>
-                          {st.category} · {st.defaultDuration ?? 3} {st.durationType || 'turns'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
-                  <h3>Character Skills &amp; Limit Breaks</h3>
-                  {onOpenAsset && (
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      onClick={() => onOpenAsset('data/skills.json')}
-                    >
-                      Edit Skills DB
-                    </Button>
-                  )}
-                </div>
-                {skillsCatalog.length > 0 && (
-                  <div className="char-builder__row">
-                    <select
-                      className="ps-input"
-                      aria-label="Add skill to character"
-                      defaultValue=""
-                      onChange={e => {
-                        const skillId = e.target.value;
-                        if (!skillId) return;
-                        mutateChar(prev => ({
-                          ...prev,
-                          skills: (prev.skills || []).includes(skillId)
-                            ? prev.skills
-                            : [...(prev.skills || []), skillId],
-                        }));
-                        e.target.value = '';
-                      }}
-                    >
-                      <option value="">+ Assign skill from RPG Database…</option>
-                      {skillsCatalog.map(sk => (
-                        <option key={sk.id} value={sk.id}>
-                          {sk.name || sk.id} ({sk.element || 'none'})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <div className="char-builder__chips">
-                  {(charData.skills || []).map(skId => {
-                    const skObj = skillsCatalog.find(s => s.id === skId);
-                    const vfxTarget = skObj?.cutawayScript || skObj?.vfxScript || '';
-                    return (
-                      <span key={skId} className="char-builder__chip">
-                        {skObj?.name || skId}
-                        {onOpenAsset && vfxTarget && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenAsset(vfxTarget)}
-                            title={`Open ${vfxTarget}`}
-                          >
-                            VFX
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            mutateChar(prev => ({
-                              ...prev,
-                              skills: (prev.skills || []).filter(s => s !== skId),
-                            }))
-                          }
-                          aria-label={`Remove skill ${skId}`}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    );
-                  })}
-                  {(charData.skills || []).length === 0 && (
-                    <span className="char-builder__hint">No skills assigned yet.</span>
-                  )}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeTab === 'schema' && (
-            <div className="char-builder__section-stack">
-              <section className="char-builder__card">
-                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
-                  <h3>Game Character Schema (data/character-schema.json)</h3>
-                  <Button
-                    size="small"
-                    variant={schemaDirty ? 'primary' : 'secondary'}
-                    onClick={handleSaveSchemaOnly}
-                  >
-                    <Save size={13} /> {schemaDirty ? 'Save Schema*' : 'Save Schema'}
-                  </Button>
-                </div>
-                <p className="char-builder__hint">
-                  Choose a starter preset for your game genre, then customize equipment slots and
-                  stats below. Saving the schema is independent of saving individual characters.
-                </p>
-                <div className="char-builder__row" style={{ flexWrap: 'wrap' }}>
-                  {Object.values(CHARACTER_SCHEMA_PRESETS).map(preset => (
-                    <Button
-                      key={preset.preset}
-                      size="small"
-                      variant={schema.preset === preset.preset ? 'primary' : 'secondary'}
-                      onClick={() => mutateSchema(resolveCharacterSchema(preset.preset))}
-                    >
-                      {preset.label}
-                    </Button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <h3>Equipment Slots ({schema.equipmentSlots?.length || 0})</h3>
-                <div className="char-builder__chips">
-                  {(schema.equipmentSlots || []).map(slot => (
-                    <span key={slot.id} className="char-builder__chip">
-                      {slot.label} ({slot.id} → {slot.visualSlot || slot.id})
-                      <button
-                        type="button"
-                        onClick={() =>
-                          mutateSchema(prev => ({
-                            ...prev,
-                            equipmentSlots: prev.equipmentSlots.filter(s => s.id !== slot.id),
-                          }))
-                        }
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <div className="char-builder__row">
-                  <Input
-                    value={newEquipId}
-                    onChange={e => setNewEquipId(e.target.value)}
-                    placeholder="New slot id (e.g. ring)"
-                  />
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => {
-                      const clean = newEquipId
-                        .trim()
-                        .toLowerCase()
-                        .replace(/[^a-z0-9_]/g, '_');
-                      if (!clean) return;
-                      mutateSchema(prev => ({
-                        ...prev,
-                        equipmentSlots: [
-                          ...(prev.equipmentSlots || []),
-                          { id: clean, label: clean, categories: [clean], visualSlot: 'accessory' },
-                        ],
-                      }));
-                      setNewEquipId('');
-                    }}
-                  >
-                    <Plus size={12} /> Add Slot
-                  </Button>
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <h3>Stats ({schema.stats?.length || 0})</h3>
-                <div className="char-builder__chips">
-                  {(schema.stats || []).map(st => (
-                    <span key={st.id} className="char-builder__chip">
-                      {st.label} ({st.id})
-                      <button
-                        type="button"
-                        onClick={() =>
-                          mutateSchema(prev => ({
-                            ...prev,
-                            stats: prev.stats.filter(s => s.id !== st.id),
-                          }))
-                        }
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <div className="char-builder__row">
-                  <Input
-                    value={newStatId}
-                    onChange={e => setNewStatId(e.target.value)}
-                    placeholder="New stat id (e.g. luck)"
-                  />
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => {
-                      const clean = newStatId
-                        .trim()
-                        .toLowerCase()
-                        .replace(/[^a-z0-9_]/g, '_');
-                      if (!clean) return;
-                      mutateSchema(prev => ({
-                        ...prev,
-                        stats: [
-                          ...(prev.stats || []),
-                          { id: clean, label: clean.toUpperCase(), default: 10, min: 0 },
-                        ],
-                      }));
-                      setNewStatId('');
-                    }}
-                  >
-                    <Plus size={12} /> Add Stat
-                  </Button>
-                </div>
-              </section>
-
-              <section className="char-builder__card">
-                <div className="char-builder__row" style={{ justifyContent: 'space-between' }}>
-                  <h3>Status Definitions (Single Source of Truth: data/statuses.json)</h3>
-                  {onOpenAsset && (
-                    <Button
-                      size="small"
-                      variant="primary"
-                      onClick={() => onOpenAsset('data/statuses.json')}
-                    >
-                      Edit Statuses in RPG Database →
-                    </Button>
-                  )}
-                </div>
-                <p className="char-builder__hint">
-                  Status templates are authored in <code>data/statuses.json</code> via the RPG
-                  Database Editor so Character Builder and runtime combat always stay in sync.
-                </p>
-                <div className="char-builder__chips">
-                  {(schema.statuses || []).map(st => (
-                    <span key={st.id} className="char-builder__chip">
-                      {st.name || st.id} ({st.category || 'status'})
-                    </span>
-                  ))}
-                </div>
-              </section>
-            </div>
+              )}
+            </>
           )}
         </main>
       </div>

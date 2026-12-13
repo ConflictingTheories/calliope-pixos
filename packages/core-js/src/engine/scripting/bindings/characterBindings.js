@@ -151,10 +151,60 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
       return def ? toLuaVal(def) : null;
     },
 
+    // ---- Player, Party & Avatar Binding ----
+    set_player_character: (charId, opts) => {
+      const world = engine.world || engine.spritz?.world;
+      const mgr = world?.avatarManager;
+      return mgr ? mgr.setActiveCharacter(String(charId || ''), toPlainVal(opts) || {}) : false;
+    },
+    get_player_character: () => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.getActiveCharacterId?.() || null;
+    },
+    set_party: charIds => {
+      const world = engine.world || engine.spritz?.world;
+      const mgr = world?.avatarManager;
+      return mgr ? toLuaVal(mgr.setParty(toPlainVal(charIds) || [])) : null;
+    },
+    get_party: () => {
+      const world = engine.world || engine.spritz?.world;
+      return toLuaVal(world?.avatarManager?.party || []);
+    },
+    add_party_member: charId => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.addPartyMember?.(String(charId || '')) ?? false;
+    },
+    remove_party_member: charId => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.removePartyMember?.(String(charId || '')) ?? false;
+    },
+    swap_party_leader: charIdOrIndex => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.swapLeader?.(toPlainVal(charIdOrIndex)) ?? false;
+    },
+    get_party_leader: () => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.getLeaderId?.() || null;
+    },
+
     // ---- Universal Avatar (.pxa) & BYOC Progression Bindings ----
     get_byoc_avatar: () => {
       const proj = engine.avatarBundleManager?.activeProjection;
       return proj ? toLuaVal(proj) : null;
+    },
+    is_byoc_active: () => {
+      const world = engine.world || engine.spritz?.world;
+      return Boolean(world?.avatarManager?.byocApplied || engine.avatarBundleManager?.activeProjection);
+    },
+    apply_byoc_avatar: () => {
+      const world = engine.world || engine.spritz?.world;
+      const proj = engine.avatarBundleManager?.activeProjection;
+      if (!proj || !world?.avatarManager) return false;
+      return world.avatarManager.applyByocAvatar(proj);
+    },
+    clear_byoc_avatar: () => {
+      const world = engine.world || engine.spritz?.world;
+      return world?.avatarManager?.clearByocAvatar?.() ?? false;
     },
     commit_byoc_save: (saveStateTbl, ctxTbl) => {
       if (!engine.avatarBundleManager?.avatarDoc) return false;

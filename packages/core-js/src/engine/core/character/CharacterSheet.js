@@ -57,6 +57,9 @@ export default class CharacterSheet {
     this.sprite = spec.sprite || null;
     this.portraitSrc = spec.portraitSrc || null;
     this.rigProfile = spec.rigProfile ? { ...spec.rigProfile } : null;
+    this.role = spec.role || null;
+    this.playability = spec.playability ? { ...spec.playability } : null;
+    this.customization = spec.customization ? { ...spec.customization } : null;
     this.skills = Array.isArray(spec.skills) ? [...spec.skills] : [];
     this.tags = Array.isArray(spec.tags) ? [...spec.tags] : [];
     this.data = spec.data ? { ...spec.data } : {};
@@ -618,6 +621,9 @@ export default class CharacterSheet {
       inventory: this.inventory.serialize(),
       statuses: this.statuses.serialize(),
       skills: [...this.skills],
+      ...(this.role ? { role: this.role } : {}),
+      ...(this.playability ? { playability: { ...this.playability } } : {}),
+      ...(this.customization ? { customization: { ...this.customization } } : {}),
       tags: [...this.tags],
       data: { ...this.data },
     };
