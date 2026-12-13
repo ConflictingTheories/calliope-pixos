@@ -87,7 +87,7 @@ export function MapToolbar({
     editorMode === 'animatedTiles' ||
     editorMode === 'lights' ||
     editorMode === 'portals';
-  const isStructureOp = ['overpass', 'bridge', 'stairs', 'ladder'].includes(heightBrushOp);
+  const isStructureOp = ['overpass', 'invisible_overpass', 'bridge', 'stairs', 'ladder'].includes(heightBrushOp);
 
   const visibleTiles = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -213,6 +213,7 @@ export function MapToolbar({
                 <div className="map-structure-bar__chips">
                   {[
                     { id: 'overpass', label: 'Overpass' },
+                    { id: 'invisible_overpass', label: 'Invis. Walkway' },
                     { id: 'bridge', label: 'Bridge' },
                     { id: 'stairs', label: 'Stairs' },
                     { id: 'ladder', label: 'Ladder' },
@@ -223,6 +224,11 @@ export function MapToolbar({
                       type="button"
                       className={`map-chip${heightBrushOp === op.id ? ' is-active' : ''}`}
                       onClick={() => onHeightBrushOpChange(op.id)}
+                      title={
+                        op.id === 'invisible_overpass'
+                          ? 'Paint an invisible elevated walkway without disturbing underlying water/ground tiles (ideal for 3D bridges)'
+                          : undefined
+                      }
                     >
                       {op.label}
                     </button>
@@ -262,7 +268,9 @@ export function MapToolbar({
                           })
                         }
                       />
-                      Walkable underpass (deck uses selected tile)
+                      {heightBrushOp === 'invisible_overpass'
+                        ? 'Walkable underpass (preserves water/tiles below)'
+                        : 'Walkable underpass (deck uses selected tile)'}
                     </label>
                   )}
                 </div>

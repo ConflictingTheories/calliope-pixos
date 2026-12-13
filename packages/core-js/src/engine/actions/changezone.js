@@ -134,7 +134,11 @@ export default {
           );
         }
       } else {
-        const zZone = (this.switchRenderZone ? this.toZone : this.fromZone).getHeight(hx, hy);
+        const zZone = (this.switchRenderZone ? this.toZone : this.fromZone).getHeight(
+          hx,
+          hy,
+          this.sprite.pos.z
+        );
         if (zLerp !== null) {
           this.sprite.pos.z = zLerp;
         } else {

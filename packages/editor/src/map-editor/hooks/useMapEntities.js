@@ -2,15 +2,16 @@
  * ---------------------------------------------------------------
  *        PixoSpritz – Editor – Map Entities Controller Hook
  * ---------------------------------------------------------------
- * Owns entity selection, placement form state, cell hit-testing,
- * and CRUD operations for sprites, portals, objects, animated tiles,
- * and lights in UnifiedMapEditor.
+ * Owns entity selection, placement form state, surface snapping,
+ * cell hit-testing, and CRUD operations for sprites, portals,
+ * objects, animated tiles/decor, and lights in UnifiedMapEditor.
  */
 
 import { useState, useCallback } from 'react';
 import { setEditorMode } from '../mapEditorMachines.js';
 import { normalizeLight } from '../model/mapDocument.js';
 import { isPortalSprite } from '../render/mapWebGLRenderer.js';
+import { computeSnappedPlacement } from '../model/placementSnap.js';
 
 export function useMapEntities({
   cells,
@@ -38,6 +39,7 @@ export function useMapEntities({
   const [selectedSprite, setSelectedSprite] = useState(null);
   const [selectedObject, setSelectedObject] = useState(null);
   const [selectedLight, setSelectedLight] = useState(null);
+  const [selectedAnimatedTile, setSelectedAnimatedTile] = useState(null);
   const [spriteTypeInput, setSpriteTypeInput] = useState('');
   const [objectTypeInput, setObjectTypeInput] = useState('');
   const [objectAnimInput, setObjectAnimInput] = useState('');
@@ -45,6 +47,8 @@ export function useMapEntities({
   const [objectAnimSpeed, setObjectAnimSpeed] = useState(1);
   const [spriteIdInput, setSpriteIdInput] = useState('');
   const [spriteFacing, setSpriteFacing] = useState('Down');
+  const [placementSnapPreset, setPlacementSnapPreset] = useState('floor_center');
+  const [animatedKindInput, setAnimatedKindInput] = useState('tile');
   const [portalTargetMapInput, setPortalTargetMapInput] = useState('');
   const [portalTargetPortalInput, setPortalTargetPortalInput] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
@@ -52,7 +56,7 @@ export function useMapEntities({
   const findEntityAtCell = useCallback(
     (x, y, preferredKind = null) => {
       const atCell = pos =>
-        Array.isArray(pos) && Math.floor(pos[0]) === x && Math.floor(pos[1]) === y;
+        Array.isArray(pos) && Math.round(pos[0]) === x && Math.round(pos[1]) === y;
 
       if (preferredKind === 'portals') {
         const idx = sprites.findIndex(s => isPortalSprite(s) && atCell(s.pos));
@@ -65,6 +69,10 @@ export function useMapEntities({
       if (preferredKind === 'objects') {
         const idx = objects.findIndex(o => atCell(o.pos));
         if (idx >= 0) return { kind: 'objects', index: idx };
+      }
+      if (preferredKind === 'animatedTiles') {
+        const idx = animatedTiles.findIndex(a => atCell(a.pos));
+        if (idx >= 0) return { kind: 'animatedTiles', index: idx };
       }
       if (preferredKind === 'lights') {
         const idx = lights.findIndex(l => atCell(l.pos));
@@ -80,12 +88,15 @@ export function useMapEntities({
       const objIdx = objects.findIndex(o => atCell(o.pos));
       if (objIdx >= 0) return { kind: 'objects', index: objIdx };
 
+      const animIdx = animatedTiles.findIndex(a => atCell(a.pos));
+      if (animIdx >= 0) return { kind: 'animatedTiles', index: animIdx };
+
       const lightIdx = lights.findIndex(l => atCell(l.pos));
       if (lightIdx >= 0) return { kind: 'lights', index: lightIdx };
 
       return null;
     },
-    [sprites, objects, lights]
+    [sprites, objects, animatedTiles, lights]
   );
 
   const selectPickedEntity = useCallback(
@@ -95,12 +106,14 @@ export function useMapEntities({
         setSelectedSprite(null);
         setSelectedObject(null);
         setSelectedLight(null);
+        setSelectedAnimatedTile(null);
         return false;
       }
       if (picked.kind === 'portals' || picked.kind === 'sprites') {
         setSelectedSprite(picked.index);
         setSelectedObject(null);
         setSelectedLight(null);
+        setSelectedAnimatedTile(null);
         setEditorMode(editorModeMachine, picked.kind);
         return true;
       }
@@ -108,13 +121,23 @@ export function useMapEntities({
         setSelectedObject(picked.index);
         setSelectedSprite(null);
         setSelectedLight(null);
+        setSelectedAnimatedTile(null);
         setEditorMode(editorModeMachine, 'objects');
+        return true;
+      }
+      if (picked.kind === 'animatedTiles') {
+        setSelectedAnimatedTile(picked.index);
+        setSelectedSprite(null);
+        setSelectedObject(null);
+        setSelectedLight(null);
+        setEditorMode(editorModeMachine, 'animatedTiles');
         return true;
       }
       if (picked.kind === 'lights') {
         setSelectedLight(picked.index);
         setSelectedSprite(null);
         setSelectedObject(null);
+        setSelectedAnimatedTile(null);
         setEditorMode(editorModeMachine, 'lights');
         return true;
       }
@@ -123,33 +146,63 @@ export function useMapEntities({
     [editorModeMachine, setSelectedCell]
   );
 
+  function snapForCell(x, y, presetOverride = null) {
+    const cellAttr = attributes?.[y]?.[x];
+    const groundZ = currentHeight || heights?.[y]?.[x] || 0;
+    const upperZ = typeof cellAttr?.upperZ === 'number' ? cellAttr.upperZ : null;
+    return computeSnappedPlacement({
+      cellX: x,
+      cellY: y,
+      groundZ,
+      upperZ,
+      preset: presetOverride || placementSnapPreset || 'floor_center',
+      facing: spriteFacing,
+    });
+  }
+
   function addSprite(x, y) {
     const id = spriteIdInput.trim() || `sprite_${sprites.length + 1}`;
     const type = spriteTypeInput || availableSprites[0] || 'characters/male';
+    const snapped = snapForCell(x, y);
     const newSprite = {
       id,
       type,
-      pos: [x, y, currentHeight],
-      facing: spriteFacing,
+      pos: snapped.pos,
+      facing: snapped.facing,
+      ...(snapped.snapPreset !== 'floor_center'
+        ? {
+            mountSurface: snapped.mountSurface,
+            snapPreset: snapped.snapPreset,
+            depthBias: snapped.depthBias,
+          }
+        : {}),
     };
     const newSprites = [...sprites, newSprite];
     setSprites(newSprites);
     setSelectedSprite(newSprites.length - 1);
     setSelectedCell({ x, y });
     pushHistory(cells, heights, attributes, { sprites: newSprites });
-    toast.success(`Sprite "${id}" placed at [${x}, ${y}, ${currentHeight}]`);
+    toast.success(`Sprite "${id}" placed at [${snapped.pos.join(', ')}]`);
   }
 
   function addPortal(x, y) {
     const portalCount = sprites.filter(isPortalSprite).length;
     const id = spriteIdInput.trim() || `portal_${portalCount + 1}`;
     const targetMap = portalTargetMapInput || manifest?.maps?.[0] || '';
+    const snapped = snapForCell(x, y);
     const newPortal = {
       id,
       type: 'furniture/portal',
-      pos: [x, y, currentHeight],
-      facing: 'Down',
+      pos: snapped.pos,
+      facing: snapped.facing,
       zones: targetMap ? [targetMap] : [],
+      ...(snapped.snapPreset !== 'floor_center'
+        ? {
+            mountSurface: snapped.mountSurface,
+            snapPreset: snapped.snapPreset,
+            depthBias: snapped.depthBias,
+          }
+        : {}),
       ...(portalTargetPortalInput ? { targetPortal: portalTargetPortalInput } : {}),
     };
     const newSprites = [...sprites, newPortal];
@@ -157,7 +210,7 @@ export function useMapEntities({
     setSelectedSprite(newSprites.length - 1);
     setSelectedCell({ x, y });
     pushHistory(cells, heights, attributes, { sprites: newSprites });
-    toast.success(`Portal "${id}" placed at [${x}, ${y}, ${currentHeight}]`);
+    toast.success(`Portal "${id}" placed at [${snapped.pos.join(', ')}]`);
   }
 
   function removeSprite(index) {
@@ -221,18 +274,36 @@ export function useMapEntities({
 
   function addAnimatedTile(x, y) {
     const type = spriteTypeInput || availableSprites[0] || 'effects/fire';
+    const snapped = snapForCell(x, y);
     const newAnimatedTile = {
+      id: spriteIdInput.trim() || `anim_${animatedTiles.length + 1}`,
       type,
-      pos: [x, y, currentHeight],
+      kind: animatedKindInput || 'tile',
+      pos: snapped.pos,
+      facing: snapped.facing,
+      mountSurface: snapped.mountSurface,
+      snapPreset: snapped.snapPreset,
+      depthBias: snapped.depthBias,
+      interactive: false,
     };
     const newTiles = [...animatedTiles, newAnimatedTile];
     setAnimatedTiles(newTiles);
+    setSelectedAnimatedTile(newTiles.length - 1);
+    setSelectedCell({ x, y });
     pushHistory(cells, heights, attributes, { animatedTiles: newTiles });
-    toast.success(`Animated tile added at [${x}, ${y}, ${currentHeight}]`);
+    toast.success(`Animated "${type}" placed at [${snapped.pos.join(', ')}]`);
   }
 
   function removeAnimatedTile(index) {
     const newTiles = animatedTiles.filter((_, i) => i !== index);
+    setAnimatedTiles(newTiles);
+    setSelectedAnimatedTile(null);
+    pushHistory(cells, heights, attributes, { animatedTiles: newTiles });
+  }
+
+  function updateAnimatedTile(index, updates) {
+    const newTiles = [...animatedTiles];
+    newTiles[index] = { ...newTiles[index], ...updates };
     setAnimatedTiles(newTiles);
     pushHistory(cells, heights, attributes, { animatedTiles: newTiles });
   }
@@ -284,6 +355,11 @@ export function useMapEntities({
       setObjects(next);
       setSelectedObject(next.length - 1);
       pushHistory(cells, heights, attributes, { objects: next });
+    } else if (kind === 'animatedTiles') {
+      const next = [...animatedTiles, cloned];
+      setAnimatedTiles(next);
+      setSelectedAnimatedTile(next.length - 1);
+      pushHistory(cells, heights, attributes, { animatedTiles: next });
     } else {
       const next = [...sprites, cloned];
       setSprites(next);
@@ -300,6 +376,8 @@ export function useMapEntities({
     setSelectedObject,
     selectedLight,
     setSelectedLight,
+    selectedAnimatedTile,
+    setSelectedAnimatedTile,
     spriteTypeInput,
     setSpriteTypeInput,
     objectTypeInput,
@@ -314,6 +392,10 @@ export function useMapEntities({
     setSpriteIdInput,
     spriteFacing,
     setSpriteFacing,
+    placementSnapPreset,
+    setPlacementSnapPreset,
+    animatedKindInput,
+    setAnimatedKindInput,
     portalTargetMapInput,
     setPortalTargetMapInput,
     portalTargetPortalInput,
@@ -331,6 +413,7 @@ export function useMapEntities({
     updateObject,
     addAnimatedTile,
     removeAnimatedTile,
+    updateAnimatedTile,
     addLight,
     removeLight,
     updateLight,

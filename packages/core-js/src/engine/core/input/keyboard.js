@@ -93,6 +93,7 @@ export default class Keyboard {
       this._bound = false;
     }
     this._active = false;
+    this.hooks = [];
     this.resetKeys();
   }
 

@@ -162,7 +162,8 @@ export default class PixoScriptLibrary {
           if (!sprite || !sprite.pos) return;
           let tz = z;
           if ((tz === undefined || tz === null) && zone && typeof zone.getHeight === 'function') {
-            tz = zone.getHeight(x, y);
+            const prevZ = Array.isArray(sprite.pos) ? sprite.pos[2] : sprite.pos?.z;
+            tz = zone.getHeight(x, y, typeof prevZ === 'number' ? prevZ : null);
           }
           const p = sprite.pos;
           if (Array.isArray(p)) {
@@ -187,8 +188,11 @@ export default class PixoScriptLibrary {
             if (!sprite || !sprite.pos) return false;
             const dx = location;
             const dy = running;
-            const nx = sprite.pos.x + dx;
-            const ny = sprite.pos.y + dy;
+            const prevX = sprite.pos.x;
+            const prevY = sprite.pos.y;
+            const prevZ = typeof sprite.pos.z === 'number' ? sprite.pos.z : null;
+            const nx = prevX + dx;
+            const ny = prevY + dy;
             if (
               !zone ||
               typeof zone.isWalkable !== 'function' ||
@@ -197,7 +201,35 @@ export default class PixoScriptLibrary {
               sprite.pos.x = nx;
               sprite.pos.y = ny;
               if (zone && typeof zone.getHeight === 'function') {
-                const h = zone.getHeight(nx, ny);
+                let refZ = prevZ;
+                if (typeof zone.getCellAttribute === 'function' && zone.bounds) {
+                  const prevCellX = Math.floor(prevX);
+                  const prevCellY = Math.floor(prevY);
+                  const nextCellX = Math.floor(nx);
+                  const nextCellY = Math.floor(ny);
+                  if (prevCellX !== nextCellX || prevCellY !== nextCellY) {
+                    const fromAttr = zone.getCellAttribute(
+                      prevCellX - zone.bounds[0],
+                      prevCellY - zone.bounds[1]
+                    );
+                    if (
+                      (fromAttr?.elevationType === 'stairs' ||
+                        fromAttr?.elevationType === 'ladder') &&
+                      typeof fromAttr.upperZ === 'number'
+                    ) {
+                      const sDir = String(fromAttr.stairsDir || 'N').toUpperCase();
+                      const exitingTop =
+                        (sDir === 'N' && dy > 0) ||
+                        (sDir === 'S' && dy < 0) ||
+                        (sDir === 'E' && dx > 0) ||
+                        (sDir === 'W' && dx < 0);
+                      if (exitingTop) {
+                        refZ = Math.max(refZ ?? 0, fromAttr.upperZ);
+                      }
+                    }
+                  }
+                }
+                const h = zone.getHeight(nx, ny, refZ);
                 if (typeof h === 'number' && !Number.isNaN(h)) sprite.pos.z = h;
               }
             }

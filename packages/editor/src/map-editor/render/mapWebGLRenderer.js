@@ -720,7 +720,7 @@ function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTi
  */
 export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellTileType = null) {
   const type = attr?.elevationType;
-  if (!type || type === 'ground') return 0;
+  if (!type || type === 'ground' || attr?.invisible) return 0;
 
   const { tiles, tileset } = scene;
   const startVerts = state.scratch.vertexCount;
@@ -1212,6 +1212,16 @@ export function renderMapGLFrame(
         renderMarker(state, gl, info, [ax, ay, az + 0.05], [0.22, 0.88, 0.98], {
           size: 0.62,
           height: 0.045,
+        });
+      }
+      if (
+        attr.invisible &&
+        (attr.elevationType === 'overpass' || attr.elevationType === 'bridge') &&
+        typeof attr.upperZ === 'number'
+      ) {
+        renderMarker(state, gl, info, [ax, ay, attr.upperZ], [0.32, 0.88, 0.95], {
+          size: 0.9,
+          height: 0.03,
         });
       }
     }

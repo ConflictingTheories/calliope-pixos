@@ -15,9 +15,15 @@ import VfxPicker from '../../shared/components/VfxPicker.jsx';
 import { setEditorMode } from '../mapEditorMachines.js';
 import { rgbToHex } from '../model/mapDocument.js';
 import { FACINGS } from '../model/mapUi.js';
+import {
+  SURFACE_SNAP_PRESETS,
+  ANIMATED_DECOR_KINDS,
+  snapPresetLabel,
+} from '../model/placementSnap.js';
 import { SKYBOX_PRESETS, isPortalSprite } from '../render/mapWebGLRenderer.js';
 import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
 import { ProceduralZonePanel } from './ProceduralZonePanel.jsx';
+import { CellAttributesPanel } from './CellAttributesPanel.jsx';
 
 export function MapLayerInspector({
   editorMode,
@@ -30,6 +36,7 @@ export function MapLayerInspector({
   cells,
   heights,
   attributes,
+  setAttributes,
   tileset,
   tiles,
   tileOptions,
@@ -75,6 +82,8 @@ export function MapLayerInspector({
   setSelectedSprite,
   selectedObject,
   setSelectedObject,
+  selectedAnimatedTile,
+  setSelectedAnimatedTile,
   selectedLight,
   setSelectedLight,
   setSelectedCell,
@@ -92,6 +101,10 @@ export function MapLayerInspector({
   setSpriteIdInput,
   spriteFacing,
   setSpriteFacing,
+  placementSnapPreset = 'floor_center',
+  setPlacementSnapPreset,
+  animatedKindInput = 'tile',
+  setAnimatedKindInput,
   portalTargetMapInput,
   setPortalTargetMapInput,
   portalTargetPortalInput,
@@ -259,71 +272,91 @@ export function MapLayerInspector({
   return (
               <div id="map-mode-panel" role="tabpanel" aria-labelledby={`map-mode-${editorMode}`}>
                 {editorMode === 'tiles' && (
-                  <div className="map-editor__panel">
+                  <div className="map-editor__panel map-tiles-panel">
                     <div className="map-editor__panel-header">
-                      <span>Grid & View</span>
+                      <span>Map Canvas &amp; Grid</span>
+                      <span className="map-editor__count-badge">
+                        {cells[0]?.length || 0}×{cells.length || 0}
+                      </span>
                     </div>
-                    <div className="map-editor__panel-body">
-                      <div className="map-editor__row" style={{ flexWrap: 'wrap' }}>
-                        <label className="map-editor__toggle">
-                          <input
-                            type="checkbox"
-                            checked={showGrid}
-                            onChange={() => setShowGrid(v => !v)}
-                          />
-                          Show grid
-                        </label>
-                        <label className="map-editor__toggle">
-                          <input
-                            type="checkbox"
-                            checked={lightsEnabled}
-                            onChange={() => setLightsEnabled(v => !v)}
-                          />
-                          Preview lights
-                        </label>
-                        <label className="map-editor__toggle">
-                          <input
-                            type="checkbox"
-                            checked={skyboxEnabled}
-                            onChange={() => setSkyboxEnabled(v => !v)}
-                          />
-                          Preview skybox
-                        </label>
+                    <div className="map-editor__panel-body map-tiles-panel__body">
+                      <div className="map-tiles-panel__card">
+                        <div className="map-tiles-panel__card-title">Viewport Overlays</div>
+                        <div className="map-tiles-panel__toggles">
+                          <button
+                            type="button"
+                            className={`map-chip${showGrid ? ' is-active' : ''}`}
+                            onClick={() => setShowGrid(v => !v)}
+                          >
+                            Grid
+                          </button>
+                          <button
+                            type="button"
+                            className={`map-chip${lightsEnabled ? ' is-active' : ''}`}
+                            onClick={() => setLightsEnabled(v => !v)}
+                          >
+                            Lights
+                          </button>
+                          <button
+                            type="button"
+                            className={`map-chip${skyboxEnabled ? ' is-active' : ''}`}
+                            onClick={() => setSkyboxEnabled(v => !v)}
+                          >
+                            Skybox
+                          </button>
+                          <button
+                            type="button"
+                            className={`map-chip${heightHeatmap ? ' is-active' : ''}`}
+                            onClick={() => setHeightHeatmap(v => !v)}
+                          >
+                            Height Map
+                          </button>
+                        </div>
                       </div>
-                      <div className="map-editor__field">
-                        <label className="map-editor__label">Grid size</label>
-                        <div className="map-editor__row">
-                          <InputNumber
-                            min={1}
-                            value={newMapWidth}
-                            onChange={v => setNewMapWidth(Math.max(1, Math.round(v)))}
-                            aria-label="Map width"
-                          />
-                          <span className="map-editor__hint">×</span>
-                          <InputNumber
-                            min={1}
-                            value={newMapHeight}
-                            onChange={v => setNewMapHeight(Math.max(1, Math.round(v)))}
-                            aria-label="Map height"
-                          />
+
+                      <div className="map-tiles-panel__card">
+                        <div className="map-tiles-panel__card-title">Grid Dimensions</div>
+                        <div className="map-tiles-panel__size-grid">
+                          <label className="map-tiles-panel__dim">
+                            <span>W</span>
+                            <InputNumber
+                              min={1}
+                              value={newMapWidth}
+                              onChange={v => setNewMapWidth(Math.max(1, Math.round(v)))}
+                              aria-label="Map width"
+                            />
+                          </label>
+                          <span className="map-tiles-panel__times">×</span>
+                          <label className="map-tiles-panel__dim">
+                            <span>H</span>
+                            <InputNumber
+                              min={1}
+                              value={newMapHeight}
+                              onChange={v => setNewMapHeight(Math.max(1, Math.round(v)))}
+                              aria-label="Map height"
+                            />
+                          </label>
+                        </div>
+                        <div className="map-tiles-panel__actions">
                           <Button
                             size="sm"
                             appearance="default"
                             onClick={() => resizeMap(newMapWidth, newMapHeight)}
                           >
-                            Resize
+                            Apply Size
+                          </Button>
+                          <Button
+                            size="sm"
+                            appearance="ghost"
+                            onClick={async () => {
+                              if (await confirm('Clear every tile on this map?')) clearMap();
+                            }}
+                          >
+                            Clear Tiles
                           </Button>
                         </div>
                       </div>
-                      <Button
-                        size="sm"
-                        appearance="ghost"
-                        onClick={async () => {
-                          if (await confirm('Clear every tile on this map?')) clearMap();
-                        }}
-                      >
-                        Clear all tiles
-                      </Button>
+
                       {onGenerateProcedural && (
                         <ProceduralZonePanel
                           width={newMapWidth}
@@ -561,6 +594,28 @@ export function MapLayerInspector({
                         />
                       </div>
 
+                      {editorMode === 'sprites' && setPlacementSnapPreset && (
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Placement Surface Snap</label>
+                          <div className="map-snap-chips" role="group" aria-label="Sprite placement snap">
+                            {SURFACE_SNAP_PRESETS.map(p => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                className={`map-chip${placementSnapPreset === p.id ? ' is-active' : ''}`}
+                                onClick={() => {
+                                  setPlacementSnapPreset(p.id);
+                                  if (p.defaultFacing) setSpriteFacing(p.defaultFacing);
+                                }}
+                                title={p.description}
+                              >
+                                {p.shortLabel}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="map-editor__divider">
                         <div className="map-editor__section-title">
                           <span>
@@ -695,6 +750,30 @@ export function MapLayerInspector({
                           </select>
                         </div>
                       )}
+                      {setPlacementSnapPreset && (
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Door / Portal Surface Snap</label>
+                          <div className="map-snap-chips" role="group" aria-label="Portal surface snap">
+                            {SURFACE_SNAP_PRESETS.map(p => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                className={`map-chip${placementSnapPreset === p.id ? ' is-active' : ''}`}
+                                onClick={() => {
+                                  setPlacementSnapPreset(p.id);
+                                  if (p.defaultFacing) setSpriteFacing(p.defaultFacing);
+                                }}
+                                title={p.description}
+                              >
+                                {p.shortLabel}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="map-editor__hint">
+                            Snap doors and wall portals cleanly off walls without clipping.
+                          </div>
+                        </div>
+                      )}
                       <div className="map-editor__divider">
                         <div className="map-editor__section-title">
                           <span>Map Portals ({portalEntries.length})</span>
@@ -778,16 +857,46 @@ export function MapLayerInspector({
                 {editorMode === 'animatedTiles' && (
                   <div className="map-editor__panel">
                     <div className="map-editor__panel-header">
-                      <span>Animated tiles</span>
+                      <span>Animated Tiles &amp; Decor</span>
+                      <span className="map-editor__count-badge">{animatedTiles.length}</span>
                     </div>
                     <div className="map-editor__panel-body">
                       <div className="map-editor__info-banner">
                         <span>
-                          Click a cell to place an animated sprite (fire, water, fixtures).
+                          Place animated floor tiles, wall torches/banners, or ambient sprites.
+                          Pick a surface snap to align cleanly without wall clipping.
                         </span>
                       </div>
                       <div className="map-editor__field">
-                        <label className="map-editor__label">Sprite type</label>
+                        <label className="map-editor__label" htmlFor="animated-decor-kind">
+                          Placement Kind
+                        </label>
+                        <select
+                          id="animated-decor-kind"
+                          className="ps-input"
+                          value={animatedKindInput}
+                          onChange={e => {
+                            const nextKind = e.target.value;
+                            setAnimatedKindInput?.(nextKind);
+                            const meta = ANIMATED_DECOR_KINDS.find(k => k.id === nextKind);
+                            if (meta?.defaultSnap && setPlacementSnapPreset) {
+                              setPlacementSnapPreset(meta.defaultSnap);
+                              const snapMeta = SURFACE_SNAP_PRESETS.find(
+                                p => p.id === meta.defaultSnap
+                              );
+                              if (snapMeta?.defaultFacing) setSpriteFacing(snapMeta.defaultFacing);
+                            }
+                          }}
+                        >
+                          {ANIMATED_DECOR_KINDS.map(k => (
+                            <option key={k.id} value={k.id}>
+                              {k.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Sprite / Animation Asset</label>
                         {availableSprites.length > 0 ? (
                           <SelectPicker
                             data={availableSprites.map(type => ({ value: type, label: type }))}
@@ -808,6 +917,37 @@ export function MapLayerInspector({
                           />
                         )}
                       </div>
+                      {setPlacementSnapPreset && (
+                        <div className="map-editor__field">
+                          <label className="map-editor__label">Surface &amp; Wall Snap</label>
+                          <div className="map-snap-chips" role="group" aria-label="Animated decor snap">
+                            {SURFACE_SNAP_PRESETS.map(p => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                className={`map-chip${placementSnapPreset === p.id ? ' is-active' : ''}`}
+                                onClick={() => {
+                                  setPlacementSnapPreset(p.id);
+                                  if (p.defaultFacing) setSpriteFacing(p.defaultFacing);
+                                }}
+                                title={p.description}
+                              >
+                                {p.shortLabel}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div className="map-editor__field">
+                        <label className="map-editor__label">Facing</label>
+                        <SelectPicker
+                          data={FACINGS}
+                          value={spriteFacing}
+                          onChange={v => setSpriteFacing(v)}
+                          cleanable={false}
+                          block
+                        />
+                      </div>
                       <div className="map-editor__divider">
                         <div className="map-editor__section-title">
                           <span>Placed ({animatedTiles.length})</span>
@@ -815,16 +955,18 @@ export function MapLayerInspector({
                         <div className="map-editor__scroll-list">
                           {animatedTiles.map((tile, idx) =>
                             renderPlacedItem(tile, idx, {
-                              swatch: '#e8c65a',
-                              title: tile.type,
-                              meta: `Animated · [${(tile.pos || []).join(', ')}]`,
-                              selected: -1,
-                              onToggle: () => {},
+                              swatch: tile.kind === 'wall_decor' ? '#38bdf8' : '#e8c65a',
+                              title: tile.id || tile.type,
+                              meta: `${snapPresetLabel(tile.snapPreset || tile.mountSurface)} · ${tile.type} · [${(tile.pos || []).join(', ')}]`,
+                              selected: selectedAnimatedTile,
+                              onToggle: next => setSelectedAnimatedTile?.(next),
                               onRemove: () => removeAnimatedTile(idx),
                             })
                           )}
                           {animatedTiles.length === 0 && (
-                            <div className="map-editor__hint">No animated tiles placed yet.</div>
+                            <div className="map-editor__hint">
+                              No animated tiles or decor placed yet — click the map to add one.
+                            </div>
                           )}
                         </div>
                       </div>
@@ -877,19 +1019,16 @@ export function MapLayerInspector({
                 )}
 
                 {editorMode === 'attributes' && (
-                  <div className="map-editor__panel">
-                    <div className="map-editor__panel-header">
-                      <span>Cell Attributes</span>
-                    </div>
-                    <div className="map-editor__panel-body">
-                      <div className="map-editor__info-banner">
-                        <span>
-                          Click any cell in the preview to inspect & edit its walkability, geo
-                          panel, and event script in the right inspector.
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <CellAttributesPanel
+                    cells={cells}
+                    heights={heights}
+                    attributes={attributes}
+                    setAttributes={setAttributes}
+                    selectedCell={selectedCell}
+                    setSelectedCell={setSelectedCell}
+                    pushHistory={pushHistory}
+                    toast={toast}
+                  />
                 )}
 
                 {editorMode === 'triggers' && (
@@ -1428,6 +1567,7 @@ MapLayerInspector.propTypes = {
   cells: PropTypes.array.isRequired,
   heights: PropTypes.array.isRequired,
   attributes: PropTypes.array.isRequired,
+  setAttributes: PropTypes.func,
   tileset: PropTypes.object,
   tiles: PropTypes.object,
   tileOptions: PropTypes.array.isRequired,
@@ -1473,6 +1613,8 @@ MapLayerInspector.propTypes = {
   setSelectedSprite: PropTypes.func.isRequired,
   selectedObject: PropTypes.number,
   setSelectedObject: PropTypes.func.isRequired,
+  selectedAnimatedTile: PropTypes.number,
+  setSelectedAnimatedTile: PropTypes.func,
   selectedLight: PropTypes.number,
   setSelectedLight: PropTypes.func.isRequired,
   setSelectedCell: PropTypes.func.isRequired,
@@ -1490,6 +1632,10 @@ MapLayerInspector.propTypes = {
   setSpriteIdInput: PropTypes.func.isRequired,
   spriteFacing: PropTypes.string.isRequired,
   setSpriteFacing: PropTypes.func.isRequired,
+  placementSnapPreset: PropTypes.string,
+  setPlacementSnapPreset: PropTypes.func,
+  animatedKindInput: PropTypes.string,
+  setAnimatedKindInput: PropTypes.func,
   portalTargetMapInput: PropTypes.string.isRequired,
   setPortalTargetMapInput: PropTypes.func.isRequired,
   portalTargetPortalInput: PropTypes.string.isRequired,

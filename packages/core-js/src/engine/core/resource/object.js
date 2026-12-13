@@ -210,6 +210,13 @@ export default class ModelObject extends Loadable {
     }
     if (instanceData.facing && instanceData.facing !== 0) this.facing = instanceData.facing;
     if (instanceData.zones && instanceData.zones !== null) this.zones = instanceData.zones;
+    if (instanceData.contactMode !== undefined) this.contactMode = instanceData.contactMode;
+    if (instanceData.surfaceOffsetZ !== undefined)
+      this.surfaceOffsetZ = instanceData.surfaceOffsetZ;
+    if (instanceData.contactFootprint !== undefined)
+      this.contactFootprint = instanceData.contactFootprint;
+    if (instanceData.underpassWalkable !== undefined)
+      this.underpassWalkable = instanceData.underpassWalkable;
 
     if (this.isGLTF && Array.isArray(this.gltfMeshes) && this.gltfMeshes.length > 0) {
       let maxX = null,
@@ -237,18 +244,35 @@ export default class ModelObject extends Loadable {
       const sz = Math.max(0.001, (maxZ ?? 1) - (minZ ?? 0));
       this.size = new Vector(sx, sz, sy);
       const norm = 1 / Math.max(sx, sz, 0.001);
-      this.scale = new Vector(norm, norm, norm);
-      if (Array.isArray(instanceData.scale)) {
-        this.scale = new Vector(
-          norm * (instanceData.scale[0] ?? 1),
-          norm * (instanceData.scale[1] ?? 1),
-          norm * (instanceData.scale[2] ?? 1)
-        );
+      const reqScale = instanceData.scale;
+      let ux = 1,
+        uy = 1,
+        uz = 1;
+      if (Array.isArray(reqScale)) {
+        ux = Number(reqScale[0] ?? 1);
+        uy = Number(reqScale[1] ?? 1);
+        uz = Number(reqScale[2] ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else if (typeof reqScale === 'number') {
+        ux = uy = uz = reqScale;
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else if (reqScale && typeof reqScale.x === 'number' && !instanceData.useScale) {
+        ux = Number(reqScale.x ?? 1);
+        uy = Number(reqScale.y ?? 1);
+        uz = Number(reqScale.z ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
       } else if (instanceData.useScale) {
-        this.scale = Array.isArray(instanceData.useScale)
+        const us = Array.isArray(instanceData.useScale)
           ? new Vector(...instanceData.useScale)
           : instanceData.useScale;
+        ux = Number(us.x ?? 1);
+        uy = Number(us.y ?? 1);
+        uz = Number(us.z ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else {
+        this.scale = new Vector(norm, norm, norm);
       }
+      this.userScale = [ux, uy, uz];
       this.drawOffset = new Vector(0.5, 0.5, 0);
       if (this.gltfAnimations?.length > 0 && this.animationAutoplay !== false) {
         this.playAnimation(this.animation ?? this.gltfAnimations[0].name, {
@@ -281,19 +305,36 @@ export default class ModelObject extends Loadable {
 
       let size = new Vector(maxX - minX, maxZ - minZ, maxY - minY);
       this.size = size;
-      const norm = 1 / Math.max(size.x, size.z, 0.001);
-      this.scale = new Vector(norm, norm, norm);
-      if (Array.isArray(instanceData.scale)) {
-        this.scale = new Vector(
-          norm * (instanceData.scale[0] ?? 1),
-          norm * (instanceData.scale[1] ?? 1),
-          norm * (instanceData.scale[2] ?? 1)
-        );
+      const norm = 1 / Math.max(size.x, size.y, size.z, 0.001);
+      const reqScale = instanceData.scale;
+      let ux = 1,
+        uy = 1,
+        uz = 1;
+      if (Array.isArray(reqScale)) {
+        ux = Number(reqScale[0] ?? 1);
+        uy = Number(reqScale[1] ?? 1);
+        uz = Number(reqScale[2] ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else if (typeof reqScale === 'number') {
+        ux = uy = uz = reqScale;
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else if (reqScale && typeof reqScale.x === 'number' && !instanceData.useScale) {
+        ux = Number(reqScale.x ?? 1);
+        uy = Number(reqScale.y ?? 1);
+        uz = Number(reqScale.z ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
       } else if (instanceData.useScale) {
-        this.scale = Array.isArray(instanceData.useScale)
+        const us = Array.isArray(instanceData.useScale)
           ? new Vector(...instanceData.useScale)
           : instanceData.useScale;
+        ux = Number(us.x ?? 1);
+        uy = Number(us.y ?? 1);
+        uz = Number(us.z ?? 1);
+        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
+      } else {
+        this.scale = new Vector(norm, norm, norm);
       }
+      this.userScale = [ux, uy, uz];
       this.drawOffset = new Vector(0.5, 0.5, 0);
       this.mesh = mesh;
       this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);

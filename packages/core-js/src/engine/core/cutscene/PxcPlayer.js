@@ -1278,7 +1278,7 @@ export default class PxcPlayer {
       const tz =
         params[2] !== undefined
           ? Number(params[2])
-          : (zone?.getHeight?.(tx, ty) ?? spr.pos?.z ?? 0);
+          : (zone?.getHeight?.(tx, ty, spr.pos?.z) ?? spr.pos?.z ?? 0);
       if (spr.pos) {
         spr.pos.x = tx;
         spr.pos.y = ty;
@@ -1308,7 +1308,7 @@ export default class PxcPlayer {
           if (spr.pos) {
             spr.pos.x = nx;
             spr.pos.y = ny;
-            const hz = zone?.getHeight?.(nx, ny);
+            const hz = zone?.getHeight?.(nx, ny, spr.pos.z);
             if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
           }
           await this.wait(Math.round(durationMs / steps));
@@ -1316,7 +1316,7 @@ export default class PxcPlayer {
         if (spr.pos) {
           spr.pos.x = tx;
           spr.pos.y = ty;
-          const hz = zone?.getHeight?.(tx, ty);
+          const hz = zone?.getHeight?.(tx, ty, spr.pos.z);
           if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
         }
         spr.playAnimation?.('idle');

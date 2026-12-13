@@ -72,8 +72,10 @@ export default class ResourceManager {
 
   /**
    * Clears cached textures/colors bound to a previous WebGL context and disposes GPU resources.
+   * @param {GLEngine|null} [expectedEngine=null] - If provided, only resets when owned by this engine.
    */
-  resetGlCaches() {
+  resetGlCaches(expectedEngine = null) {
+    if (expectedEngine && this.engine && this.engine !== expectedEngine) return;
     const gl = this.engine?.gl;
     for (const tex of Object.values(this.textures || {})) {
       if (typeof tex?.dispose === 'function') {

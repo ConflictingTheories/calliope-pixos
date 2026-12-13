@@ -578,6 +578,9 @@ function UnifiedMapEditor({
       (editorMode === 'objects' &&
         entities.selectedObject != null &&
         objects[entities.selectedObject]) ||
+      (editorMode === 'animatedTiles' &&
+        entities.selectedAnimatedTile != null &&
+        animatedTiles[entities.selectedAnimatedTile]) ||
       (editorMode === 'lights' &&
         entities.selectedLight != null &&
         lights[entities.selectedLight]) ||
@@ -598,6 +601,7 @@ function UnifiedMapEditor({
         entryName={entryName}
         cells={cells}
         heights={heights}
+        attributes={attributes}
         tileset={tileset}
         tiles={tiles}
         editorMode={editorMode}
@@ -669,6 +673,7 @@ function UnifiedMapEditor({
                 cells={cells}
                 heights={heights}
                 attributes={attributes}
+                setAttributes={setAttributes}
                 tileOptions={tileOptions}
                 atlasImage={atlasImage}
                 currentTool={currentTool}
@@ -901,6 +906,8 @@ function UnifiedMapEditor({
               setSprites={setSprites}
               objects={objects}
               setObjects={setObjects}
+              animatedTiles={animatedTiles}
+              setAnimatedTiles={setAnimatedTiles}
               lights={lights}
               setLights={setLights}
               selectedCell={selectedCell}

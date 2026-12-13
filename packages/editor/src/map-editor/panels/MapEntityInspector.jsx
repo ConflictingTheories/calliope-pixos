@@ -14,6 +14,12 @@ import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
 import { inBounds, rgbToHex, hexToRgb } from '../model/mapDocument.js';
 import { FACINGS } from '../model/mapUi.js';
 import {
+  SURFACE_SNAP_PRESETS,
+  ANIMATED_DECOR_KINDS,
+  OBJECT_CONTACT_MODES,
+  computeSnappedPlacement,
+} from '../model/placementSnap.js';
+import {
   BUILT_IN_BEHAVIORS,
   SCRIPT_HOOKS,
   isPortalSprite,
@@ -29,12 +35,16 @@ export function MapEntityInspector({
   setSprites,
   objects,
   setObjects,
+  animatedTiles = [],
+  setAnimatedTiles,
   lights,
   setLights,
   selectedSprite,
   setSelectedSprite,
   selectedObject,
   setSelectedObject,
+  selectedAnimatedTile,
+  setSelectedAnimatedTile,
   selectedLight,
   setSelectedLight,
   selectedCell,
@@ -43,6 +53,8 @@ export function MapEntityInspector({
   removeSprite,
   updateObject,
   removeObject,
+  updateAnimatedTile,
+  removeAnimatedTile,
   updateLight,
   removeLight,
   availableSprites,
@@ -126,6 +138,11 @@ export function MapEntityInspector({
         setObjects(nextObjects);
         setSelectedObject(nextObjects.length - 1);
         pushHistory(cells, heights, attributes, { objects: nextObjects });
+      } else if (kind === 'animatedTile' && setAnimatedTiles) {
+        const nextAnimated = [...animatedTiles, copy];
+        setAnimatedTiles(nextAnimated);
+        setSelectedAnimatedTile?.(nextAnimated.length - 1);
+        pushHistory(cells, heights, attributes, { animatedTiles: nextAnimated });
       } else {
         const nextSprites = [...sprites, copy];
         setSprites(nextSprites);
@@ -141,6 +158,30 @@ export function MapEntityInspector({
       updateFn(idx, { pos: [nx, ny, pos[2] ?? 0] });
     };
 
+    const applySnapPreset = (presetId, customClearance) => {
+      const cellX = Math.round(pos[0] ?? 0);
+      const cellY = Math.round(pos[1] ?? 0);
+      const groundZ = heights[cellY]?.[cellX] ?? 0;
+      const cellAttr = attributes[cellY]?.[cellX];
+      const upperZ = typeof cellAttr?.upperZ === 'number' ? cellAttr.upperZ : null;
+      const snapped = computeSnappedPlacement({
+        cellX,
+        cellY,
+        groundZ,
+        upperZ,
+        preset: presetId,
+        facing: item.facing || 'Down',
+        clearance: customClearance ?? item.depthBias ?? 0.06,
+      });
+      updateFn(idx, {
+        pos: snapped.pos,
+        facing: snapped.facing,
+        mountSurface: snapped.mountSurface,
+        snapPreset: snapped.snapPreset,
+        depthBias: snapped.depthBias,
+      });
+    };
+
     return (
       <div className="map-editor__panel">
         <div className="map-editor__panel-header">
@@ -151,8 +192,10 @@ export function MapEntityInspector({
                 ? 'Light'
                 : kind === 'objects'
                   ? 'Object'
-                  : 'Sprite'}
-            : {item.id}
+                  : kind === 'animatedTile'
+                    ? 'Animated Decor'
+                    : 'Sprite'}
+            : {item.id || item.type}
           </span>
           <div style={{ display: 'flex', gap: 4 }}>
             <Button size="sm" appearance="ghost" onClick={duplicateEntity} title="Duplicate entity">
@@ -438,6 +481,106 @@ export function MapEntityInspector({
                           ))}
                         </div>
                       </div>
+
+                      <div className="map-editor__divider">
+                        <div className="map-editor__section-title">
+                          <span>Contact &amp; Walkable Surface</span>
+                        </div>
+                        <div className="map-editor__field" style={{ marginTop: 6 }}>
+                          <label className="map-editor__label" htmlFor="inspector-object-contact">
+                            Collision / Walkability Mode
+                          </label>
+                          <select
+                            id="inspector-object-contact"
+                            className="ps-input"
+                            value={item.contactMode || 'solid'}
+                            onChange={e => {
+                              const nextMode = e.target.value;
+                              updateFn(idx, {
+                                contactMode: nextMode,
+                                ...(nextMode === 'walkable_top'
+                                  ? {
+                                      surfaceOffsetZ: item.surfaceOffsetZ ?? 0,
+                                      underpassWalkable: item.underpassWalkable !== false,
+                                    }
+                                  : {}),
+                              });
+                            }}
+                          >
+                            {OBJECT_CONTACT_MODES.map(m => (
+                              <option key={m.id} value={m.id}>
+                                {m.label}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="map-editor__hint">
+                            {OBJECT_CONTACT_MODES.find(
+                              m => m.id === (item.contactMode || 'solid')
+                            )?.description}
+                          </div>
+                        </div>
+                        {(item.contactMode || 'solid') === 'walkable_top' && (
+                          <>
+                            <div className="map-editor__field" style={{ marginTop: 6 }}>
+                              <label className="map-editor__label">
+                                Deck Z Offset (relative to top of model)
+                              </label>
+                              <InputNumber
+                                step={0.1}
+                                value={item.surfaceOffsetZ ?? 0}
+                                onChange={v => updateFn(idx, { surfaceOffsetZ: Number(v) || 0 })}
+                                aria-label="Walkable surface Z offset"
+                              />
+                            </div>
+                            <div className="map-editor__field" style={{ marginTop: 6 }}>
+                              <label className="map-editor__label">
+                                Walkable Footprint W × D (tiles, optional override)
+                              </label>
+                              <div className="map-editor__row">
+                                <InputNumber
+                                  min={0.5}
+                                  step={0.5}
+                                  value={item.contactFootprint?.[0] ?? 1}
+                                  onChange={v =>
+                                    updateFn(idx, {
+                                      contactFootprint: [
+                                        Math.max(0.5, Number(v) || 1),
+                                        item.contactFootprint?.[1] ?? 1,
+                                      ],
+                                    })
+                                  }
+                                  aria-label="Walkable footprint width"
+                                />
+                                <span className="map-editor__hint">×</span>
+                                <InputNumber
+                                  min={0.5}
+                                  step={0.5}
+                                  value={item.contactFootprint?.[1] ?? 1}
+                                  onChange={v =>
+                                    updateFn(idx, {
+                                      contactFootprint: [
+                                        item.contactFootprint?.[0] ?? 1,
+                                        Math.max(0.5, Number(v) || 1),
+                                      ],
+                                    })
+                                  }
+                                  aria-label="Walkable footprint depth"
+                                />
+                              </div>
+                            </div>
+                            <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                              <input
+                                type="checkbox"
+                                checked={item.underpassWalkable !== false}
+                                onChange={e =>
+                                  updateFn(idx, { underpassWalkable: e.target.checked })
+                                }
+                              />
+                              Allow passing underneath (bridge / arch)
+                            </label>
+                          </>
+                        )}
+                      </div>
                     </>
                   )}
 
@@ -516,6 +659,26 @@ export function MapEntityInspector({
               );
             })()}
 
+          {kind === 'animatedTile' && (
+            <div className="map-editor__field">
+              <label className="map-editor__label" htmlFor="inspector-animated-kind">
+                Decor Kind
+              </label>
+              <select
+                id="inspector-animated-kind"
+                className="ps-input"
+                value={item.kind || 'tile'}
+                onChange={e => updateFn(idx, { kind: e.target.value })}
+              >
+                {ANIMATED_DECOR_KINDS.map(k => (
+                  <option key={k.id} value={k.id}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {kind !== 'light' && (
             <div className="map-editor__field">
               <label className="map-editor__label">Facing</label>
@@ -593,6 +756,37 @@ export function MapEntityInspector({
                 </Button>
               )}
             </div>
+            {(kind === 'sprites' || kind === 'portals' || kind === 'animatedTile') && (
+              <div className="map-editor__field" style={{ marginTop: 8 }}>
+                <label className="map-editor__label">Surface &amp; Wall Snap</label>
+                <div className="map-snap-chips" role="group" aria-label="Snap entity to surface">
+                  {SURFACE_SNAP_PRESETS.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`map-chip${(item.snapPreset || 'floor_center') === p.id ? ' is-active' : ''}`}
+                      onClick={() => applySnapPreset(p.id)}
+                      title={p.description}
+                    >
+                      {p.shortLabel}
+                    </button>
+                  ))}
+                </div>
+                {(item.snapPreset?.startsWith('wall_') || item.snapPreset === 'floor_overlay') && (
+                  <div className="map-editor__row" style={{ marginTop: 6, alignItems: 'center' }}>
+                    <span className="map-editor__hint">Anti-clip offset</span>
+                    <InputNumber
+                      min={0.01}
+                      max={0.25}
+                      step={0.01}
+                      value={item.depthBias ?? 0.06}
+                      onChange={v => applySnapPreset(item.snapPreset, Number(v) || 0.06)}
+                      aria-label="Anti-clipping clearance offset"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {isPortal && (
@@ -854,6 +1048,19 @@ export function MapEntityInspector({
         updateObject,
         removeObject,
         'objects'
+      );
+    }
+    if (
+      editorMode === 'animatedTiles' &&
+      selectedAnimatedTile != null &&
+      animatedTiles[selectedAnimatedTile]
+    ) {
+      return renderEntityInspector(
+        animatedTiles[selectedAnimatedTile],
+        selectedAnimatedTile,
+        updateAnimatedTile,
+        removeAnimatedTile,
+        'animatedTile'
       );
     }
     if (editorMode === 'lights' && selectedLight != null && lights[selectedLight]) {
@@ -1119,24 +1326,44 @@ export function MapEntityInspector({
               )}
 
               {(cellAttr.elevationType === 'overpass' || cellAttr.elevationType === 'bridge') && (
-                <label className="map-editor__toggle" style={{ marginTop: 6 }}>
-                  <input
-                    type="checkbox"
-                    checked={cellAttr.underpassWalkable !== false}
-                    onChange={e => {
-                      const next = attributes.map((row, j) =>
-                        row.map((attr, i) =>
-                          j === selectedCell.y && i === selectedCell.x
-                            ? { ...attr, underpassWalkable: e.target.checked }
-                            : attr
-                        )
-                      );
-                      setAttributes(next);
-                      pushHistory(cells, heights, next);
-                    }}
-                  />
-                  Underpass Walkable (Pass Underneath)
-                </label>
+                <>
+                  <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(cellAttr.invisible)}
+                      onChange={e => {
+                        const next = attributes.map((row, j) =>
+                          row.map((attr, i) =>
+                            j === selectedCell.y && i === selectedCell.x
+                              ? { ...attr, invisible: e.target.checked }
+                              : attr
+                          )
+                        );
+                        setAttributes(next);
+                        pushHistory(cells, heights, next);
+                      }}
+                    />
+                    Invisible Walkway (No Deck Mesh — for 3D Bridges)
+                  </label>
+                  <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                    <input
+                      type="checkbox"
+                      checked={cellAttr.underpassWalkable !== false}
+                      onChange={e => {
+                        const next = attributes.map((row, j) =>
+                          row.map((attr, i) =>
+                            j === selectedCell.y && i === selectedCell.x
+                              ? { ...attr, underpassWalkable: e.target.checked }
+                              : attr
+                          )
+                        );
+                        setAttributes(next);
+                        pushHistory(cells, heights, next);
+                      }}
+                    />
+                    Underpass Walkable (Pass Underneath)
+                  </label>
+                </>
               )}
             </div>
           </div>
@@ -1160,12 +1387,16 @@ MapEntityInspector.propTypes = {
   setSprites: PropTypes.func.isRequired,
   objects: PropTypes.array.isRequired,
   setObjects: PropTypes.func.isRequired,
+  animatedTiles: PropTypes.array,
+  setAnimatedTiles: PropTypes.func,
   lights: PropTypes.array.isRequired,
   setLights: PropTypes.func.isRequired,
   selectedSprite: PropTypes.number,
   setSelectedSprite: PropTypes.func.isRequired,
   selectedObject: PropTypes.number,
   setSelectedObject: PropTypes.func.isRequired,
+  selectedAnimatedTile: PropTypes.number,
+  setSelectedAnimatedTile: PropTypes.func,
   selectedLight: PropTypes.number,
   setSelectedLight: PropTypes.func.isRequired,
   selectedCell: PropTypes.object,
@@ -1174,6 +1405,8 @@ MapEntityInspector.propTypes = {
   removeSprite: PropTypes.func.isRequired,
   updateObject: PropTypes.func.isRequired,
   removeObject: PropTypes.func.isRequired,
+  updateAnimatedTile: PropTypes.func,
+  removeAnimatedTile: PropTypes.func,
   updateLight: PropTypes.func.isRequired,
   removeLight: PropTypes.func.isRequired,
   availableSprites: PropTypes.array.isRequired,

@@ -220,11 +220,21 @@ export function createZoneBindings({ engine, envScope, pixoscript, toPlainVal, t
       }
       return true;
     },
-    get_cell_height: (x, y) => {
+    get_cell_height: (x, y, currentZ) => {
       const world = engine.world || engine.spritz?.world;
       const zone = world?.currentZone || envScope.zone || envScope.map;
       if (!zone || typeof zone.getHeight !== 'function') return 0;
-      const h = zone.getHeight(Number(x) + 0.5, Number(y) + 0.5);
+      let refZ = typeof currentZ === 'number' && !Number.isNaN(currentZ) ? currentZ : null;
+      if (refZ === null) {
+        const avatar =
+          zone.avatar ||
+          zone.getSpriteById?.('avatar') ||
+          world?.spriteDict?.avatar ||
+          zone.spriteList?.find?.(s => s?.bindCamera);
+        const az = Array.isArray(avatar?.pos) ? avatar.pos[2] : avatar?.pos?.z;
+        if (typeof az === 'number' && !Number.isNaN(az)) refZ = az;
+      }
+      const h = zone.getHeight(Number(x) + 0.5, Number(y) + 0.5, refZ);
       return typeof h === 'number' && !Number.isNaN(h) ? h : 0;
     },
     highlight_units: (units, style) => {

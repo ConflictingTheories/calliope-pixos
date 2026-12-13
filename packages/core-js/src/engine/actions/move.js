@@ -45,7 +45,29 @@ export default {
       this.sprite.pos.y = this.to.y;
       let hx = this.sprite.pos.x + this.sprite.hotspotOffset.x;
       let hy = this.sprite.pos.y + this.sprite.hotspotOffset.y;
-      this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy);
+      let refZ = this.sprite.pos.z;
+      if (this.sprite.zone?.getCellAttribute) {
+        const fromLocalX = Math.floor(this.from.x) - (this.sprite.zone.bounds?.[0] ?? 0);
+        const fromLocalY = Math.floor(this.from.y) - (this.sprite.zone.bounds?.[1] ?? 0);
+        const fromAttr = this.sprite.zone.getCellAttribute(fromLocalX, fromLocalY);
+        if (
+          (fromAttr?.elevationType === 'stairs' || fromAttr?.elevationType === 'ladder') &&
+          typeof fromAttr.upperZ === 'number'
+        ) {
+          const stepDx = Math.round(this.to.x - this.from.x);
+          const stepDy = Math.round(this.to.y - this.from.y);
+          const dir = String(fromAttr.stairsDir || 'N').toUpperCase();
+          const climbedOut =
+            (dir === 'N' && stepDy > 0) ||
+            (dir === 'S' && stepDy < 0) ||
+            (dir === 'E' && stepDx > 0) ||
+            (dir === 'W' && stepDx < 0);
+          if (climbedOut) {
+            refZ = Math.max(refZ, fromAttr.upperZ);
+          }
+        }
+      }
+      this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy, refZ);
       this.onStep();
       this.sprite.setAnimation?.(this.sprite.defaultAnimation || 'idle');
       return true;
@@ -54,7 +76,7 @@ export default {
       this.sprite.pos.y = this.from.y + frac * (this.to.y - this.from.y);
       let hx = this.sprite.pos.x + this.sprite.hotspotOffset.x;
       let hy = this.sprite.pos.y + this.sprite.hotspotOffset.y;
-      this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy);
+      this.sprite.pos.z = this.sprite.zone.getHeight(hx, hy, this.sprite.pos.z);
       if (!this.sprite.animations?.walk) {
         let newFrame = Math.floor(frac * 4);
         if (newFrame !== this.sprite.animFrame) this.sprite.setFrame(newFrame);

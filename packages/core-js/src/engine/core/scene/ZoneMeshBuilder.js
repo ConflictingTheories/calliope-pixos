@@ -337,10 +337,17 @@ export function buildZoneChunks(zone) {
             }
           }
 
-          // Multi-level Overpass / Bridge deck slab (walkable above, underpass below)
-          const cellAttr = zone.attributes?.[j]?.[i];
+          // Multi-level Overpass / Bridge / Stairs / Ladder geometry
+          // Skip emitting solid geometry when `cellAttr.invisible` is true (e.g. invisible walkway over water / 3D bridge)
+          const cellAttr =
+            typeof zone.getCellAttribute === 'function'
+              ? zone.getCellAttribute(i, j)
+              : Array.isArray(zone.attributes)
+                ? zone.attributes[j]?.[i]
+                : zone.attributes?.cells?.[j]?.[i];
           if (
             cellAttr &&
+            !cellAttr.invisible &&
             (cellAttr.elevationType === 'overpass' || cellAttr.elevationType === 'bridge') &&
             typeof cellAttr.upperZ === 'number' &&
             cellAttr.upperZ > zTop + 0.05
@@ -384,6 +391,68 @@ export function buildZoneChunks(zone) {
                 chunkAO,
                 chunkEmissive
               );
+            }
+          } else if (
+            cellAttr &&
+            !cellAttr.invisible &&
+            cellAttr.elevationType === 'stairs' &&
+            typeof cellAttr.upperZ === 'number' &&
+            cellAttr.upperZ > zTop + 0.05
+          ) {
+            const upperZ = cellAttr.upperZ;
+            const dir = String(cellAttr.stairsDir || 'N').toUpperCase();
+            const steps = 4;
+            const stepUV = resolveCliffUVRect(
+              zone.tileset,
+              cellAttr.upperTile || lastTileId,
+              cellAttr.upperTile || lastTexId
+            );
+            const [su0, sv0, su1, sv1] = stepUV;
+            for (let s = 0; s < steps; s++) {
+              const t0 = s / steps;
+              const t1 = (s + 1) / steps;
+              const szTop = zTop + (upperZ - zTop) * t1;
+              let x0 = wx,
+                x1 = wx + 1,
+                y0 = wy,
+                y1 = wy + 1;
+              if (dir === 'N') {
+                y0 = wy + t0;
+                y1 = wy + t1;
+              } else if (dir === 'S') {
+                y0 = wy + (1 - t1);
+                y1 = wy + (1 - t0);
+              } else if (dir === 'E') {
+                x0 = wx + t0;
+                x1 = wx + t1;
+              } else if (dir === 'W') {
+                x0 = wx + (1 - t1);
+                x1 = wx + (1 - t0);
+              }
+              // Step tread top
+              chunkVerts.push(x0, y0, szTop, x1, y0, szTop, x1, y1, szTop, x0, y0, szTop, x1, y1, szTop, x0, y1, szTop);
+              chunkTex.push(su0, sv0, su1, sv0, su1, sv1, su0, sv0, su1, sv1, su0, sv1);
+              for (let v = 0; v < 6; v++) {
+                chunkNorms.push(0, 0, 1);
+                chunkAO.push(0.92);
+                chunkEmissive.push(0);
+              }
+              // Step riser face
+              const riserZ0 = s === 0 ? zTop : zTop + (upperZ - zTop) * t0;
+              if (dir === 'N') {
+                chunkVerts.push(x0, y0, riserZ0, x1, y0, riserZ0, x1, y0, szTop, x0, y0, riserZ0, x1, y0, szTop, x0, y0, szTop);
+                for (let v = 0; v < 6; v++) { chunkNorms.push(0, -1, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+              } else if (dir === 'S') {
+                chunkVerts.push(x0, y1, riserZ0, x1, y1, riserZ0, x1, y1, szTop, x0, y1, riserZ0, x1, y1, szTop, x0, y1, szTop);
+                for (let v = 0; v < 6; v++) { chunkNorms.push(0, 1, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+              } else if (dir === 'E') {
+                chunkVerts.push(x0, y0, riserZ0, x0, y1, riserZ0, x0, y1, szTop, x0, y0, riserZ0, x0, y1, szTop, x0, y0, szTop);
+                for (let v = 0; v < 6; v++) { chunkNorms.push(-1, 0, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+              } else {
+                chunkVerts.push(x1, y0, riserZ0, x1, y1, riserZ0, x1, y1, szTop, x1, y0, riserZ0, x1, y1, szTop, x1, y0, szTop);
+                for (let v = 0; v < 6; v++) { chunkNorms.push(1, 0, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+              }
+              chunkTex.push(su0, sv0, su1, sv0, su1, sv1, su0, sv0, su1, sv1, su0, sv1);
             }
           }
 

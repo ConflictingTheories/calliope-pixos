@@ -671,13 +671,18 @@ export default class InputManager {
   }
 
   /**
-   * Clears registered script hooks and transient input state on shutdown.
+   * Clears registered script hooks, mode mappings, and transient input state on shutdown.
    */
   clearHooks() {
     this.hooks = {};
+    this.mappings = {};
+    this.currentMode = 'default';
     this.actionStates = {};
     this.actionPressed = {};
     this.lastActionTime = {};
     this.virtualActions = {};
+    if (this.mouse) {
+      this.mouse.clickedTile = null;
+    }
   }
 }

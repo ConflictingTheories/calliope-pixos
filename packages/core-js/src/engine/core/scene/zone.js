@@ -1406,23 +1406,104 @@ export default class Zone extends Loadable {
    * @param {number} y
    * @returns {Array<{ z: number, type: string, walkable: boolean, stairsDir?: string }>}
    */
+  /**
+   * Safely reads cell attribute object for local grid coordinates (localX, localY),
+   * supporting both legacy 2D array `attributes[y][x]` and `{ geoPanels, geoSymbols, cells }`.
+   */
+  getCellAttribute = (localX, localY) => {
+    if (!this.attributes) return null;
+    if (Array.isArray(this.attributes)) {
+      return this.attributes[localY]?.[localX] || null;
+    }
+    if (Array.isArray(this.attributes.cells)) {
+      return this.attributes.cells[localY]?.[localX] || null;
+    }
+    return null;
+  };
+
+  _getObjectContactBounds = o => {
+    const px = Array.isArray(o?.pos) ? (o.pos[0] ?? 0) : (o?.pos?.x ?? 0);
+    const py = Array.isArray(o?.pos) ? (o.pos[1] ?? 0) : (o?.pos?.y ?? 0);
+    const pz = Array.isArray(o?.pos) ? (o.pos[2] ?? 0) : (o?.pos?.z ?? 0);
+    // Match ModelObject.draw() which centers models at (pos.x + drawOffset.x, pos.y + drawOffset.y)
+    const ox = Array.isArray(o?.drawOffset)
+      ? (o.drawOffset[0] ?? 0.5)
+      : typeof o?.drawOffset?.x === 'number'
+        ? o.drawOffset.x
+        : 0.5;
+    const oy = Array.isArray(o?.drawOffset)
+      ? (o.drawOffset[1] ?? 0.5)
+      : typeof o?.drawOffset?.y === 'number'
+        ? o.drawOffset.y
+        : 0.5;
+    const cx = px + ox;
+    const cy = py + oy;
+    const sx = Array.isArray(o?.scale)
+      ? (o.scale[0] ?? 1)
+      : typeof o?.scale === 'number'
+        ? o.scale
+        : (o?.scale?.x ?? 1);
+    const sy = Array.isArray(o?.scale)
+      ? (o.scale[1] ?? 1)
+      : typeof o?.scale === 'number'
+        ? o.scale
+        : (o?.scale?.y ?? 1);
+    const sz = Array.isArray(o?.scale)
+      ? (o.scale[2] ?? 1)
+      : typeof o?.scale === 'number'
+        ? o.scale
+        : (o?.scale?.z ?? 1);
+    const fp = o?.contactFootprint;
+    // When contactFootprint is explicitly specified in tiles, scale by logical userScale (not raw model norm)
+    const ux = Array.isArray(o?.userScale) ? (o.userScale[0] ?? 1) : sx;
+    const uy = Array.isArray(o?.userScale) ? (o.userScale[1] ?? 1) : sy;
+    const halfX = Array.isArray(fp)
+      ? Math.max(0.25, ((fp[0] ?? 1) * ux) / 2)
+      : Math.max(0.25, (sx * (o?.size?.x ?? 1)) / 2);
+    const halfY = Array.isArray(fp)
+      ? Math.max(0.25, ((fp[1] ?? 1) * uy) / 2)
+      : Math.max(0.25, (sy * (o?.size?.y ?? 1)) / 2);
+    const bz = Array.isArray(fp) && fp[2] != null ? fp[2] : (o?.size?.z ?? 1);
+    const contactMode =
+      o?.contactMode ||
+      (o?.walkableSurface ? 'walkable_top' : o?.blocking === false ? 'none' : 'solid');
+    const modelTopZ = pz + Math.max(0.1, sz * bz);
+    const topZ =
+      typeof o?.surfaceOffsetZ === 'number' ? modelTopZ + o.surfaceOffsetZ : modelTopZ;
+    return {
+      minX: cx - halfX,
+      maxX: cx + halfX,
+      minY: cy - halfY,
+      maxY: cy + halfY,
+      baseZ: pz,
+      topZ,
+      contactMode,
+      underpassWalkable: o?.underpassWalkable !== false,
+    };
+  };
+
   getElevationLayers = (x, y) => {
     if (!this.isInZone(x, y)) return [];
     const gx = Math.floor(x);
     const gy = Math.floor(y);
     const localX = gx - this.bounds[0];
     const localY = gy - this.bounds[1];
-    const groundZ = this.getHeight(x, y);
-    const attr = this.attributes?.[localY]?.[localX] || null;
+    const groundZ = this._getGroundHeight(x, y);
+    const attr = this.getCellAttribute(localX, localY);
     const type = attr?.elevationType || 'ground';
+    const tileWalkable =
+      this.walkability && this.size
+        ? (this.walkability[localY * this.size[0] + localX] ?? 0) !== 0
+        : true;
+    const groundWalkable =
+      tileWalkable &&
+      attr?.walkable !== false &&
+      (type === 'overpass' || type === 'bridge' ? attr?.underpassWalkable !== false : true);
     const layers = [
       {
         z: groundZ,
         type: type === 'overpass' || type === 'bridge' ? 'ground' : type,
-        walkable:
-          type === 'overpass' || type === 'bridge'
-            ? attr?.underpassWalkable !== false
-            : attr?.walkable !== false,
+        walkable: groundWalkable,
         ...(attr?.stairsDir ? { stairsDir: attr.stairsDir } : {}),
       },
     ];
@@ -1431,6 +1512,7 @@ export default class Zone extends Loadable {
         z: attr.upperZ,
         type,
         walkable: true,
+        ...(attr.invisible ? { invisible: true } : {}),
       });
     }
     if (type === 'ladder' && typeof attr?.upperZ === 'number' && attr.upperZ > groundZ) {
@@ -1439,6 +1521,24 @@ export default class Zone extends Loadable {
         type: 'ladder',
         walkable: true,
       });
+    }
+    // 3D object walkable surface physics (bridges, platforms, decks)
+    const objs = this.objectList?.length ? this.objectList : Object.values(this.objectDict || {});
+    for (const o of objs) {
+      if (!o) continue;
+      const bounds = this._getObjectContactBounds(o);
+      if (bounds.contactMode !== 'walkable_top') continue;
+      if (x >= bounds.minX && x < bounds.maxX && y >= bounds.minY && y < bounds.maxY) {
+        layers.push({
+          z: bounds.topZ,
+          type: 'object_surface',
+          walkable: true,
+          objectId: o.id,
+        });
+        if (!bounds.underpassWalkable && layers[0] && layers[0].z < bounds.topZ - 0.05) {
+          layers[0].walkable = false;
+        }
+      }
     }
     return layers;
   };
@@ -1481,9 +1581,74 @@ export default class Zone extends Loadable {
    * Gets the height at a position.
    * @param {number} x - The x position.
    * @param {number} y - The y position.
+   * @param {number|null} [currentZ=null] - Optional actor Z for multi-level disambiguation.
    * @returns {number} The height.
    */
-  getHeight = (x, y) => {
+  getHeight = (x, y, currentZ = null) => {
+    if (!this.isInZone(x, y)) {
+      if (this.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
+      return 0;
+    }
+    const groundZ = this._getGroundHeight(x, y);
+    const gx = Math.floor(x);
+    const gy = Math.floor(y);
+    const localX = gx - this.bounds[0];
+    const localY = gy - this.bounds[1];
+    const attr = this.getCellAttribute(localX, localY);
+    const type = attr?.elevationType || 'ground';
+
+    // Smooth ramp/stair/ladder interpolation between groundZ and upperZ
+    // World axes: +Y = North, -Y = South, +X = East, -X = West (matches editor preview & ZoneMeshBuilder)
+    if ((type === 'stairs' || type === 'ladder') && typeof attr?.upperZ === 'number') {
+      const dir = String(attr.stairsDir || 'N').toUpperCase();
+      const fx = Math.max(0, Math.min(1, x - gx));
+      const fy = Math.max(0, Math.min(1, y - gy));
+      let t = 0.5;
+      if (dir === 'N') t = fy;
+      else if (dir === 'S') t = 1 - fy;
+      else if (dir === 'E') t = fx;
+      else if (dir === 'W') t = 1 - fx;
+      return groundZ + (attr.upperZ - groundZ) * t;
+    }
+
+    // Multi-level overpass / bridge / invisible walkway or walkable_top 3D object
+    const layers = this.getElevationLayers(x, y);
+    const elevated = layers.filter(
+      l => l.walkable && (l.type === 'overpass' || l.type === 'bridge' || l.type === 'object_surface')
+    );
+    if (elevated.length > 0) {
+      const groundLayer = layers[0];
+      if (!groundLayer?.walkable) {
+        // Ground below is water/blocked -> actor must be on the elevated walkway/bridge
+        return elevated[elevated.length - 1].z;
+      }
+      if (typeof currentZ === 'number') {
+        // Keep actors on an elevated deck when they are clearly above ground (e.g. stepping off
+        // stairs or a raised ledge), while still letting ground-level actors walk underneath.
+        let bestElevated = null;
+        let bestElevatedDist = Infinity;
+        for (const el of elevated) {
+          const span = el.z - groundLayer.z;
+          const threshold = span > 0 ? groundLayer.z + Math.min(0.65, span * 0.35) : el.z;
+          if (currentZ >= threshold) {
+            const d = Math.abs(el.z - currentZ);
+            if (d < bestElevatedDist) {
+              bestElevatedDist = d;
+              bestElevated = el;
+            }
+          }
+        }
+        if (bestElevated) return bestElevated.z;
+        return groundLayer.z;
+      }
+    }
+    return groundZ;
+  };
+
+  /**
+   * Ground-only tile polygon height lookup.
+   */
+  _getGroundHeight = (x, y) => {
     if (!this.isInZone(x, y)) {
       if (this.engine?.debug) console.error(`Height out of bounds [${x}, ${y}]`);
       return 0;
@@ -1959,27 +2124,45 @@ export default class Zone extends Loadable {
       if (!s.walkable && s.blocking) return false; // blocking
     }
 
-    // objects (AABB-lite checks)
+    // objects (AABB + walkable surface contact physics)
     for (const oId in this.objectDict) {
       const o = this.objectDict[oId];
-      const minX = o.pos.x - o.scale.x * (o.size.x / 2);
-      const maxX = o.pos.x + o.scale.x * (o.size.x / 2);
-      const minY = o.pos.y - o.scale.y * (o.size.y / 2);
-      const maxY = o.pos.y + o.scale.y * (o.size.y / 2);
-      const withinX = (xx, a, b, inc = false) => (inc ? xx >= a && xx <= b : xx > a && xx < b);
-      const xHit = withinX(x, minX, maxX, true);
-      const yHit = withinX(y, minY, maxY, true);
+      const bounds = this._getObjectContactBounds(o);
+      const xHit = x >= bounds.minX && x < bounds.maxX;
+      const yHit = y >= bounds.minY && y < bounds.maxY;
+
+      if (bounds.contactMode === 'none') continue;
+      if (bounds.contactMode === 'walkable_top' && xHit && yHit) {
+        // Walkable 3D surface (e.g. bridge over water) makes the footprint traversable
+        return true;
+      }
 
       if (!o.walkable && xHit && yHit && !o.blocking && o.override) return true;
-      if (!o.walkable && ((o.pos.x === x && o.pos.y === y) || (xHit && yHit)) && o.blocking)
+      if (!o.walkable && ((o.pos?.x === x && o.pos?.y === y) || (xHit && yHit)) && o.blocking)
         return false;
+    }
+
+    // Elevated overpass / bridge / stairs / ladder (including invisible walkways over water)
+    const localX = gx - this.bounds[0];
+    const localY = gy - this.bounds[1];
+    const cellAttr = this.getCellAttribute(localX, localY);
+    if (
+      cellAttr &&
+      (cellAttr.elevationType === 'overpass' ||
+        cellAttr.elevationType === 'bridge' ||
+        cellAttr.elevationType === 'stairs' ||
+        cellAttr.elevationType === 'ladder') &&
+      typeof cellAttr.upperZ === 'number'
+    ) {
+      return true;
+    }
+    if (cellAttr && cellAttr.walkable === false) {
+      return false;
     }
 
     // tile walkability
     return (
-      (this.walkability[(gy - this.bounds[1]) * this.size[0] + (gx - this.bounds[0])] &
-        direction) !==
-      0
+      (this.walkability[localY * this.size[0] + localX] & direction) !== 0
     );
   };
 

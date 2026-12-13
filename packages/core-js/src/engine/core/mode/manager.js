@@ -259,4 +259,22 @@ export default class ModeManager {
   hasPicker() {
     return this.currentMode?.handlers?.picker === true;
   }
+
+  /**
+   * Disposes all mode registrations and active mode state on engine shutdown.
+   */
+  dispose() {
+    const prev = this.currentMode;
+    this.currentMode = null;
+    this.registered = Object.create(null);
+    this._isUpdating = false;
+    this._setQueue = Promise.resolve();
+    if (prev?.handlers?.teardown) {
+      try {
+        Promise.resolve(prev.handlers.teardown({})).catch(() => {});
+      } catch {
+        // best-effort teardown on shutdown
+      }
+    }
+  }
 }

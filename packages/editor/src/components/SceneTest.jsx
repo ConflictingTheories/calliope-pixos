@@ -93,14 +93,16 @@ export default function SceneTest({
   const [aspectPreset, setAspectPreset] = useState('16:9'); // 'fit' | '16:10' | '16:9' | '4:3'
   const [fps, setFps] = useState(null);
   const [activeMapId, setActiveMapId] = useState(mapId || '');
-  const [activeMode, setActiveMode] = useState(mode || '');
+  const [activeMode, setActiveMode] = useState(mode || '__map_default__');
   const [manifestMeta, setManifestMeta] = useState({ maps: [], modes: [], theme: null, hud: null });
   const [federatedNotice, setFederatedNotice] = useState(null);
+  const [engineInstance, setEngineInstance] = useState(null);
   const engineRef = useRef(null);
   const runtimeZipRef = useRef(null);
   const disposeRef = useRef(null);
 
   const effectiveModeFromState = activeMode === '__map_default__' ? '' : activeMode || mode || '';
+  const stageCanvasKey = `${runKey}:${scope}:${activeMapId || mapId || ''}:${activeMode}`;
 
   useEffect(() => {
     setActiveMapId(mapId || '');
@@ -227,10 +229,40 @@ export default function SceneTest({
     let cancelled = false;
     let errored = false;
     let resizeObserver = null;
+    let localEngine = null;
+    let disposed = false;
+
+    const teardownLocalEngine = () => {
+      if (disposed) return;
+      disposed = true;
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      if (localEngine) {
+        try {
+          if (localEngine.requestId) {
+            cancelAnimationFrame(localEngine.requestId);
+            localEngine.requestId = null;
+          }
+          if (typeof localEngine.destroy === 'function') {
+            localEngine.destroy();
+          } else {
+            localEngine.close?.();
+          }
+        } catch (err) {
+          console.warn('SceneTest engine teardown failed:', err);
+        }
+        if (engineRef.current === localEngine) {
+          engineRef.current = null;
+        }
+        localEngine = null;
+      }
+    };
 
     async function init() {
       try {
         setStatus('loading');
+        setEngineInstance(null);
+        window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
 
         if (!zip) {
           throw new Error('Open a package before testing a scene or game.');
@@ -267,6 +299,7 @@ export default function SceneTest({
           width,
           height
         );
+        localEngine = engine;
         engineRef.current = engine;
         engine.triggerError = err => {
           console.error('SceneTest engine error:', err);
@@ -289,6 +322,10 @@ export default function SceneTest({
             const blob = await zip.exportBlob();
             runtimeZip = await JSZip.loadAsync(await blob.arrayBuffer());
           }
+        }
+        if (cancelled) {
+          teardownLocalEngine();
+          return;
         }
         runtimeZipRef.current = runtimeZip;
 
@@ -326,6 +363,11 @@ export default function SceneTest({
           // Optional manifest metadata for switcher / theme
         }
 
+        if (cancelled) {
+          teardownLocalEngine();
+          return;
+        }
+
         const effectiveMapId = activeMapId || mapId;
         const effectiveMode = effectiveModeFromState;
 
@@ -348,12 +390,16 @@ export default function SceneTest({
           player.bundleMap = { id: effectiveMapId, mapJson, cellsJson };
         }
 
+        if (cancelled) {
+          teardownLocalEngine();
+          return;
+        }
+
         setStatus('starting');
         await engine.init(player);
 
         if (cancelled || errored) {
-          if (engine.requestId) cancelAnimationFrame(engine.requestId);
-          engine.close?.();
+          teardownLocalEngine();
           return;
         }
 
@@ -390,31 +436,18 @@ export default function SceneTest({
           resizeObserver = new ResizeObserver(() => engine.handleResize?.());
           resizeObserver.observe(canvas);
         }
+        setEngineInstance(engine);
         engine.render();
         hudCanvas?.focus?.();
         setStatus('running');
         window.dispatchEvent(new CustomEvent('px:scene-test-rendered'));
 
-        disposeRef.current = () => {
-          resizeObserver?.disconnect();
-          if (engine.requestId) {
-            cancelAnimationFrame(engine.requestId);
-            engine.requestId = null;
-          }
-          engine.close?.();
-        };
+        disposeRef.current = teardownLocalEngine;
       } catch (e) {
         console.error('SceneTest failed:', e);
-        try {
-          if (engineRef.current?.requestId) {
-            cancelAnimationFrame(engineRef.current.requestId);
-            engineRef.current.requestId = null;
-          }
-          engineRef.current?.close?.();
-        } catch {
-          // ignore cleanup failure after init error
-        }
+        teardownLocalEngine();
         if (!cancelled) {
+          setEngineInstance(null);
           setError(e?.message || String(e));
           setStatus('error');
           onError?.(e);
@@ -426,15 +459,10 @@ export default function SceneTest({
 
     return () => {
       cancelled = true;
-      resizeObserver?.disconnect();
-      try {
-        disposeRef.current?.();
-      } catch (e) {
-        console.warn('SceneTest cleanup failed:', e);
-      }
+      teardownLocalEngine();
       disposeRef.current = null;
-      engineRef.current = null;
       runtimeZipRef.current = null;
+      setEngineInstance(null);
       window.dispatchEvent(new CustomEvent('pixos:hud-reset'));
     };
   }, [activeMapId, activeMode, mapId, mode, scope, spawnOverride, zip, runKey]);
@@ -682,8 +710,15 @@ export default function SceneTest({
                   }),
             }}
           >
-            <canvas ref={canvasRef} className="ps-scene-test-canvas" width={960} height={600} />
             <canvas
+              key={`gl:${stageCanvasKey}`}
+              ref={canvasRef}
+              className="ps-scene-test-canvas"
+              width={960}
+              height={600}
+            />
+            <canvas
+              key={`hud:${stageCanvasKey}`}
               ref={hudRef}
               tabIndex={0}
               className="ps-scene-test-canvas ps-scene-test-hud"
@@ -722,10 +757,11 @@ export default function SceneTest({
             <canvas ref={gamepadRef} width={960} height={200} style={{ display: 'none' }} />
             <input ref={fileRef} type="file" hidden />
             <TacticalHudOverlay
+              key={`overlay:${stageCanvasKey}`}
               renderDialogue={true}
               theme={manifestMeta.theme}
               hudLayout={manifestMeta.hud}
-              engine={engineRef.current}
+              engine={engineInstance}
               containerRef={stageRef}
               controlsHint="WASD: Move · E: Interact · Alt+Click: Inspect · Drag/Q/R: Rotate · Scroll: Zoom · Shift+Esc: Exit"
             />

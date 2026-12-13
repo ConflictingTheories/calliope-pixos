@@ -464,7 +464,7 @@ export default class Sprite extends Loadable {
       targetPos.z !== undefined
         ? targetPos.z
         : this.zone
-          ? this.zone.getHeight(tx, ty)
+          ? this.zone.getHeight(tx, ty, this.pos.z)
           : this.pos.z;
     this._arcMove = {
       start: [this.pos.x, this.pos.y, this.pos.z],
@@ -996,7 +996,7 @@ export default class Sprite extends Loadable {
       try {
         const hx = x + (this.hotspotOffset?.x ?? 0);
         const hy = y + (this.hotspotOffset?.y ?? 0);
-        const h = this.zone.getHeight(hx, hy);
+        const h = this.zone.getHeight(hx, hy, this.pos.z);
         if (typeof h === 'number' && !Number.isNaN(h)) this.pos.z = h;
       } catch {
         // Keep existing z if out of bounds

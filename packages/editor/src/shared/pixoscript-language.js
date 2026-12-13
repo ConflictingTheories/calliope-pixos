@@ -469,8 +469,9 @@ export const PIXOS_API = {
     category: 'Zone',
   },
   'pixos.get_cell_height': {
-    signature: 'get_cell_height(x: number, y: number)',
-    description: 'Returns the terrain elevation at tile coordinates (x, y).',
+    signature: 'get_cell_height(x: number, y: number, currentZ?: number)',
+    description:
+      'Returns the terrain or elevated deck height at tile (x, y). Defaults currentZ to the active avatar Z so overpasses and underpasses disambiguate automatically.',
     returns: 'number',
     category: 'Zone',
   },

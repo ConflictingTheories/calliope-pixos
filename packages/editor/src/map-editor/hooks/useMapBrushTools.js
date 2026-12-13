@@ -74,12 +74,13 @@ export function useMapBrushTools({
 
   const isStructureOp =
     heightBrushOp === 'overpass' ||
+    heightBrushOp === 'invisible_overpass' ||
     heightBrushOp === 'bridge' ||
     heightBrushOp === 'stairs' ||
     heightBrushOp === 'ladder' ||
     heightBrushOp === 'clear_structure';
 
-  function buildNextStructureAttr(prevAttr, groundZ) {
+  function buildNextStructureAttr(prevAttr, groundZ, cellX, cellY, attrGrid = attributes) {
     const base = { ...(prevAttr || {}) };
     if (heightBrushOp === 'clear_structure') {
       delete base.elevationType;
@@ -87,14 +88,53 @@ export function useMapBrushTools({
       delete base.upperTile;
       delete base.stairsDir;
       delete base.underpassWalkable;
+      delete base.invisible;
       return base;
     }
-    const defaultDelta = heightBrushOp === 'stairs' ? 1 : 2;
-    const upperZ = currentHeight > groundZ ? currentHeight : groundZ + defaultDelta;
-    base.elevationType = heightBrushOp;
+    const isInvisibleOverpass = heightBrushOp === 'invisible_overpass';
+    let defaultUpperZ = groundZ + (isInvisibleOverpass ? 1.5 : 2);
+    // When painting stairs/ladders, auto-match adjacent overpass/bridge upperZ or raised terrain
+    if (
+      (heightBrushOp === 'stairs' || heightBrushOp === 'ladder') &&
+      typeof cellX === 'number' &&
+      typeof cellY === 'number'
+    ) {
+      let matchedZ = null;
+      const neighbors = [
+        [cellX, cellY - 1],
+        [cellX, cellY + 1],
+        [cellX + 1, cellY],
+        [cellX - 1, cellY],
+      ];
+      for (const [nx, ny] of neighbors) {
+        if (!inBounds(cells, nx, ny)) continue;
+        const nAttr = attrGrid?.[ny]?.[nx];
+        if (
+          (nAttr?.elevationType === 'overpass' || nAttr?.elevationType === 'bridge') &&
+          typeof nAttr.upperZ === 'number' &&
+          nAttr.upperZ > groundZ
+        ) {
+          matchedZ = nAttr.upperZ;
+          break;
+        }
+        const nHeight = heights?.[ny]?.[nx] ?? 0;
+        if (nHeight > groundZ && (matchedZ === null || nHeight > matchedZ)) {
+          matchedZ = nHeight;
+        }
+      }
+      if (matchedZ !== null) defaultUpperZ = matchedZ;
+    }
+    const upperZ = currentHeight > groundZ ? currentHeight : defaultUpperZ;
+    base.elevationType = isInvisibleOverpass ? 'overpass' : heightBrushOp;
     base.upperZ = upperZ;
-    if (selectedTile && selectedTile !== 'EMPTY') base.upperTile = selectedTile;
-    if (heightBrushOp === 'overpass' || heightBrushOp === 'bridge') {
+    if (isInvisibleOverpass) {
+      base.invisible = true;
+      delete base.upperTile;
+    } else {
+      delete base.invisible;
+      if (selectedTile && selectedTile !== 'EMPTY') base.upperTile = selectedTile;
+    }
+    if (isInvisibleOverpass || heightBrushOp === 'overpass' || heightBrushOp === 'bridge') {
       base.underpassWalkable = structureBrush?.underpassWalkable !== false;
       delete base.stairsDir;
     } else {
@@ -118,7 +158,9 @@ export function useMapBrushTools({
       const groundZ = heights[y]?.[x] ?? 0;
       const newAttrs = attributes.map((row, ry) =>
         ry === y
-          ? row.map((attr, cx) => (cx === x ? buildNextStructureAttr(attr, groundZ) : attr))
+          ? row.map((attr, cx) =>
+              cx === x ? buildNextStructureAttr(attr, groundZ, x, y, attributes) : attr
+            )
           : row
       );
       setAttributes(newAttrs);
@@ -139,7 +181,7 @@ export function useMapBrushTools({
       lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
         if (inBounds(cells, cx, cy)) {
           const groundZ = heights[cy]?.[cx] ?? 0;
-          newAttrs[cy][cx] = buildNextStructureAttr(newAttrs[cy]?.[cx], groundZ);
+          newAttrs[cy][cx] = buildNextStructureAttr(newAttrs[cy]?.[cx], groundZ, cx, cy, newAttrs);
         }
       });
       setAttributes(newAttrs);

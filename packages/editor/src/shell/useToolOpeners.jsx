@@ -487,6 +487,8 @@ export function useToolOpeners({
               const parsedAttr = JSON.parse(attrContent);
               if (Array.isArray(parsedAttr)) {
                 attributesData = parsedAttr;
+              } else if (parsedAttr && Array.isArray(parsedAttr.cells)) {
+                attributesData = parsedAttr.cells;
               } else if (parsedAttr && Array.isArray(parsedAttr.geoPanels)) {
                 const idToColor = ['none', 'red', 'blue', 'green', 'yellow', 'purple', 'aqua'];
                 const h = parsedAttr.geoPanels.length;
@@ -723,7 +725,12 @@ export function useToolOpeners({
                 await writeFile(
                   siblingPath('attributes.json'),
                   JSON.stringify(
-                    { geoPanels, geoSymbols, ...(basePanel ? { basePanel } : {}) },
+                    {
+                      geoPanels,
+                      geoSymbols,
+                      ...(basePanel ? { basePanel } : {}),
+                      cells: attributes,
+                    },
                     null,
                     2
                   )

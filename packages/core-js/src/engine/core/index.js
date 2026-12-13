@@ -902,6 +902,12 @@ export default class GLEngine {
     this.fixedStepAlpha = 0;
     this.simTick = 0;
     this.simTime = 0;
+    this.timeScale = 1.0;
+    this._hitStopRemaining = 0;
+    this._timeScaleTimer = 0;
+    this.modeManager?.dispose?.();
+    this.cutsceneManager?.skip?.();
+    this.physicsManager?.clear?.();
     this.inputManager?.keyboard?.dispose?.();
     this.inputManager?.mouse?.dispose?.();
     this.inputManager?.touch?.dispose?.();
@@ -911,21 +917,32 @@ export default class GLEngine {
     this.uiManager?.clear?.();
     this.menuManager?.hide?.();
     this.uiFocus?.clear?.();
+    this.hud?.reset?.(this);
+    this.store?.clear?.();
+    this._callbackManager?.clear?.();
+    this._scriptEventListeners?.clear?.();
     this.saveManager?.dispose?.();
     this.networkManager?.disconnect?.();
+    const world = this.spritz?.world;
+    if (world) {
+      world._pendingMessage = null;
+      world._pendingChoice = null;
+      world._selectedMenuAction = null;
+      world.isPaused = false;
+    }
     const disposedZones = new Set();
-    for (const zone of this.spritz?.world?.zoneList || []) {
+    for (const zone of world?.zoneList || []) {
       if (zone && !disposedZones.has(zone)) {
         disposedZones.add(zone);
         zone.dispose?.();
       }
     }
-    const activeZone = this.spritz?.world?.currentZone;
+    const activeZone = world?.currentZone;
     if (activeZone && !disposedZones.has(activeZone)) {
       activeZone.dispose?.();
     }
     this.pixelVfxRenderer?.clear?.();
-    this.resourceManager?.resetGlCaches?.();
+    this.resourceManager?.resetGlCaches?.(this);
     this.renderManager?.dispose?.();
     detachDebugOverlays(this);
     if (Array.isArray(this._scriptIntervals)) {
@@ -934,8 +951,14 @@ export default class GLEngine {
       }
       this._scriptIntervals = [];
     }
-    if (typeof window !== 'undefined' && window.__pixosEngine === this) {
-      window.__pixosEngine = null;
+    if (typeof window !== 'undefined') {
+      if (window.__pixosEngine === this) {
+        window.__pixosEngine = null;
+      }
+      if (world && window.__pixosWorld === world) {
+        window.__pixosWorld = null;
+      }
+      window.__pixosSelectedMenuAction = null;
     }
     if (this.lifecycle.matches('running')) {
       this.lifecycle.send({ type: 'STOP' });
@@ -948,6 +971,11 @@ export default class GLEngine {
    */
   destroy() {
     this.close();
+    if (ResourceManager._instance?.engine === this) {
+      ResourceManager._instance = null;
+    }
+    this.resourceManager = null;
+    this.renderManager = null;
     this.gl = null;
     this.ctx = null;
     this.gp = null;

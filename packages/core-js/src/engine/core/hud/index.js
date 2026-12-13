@@ -645,6 +645,39 @@ export default class Hud {
   };
 
   /**
+   * Resets transient HUD state when an engine instance closes or restarts.
+   * @param {GLEngine|null} [expectedEngine=null] - Optional engine ownership guard.
+   */
+  reset = (expectedEngine = null) => {
+    if (expectedEngine && this.engine && this.engine !== expectedEngine) return;
+    this.activeElements?.clear?.();
+    this.backdropImage = null;
+    this.cutoutImages = [];
+    this.clearTextboxCache();
+    if (this.damagePopups) {
+      if (typeof this.damagePopups.clear === 'function') {
+        this.damagePopups.clear();
+      } else if (Array.isArray(this.damagePopups.popups)) {
+        this.damagePopups.popups = [];
+      }
+    }
+    if (this.inventoryUI) {
+      if (typeof this.inventoryUI.hide === 'function') {
+        this.inventoryUI.hide();
+      } else if ('visible' in this.inventoryUI) {
+        this.inventoryUI.visible = false;
+      }
+    }
+    try {
+      if (this.ctx && this.ctx.canvas) {
+        this.ctx.clearRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
+      }
+    } catch {
+      // ignore if canvas context is unavailable
+    }
+  };
+
+  /**
    * Sets a greeting text.
    * @param {string} text - The greeting text to set.
    */

@@ -21,6 +21,7 @@ export function MapTopBar({
   entryName,
   cells,
   heights,
+  attributes,
   tileset,
   tiles,
   editorMode,
@@ -138,13 +139,20 @@ export function MapTopBar({
               <Button
                 size="sm"
                 appearance="subtle"
-                onClick={() =>
+                onClick={() => {
+                  const cellAttr = attributes?.[selectedCell.y]?.[selectedCell.x];
+                  const isElevated =
+                    (cellAttr?.elevationType === 'overpass' ||
+                      cellAttr?.elevationType === 'bridge') &&
+                    typeof cellAttr?.upperZ === 'number';
                   onTestScene({
                     x: selectedCell.x,
                     y: selectedCell.y,
-                    z: heights[selectedCell.y]?.[selectedCell.x] ?? 0,
-                  })
-                }
+                    z: isElevated
+                      ? cellAttr.upperZ
+                      : (heights[selectedCell.y]?.[selectedCell.x] ?? 0),
+                  });
+                }}
                 title={`Play from selected cell (${selectedCell.x}, ${selectedCell.y})`}
               >
                 <Play size={12} />
@@ -175,6 +183,7 @@ MapTopBar.propTypes = {
   entryName: PropTypes.string,
   cells: PropTypes.array.isRequired,
   heights: PropTypes.array.isRequired,
+  attributes: PropTypes.array,
   tileset: PropTypes.object,
   tiles: PropTypes.object,
   editorMode: PropTypes.string.isRequired,
