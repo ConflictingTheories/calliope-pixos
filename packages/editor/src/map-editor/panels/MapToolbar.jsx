@@ -73,6 +73,8 @@ export function MapToolbar({
   onTogglePreserveHeight,
   heightBrushOp = 'set',
   onHeightBrushOpChange,
+  structureBrush = { dir: 'N', underpassWalkable: true },
+  onStructureBrushChange,
   heightHeatmap = false,
   onToggleHeightHeatmap,
 }) {
@@ -85,6 +87,7 @@ export function MapToolbar({
     editorMode === 'animatedTiles' ||
     editorMode === 'lights' ||
     editorMode === 'portals';
+  const isStructureOp = ['overpass', 'bridge', 'stairs', 'ladder'].includes(heightBrushOp);
 
   const visibleTiles = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -128,27 +131,17 @@ export function MapToolbar({
 
       {showHeightControl && (
         <div className="map-toolbar__field">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 6,
-            }}
-          >
+          <div className="map-toolbar__field-head">
             <label className="map-toolbar__label" htmlFor="map-height-input">
-              {isTilesMode ? 'Brush height (Z)' : 'Placement elevation (Z)'}
+              {isTilesMode
+                ? isStructureOp
+                  ? 'Deck / Top Z'
+                  : 'Brush height (Z)'
+                : 'Placement elevation (Z)'}
             </label>
             {isTilesMode && onTogglePreserveHeight && (
               <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 11,
-                  color: 'var(--color-text-secondary)',
-                  cursor: 'pointer',
-                }}
+                className="map-toolbar__inline-toggle"
                 title="Keep existing cell height when painting tiles instead of overwriting with brush Z"
               >
                 <input
@@ -183,50 +176,96 @@ export function MapToolbar({
             </div>
           </div>
           {isTilesMode && currentTool === 'height' && onHeightBrushOpChange && (
-            <div className="map-toolbar__row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 4 }}>
-              {[
-                { id: 'set', label: 'Set Z' },
-                { id: 'raise', label: 'Raise +0.5' },
-                { id: 'lower', label: 'Lower -0.5' },
-                { id: 'smooth', label: 'Smooth' },
-              ].map(op => (
-                <button
-                  key={op.id}
-                  type="button"
-                  className={`map-chip${heightBrushOp === op.id ? ' is-active' : ''}`}
-                  style={
-                    heightBrushOp === op.id
-                      ? {
-                          background: 'var(--color-brand-primary, #38bdf8)',
-                          color: '#0b101b',
-                          fontWeight: 600,
+            <div className="map-structure-bar">
+              <div className="map-structure-bar__group">
+                <span className="map-structure-bar__label">Terrain</span>
+                <div className="map-structure-bar__chips">
+                  {[
+                    { id: 'set', label: 'Set Z' },
+                    { id: 'raise', label: '+0.5' },
+                    { id: 'lower', label: '-0.5' },
+                    { id: 'smooth', label: 'Smooth' },
+                  ].map(op => (
+                    <button
+                      key={op.id}
+                      type="button"
+                      className={`map-chip${heightBrushOp === op.id ? ' is-active' : ''}`}
+                      onClick={() => onHeightBrushOpChange(op.id)}
+                    >
+                      {op.label}
+                    </button>
+                  ))}
+                  {onToggleHeightHeatmap && (
+                    <label className="map-toolbar__inline-toggle map-structure-bar__tint">
+                      <input
+                        type="checkbox"
+                        checked={heightHeatmap}
+                        onChange={e => onToggleHeightHeatmap(e.target.checked)}
+                      />
+                      Tint
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <div className="map-structure-bar__group">
+                <span className="map-structure-bar__label">Multi-Level</span>
+                <div className="map-structure-bar__chips">
+                  {[
+                    { id: 'overpass', label: 'Overpass' },
+                    { id: 'bridge', label: 'Bridge' },
+                    { id: 'stairs', label: 'Stairs' },
+                    { id: 'ladder', label: 'Ladder' },
+                    { id: 'clear_structure', label: 'Clear' },
+                  ].map(op => (
+                    <button
+                      key={op.id}
+                      type="button"
+                      className={`map-chip${heightBrushOp === op.id ? ' is-active' : ''}`}
+                      onClick={() => onHeightBrushOpChange(op.id)}
+                    >
+                      {op.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {isStructureOp && onStructureBrushChange && (
+                <div className="map-structure-bar__options">
+                  {heightBrushOp === 'stairs' || heightBrushOp === 'ladder' ? (
+                    <>
+                      <span className="map-structure-bar__label">Facing</span>
+                      <div className="map-structure-bar__chips">
+                        {['N', 'S', 'E', 'W'].map(dir => (
+                          <button
+                            key={dir}
+                            type="button"
+                            className={`map-chip${(structureBrush?.dir || 'N') === dir ? ' is-active' : ''}`}
+                            onClick={() =>
+                              onStructureBrushChange({ ...(structureBrush || {}), dir })
+                            }
+                          >
+                            {dir}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <label className="map-toolbar__inline-toggle">
+                      <input
+                        type="checkbox"
+                        checked={structureBrush?.underpassWalkable !== false}
+                        onChange={e =>
+                          onStructureBrushChange({
+                            ...(structureBrush || {}),
+                            underpassWalkable: e.target.checked,
+                          })
                         }
-                      : undefined
-                  }
-                  onClick={() => onHeightBrushOpChange(op.id)}
-                >
-                  {op.label}
-                </button>
-              ))}
-              {onToggleHeightHeatmap && (
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 11,
-                    marginLeft: 'auto',
-                    color: 'var(--color-text-secondary)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={heightHeatmap}
-                    onChange={e => onToggleHeightHeatmap(e.target.checked)}
-                  />
-                  Tint
-                </label>
+                      />
+                      Walkable underpass (deck uses selected tile)
+                    </label>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -241,14 +280,7 @@ export function MapToolbar({
             </label>
             {onToggleAutotile && (
               <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 11,
-                  color: 'var(--color-text-secondary)',
-                  cursor: 'pointer',
-                }}
+                className="map-toolbar__inline-toggle"
                 title="Auto-pick directional edge/corner tile variants when painting"
               >
                 <input
@@ -324,6 +356,11 @@ MapToolbar.propTypes = {
   onTogglePreserveHeight: PropTypes.func,
   heightBrushOp: PropTypes.string,
   onHeightBrushOpChange: PropTypes.func,
+  structureBrush: PropTypes.shape({
+    dir: PropTypes.string,
+    underpassWalkable: PropTypes.bool,
+  }),
+  onStructureBrushChange: PropTypes.func,
   heightHeatmap: PropTypes.bool,
   onToggleHeightHeatmap: PropTypes.func,
 };

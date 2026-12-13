@@ -1,0 +1,755 @@
+/*
+ * ---------------------------------------------------------------
+ *   PixoSpritz – Editor – Map Atmosphere, Lighting & Lens Panel
+ * ---------------------------------------------------------------
+ * Modular inspector for zone sun/hemisphere lighting, atmospheric
+ * fog, look presets, bloom, HD-2D tilt-shift depth-of-field, color
+ * grading, and retro post-processing effects.
+ */
+
+import PropTypes from 'prop-types';
+import { InputNumber } from '../../ui';
+
+export const ATMOSPHERE_LOOK_PRESETS = [
+  {
+    id: 'hd2d_sunlit',
+    label: 'HD-2D Sunlit',
+    swatch: 'linear-gradient(135deg, #6ba3e8 0%, #f5deb3 55%, #5b7f4b 100%)',
+    atmosphere: {
+      sunColor: [1.0, 0.95, 0.84],
+      sunIntensity: 1.25,
+      sunDirection: [0.45, -0.55, 0.72],
+      skyAmbient: [0.72, 0.78, 0.9],
+      groundAmbient: [0.38, 0.36, 0.4],
+      rimLightStrength: 0.32,
+      rimLightColor: [1.0, 0.95, 0.82],
+      fogColor: [0.16, 0.22, 0.3],
+      fogDensity: 0.22,
+      fogHeightFalloff: 0.28,
+    },
+    postProcessing: {
+      bloom: { enabled: true, threshold: 0.76, intensity: 0.42, radius: 1.9 },
+      focalShift: {
+        enabled: true,
+        focusY: 0.5,
+        focusRange: 0.22,
+        blurAmount: 1.5,
+        bokehBoost: 0.5,
+        tiltAngle: 0.0,
+      },
+      colorGrade: {
+        enabled: true,
+        exposure: 1.04,
+        contrast: 1.06,
+        saturation: 1.12,
+        tint: [1.0, 0.99, 0.96],
+      },
+      vignette: { enabled: true, intensity: 0.22, softness: 0.68 },
+    },
+  },
+  {
+    id: 'golden_hour',
+    label: 'Golden Hour',
+    swatch: 'linear-gradient(135deg, #531f71 0%, #e96859 52%, #ffd48b 100%)',
+    atmosphere: {
+      sunColor: [1.0, 0.72, 0.42],
+      sunIntensity: 1.45,
+      sunDirection: [0.78, -0.35, 0.42],
+      skyAmbient: [0.68, 0.55, 0.62],
+      groundAmbient: [0.32, 0.22, 0.25],
+      rimLightStrength: 0.45,
+      rimLightColor: [1.0, 0.8, 0.48],
+      fogColor: [0.28, 0.18, 0.16],
+      fogDensity: 0.32,
+      fogHeightFalloff: 0.35,
+    },
+    postProcessing: {
+      bloom: { enabled: true, threshold: 0.7, intensity: 0.58, radius: 2.2 },
+      focalShift: {
+        enabled: true,
+        focusY: 0.52,
+        focusRange: 0.24,
+        blurAmount: 1.2,
+        bokehBoost: 0.65,
+        tiltAngle: 0.0,
+      },
+      colorGrade: {
+        enabled: true,
+        exposure: 1.05,
+        contrast: 1.1,
+        saturation: 1.18,
+        tint: [1.04, 0.96, 0.88],
+      },
+      vignette: { enabled: true, intensity: 0.28, softness: 0.65 },
+    },
+  },
+  {
+    id: 'moonlit_grotto',
+    label: 'Moonlit Grotto',
+    swatch: 'linear-gradient(135deg, #0b1530 0%, #1d4e89 55%, #4de1ff 100%)',
+    atmosphere: {
+      sunColor: [0.58, 0.78, 1.0],
+      sunIntensity: 0.75,
+      sunDirection: [-0.35, 0.45, 0.8],
+      skyAmbient: [0.3, 0.42, 0.62],
+      groundAmbient: [0.14, 0.18, 0.28],
+      rimLightStrength: 0.42,
+      rimLightColor: [0.45, 0.92, 1.0],
+      fogColor: [0.06, 0.1, 0.2],
+      fogDensity: 0.45,
+      fogHeightFalloff: 0.4,
+    },
+    postProcessing: {
+      bloom: { enabled: true, threshold: 0.62, intensity: 0.72, radius: 2.4 },
+      focalShift: {
+        enabled: true,
+        focusY: 0.5,
+        focusRange: 0.2,
+        blurAmount: 1.6,
+        bokehBoost: 0.7,
+        tiltAngle: 0.0,
+      },
+      colorGrade: {
+        enabled: true,
+        exposure: 0.98,
+        contrast: 1.12,
+        saturation: 1.15,
+        tint: [0.92, 0.98, 1.08],
+      },
+      vignette: { enabled: true, intensity: 0.38, softness: 0.6 },
+    },
+  },
+  {
+    id: 'retro_ps1',
+    label: 'Retro PS1 / CRT',
+    swatch: 'repeating-linear-gradient(0deg, #161822 0px, #161822 3px, #2b3248 4px)',
+    atmosphere: {
+      sunColor: [0.96, 0.94, 0.9],
+      sunIntensity: 1.0,
+      sunDirection: [0.45, -0.55, 0.7],
+      skyAmbient: [0.62, 0.65, 0.74],
+      groundAmbient: [0.32, 0.3, 0.36],
+      rimLightStrength: 0.15,
+      rimLightColor: [0.85, 0.9, 1.0],
+      fogColor: [0.1, 0.1, 0.16],
+      fogDensity: 0.3,
+      fogHeightFalloff: 0.1,
+    },
+    postProcessing: {
+      bloom: { enabled: false, threshold: 0.8, intensity: 0.3, radius: 1.5 },
+      focalShift: {
+        enabled: false,
+        focusY: 0.5,
+        focusRange: 0.25,
+        blurAmount: 0,
+        bokehBoost: 0,
+        tiltAngle: 0,
+      },
+      crt: { enabled: true, curvature: 0.12, scanlines: 0.42, vignette: 0.28 },
+      filmGrain: { enabled: true, intensity: 0.18 },
+    },
+  },
+  {
+    id: 'clean_neutral',
+    label: 'Clean Neutral',
+    swatch: 'linear-gradient(135deg, #334155 0%, #64748b 100%)',
+    atmosphere: {
+      sunColor: [1.0, 0.98, 0.94],
+      sunIntensity: 1.0,
+      sunDirection: [0.45, -0.55, 0.72],
+      skyAmbient: [0.68, 0.74, 0.86],
+      groundAmbient: [0.36, 0.34, 0.42],
+      rimLightStrength: 0.22,
+      rimLightColor: [0.9, 0.94, 1.0],
+      fogColor: [0.12, 0.14, 0.2],
+      fogDensity: 0.0,
+      fogHeightFalloff: 0.0,
+    },
+    postProcessing: {
+      bloom: { enabled: false, threshold: 0.78, intensity: 0.4, radius: 1.8 },
+      focalShift: {
+        enabled: false,
+        focusY: 0.5,
+        focusRange: 0.22,
+        blurAmount: 1.4,
+        bokehBoost: 0.45,
+        tiltAngle: 0,
+      },
+      colorGrade: {
+        enabled: false,
+        exposure: 1.0,
+        contrast: 1.0,
+        saturation: 1.0,
+        tint: [1, 1, 1],
+      },
+      vignette: { enabled: false, intensity: 0.24, softness: 0.65 },
+      chromaticAberration: { enabled: false, amount: 0.004 },
+      filmGrain: { enabled: false, intensity: 0.2 },
+      crt: { enabled: false, curvature: 0.1, scanlines: 0.35, vignette: 0.25 },
+    },
+  },
+];
+
+export function normRgbToHex(rgb, fallback = '#ffffff') {
+  if (!Array.isArray(rgb) || rgb.length < 3) return fallback;
+  return `#${rgb
+    .slice(0, 3)
+    .map(c =>
+      Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+}
+
+export function hexToNormRgb(hex) {
+  const clean = String(hex || '#ffffff').replace('#', '');
+  if (clean.length !== 6) return [1, 1, 1];
+  return [
+    parseInt(clean.slice(0, 2), 16) / 255,
+    parseInt(clean.slice(2, 4), 16) / 255,
+    parseInt(clean.slice(4, 6), 16) / 255,
+  ];
+}
+
+function SliderField({ label, value, min, max, step = 0.05, suffix = '', onChange }) {
+  const num = Number.isFinite(Number(value)) ? Number(value) : min;
+  const formatted = step < 0.01 ? num.toFixed(3) : step < 0.1 ? num.toFixed(2) : num.toFixed(1);
+  return (
+    <label className="map-slider-field">
+      <div className="map-slider-field__head">
+        <span className="map-slider-field__label">{label}</span>
+        <span className="map-slider-field__value">
+          {formatted}
+          {suffix}
+        </span>
+      </div>
+      <input
+        type="range"
+        className="map-slider-field__range"
+        min={min}
+        max={max}
+        step={step}
+        value={num}
+        onChange={e => onChange(Number(e.target.value))}
+      />
+    </label>
+  );
+}
+
+SliderField.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.number,
+  min: PropTypes.number.isRequired,
+  max: PropTypes.number.isRequired,
+  step: PropTypes.number,
+  suffix: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};
+
+function ColorSwatchField({ label, value, fallback, onChange }) {
+  return (
+    <label className="map-color-field">
+      <input
+        type="color"
+        className="map-color-field__input"
+        aria-label={label}
+        value={normRgbToHex(value, fallback)}
+        onChange={e => onChange(hexToNormRgb(e.target.value))}
+      />
+      <span className="map-color-field__label">{label}</span>
+    </label>
+  );
+}
+
+ColorSwatchField.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.array,
+  fallback: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+};
+
+export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
+  const atmo = map?.atmosphere || {};
+  const pp = map?.postProcessing || {};
+
+  const patchAtmosphere = partial => {
+    setMap(prev => ({
+      ...(prev || {}),
+      atmosphere: { ...(prev?.atmosphere || {}), ...partial },
+    }));
+    setDirty(true);
+  };
+
+  const patchPostEffect = (key, partial, defaults = {}) => {
+    setMap(prev => ({
+      ...(prev || {}),
+      postProcessing: {
+        ...(prev?.postProcessing || {}),
+        [key]: {
+          ...defaults,
+          ...(prev?.postProcessing?.[key] || {}),
+          ...partial,
+        },
+      },
+    }));
+    setDirty(true);
+  };
+
+  const applyPreset = preset => {
+    setMap(prev => ({
+      ...(prev || {}),
+      atmosphere: { ...(prev?.atmosphere || {}), ...preset.atmosphere },
+      postProcessing: { ...(prev?.postProcessing || {}), ...preset.postProcessing },
+    }));
+    setDirty(true);
+  };
+
+  const sunDir = Array.isArray(atmo.sunDirection) ? atmo.sunDirection : [0.45, -0.55, 0.7];
+  const bloom = pp.bloom || {};
+  const focal = pp.focalShift || {};
+  const grade = pp.colorGrade || {};
+  const vignette = pp.vignette || {};
+  const chromatic = pp.chromaticAberration || {};
+  const grain = pp.filmGrain || {};
+  const crt = pp.crt || {};
+
+  // Visual preview coordinates for the HD-2D tilt-shift focal band (0 = top, 1 = bottom)
+  const focusY = Math.max(0, Math.min(1, focal.focusY ?? 0.5));
+  const focusRange = Math.max(0.02, Math.min(0.8, focal.focusRange ?? 0.22));
+  const bandTopPct = Math.max(0, (focusY - focusRange * 0.5) * 100);
+  const bandHeightPct = Math.min(100 - bandTopPct, focusRange * 100);
+
+  return (
+    <div className="map-atmo-stack">
+      {/* Quick Look Presets */}
+      <section className="map-atmo-card">
+        <div className="map-atmo-card__head">
+          <span>Look Presets</span>
+        </div>
+        <div className="map-atmo-preset-grid">
+          {ATMOSPHERE_LOOK_PRESETS.map(preset => (
+            <button
+              key={preset.id}
+              type="button"
+              className="map-atmo-preset-btn"
+              onClick={() => applyPreset(preset)}
+            >
+              <span
+                className="map-atmo-preset-btn__swatch"
+                style={{ background: preset.swatch }}
+                aria-hidden="true"
+              />
+              <span>{preset.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Sun & Hemisphere Lighting */}
+      <details className="map-atmo-card" open>
+        <summary className="map-atmo-card__head">
+          <span>Sun &amp; Hemisphere Lighting</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <div className="map-atmo-color-row">
+            <ColorSwatchField
+              label="Sun"
+              value={atmo.sunColor}
+              fallback="#fff4db"
+              onChange={sunColor => patchAtmosphere({ sunColor })}
+            />
+            <ColorSwatchField
+              label="Sky"
+              value={atmo.skyAmbient}
+              fallback="#b0c2e0"
+              onChange={skyAmbient => patchAtmosphere({ skyAmbient })}
+            />
+            <ColorSwatchField
+              label="Ground"
+              value={atmo.groundAmbient}
+              fallback="#5c5868"
+              onChange={groundAmbient => patchAtmosphere({ groundAmbient })}
+            />
+            <ColorSwatchField
+              label="Rim"
+              value={atmo.rimLightColor}
+              fallback="#fff2d0"
+              onChange={rimLightColor => patchAtmosphere({ rimLightColor })}
+            />
+          </div>
+
+          <SliderField
+            label="Sun Intensity"
+            value={atmo.sunIntensity ?? 1.15}
+            min={0}
+            max={3}
+            step={0.05}
+            onChange={sunIntensity => patchAtmosphere({ sunIntensity })}
+          />
+          <SliderField
+            label="Rim Light Strength"
+            value={atmo.rimLightStrength ?? 0.25}
+            min={0}
+            max={1.5}
+            step={0.05}
+            onChange={rimLightStrength => patchAtmosphere({ rimLightStrength })}
+          />
+
+          <div className="map-editor__field">
+            <span className="map-editor__label">Sun Direction (X / Y / Z)</span>
+            <div className="map-atmo-xyz">
+              {['X', 'Y', 'Z'].map((axisLabel, axisIdx) => (
+                <label key={axisLabel} className="map-atmo-xyz__item">
+                  <span>{axisLabel}</span>
+                  <InputNumber
+                    step={0.1}
+                    value={sunDir[axisIdx] ?? 0}
+                    onChange={v => {
+                      const next = [...sunDir];
+                      next[axisIdx] = Number(v) || 0;
+                      patchAtmosphere({ sunDirection: next });
+                    }}
+                    aria-label={`Sun direction ${axisLabel}`}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </details>
+
+      {/* Atmospheric Fog */}
+      <details className="map-atmo-card" open>
+        <summary className="map-atmo-card__head">
+          <span>Atmospheric Fog</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <div className="map-atmo-color-row">
+            <ColorSwatchField
+              label="Fog Color"
+              value={atmo.fogColor}
+              fallback="#1e2838"
+              onChange={fogColor => patchAtmosphere({ fogColor })}
+            />
+          </div>
+          <SliderField
+            label="Fog Density"
+            value={atmo.fogDensity ?? 0.35}
+            min={0}
+            max={1}
+            step={0.02}
+            onChange={fogDensity => patchAtmosphere({ fogDensity })}
+          />
+          <SliderField
+            label="Height Falloff"
+            value={atmo.fogHeightFalloff ?? 0.25}
+            min={0}
+            max={2}
+            step={0.05}
+            onChange={fogHeightFalloff => patchAtmosphere({ fogHeightFalloff })}
+          />
+        </div>
+      </details>
+
+      {/* Bloom */}
+      <section className="map-atmo-card">
+        <div className="map-atmo-card__head">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(bloom.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'bloom',
+                  { enabled: e.target.checked },
+                  { threshold: 0.78, intensity: 0.45, radius: 1.8 }
+                )
+              }
+            />
+            <span>Bloom (Glow)</span>
+          </label>
+        </div>
+        {bloom.enabled && (
+          <div className="map-atmo-card__body">
+            <SliderField
+              label="Threshold"
+              value={bloom.threshold ?? 0.78}
+              min={0}
+              max={1.5}
+              step={0.02}
+              onChange={threshold => patchPostEffect('bloom', { threshold })}
+            />
+            <SliderField
+              label="Intensity"
+              value={bloom.intensity ?? 0.45}
+              min={0}
+              max={2}
+              step={0.05}
+              onChange={intensity => patchPostEffect('bloom', { intensity })}
+            />
+            <SliderField
+              label="Spread Radius"
+              value={bloom.radius ?? 1.8}
+              min={0.5}
+              max={5}
+              step={0.1}
+              onChange={radius => patchPostEffect('bloom', { radius })}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* HD-2D Lens Focal Shift (Tilt-Shift DoF) */}
+      <section className="map-atmo-card">
+        <div className="map-atmo-card__head">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(focal.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'focalShift',
+                  { enabled: e.target.checked },
+                  { focusY: 0.5, focusRange: 0.22, blurAmount: 1.5, bokehBoost: 0.45, tiltAngle: 0 }
+                )
+              }
+            />
+            <span>Lens Focus (HD-2D DoF)</span>
+          </label>
+        </div>
+        {focal.enabled && (
+          <div className="map-atmo-card__body">
+            <div className="map-dof-preview" aria-hidden="true">
+              <div
+                className="map-dof-preview__sharp"
+                style={{ top: `${bandTopPct}%`, height: `${bandHeightPct}%` }}
+              >
+                <span>In Focus</span>
+              </div>
+            </div>
+            <SliderField
+              label="Focal Plane Y"
+              value={focal.focusY ?? 0.5}
+              min={0}
+              max={1}
+              step={0.02}
+              onChange={v => patchPostEffect('focalShift', { focusY: v })}
+            />
+            <SliderField
+              label="Sharp Band Width"
+              value={focal.focusRange ?? 0.22}
+              min={0.04}
+              max={0.8}
+              step={0.02}
+              onChange={v => patchPostEffect('focalShift', { focusRange: v })}
+            />
+            <SliderField
+              label="Out-of-Focus Blur"
+              value={focal.blurAmount ?? 1.5}
+              min={0}
+              max={4}
+              step={0.1}
+              onChange={v => patchPostEffect('focalShift', { blurAmount: v })}
+            />
+            <SliderField
+              label="Bokeh Highlight Boost"
+              value={focal.bokehBoost ?? 0.45}
+              min={0}
+              max={2}
+              step={0.05}
+              onChange={v => patchPostEffect('focalShift', { bokehBoost: v })}
+            />
+            <SliderField
+              label="Lens Tilt Angle"
+              value={focal.tiltAngle ?? 0}
+              min={-0.78}
+              max={0.78}
+              step={0.02}
+              suffix=" rad"
+              onChange={v => patchPostEffect('focalShift', { tiltAngle: v })}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Color Grading */}
+      <section className="map-atmo-card">
+        <div className="map-atmo-card__head">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(grade.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'colorGrade',
+                  { enabled: e.target.checked },
+                  { exposure: 1.0, contrast: 1.0, saturation: 1.0, tint: [1, 1, 1] }
+                )
+              }
+            />
+            <span>Color Grading</span>
+          </label>
+        </div>
+        {grade.enabled && (
+          <div className="map-atmo-card__body">
+            <div className="map-atmo-color-row">
+              <ColorSwatchField
+                label="Tint"
+                value={grade.tint}
+                fallback="#ffffff"
+                onChange={tint => patchPostEffect('colorGrade', { tint })}
+              />
+            </div>
+            <SliderField
+              label="Exposure"
+              value={grade.exposure ?? 1.0}
+              min={0.2}
+              max={2.5}
+              step={0.05}
+              onChange={exposure => patchPostEffect('colorGrade', { exposure })}
+            />
+            <SliderField
+              label="Contrast"
+              value={grade.contrast ?? 1.0}
+              min={0.5}
+              max={2.0}
+              step={0.05}
+              onChange={contrast => patchPostEffect('colorGrade', { contrast })}
+            />
+            <SliderField
+              label="Saturation"
+              value={grade.saturation ?? 1.0}
+              min={0}
+              max={2.5}
+              step={0.05}
+              onChange={saturation => patchPostEffect('colorGrade', { saturation })}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Secondary & Retro Lens FX */}
+      <details className="map-atmo-card">
+        <summary className="map-atmo-card__head">
+          <span>Vignette, Grain &amp; Retro FX</span>
+        </summary>
+        <div className="map-atmo-card__body">
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(vignette.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'vignette',
+                  { enabled: e.target.checked },
+                  { intensity: 0.28, softness: 0.65 }
+                )
+              }
+            />
+            Vignette
+          </label>
+          {vignette.enabled && (
+            <SliderField
+              label="Vignette Strength"
+              value={vignette.intensity ?? 0.28}
+              min={0}
+              max={1}
+              step={0.02}
+              onChange={intensity => patchPostEffect('vignette', { intensity })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(chromatic.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'chromaticAberration',
+                  { enabled: e.target.checked },
+                  { amount: 0.004 }
+                )
+              }
+            />
+            Chromatic Aberration
+          </label>
+          {chromatic.enabled && (
+            <SliderField
+              label="Aberration Shift"
+              value={chromatic.amount ?? 0.004}
+              min={0}
+              max={0.02}
+              step={0.001}
+              onChange={amount => patchPostEffect('chromaticAberration', { amount })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(grain.enabled)}
+              onChange={e =>
+                patchPostEffect('filmGrain', { enabled: e.target.checked }, { intensity: 0.22 })
+              }
+            />
+            Film Grain
+          </label>
+          {grain.enabled && (
+            <SliderField
+              label="Grain Intensity"
+              value={grain.intensity ?? 0.22}
+              min={0}
+              max={1}
+              step={0.02}
+              onChange={intensity => patchPostEffect('filmGrain', { intensity })}
+            />
+          )}
+
+          <label className="map-editor__toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(crt.enabled)}
+              onChange={e =>
+                patchPostEffect(
+                  'crt',
+                  { enabled: e.target.checked },
+                  { curvature: 0.12, scanlines: 0.42, vignette: 0.28 }
+                )
+              }
+            />
+            CRT Scanlines
+          </label>
+          {crt.enabled && (
+            <>
+              <SliderField
+                label="Scanline Intensity"
+                value={crt.scanlines ?? 0.42}
+                min={0}
+                max={1}
+                step={0.02}
+                onChange={scanlines => patchPostEffect('crt', { scanlines })}
+              />
+              <SliderField
+                label="Screen Curvature"
+                value={crt.curvature ?? 0.12}
+                min={0}
+                max={0.4}
+                step={0.02}
+                onChange={curvature => patchPostEffect('crt', { curvature })}
+              />
+            </>
+          )}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+AtmosphereAndLensPanel.propTypes = {
+  map: PropTypes.object,
+  setMap: PropTypes.func.isRequired,
+  setDirty: PropTypes.func.isRequired,
+};
+
+export default AtmosphereAndLensPanel;

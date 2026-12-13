@@ -16,6 +16,8 @@ import { setEditorMode } from '../mapEditorMachines.js';
 import { rgbToHex } from '../model/mapDocument.js';
 import { FACINGS } from '../model/mapUi.js';
 import { SKYBOX_PRESETS, isPortalSprite } from '../render/mapWebGLRenderer.js';
+import { AtmosphereAndLensPanel } from './AtmosphereAndLensPanel.jsx';
+import { ProceduralZonePanel } from './ProceduralZonePanel.jsx';
 
 export function MapLayerInspector({
   editorMode,
@@ -58,6 +60,7 @@ export function MapLayerInspector({
   setNewMapHeight,
   resizeMap,
   clearMap,
+  onGenerateProcedural = null,
   confirm,
   toast,
   sprites,
@@ -118,6 +121,8 @@ export function MapLayerInspector({
   onNewNpc,
   onNewPortal,
 }) {
+
+
   const openScriptPath = raw => {
     if (!raw || !onOpenAsset) return;
     const clean = raw.trim();
@@ -319,6 +324,14 @@ export function MapLayerInspector({
                       >
                         Clear all tiles
                       </Button>
+                      {onGenerateProcedural && (
+                        <ProceduralZonePanel
+                          width={newMapWidth}
+                          height={newMapHeight}
+                          onGenerate={onGenerateProcedural}
+                          confirm={confirm}
+                        />
+                      )}
                     </div>
                   </div>
                 )}
@@ -1273,211 +1286,7 @@ export function MapLayerInspector({
                         </div>
                       </div>
 
-                      {/* Atmosphere & Sun/Fog Lighting */}
-                      <div className="map-editor__divider">
-                        <div className="map-editor__section-title">
-                          <span>Atmosphere &amp; Fog</span>
-                        </div>
-                        <div className="map-editor__field">
-                          <label className="map-editor__label">Sun Color &amp; Intensity</label>
-                          <div className="map-editor__row">
-                            <input
-                              type="color"
-                              aria-label="Sun color"
-                              value={
-                                Array.isArray(map?.atmosphere?.sunColor)
-                                  ? `#${map.atmosphere.sunColor
-                                      .map(c =>
-                                        Math.round(Math.max(0, Math.min(1, c)) * 255)
-                                          .toString(16)
-                                          .padStart(2, '0')
-                                      )
-                                      .join('')}`
-                                  : '#fff4db'
-                              }
-                              onChange={e => {
-                                const hex = e.target.value.replace('#', '');
-                                const rgb = [
-                                  parseInt(hex.slice(0, 2), 16) / 255,
-                                  parseInt(hex.slice(2, 4), 16) / 255,
-                                  parseInt(hex.slice(4, 6), 16) / 255,
-                                ];
-                                setMap(prev => ({
-                                  ...(prev || {}),
-                                  atmosphere: { ...(prev?.atmosphere || {}), sunColor: rgb },
-                                }));
-                                setDirty(true);
-                              }}
-                            />
-                            <InputNumber
-                              min={0}
-                              max={3}
-                              step={0.1}
-                              value={map?.atmosphere?.sunIntensity ?? 1.15}
-                              onChange={v => {
-                                setMap(prev => ({
-                                  ...(prev || {}),
-                                  atmosphere: {
-                                    ...(prev?.atmosphere || {}),
-                                    sunIntensity: Number(v) || 0,
-                                  },
-                                }));
-                                setDirty(true);
-                              }}
-                              aria-label="Sun intensity"
-                            />
-                          </div>
-                        </div>
-                        <div className="map-editor__field">
-                          <label className="map-editor__label">Sun Direction (X, Y, Z)</label>
-                          <div className="map-editor__row">
-                            {[0, 1, 2].map(axis => (
-                              <InputNumber
-                                key={axis}
-                                step={0.1}
-                                value={
-                                  (Array.isArray(map?.atmosphere?.sunDirection)
-                                    ? map.atmosphere.sunDirection[axis]
-                                    : [0.45, -0.55, 0.7][axis]) ?? 0
-                                }
-                                onChange={v => {
-                                  const cur = Array.isArray(map?.atmosphere?.sunDirection)
-                                    ? [...map.atmosphere.sunDirection]
-                                    : [0.45, -0.55, 0.7];
-                                  cur[axis] = Number(v) || 0;
-                                  setMap(prev => ({
-                                    ...(prev || {}),
-                                    atmosphere: { ...(prev?.atmosphere || {}), sunDirection: cur },
-                                  }));
-                                  setDirty(true);
-                                }}
-                                aria-label={`Sun direction axis ${axis}`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <div className="map-editor__field">
-                          <label className="map-editor__label">Fog Color &amp; Density</label>
-                          <div className="map-editor__row">
-                            <input
-                              type="color"
-                              aria-label="Fog color"
-                              value={
-                                Array.isArray(map?.atmosphere?.fogColor)
-                                  ? `#${map.atmosphere.fogColor
-                                      .map(c =>
-                                        Math.round(Math.max(0, Math.min(1, c)) * 255)
-                                          .toString(16)
-                                          .padStart(2, '0')
-                                      )
-                                      .join('')}`
-                                  : '#1e2838'
-                              }
-                              onChange={e => {
-                                const hex = e.target.value.replace('#', '');
-                                const rgb = [
-                                  parseInt(hex.slice(0, 2), 16) / 255,
-                                  parseInt(hex.slice(2, 4), 16) / 255,
-                                  parseInt(hex.slice(4, 6), 16) / 255,
-                                ];
-                                setMap(prev => ({
-                                  ...(prev || {}),
-                                  atmosphere: { ...(prev?.atmosphere || {}), fogColor: rgb },
-                                }));
-                                setDirty(true);
-                              }}
-                            />
-                            <InputNumber
-                              min={0}
-                              max={1}
-                              step={0.05}
-                              value={map?.atmosphere?.fogDensity ?? 0.35}
-                              onChange={v => {
-                                setMap(prev => ({
-                                  ...(prev || {}),
-                                  atmosphere: {
-                                    ...(prev?.atmosphere || {}),
-                                    fogDensity: Number(v) || 0,
-                                  },
-                                }));
-                                setDirty(true);
-                              }}
-                              aria-label="Fog density"
-                            />
-                            <InputNumber
-                              min={0}
-                              max={2}
-                              step={0.05}
-                              value={map?.atmosphere?.fogHeightFalloff ?? 0.25}
-                              onChange={v => {
-                                setMap(prev => ({
-                                  ...(prev || {}),
-                                  atmosphere: {
-                                    ...(prev?.atmosphere || {}),
-                                    fogHeightFalloff: Number(v) || 0,
-                                  },
-                                }));
-                                setDirty(true);
-                              }}
-                              aria-label="Fog height falloff"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Post-Processing Stack Overrides */}
-                      <div className="map-editor__divider">
-                        <div className="map-editor__section-title">
-                          <span>Post-Processing (Map Override)</span>
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                          {[
-                            {
-                              key: 'bloom',
-                              label: 'Bloom',
-                              defaults: { threshold: 0.78, intensity: 0.55 },
-                            },
-                            {
-                              key: 'vignette',
-                              label: 'Vignette',
-                              defaults: { intensity: 0.35, radius: 0.65 },
-                            },
-                            {
-                              key: 'chromaticAberration',
-                              label: 'Chromatic',
-                              defaults: { intensity: 0.004 },
-                            },
-                            {
-                              key: 'crt',
-                              label: 'CRT',
-                              defaults: { curvature: 3.5, scanlineIntensity: 0.2 },
-                            },
-                          ].map(fx => (
-                            <label key={fx.key} className="map-editor__toggle">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(map?.postProcessing?.[fx.key]?.enabled)}
-                                onChange={e => {
-                                  const checked = e.target.checked;
-                                  setMap(prev => ({
-                                    ...(prev || {}),
-                                    postProcessing: {
-                                      ...(prev?.postProcessing || {}),
-                                      [fx.key]: {
-                                        ...fx.defaults,
-                                        ...(prev?.postProcessing?.[fx.key] || {}),
-                                        enabled: checked,
-                                      },
-                                    },
-                                  }));
-                                  setDirty(true);
-                                }}
-                              />
-                              {fx.label}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
+                      <AtmosphereAndLensPanel map={map} setMap={setMap} setDirty={setDirty} />
 
                       {/* Looping Ambient Particle Emitters */}
                       <div className="map-editor__divider">
@@ -1649,6 +1458,7 @@ MapLayerInspector.propTypes = {
   setNewMapHeight: PropTypes.func.isRequired,
   resizeMap: PropTypes.func.isRequired,
   clearMap: PropTypes.func.isRequired,
+  onGenerateProcedural: PropTypes.func,
   confirm: PropTypes.func.isRequired,
   toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]).isRequired,
   sprites: PropTypes.array.isRequired,

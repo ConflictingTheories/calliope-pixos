@@ -605,3 +605,205 @@
   gap: var(--space-3);
   flex-shrink: 0;
 }
+
+/* ---- UV Transform & Material Panel ---- */
+.ps-uv-panel {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ps-uv-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.ps-uv-panel__preview-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.ps-uv-panel__canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-default);
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.ps-uv-panel__quick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-uv-panel__micro-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.ps-uv-panel__seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.ps-uv-panel__seg-btn {
+  padding: 3px 4px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ps-uv-panel__seg-btn:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+
+.ps-uv-panel__seg-btn.is-active {
+  background: var(--color-brand-secondary);
+  border-color: var(--color-brand-secondary);
+  color: #0b101b;
+}
+
+.ps-uv-panel__flips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ps-uv-panel__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.ps-uv-panel__sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-uv-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-uv-slider__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--color-text-secondary);
+}
+
+.ps-uv-slider__val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.ps-uv-slider__input {
+  width: 100%;
+  accent-color: var(--color-brand-secondary);
+  margin: 0;
+  cursor: pointer;
+}
+
+/* ---- 3rd-Party Importer & Auto-Slice ---- */
+.ps-import-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ps-import-row > :first-child {
+  max-width: 140px;
+}
+
+.ps-import-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-import-dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--space-4) var(--space-3);
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-base);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.ps-import-dropzone strong {
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+}
+
+.ps-import-dropzone:hover,
+.ps-import-dropzone.is-dragging {
+  border-color: var(--color-brand-secondary);
+  background: var(--color-brand-secondary-muted);
+}
+
+.ps-import-dropzone__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ps-import-paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.ps-import-paste summary {
+  cursor: pointer;
+  user-select: none;
+  font-weight: var(--font-semibold);
+}
+
+.ps-import-paste__area {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+  box-sizing: border-box;
+}

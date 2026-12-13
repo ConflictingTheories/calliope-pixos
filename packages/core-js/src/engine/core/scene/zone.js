@@ -216,23 +216,48 @@ export default class Zone extends Loadable {
           em.applyEffect('bloom', {
             uThreshold: pp.bloom.threshold ?? 0.78,
             uIntensity: pp.bloom.intensity ?? 0.55,
+            uRadius: pp.bloom.radius ?? 1.8,
+          });
+        }
+        if (pp.focalShift?.enabled) {
+          em.applyEffect('focalShift', {
+            uFocusY: pp.focalShift.focusY ?? 0.5,
+            uFocusRange: pp.focalShift.focusRange ?? 0.22,
+            uBlurAmount: pp.focalShift.blurAmount ?? 1.6,
+            uBokehBoost: pp.focalShift.bokehBoost ?? 0.45,
+            uTiltAngle: pp.focalShift.tiltAngle ?? 0.0,
+          });
+        }
+        if (pp.colorGrade?.enabled) {
+          em.applyEffect('colorGrade', {
+            uTint: Array.isArray(pp.colorGrade.tint) ? pp.colorGrade.tint : [1.0, 1.0, 1.0],
+            uExposure: pp.colorGrade.exposure ?? 1.0,
+            uContrast: pp.colorGrade.contrast ?? 1.0,
+            uSaturation: pp.colorGrade.saturation ?? 1.0,
+            uFlash: pp.colorGrade.flash ?? 0.0,
           });
         }
         if (pp.vignette?.enabled) {
           em.applyEffect('vignette', {
             uIntensity: pp.vignette.intensity ?? 0.35,
-            uRadius: pp.vignette.radius ?? 0.65,
+            uSoftness: pp.vignette.softness ?? pp.vignette.radius ?? 0.65,
           });
         }
         if (pp.chromaticAberration?.enabled) {
           em.applyEffect('chromaticAberration', {
-            uIntensity: pp.chromaticAberration.intensity ?? 0.004,
+            uAmount: pp.chromaticAberration.amount ?? pp.chromaticAberration.intensity ?? 0.004,
+          });
+        }
+        if (pp.filmGrain?.enabled) {
+          em.applyEffect('filmGrain', {
+            uIntensity: pp.filmGrain.intensity ?? 0.25,
           });
         }
         if (pp.crt?.enabled) {
           em.applyEffect('crt', {
-            uCurvature: pp.crt.curvature ?? 3.5,
-            uScanlineIntensity: pp.crt.scanlineIntensity ?? 0.2,
+            uCurvature: pp.crt.curvature ?? 0.12,
+            uScanlines: pp.crt.scanlines ?? pp.crt.scanlineIntensity ?? 0.35,
+            uVignette: pp.crt.vignette ?? 0.25,
           });
         }
       }
@@ -1372,6 +1397,84 @@ export default class Zone extends Loadable {
       else make(this.portals.pop());
     }
     return sprites;
+  };
+
+  /**
+   * Returns all walkable elevation surfaces at tile (x, y), supporting
+   * multi-level structures (ground, stairs, ladders, overpasses, and bridges).
+   * @param {number} x
+   * @param {number} y
+   * @returns {Array<{ z: number, type: string, walkable: boolean, stairsDir?: string }>}
+   */
+  getElevationLayers = (x, y) => {
+    if (!this.isInZone(x, y)) return [];
+    const gx = Math.floor(x);
+    const gy = Math.floor(y);
+    const localX = gx - this.bounds[0];
+    const localY = gy - this.bounds[1];
+    const groundZ = this.getHeight(x, y);
+    const attr = this.attributes?.[localY]?.[localX] || null;
+    const type = attr?.elevationType || 'ground';
+    const layers = [
+      {
+        z: groundZ,
+        type: type === 'overpass' || type === 'bridge' ? 'ground' : type,
+        walkable:
+          type === 'overpass' || type === 'bridge'
+            ? attr?.underpassWalkable !== false
+            : attr?.walkable !== false,
+        ...(attr?.stairsDir ? { stairsDir: attr.stairsDir } : {}),
+      },
+    ];
+    if ((type === 'overpass' || type === 'bridge') && typeof attr?.upperZ === 'number') {
+      layers.push({
+        z: attr.upperZ,
+        type,
+        walkable: true,
+      });
+    }
+    if (type === 'ladder' && typeof attr?.upperZ === 'number' && attr.upperZ > groundZ) {
+      layers.push({
+        z: attr.upperZ,
+        type: 'ladder',
+        walkable: true,
+      });
+    }
+    return layers;
+  };
+
+  /**
+   * Determines whether an actor at (fromX, fromY, fromZ) can move to (toX, toY),
+   * accounting for stairs, ladders, overpasses, and maximum step height.
+   * @param {number} fromX
+   * @param {number} fromY
+   * @param {number} fromZ
+   * @param {number} toX
+   * @param {number} toY
+   * @param {number} [maxStepHeight=0.85]
+   * @returns {{ allowed: boolean, targetZ: number, layerType: string }}
+   */
+  canTraverseElevation = (fromX, fromY, fromZ, toX, toY, maxStepHeight = 0.85) => {
+    const fromLayers = this.getElevationLayers(fromX, fromY);
+    const toLayers = this.getElevationLayers(toX, toY);
+    if (toLayers.length === 0) return { allowed: false, targetZ: fromZ, layerType: 'none' };
+
+    const onClimber = fromLayers.some(
+      l => l.type === 'ladder' || l.type === 'stairs'
+    );
+    let best = null;
+    for (const layer of toLayers) {
+      if (!layer.walkable) continue;
+      const dz = Math.abs(layer.z - fromZ);
+      const isLadder = layer.type === 'ladder' || onClimber;
+      const isStairs = layer.type === 'stairs';
+      const limit = isLadder ? Infinity : isStairs ? Math.max(maxStepHeight, 1.55) : maxStepHeight;
+      if (dz <= limit && (!best || dz < Math.abs(best.z - fromZ))) {
+        best = layer;
+      }
+    }
+    if (!best) return { allowed: false, targetZ: fromZ, layerType: 'blocked' };
+    return { allowed: true, targetZ: best.z, layerType: best.type };
   };
 
   /**

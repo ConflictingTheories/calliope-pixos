@@ -31,6 +31,7 @@ export function useMapBrushTools({
   autotileEnabled,
   preserveHeight,
   heightBrushOp,
+  structureBrush = { dir: 'N', underpassWalkable: true },
   currentHeight,
   setCurrentHeight,
   selectedCell,
@@ -71,6 +72,38 @@ export function useMapBrushTools({
     pushHistory(newCells, newHeights, attributes, {}, options);
   }
 
+  const isStructureOp =
+    heightBrushOp === 'overpass' ||
+    heightBrushOp === 'bridge' ||
+    heightBrushOp === 'stairs' ||
+    heightBrushOp === 'ladder' ||
+    heightBrushOp === 'clear_structure';
+
+  function buildNextStructureAttr(prevAttr, groundZ) {
+    const base = { ...(prevAttr || {}) };
+    if (heightBrushOp === 'clear_structure') {
+      delete base.elevationType;
+      delete base.upperZ;
+      delete base.upperTile;
+      delete base.stairsDir;
+      delete base.underpassWalkable;
+      return base;
+    }
+    const defaultDelta = heightBrushOp === 'stairs' ? 1 : 2;
+    const upperZ = currentHeight > groundZ ? currentHeight : groundZ + defaultDelta;
+    base.elevationType = heightBrushOp;
+    base.upperZ = upperZ;
+    if (selectedTile && selectedTile !== 'EMPTY') base.upperTile = selectedTile;
+    if (heightBrushOp === 'overpass' || heightBrushOp === 'bridge') {
+      base.underpassWalkable = structureBrush?.underpassWalkable !== false;
+      delete base.stairsDir;
+    } else {
+      base.stairsDir = structureBrush?.dir || 'N';
+      delete base.underpassWalkable;
+    }
+    return base;
+  }
+
   function applyHeightOpAt(grid, x, y) {
     return computeHeightOpAt(grid, x, y, {
       op: heightBrushOp,
@@ -80,6 +113,18 @@ export function useMapBrushTools({
   }
 
   function paintHeightCell(x, y, options = {}) {
+    if (!inBounds(cells, x, y)) return;
+    if (isStructureOp) {
+      const groundZ = heights[y]?.[x] ?? 0;
+      const newAttrs = attributes.map((row, ry) =>
+        ry === y
+          ? row.map((attr, cx) => (cx === x ? buildNextStructureAttr(attr, groundZ) : attr))
+          : row
+      );
+      setAttributes(newAttrs);
+      pushHistory(cells, heights, newAttrs, {}, options);
+      return;
+    }
     const nextVal = applyHeightOpAt(heights, x, y);
     const newHeights = heights.map((row, rowIdx) =>
       row.map((h, colIdx) => (rowIdx === y && colIdx === x ? nextVal : h))
@@ -89,6 +134,18 @@ export function useMapBrushTools({
   }
 
   function paintHeightLine(x0, y0, x1, y1, options = {}) {
+    if (isStructureOp) {
+      const newAttrs = attributes.map(row => [...row]);
+      lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
+        if (inBounds(cells, cx, cy)) {
+          const groundZ = heights[cy]?.[cx] ?? 0;
+          newAttrs[cy][cx] = buildNextStructureAttr(newAttrs[cy]?.[cx], groundZ);
+        }
+      });
+      setAttributes(newAttrs);
+      pushHistory(cells, heights, newAttrs, {}, options);
+      return;
+    }
     const newHeights = heights.map(row => [...row]);
     lineCells(x0, y0, x1, y1).forEach(([cx, cy]) => {
       if (inBounds(cells, cx, cy)) newHeights[cy][cx] = applyHeightOpAt(heights, cx, cy);

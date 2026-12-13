@@ -1102,6 +1102,100 @@ export default function CharacterBuilderTool({
 
         {/* Right Editor Pane */}
         <main className="char-builder__editor-pane">
+          {/* Mental Model Guide: 3D Baker -> Character Sheet -> Map Placement -> Portable .pxa Avatar & Save */}
+          <details
+            className="char-builder__card"
+            style={{ marginBottom: 12, padding: '8px 12px' }}
+          >
+            <summary
+              style={{
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <span>How Sprites, Characters, Maps &amp; .pxa Avatars Fit Together</span>
+              <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.7 }}>
+                4-step pipeline guide
+              </span>
+            </summary>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                gap: 8,
+                marginTop: 10,
+                fontSize: 11,
+                lineHeight: 1.45,
+              }}
+            >
+              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
+                <strong>1. 3D Sprite Baker</strong>
+                <div style={{ opacity: 0.8, marginTop: 2 }}>
+                  Converts 3D models (GLB/VRM) into 8-direction sprite sheets &amp; configs in{' '}
+                  <code>sprites/*.json</code>.
+                </div>
+              </div>
+              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
+                <strong>2. Character Sheet (Here)</strong>
+                <div style={{ opacity: 0.8, marginTop: 2 }}>
+                  Combines base sprite + paper-doll overlays + stats/gear/skills into{' '}
+                  <code>characters/{charData.id || 'hero'}.json</code>.
+                </div>
+              </div>
+              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
+                <strong>3. Map Placement</strong>
+                <div style={{ opacity: 0.8, marginTop: 2 }}>
+                  Place this character as the player spawn or an NPC on any map in the Map Editor.
+                </div>
+              </div>
+              <div style={{ padding: 8, borderRadius: 6, background: 'rgba(148,163,184,0.08)' }}>
+                <strong>4. Portable Avatar &amp; Save (.pxa)</strong>
+                <div style={{ opacity: 0.8, marginTop: 2 }}>
+                  Exports a self-contained player avatar + progress bundle used by Start Menu
+                  &ldquo;Continue&rdquo; &amp; BYOC worlds.
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+              {onOpenTool && (
+                <Button size="small" variant="ghost" onClick={() => onOpenTool('sprite-baker')}>
+                  Open 3D Sprite Baker
+                </Button>
+              )}
+              {onOpenAvatarHub && (
+                <Button
+                  size="small"
+                  variant="ghost"
+                  onClick={() => handleExportPxa({ openInHub: true })}
+                >
+                  Test in Avatar / BYOC Hub
+                </Button>
+              )}
+              <Button
+                size="small"
+                variant="ghost"
+                onClick={() => {
+                  const snippet = [
+                    `// Load or save playable avatar (.pxa) in PixoScript`,
+                    `const saved = await avatar.load_pxa("save_slot_1.pxa")`,
+                    `if (saved) { state.set("player", saved) }`,
+                    `// To save current progress:`,
+                    `await avatar.save_pxa("save_slot_1.pxa", state.get("player"))`,
+                  ].join('\n');
+                  navigator.clipboard?.writeText?.(snippet);
+                  toast.success('Copied .pxa load/save PixoScript snippet to clipboard');
+                }}
+              >
+                Copy .pxa Load/Save PixoScript
+              </Button>
+            </div>
+          </details>
+
           {activeTab === 'appearance' && (
             <div className="char-builder__section-stack">
               <section className="char-builder__card">

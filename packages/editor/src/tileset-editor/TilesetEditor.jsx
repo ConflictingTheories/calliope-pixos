@@ -29,6 +29,8 @@ import {
   makeIsoCamera,
   paintTileTriangles,
 } from './tileGeometry.js';
+import { TileUvMaterialPanel } from './TileUvMaterialPanel.jsx';
+import { TilesetImportSection } from './TilesetImportSection.jsx';
 import './tileset-editor.css';
 
 const clamp = (value, min, max) => {
@@ -1550,6 +1552,24 @@ export default function TilesetEditor({
                       })}
                     </div>
                   </div>
+
+                  <TileUvMaterialPanel
+                    image={imageRef.current}
+                    tileSize={tileSize}
+                    cellPos={textures[selectedTexture]}
+                    cols={cols}
+                    rows={rows}
+                    metadata={data.tileMetadata?.[selectedTexture]}
+                    onChangeMetadata={nextMeta =>
+                      commitData(cur => ({
+                        ...cur,
+                        tileMetadata: {
+                          ...(cur.tileMetadata || {}),
+                          [selectedTexture]: nextMeta,
+                        },
+                      }))
+                    }
+                  />
                 </div>
               )}
 
@@ -2029,6 +2049,32 @@ export default function TilesetEditor({
               </Button>
             )}
           </div>
+
+          <TilesetImportSection
+            sheetW={sheetW}
+            sheetH={sheetH}
+            tileSize={tileSize}
+            cols={cols}
+            rows={rows}
+            textures={textures}
+            onApplyAutoSlice={nextTextures => patch({ textures: nextTextures })}
+            onApplyImport={imported => {
+              commitData(cur => ({
+                ...cur,
+                ...(imported.name ? { name: imported.name } : {}),
+                ...(imported.tileSize ? { tileSize: imported.tileSize } : {}),
+                ...(imported.sheetSize ? { sheetSize: imported.sheetSize } : {}),
+                textures: { ...(cur.textures || {}), ...imported.textures },
+                ...(imported.tileMetadata
+                  ? { tileMetadata: { ...(cur.tileMetadata || {}), ...imported.tileMetadata } }
+                  : {}),
+                ...(imported.animations
+                  ? { animations: { ...(cur.animations || {}), ...imported.animations } }
+                  : {}),
+              }));
+              setTab('atlas');
+            }}
+          />
         </section>
       )}
 

@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { SelectPicker } from '../ui';
+import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
 
 function scriptPath(value, modeName, kind) {
@@ -279,7 +280,8 @@ export default function ModeEditor({
             hint={
               errors.name ? undefined : (
                 <>
-                  Referenced by maps through their <code>mode</code> field.
+                  Referenced by maps through their <code>mode</code> field (e.g. <code>title</code>,{' '}
+                  <code>explore</code>, <code>battle</code>).
                 </>
               )
             }
@@ -306,6 +308,145 @@ export default function ModeEditor({
             <code>modes/{name || 'mode'}/teardown.pxs</code>
           </div>
         </div>
+
+        {/* Visual Mental Model: Game Mode Lifecycle Guide */}
+        <div
+          className="ps-mode-editor__lifecycle"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gap: 8,
+            padding: 10,
+            borderRadius: 8,
+            background: 'var(--color-bg-elevated, rgba(255,255,255,0.03))',
+            border: '1px solid var(--color-border-subtle)',
+            fontSize: 12,
+          }}
+        >
+          {LIFECYCLE_STAGES.map(stage => (
+            <div key={stage.key} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <strong style={{ color: 'var(--color-text-primary)', fontSize: 12 }}>
+                {stage.title}
+              </strong>
+              <span style={{ color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
+                {stage.summary}
+              </span>
+              <span style={{ color: 'var(--color-text-tertiary)', fontSize: 11 }}>
+                e.g. {stage.examples}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Genre Blueprint Gallery & Quick PixoScript Snippets */}
+        <details
+          open={!editing && !setupScript && !updateScript}
+          style={{
+            border: '1px solid var(--color-border-subtle)',
+            borderRadius: 8,
+            padding: '8px 10px',
+            background: 'var(--color-bg-surface, rgba(255,255,255,0.02))',
+          }}
+        >
+          <summary
+            style={{
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: 12,
+              color: 'var(--color-text-primary)',
+            }}
+          >
+            Start from a Genre Blueprint ({MODE_BLUEPRINTS.length} templates: Start Menu, RPG,
+            Battle, Tactics, Action, Platformer, Puzzle, Visual Novel, Movie)
+          </summary>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
+              gap: 8,
+              marginTop: 8,
+            }}
+          >
+            {MODE_BLUEPRINTS.map(bp => (
+              <button
+                key={bp.id}
+                type="button"
+                className="ps-btn ps-btn-secondary"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  textAlign: 'left',
+                  padding: '8px 10px',
+                  gap: 3,
+                  height: 'auto',
+                }}
+                onClick={async () => {
+                  const hasContent = Boolean(
+                    setupScript.trim() || updateScript.trim() || teardownScript.trim()
+                  );
+                  if (
+                    hasContent &&
+                    !(await confirm(
+                      `Replace current scripts with the "${bp.label}" blueprint? You can still cancel before saving.`
+                    ))
+                  ) {
+                    return;
+                  }
+                  if (!name.trim()) setName(bp.name);
+                  setSetupScript(bp.setup);
+                  setUpdateScript(bp.update);
+                  setTeardownScript(bp.teardown);
+                  setErrors({});
+                  setDirty(true);
+                }}
+              >
+                <span style={{ fontSize: 10, opacity: 0.7, textTransform: 'uppercase' }}>
+                  {bp.category}
+                </span>
+                <strong style={{ fontSize: 12 }}>{bp.label}</strong>
+                <span style={{ fontSize: 11, opacity: 0.8, fontWeight: 400, lineHeight: 1.35 }}>
+                  {bp.summary}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 6,
+              alignItems: 'center',
+              marginTop: 10,
+              paddingTop: 8,
+              borderTop: '1px solid var(--color-border-subtle)',
+              fontSize: 11,
+            }}
+          >
+            <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+              Quick Insert Snippet:
+            </span>
+            {MODE_SNIPPETS.map(snip => (
+              <Button
+                key={snip.id}
+                variant="secondary"
+                style={{ padding: '2px 8px', fontSize: 11 }}
+                onClick={() => {
+                  if (snip.target === 'setup') {
+                    setSetupScript(prev => `${prev}${snip.code}`);
+                  } else if (snip.target === 'teardown') {
+                    setTeardownScript(prev => `${prev}${snip.code}`);
+                  } else {
+                    setUpdateScript(prev => `${prev}${snip.code}`);
+                  }
+                  setDirty(true);
+                }}
+              >
+                {snip.label}
+              </Button>
+            ))}
+          </div>
+        </details>
 
         <div className="ps-mode-editor__scripts" aria-busy={loadingScripts}>
           <section className="ps-mode-editor__script">

@@ -876,6 +876,133 @@ export function MapEntityInspector({
               />
               Spawn / Deploy Point
             </label>
+
+            <div className="map-editor__divider">
+              <div className="map-editor__section-title">
+                <span>Multi-Level Structure</span>
+              </div>
+              <div className="map-editor__field" style={{ marginTop: 6 }}>
+                <label className="map-editor__label" htmlFor="cell-elevation-type">
+                  Surface / Elevation Type
+                </label>
+                <select
+                  id="cell-elevation-type"
+                  className="ps-input"
+                  value={cellAttr.elevationType || 'ground'}
+                  onChange={e => {
+                    const elevationType = e.target.value;
+                    const baseZ = heights[selectedCell.y]?.[selectedCell.x] ?? 0;
+                    const patchAttr =
+                      elevationType === 'ground'
+                        ? {
+                            elevationType: undefined,
+                            upperZ: undefined,
+                            upperTile: undefined,
+                            stairsDir: undefined,
+                            underpassWalkable: undefined,
+                          }
+                        : elevationType === 'overpass' || elevationType === 'bridge'
+                          ? {
+                              elevationType,
+                              upperZ: cellAttr.upperZ ?? baseZ + 1.5,
+                              underpassWalkable: cellAttr.underpassWalkable !== false,
+                            }
+                          : elevationType === 'stairs'
+                            ? { elevationType, stairsDir: cellAttr.stairsDir || 'N' }
+                            : { elevationType, upperZ: cellAttr.upperZ ?? baseZ + 2 };
+                    const next = attributes.map((row, j) =>
+                      row.map((attr, i) =>
+                        j === selectedCell.y && i === selectedCell.x
+                          ? { ...attr, ...patchAttr }
+                          : attr
+                      )
+                    );
+                    setAttributes(next);
+                    pushHistory(cells, heights, next);
+                  }}
+                >
+                  <option value="ground">Ground (Single Level)</option>
+                  <option value="stairs">Stairs (Smooth Ascent)</option>
+                  <option value="ladder">Ladder (Vertical Climb)</option>
+                  <option value="overpass">Overpass / Elevated Walkway</option>
+                  <option value="bridge">Bridge (Walk Over &amp; Under)</option>
+                </select>
+              </div>
+
+              {cellAttr.elevationType === 'stairs' && (
+                <div className="map-editor__field" style={{ marginTop: 6 }}>
+                  <label className="map-editor__label" htmlFor="cell-stairs-dir">
+                    Stairs Ascent Direction
+                  </label>
+                  <select
+                    id="cell-stairs-dir"
+                    className="ps-input"
+                    value={cellAttr.stairsDir || 'N'}
+                    onChange={e => {
+                      const next = attributes.map((row, j) =>
+                        row.map((attr, i) =>
+                          j === selectedCell.y && i === selectedCell.x
+                            ? { ...attr, stairsDir: e.target.value }
+                            : attr
+                        )
+                      );
+                      setAttributes(next);
+                      pushHistory(cells, heights, next);
+                    }}
+                  >
+                    <option value="N">North (Up)</option>
+                    <option value="S">South (Down)</option>
+                    <option value="E">East (Right)</option>
+                    <option value="W">West (Left)</option>
+                  </select>
+                </div>
+              )}
+
+              {(cellAttr.elevationType === 'overpass' ||
+                cellAttr.elevationType === 'bridge' ||
+                cellAttr.elevationType === 'ladder') && (
+                <div className="map-editor__field" style={{ marginTop: 6 }}>
+                  <label className="map-editor__label">Upper Deck / Top Z</label>
+                  <InputNumber
+                    step={0.5}
+                    value={cellAttr.upperZ ?? (heights[selectedCell.y]?.[selectedCell.x] ?? 0) + 1.5}
+                    onChange={v => {
+                      const next = attributes.map((row, j) =>
+                        row.map((attr, i) =>
+                          j === selectedCell.y && i === selectedCell.x
+                            ? { ...attr, upperZ: Number(v) || 0 }
+                            : attr
+                        )
+                      );
+                      setAttributes(next);
+                      pushHistory(cells, heights, next);
+                    }}
+                    aria-label="Upper deck elevation Z"
+                  />
+                </div>
+              )}
+
+              {(cellAttr.elevationType === 'overpass' || cellAttr.elevationType === 'bridge') && (
+                <label className="map-editor__toggle" style={{ marginTop: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={cellAttr.underpassWalkable !== false}
+                    onChange={e => {
+                      const next = attributes.map((row, j) =>
+                        row.map((attr, i) =>
+                          j === selectedCell.y && i === selectedCell.x
+                            ? { ...attr, underpassWalkable: e.target.checked }
+                            : attr
+                        )
+                      );
+                      setAttributes(next);
+                      pushHistory(cells, heights, next);
+                    }}
+                  />
+                  Underpass Walkable (Pass Underneath)
+                </label>
+              )}
+            </div>
           </div>
         </div>
       );

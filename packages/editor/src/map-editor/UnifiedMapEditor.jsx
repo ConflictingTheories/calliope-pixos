@@ -27,19 +27,9 @@ import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
 import { ResizablePanel } from '../shell/ResizablePanel.jsx';
-import {
-  createEditorModeMachine,
-  setEditorMode,
-  createToolMachine,
-  setTool,
-  createPaintingMachine,
-  paintToolChange,
-} from './mapEditorMachines.js';
-import {
-  buildMapSaveDocument,
-  normalizeLight,
-  inBounds,
-} from './model/mapDocument.js';
+import { createEditorModeMachine, setEditorMode, createToolMachine, setTool, createPaintingMachine, paintToolChange } from './mapEditorMachines.js';
+import { buildMapSaveDocument, normalizeLight, inBounds } from './model/mapDocument.js';
+import { applyProceduralZoneToEditor } from './model/proceduralZone.js';
 import { useMapHistory } from './hooks/useMapHistory.js';
 import { useMapPackageAssets } from './hooks/useMapPackageAssets.js';
 import { useMapBrushTools } from './hooks/useMapBrushTools.js';
@@ -48,15 +38,7 @@ import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
 import { useShellSave } from '../shared/hooks/useShellSave.js';
 import { LAYER_LEGEND } from './model/mapUi.js';
-import {
-  SKYBOX_PRESETS,
-  isPortalSprite,
-  createMapGLState,
-  disposeMapGLState,
-  initMapGLProgram,
-  loadMapGLAtlasTexture,
-  renderMapGLFrame,
-} from './render/mapWebGLRenderer.js';
+import { SKYBOX_PRESETS, isPortalSprite, createMapGLState, disposeMapGLState, initMapGLProgram, loadMapGLAtlasTexture, renderMapGLFrame } from './render/mapWebGLRenderer.js';
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 
@@ -98,6 +80,7 @@ function UnifiedMapEditor({
   const autotileInitRef = useRef(null);
   const [preserveHeight, setPreserveHeight] = useState(true);
   const [heightBrushOp, setHeightBrushOp] = useState('set');
+  const [structureBrush, setStructureBrush] = useState({ dir: 'N', underpassWalkable: true });
   const [heightHeatmap, setHeightHeatmap] = useState(false);
   const [currentHeight, setCurrentHeight] = useState(0);
   const [showGrid, setShowGrid] = useState(true);
@@ -212,7 +195,7 @@ function UnifiedMapEditor({
     setSelectedTile,
     autotileEnabled,
     preserveHeight,
-    heightBrushOp,
+    heightBrushOp, structureBrush,
     currentHeight,
     setCurrentHeight,
     selectedCell,
@@ -666,6 +649,8 @@ function UnifiedMapEditor({
                 onTogglePreserveHeight={setPreserveHeight}
                 heightBrushOp={heightBrushOp}
                 onHeightBrushOpChange={setHeightBrushOp}
+                structureBrush={structureBrush}
+                onStructureBrushChange={setStructureBrush}
                 heightHeatmap={heightHeatmap}
                 onToggleHeightHeatmap={setHeightHeatmap}
               />
@@ -712,6 +697,12 @@ function UnifiedMapEditor({
                 setNewMapHeight={setNewMapHeight}
                 resizeMap={brush.resizeMap}
                 clearMap={brush.clearMap}
+                onGenerateProcedural={opts =>
+                  applyProceduralZoneToEditor(opts, {
+                    tiles, setCells, setHeights, setAttributes, setNewMapWidth, setNewMapHeight,
+                    setMap, lights, setLights, sprites, setSprites, pushHistory, toast,
+                  })
+                }
                 confirm={confirm}
                 toast={toast}
                 sprites={sprites}

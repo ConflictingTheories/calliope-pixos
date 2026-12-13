@@ -648,6 +648,152 @@ function emitTile(state, scene, x, y, tileType, cellHeight) {
   if (zTop > zE) emitSkirtSide(state, x, y, zTop, zE, 'E', sideUV, coveredWalls.E);
 }
 
+/** Emit a textured axis-aligned box into the WebGL static terrain scratch buffer. */
+function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
+  const scratch = state.scratch;
+  ensureScratchCapacity(state, scratch.vertexCount + 36);
+  const u0 = uv?.u0 ?? 0;
+  const v0 = uv?.v0 ?? 0;
+  const u1 = uv?.u1 ?? 1;
+  const v1 = uv?.v1 ?? 1;
+
+  const faces = [
+    { n: [0, 0, 1], v: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] },
+    { n: [0, 0, -1], v: [[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]] },
+    { n: [0, -1, 0], v: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] },
+    { n: [0, 1, 0], v: [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]] },
+    { n: [-1, 0, 0], v: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]] },
+    { n: [1, 0, 0], v: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] },
+  ];
+
+  const quadUvs = [
+    [u0, v1], [u1, v1], [u1, v0],
+    [u0, v1], [u1, v0], [u0, v0],
+  ];
+
+  for (const face of faces) {
+    const [a, b, c, d] = face.v;
+    const verts = [a, b, c, a, c, d];
+    for (let k = 0; k < 6; k++) {
+      const vi = scratch.vertexCount++;
+      scratch.positions[vi * 3] = verts[k][0];
+      scratch.positions[vi * 3 + 1] = verts[k][1];
+      scratch.positions[vi * 3 + 2] = verts[k][2];
+      scratch.normals[vi * 3] = face.n[0];
+      scratch.normals[vi * 3 + 1] = face.n[1];
+      scratch.normals[vi * 3 + 2] = face.n[2];
+      scratch.uvs[vi * 2] = quadUvs[k][0];
+      scratch.uvs[vi * 2 + 1] = quadUvs[k][1];
+    }
+  }
+}
+
+function resolveStructureUV(tileset, atlasSize, tiles, preferredTile, fallbackTile) {
+  const texMap = tileset?.textures || {};
+  const candidates = [];
+  if (preferredTile) {
+    const tDef = tiles?.[preferredTile];
+    if (Array.isArray(tDef) && tDef[1]) candidates.push(tDef[1]);
+    candidates.push(preferredTile);
+  }
+  if (fallbackTile) {
+    const tDef = tiles?.[fallbackTile];
+    if (Array.isArray(tDef) && tDef[1]) candidates.push(tDef[1]);
+    candidates.push(fallbackTile);
+  }
+  const firstKey = Object.keys(texMap)[0];
+  if (firstKey) candidates.push(firstKey);
+
+  for (const candidate of candidates) {
+    const matchedKey = lookupTilesetTexKey(texMap, candidate);
+    if (!matchedKey) continue;
+    const uv = textureCellUV(tileset, matchedKey, { imageSize: atlasSize, inset: true });
+    if (uv) return uv;
+  }
+  return { u0: 0, v0: 0, u1: 1, v1: 1 };
+}
+
+/**
+ * Emit 3D multi-level structures (overpasses, bridges, stairs, ladders) from cell
+ * attributes directly into the WebGL static terrain mesh so the editor viewport
+ * matches the runtime engine.
+ */
+export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellTileType = null) {
+  const type = attr?.elevationType;
+  if (!type || type === 'ground') return 0;
+
+  const { tiles, tileset } = scene;
+  const startVerts = state.scratch.vertexCount;
+  const uv = resolveStructureUV(tileset, state.atlasSize, tiles, attr.upperTile, cellTileType);
+  const sideUv = resolveSideUV(tileset, state.atlasSize, attr.upperTile || cellTileType, null) || uv;
+
+  if (type === 'overpass' || type === 'bridge') {
+    const upperZ = Number.isFinite(Number(attr.upperZ)) ? Number(attr.upperZ) : groundZ + 2;
+    const slabThickness = 0.22;
+    const deckBottom = Math.max(groundZ + 0.05, upperZ - slabThickness);
+    emitTexturedBox(state, x, y, deckBottom, x + 1, y + 1, upperZ, uv);
+    if (type === 'bridge') {
+      emitTexturedBox(state, x, y, upperZ, x + 1, y + 0.08, upperZ + 0.14, sideUv);
+      emitTexturedBox(state, x, y + 0.92, upperZ, x + 1, y + 1, upperZ + 0.14, sideUv);
+    }
+    if (attr.underpassWalkable === false && deckBottom > groundZ + 0.15) {
+      const p = 0.14;
+      emitTexturedBox(state, x, y, groundZ, x + p, y + p, deckBottom, sideUv);
+      emitTexturedBox(state, x + 1 - p, y, groundZ, x + 1, y + p, deckBottom, sideUv);
+      emitTexturedBox(state, x, y + 1 - p, groundZ, x + p, y + 1, deckBottom, sideUv);
+      emitTexturedBox(state, x + 1 - p, y + 1 - p, groundZ, x + 1, y + 1, deckBottom, sideUv);
+    }
+  } else if (type === 'stairs') {
+    const upperZ = Number.isFinite(Number(attr.upperZ)) ? Number(attr.upperZ) : groundZ + 1;
+    const spanZ = Math.max(0.25, upperZ - groundZ);
+    const dir = String(attr.stairsDir || 'N').toUpperCase();
+    const steps = 4;
+    for (let s = 0; s < steps; s++) {
+      const f0 = s / steps;
+      const f1 = (s + 1) / steps;
+      const stepTop = groundZ + spanZ * f1;
+      if (dir === 'N') {
+        emitTexturedBox(state, x, y + f0, groundZ, x + 1, y + f1, stepTop, uv);
+      } else if (dir === 'S') {
+        emitTexturedBox(state, x, y + (1 - f1), groundZ, x + 1, y + (1 - f0), stepTop, uv);
+      } else if (dir === 'E') {
+        emitTexturedBox(state, x + f0, y, groundZ, x + f1, y + 1, stepTop, uv);
+      } else {
+        emitTexturedBox(state, x + (1 - f1), y, groundZ, x + (1 - f0), y + 1, stepTop, uv);
+      }
+    }
+  } else if (type === 'ladder') {
+    const upperZ = Number.isFinite(Number(attr.upperZ)) ? Number(attr.upperZ) : groundZ + 2;
+    const topZ = Math.max(groundZ + 0.5, upperZ);
+    const dir = String(attr.stairsDir || 'N').toUpperCase();
+    const railW = 0.08;
+    const depth = 0.08;
+    const rungCount = Math.max(3, Math.round((topZ - groundZ) * 2.5));
+
+    if (dir === 'N' || dir === 'S') {
+      const y0 = dir === 'N' ? y + 1 - depth : y;
+      const y1 = y0 + depth;
+      emitTexturedBox(state, x + 0.16, y0, groundZ, x + 0.16 + railW, y1, topZ, sideUv);
+      emitTexturedBox(state, x + 0.84 - railW, y0, groundZ, x + 0.84, y1, topZ, sideUv);
+      for (let r = 1; r <= rungCount; r++) {
+        const rz = groundZ + ((topZ - groundZ) * r) / (rungCount + 1);
+        emitTexturedBox(state, x + 0.22, y0, rz - 0.03, x + 0.78, y1, rz + 0.03, uv);
+      }
+    } else {
+      const x0 = dir === 'E' ? x + 1 - depth : x;
+      const x1 = x0 + depth;
+      emitTexturedBox(state, x0, y + 0.16, groundZ, x1, y + 0.16 + railW, topZ, sideUv);
+      emitTexturedBox(state, x0, y + 0.84 - railW, groundZ, x1, y + 0.84, topZ, sideUv);
+      for (let r = 1; r <= rungCount; r++) {
+        const rz = groundZ + ((topZ - groundZ) * r) / (rungCount + 1);
+        emitTexturedBox(state, x0, y + 0.22, rz - 0.03, x1, y + 0.78, rz + 0.03, uv);
+      }
+    }
+  }
+
+  return state.scratch.vertexCount - startVerts;
+}
+
 function renderMarker(state, gl, info, pos, color, sizeOpts) {
   const [x = 0, y = 0, z = 0] = Array.isArray(pos) ? pos : [];
   const size = sizeOpts?.size ?? 0.3;
@@ -844,10 +990,16 @@ export function renderMapGLFrame(
     const sd = Array.isArray(atmosphere.sunDirection) ? atmosphere.sunDirection : [0.45, -0.55, 0.7];
     const sc = Array.isArray(atmosphere.sunColor) ? atmosphere.sunColor : [1, 0.96, 0.86];
     const fc = Array.isArray(atmosphere.fogColor) ? atmosphere.fogColor : [0.12, 0.16, 0.22];
-    const skyC = Array.isArray(atmosphere.skyColor) ? atmosphere.skyColor : [0.56, 0.62, 0.72];
-    const groundC = Array.isArray(atmosphere.groundColor)
-      ? atmosphere.groundColor
-      : [0.36, 0.34, 0.4];
+    const skyC = Array.isArray(atmosphere.skyAmbient)
+      ? atmosphere.skyAmbient
+      : Array.isArray(atmosphere.skyColor)
+        ? atmosphere.skyColor
+        : [0.56, 0.62, 0.72];
+    const groundC = Array.isArray(atmosphere.groundAmbient)
+      ? atmosphere.groundAmbient
+      : Array.isArray(atmosphere.groundColor)
+        ? atmosphere.groundColor
+        : [0.36, 0.34, 0.4];
     if (info.uSunDir) gl.uniform3f(info.uSunDir, sd[0] ?? 0.45, sd[1] ?? -0.55, sd[2] ?? 0.7);
     if (info.uSunColor) gl.uniform3f(info.uSunColor, sc[0] ?? 1, sc[1] ?? 0.96, sc[2] ?? 0.86);
     if (info.uSunIntensity)
@@ -935,6 +1087,7 @@ export function renderMapGLFrame(
     sm.gl !== gl ||
     deps.cells !== cells ||
     deps.heights !== heights ||
+    deps.attributes !== attributes ||
     deps.tiles !== tiles ||
     deps.geometry !== geometry ||
     deps.tileset !== tileset ||
@@ -955,22 +1108,30 @@ export function renderMapGLFrame(
     for (let y = 0; y < cells.length; y++) {
       for (let x = 0; x < cells[y].length; x++) {
         const { tileType, inlineHeight } = extractCellTile(cells[y][x]);
-        if (!tileType || tileType === 'EMPTY') continue;
         const rawH = heights[y]?.[x];
         const cellH =
           typeof rawH === 'number' && !Number.isNaN(rawH) ? rawH : (inlineHeight ?? 0);
-        if (!tiles?.[tileType]) {
-          missingCells.push([x, y, cellH]);
-          continue;
+        if (tileType && tileType !== 'EMPTY') {
+          if (!tiles?.[tileType]) {
+            missingCells.push([x, y, cellH]);
+          } else {
+            emitTile(state, scene, x, y, tileType, cellH);
+          }
         }
-        emitTile(state, scene, x, y, tileType, cellH);
+        const cellAttr = attributes?.[y]?.[x];
+        if (cellAttr?.elevationType && cellAttr.elevationType !== 'ground') {
+          const groundTop = tileType && tileType !== 'EMPTY'
+            ? Math.max(cellH, getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y))
+            : cellH;
+          emitMultiLevelStructure(state, scene, x, y, groundTop, cellAttr, tileType);
+        }
       }
     }
 
     const vertexCount = scratch.vertexCount;
     sm.vertexCount = vertexCount;
     sm.missingCells = missingCells;
-    sm.deps = { cells, heights, tiles, geometry, tileset, atlasW, atlasH };
+    sm.deps = { cells, heights, attributes, tiles, geometry, tileset, atlasW, atlasH };
     const sBufs = ensureStaticBuffers(state, gl);
     if (vertexCount > 0) {
       gl.bindBuffer(gl.ARRAY_BUFFER, sBufs.position);

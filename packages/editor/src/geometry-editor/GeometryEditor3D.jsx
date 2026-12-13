@@ -193,6 +193,97 @@ const SHAPE_PRESETS = {
     ],
     type: 0,
   },
+  STAIRS_N: (() => {
+    const steps = 4;
+    const verts = [];
+    const surfs = [];
+    for (let i = 0; i < steps; i++) {
+      const y0 = i / steps;
+      const y1 = (i + 1) / steps;
+      const z0 = i / steps;
+      const z1 = (i + 1) / steps;
+      verts.push([[0, y0, z1], [1, y0, z1], [1, y1, z1]]);
+      verts.push([[0, y0, z1], [1, y1, z1], [0, y1, z1]]);
+      surfs.push([[0, y0], [1, y0], [1, y1]], [[0, y0], [1, y1], [0, y1]]);
+      verts.push([[0, y0, z0], [1, y0, z0], [1, y0, z1]]);
+      verts.push([[0, y0, z0], [1, y0, z1], [0, y0, z1]]);
+      surfs.push([[0, z0], [1, z0], [1, z1]], [[0, z0], [1, z1], [0, z1]]);
+    }
+    return { label: 'Stairs (4-step)', vertices: verts, surfaces: surfs, type: 2 };
+  })(),
+  OVERPASS_SLAB: {
+    label: 'Overpass / Bridge',
+    vertices: [
+      [[0, 0, 1], [1, 0, 1], [1, 1, 1]],
+      [[0, 0, 1], [1, 1, 1], [0, 1, 1]],
+      [[0, 0, 0.82], [1, 1, 0.82], [1, 0, 0.82]],
+      [[0, 0, 0.82], [0, 1, 0.82], [1, 1, 0.82]],
+      [[0, 1, 0.82], [1, 1, 0.82], [1, 1, 1]],
+      [[0, 1, 0.82], [1, 1, 1], [0, 1, 1]],
+      [[0, 0, 0.82], [1, 0, 1], [1, 0, 0.82]],
+      [[0, 0, 0.82], [0, 0, 1], [1, 0, 1]],
+    ],
+    surfaces: Array.from({ length: 8 }, (_, i) =>
+      i % 2 === 0
+        ? [[0, 0], [1, 0], [1, 1]]
+        : [[0, 0], [1, 1], [0, 1]]
+    ),
+    type: 15,
+  },
+  LADDER_N: {
+    label: 'Ladder (North)',
+    vertices: [
+      [[0.18, 0.05, 0], [0.28, 0.05, 0], [0.28, 0.05, 1]],
+      [[0.18, 0.05, 0], [0.28, 0.05, 1], [0.18, 0.05, 1]],
+      [[0.72, 0.05, 0], [0.82, 0.05, 0], [0.82, 0.05, 1]],
+      [[0.72, 0.05, 0], [0.82, 0.05, 1], [0.72, 0.05, 1]],
+      [[0.25, 0.05, 0.2], [0.75, 0.05, 0.2], [0.75, 0.05, 0.28]],
+      [[0.25, 0.05, 0.5], [0.75, 0.05, 0.5], [0.75, 0.05, 0.58]],
+      [[0.25, 0.05, 0.8], [0.75, 0.05, 0.8], [0.75, 0.05, 0.88]],
+    ],
+    surfaces: Array.from({ length: 7 }, () => [[0, 0], [1, 0], [1, 1]]),
+    type: 2,
+  },
+  PILLAR: {
+    label: 'Pillar',
+    vertices: [
+      [[0.25, 0.25, 1], [0.75, 0.25, 1], [0.75, 0.75, 1]],
+      [[0.25, 0.25, 1], [0.75, 0.75, 1], [0.25, 0.75, 1]],
+      [[0.25, 0.75, 0], [0.75, 0.75, 0], [0.75, 0.75, 1]],
+      [[0.25, 0.75, 0], [0.75, 0.75, 1], [0.25, 0.75, 1]],
+      [[0.75, 0.25, 0], [0.75, 0.75, 0], [0.75, 0.75, 1]],
+      [[0.75, 0.25, 0], [0.75, 0.75, 1], [0.75, 0.25, 1]],
+      [[0.25, 0.25, 0], [0.25, 0.25, 1], [0.25, 0.75, 1]],
+      [[0.25, 0.25, 0], [0.25, 0.75, 1], [0.25, 0.75, 0]],
+      [[0.25, 0.25, 0], [0.75, 0.25, 1], [0.75, 0.25, 0]],
+      [[0.25, 0.25, 0], [0.25, 0.25, 1], [0.75, 0.25, 1]],
+    ],
+    surfaces: Array.from({ length: 10 }, (_, i) =>
+      i % 2 === 0
+        ? [[0, 0], [1, 0], [1, 1]]
+        : [[0, 0], [1, 1], [0, 1]]
+    ),
+    type: 0,
+  },
+  HALF_SLAB: {
+    label: 'Half Slab',
+    vertices: [
+      [[0, 0, 0.5], [1, 0, 0.5], [1, 1, 0.5]],
+      [[0, 0, 0.5], [1, 1, 0.5], [0, 1, 0.5]],
+      [[0, 1, 0], [1, 1, 0], [1, 1, 0.5]],
+      [[0, 1, 0], [1, 1, 0.5], [0, 1, 0.5]],
+      [[1, 0, 0], [1, 1, 0], [1, 1, 0.5]],
+      [[1, 0, 0], [1, 1, 0.5], [1, 0, 0.5]],
+      [[0, 0, 0], [0, 0, 0.5], [0, 1, 0.5]],
+      [[0, 0, 0], [0, 1, 0.5], [0, 1, 0]],
+    ],
+    surfaces: Array.from({ length: 8 }, (_, i) =>
+      i % 2 === 0
+        ? [[0, 0], [1, 0], [1, 1]]
+        : [[0, 0], [1, 1], [0, 1]]
+    ),
+    type: 15,
+  },
 };
 
 const roundCoord = v => Math.round(v * 1000) / 1000;
@@ -384,6 +475,70 @@ function GeometryPreview({ shape, highlightedTriangle = null }) {
   );
 }
 
+const PRIMITIVE_PRESET_KEYS = ['FLAT_ALL', 'BLOCK', 'RAMP_N', 'WALL_N'];
+const ARCH_PRESET_KEYS = ['STAIRS_N', 'OVERPASS_SLAB', 'LADDER_N', 'PILLAR', 'HALF_SLAB'];
+
+/** Live 2D wireframe preview of the shape's 0..1 surface UV layout. */
+function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!ctx) return;
+    const size = canvas.width;
+    const pad = 12;
+    const span = size - pad * 2;
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, size, size);
+
+    // 4x4 UV grid inside 0..1 unit square
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const pos = Math.round(pad + (span * i) / 4) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(pos, pad);
+      ctx.lineTo(pos, pad + span);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pad, pos);
+      ctx.lineTo(pad + span, pos);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.strokeRect(pad + 0.5, pad + 0.5, span, span);
+
+    surfaces.forEach((tri, idx) => {
+      if (!Array.isArray(tri) || tri.length < 3) return;
+      const isHi = highlightedTriangle === idx;
+      ctx.beginPath();
+      tri.slice(0, 3).forEach(([u, v], vi) => {
+        const sx = pad + (Number(u) || 0) * span;
+        const sy = pad + (Number(v) || 0) * span;
+        if (vi === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fillStyle = isHi ? 'rgba(253, 224, 71, 0.28)' : 'rgba(96, 165, 250, 0.16)';
+      ctx.strokeStyle = isHi ? '#fde047' : '#60a5fa';
+      ctx.lineWidth = isHi ? 2 : 1;
+      ctx.fill();
+      ctx.stroke();
+    });
+  }, [surfaces, highlightedTriangle]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={128}
+      height={128}
+      className="geo-editor__uv-canvas"
+      aria-label="Surface UV wireframe preview"
+    />
+  );
+}
+
 /** Edit the package geometry JSON while previewing its triangles in 3D. */
 export default function GeometryEditor3D({
   content,
@@ -544,6 +699,9 @@ export default function GeometryEditor3D({
         if (mode === 'rot90') return [roundCoord(1 - y), roundCoord(x), roundCoord(z)];
         if (mode === 'mirrorX') return [roundCoord(1 - x), roundCoord(y), roundCoord(z)];
         if (mode === 'mirrorY') return [roundCoord(x), roundCoord(1 - y), roundCoord(z)];
+        if (mode === 'scaleZHalf') return [x, y, roundCoord(z * 0.5)];
+        if (mode === 'shiftZUp') return [x, y, roundCoord(z + 0.25)];
+        if (mode === 'shiftZDown') return [x, y, roundCoord(z - 0.25)];
         return [x, y, z];
       });
       if (mode === 'mirrorX' || mode === 'mirrorY' || mode === 'flip') {
@@ -552,6 +710,40 @@ export default function GeometryEditor3D({
       return mapped;
     });
     updateShape({ ...shape, vertices });
+  };
+
+  const projectUVs = mode => {
+    if (!shape?.vertices) return;
+    if (mode === 'rot90' || mode === 'flipU') {
+      const current = Array.isArray(shape.surfaces) ? shape.surfaces : [];
+      const next = current.map(tri =>
+        (Array.isArray(tri) ? tri : []).map(([u, v]) =>
+          mode === 'rot90' ? [roundCoord(1 - v), roundCoord(u)] : [roundCoord(1 - u), roundCoord(v)]
+        )
+      );
+      updateShape({ ...shape, surfaces: next });
+      return;
+    }
+    const surfaces = shape.vertices.map(tri => {
+      if (!Array.isArray(tri) || tri.length < 3) return [[0, 0], [1, 0], [0, 1]];
+      if (mode === 'planarTop') {
+        return tri.map(([x, y]) => [roundCoord(x), roundCoord(y)]);
+      }
+      const [a, b, c] = tri;
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = Math.abs(uy * vz - uz * vy);
+      const ny = Math.abs(uz * vx - ux * vz);
+      const nz = Math.abs(ux * vy - uy * vx);
+      if (nz >= nx && nz >= ny) {
+        return tri.map(([x, y]) => [roundCoord(x), roundCoord(y)]);
+      }
+      if (nx >= ny) {
+        return tri.map(([, y, z]) => [roundCoord(y), roundCoord(1 - z)]);
+      }
+      return tri.map(([x, , z]) => [roundCoord(x), roundCoord(1 - z)]);
+    });
+    updateShape({ ...shape, surfaces });
   };
 
   const duplicateShape = () => {
@@ -679,22 +871,35 @@ export default function GeometryEditor3D({
             </Button>
           </div>
 
-          <div className="geo-editor__presets">
-            {Object.entries(SHAPE_PRESETS).map(([key, p]) => (
-              <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
-                + {p.label}
-              </Button>
-            ))}
+          <div className="geo-editor__preset-group">
+            <span className="geo-editor__bar-label">Primitives</span>
+            <div className="geo-editor__presets">
+              {PRIMITIVE_PRESET_KEYS.map(key => (
+                <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
+                  + {SHAPE_PRESETS[key].label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="geo-editor__preset-group">
+            <span className="geo-editor__bar-label">Multi-Level &amp; Architecture</span>
+            <div className="geo-editor__presets">
+              {ARCH_PRESET_KEYS.map(key => (
+                <Button key={key} size="xs" appearance="ghost" onClick={() => addShape(key)}>
+                  + {SHAPE_PRESETS[key].label}
+                </Button>
+              ))}
+            </div>
           </div>
 
           <input
             type="search"
-            className="ps-input"
+            className="ps-input geo-editor__filter"
             value={shapeFilter}
             onChange={e => setShapeFilter(e.target.value)}
             placeholder="Filter shapes…"
             aria-label="Filter geometry shapes"
-            style={{ padding: '4px 8px', fontSize: 12 }}
           />
 
           <div className="geo-editor__shape-list">
@@ -742,20 +947,28 @@ export default function GeometryEditor3D({
                   <Button size="xs" appearance="ghost" onClick={() => transformShape('flip')}>
                     Flip winding
                   </Button>
+                  <Button size="xs" appearance="ghost" onClick={() => transformShape('scaleZHalf')}>
+                    Z ×0.5
+                  </Button>
+                  <Button size="xs" appearance="ghost" onClick={() => transformShape('shiftZUp')}>
+                    Z +0.25
+                  </Button>
+                  <Button size="xs" appearance="ghost" onClick={() => transformShape('shiftZDown')}>
+                    Z -0.25
+                  </Button>
                 </div>
 
                 <div className="geo-editor__meta-row">
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                    Type
+                  <label className="geo-editor__type-field">
+                    <span>Type</span>
                     <InputNumber
                       value={shape.type ?? 0}
                       onChange={type => updateShape({ ...shape, type })}
-                      style={{ width: 80 }}
                     />
                   </label>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="geo-editor__row-actions">
                     <Button size="sm" appearance="subtle" onClick={duplicateShape}>
-                      Duplicate shape
+                      Duplicate
                     </Button>
                     <Button
                       size="sm"
@@ -768,13 +981,45 @@ export default function GeometryEditor3D({
                         setSelectedName(Object.keys(next)[0] || '');
                       }}
                     >
-                      Remove {selectedName}
+                      Remove
                     </Button>
                   </div>
                 </div>
 
-                <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
-                  Surface UVs (JSON)
+                <div className="geo-editor__uv-panel">
+                  <UvMapPreview
+                    surfaces={shape.surfaces || []}
+                    highlightedTriangle={selectedTriangle}
+                  />
+                  <div className="geo-editor__uv-controls">
+                    <span className="geo-editor__bar-label">UV Projection</span>
+                    <div className="geo-editor__transform-bar">
+                      <Button
+                        size="xs"
+                        appearance="default"
+                        onClick={() => projectUVs('box')}
+                        title="Auto-project box UVs based on each triangle normal"
+                      >
+                        Auto Box UV
+                      </Button>
+                      <Button size="xs" appearance="default" onClick={() => projectUVs('planarTop')}>
+                        Planar Top
+                      </Button>
+                      <Button size="xs" appearance="ghost" onClick={() => projectUVs('rot90')}>
+                        Rotate 90°
+                      </Button>
+                      <Button size="xs" appearance="ghost" onClick={() => projectUVs('flipU')}>
+                        Flip U
+                      </Button>
+                    </div>
+                    <span className="geo-editor__subtitle">
+                      Selected triangle is highlighted in yellow on the 0..1 UV grid.
+                    </span>
+                  </div>
+                </div>
+
+                <details className="geo-editor__advanced">
+                  <summary>Advanced: Raw Surface UV JSON</summary>
                   <textarea
                     value={surfacesText}
                     onChange={event => {
@@ -802,7 +1047,7 @@ export default function GeometryEditor3D({
                     spellCheck="false"
                     className="geo-editor__uv-textarea"
                   />
-                </label>
+                </details>
               </div>
             </div>
 

@@ -337,6 +337,56 @@ export function buildZoneChunks(zone) {
             }
           }
 
+          // Multi-level Overpass / Bridge deck slab (walkable above, underpass below)
+          const cellAttr = zone.attributes?.[j]?.[i];
+          if (
+            cellAttr &&
+            (cellAttr.elevationType === 'overpass' || cellAttr.elevationType === 'bridge') &&
+            typeof cellAttr.upperZ === 'number' &&
+            cellAttr.upperZ > zTop + 0.05
+          ) {
+            const deckZ = cellAttr.upperZ;
+            const deckThick = 0.18;
+            const deckUV = resolveCliffUVRect(
+              zone.tileset,
+              cellAttr.upperTile || lastTileId,
+              cellAttr.upperTile || lastTexId
+            );
+            const [du0, dv0, du1, dv1] = deckUV;
+            // Top surface of elevated walkway
+            chunkVerts.push(
+              wx, wy, deckZ,
+              wx + 1, wy, deckZ,
+              wx + 1, wy + 1, deckZ,
+              wx, wy, deckZ,
+              wx + 1, wy + 1, deckZ,
+              wx, wy + 1, deckZ
+            );
+            chunkTex.push(du0, dv0, du1, dv0, du1, dv1, du0, dv0, du1, dv1, du0, dv1);
+            for (let v = 0; v < 6; v++) {
+              chunkNorms.push(0, 0, 1);
+              chunkAO.push(0.95);
+              chunkEmissive.push(0);
+            }
+            // Thin side rim for the elevated deck
+            for (const side of ['S', 'N', 'W', 'E']) {
+              emitCliffQuad(
+                wx,
+                wy,
+                deckZ,
+                deckZ - deckThick,
+                side,
+                deckUV,
+                0,
+                chunkVerts,
+                chunkTex,
+                chunkNorms,
+                chunkAO,
+                chunkEmissive
+              );
+            }
+          }
+
           // Auto-skirt cliff extrusion against 4 neighbors (outer map edges drop to zVoid = -2.0)
           const zVoid = -2.0;
           const uvRect = resolveCliffUVRect(zone.tileset, lastTileId, lastTexId);
