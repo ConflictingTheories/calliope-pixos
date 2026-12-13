@@ -1,30 +1,62 @@
+/**
+ * @fileoverview React hook and helpers for fetching, validating, and mounting
+ * `.pxz` cartridges and manifest URLs in the PixoSpritz Console player.
+ */
 import { useState, useRef, useCallback } from 'react';
 import SpritzPlayer from '@Spritz/player.js';
-import { resolveViewportDimensions as resolveSharedViewport } from 'pixospritz-specs/viewport';
+import {
+  DEFAULT_VIEWPORT,
+  resolveViewportDimensions as resolveSharedViewport,
+} from 'pixospritz-specs/viewport';
 import { resolvePackageAssetUrl } from '../manifest-url.js';
 
-export const PHASE = {
+const PLAYABLE_CARTRIDGE_RE = /\.(pxz|zip)(\?.*|#.*)?$/i;
+const PIXOPACK_EXT_RE = /\.pxpack$/i;
+
+/** Lifecycle phases for cartridge loading and validation. */
+export const PHASE = Object.freeze({
   IDLE: 'idle',
   FETCHING: 'fetching',
   VALIDATING: 'validating',
   READY: 'ready',
   ERROR: 'error',
-};
+});
 
+/** MIME type for PixoSpritz `.pxz` cartridge archives. */
 export const SPRITZ_MIME = 'application/x-pixospritz+zip';
 
+/**
+ * Returns `true` if `url` points to a playable `.pxz` or `.zip` archive.
+ * @param {string} url
+ * @returns {boolean}
+ */
 export function isPlayableCartridgeUrl(url) {
-  return /\.(pxz|zip)(\?.*|#.*)?$/i.test(String(url || '').trim());
+  return PLAYABLE_CARTRIDGE_RE.test(String(url || '').trim());
 }
 
+/**
+ * Returns `true` if `filename` has a `.pxpack` asset pack extension.
+ * @param {string} filename
+ * @returns {boolean}
+ */
 export function isPixoPackFile(filename) {
-  return /\.pxpack$/i.test(String(filename || '').trim());
+  return PIXOPACK_EXT_RE.test(String(filename || '').trim());
 }
 
+/**
+ * Resolves the render viewport dimensions for a manifest using the shared specs rule.
+ * @param {object|null|undefined} manifest
+ * @returns {{ width: number, height: number }}
+ */
 export function resolveViewportDimensions(manifest) {
   return resolveSharedViewport(manifest);
 }
 
+/**
+ * Extracts the trailing filename from a POSIX or Windows path.
+ * @param {string} filePath
+ * @returns {string}
+ */
 export function basenameOf(filePath) {
   return (
     String(filePath || 'game.pxz')
@@ -60,6 +92,11 @@ async function fetchWithProgress(url, onProgress, asBinary = false) {
   return asBinary ? blob.arrayBuffer() : blob.text();
 }
 
+/**
+ * Manages cartridge/manifest loading state, streaming progress, validation, and error reporting.
+ *
+ * @param {{ engineRef: import('react').MutableRefObject<any> }} options
+ */
 export function useCartridgeLoader({ engineRef }) {
   const [phase, setPhase] = useState(PHASE.IDLE);
   const [progress, setProgress] = useState(null);
@@ -71,7 +108,7 @@ export function useCartridgeLoader({ engineRef }) {
   const [gameFile, setGameFile] = useState(null);
   const [preValidatedArchive, setPreValidatedArchive] = useState(null);
   const [gameTitle, setGameTitle] = useState('');
-  const [viewport, setViewport] = useState({ width: 1280, height: 720 });
+  const [viewport, setViewport] = useState(() => ({ ...DEFAULT_VIEWPORT }));
   const requestId = useRef(0);
 
   const showError = useCallback((error, code = 'LOAD_FAILED') => {

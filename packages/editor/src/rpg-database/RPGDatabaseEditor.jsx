@@ -246,7 +246,9 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
           <Button
             size="small"
             variant="secondary"
-            onClick={() => onChange([...value, { stat: statKeys[0] || 'atk', op: 'add', value: 5 }])}
+            onClick={() =>
+              onChange([...value, { stat: statKeys[0] || 'atk', op: 'add', value: 5 }])
+            }
           >
             + Add Modifier
           </Button>
@@ -255,7 +257,10 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
           </Button>
         </div>
         {value.map((mod, idx) => (
-          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px auto', gap: 4 }}>
+          <div
+            key={idx}
+            style={{ display: 'grid', gridTemplateColumns: '1fr 80px 80px auto', gap: 4 }}
+          >
             <select
               className="ps-input"
               value={mod?.stat || 'atk'}
@@ -287,7 +292,9 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
               value={mod?.value ?? 0}
               onChange={e =>
                 onChange(
-                  value.map((m, i) => (i === idx ? { ...m, value: Number(e.target.value) || 0 } : m))
+                  value.map((m, i) =>
+                    i === idx ? { ...m, value: Number(e.target.value) || 0 } : m
+                  )
                 )
               }
             />
@@ -368,7 +375,12 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
   }
 
   // 3. Overlay / visualOverlay object: { slot, src, tint }
-  if ((field === 'overlayLayer' || field === 'visualOverlay') && value && typeof value === 'object' && !Array.isArray(value)) {
+  if (
+    (field === 'overlayLayer' || field === 'visualOverlay') &&
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value)
+  ) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 90px auto', gap: 6 }}>
@@ -407,7 +419,13 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
     const isNumericMap = field === 'stats' || field === 'baseStats';
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+            gap: 6,
+          }}
+        >
           {entries.map(([k, v]) => (
             <div
               key={k}
@@ -435,7 +453,9 @@ function StructuredObjectEditor({ field, value, onChange, statKeys = DEFAULT_STA
                   value={v ?? ''}
                   onChange={e => {
                     const nextV =
-                      typeof v === 'number' || isNumericMap ? Number(e.target.value) || 0 : e.target.value;
+                      typeof v === 'number' || isNumericMap
+                        ? Number(e.target.value) || 0
+                        : e.target.value;
                     onChange({ ...value, [k]: nextV });
                   }}
                 />
@@ -651,7 +671,9 @@ export default function RPGDatabaseEditor({
   }, [onRegisterUndoHandler]);
 
   const updateRowField = (field, value) => {
-    commitRows(safeRows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row)));
+    commitRows(
+      safeRows.map((row, idx) => (idx === selectedIndex ? { ...row, [field]: value } : row))
+    );
   };
 
   const handleAddRow = () => {
@@ -758,11 +780,15 @@ export default function RPGDatabaseEditor({
       return { targetPath: match, exists };
     }
     if (field === 'classId') {
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes('data/classes.json') : null;
+      const exists = Array.isArray(packageFiles)
+        ? packageFiles.includes('data/classes.json')
+        : null;
       return { targetPath: 'data/classes.json', exists };
     }
     if (field === 'statusId') {
-      const exists = Array.isArray(packageFiles) ? packageFiles.includes('data/statuses.json') : null;
+      const exists = Array.isArray(packageFiles)
+        ? packageFiles.includes('data/statuses.json')
+        : null;
       return { targetPath: 'data/statuses.json', exists };
     }
     return null;
@@ -903,9 +929,15 @@ export default function RPGDatabaseEditor({
       {isRosterView ? (
         <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ margin: 0 }}>Project Characters Roster ({pkgSuggestions.characters.length})</h3>
+            <h3 style={{ margin: 0 }}>
+              Project Characters Roster ({pkgSuggestions.characters.length})
+            </h3>
             {onOpenTool && (
-              <Button size="small" variant="primary" onClick={() => onOpenTool('character-builder')}>
+              <Button
+                size="small"
+                variant="primary"
+                onClick={() => onOpenTool('character-builder')}
+              >
                 Open Character Builder
               </Button>
             )}
@@ -916,7 +948,13 @@ export default function RPGDatabaseEditor({
               to create your first hero or NPC.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 8,
+              }}
+            >
               {pkgSuggestions.characters.map(cf => {
                 const id = cf.replace(/^characters\//, '').replace(/\.json$/i, '');
                 return (

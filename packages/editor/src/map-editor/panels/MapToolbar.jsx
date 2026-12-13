@@ -87,7 +87,9 @@ export function MapToolbar({
     editorMode === 'animatedTiles' ||
     editorMode === 'lights' ||
     editorMode === 'portals';
-  const isStructureOp = ['overpass', 'invisible_overpass', 'bridge', 'stairs', 'ladder'].includes(heightBrushOp);
+  const isStructureOp = ['overpass', 'invisible_overpass', 'bridge', 'stairs', 'ladder'].includes(
+    heightBrushOp
+  );
 
   const visibleTiles = useMemo(() => {
     const needle = filter.trim().toLowerCase();

@@ -61,9 +61,7 @@ describe('ECO-01 · Demo archive parity (manifest ↔ .pxz)', () => {
     );
     expect(expected.length).toBeGreaterThan(0);
     for (const id of expected) {
-      expect(
-        fs.existsSync(path.join(demosDir, id, archiveNameFor(id)))
-      ).toBe(true);
+      expect(fs.existsSync(path.join(demosDir, id, archiveNameFor(id)))).toBe(true);
     }
   });
 });

@@ -9,13 +9,19 @@
  * across the PixoSpritz Editor IDE.
  */
 
-/* eslint-disable no-unused-vars */
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Panel, Message } from '../ui';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 
 const EMPTY_TEXTURES = {};
+const DEFAULT_EXPOSURE = 1.05;
+const DEFAULT_ORBIT_PITCH_DEG = 20;
+const AUTO_ROTATE_DEG_PER_SEC = 36;
+const MAX_FRAME_DT_SEC = 0.1;
+const MIN_CANVAS_DIM = 240;
+const FALLBACK_CANVAS_WIDTH = 640;
+const FALLBACK_CANVAS_HEIGHT = 420;
 
 /**
  * ObjModelViewer — Unified offline WebGL2 viewer for .obj/.mtl/.glb/.gltf
@@ -34,7 +40,7 @@ function ObjModelViewer({
 
   const [error, setError] = useState(null);
   const [autoRotate, setAutoRotate] = useState(false);
-  const [exposure, setExposure] = useState(1.05);
+  const [exposure, setExposure] = useState(DEFAULT_EXPOSURE);
   const [activeClip, setActiveClip] = useState('');
   const [playing, setPlaying] = useState(true);
 
@@ -73,8 +79,8 @@ function ObjModelViewer({
     if (!canvas || !parsedAsset) return undefined;
 
     const resize = () => {
-      const w = Math.max(240, canvas.clientWidth || 640);
-      const h = Math.max(240, canvas.clientHeight || 420);
+      const w = Math.max(MIN_CANVAS_DIM, canvas.clientWidth || FALLBACK_CANVAS_WIDTH);
+      const h = Math.max(MIN_CANVAS_DIM, canvas.clientHeight || FALLBACK_CANVAS_HEIGHT);
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -86,7 +92,7 @@ function ObjModelViewer({
     try {
       viewer = createGltfWebGLViewer(canvas, parsedAsset, {
         yawDeg: 0,
-        pitchDeg: 20,
+        pitchDeg: DEFAULT_ORBIT_PITCH_DEG,
         exposure,
         initialClip: activeClip,
       });
@@ -130,7 +136,7 @@ function ObjModelViewer({
     let last = performance.now();
     let t = 0;
     const tick = now => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(MAX_FRAME_DT_SEC, (now - last) / 1000);
       last = now;
       if (playing && clips.length > 0) {
         const dur = v.getDuration(activeClip) || 1;
@@ -139,7 +145,11 @@ function ObjModelViewer({
       }
       if (autoRotate) {
         const orbit = v.getOrbit();
-        v.setOrbit((orbit.yawDeg + dt * 36) % 360, orbit.pitchDeg, orbit.distanceScale);
+        v.setOrbit(
+          (orbit.yawDeg + dt * AUTO_ROTATE_DEG_PER_SEC) % 360,
+          orbit.pitchDeg,
+          orbit.distanceScale
+        );
       }
       v.renderFrame({ transparent: false });
       rafId = requestAnimationFrame(tick);

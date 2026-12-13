@@ -267,27 +267,15 @@ export default function PlaytestSaveInspector({
                 </Button>
                 {confirmDeleteId === slot.id ? (
                   <>
-                    <Button
-                      size="small"
-                      variant="danger"
-                      onClick={() => handleDeleteSlot(slot.id)}
-                    >
+                    <Button size="small" variant="danger" onClick={() => handleDeleteSlot(slot.id)}>
                       Confirm?
                     </Button>
-                    <Button
-                      size="small"
-                      variant="ghost"
-                      onClick={() => setConfirmDeleteId(null)}
-                    >
+                    <Button size="small" variant="ghost" onClick={() => setConfirmDeleteId(null)}>
                       Cancel
                     </Button>
                   </>
                 ) : (
-                  <Button
-                    size="small"
-                    variant="ghost"
-                    onClick={() => setConfirmDeleteId(slot.id)}
-                  >
+                  <Button size="small" variant="ghost" onClick={() => setConfirmDeleteId(slot.id)}>
                     Delete
                   </Button>
                 )}

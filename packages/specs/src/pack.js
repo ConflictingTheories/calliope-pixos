@@ -25,6 +25,8 @@ const PACK_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 const SAFE_PATH_RE = /^(?!\/)(?!.*\.\.)[\w\-./ ]+$/;
 
+const ALLOWED_PACK_CATEGORIES = new Set(PACK_CATEGORIES);
+
 /**
  * Validates that an entry path inside a `.pxpack` archive is relative,
  * normalized, and free of directory traversal (`..`) or URI schemes.
@@ -145,11 +147,10 @@ export function validatePackArchive(zipFiles, packJson) {
     });
   }
 
-  const allowedCategories = new Set(PACK_CATEGORIES);
   let totalEntries = 0;
 
   for (const [category, items] of Object.entries(packJson.contents)) {
-    if (!allowedCategories.has(category)) {
+    if (!ALLOWED_PACK_CATEGORIES.has(category)) {
       issues.push({
         code: 'unknown-pack-category',
         path: `contents.${category}`,

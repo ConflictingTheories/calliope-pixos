@@ -14,12 +14,7 @@
     "zones": 2,
     "uncompressedMB": 0.58,
     "armReady": true,
-    "tags": [
-      "Sci-Fantasy",
-      "explore",
-      "tactics",
-      "Cutscenes"
-    ]
+    "tags": ["Sci-Fantasy", "explore", "tactics", "Cutscenes"]
   },
   {
     "id": "astral-sanctum",
@@ -62,14 +57,7 @@
     "zones": 4,
     "uncompressedMB": 15.13,
     "armReady": true,
-    "tags": [
-      "JRPG",
-      "explore",
-      "battle",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["JRPG", "explore", "battle", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "emberfall-haven",
@@ -86,13 +74,7 @@
     "zones": 3,
     "uncompressedMB": 2.95,
     "armReady": true,
-    "tags": [
-      "Fantasy RPG",
-      "adventure",
-      "Cutscenes",
-      "Pixel VFX",
-      "Characters"
-    ]
+    "tags": ["Fantasy RPG", "adventure", "Cutscenes", "Pixel VFX", "Characters"]
   },
   {
     "id": "example-spritz",
@@ -109,13 +91,7 @@
     "zones": 15,
     "uncompressedMB": 15.75,
     "armReady": true,
-    "tags": [
-      "Adventure",
-      "explore",
-      "fight",
-      "Cutscenes",
-      "Characters"
-    ]
+    "tags": ["Adventure", "explore", "fight", "Cutscenes", "Characters"]
   },
   {
     "id": "lantern-plaza-mp",
@@ -132,11 +108,7 @@
     "zones": 2,
     "uncompressedMB": 0.67,
     "armReady": true,
-    "tags": [
-      "Multiplayer",
-      "multiplayer",
-      "Cutscenes"
-    ]
+    "tags": ["Multiplayer", "multiplayer", "Cutscenes"]
   },
   {
     "id": "skyward-citadel",
@@ -153,11 +125,7 @@
     "zones": 2,
     "uncompressedMB": 1.54,
     "armReady": true,
-    "tags": [
-      "Platformer",
-      "platformer",
-      "Cutscenes"
-    ]
+    "tags": ["Platformer", "platformer", "Cutscenes"]
   },
   {
     "id": "verdant-sanctum",
@@ -174,11 +142,6 @@
     "zones": 3,
     "uncompressedMB": 1.34,
     "armReady": true,
-    "tags": [
-      "Tactical RPG",
-      "explore",
-      "tactics",
-      "Cutscenes"
-    ]
+    "tags": ["Tactical RPG", "explore", "tactics", "Cutscenes"]
   }
 ]

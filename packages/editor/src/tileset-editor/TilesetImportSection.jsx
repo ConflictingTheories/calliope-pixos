@@ -121,7 +121,9 @@ export function TilesetImportSection({
             }}
           />
           <strong>Drop a .tsx, .tsj, or .json file here</strong>
-          <span>or click to browse — imports coordinates, terrain flags &amp; frame animations</span>
+          <span>
+            or click to browse — imports coordinates, terrain flags &amp; frame animations
+          </span>
         </label>
 
         <details className="ps-import-paste">

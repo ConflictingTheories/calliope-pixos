@@ -40,6 +40,48 @@ import {
 } from './ZoneMeshBuilder.js';
 import GeoGridSystem from './GeoGridSystem.js';
 
+/**
+ * Computes barycentric (u, v) coordinates of point (dp0, dp1) within triangle `t`.
+ * @param {number[][]} t Triangle vertices `[[x0,y0,z0], [x1,y1,z1], [x2,y2,z2]]`.
+ * @param {number} dp0 Local X offset within the tile.
+ * @param {number} dp1 Local Y offset within the tile.
+ * @returns {[number, number]}
+ */
+function computeTriangleBarycentricUV(t, dp0, dp1) {
+  const ux = t[1][0] - t[0][0];
+  const uy = t[1][1] - t[0][1];
+  const vx = t[2][0] - t[0][0];
+  const vy = t[2][1] - t[0][1];
+  const d = 1 / (ux * vy - uy * vx);
+  const t0 = d * vy;
+  const t1 = -d * vx;
+  const t2 = -d * uy;
+  const t3 = d * ux;
+  const px = dp0 - t[0][0];
+  const py = dp1 - t[0][1];
+  return [px * t0 + py * t1, px * t2 + py * t3];
+}
+
+/**
+ * Ensures an actor array is sorted ascending by `pos.y` (fast O(n) no-op when already sorted).
+ * @param {Array<{ pos: { y: number } }>} arr
+ */
+function ensureSortedByY(arr) {
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i - 1].pos.y > arr[i].pos.y) {
+      arr.sort((a, b) => a.pos.y - b.pos.y);
+      break;
+    }
+  }
+}
+
+/**
+ * Merges `extends` inheritance chains on zone `map.json` and `cells.json` definitions.
+ * @param {object} zoneJson
+ * @param {object} cellJson
+ * @param {object} zip
+ * @returns {Promise<{ zoneJson: object, cellJson: object|Array }>}
+ */
 export async function resolveZoneExtensions(zoneJson, cellJson, zip) {
   if (zoneJson.extends?.length) {
     const extensions = await Promise.all(
@@ -314,7 +356,9 @@ export default class Zone extends Loadable {
         const cx = (this.bounds?.[0] || 0) + (this.size?.[0] || 10) / 2;
         const cy = (this.bounds?.[1] || 0) + (this.size?.[1] || 10) / 2;
         pm.addEmitter(`zone:${this.id}:ambient_hook`, {
-          preset: String(this.vfxHooks.ambient).replace(/^vfx\//, '').replace(/\.vfx\.json$/i, ''),
+          preset: String(this.vfxHooks.ambient)
+            .replace(/^vfx\//, '')
+            .replace(/\.vfx\.json$/i, ''),
           position: [cx, cy, 2],
           rate: 4,
           radius: 6,
@@ -329,7 +373,9 @@ export default class Zone extends Loadable {
             ? [p.x ?? 0, p.y ?? 0, (p.z ?? 0) + 0.5]
             : [0, 0, 1];
         pm.addEmitter(`zone:${this.id}:ent_${entity.id || 'ambient'}`, {
-          preset: String(entity.vfxHooks.ambient).replace(/^vfx\//, '').replace(/\.vfx\.json$/i, ''),
+          preset: String(entity.vfxHooks.ambient)
+            .replace(/^vfx\//, '')
+            .replace(/\.vfx\.json$/i, ''),
           position,
           rate: 4,
           radius: 1.5,
@@ -1468,8 +1514,7 @@ export default class Zone extends Loadable {
       o?.contactMode ||
       (o?.walkableSurface ? 'walkable_top' : o?.blocking === false ? 'none' : 'solid');
     const modelTopZ = pz + Math.max(0.1, sz * bz);
-    const topZ =
-      typeof o?.surfaceOffsetZ === 'number' ? modelTopZ + o.surfaceOffsetZ : modelTopZ;
+    const topZ = typeof o?.surfaceOffsetZ === 'number' ? modelTopZ + o.surfaceOffsetZ : modelTopZ;
     return {
       minX: cx - halfX,
       maxX: cx + halfX,
@@ -1559,9 +1604,7 @@ export default class Zone extends Loadable {
     const toLayers = this.getElevationLayers(toX, toY);
     if (toLayers.length === 0) return { allowed: false, targetZ: fromZ, layerType: 'none' };
 
-    const onClimber = fromLayers.some(
-      l => l.type === 'ladder' || l.type === 'stairs'
-    );
+    const onClimber = fromLayers.some(l => l.type === 'ladder' || l.type === 'stairs');
     let best = null;
     for (const layer of toLayers) {
       if (!layer.walkable) continue;
@@ -1614,7 +1657,8 @@ export default class Zone extends Loadable {
     // Multi-level overpass / bridge / invisible walkway or walkable_top 3D object
     const layers = this.getElevationLayers(x, y);
     const elevated = layers.filter(
-      l => l.walkable && (l.type === 'overpass' || l.type === 'bridge' || l.type === 'object_surface')
+      l =>
+        l.walkable && (l.type === 'overpass' || l.type === 'bridge' || l.type === 'object_surface')
     );
     if (elevated.length > 0) {
       const groundLayer = layers[0];
@@ -1659,11 +1703,6 @@ export default class Zone extends Loadable {
     const dp0 = x - i,
       dp1 = y - j;
 
-    // index into cells
-    const idx = (j - this.bounds[1]) * this.size[0] + (i - this.bounds[0]);
-    const cell = this.cells[idx];
-    const n = Math.floor(cell.length / 3);
-
     // Get height override from heights.json if it exists for this cell
     const heightOverride =
       this.heights &&
@@ -1672,21 +1711,13 @@ export default class Zone extends Loadable {
         ? this.heights[j - this.bounds[1]][i - this.bounds[0]]
         : null;
 
-    // local helper without allocations
-    const triUV = t => {
-      const ux = t[1][0] - t[0][0];
-      const uy = t[1][1] - t[0][1];
-      const vx = t[2][0] - t[0][0];
-      const vy = t[2][1] - t[0][1];
-      const d = 1 / (ux * vy - uy * vx);
-      const T0 = d * vy,
-        T1 = -d * vx,
-        T2 = -d * uy,
-        T3 = d * ux;
-      const px = dp0 - t[0][0];
-      const py = dp1 - t[0][1];
-      return [px * T0 + py * T1, px * T2 + py * T3];
-    };
+    // index into cells
+    const idx = (j - this.bounds[1]) * this.size[0] + (i - this.bounds[0]);
+    const cell = Array.isArray(this.cells) ? this.cells[idx] : null;
+    if (!Array.isArray(cell)) {
+      return heightOverride ?? 0;
+    }
+    const n = Math.floor(cell.length / 3);
 
     for (let l = 0; l < n; l++) {
       const poly = this.tileset.getTileWalkPoly(cell[3 * l]);
@@ -1696,7 +1727,7 @@ export default class Zone extends Loadable {
       const effectiveBaseZ = heightOverride !== null ? heightOverride : baseZ;
 
       for (let p = 0; p < poly.length; p++) {
-        const uv = triUV(poly[p]);
+        const uv = computeTriangleBarycentricUV(poly[p], dp0, dp1);
         const w = uv[0] + uv[1];
         if (uv[0] >= 0 && uv[1] >= 0 && w <= 1) {
           const t = poly[p];
@@ -1879,14 +1910,6 @@ export default class Zone extends Loadable {
       this.highlight = this.engine.frameCount & 0x8 ? [1, 0, 0, 1] : [1, 1, 0, 1];
     }
 
-    // look into this
-    const ensureSortedByY = arr => {
-      for (let i = 1; i < arr.length; i++)
-        if (arr[i - 1].pos.y > arr[i].pos.y) {
-          arr.sort((a, b) => a.pos.y - b.pos.y);
-          break;
-        }
-    };
     ensureSortedByY(this.spriteList);
     ensureSortedByY(this.objectList);
 
@@ -2161,9 +2184,7 @@ export default class Zone extends Loadable {
     }
 
     // tile walkability
-    return (
-      (this.walkability[localY * this.size[0] + localX] & direction) !== 0
-    );
+    return (this.walkability[localY * this.size[0] + localX] & direction) !== 0;
   };
 
   /**

@@ -1,7 +1,25 @@
+/**
+ * @fileoverview Lua `package` standard library and `require` module loader for PixoScript.
+ */
 import { Table } from '../Table.js';
 import { LuaType, Config, coerceArgToString } from '../utils.js';
 import { LuaError } from '../LuaError.js';
 
+const LUA_DIRSEP = '/';
+const LUA_PATH_SEP = ';';
+const LUA_PATH_MARK = '?';
+const LUA_EXEC_DIR = '!';
+const LUA_IGMARK = '-';
+const DEFAULT_LUA_PATH = './?.pxs';
+const LUA_CONFIG = [LUA_DIRSEP, LUA_PATH_SEP, LUA_PATH_MARK, LUA_EXEC_DIR, LUA_IGMARK].join('\n');
+
+/**
+ * Create the `package` library table and `require` loader bound to a VM instance.
+ *
+ * @param execModule Callback that compiles and runs a loaded module source string.
+ * @param cfg PixoScript VM configuration (path overrides and virtual filesystem hooks).
+ * @returns The `package` table, `_require` function, and cache invalidation helpers.
+ */
 const getLibPackage = (
   execModule: (content: string, moduleName: string) => LuaType,
   cfg: Config
@@ -11,15 +29,7 @@ const getLibPackage = (
   invalidateModule: (modname: string) => boolean;
   clearLoaded: (preserve?: Set<string>) => void;
 } => {
-  const LUA_DIRSEP = '/';
-  const LUA_PATH_SEP = ';';
-  const LUA_PATH_MARK = '?';
-  const LUA_EXEC_DIR = '!';
-  const LUA_IGMARK = '-';
-
-  const LUA_PATH = cfg.LUA_PATH || cfg.PIXOSCRIPT_PATH || './?.pxs';
-
-  const config = [LUA_DIRSEP, LUA_PATH_SEP, LUA_PATH_MARK, LUA_EXEC_DIR, LUA_IGMARK].join('\n');
+  const luaPath = cfg.LUA_PATH || cfg.PIXOSCRIPT_PATH || DEFAULT_LUA_PATH;
 
   const loaded = new Table();
   const preload = new Table();
@@ -122,8 +132,8 @@ const getLibPackage = (
   };
 
   const libPackage = new Table({
-    path: LUA_PATH,
-    config,
+    path: luaPath,
+    config: LUA_CONFIG,
     loaded,
     preload,
     searchers,

@@ -96,18 +96,10 @@ export function WelcomeEmptyState({
       </div>
       {modals.showMoreStart && (
         <div className="editor-empty-state__more">
-          <UIButton
-            variant="secondary"
-            size="md"
-            onClick={() => void loadDemo('skyward-citadel')}
-          >
+          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('skyward-citadel')}>
             Skyward Citadel (platformer)
           </UIButton>
-          <UIButton
-            variant="secondary"
-            size="md"
-            onClick={() => void loadDemo('verdant-sanctum')}
-          >
+          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('verdant-sanctum')}>
             Verdant Sanctum (tactical)
           </UIButton>
           <UIButton
@@ -117,25 +109,13 @@ export function WelcomeEmptyState({
           >
             Aether Chronicles (HD-2D)
           </UIButton>
-          <UIButton
-            variant="secondary"
-            size="md"
-            onClick={() => void loadDemo('lantern-plaza-mp')}
-          >
+          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('lantern-plaza-mp')}>
             Lantern Plaza (multiplayer)
           </UIButton>
-          <UIButton
-            variant="secondary"
-            size="md"
-            onClick={() => void loadDemo('elemental-trials')}
-          >
+          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('elemental-trials')}>
             The Elemental Trials (starter)
           </UIButton>
-          <UIButton
-            variant="secondary"
-            size="md"
-            onClick={() => void loadDemo('balamb-garden')}
-          >
+          <UIButton variant="secondary" size="md" onClick={() => void loadDemo('balamb-garden')}>
             Balamb Garden (campus RPG)
           </UIButton>
           <UIButton variant="ghost" size="md" onClick={handleCreateBlankProject}>

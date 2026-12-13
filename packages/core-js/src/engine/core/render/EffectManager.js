@@ -205,7 +205,9 @@ export default class EffectManager {
         defaults: configOrPxsl.defaults ? { ...configOrPxsl.defaults } : {},
       };
     } else {
-      throw new Error(`EffectManager.registerEffect("${key}"): expected PXSL string or { vs?, fs, defaults? }.`);
+      throw new Error(
+        `EffectManager.registerEffect("${key}"): expected PXSL string or { vs?, fs, defaults? }.`
+      );
     }
 
     this.registry[key] = entry;
@@ -379,8 +381,11 @@ export default class EffectManager {
    */
   updateTweens(nowMs) {
     if (!this._tweens || this._tweens.length === 0) return;
-    const now =
-      Number.isFinite(nowMs) ? nowMs : typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const now = Number.isFinite(nowMs)
+      ? nowMs
+      : typeof performance !== 'undefined'
+        ? performance.now()
+        : Date.now();
     const remaining = [];
     for (const tw of this._tweens) {
       const rawT = Math.min(1, Math.max(0, (now - tw.startTime) / tw.durationMs));

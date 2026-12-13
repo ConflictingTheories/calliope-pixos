@@ -11,19 +11,30 @@
  * rigging/skeleton & scene inspector.
  */
 
-/* eslint-disable no-unused-vars */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import ObjModelViewer from './ObjModelViewer.jsx';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 
+const EMPTY_TEXTURES = {};
+const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 1.5, 2];
+const FORMAT_SNIFF_BYTE_LIMIT = 8192;
+const GLB_HEADER_BYTES = 20;
+const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
+const MAX_SKELETON_DEPTH = 24;
+const DEFAULT_ORBIT_PITCH_DEG = 20;
+const AUTO_ROTATE_DEG_PER_SEC = 36;
+const MAX_FRAME_DT_SEC = 0.1;
+const UI_TIMELINE_SYNC_MS = 80;
+
 /**
- * Check if content looks like OBJ format
+ * Checks whether text content resembles Wavefront OBJ syntax.
+ * @param {unknown} content - Candidate file content.
+ * @returns {boolean}
  */
 function isOBJContent(content) {
   if (typeof content !== 'string') return false;
   if (content.startsWith('data:') || /^[a-zA-Z]+:\/\//.test(content)) return false;
-  const sample = content.slice(0, 8192);
+  const sample = content.slice(0, FORMAT_SNIFF_BYTE_LIMIT);
   if (/(^|\n)\s*(#|mtllib|newmtl|o\s|g\s|v\s|vt\s|vn\s|f\s|usemtl)/i.test(sample)) {
     return true;
   }
@@ -31,13 +42,16 @@ function isOBJContent(content) {
 }
 
 /**
- * Check if content is an MTL material file rather than renderable geometry.
+ * Checks whether content is an MTL material file rather than renderable geometry.
+ * @param {unknown} content - Candidate file content.
+ * @param {string} [fileName] - Optional filename hint.
+ * @returns {boolean}
  */
 function isMTLOnly(content, fileName) {
   if (fileName && /\.mtl$/i.test(fileName.trim())) return true;
   if (typeof content !== 'string') return false;
   if (content.startsWith('data:') || /^[a-zA-Z]+:\/\//.test(content)) return false;
-  const sample = content.slice(0, 8192);
+  const sample = content.slice(0, FORMAT_SNIFF_BYTE_LIMIT);
   const hasNewmtl = /(^|\n)\s*newmtl\s+\S/i.test(sample);
   const hasGeometry = /(^|\n)\s*(v\s|vt\s|vn\s|f\s)/i.test(sample);
   return hasNewmtl && !hasGeometry;
@@ -65,12 +79,14 @@ function decodeGltfMetadata(content) {
       header.includes('model/gltf-binary') ||
       (bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46)
     ) {
-      if (bytes.length >= 20) {
+      if (bytes.length >= GLB_HEADER_BYTES) {
         const view = new DataView(bytes.buffer);
         const chunk0Len = view.getUint32(12, true);
         const chunk0Type = view.getUint32(16, true);
-        if (chunk0Type === 0x4e4f534a && 20 + chunk0Len <= bytes.length) {
-          const jsonText = new TextDecoder().decode(bytes.subarray(20, 20 + chunk0Len));
+        if (chunk0Type === GLB_JSON_CHUNK_TYPE && GLB_HEADER_BYTES + chunk0Len <= bytes.length) {
+          const jsonText = new TextDecoder().decode(
+            bytes.subarray(GLB_HEADER_BYTES, GLB_HEADER_BYTES + chunk0Len)
+          );
           jsonObj = JSON.parse(jsonText);
         }
       }
@@ -104,7 +120,7 @@ function decodeGltfMetadata(content) {
       const roots = jointIndices.filter(jIdx => !childSet.has(jIdx));
       const tree = [];
       const visit = (idx, depth, visited = new Set()) => {
-        if (visited.has(idx) || depth > 24) return;
+        if (visited.has(idx) || depth > MAX_SKELETON_DEPTH) return;
         visited.add(idx);
         const node = nodes[idx] || {};
         tree.push({
@@ -151,7 +167,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
         ? parse3DModelAsset(content, {
             fileName,
             mtlText: mtlContent || '',
-            textures: textures || {},
+            textures: textures || EMPTY_TEXTURES,
           })
         : null;
     } catch {
@@ -205,7 +221,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     try {
       viewer = createGltfWebGLViewer(canvas, parsedAsset, {
         yawDeg: 0,
-        pitchDeg: 20,
+        pitchDeg: DEFAULT_ORBIT_PITCH_DEG,
         exposure,
         initialClip: activeClip,
       });
@@ -261,21 +277,25 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
     let lastUiSync = 0;
     let t = currentTimeRef.current;
     const tick = now => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(MAX_FRAME_DT_SEC, (now - last) / 1000);
       last = now;
       if (playing && clips.length > 0) {
         const dur = v.getDuration(activeClip) || 1;
         t = (t + dt * speed) % dur;
         v.setTime(t);
         currentTimeRef.current = t;
-        if (now - lastUiSync >= 80) {
+        if (now - lastUiSync >= UI_TIMELINE_SYNC_MS) {
           lastUiSync = now;
           setCurrentTime(t);
         }
       }
       if (autoRotate) {
         const orbit = v.getOrbit();
-        v.setOrbit((orbit.yawDeg + dt * 36) % 360, orbit.pitchDeg, orbit.distanceScale);
+        v.setOrbit(
+          (orbit.yawDeg + dt * AUTO_ROTATE_DEG_PER_SEC) % 360,
+          orbit.pitchDeg,
+          orbit.distanceScale
+        );
       }
       v.renderFrame({ transparent: false });
       rafId = requestAnimationFrame(tick);
@@ -362,7 +382,7 @@ function GltfPreview({ content, mtlContent, textures, fileName, missingBanner, o
                 className="ps-input"
                 style={{ padding: '3px 6px', fontSize: 11 }}
               >
-                {[0.25, 0.5, 1, 1.5, 2].map(s => (
+                {PLAYBACK_SPEEDS.map(s => (
                   <option key={s} value={s}>
                     {s}x
                   </option>

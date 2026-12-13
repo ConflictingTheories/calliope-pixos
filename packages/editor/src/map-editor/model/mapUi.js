@@ -79,6 +79,47 @@ export const LAYER_LEGEND = [
   { key: 'lights', label: 'Light', color: '#ffb86b' },
 ];
 
+/** Display labels for map editor mode pills. */
+const EDITOR_MODE_LABELS = Object.freeze({
+  animatedTiles: 'Animated',
+  attributes: 'Cells',
+  triggers: 'Logic',
+  skybox: 'Sky & Mode',
+});
+
+/** Contextual instruction hints per map editor mode. */
+const EDITOR_MODE_HINTS = Object.freeze({
+  sprites: 'Click empty cell to add actor · click marker to edit scripts',
+  objects: 'Click empty cell to place prop · click marker to edit behaviors',
+  portals: 'Click cell to place doorway · click purple marker to link map',
+  lights: 'Click cell to place light · click amber marker to tune color',
+  attributes: 'Click any cell to edit walkability, geo panels & events',
+});
+
+/**
+ * Returns the short toolbar badge label for the active map editor mode.
+ * @param {string} editorMode
+ * @returns {string}
+ */
+export function getEditorModeLabel(editorMode) {
+  return EDITOR_MODE_LABELS[editorMode] || editorMode;
+}
+
+/**
+ * Returns the contextual toolbar hint text for the active mode and brush tool.
+ * @param {string} editorMode
+ * @param {string} currentTool
+ * @returns {string}
+ */
+export function getEditorModeHint(editorMode, currentTool) {
+  if (editorMode === 'tiles') {
+    return currentTool === 'select'
+      ? 'Click any entity or cell in the preview to inspect'
+      : 'Click/drag to paint · Alt+Click to inspect any entity';
+  }
+  return EDITOR_MODE_HINTS[editorMode] || 'Edit map-wide settings in the left dock';
+}
+
 /**
  * Canvas thumbnail renderer for the tile palette. Draws every layer of a
  * tile (bottom-up) from the atlas image, cropping to the texture cell.

@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  createMapGLState,
-  emitMultiLevelStructure,
-} from '../render/mapWebGLRenderer.js';
+import { createMapGLState, emitMultiLevelStructure } from '../render/mapWebGLRenderer.js';
 import {
   ATMOSPHERE_LOOK_PRESETS,
   normRgbToHex,

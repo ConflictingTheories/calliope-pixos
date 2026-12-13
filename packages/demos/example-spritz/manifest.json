@@ -9,15 +9,8 @@
     "interact": "Space / Enter",
     "menu": "Esc / M"
   },
-  "initialZones": [
-    "village-hub"
-  ],
-  "modes": [
-    "explore",
-    "fight",
-    "debug",
-    "tactics"
-  ],
+  "initialZones": ["village-hub"],
+  "modes": ["explore", "fight", "debug", "tactics"],
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -35,11 +28,7 @@
     "particle-demo",
     "town-village"
   ],
-  "tilesets": [
-    "common",
-    "sewer",
-    "village"
-  ],
+  "tilesets": ["common", "sewer", "village"],
   "network": {
     "enabled": false,
     "authority": "client"

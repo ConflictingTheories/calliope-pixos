@@ -11,16 +11,26 @@
 ** ----------------------------------------------- **
 \*                                                 */
 
-// Native download helper (replaces file-saver dependency)
 import * as JSZip from 'jszip';
 
-// Shaders
 import fs from '@Engine/shaders/fs.js';
 import vs from '@Engine/shaders/vs.js';
 import World from '@Engine/core/scene/world.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
-// Spritz Object
+const START_MENU_WIDTH = 150;
+const START_MENU_HEIGHT = 75;
+const START_MENU_OFFSET_Y = 50;
+const START_MENU_COLOURS = Object.freeze({
+  top: '#333',
+  bottom: '#777',
+  background: '#999',
+});
+
+/**
+ * Represents a runnable PixoSpritz game instance managing its shaders,
+ * world, manifest lifecycle, avatar I/O, and input forwarding.
+ */
 export default class Spritz {
   /**
    * Spritz represent an individual PixoSpritz
@@ -46,28 +56,22 @@ export default class Spritz {
    * @param {*} engine
    */
   init = async engine => {
-    // game Engine & Timing
     this.engine = engine;
-    // Init Game Engine Components
     const world = new World(this, 'spritz');
     this.world = world;
-    // Load Zones - TODO - Add injection / Props to make more Dynamic
     world.zoneList.forEach(z => z.runWhenLoaded(() => debug('Spritz', 'loading...done')));
-    // show start menu
+
+    const { width, height } = engine.screenSize();
     world.startMenu({
       start: {
         text: 'Start Game',
         prompt: 'Please press the button to start...',
-        x: engine.screenSize().width / 2 - 75,
-        y: engine.screenSize().height / 2 - 50,
-        w: 150,
-        h: 75,
+        x: width / 2 - START_MENU_WIDTH / 2,
+        y: height / 2 - START_MENU_OFFSET_Y,
+        w: START_MENU_WIDTH,
+        h: START_MENU_HEIGHT,
         quittable: false,
-        colours: {
-          top: '#333',
-          bottom: '#777',
-          background: '#999',
-        },
+        colours: START_MENU_COLOURS,
         onOpen: () => {
           this.isPaused = true;
         },
@@ -256,24 +260,12 @@ export default class Spritz {
    * @param {*} e
    */
   onTouchEvent = e => {
-    switch (e.type) {
-      case 'mousedown':
-      case 'mouseup':
-      case 'mousemove':
-      case 'touchstart':
-      case 'touchend':
-      case 'touchmove':
-      case 'touchcancel':
-      default: {
-        const gp = this.engine?.inputManager?.gamepad;
-        if (gp && typeof gp.listen === 'function') {
-          try {
-            gp.listen(e);
-          } catch (err) {
-            console.warn('touchHandler error', err);
-          }
-        }
-        break;
+    const gp = this.engine?.inputManager?.gamepad;
+    if (gp && typeof gp.listen === 'function') {
+      try {
+        gp.listen(e);
+      } catch (err) {
+        console.warn('touchHandler error', err);
       }
     }
   };

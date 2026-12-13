@@ -451,7 +451,13 @@ export const filmGrain = {
  */
 export const focalShift = {
   vs: commonVS,
-  defaults: { uFocusY: 0.5, uFocusRange: 0.22, uBlurAmount: 1.6, uBokehBoost: 0.45, uTiltAngle: 0.0 },
+  defaults: {
+    uFocusY: 0.5,
+    uFocusRange: 0.22,
+    uBlurAmount: 1.6,
+    uBokehBoost: 0.45,
+    uTiltAngle: 0.0,
+  },
   fs: `
     precision mediump float;
     varying vec2 vUV;

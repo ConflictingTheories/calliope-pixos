@@ -109,9 +109,18 @@
           "useScale": { "type": ["boolean", "array"] },
           "blocking": { "type": "boolean" },
           "walkable": { "type": "boolean" },
-          "mtl": { "type": "boolean", "description": "Whether the object uses an .mtl material sidecar" },
-          "random": { "type": "boolean", "description": "Whether the object is randomly placed within its cell" },
-          "selectTrigger": { "type": "string", "description": "Trigger script id selected when the object is interacted with" },
+          "mtl": {
+            "type": "boolean",
+            "description": "Whether the object uses an .mtl material sidecar"
+          },
+          "random": {
+            "type": "boolean",
+            "description": "Whether the object is randomly placed within its cell"
+          },
+          "selectTrigger": {
+            "type": "string",
+            "description": "Trigger script id selected when the object is interacted with"
+          },
           "data": { "type": "object" }
         }
       }

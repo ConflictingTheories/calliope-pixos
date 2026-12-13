@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { Copy, Crown, MapPin, ShieldCheck, Sparkles, UserCheck, Users } from 'lucide-react';
-import { Button } from '@pixospritz/ui';
+import { Button, Input } from '@pixospritz/ui';
 import {
   CHARACTER_ROLES,
   CUSTOMIZATION_MODES,
@@ -46,7 +46,8 @@ export function CharacterRolePanel({
   const isByocOverrideTarget =
     playerConfig?.byocEnabled &&
     playerConfig?.byocTarget !== 'disabled' &&
-    ((playerConfig.byocTarget === 'default_avatar' && (isDefaultAvatar || playability.avatarSlot)) ||
+    ((playerConfig.byocTarget === 'default_avatar' &&
+      (isDefaultAvatar || playability.avatarSlot)) ||
       (playerConfig.byocTarget === 'active_leader' && partyIdx === 0));
 
   const handleSelectRole = nextRoleId => {
@@ -89,6 +90,32 @@ export function CharacterRolePanel({
 
   return (
     <div className="char-builder__section-stack">
+      {/* Core Identity */}
+      <section className="char-builder__card">
+        <div className="char-role__section-head">
+          <h3>Character Identity</h3>
+          <span className="char-scope-tag char-scope-tag--char">Per-Character</span>
+        </div>
+        <div className="char-builder__form-grid">
+          <label className="char-builder__field">
+            <span>Display Name</span>
+            <Input
+              value={charData.name || ''}
+              onChange={e => onMutateChar({ name: e.target.value })}
+              placeholder="Character Name"
+            />
+          </label>
+          <label className="char-builder__field">
+            <span>Class / Archetype</span>
+            <Input
+              value={charData.classId || ''}
+              onChange={e => onMutateChar({ classId: e.target.value })}
+              placeholder="class_id"
+            />
+          </label>
+        </div>
+      </section>
+
       {/* Live Project Binding & BYOC Banner */}
       <section className="char-builder__card char-role__binding-card">
         <div className="char-role__binding-head">
@@ -360,5 +387,5 @@ CharacterRolePanel.propTypes = {
   onOpenProjectRules: PropTypes.func.isRequired,
   onOpenByocSettings: PropTypes.func,
   onOpenAsset: PropTypes.func,
-  toast: PropTypes.object,
+  toast: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
 };

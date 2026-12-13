@@ -468,7 +468,9 @@ const App = () => {
             toast.info('No unsaved changes to save');
             return;
           }
-          document.dispatchEvent(new CustomEvent('px:shell-save', { detail: { tabId: target.id } }));
+          document.dispatchEvent(
+            new CustomEvent('px:shell-save', { detail: { tabId: target.id } })
+          );
         }}
         onSaveAll={lifecycle.handleSaveAll}
         autosaveEnabled={lifecycle.autosaveEnabled}

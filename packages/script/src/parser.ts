@@ -1,3 +1,6 @@
+/**
+ * @fileoverview Lua 5.3 AST-to-JavaScript transpiler for PixoScript.
+ */
 import luaparse from 'luaparse';
 
 type Block =
@@ -289,11 +292,6 @@ const generate = (node: luaparse.Node): string | MemExpr => {
       return `$${nodeToScope.get(node)}.getVarargs()`;
     }
 
-    // inside TableConstructorExpression
-    // case 'TableKey': {}
-    // case 'TableKeyString': {}
-    // case 'TableValue': {}
-
     case 'TableConstructorExpression': {
       if (node.fields.length === 0) return 'new __lua.Table()';
 
@@ -460,9 +458,14 @@ const parseAssignments = (node: luaparse.LocalStatement | luaparse.AssignmentSta
     const K = node.variables[i];
     const V = node.init[i];
 
-    const initStr =
-      // eslint-disable-next-line no-nested-ternary
-      useTempVar ? `vars[${i}]` : V === undefined ? 'undefined' : expression(V);
+    let initStr: string | MemExpr;
+    if (useTempVar) {
+      initStr = `vars[${i}]`;
+    } else if (V === undefined) {
+      initStr = 'undefined';
+    } else {
+      initStr = expression(V);
+    }
 
     if (K.type === 'Identifier') {
       const setStr = node.type === 'LocalStatement' ? 'setLocal' : 'set';
@@ -744,18 +747,7 @@ const visitNode = (
     case 'StringCallExpression':
       VP(node.base);
       VP(node.argument);
-    //     break
-    // case 'Identifier':
-    // case 'NumericLiteral':
-    // case 'BooleanLiteral':
-    // case 'StringLiteral':
-    // case 'NilLiteral':
-    // case 'VarargLiteral':
-    // case 'BreakStatement':
-    // case 'Comment':
-    //     break
-    // default:
-    //     throw new Error(`Unhandled ${node.type}`)
+      break;
   }
 };
 
@@ -818,6 +810,13 @@ const setExtraInfo = (ast: luaparse.Chunk): void => {
   visitProp(ast, scopeID, gotoID);
 };
 
+/**
+ * Parse Lua 5.3 / PixoScript source code and transpile it into executable JavaScript.
+ *
+ * @param data Raw Lua/PixoScript source string.
+ * @param opts Parser options (`async: true` emits `await`-capable calls for coroutines).
+ * @returns Transpiled JavaScript source string.
+ */
 const parse = (data: string, opts: { async?: boolean } = {}): string => {
   scopeToParentScope.clear();
   nodeToScope.clear();

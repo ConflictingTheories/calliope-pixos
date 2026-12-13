@@ -5,7 +5,5 @@
   "outfitId": "valkyrie_plate",
   "sprite": "sprites/lyra_valkyrie.json",
   "portraitSrc": "textures/portraits/lyra_valkyrie.png",
-  "skills": [
-    "astral_dimension_sever"
-  ]
+  "skills": ["astral_dimension_sever"]
 }

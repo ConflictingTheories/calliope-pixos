@@ -112,9 +112,7 @@ export default function PlayingView({
         return;
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = Array.from(
-          moreWrapRef.current?.querySelectorAll('[role="menuitem"]') || []
-        );
+        const items = Array.from(moreWrapRef.current?.querySelectorAll('[role="menuitem"]') || []);
         if (items.length === 0) return;
         e.preventDefault();
         const idx = items.indexOf(document.activeElement);

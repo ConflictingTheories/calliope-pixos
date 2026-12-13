@@ -27,8 +27,7 @@ function historyReducer(state, action) {
       const base = state.entries.slice(0, state.index + 1);
       base.push(snapshot);
       const maxEntries = action.maxHistory || DEFAULT_MAX_HISTORY;
-      const trimmed =
-        base.length > maxEntries ? base.slice(base.length - maxEntries) : base;
+      const trimmed = base.length > maxEntries ? base.slice(base.length - maxEntries) : base;
       return {
         entries: trimmed,
         index: trimmed.length - 1,
@@ -74,7 +73,7 @@ function historyReducer(state, action) {
 export function useUndoHistory(initialValue, options = {}) {
   const { maxHistory = DEFAULT_MAX_HISTORY, debounceMs = 0 } = options;
 
-  const [state, dispatch] = useReducer(historyReducer, initialValue, (init) => ({
+  const [state, dispatch] = useReducer(historyReducer, initialValue, init => ({
     entries: [cloneValue(init)],
     index: 0,
   }));
@@ -145,7 +144,7 @@ export function useUndoHistory(initialValue, options = {}) {
     [debounceMs, maxHistory]
   );
 
-  const reset = useCallback((nextValue) => {
+  const reset = useCallback(nextValue => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -157,9 +156,7 @@ export function useUndoHistory(initialValue, options = {}) {
   const undo = useCallback(() => {
     flushPending();
     if (stateRef.current.index <= 0) return null;
-    const prevValue = cloneValue(
-      stateRef.current.entries[stateRef.current.index - 1]
-    );
+    const prevValue = cloneValue(stateRef.current.entries[stateRef.current.index - 1]);
     dispatch({ type: 'UNDO' });
     return prevValue;
   }, [flushPending]);
@@ -169,9 +166,7 @@ export function useUndoHistory(initialValue, options = {}) {
     if (stateRef.current.index >= stateRef.current.entries.length - 1) {
       return null;
     }
-    const nextValue = cloneValue(
-      stateRef.current.entries[stateRef.current.index + 1]
-    );
+    const nextValue = cloneValue(stateRef.current.entries[stateRef.current.index + 1]);
     dispatch({ type: 'REDO' });
     return nextValue;
   }, [flushPending]);

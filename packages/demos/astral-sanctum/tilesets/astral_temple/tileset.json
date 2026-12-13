@@ -1,89 +1,28 @@
 {
   "name": "astral_temple",
   "src": "astral_sanctum_tiles.png",
-  "sheetSize": [
-    512,
-    512
-  ],
+  "sheetSize": [512, 512],
   "tileSize": 64,
-  "bgColor": [
-    12,
-    10,
-    26
-  ],
+  "bgColor": [12, 10, 26],
   "textures": {
-    "ASTRAL_MARBLE": [
-      0,
-      0
-    ],
-    "ASTRAL_MARBLE_ALT": [
-      1,
-      0
-    ],
-    "ASTRAL_RUNE_RING": [
-      2,
-      0
-    ],
-    "ASTRAL_CARPET": [
-      3,
-      0
-    ],
-    "ASTRAL_WALL": [
-      4,
-      0
-    ],
-    "ASTRAL_STAINED_GLASS": [
-      5,
-      0
-    ],
-    "ASTRAL_DAIS": [
-      6,
-      0
-    ],
-    "ASTRAL_BRIDGE": [
-      7,
-      0
-    ],
-    "ASTRAL_VOID_1": [
-      0,
-      1
-    ],
-    "ASTRAL_VOID_2": [
-      1,
-      1
-    ],
-    "ASTRAL_VOID_3": [
-      2,
-      1
-    ],
-    "ASTRAL_VOID_4": [
-      3,
-      1
-    ],
-    "ASTRAL_STAIR_N": [
-      4,
-      1
-    ],
-    "ASTRAL_STAIR_S": [
-      5,
-      1
-    ],
-    "ASTRAL_STAIR_E": [
-      6,
-      1
-    ],
-    "ASTRAL_STAIR_W": [
-      7,
-      1
-    ],
-    "ASTRAL_PORTAL_PAD": [
-      0,
-      2
-    ],
-    "ASTRAL_PILLAR_TEX": [
-      1,
-      2
-    ]
+    "ASTRAL_MARBLE": [0, 0],
+    "ASTRAL_MARBLE_ALT": [1, 0],
+    "ASTRAL_RUNE_RING": [2, 0],
+    "ASTRAL_CARPET": [3, 0],
+    "ASTRAL_WALL": [4, 0],
+    "ASTRAL_STAINED_GLASS": [5, 0],
+    "ASTRAL_DAIS": [6, 0],
+    "ASTRAL_BRIDGE": [7, 0],
+    "ASTRAL_VOID_1": [0, 1],
+    "ASTRAL_VOID_2": [1, 1],
+    "ASTRAL_VOID_3": [2, 1],
+    "ASTRAL_VOID_4": [3, 1],
+    "ASTRAL_STAIR_N": [4, 1],
+    "ASTRAL_STAIR_S": [5, 1],
+    "ASTRAL_STAIR_E": [6, 1],
+    "ASTRAL_STAIR_W": [7, 1],
+    "ASTRAL_PORTAL_PAD": [0, 2],
+    "ASTRAL_PILLAR_TEX": [1, 2]
   },
   "sideTextures": {
     "ASTRAL_MARBLE": "ASTRAL_WALL",
@@ -99,12 +38,7 @@
   },
   "animations": {
     "ASTRAL_VOID_1": {
-      "frames": [
-        "ASTRAL_VOID_1",
-        "ASTRAL_VOID_2",
-        "ASTRAL_VOID_3",
-        "ASTRAL_VOID_4"
-      ],
+      "frames": ["ASTRAL_VOID_1", "ASTRAL_VOID_2", "ASTRAL_VOID_3", "ASTRAL_VOID_4"],
       "fps": 4
     }
   },
@@ -116,11 +50,7 @@
   },
   "tileLights": {
     "ASTRAL_RUNE_RING": {
-      "color": [
-        0.35,
-        0.85,
-        1
-      ],
+      "color": [0.35, 0.85, 1],
       "radius": 3.8,
       "intensity": 0.6,
       "flicker": {
@@ -129,11 +59,7 @@
       }
     },
     "ASTRAL_PORTAL_PAD": {
-      "color": [
-        0.68,
-        0.36,
-        1
-      ],
+      "color": [0.68, 0.36, 1],
       "radius": 4,
       "intensity": 0.65,
       "flicker": {

@@ -1,12 +1,35 @@
+/**
+ * @fileoverview Electron main process for PixoSpritz Offline Desktop
+ * (Console Player and Studio Editor windows, local saves, and BYOC avatar storage).
+ */
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { URL } = require('url');
 
 const ALLOWED_PACKAGE_EXT_RE = /\.(pxz|pxa|pxpack|zip|spritz)$/i;
+const AVATAR_FILE_EXT_RE = /\.(pxa|json)$/i;
 const MAX_PACKAGE_BYTES = 256 * 1024 * 1024; // 256 MB
 const MAX_SAVE_BYTES = 16 * 1024 * 1024; // 16 MB
 const MAX_AVATAR_BYTES = 32 * 1024 * 1024; // 32 MB
+const STUDIO_WINDOW_SIZE = { width: 1440, height: 900 };
+const CONSOLE_WINDOW_SIZE = { width: 1280, height: 800 };
+const STUDIO_TITLE = 'PixoSpritz Studio (Offline Desktop)';
+const CONSOLE_TITLE = 'PixoSpritz Console Player (Offline Desktop)';
+const AVATAR_DIALOG_FILTERS = [
+  { name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] },
+];
+
+/**
+ * Coerce an IPC payload (Buffer, Uint8Array, or string) into a Node Buffer.
+ * @param {Buffer|Uint8Array|string|null|undefined} payload
+ * @returns {Buffer}
+ */
+function toBuffer(payload) {
+  if (Buffer.isBuffer(payload)) return payload;
+  if (payload instanceof Uint8Array) return Buffer.from(payload);
+  return Buffer.from(String(payload ?? ''), 'utf8');
+}
 
 let mainWindow = null;
 let studioWindow = null;
@@ -49,40 +72,26 @@ function findBundledGame() {
   return null;
 }
 
-function resolveConsoleEntry() {
+/**
+ * Resolve the HTML entry file or dev URL for a desktop app mode.
+ * @param {string} packagedDir Subdirectory inside `process.resourcesPath`.
+ * @param {string} workspacePkg Sibling workspace folder under `packages/`.
+ * @param {string} envUrlVar Optional environment variable override URL.
+ * @returns {{ type: 'file'|'url', target: string } | null}
+ */
+function resolveModeEntry(packagedDir, workspacePkg, envUrlVar) {
   const packaged = process.resourcesPath
-    ? path.join(process.resourcesPath, 'player', 'index.html')
+    ? path.join(process.resourcesPath, packagedDir, 'index.html')
     : null;
   if (packaged && fs.existsSync(packaged)) return { type: 'file', target: packaged };
 
-  const workspaceBuild = path.join(__dirname, '..', 'console', 'build', 'index.html');
+  const workspaceBuild = path.join(__dirname, '..', workspacePkg, 'build', 'index.html');
   if (fs.existsSync(workspaceBuild)) return { type: 'file', target: workspaceBuild };
 
-  if (process.env.PIXOS_CONSOLE_URL) {
+  const envUrl = process.env[envUrlVar];
+  if (envUrl) {
     try {
-      const parsed = new URL(process.env.PIXOS_CONSOLE_URL);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-        return { type: 'url', target: parsed.toString() };
-      }
-    } catch {
-      // Ignore malformed URL
-    }
-  }
-  return null;
-}
-
-function resolveStudioEntry() {
-  const packaged = process.resourcesPath
-    ? path.join(process.resourcesPath, 'studio', 'index.html')
-    : null;
-  if (packaged && fs.existsSync(packaged)) return { type: 'file', target: packaged };
-
-  const workspaceBuild = path.join(__dirname, '..', 'editor', 'build', 'index.html');
-  if (fs.existsSync(workspaceBuild)) return { type: 'file', target: workspaceBuild };
-
-  if (process.env.PIXOS_STUDIO_URL) {
-    try {
-      const parsed = new URL(process.env.PIXOS_STUDIO_URL);
+      const parsed = new URL(envUrl);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         return { type: 'url', target: parsed.toString() };
       }
@@ -94,7 +103,9 @@ function resolveStudioEntry() {
 }
 
 function resolveEntryForMode(mode) {
-  return mode === 'studio' ? resolveStudioEntry() : resolveConsoleEntry();
+  return mode === 'studio'
+    ? resolveModeEntry('studio', 'editor', 'PIXOS_STUDIO_URL')
+    : resolveModeEntry('player', 'console', 'PIXOS_CONSOLE_URL');
 }
 
 function loadEntryIntoWindow(win, mode) {
@@ -264,11 +275,7 @@ function switchWindowMode(mode) {
   activeMode = next;
   if (mainWindow) {
     rendererReady = false;
-    mainWindow.setTitle(
-      next === 'studio'
-        ? 'PixoSpritz Studio (Offline Desktop)'
-        : 'PixoSpritz Console Player (Offline Desktop)'
-    );
+    mainWindow.setTitle(next === 'studio' ? STUDIO_TITLE : CONSOLE_TITLE);
     loadEntryIntoWindow(mainWindow, next);
   }
   buildAppMenu(findBundledGame());
@@ -281,15 +288,14 @@ function openStudioWindow() {
     return true;
   }
   studioWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    ...STUDIO_WINDOW_SIZE,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
-    title: 'PixoSpritz Studio (Offline Desktop)',
+    title: STUDIO_TITLE,
   });
   lockDownWindowNavigation(studioWindow, () => 'studio');
   loadEntryIntoWindow(studioWindow, 'studio');
@@ -303,9 +309,11 @@ function createWindow() {
   const bundledGame = findBundledGame();
   if (bundledGame) activeMode = 'console';
   const iconPath = path.join(__dirname, 'icon.png');
+  const windowSize = activeMode === 'studio' ? STUDIO_WINDOW_SIZE : CONSOLE_WINDOW_SIZE;
+  let windowTitle = activeMode === 'studio' ? STUDIO_TITLE : CONSOLE_TITLE;
+  if (bundledGame) windowTitle = 'PixoSpritz Game';
   const windowOptions = {
-    width: activeMode === 'studio' ? 1440 : 1280,
-    height: activeMode === 'studio' ? 900 : 800,
+    ...windowSize,
     autoHideMenuBar: Boolean(bundledGame),
     webPreferences: {
       nodeIntegration: false,
@@ -313,11 +321,7 @@ function createWindow() {
       sandbox: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
-    title: bundledGame
-      ? 'PixoSpritz Game'
-      : activeMode === 'studio'
-        ? 'PixoSpritz Studio (Offline Desktop)'
-        : 'PixoSpritz Console Player (Offline Desktop)',
+    title: windowTitle,
   };
   if (fs.existsSync(iconPath)) {
     windowOptions.icon = iconPath;
@@ -374,11 +378,7 @@ ipcMain.handle('open-project-dialog', async () => {
 ipcMain.handle('save-project-file', async (_event, suggestedName, bytes) => {
   const targetWin = BrowserWindow.getFocusedWindow() || mainWindow;
   if (!targetWin) return { saved: false };
-  const buf = Buffer.isBuffer(bytes)
-    ? bytes
-    : bytes instanceof Uint8Array
-      ? Buffer.from(bytes)
-      : Buffer.from(String(bytes ?? ''), 'utf8');
+  const buf = toBuffer(bytes);
   if (buf.length > MAX_PACKAGE_BYTES) {
     throw new Error(`Project exceeds maximum size limit (${MAX_PACKAGE_BYTES} bytes).`);
   }
@@ -438,9 +438,9 @@ ipcMain.handle('list-avatars', async () => {
   const dir = getAvatarsDir();
   const entries = await fs.promises.readdir(dir, { withFileTypes: true });
   return entries
-    .filter(e => e.isFile() && /\.(pxa|json)$/i.test(e.name))
+    .filter(e => e.isFile() && AVATAR_FILE_EXT_RE.test(e.name))
     .map(e => ({
-      id: e.name.replace(/\.(pxa|json)$/i, ''),
+      id: e.name.replace(AVATAR_FILE_EXT_RE, ''),
       filename: e.name,
       format: e.name.toLowerCase().endsWith('.pxa') ? 'pxa' : 'json',
     }))
@@ -464,11 +464,7 @@ ipcMain.handle('read-avatar', async (_event, avatarId) => {
 ipcMain.handle('write-avatar', async (_event, avatarId, payload, format = 'pxa') => {
   const clean = sanitizeId(avatarId, 'default');
   const ext = format === 'json' ? 'json' : 'pxa';
-  const buf = Buffer.isBuffer(payload)
-    ? payload
-    : payload instanceof Uint8Array
-      ? Buffer.from(payload)
-      : Buffer.from(String(payload ?? ''), 'utf8');
+  const buf = toBuffer(payload);
   if (buf.length > MAX_AVATAR_BYTES) {
     throw new Error(`Avatar payload exceeds maximum size (${MAX_AVATAR_BYTES} bytes).`);
   }
@@ -481,7 +477,7 @@ ipcMain.handle('open-avatar-dialog', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'PixoSpritz Character Avatars', extensions: ['pxa', 'zip'] }],
+    filters: AVATAR_DIALOG_FILTERS,
   });
   if (result.canceled || result.filePaths.length === 0) return null;
   const authorized = authorizeLocalPath(result.filePaths[0]);

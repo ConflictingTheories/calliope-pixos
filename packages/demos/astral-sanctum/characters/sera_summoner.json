@@ -5,7 +5,5 @@
   "outfitId": "summoner_garb",
   "sprite": "sprites/sera_summoner.json",
   "portraitSrc": "textures/portraits/sera_summoner.png",
-  "skills": [
-    "celestial_judgment"
-  ]
+  "skills": ["celestial_judgment"]
 }

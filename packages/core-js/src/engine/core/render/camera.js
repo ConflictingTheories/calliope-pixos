@@ -486,8 +486,7 @@ export class Camera {
    * @returns {object}
    */
   snapshot = () => {
-    const base =
-      this._cutawayStack && this._cutawayStack.length > 0 ? this._cutawayStack[0] : null;
+    const base = this._cutawayStack && this._cutawayStack.length > 0 ? this._cutawayStack[0] : null;
     if (base) {
       return {
         target: [...base.target],
@@ -1302,7 +1301,8 @@ export class Camera {
       elapsed: 0,
       duration: Math.max(0.01, finiteOr(opts.durationMs, 220) / 1000),
       startYawDeg,
-      targetYawDeg: opts.targetYawDeg !== undefined ? finiteOr(opts.targetYawDeg, startYawDeg) : startYawDeg,
+      targetYawDeg:
+        opts.targetYawDeg !== undefined ? finiteOr(opts.targetYawDeg, startYawDeg) : startYawDeg,
       startPitchDeg,
       targetPitchDeg:
         opts.targetPitchDeg !== undefined
@@ -1314,7 +1314,8 @@ export class Camera {
           ? clamp(opts.targetDistance, MIN_DISTANCE, MAX_DISTANCE, this.cameraDistance)
           : this.cameraDistance,
       startFov: this.fov,
-      targetFov: opts.targetFov !== undefined ? clamp(opts.targetFov, MIN_FOV, MAX_FOV, this.fov) : this.fov,
+      targetFov:
+        opts.targetFov !== undefined ? clamp(opts.targetFov, MIN_FOV, MAX_FOV, this.fov) : this.fov,
       startTarget,
       targetPos: opts.targetPos || startTarget,
       onDone: opts.onDone || null,
@@ -1372,7 +1373,7 @@ export class Camera {
     const dt = Math.max(0, Math.min(finiteOr(deltaTime, 0), 0.1));
 
     if (this._orbitMode?.autoRotate && !this._rigTween) {
-      const dYawDeg = ((this._orbitMode.speed * dt) * 180) / Math.PI;
+      const dYawDeg = (this._orbitMode.speed * dt * 180) / Math.PI;
       this._setOrientationDeg(this.getYawDeg() + dYawDeg);
       this._rebuildViewMatrix();
       return;

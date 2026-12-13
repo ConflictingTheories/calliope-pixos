@@ -40,7 +40,11 @@ export function CastRosterSidebar({
                   <div className="char-roster__item-top">
                     <span className="char-roster__item-name">
                       {entry.isDefaultAvatar && (
-                        <Crown size={11} className="char-roster__crown" aria-label="Default Avatar" />
+                        <Crown
+                          size={11}
+                          className="char-roster__crown"
+                          aria-label="Default Avatar"
+                        />
                       )}
                       {entry.name}
                     </span>
@@ -54,7 +58,9 @@ export function CastRosterSidebar({
                       <span className="char-badge char-badge--leader">Leader</span>
                     )}
                     {entry.partyIndex > 0 && (
-                      <span className="char-badge char-badge--party">Party #{entry.partyIndex + 1}</span>
+                      <span className="char-badge char-badge--party">
+                        Party #{entry.partyIndex + 1}
+                      </span>
                     )}
                     {entry.isByocTarget && (
                       <span className="char-badge char-badge--byoc">.pxa Target</span>
@@ -86,8 +92,7 @@ export function CastRosterSidebar({
         <div className="char-roster__status-meta">
           <span>Mode: {modeInfo.label}</span>
           <span>
-            Default Avatar:{' '}
-            <strong>{playerConfig?.defaultCharacterId || 'Not assigned'}</strong>
+            Default Avatar: <strong>{playerConfig?.defaultCharacterId || 'Not assigned'}</strong>
           </span>
         </div>
         <div className="char-roster__status-actions">

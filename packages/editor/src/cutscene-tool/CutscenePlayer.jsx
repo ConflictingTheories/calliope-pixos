@@ -9,10 +9,7 @@ import {
   reduceCameraCommand,
 } from 'pixospritz-core/engine/core/cutscene/PxcEvaluator.js';
 import PxcPlayer from 'pixospritz-core/engine/core/cutscene/PxcPlayer.js';
-import {
-  createPixelVfx,
-  hasPixelVfx,
-} from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
+import { createPixelVfx, hasPixelVfx } from 'pixospritz-core/engine/core/vfx/PixelVfxLibrary.js';
 
 // Dynamically import html2canvas for DOM-to-canvas capture
 let html2canvasModule = null;

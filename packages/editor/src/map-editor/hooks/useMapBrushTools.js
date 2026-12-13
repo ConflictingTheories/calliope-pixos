@@ -49,8 +49,7 @@ export function useMapBrushTools({
   );
 
   const refreshAutotileNeighbors = useCallback(
-    (grid, cx, cy, stem) =>
-      refreshAutotileNeighborsOp(grid, cx, cy, stem, tiles, autotileEnabled),
+    (grid, cx, cy, stem) => refreshAutotileNeighborsOp(grid, cx, cy, stem, tiles, autotileEnabled),
     [tiles, autotileEnabled]
   );
 

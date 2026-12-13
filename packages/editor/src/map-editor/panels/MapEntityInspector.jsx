@@ -19,11 +19,7 @@ import {
   OBJECT_CONTACT_MODES,
   computeSnappedPlacement,
 } from '../model/placementSnap.js';
-import {
-  BUILT_IN_BEHAVIORS,
-  SCRIPT_HOOKS,
-  isPortalSprite,
-} from '../render/mapWebGLRenderer.js';
+import { BUILT_IN_BEHAVIORS, SCRIPT_HOOKS, isPortalSprite } from '../render/mapWebGLRenderer.js';
 
 export function MapEntityInspector({
   editorMode,
@@ -217,141 +213,147 @@ export function MapEntityInspector({
             />
           </div>
 
-          {kind === 'sprites' && !isPortal && (() => {
-            const effectiveBinding =
-              item.actorBinding ||
-              (item.isAvatarSpawn || item.id === 'avatar'
-                ? 'player_avatar'
-                : item.characterId
-                  ? 'character'
-                  : 'prop');
-            const manifestChars = Array.isArray(manifest?.characters)
-              ? manifest.characters.map(c =>
-                  String(c).replace(/^characters\//, '').replace(/\.json$/i, '')
-                )
-              : [];
-            const defaultAvatarId = manifest?.player?.defaultCharacterId || '';
-            const byocOn = Boolean(manifest?.byoc?.enabled);
+          {kind === 'sprites' &&
+            !isPortal &&
+            (() => {
+              const effectiveBinding =
+                item.actorBinding ||
+                (item.isAvatarSpawn || item.id === 'avatar'
+                  ? 'player_avatar'
+                  : item.characterId
+                    ? 'character'
+                    : 'prop');
+              const manifestChars = Array.isArray(manifest?.characters)
+                ? manifest.characters.map(c =>
+                    String(c)
+                      .replace(/^characters\//, '')
+                      .replace(/\.json$/i, '')
+                  )
+                : [];
+              const defaultAvatarId = manifest?.player?.defaultCharacterId || '';
+              const byocOn = Boolean(manifest?.byoc?.enabled);
 
-            return (
-              <div className="map-editor__divider">
-                <div className="map-editor__section-title">
-                  <span>Actor &amp; Avatar Binding</span>
+              return (
+                <div className="map-editor__divider">
+                  <div className="map-editor__section-title">
+                    <span>Actor &amp; Avatar Binding</span>
+                    {effectiveBinding === 'player_avatar' && (
+                      <span className="map-editor__meta-pill">★ Player Avatar</span>
+                    )}
+                  </div>
+                  <div className="map-editor__field" style={{ marginTop: 6 }}>
+                    <label className="map-editor__label" htmlFor="inspector-actor-binding">
+                      Actor Role on Map
+                    </label>
+                    <select
+                      id="inspector-actor-binding"
+                      className="ps-input"
+                      value={effectiveBinding}
+                      onChange={e => {
+                        const nextRole = e.target.value;
+                        if (nextRole === 'player_avatar') {
+                          updateFn(idx, {
+                            actorBinding: 'player_avatar',
+                            isAvatarSpawn: true,
+                            partySlot: undefined,
+                            characterId: item.characterId || defaultAvatarId || undefined,
+                          });
+                        } else if (nextRole === 'party_follower') {
+                          updateFn(idx, {
+                            actorBinding: 'party_follower',
+                            isAvatarSpawn: false,
+                            partySlot: item.partySlot || 1,
+                          });
+                        } else if (nextRole === 'character') {
+                          updateFn(idx, {
+                            actorBinding: 'character',
+                            isAvatarSpawn: false,
+                            partySlot: undefined,
+                            characterId: item.characterId || item.type || item.id || '',
+                          });
+                        } else {
+                          updateFn(idx, {
+                            actorBinding: 'prop',
+                            isAvatarSpawn: false,
+                            partySlot: undefined,
+                            characterId: undefined,
+                          });
+                        }
+                      }}
+                    >
+                      <option value="player_avatar">
+                        ★ Player Avatar Spawn (Active Leader / .pxa)
+                      </option>
+                      <option value="party_follower">Party Follower Slot</option>
+                      <option value="character">Character / NPC Sheet</option>
+                      <option value="prop">World Prop / Generic Sprite</option>
+                    </select>
+                  </div>
+
                   {effectiveBinding === 'player_avatar' && (
-                    <span className="map-editor__meta-pill">★ Player Avatar</span>
+                    <div className="map-editor__hint" style={{ marginTop: 4 }}>
+                      Spawns the active player / party leader here
+                      {defaultAvatarId ? ` (default: ${defaultAvatarId})` : ''}.
+                      {byocOn
+                        ? ` BYOC (${manifest.byoc.policy || 'base-only'}) active: .pxa avatar overrides default.`
+                        : ''}
+                    </div>
+                  )}
+
+                  {effectiveBinding === 'party_follower' && (
+                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <label className="map-editor__label">Follower Slot Index (1–11)</label>
+                      <InputNumber
+                        min={1}
+                        max={11}
+                        value={item.partySlot ?? 1}
+                        onChange={v => updateFn(idx, { partySlot: Math.max(1, Number(v) || 1) })}
+                        aria-label="Party follower slot"
+                      />
+                    </div>
+                  )}
+
+                  {(effectiveBinding === 'character' || effectiveBinding === 'player_avatar') && (
+                    <div className="map-editor__field" style={{ marginTop: 6 }}>
+                      <label className="map-editor__label">
+                        {effectiveBinding === 'player_avatar'
+                          ? 'Fallback Character Sheet (optional)'
+                          : 'Linked Character Sheet ID'}
+                      </label>
+                      <div className="map-editor__script-row">
+                        <input
+                          type="text"
+                          className="ps-input"
+                          list="map-inspector-characters-list"
+                          placeholder={defaultAvatarId || 'e.g. soraia'}
+                          value={item.characterId || ''}
+                          onChange={e =>
+                            updateFn(idx, { characterId: e.target.value.trim() || undefined })
+                          }
+                        />
+                        {onOpenAsset && (item.characterId || defaultAvatarId) && (
+                          <Button
+                            size="sm"
+                            appearance="ghost"
+                            title={`Open characters/${item.characterId || defaultAvatarId}.json`}
+                            onClick={() =>
+                              onOpenAsset(`characters/${item.characterId || defaultAvatarId}.json`)
+                            }
+                          >
+                            <ExternalLink size={12} />
+                          </Button>
+                        )}
+                      </div>
+                      <datalist id="map-inspector-characters-list">
+                        {manifestChars.map(cid => (
+                          <option key={cid} value={cid} />
+                        ))}
+                      </datalist>
+                    </div>
                   )}
                 </div>
-                <div className="map-editor__field" style={{ marginTop: 6 }}>
-                  <label className="map-editor__label" htmlFor="inspector-actor-binding">
-                    Actor Role on Map
-                  </label>
-                  <select
-                    id="inspector-actor-binding"
-                    className="ps-input"
-                    value={effectiveBinding}
-                    onChange={e => {
-                      const nextRole = e.target.value;
-                      if (nextRole === 'player_avatar') {
-                        updateFn(idx, {
-                          actorBinding: 'player_avatar',
-                          isAvatarSpawn: true,
-                          partySlot: undefined,
-                          characterId: item.characterId || defaultAvatarId || undefined,
-                        });
-                      } else if (nextRole === 'party_follower') {
-                        updateFn(idx, {
-                          actorBinding: 'party_follower',
-                          isAvatarSpawn: false,
-                          partySlot: item.partySlot || 1,
-                        });
-                      } else if (nextRole === 'character') {
-                        updateFn(idx, {
-                          actorBinding: 'character',
-                          isAvatarSpawn: false,
-                          partySlot: undefined,
-                          characterId: item.characterId || item.type || item.id || '',
-                        });
-                      } else {
-                        updateFn(idx, {
-                          actorBinding: 'prop',
-                          isAvatarSpawn: false,
-                          partySlot: undefined,
-                          characterId: undefined,
-                        });
-                      }
-                    }}
-                  >
-                    <option value="player_avatar">★ Player Avatar Spawn (Active Leader / .pxa)</option>
-                    <option value="party_follower">Party Follower Slot</option>
-                    <option value="character">Character / NPC Sheet</option>
-                    <option value="prop">World Prop / Generic Sprite</option>
-                  </select>
-                </div>
-
-                {effectiveBinding === 'player_avatar' && (
-                  <div className="map-editor__hint" style={{ marginTop: 4 }}>
-                    Spawns the active player / party leader here
-                    {defaultAvatarId ? ` (default: ${defaultAvatarId})` : ''}.
-                    {byocOn
-                      ? ` BYOC (${manifest.byoc.policy || 'base-only'}) active: .pxa avatar overrides default.`
-                      : ''}
-                  </div>
-                )}
-
-                {effectiveBinding === 'party_follower' && (
-                  <div className="map-editor__field" style={{ marginTop: 6 }}>
-                    <label className="map-editor__label">Follower Slot Index (1–11)</label>
-                    <InputNumber
-                      min={1}
-                      max={11}
-                      value={item.partySlot ?? 1}
-                      onChange={v => updateFn(idx, { partySlot: Math.max(1, Number(v) || 1) })}
-                      aria-label="Party follower slot"
-                    />
-                  </div>
-                )}
-
-                {(effectiveBinding === 'character' || effectiveBinding === 'player_avatar') && (
-                  <div className="map-editor__field" style={{ marginTop: 6 }}>
-                    <label className="map-editor__label">
-                      {effectiveBinding === 'player_avatar'
-                        ? 'Fallback Character Sheet (optional)'
-                        : 'Linked Character Sheet ID'}
-                    </label>
-                    <div className="map-editor__script-row">
-                      <input
-                        type="text"
-                        className="ps-input"
-                        list="map-inspector-characters-list"
-                        placeholder={defaultAvatarId || 'e.g. soraia'}
-                        value={item.characterId || ''}
-                        onChange={e =>
-                          updateFn(idx, { characterId: e.target.value.trim() || undefined })
-                        }
-                      />
-                      {onOpenAsset && (item.characterId || defaultAvatarId) && (
-                        <Button
-                          size="sm"
-                          appearance="ghost"
-                          title={`Open characters/${item.characterId || defaultAvatarId}.json`}
-                          onClick={() =>
-                            onOpenAsset(`characters/${item.characterId || defaultAvatarId}.json`)
-                          }
-                        >
-                          <ExternalLink size={12} />
-                        </Button>
-                      )}
-                    </div>
-                    <datalist id="map-inspector-characters-list">
-                      {manifestChars.map(cid => (
-                        <option key={cid} value={cid} />
-                      ))}
-                    </datalist>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
+              );
+            })()}
 
           {kind !== 'light' &&
             (() => {
@@ -514,9 +516,10 @@ export function MapEntityInspector({
                             ))}
                           </select>
                           <div className="map-editor__hint">
-                            {OBJECT_CONTACT_MODES.find(
-                              m => m.id === (item.contactMode || 'solid')
-                            )?.description}
+                            {
+                              OBJECT_CONTACT_MODES.find(m => m.id === (item.contactMode || 'solid'))
+                                ?.description
+                            }
                           </div>
                         </div>
                         {(item.contactMode || 'solid') === 'walkable_top' && (
@@ -1308,7 +1311,9 @@ export function MapEntityInspector({
                   <label className="map-editor__label">Upper Deck / Top Z</label>
                   <InputNumber
                     step={0.5}
-                    value={cellAttr.upperZ ?? (heights[selectedCell.y]?.[selectedCell.x] ?? 0) + 1.5}
+                    value={
+                      cellAttr.upperZ ?? (heights[selectedCell.y]?.[selectedCell.x] ?? 0) + 1.5
+                    }
                     onChange={v => {
                       const next = attributes.map((row, j) =>
                         row.map((attr, i) =>
@@ -1372,7 +1377,6 @@ export function MapEntityInspector({
     }
     return null;
   })();
-
 
   return activeInspectorNode;
 }

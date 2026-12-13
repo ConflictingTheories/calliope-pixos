@@ -31,11 +31,7 @@ import { Button, Input } from '@pixospritz/ui';
 import { useToast } from '../shared/components/Toast.jsx';
 import { readZipEntryData } from '../shell/zipEntryData.js';
 import { buildAvatarDocumentFromSheet, exportAvatarArchive } from './exportAvatarBundle.js';
-import {
-  getRoleMeta,
-  inferCharacterRole,
-  normalizePlayerConfig,
-} from './characterModel.js';
+import { getRoleMeta, inferCharacterRole, normalizePlayerConfig } from './characterModel.js';
 import { CastRosterSidebar } from './CastRosterSidebar.jsx';
 import { CharacterRolePanel } from './CharacterRolePanel.jsx';
 import { CharacterSchemaEditor } from './CharacterSchemaEditor.jsx';
@@ -206,7 +202,9 @@ export default function CharacterBuilderTool({
   onOpenAvatarHub = null,
 }) {
   const toast = useToast();
-  const isStandaloneSchema = Boolean((filePath || documentPath || '').endsWith('character-schema.json'));
+  const isStandaloneSchema = Boolean(
+    (filePath || documentPath || '').endsWith('character-schema.json')
+  );
   const [viewMode, setViewMode] = useState(isStandaloneSchema ? 'schema' : 'character');
   const [activeTab, setActiveTab] = useState('role'); // 'role' | 'appearance' | 'equipment' | 'status'
   const [schema, setSchema] = useState(() => resolveCharacterSchema('classic-rpg'));
@@ -323,7 +321,10 @@ export default function CharacterBuilderTool({
           const cid = String(s?.characterId || '');
           return (
             (targetId &&
-              (cid === targetId || sid === targetId || st === targetId || st.endsWith(`/${targetId}`))) ||
+              (cid === targetId ||
+                sid === targetId ||
+                st === targetId ||
+                st.endsWith(`/${targetId}`))) ||
             (targetSpriteStem && (st === targetSpriteStem || st === targetSprite))
           );
         });
@@ -366,7 +367,12 @@ export default function CharacterBuilderTool({
 
       const firstBaseSprite =
         spritePaths.find(p => !p.includes('/overlays/')) || spritePaths[0] || '';
-      const fresh = createDefaultCharacter(loadedSchema, 'hero_custom', 'New Character', 'protagonist');
+      const fresh = createDefaultCharacter(
+        loadedSchema,
+        'hero_custom',
+        'New Character',
+        'protagonist'
+      );
       if (firstBaseSprite) fresh.sprite = firstBaseSprite;
       setCharData(fresh);
       setDirty(false);
@@ -474,7 +480,10 @@ export default function CharacterBuilderTool({
           handleSavePlayerConfig({
             ...playerConfig,
             startingParty: [...currentParty, id],
-            mode: currentParty.length + 1 > 1 && playerConfig.mode === 'single' ? 'party' : playerConfig.mode,
+            mode:
+              currentParty.length + 1 > 1 && playerConfig.mode === 'single'
+                ? 'party'
+                : playerConfig.mode,
           });
         }
       } else if (action.removeFromParty) {
@@ -859,7 +868,16 @@ export default function CharacterBuilderTool({
       setViewMode('character');
       setDirty(true);
     }
-  }, [rosterEntries, schema, availableSpriteChoices, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+  }, [
+    rosterEntries,
+    schema,
+    availableSpriteChoices,
+    writeFile,
+    onRefresh,
+    onSelectCharacter,
+    onOpenAsset,
+    toast,
+  ]);
 
   const handleDuplicateCharacter = useCallback(async () => {
     const existingIds = new Set(rosterEntries.map(r => r.id));
@@ -906,7 +924,16 @@ export default function CharacterBuilderTool({
     } else {
       setDirty(true);
     }
-  }, [renameIdDraft, charData, rosterEntries, writeFile, onRefresh, onSelectCharacter, onOpenAsset, toast]);
+  }, [
+    renameIdDraft,
+    charData,
+    rosterEntries,
+    writeFile,
+    onRefresh,
+    onSelectCharacter,
+    onOpenAsset,
+    toast,
+  ]);
 
   const activeTabDocPath = documentPath || filePath || 'character-builder';
   useEffect(() => {
@@ -1080,15 +1107,29 @@ export default function CharacterBuilderTool({
           >
             <Sliders size={13} /> Schema &amp; Party{schemaDirty ? '*' : ''}
           </Button>
-          <Button size="small" variant="secondary" onClick={handleNewCharacter} title="New character file">
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={handleNewCharacter}
+            title="New character file"
+          >
             <Plus size={13} /> New
           </Button>
           {viewMode === 'character' && (
             <>
-              <Button size="small" variant="secondary" onClick={handleDuplicateCharacter} title="Duplicate character">
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={handleDuplicateCharacter}
+                title="Duplicate character"
+              >
                 <Copy size={13} /> Duplicate
               </Button>
-              <Button size="small" variant={dirty ? 'primary' : 'secondary'} onClick={handleSaveCharacter}>
+              <Button
+                size="small"
+                variant={dirty ? 'primary' : 'secondary'}
+                onClick={handleSaveCharacter}
+              >
                 <Save size={13} /> {dirty ? 'Save Character*' : 'Save Character'}
               </Button>
             </>
@@ -1248,7 +1289,9 @@ export default function CharacterBuilderTool({
                     <div className="char-role__section-head">
                       <h3>Identity &amp; Base Art (Sprite / 3D Baked Rig)</h3>
                       <span className="char-scope-tag char-scope-tag--char">
-                        {customizationMode === 'fixed' ? 'Fixed Creator Art' : 'Modular / Swappable'}
+                        {customizationMode === 'fixed'
+                          ? 'Fixed Creator Art'
+                          : 'Modular / Swappable'}
                       </span>
                     </div>
                     <div className="char-builder__form-grid">
@@ -1268,7 +1311,11 @@ export default function CharacterBuilderTool({
                             <Button size="small" variant="primary" onClick={handleCommitRenameId}>
                               Apply
                             </Button>
-                            <Button size="small" variant="ghost" onClick={() => setRenamingId(false)}>
+                            <Button
+                              size="small"
+                              variant="ghost"
+                              onClick={() => setRenamingId(false)}
+                            >
                               Cancel
                             </Button>
                           </div>
@@ -1441,7 +1488,9 @@ export default function CharacterBuilderTool({
                               type="color"
                               aria-label={`Tint color for ${slotDef.id}`}
                               value={currentLayer?.tint || '#ffffff'}
-                              onChange={e => setAppearanceLayer(slotDef.id, { tint: e.target.value })}
+                              onChange={e =>
+                                setAppearanceLayer(slotDef.id, { tint: e.target.value })
+                              }
                             />
                             <label className="char-builder__check">
                               <input

@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  PROCEDURAL_PRESETS,
-  generateProceduralZone,
-} from '../model/proceduralZone.js';
+import { PROCEDURAL_PRESETS, generateProceduralZone } from '../model/proceduralZone.js';
 
 describe('proceduralZone', () => {
   it('generates deterministic terrain for the same seed and preset', () => {

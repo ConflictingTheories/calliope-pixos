@@ -34,14 +34,31 @@ describe('CharacterSheet role, playability & customization + AvatarManager party
 
   it('supports manifest player/party setup, leader swap, and NPC-to-playable promotion', async () => {
     const characters = new CharacterManager();
-    characters.createCharacter({ id: 'soraia', name: 'Soraia', sprite: 'sprites/soraia.json', role: 'protagonist' });
-    characters.createCharacter({ id: 'orin', name: 'Orin', sprite: 'sprites/orin.json', role: 'party_member' });
-    characters.createCharacter({ id: 'vespera', name: 'Vespera', sprite: 'sprites/vespera.json', role: 'npc' });
+    characters.createCharacter({
+      id: 'soraia',
+      name: 'Soraia',
+      sprite: 'sprites/soraia.json',
+      role: 'protagonist',
+    });
+    characters.createCharacter({
+      id: 'orin',
+      name: 'Orin',
+      sprite: 'sprites/orin.json',
+      role: 'party_member',
+    });
+    characters.createCharacter({
+      id: 'vespera',
+      name: 'Vespera',
+      sprite: 'sprites/vespera.json',
+      role: 'npc',
+    });
 
     const mockWorld = {
       characters,
       getMap: () => ({
-        sprites: [{ id: 'player_spawn', actorBinding: 'player_avatar', pos: [5, 7, 0], facing: 'N' }],
+        sprites: [
+          { id: 'player_spawn', actorBinding: 'player_avatar', pos: [5, 7, 0], facing: 'N' },
+        ],
       }),
       getZone: () => ({ spriteList: [], spriteDict: {} }),
     };

@@ -432,9 +432,7 @@ export function useToolOpeners({
       if (allEntries.length > 0) {
         try {
           const mapDir = entryFullPath.substring(0, entryFullPath.lastIndexOf('/') + 1);
-          const cellsFile = allEntries.find(
-            e => (e.fullName || e.name) === `${mapDir}cells.json`
-          );
+          const cellsFile = allEntries.find(e => (e.fullName || e.name) === `${mapDir}cells.json`);
           if (cellsFile) {
             const cellsContent = await getData(cellsFile, true);
             if (cellsContent) {
@@ -1364,11 +1362,7 @@ export function useToolOpeners({
         const routeByContent = obj => {
           if (!obj || typeof obj !== 'object') return null;
           if (Array.isArray(obj.bounds) && typeof obj.tileset === 'string') return 'map';
-          if (
-            typeof obj.tileSize === 'number' &&
-            obj.sheetSize &&
-            typeof obj.textures === 'object'
-          )
+          if (typeof obj.tileSize === 'number' && obj.sheetSize && typeof obj.textures === 'object')
             return 'tileset';
           if (obj.frames && typeof obj.frames === 'object') return 'sprite';
           if (obj.nodes || obj.timeline || obj.tracks) return 'cutscene';
@@ -1916,7 +1910,10 @@ export function useToolOpeners({
           const mapTool = getTool('map-editor');
           const candidates = getZipEntries(zip)
             .filter(e => !e.directory)
-            .map(e => ({ entry: e, path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase() }))
+            .map(e => ({
+              entry: e,
+              path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase(),
+            }))
             .filter(c => mapTool?.matches?.(c.path));
           if (candidates.length > 0 && openFileRef.current) {
             const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
@@ -2069,7 +2066,10 @@ export function useToolOpeners({
         if (toolDef && toolDef.matches) {
           const candidates = getZipEntries(zip)
             .filter(e => !e.directory)
-            .map(e => ({ entry: e, path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase() }))
+            .map(e => ({
+              entry: e,
+              path: (e.fullName || getEntryFullPath(e) || e.name).toLowerCase(),
+            }))
             .filter(c => toolDef.matches(c.path));
           if (candidates.length > 0 && openFileRef.current) {
             const initialZone = manifestData?.initialZones?.[0]?.toLowerCase();
@@ -2187,7 +2187,9 @@ export function useToolOpeners({
             filePath="data/flags.json"
             content="[]"
             packageFiles={Array.from(assetCatalog.byPath.keys())}
-            onRegisterUndoHandler={handler => bus.registerUndoHandler('rpg-database-editor', handler)}
+            onRegisterUndoHandler={handler =>
+              bus.registerUndoHandler('rpg-database-editor', handler)
+            }
             onOpenAsset={targetPath => {
               const targetEntry = findEntryByPath(targetPath);
               if (targetEntry) openFileRef.current?.(targetEntry);

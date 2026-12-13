@@ -36,7 +36,8 @@ export const PROCEDURAL_PRESETS = [
   {
     id: 'tactics_arena',
     label: 'Tactics Arena (Multi-Level)',
-    description: 'Symmetric high-ground battlefield with ramps, overpass bridge, and deploy panels.',
+    description:
+      'Symmetric high-ground battlefield with ramps, overpass bridge, and deploy panels.',
     defaults: { width: 16, height: 16, elevationVariance: 3 },
   },
 ];
@@ -76,9 +77,17 @@ function resolvePalette(availableTiles = []) {
     : availableTiles && typeof availableTiles === 'object'
       ? Object.keys(availableTiles)
       : [];
-  const primary = pickTileKey(keys, [/^floor$/i, /grass/i, /ground/i, /stone/i], keys[0] || 'FLOOR');
+  const primary = pickTileKey(
+    keys,
+    [/^floor$/i, /grass/i, /ground/i, /stone/i],
+    keys[0] || 'FLOOR'
+  );
   const wall = pickTileKey(keys, [/wall/i, /cliff/i, /rock/i, /hedge/i, /block/i], primary);
-  const path = pickTileKey(keys, [/path/i, /road/i, /cobble/i, /brick/i, /tile/i, /wood/i], primary);
+  const path = pickTileKey(
+    keys,
+    [/path/i, /road/i, /cobble/i, /brick/i, /tile/i, /wood/i],
+    primary
+  );
   const water = pickTileKey(keys, [/water/i, /river/i, /pond/i, /void/i], primary);
   const accent = pickTileKey(keys, [/bridge/i, /stair/i, /wood/i, /carpet/i, /plaza/i], path);
   return { floor: primary, wall, path, water, accent };
@@ -151,7 +160,15 @@ export function generateProceduralZone({
     }
 
     if (rooms.length === 0) {
-      rooms.push({ x: 2, y: 2, w: w - 4, h: h - 4, cx: Math.floor(w / 2), cy: Math.floor(h / 2), elev: 0 });
+      rooms.push({
+        x: 2,
+        y: 2,
+        w: w - 4,
+        h: h - 4,
+        cx: Math.floor(w / 2),
+        cy: Math.floor(h / 2),
+        elev: 0,
+      });
       for (let y = 2; y < h - 2; y++) {
         for (let x = 2; x < w - 2; x++) {
           cells[y][x] = pal.floor;
@@ -213,9 +230,7 @@ export function generateProceduralZone({
         const dx = (x - cx) / (w * 0.5);
         const dy = (y - cy) / (h * 0.5);
         const radial = Math.hypot(dx, dy);
-        const wave =
-          Math.sin(x * 0.42 + p1) * 0.5 +
-          Math.cos(y * 0.38 + p2) * 0.5;
+        const wave = Math.sin(x * 0.42 + p1) * 0.5 + Math.cos(y * 0.38 + p2) * 0.5;
         if (radial > 0.92) {
           cells[y][x] = pal.water;
           heights[y][x] = 0;
@@ -337,8 +352,20 @@ export function generateProceduralZone({
     }
     if (includeProps) {
       lights.push(
-        { id: 'plaza_lantern_nw', pos: [midX - 2, midY - 2, 1.5], color: [255, 220, 145], density: 1.1, enabled: true },
-        { id: 'plaza_lantern_se', pos: [midX + 2, midY + 2, 1.5], color: [255, 220, 145], density: 1.1, enabled: true }
+        {
+          id: 'plaza_lantern_nw',
+          pos: [midX - 2, midY - 2, 1.5],
+          color: [255, 220, 145],
+          density: 1.1,
+          enabled: true,
+        },
+        {
+          id: 'plaza_lantern_se',
+          pos: [midX + 2, midY + 2, 1.5],
+          color: [255, 220, 145],
+          density: 1.1,
+          enabled: true,
+        }
       );
     }
   } else if (preset === 'tactics_arena') {

@@ -10,35 +10,37 @@
 
 import API from './v2/api.js';
 
-const Api = new API();
+const DEFAULT_PORT = 8080;
+const ACTION_QUEUE_INTERVAL_MS = 100;
 
-// Start the WebSocket server
-Api.listen();
+const api = new API();
 
-const port = process.env.PORT || 8080;
-console.info(`[PixoSpritz Server] Running at http://localhost:${port}`);
-console.info(`  • Marketing Site:    http://localhost:${port}/`);
-console.info(`  • Creator Docs:      http://localhost:${port}/docs.html`);
-console.info(`  • Asset Store:       http://localhost:${port}/store.html`);
-console.info(`  • Game Store:        http://localhost:${port}/games.html`);
-console.info(`  • Creator Dashboard: http://localhost:${port}/creator.html`);
-console.info(`  • PixoSpritz Studio:  http://localhost:${port}/editor/`);
-console.info(`  • PixoSpritz Console: http://localhost:${port}/console/`);
+// Start the WebSocket and HTTP server
+api.listen();
 
-// Process action queue every 100ms
-const queueInterval = setInterval(() => Api.processActionQueue(), 100);
+const port = process.env.PORT || DEFAULT_PORT;
+const baseUrl = `http://localhost:${port}`;
+console.info(`[PixoSpritz Server] Running at ${baseUrl}`);
+console.info(`  • Marketing Site:    ${baseUrl}/`);
+console.info(`  • Creator Docs:      ${baseUrl}/docs.html`);
+console.info(`  • Asset Store:       ${baseUrl}/store.html`);
+console.info(`  • Game Store:        ${baseUrl}/games.html`);
+console.info(`  • Creator Dashboard: ${baseUrl}/creator.html`);
+console.info(`  • PixoSpritz Studio:  ${baseUrl}/editor/`);
+console.info(`  • PixoSpritz Console: ${baseUrl}/console/`);
 
-// Graceful shutdown handlers
-process.on('SIGTERM', () => {
-  console.info('[PixoSpritz Server] SIGTERM received, shutting down...');
+const queueInterval = setInterval(() => api.processActionQueue(), ACTION_QUEUE_INTERVAL_MS);
+
+/**
+ * Perform a graceful server shutdown on process termination signals.
+ * @param {string} signal OS signal name (e.g. `'SIGTERM'`, `'SIGINT'`).
+ */
+function handleShutdown(signal) {
+  console.info(`[PixoSpritz Server] ${signal} received, shutting down...`);
   clearInterval(queueInterval);
-  Api.shutdown();
+  api.shutdown();
   process.exit(0);
-});
+}
 
-process.on('SIGINT', () => {
-  console.info('[PixoSpritz Server] SIGINT received, shutting down...');
-  clearInterval(queueInterval);
-  Api.shutdown();
-  process.exit(0);
-});
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => handleShutdown('SIGINT'));

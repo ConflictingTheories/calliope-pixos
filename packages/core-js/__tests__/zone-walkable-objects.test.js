@@ -17,9 +17,7 @@ function makeTestZone({
   const grid = Array.from({ length: 5 }, (_, y) =>
     Array.from({ length: 5 }, (_, x) => attributes[`${x},${y}`] || {})
   );
-  zone.attributes = wrapAttributesObject
-    ? { geoPanels: [], geoSymbols: [], cells: grid }
-    : grid;
+  zone.attributes = wrapAttributesObject ? { geoPanels: [], geoSymbols: [], cells: grid } : grid;
   zone.objectDict = Object.create(null);
   for (const obj of objects) {
     zone.objectDict[obj.id] = obj;
@@ -160,9 +158,8 @@ describe('Zone 3D object contact physics & invisible overpasses', () => {
   });
 
   it('keeps avatar on top of an overpass across continuous PixoScript move_sprite steps while still allowing walking underneath', async () => {
-    const { default: PixoScriptLibrary } = await import(
-      '../src/engine/scripting/PixoScriptLibrary.js'
-    );
+    const { default: PixoScriptLibrary } =
+      await import('../src/engine/scripting/PixoScriptLibrary.js');
     const zone = makeTestZone({
       tileWalkable: true,
       wrapAttributesObject: true,

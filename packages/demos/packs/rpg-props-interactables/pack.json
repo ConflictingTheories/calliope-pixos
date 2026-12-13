@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Treasure chests (closed/open), glowing rune pads, animated torches, crates, barrels, doors, ladders, levers, and elemental crystal props with 3D geometry.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Props",
-    "Interactables",
-    "RPG"
-  ],
+  "tags": ["Free", "Tileset", "Props", "Interactables", "RPG"],
   "contents": {
     "tilesets": [
       {

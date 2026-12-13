@@ -30,10 +30,10 @@ Both are exposed on `GLEngine` as `engine.playPixelVfx()` and `engine.playPixelT
 
 PixoSpritz maintains **two** transition systems:
 
-| System | File | Types | Used by |
-|--------|------|-------|---------|
-| Shader transitions | `renderManager.startTransition()` | `fade`, `cross`, `swirl`, `blur`, `iris_in/out`, `diamond_wipe`, `pixel_dissolve`, `curtain`, `wipe` | `PxcPlayer.doTransition` fallback, `run_transition` binding |
-| Pixel transitions | `engine.playPixelTransition()` | `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out` | `PxcPlayer.doTransition` preferred, `play_transition` binding |
+| System             | File                              | Types                                                                                                                             | Used by                                                       |
+| ------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Shader transitions | `renderManager.startTransition()` | `fade`, `cross`, `swirl`, `blur`, `iris_in/out`, `diamond_wipe`, `pixel_dissolve`, `curtain`, `wipe`                              | `PxcPlayer.doTransition` fallback, `run_transition` binding   |
+| Pixel transitions  | `engine.playPixelTransition()`    | `bayer_fade`, `iris_wipe`, `scanline_wipe`, `battle_shatter`, `pixelate_dissolve`, `radial_flash`, `dimension_crack`, `white_out` | `PxcPlayer.doTransition` preferred, `play_transition` binding |
 
 ### `PxcPlayer.doTransition` resolution (`PxcPlayer.js:1869-1934`)
 
@@ -43,15 +43,15 @@ PixoSpritz maintains **two** transition systems:
 
 The pixel aliases map:
 
-| DSL name | Resolves to |
-|----------|-------------|
-| `bayer_fade`, `iris_in`, `iris_out` | `iris_wipe` |
-| `scanline_wipe` | `scanline_wipe` |
-| `battle_shatter` | `battle_shatter` |
+| DSL name                              | Resolves to         |
+| ------------------------------------- | ------------------- |
+| `bayer_fade`, `iris_in`, `iris_out`   | `iris_wipe`         |
+| `scanline_wipe`                       | `scanline_wipe`     |
+| `battle_shatter`                      | `battle_shatter`    |
 | `pixel_dissolve`, `pixelate_dissolve` | `pixelate_dissolve` |
-| `radial_flash` | `radial_flash` |
-| `dimension_crack` | `dimension_crack` |
-| `white_out` | `white_out` |
+| `radial_flash`                        | `radial_flash`      |
+| `dimension_crack`                     | `dimension_crack`   |
+| `white_out`                           | `white_out`         |
 
 ## Lighting
 

@@ -658,17 +658,69 @@ function emitTexturedBox(state, x0, y0, z0, x1, y1, z1, uv) {
   const v1 = uv?.v1 ?? 1;
 
   const faces = [
-    { n: [0, 0, 1], v: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]] },
-    { n: [0, 0, -1], v: [[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]] },
-    { n: [0, -1, 0], v: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] },
-    { n: [0, 1, 0], v: [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]] },
-    { n: [-1, 0, 0], v: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]] },
-    { n: [1, 0, 0], v: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]] },
+    {
+      n: [0, 0, 1],
+      v: [
+        [x0, y0, z1],
+        [x1, y0, z1],
+        [x1, y1, z1],
+        [x0, y1, z1],
+      ],
+    },
+    {
+      n: [0, 0, -1],
+      v: [
+        [x0, y1, z0],
+        [x1, y1, z0],
+        [x1, y0, z0],
+        [x0, y0, z0],
+      ],
+    },
+    {
+      n: [0, -1, 0],
+      v: [
+        [x0, y0, z0],
+        [x1, y0, z0],
+        [x1, y0, z1],
+        [x0, y0, z1],
+      ],
+    },
+    {
+      n: [0, 1, 0],
+      v: [
+        [x1, y1, z0],
+        [x0, y1, z0],
+        [x0, y1, z1],
+        [x1, y1, z1],
+      ],
+    },
+    {
+      n: [-1, 0, 0],
+      v: [
+        [x0, y1, z0],
+        [x0, y0, z0],
+        [x0, y0, z1],
+        [x0, y1, z1],
+      ],
+    },
+    {
+      n: [1, 0, 0],
+      v: [
+        [x1, y0, z0],
+        [x1, y1, z0],
+        [x1, y1, z1],
+        [x1, y0, z1],
+      ],
+    },
   ];
 
   const quadUvs = [
-    [u0, v1], [u1, v1], [u1, v0],
-    [u0, v1], [u1, v0], [u0, v0],
+    [u0, v1],
+    [u1, v1],
+    [u1, v0],
+    [u0, v1],
+    [u1, v0],
+    [u0, v0],
   ];
 
   for (const face of faces) {
@@ -725,7 +777,8 @@ export function emitMultiLevelStructure(state, scene, x, y, groundZ, attr, cellT
   const { tiles, tileset } = scene;
   const startVerts = state.scratch.vertexCount;
   const uv = resolveStructureUV(tileset, state.atlasSize, tiles, attr.upperTile, cellTileType);
-  const sideUv = resolveSideUV(tileset, state.atlasSize, attr.upperTile || cellTileType, null) || uv;
+  const sideUv =
+    resolveSideUV(tileset, state.atlasSize, attr.upperTile || cellTileType, null) || uv;
 
   if (type === 'overpass' || type === 'bridge') {
     const upperZ = Number.isFinite(Number(attr.upperZ)) ? Number(attr.upperZ) : groundZ + 2;
@@ -987,7 +1040,9 @@ export function renderMapGLFrame(
   const hasAtmo = Boolean(atmosphere && typeof atmosphere === 'object');
   if (info.uUseAtmosphere) gl.uniform1i(info.uUseAtmosphere, hasAtmo ? 1 : 0);
   if (hasAtmo) {
-    const sd = Array.isArray(atmosphere.sunDirection) ? atmosphere.sunDirection : [0.45, -0.55, 0.7];
+    const sd = Array.isArray(atmosphere.sunDirection)
+      ? atmosphere.sunDirection
+      : [0.45, -0.55, 0.7];
     const sc = Array.isArray(atmosphere.sunColor) ? atmosphere.sunColor : [1, 0.96, 0.86];
     const fc = Array.isArray(atmosphere.fogColor) ? atmosphere.fogColor : [0.12, 0.16, 0.22];
     const skyC = Array.isArray(atmosphere.skyAmbient)
@@ -1011,8 +1066,7 @@ export function renderMapGLFrame(
       gl.uniform3f(info.uSkyColor, skyC[0] ?? 0.56, skyC[1] ?? 0.62, skyC[2] ?? 0.72);
     if (info.uGroundColor)
       gl.uniform3f(info.uGroundColor, groundC[0] ?? 0.36, groundC[1] ?? 0.34, groundC[2] ?? 0.4);
-    if (info.uFogColor)
-      gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
+    if (info.uFogColor) gl.uniform3f(info.uFogColor, fc[0] ?? 0.12, fc[1] ?? 0.16, fc[2] ?? 0.22);
     if (info.uFogDensity)
       gl.uniform1f(
         info.uFogDensity,
@@ -1109,8 +1163,7 @@ export function renderMapGLFrame(
       for (let x = 0; x < cells[y].length; x++) {
         const { tileType, inlineHeight } = extractCellTile(cells[y][x]);
         const rawH = heights[y]?.[x];
-        const cellH =
-          typeof rawH === 'number' && !Number.isNaN(rawH) ? rawH : (inlineHeight ?? 0);
+        const cellH = typeof rawH === 'number' && !Number.isNaN(rawH) ? rawH : (inlineHeight ?? 0);
         if (tileType && tileType !== 'EMPTY') {
           if (!tiles?.[tileType]) {
             missingCells.push([x, y, cellH]);
@@ -1120,9 +1173,10 @@ export function renderMapGLFrame(
         }
         const cellAttr = attributes?.[y]?.[x];
         if (cellAttr?.elevationType && cellAttr.elevationType !== 'ground') {
-          const groundTop = tileType && tileType !== 'EMPTY'
-            ? Math.max(cellH, getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y))
-            : cellH;
+          const groundTop =
+            tileType && tileType !== 'EMPTY'
+              ? Math.max(cellH, getEffectiveCellTopZ(cells, heights, tiles, geometry, x, y))
+              : cellH;
           emitMultiLevelStructure(state, scene, x, y, groundTop, cellAttr, tileType);
         }
       }
@@ -1310,10 +1364,8 @@ export function screenToCell(screenX, screenY, camera, canvas, scene) {
     return null;
   }
 
-  const camX =
-    camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
-  const camY =
-    camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
+  const camX = camera.centerX + camera.distance * Math.cos(camera.angleX) * Math.cos(camera.angleY);
+  const camY = camera.centerY + camera.distance * Math.cos(camera.angleX) * Math.sin(camera.angleY);
   const camZ = camera.centerZ + camera.distance * Math.sin(camera.angleX);
 
   const viewDirX = camera.centerX - camX;

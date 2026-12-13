@@ -6,12 +6,12 @@
 
 Perspective membership and tool IDs are declared in `src/shell/perspectives.js`:
 
-| Perspective | Default Tool | Tools (canonical IDs) |
-|-------------|-------------|----------------------|
-| `world` | `world-overview` | `world-overview`, `map-editor`, `geometry-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview` |
-| `story` | `cutscene-tool` | `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor` |
-| `craft` | `sprite-editor` | `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview` |
-| `code` | `script-editor` | `script-editor`, `shader-editor`, `ai-generator` |
+| Perspective | Default Tool     | Tools (canonical IDs)                                                                                                       |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `world`     | `world-overview` | `world-overview`, `map-editor`, `geometry-editor`, `portal-editor`, `light-editor`, `skybox-editor`, `image-preview`        |
+| `story`     | `cutscene-tool`  | `cutscene-tool`, `rpg-database-editor`, `mode-editor`, `hud-editor`                                                         |
+| `craft`     | `sprite-editor`  | `sprite-editor`, `character-builder`, `vfx-skill-editor`, `tileset-editor`, `tile-editor`, `avatar-viewer`, `model-preview` |
+| `code`      | `script-editor`  | `script-editor`, `shader-editor`, `ai-generator`                                                                            |
 
 ### Tool ID normalization (`normalizeToolId`)
 
@@ -46,18 +46,18 @@ Auxiliary panels (`portal-editor`, `light-editor`, `behavior-editor`, `skybox-ed
 
 `src/app.jsx` orchestrates shell layout and delegates focused workflows to controller hooks. Each hook owns its slice of state and effects; `app.jsx` remains composition and routing only:
 
-| Hook | File | Owns |
-|------|------|------|
-| `useProjectArchitecture` | `src/shell/useProjectArchitecture.js` | `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, `RecoveryJournal` |
-| `useWorkspaceTabs` | `src/shared/hooks/useWorkspaceTabs.js` | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling |
-| `useUnifiedHistory` | `src/shared/hooks/useUnifiedHistory.js` | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`) |
-| `useProjectValidation` | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`) |
-| `useDemoLoader` | `src/shared/hooks/useDemoLoader.js` | Unified 7-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing |
-| `useShellSave` | `src/shared/hooks/useShellSave.js` | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools |
-| `useModalManager` | `src/shared/hooks/useModalManager.js` | Dialog stack, modal open/close, focus restore |
-| `usePlaytestSession` | `src/shared/hooks/usePlaytestSession.js` | Live Zone/Game playtesting (`Ctrl+T`) |
-| `useProjectLifecycle` | `src/shared/hooks/useProjectLifecycle.js` | Project create/open/close/save-as, ZIP I/O |
-| `useExportPipeline` | `src/shared/hooks/useExportPipeline.js` | `.pxz` export state, download trigger |
+| Hook                     | File                                       | Owns                                                                                                                                                         |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `useProjectArchitecture` | `src/shell/useProjectArchitecture.js`      | `BridgedProjectRepository`, `DocumentRegistry`, `ProjectStore`, `CommandBus`, `SaveCoordinator`, `RecoveryJournal`                                           |
+| `useWorkspaceTabs`       | `src/shared/hooks/useWorkspaceTabs.js`     | Open document tabs, active tab, dirty-tab close confirmation, preview Blob URL lifecycle, keyboard tab cycling                                               |
+| `useUnifiedHistory`      | `src/shared/hooks/useUnifiedHistory.js`    | Unified undo/redo across focused tool handlers, `CommandBus`, and cross-asset `intentTransaction` actions (`New NPC`, `New Room`, `New Portal`, `New Quest`) |
+| `useProjectValidation`   | `src/shared/hooks/useProjectValidation.js` | Reactive package preflight validation (`runPreflightValidation`)                                                                                             |
+| `useDemoLoader`          | `src/shared/hooks/useDemoLoader.js`        | Unified 7-demo catalog (including `balamb-garden`), remote cartridge loader with URL scheme guards, `?demo=` / `?pxz=` / `?pack=` boot routing               |
+| `useShellSave`           | `src/shared/hooks/useShellSave.js`         | Shared `px:shell-save` and `px:tool-dirty` hook for editor tools                                                                                             |
+| `useModalManager`        | `src/shared/hooks/useModalManager.js`      | Dialog stack, modal open/close, focus restore                                                                                                                |
+| `usePlaytestSession`     | `src/shared/hooks/usePlaytestSession.js`   | Live Zone/Game playtesting (`Ctrl+T`)                                                                                                                        |
+| `useProjectLifecycle`    | `src/shared/hooks/useProjectLifecycle.js`  | Project create/open/close/save-as, ZIP I/O                                                                                                                   |
+| `useExportPipeline`      | `src/shared/hooks/useExportPipeline.js`    | `.pxz` export state, download trigger                                                                                                                        |
 
 ## Single Save, Autosave & Recovery Path (`SaveCoordinator` + `RecoveryJournal`)
 

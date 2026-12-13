@@ -1274,11 +1274,10 @@ export default function TilesetEditor({
 
           {/* Right Inspector: Bulk Inspector OR Single Texture Tabbed Inspector */}
           {isMultiSelect ? (
-            <aside
-              className="ps-tileset-editor__sheet-inspector"
-              aria-label="Bulk tile inspector"
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <aside className="ps-tileset-editor__sheet-inspector" aria-label="Bulk tile inspector">
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <strong>{selectedTextures.length} textures selected</strong>
                 <Button
                   size="small"
@@ -1449,7 +1448,9 @@ export default function TilesetEditor({
                   </div>
 
                   {activeTileDef && tileLayerNames.length > 1 && (
-                    <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11 }}>
+                    <label
+                      style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11 }}
+                    >
                       <span>3D Preview Layer</span>
                       <select
                         className="ps-tileset-editor__select"
@@ -1497,7 +1498,15 @@ export default function TilesetEditor({
               )}
 
               {inspectorTab === 'faces' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, fontSize: 11 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                    marginTop: 8,
+                    fontSize: 11,
+                  }}
+                >
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <span>Cliff / Side Texture</span>
                     <select
@@ -1574,7 +1583,15 @@ export default function TilesetEditor({
               )}
 
               {inspectorTab === 'lighting' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8, fontSize: 11 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                    marginTop: 8,
+                    fontSize: 11,
+                  }}
+                >
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <input
                       type="checkbox"
@@ -1804,7 +1821,15 @@ export default function TilesetEditor({
               )}
 
               {inspectorTab === 'animation' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8, fontSize: 11 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    marginTop: 8,
+                    fontSize: 11,
+                  }}
+                >
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <input
                       type="checkbox"
@@ -2008,7 +2033,9 @@ export default function TilesetEditor({
                   className="ps-input"
                   min={1}
                   value={tileSize}
-                  onChange={e => patch({ tileSize: Math.max(1, Math.trunc(Number(e.target.value) || 1)) })}
+                  onChange={e =>
+                    patch({ tileSize: Math.max(1, Math.trunc(Number(e.target.value) || 1)) })
+                  }
                   aria-label="Tile size in pixels"
                 />
               </label>
@@ -2019,7 +2046,9 @@ export default function TilesetEditor({
                   className="ps-input"
                   min={1}
                   value={sheetW}
-                  onChange={e => patch({ sheetSize: [Math.max(1, Number(e.target.value) || 1), sheetH] })}
+                  onChange={e =>
+                    patch({ sheetSize: [Math.max(1, Number(e.target.value) || 1), sheetH] })
+                  }
                   aria-label="Sheet width in pixels"
                 />
               </label>
@@ -2030,7 +2059,9 @@ export default function TilesetEditor({
                   className="ps-input"
                   min={1}
                   value={sheetH}
-                  onChange={e => patch({ sheetSize: [sheetW, Math.max(1, Number(e.target.value) || 1)] })}
+                  onChange={e =>
+                    patch({ sheetSize: [sheetW, Math.max(1, Number(e.target.value) || 1)] })
+                  }
                   aria-label="Sheet height in pixels"
                 />
               </label>

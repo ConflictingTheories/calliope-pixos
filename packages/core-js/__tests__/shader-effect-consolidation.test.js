@@ -13,7 +13,12 @@ import TransitionManager, {
   resolveTransition,
 } from '../src/engine/core/render/TransitionManager.js';
 
-function createMockGl({ compileOk = true, linkOk = true, activeAttribs = [], activeUniforms = [] } = {}) {
+function createMockGl({
+  compileOk = true,
+  linkOk = true,
+  activeAttribs = [],
+  activeUniforms = [],
+} = {}) {
   let nextId = 1;
   const uniformCalls = [];
   const gl = {

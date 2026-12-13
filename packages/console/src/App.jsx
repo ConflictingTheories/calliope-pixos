@@ -24,9 +24,9 @@ export { resolveViewportDimensions, isPlayableCartridgeUrl, isPixoPackFile };
 // Website catalog URLs (/packages/demos/...) are deliberately excluded as fallback
 // candidates so the console never silently loads the wrong catalog.
 const DEMO_CATALOG_URLS = [
-  '/demos/catalog.json',       // Console's own catalog (absolute root path)
-  '../demos/catalog.json',     // Relative fallback from /console/
-  './demos/catalog.json',      // Relative fallback from dev server root
+  '/demos/catalog.json', // Console's own catalog (absolute root path)
+  '../demos/catalog.json', // Relative fallback from /console/
+  './demos/catalog.json', // Relative fallback from dev server root
 ];
 
 export { DEMO_CATALOG_URLS };

@@ -306,7 +306,9 @@ export default class AvatarManager {
       // Check for an explicit player_avatar spawn sprite in the map before falling back
       const map = this.world.getMap(mapId);
       const avatarSpawn = Array.isArray(map?.sprites)
-        ? map.sprites.find(s => s?.actorBinding === 'player_avatar' || s?.isAvatarSpawn || s?.id === 'avatar')
+        ? map.sprites.find(
+            s => s?.actorBinding === 'player_avatar' || s?.isAvatarSpawn || s?.id === 'avatar'
+          )
         : null;
       if (avatarSpawn && Array.isArray(avatarSpawn.pos)) {
         x = avatarSpawn.pos[0] ?? 0;

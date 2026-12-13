@@ -56,11 +56,7 @@ export function CharacterSchemaEditor({
             </p>
           </div>
         </div>
-        <Button
-          size="small"
-          variant={schemaDirty ? 'primary' : 'secondary'}
-          onClick={onSaveSchema}
-        >
+        <Button size="small" variant={schemaDirty ? 'primary' : 'secondary'} onClick={onSaveSchema}>
           <Save size={13} /> {schemaDirty ? 'Save Schema*' : 'Save Schema'}
         </Button>
       </div>
@@ -123,7 +119,9 @@ export function CharacterSchemaEditor({
               max={12}
               value={playerConfig?.maxPartySize ?? 4}
               onChange={e =>
-                updatePlayerField({ maxPartySize: Math.max(1, Math.min(12, Number(e.target.value) || 1)) })
+                updatePlayerField({
+                  maxPartySize: Math.max(1, Math.min(12, Number(e.target.value) || 1)),
+                })
               }
             />
           </label>

@@ -1,129 +1,38 @@
 {
   "name": "spaceport_deck",
   "src": "spaceport_deck_tiles.png",
-  "sheetSize": [
-    512,
-    512
-  ],
+  "sheetSize": [512, 512],
   "tileSize": 64,
-  "bgColor": [
-    10,
-    14,
-    24
-  ],
+  "bgColor": [10, 14, 24],
   "textures": {
-    "SPACE_FLOOR": [
-      0,
-      0
-    ],
-    "SPACE_FLOOR_ALT": [
-      1,
-      0
-    ],
-    "SPACE_PATH": [
-      2,
-      0
-    ],
-    "SPACE_ACCENT_FLOOR": [
-      3,
-      0
-    ],
-    "SPACE_WALL": [
-      4,
-      0
-    ],
-    "SPACE_WINDOW": [
-      5,
-      0
-    ],
-    "SPACE_DAIS": [
-      6,
-      0
-    ],
-    "SPACE_BRIDGE": [
-      7,
-      0
-    ],
-    "SPACE_ANIM_1": [
-      0,
-      1
-    ],
-    "SPACE_ANIM_2": [
-      1,
-      1
-    ],
-    "SPACE_ANIM_3": [
-      2,
-      1
-    ],
-    "SPACE_ANIM_4": [
-      3,
-      1
-    ],
-    "SPACE_STAIR_N": [
-      4,
-      1
-    ],
-    "SPACE_STAIR_S": [
-      5,
-      1
-    ],
-    "SPACE_STAIR_E": [
-      6,
-      1
-    ],
-    "SPACE_STAIR_W": [
-      7,
-      1
-    ],
-    "SPACE_PORTAL_PAD": [
-      0,
-      2
-    ],
-    "SPACE_PILLAR": [
-      1,
-      2
-    ],
-    "SPACE_PILLAR_BROKEN": [
-      2,
-      2
-    ],
-    "SPACE_ARCH": [
-      3,
-      2
-    ],
-    "SPACE_RAILING": [
-      4,
-      2
-    ],
-    "SPACE_TERRACE": [
-      5,
-      2
-    ],
-    "SPACE_PROP": [
-      6,
-      2
-    ],
-    "SPACE_CRYSTAL": [
-      7,
-      2
-    ],
-    "SPACE_PIPE_H": [
-      0,
-      3
-    ],
-    "SPACE_PIPE_V": [
-      1,
-      3
-    ],
-    "SPACE_TORCH_1": [
-      2,
-      3
-    ],
-    "SPACE_TORCH_2": [
-      3,
-      3
-    ]
+    "SPACE_FLOOR": [0, 0],
+    "SPACE_FLOOR_ALT": [1, 0],
+    "SPACE_PATH": [2, 0],
+    "SPACE_ACCENT_FLOOR": [3, 0],
+    "SPACE_WALL": [4, 0],
+    "SPACE_WINDOW": [5, 0],
+    "SPACE_DAIS": [6, 0],
+    "SPACE_BRIDGE": [7, 0],
+    "SPACE_ANIM_1": [0, 1],
+    "SPACE_ANIM_2": [1, 1],
+    "SPACE_ANIM_3": [2, 1],
+    "SPACE_ANIM_4": [3, 1],
+    "SPACE_STAIR_N": [4, 1],
+    "SPACE_STAIR_S": [5, 1],
+    "SPACE_STAIR_E": [6, 1],
+    "SPACE_STAIR_W": [7, 1],
+    "SPACE_PORTAL_PAD": [0, 2],
+    "SPACE_PILLAR": [1, 2],
+    "SPACE_PILLAR_BROKEN": [2, 2],
+    "SPACE_ARCH": [3, 2],
+    "SPACE_RAILING": [4, 2],
+    "SPACE_TERRACE": [5, 2],
+    "SPACE_PROP": [6, 2],
+    "SPACE_CRYSTAL": [7, 2],
+    "SPACE_PIPE_H": [0, 3],
+    "SPACE_PIPE_V": [1, 3],
+    "SPACE_TORCH_1": [2, 3],
+    "SPACE_TORCH_2": [3, 3]
   },
   "sideTextures": {
     "SPACE_FLOOR": "SPACE_WALL",
@@ -140,19 +49,11 @@
   },
   "animations": {
     "SPACE_ANIM_1": {
-      "frames": [
-        "SPACE_ANIM_1",
-        "SPACE_ANIM_2",
-        "SPACE_ANIM_3",
-        "SPACE_ANIM_4"
-      ],
+      "frames": ["SPACE_ANIM_1", "SPACE_ANIM_2", "SPACE_ANIM_3", "SPACE_ANIM_4"],
       "fps": 4
     },
     "SPACE_TORCH_1": {
-      "frames": [
-        "SPACE_TORCH_1",
-        "SPACE_TORCH_2"
-      ],
+      "frames": ["SPACE_TORCH_1", "SPACE_TORCH_2"],
       "fps": 6
     }
   },
@@ -166,11 +67,7 @@
   },
   "tileLights": {
     "SPACE_PORTAL_PAD": {
-      "color": [
-        0.22,
-        0.88,
-        1
-      ],
+      "color": [0.22, 0.88, 1],
       "radius": 4,
       "intensity": 0.65,
       "flicker": {
@@ -179,11 +76,7 @@
       }
     },
     "SPACE_CRYSTAL": {
-      "color": [
-        0.22,
-        0.88,
-        1
-      ],
+      "color": [0.22, 0.88, 1],
       "radius": 3.6,
       "intensity": 0.58,
       "flicker": {
@@ -192,11 +85,7 @@
       }
     },
     "SPACE_TORCH_1": {
-      "color": [
-        1,
-        0.68,
-        0.25
-      ],
+      "color": [1, 0.68, 0.25],
       "radius": 3.2,
       "intensity": 0.6,
       "flicker": {

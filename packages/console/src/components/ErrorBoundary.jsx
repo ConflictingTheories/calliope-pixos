@@ -1,4 +1,10 @@
+/**
+ * @fileoverview React error boundary for PixoSpritz Console.
+ * Catches fatal engine or UI errors and presents a recovery screen instead of a blank page.
+ */
+
 import React from 'react';
+import PropTypes from 'prop-types';
 
 /**
  * ErrorBoundary — catches fatal engine errors and displays a
@@ -7,10 +13,9 @@ import React from 'react';
  * - Shows the error message in a readable format
  * - Offers "Return to Menu" (dismiss without reloading) and
  *   "Reboot System" (full page reload) options
- * - Does NOT auto-reload, which prevents infinite reload loops
- *   when a package manifest is persistently invalid
+ * - Does NOT auto-reload, preventing infinite reload loops when a
+ *   package manifest is persistently invalid
  */
-
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -28,10 +33,9 @@ class ErrorBoundary extends React.Component {
 
   handleReturnToMenu = () => {
     try {
-      // eslint-disable-next-line react/prop-types
       this.props.onReset?.();
     } catch {
-      // best-effort host reset before clearing boundary state
+      // Best-effort host reset before clearing boundary state
     }
     this.setState({ hasError: false, error: null, errorInfo: null });
   };
@@ -75,9 +79,13 @@ class ErrorBoundary extends React.Component {
       );
     }
 
-    // eslint-disable-next-line react/prop-types
     return this.props.children;
   }
 }
+
+ErrorBoundary.propTypes = {
+  children: PropTypes.node,
+  onReset: PropTypes.func,
+};
 
 export default ErrorBoundary;

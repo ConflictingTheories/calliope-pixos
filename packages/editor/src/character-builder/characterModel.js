@@ -11,7 +11,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Hero',
     group: 'playable',
     description: 'Primary playable lead character controlled by the player.',
-    defaultPlayability: { canBeControlled: true, canJoinParty: true, startsAsNpc: false, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: true,
+      canJoinParty: true,
+      startsAsNpc: false,
+      avatarSlot: false,
+    },
   },
   {
     id: 'party_member',
@@ -19,7 +24,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Party',
     group: 'playable',
     description: 'Ally who joins the active party, follows the leader, or swaps in as leader.',
-    defaultPlayability: { canBeControlled: true, canJoinParty: true, startsAsNpc: false, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: true,
+      canJoinParty: true,
+      startsAsNpc: false,
+      avatarSlot: false,
+    },
   },
   {
     id: 'playable',
@@ -27,7 +37,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Playable',
     group: 'playable',
     description: 'Can be an NPC for part of the story and become player-controlled after an event.',
-    defaultPlayability: { canBeControlled: true, canJoinParty: true, startsAsNpc: true, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: true,
+      canJoinParty: true,
+      startsAsNpc: true,
+      avatarSlot: false,
+    },
   },
   {
     id: 'avatar_template',
@@ -35,7 +50,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Avatar',
     group: 'playable',
     description: 'Default fallback hero for custom character creation or BYOC (.pxa) visitors.',
-    defaultPlayability: { canBeControlled: true, canJoinParty: true, startsAsNpc: false, avatarSlot: true },
+    defaultPlayability: {
+      canBeControlled: true,
+      canJoinParty: true,
+      startsAsNpc: false,
+      avatarSlot: true,
+    },
   },
   {
     id: 'npc',
@@ -43,7 +63,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'NPC',
     group: 'npc',
     description: 'Non-player townsperson, quest giver, merchant, or story cast member.',
-    defaultPlayability: { canBeControlled: false, canJoinParty: false, startsAsNpc: true, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: false,
+      canJoinParty: false,
+      startsAsNpc: true,
+      avatarSlot: false,
+    },
   },
   {
     id: 'enemy',
@@ -51,7 +76,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Enemy',
     group: 'enemy',
     description: 'Hostile combatant or encounter unit.',
-    defaultPlayability: { canBeControlled: false, canJoinParty: false, startsAsNpc: true, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: false,
+      canJoinParty: false,
+      startsAsNpc: true,
+      avatarSlot: false,
+    },
   },
   {
     id: 'boss',
@@ -59,7 +89,12 @@ export const CHARACTER_ROLES = [
     shortLabel: 'Boss',
     group: 'enemy',
     description: 'Major story or dungeon boss encounter.',
-    defaultPlayability: { canBeControlled: false, canJoinParty: false, startsAsNpc: true, avatarSlot: false },
+    defaultPlayability: {
+      canBeControlled: false,
+      canJoinParty: false,
+      startsAsNpc: true,
+      avatarSlot: false,
+    },
   },
 ];
 
@@ -95,17 +130,20 @@ export const PLAYER_PARTY_MODES = [
   {
     id: 'party',
     label: 'Party with Leader & Followers',
-    description: 'Multi-character party with an active leader, optional followers, and leader swap.',
+    description:
+      'Multi-character party with an active leader, optional followers, and leader swap.',
   },
   {
     id: 'multi_protagonist',
     label: 'Multi-Character Switching',
-    description: 'Story switches between multiple playable characters (who may also appear as NPCs).',
+    description:
+      'Story switches between multiple playable characters (who may also appear as NPCs).',
   },
   {
     id: 'custom_avatar',
     label: 'Custom Avatar / BYOC Hero',
-    description: 'Player creates their own hero or brings a portable .pxa avatar (with default fallback).',
+    description:
+      'Player creates their own hero or brings a portable .pxa avatar (with default fallback).',
   },
 ];
 
@@ -158,11 +196,7 @@ export function normalizePlayerConfig(manifest = null, rosterEntries = []) {
   }
 
   const normalizedParty =
-    startingParty.length > 0
-      ? startingParty
-      : defaultCharacterId
-        ? [defaultCharacterId]
-        : [];
+    startingParty.length > 0 ? startingParty : defaultCharacterId ? [defaultCharacterId] : [];
 
   return {
     mode: rawPlayer.mode || (normalizedParty.length > 1 ? 'party' : 'single'),
@@ -195,7 +229,10 @@ export function inferCharacterRole(charData = {}, playerConfig = null) {
   if (playerConfig?.defaultCharacterId && charData?.id === playerConfig.defaultCharacterId) {
     return 'protagonist';
   }
-  if (Array.isArray(playerConfig?.startingParty) && playerConfig.startingParty.includes(charData?.id)) {
+  if (
+    Array.isArray(playerConfig?.startingParty) &&
+    playerConfig.startingParty.includes(charData?.id)
+  ) {
     return 'party_member';
   }
   if (tags.includes('party') || tags.includes('companion') || tags.includes('ally')) {

@@ -1,37 +1,83 @@
+/**
+ * @fileoverview Electron preload script exposing the sandboxed `window.pixosDesktop`
+ * IPC bridge for offline PixoSpritz Console and Studio desktop windows.
+ */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('pixosDesktop', {
+  /** Indicates the app is running inside the Electron desktop shell. */
   isDesktop: true,
+  /** Indicates offline desktop mode is active. */
   offlineMode: true,
+  /** @returns {Promise<'console'|'studio'>} Current desktop window mode. */
   getAppMode: () => ipcRenderer.invoke('get-app-mode'),
+  /** @param {'console'|'studio'} mode Target window mode. */
   switchMode: mode => ipcRenderer.invoke('switch-mode', mode),
+  /** Opens or focuses the standalone Studio window. */
   openStudioWindow: () => ipcRenderer.invoke('open-studio-window'),
+  /** @param {string} [filePath] Optional package path to open in Console mode. */
   openConsoleWindow: filePath => ipcRenderer.invoke('open-console-window', filePath),
+  /** Opens a native file dialog for `.pxz`/`.pxpack` projects. */
   openProjectDialog: () => ipcRenderer.invoke('open-project-dialog'),
+  /**
+   * Prompts the user to save a project archive to disk.
+   * @param {string} suggestedName Default filename in the save dialog.
+   * @param {Uint8Array|Buffer|string} bytes Archive bytes to write.
+   */
   saveProjectFile: (suggestedName, bytes) =>
     ipcRenderer.invoke('save-project-file', suggestedName, bytes),
+  /**
+   * Registers a callback for incoming game file paths from OS/menu actions.
+   * @param {(filePath: string) => void} callback Listener invoked with the file path.
+   * @returns {() => void} Unsubscribe function.
+   */
   onLoadGame(callback) {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, filePath) => callback(filePath);
     ipcRenderer.on('load-game', listener);
     return () => ipcRenderer.removeListener('load-game', listener);
   },
+  /**
+   * Registers a callback for incoming `.pxa` avatar file paths from OS/menu actions.
+   * @param {(filePath: string) => void} callback Listener invoked with the file path.
+   * @returns {() => void} Unsubscribe function.
+   */
   onLoadAvatar(callback) {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, filePath) => callback(filePath);
     ipcRenderer.on('load-avatar', listener);
     return () => ipcRenderer.removeListener('load-avatar', listener);
   },
+  /** @param {string} filePath Previously authorized local file path to read. */
   readLocalFile: filePath => ipcRenderer.invoke('read-local-file', filePath),
+  /** Returns the bundled `game.pxz` path if present, or `null`. */
   getBundledGame: () => ipcRenderer.invoke('get-bundled-game'),
+  /** Returns the local saves directory path. */
   getSaveDir: () => ipcRenderer.invoke('get-save-dir'),
+  /** @param {string} slot Save slot identifier. */
   readSave: slot => ipcRenderer.invoke('read-save', slot),
+  /**
+   * Persists serialized save data to a named slot.
+   * @param {string} slot Save slot identifier.
+   * @param {string} data Serialized save payload.
+   */
   writeSave: (slot, data) => ipcRenderer.invoke('write-save', slot, data),
+  /** Lists locally stored universal avatar files. */
   listAvatars: () => ipcRenderer.invoke('list-avatars'),
+  /** @param {string} avatarId Avatar identifier to read. */
   readAvatar: avatarId => ipcRenderer.invoke('read-avatar', avatarId),
+  /**
+   * Writes a local universal avatar file.
+   * @param {string} avatarId Avatar identifier.
+   * @param {Uint8Array|Buffer|string} payload Avatar bytes or JSON string.
+   * @param {'pxa'|'json'} [format='pxa'] Target file format.
+   */
   writeAvatar: (avatarId, payload, format) =>
     ipcRenderer.invoke('write-avatar', avatarId, payload, format),
+  /** Opens a native file dialog for `.pxa` character avatars. */
   openAvatarDialog: () => ipcRenderer.invoke('open-avatar-dialog'),
+  /** Toggles fullscreen state on the main window. */
   toggleFullscreen: () => ipcRenderer.invoke('toggle-fullscreen'),
+  /** Quits the desktop application. */
   quit: () => ipcRenderer.invoke('quit-app'),
 });

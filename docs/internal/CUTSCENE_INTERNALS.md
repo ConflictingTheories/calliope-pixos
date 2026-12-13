@@ -28,11 +28,11 @@ Unknown commands return `null` with a `console.warn` (not an error), so malforme
 
 `PxcPlayer` is a stateful playback engine with three states managed by `createMachine`:
 
-| State | Entry | Transitions |
-|-------|-------|-------------|
-| `stopped` | `pauseStartTime = null` | `PLAY` → `playing` |
-| `playing` | — | `PAUSE` → `paused`, `STOP` → `stopped` |
-| `paused` | `pauseStartTime = Date.now()` | `RESUME` → `playing`, `STOP` → `stopped` |
+| State     | Entry                         | Transitions                              |
+| --------- | ----------------------------- | ---------------------------------------- |
+| `stopped` | `pauseStartTime = null`       | `PLAY` → `playing`                       |
+| `playing` | —                             | `PAUSE` → `paused`, `STOP` → `stopped`   |
+| `paused`  | `pauseStartTime = Date.now()` | `RESUME` → `playing`, `STOP` → `stopped` |
 
 ### Playback flow (`playCutscene`)
 
@@ -48,27 +48,27 @@ Unknown commands return `null` with a `console.warn` (not an error), so malforme
 
 Each event type maps to a handler:
 
-| Event | Handler | Blocking? |
-|-------|---------|-----------|
-| `mode` | `showBackdrop('none')` if live | No |
-| `zone` | `handleZoneCommand` (transition + `loadZone`) | Yes |
-| `backdrop` | `showBackdrop` | Yes |
-| `char` | `defineCharacter` | Yes |
-| `dialogue` | `showDialogue` (typewriter) | Yes |
-| `action` | `doAction` | Yes |
-| `hook` | `doHook` (playBgm/playSfx/playVoice/stopBgm/stopAll/setFlag/runScript) | Varies |
-| `transition` | `doTransition` | Yes |
-| `wait` | `wait(duration)` | Yes |
-| `waitInput` | `waitForInput()` | Yes |
-| `camera` | `handleCameraCommand` | Yes |
-| `vfx` | `renderManager.emitParticles` + `playPixelVfx` | No |
-| `hitstop` | `engine.hitStop(duration)` | No |
-| `damage` | `hud.damagePopups.spawn` | No |
-| `timescale` | `engine.setTimeScale(scale, durationMs)` | No |
-| `stagemode` | `handleStageMode` | Yes |
-| `live3d` | `handleLive3d` | No |
-| `parallel` | `handleParallel` (Promise.allSettled) | Yes |
-| `set` | Sets `this.variables[key]` | No |
+| Event        | Handler                                                                | Blocking? |
+| ------------ | ---------------------------------------------------------------------- | --------- |
+| `mode`       | `showBackdrop('none')` if live                                         | No        |
+| `zone`       | `handleZoneCommand` (transition + `loadZone`)                          | Yes       |
+| `backdrop`   | `showBackdrop`                                                         | Yes       |
+| `char`       | `defineCharacter`                                                      | Yes       |
+| `dialogue`   | `showDialogue` (typewriter)                                            | Yes       |
+| `action`     | `doAction`                                                             | Yes       |
+| `hook`       | `doHook` (playBgm/playSfx/playVoice/stopBgm/stopAll/setFlag/runScript) | Varies    |
+| `transition` | `doTransition`                                                         | Yes       |
+| `wait`       | `wait(duration)`                                                       | Yes       |
+| `waitInput`  | `waitForInput()`                                                       | Yes       |
+| `camera`     | `handleCameraCommand`                                                  | Yes       |
+| `vfx`        | `renderManager.emitParticles` + `playPixelVfx`                         | No        |
+| `hitstop`    | `engine.hitStop(duration)`                                             | No        |
+| `damage`     | `hud.damagePopups.spawn`                                               | No        |
+| `timescale`  | `engine.setTimeScale(scale, durationMs)`                               | No        |
+| `stagemode`  | `handleStageMode`                                                      | Yes       |
+| `live3d`     | `handleLive3d`                                                         | No        |
+| `parallel`   | `handleParallel` (Promise.allSettled)                                  | Yes       |
+| `set`        | Sets `this.variables[key]`                                             | No        |
 
 ### Teardown (`cleanup`)
 
@@ -101,19 +101,19 @@ Each event type maps to a handler:
 
 The editor preview (`packages/editor/src/cutscene-tool/CutscenePlayer.jsx`) shares `PxcParser` with the runtime but implements a **subset** of directives:
 
-| Directive | Preview behavior | Runtime behavior |
-|-----------|-----------------|------------------|
-| `@char`, `@backdrop`, `@dialogue`, `@cutin` | Full rendering | Full rendering |
-| `@choice`, `@waitInput` | Prompt UI in stage | World choice UI via `setPendingChoice` |
-| `@camera` (zoom/pan/pop/reset/target) | CSS transform banner on stage | Actual WebGL camera cutaway |
-| `@vfx` | Particle burst overlay (600ms) | `playPixelVfx` + `emitParticles` |
-| `@hitstop` | `wait(duration)` pause | `engine.hitStop(duration)` |
-| `@damage` | Floating damage popup | `hud.damagePopups.spawn` |
-| `@transition` | `fadeOutBackdrop`/`wipe` only | Full pixel + shader transition set |
-| `@audio` (`@music`/`@sfx`) | `Audio` element playback | `audioSystem.playMusic`/`play` |
-| `@timescale` | Playback speed multiplier | `engine.setTimeScale` |
-| `@live3d`/`@stagemode` | Stage mode banner | Orbit mode + camera cutaway |
-| `@zone` | Zone banner | `loadZoneFromZip` + transition |
+| Directive                                   | Preview behavior               | Runtime behavior                       |
+| ------------------------------------------- | ------------------------------ | -------------------------------------- |
+| `@char`, `@backdrop`, `@dialogue`, `@cutin` | Full rendering                 | Full rendering                         |
+| `@choice`, `@waitInput`                     | Prompt UI in stage             | World choice UI via `setPendingChoice` |
+| `@camera` (zoom/pan/pop/reset/target)       | CSS transform banner on stage  | Actual WebGL camera cutaway            |
+| `@vfx`                                      | Particle burst overlay (600ms) | `playPixelVfx` + `emitParticles`       |
+| `@hitstop`                                  | `wait(duration)` pause         | `engine.hitStop(duration)`             |
+| `@damage`                                   | Floating damage popup          | `hud.damagePopups.spawn`               |
+| `@transition`                               | `fadeOutBackdrop`/`wipe` only  | Full pixel + shader transition set     |
+| `@audio` (`@music`/`@sfx`)                  | `Audio` element playback       | `audioSystem.playMusic`/`play`         |
+| `@timescale`                                | Playback speed multiplier      | `engine.setTimeScale`                  |
+| `@live3d`/`@stagemode`                      | Stage mode banner              | Orbit mode + camera cutaway            |
+| `@zone`                                     | Zone banner                    | `loadZoneFromZip` + transition         |
 
 **Parallel blocks** are flattened sequentially in preview (`adaptEvent` pushes each sub-event individually) but run concurrently via `Promise.allSettled` in `PxcPlayer.handleParallel`.
 

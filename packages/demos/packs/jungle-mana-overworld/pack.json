@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Lush layered meadows, wildflower glades, dirt paths, vine-draped earthen cliffs, animated rivers, wooden & mossy stone bridges, and floating island geometry.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Jungle",
-    "Overworld",
-    "Fantasy"
-  ],
+  "tags": ["Free", "Tileset", "Jungle", "Overworld", "Fantasy"],
   "contents": {
     "tilesets": [
       {

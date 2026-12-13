@@ -10,11 +10,21 @@ import { createMapGLState, emitMultiLevelStructure } from '../render/mapWebGLRen
 
 describe('placementSnap helpers', () => {
   it('snaps to floor center and floor overlay with anti-Z-fighting bias', () => {
-    const center = computeSnappedPlacement({ cellX: 3, cellY: 5, groundZ: 2, preset: 'floor_center' });
+    const center = computeSnappedPlacement({
+      cellX: 3,
+      cellY: 5,
+      groundZ: 2,
+      preset: 'floor_center',
+    });
     expect(center.pos).toEqual([3, 5, 2]);
     expect(center.mountSurface).toBe('floor');
 
-    const overlay = computeSnappedPlacement({ cellX: 3, cellY: 5, groundZ: 2, preset: 'floor_overlay' });
+    const overlay = computeSnappedPlacement({
+      cellX: 3,
+      cellY: 5,
+      groundZ: 2,
+      preset: 'floor_overlay',
+    });
     expect(overlay.pos[0]).toBe(3);
     expect(overlay.pos[1]).toBe(5);
     expect(overlay.pos[2]).toBeGreaterThan(2);

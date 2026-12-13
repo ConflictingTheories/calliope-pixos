@@ -3,10 +3,7 @@ import { CommandBus } from '../../../core/commands/commandBus.js';
 import { ProjectStore } from '../../../core/project/projectStore.js';
 import { InMemoryProjectRepository } from '../../../core/project/repository.js';
 import { createIntentTransactionManager } from '../../../intents/intentTransaction.js';
-import {
-  resolveUnifiedHistoryStacks,
-  resolveUnifiedHistoryState,
-} from '../useUnifiedHistory.js';
+import { resolveUnifiedHistoryStacks, resolveUnifiedHistoryState } from '../useUnifiedHistory.js';
 
 function makeEnv() {
   const repo = new InMemoryProjectRepository();

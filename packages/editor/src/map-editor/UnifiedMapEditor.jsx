@@ -27,7 +27,14 @@ import { MapCanvas } from './panels/MapCanvas.jsx';
 import { MapLayerInspector } from './panels/MapLayerInspector.jsx';
 import { MapEntityInspector } from './panels/MapEntityInspector.jsx';
 import { ResizablePanel } from '../shell/ResizablePanel.jsx';
-import { createEditorModeMachine, setEditorMode, createToolMachine, setTool, createPaintingMachine, paintToolChange } from './mapEditorMachines.js';
+import {
+  createEditorModeMachine,
+  setEditorMode,
+  createToolMachine,
+  setTool,
+  createPaintingMachine,
+  paintToolChange,
+} from './mapEditorMachines.js';
 import { buildMapSaveDocument, normalizeLight, inBounds } from './model/mapDocument.js';
 import { applyProceduralZoneToEditor } from './model/proceduralZone.js';
 import { useMapHistory } from './hooks/useMapHistory.js';
@@ -37,8 +44,16 @@ import { useMapEntities } from './hooks/useMapEntities.js';
 import { useMapCommands } from './hooks/useMapCommands.js';
 import { useMapViewportInteraction } from './hooks/useMapViewportInteraction.js';
 import { useShellSave } from '../shared/hooks/useShellSave.js';
-import { LAYER_LEGEND } from './model/mapUi.js';
-import { SKYBOX_PRESETS, isPortalSprite, createMapGLState, disposeMapGLState, initMapGLProgram, loadMapGLAtlasTexture, renderMapGLFrame } from './render/mapWebGLRenderer.js';
+import { LAYER_LEGEND, getEditorModeLabel, getEditorModeHint } from './model/mapUi.js';
+import {
+  SKYBOX_PRESETS,
+  isPortalSprite,
+  createMapGLState,
+  disposeMapGLState,
+  initMapGLProgram,
+  loadMapGLAtlasTexture,
+  renderMapGLFrame,
+} from './render/mapWebGLRenderer.js';
 import '../shell/ResizablePanel.css';
 import './UnifiedMapEditor.css';
 
@@ -195,7 +210,8 @@ function UnifiedMapEditor({
     setSelectedTile,
     autotileEnabled,
     preserveHeight,
-    heightBrushOp, structureBrush,
+    heightBrushOp,
+    structureBrush,
     currentHeight,
     setCurrentHeight,
     selectedCell,
@@ -575,16 +591,14 @@ function UnifiedMapEditor({
     ((editorMode === 'sprites' || editorMode === 'portals') &&
       entities.selectedSprite != null &&
       sprites[entities.selectedSprite]) ||
-      (editorMode === 'objects' &&
-        entities.selectedObject != null &&
-        objects[entities.selectedObject]) ||
-      (editorMode === 'animatedTiles' &&
-        entities.selectedAnimatedTile != null &&
-        animatedTiles[entities.selectedAnimatedTile]) ||
-      (editorMode === 'lights' &&
-        entities.selectedLight != null &&
-        lights[entities.selectedLight]) ||
-      (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y))
+    (editorMode === 'objects' &&
+      entities.selectedObject != null &&
+      objects[entities.selectedObject]) ||
+    (editorMode === 'animatedTiles' &&
+      entities.selectedAnimatedTile != null &&
+      animatedTiles[entities.selectedAnimatedTile]) ||
+    (editorMode === 'lights' && entities.selectedLight != null && lights[entities.selectedLight]) ||
+    (selectedCell && inBounds(cells, selectedCell.x, selectedCell.y))
   );
 
   return (
@@ -704,8 +718,19 @@ function UnifiedMapEditor({
                 clearMap={brush.clearMap}
                 onGenerateProcedural={opts =>
                   applyProceduralZoneToEditor(opts, {
-                    tiles, setCells, setHeights, setAttributes, setNewMapWidth, setNewMapHeight,
-                    setMap, lights, setLights, sprites, setSprites, pushHistory, toast,
+                    tiles,
+                    setCells,
+                    setHeights,
+                    setAttributes,
+                    setNewMapWidth,
+                    setNewMapHeight,
+                    setMap,
+                    lights,
+                    setLights,
+                    sprites,
+                    setSprites,
+                    pushHistory,
+                    toast,
                   })
                 }
                 confirm={confirm}
@@ -737,33 +762,9 @@ function UnifiedMapEditor({
                 className="map-editor__meta-pill"
                 style={{ textTransform: 'capitalize', color: 'var(--color-brand-secondary)' }}
               >
-                {editorMode === 'animatedTiles'
-                  ? 'Animated'
-                  : editorMode === 'attributes'
-                    ? 'Cells'
-                    : editorMode === 'triggers'
-                      ? 'Logic'
-                      : editorMode === 'skybox'
-                        ? 'Sky & Mode'
-                        : editorMode}
+                {getEditorModeLabel(editorMode)}
               </span>
-              <span>
-                {editorMode === 'tiles'
-                  ? currentTool === 'select'
-                    ? 'Click any entity or cell in the preview to inspect'
-                    : 'Click/drag to paint · Alt+Click to inspect any entity'
-                  : editorMode === 'sprites'
-                    ? 'Click empty cell to add actor · click marker to edit scripts'
-                    : editorMode === 'objects'
-                      ? 'Click empty cell to place prop · click marker to edit behaviors'
-                      : editorMode === 'portals'
-                        ? 'Click cell to place doorway · click purple marker to link map'
-                        : editorMode === 'lights'
-                          ? 'Click cell to place light · click amber marker to tune color'
-                          : editorMode === 'attributes'
-                            ? 'Click any cell to edit walkability, geo panels & events'
-                            : 'Edit map-wide settings in the left dock'}
-              </span>
+              <span>{getEditorModeHint(editorMode, currentTool)}</span>
             </div>
             <div className="map-editor__toolbar-group">
               <button

@@ -108,7 +108,15 @@
     },
     "role": {
       "type": "string",
-      "enum": ["protagonist", "playable", "party_member", "npc", "enemy", "boss", "avatar_template"],
+      "enum": [
+        "protagonist",
+        "playable",
+        "party_member",
+        "npc",
+        "enemy",
+        "boss",
+        "avatar_template"
+      ],
       "description": "Formalized cast role distinguishing main/playable characters and avatar templates from NPCs and enemies."
     },
     "playability": {

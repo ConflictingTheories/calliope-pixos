@@ -194,7 +194,9 @@ export function createCharacterBindings({ engine, lib, toPlainVal, toLuaVal }) {
     },
     is_byoc_active: () => {
       const world = engine.world || engine.spritz?.world;
-      return Boolean(world?.avatarManager?.byocApplied || engine.avatarBundleManager?.activeProjection);
+      return Boolean(
+        world?.avatarManager?.byocApplied || engine.avatarBundleManager?.activeProjection
+      );
     },
     apply_byoc_avatar: () => {
       const world = engine.world || engine.spritz?.world;

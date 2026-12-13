@@ -140,7 +140,10 @@ export function computeSnappedPlacement({
   const gx = Math.round(Number(cellX) || 0);
   const gy = Math.round(Number(cellY) || 0);
   const gz = Number(groundZ) || 0;
-  const wallOffset = Math.max(0.01, Math.min(0.45, 0.5 - Number(clearance || DEFAULT_WALL_CLEARANCE)));
+  const wallOffset = Math.max(
+    0.01,
+    Math.min(0.45, 0.5 - Number(clearance || DEFAULT_WALL_CLEARANCE))
+  );
   const floorBias = Math.max(0.01, Number(clearance || DEFAULT_FLOOR_OVERLAY_BIAS));
 
   switch (preset) {

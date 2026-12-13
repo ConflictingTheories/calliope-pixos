@@ -362,12 +362,24 @@ export function buildZoneChunks(zone) {
             const [du0, dv0, du1, dv1] = deckUV;
             // Top surface of elevated walkway
             chunkVerts.push(
-              wx, wy, deckZ,
-              wx + 1, wy, deckZ,
-              wx + 1, wy + 1, deckZ,
-              wx, wy, deckZ,
-              wx + 1, wy + 1, deckZ,
-              wx, wy + 1, deckZ
+              wx,
+              wy,
+              deckZ,
+              wx + 1,
+              wy,
+              deckZ,
+              wx + 1,
+              wy + 1,
+              deckZ,
+              wx,
+              wy,
+              deckZ,
+              wx + 1,
+              wy + 1,
+              deckZ,
+              wx,
+              wy + 1,
+              deckZ
             );
             chunkTex.push(du0, dv0, du1, dv0, du1, dv1, du0, dv0, du1, dv1, du0, dv1);
             for (let v = 0; v < 6; v++) {
@@ -430,7 +442,26 @@ export function buildZoneChunks(zone) {
                 x1 = wx + (1 - t0);
               }
               // Step tread top
-              chunkVerts.push(x0, y0, szTop, x1, y0, szTop, x1, y1, szTop, x0, y0, szTop, x1, y1, szTop, x0, y1, szTop);
+              chunkVerts.push(
+                x0,
+                y0,
+                szTop,
+                x1,
+                y0,
+                szTop,
+                x1,
+                y1,
+                szTop,
+                x0,
+                y0,
+                szTop,
+                x1,
+                y1,
+                szTop,
+                x0,
+                y1,
+                szTop
+              );
               chunkTex.push(su0, sv0, su1, sv0, su1, sv1, su0, sv0, su1, sv1, su0, sv1);
               for (let v = 0; v < 6; v++) {
                 chunkNorms.push(0, 0, 1);
@@ -440,17 +471,109 @@ export function buildZoneChunks(zone) {
               // Step riser face
               const riserZ0 = s === 0 ? zTop : zTop + (upperZ - zTop) * t0;
               if (dir === 'N') {
-                chunkVerts.push(x0, y0, riserZ0, x1, y0, riserZ0, x1, y0, szTop, x0, y0, riserZ0, x1, y0, szTop, x0, y0, szTop);
-                for (let v = 0; v < 6; v++) { chunkNorms.push(0, -1, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+                chunkVerts.push(
+                  x0,
+                  y0,
+                  riserZ0,
+                  x1,
+                  y0,
+                  riserZ0,
+                  x1,
+                  y0,
+                  szTop,
+                  x0,
+                  y0,
+                  riserZ0,
+                  x1,
+                  y0,
+                  szTop,
+                  x0,
+                  y0,
+                  szTop
+                );
+                for (let v = 0; v < 6; v++) {
+                  chunkNorms.push(0, -1, 0);
+                  chunkAO.push(0.75);
+                  chunkEmissive.push(0);
+                }
               } else if (dir === 'S') {
-                chunkVerts.push(x0, y1, riserZ0, x1, y1, riserZ0, x1, y1, szTop, x0, y1, riserZ0, x1, y1, szTop, x0, y1, szTop);
-                for (let v = 0; v < 6; v++) { chunkNorms.push(0, 1, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+                chunkVerts.push(
+                  x0,
+                  y1,
+                  riserZ0,
+                  x1,
+                  y1,
+                  riserZ0,
+                  x1,
+                  y1,
+                  szTop,
+                  x0,
+                  y1,
+                  riserZ0,
+                  x1,
+                  y1,
+                  szTop,
+                  x0,
+                  y1,
+                  szTop
+                );
+                for (let v = 0; v < 6; v++) {
+                  chunkNorms.push(0, 1, 0);
+                  chunkAO.push(0.75);
+                  chunkEmissive.push(0);
+                }
               } else if (dir === 'E') {
-                chunkVerts.push(x0, y0, riserZ0, x0, y1, riserZ0, x0, y1, szTop, x0, y0, riserZ0, x0, y1, szTop, x0, y0, szTop);
-                for (let v = 0; v < 6; v++) { chunkNorms.push(-1, 0, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+                chunkVerts.push(
+                  x0,
+                  y0,
+                  riserZ0,
+                  x0,
+                  y1,
+                  riserZ0,
+                  x0,
+                  y1,
+                  szTop,
+                  x0,
+                  y0,
+                  riserZ0,
+                  x0,
+                  y1,
+                  szTop,
+                  x0,
+                  y0,
+                  szTop
+                );
+                for (let v = 0; v < 6; v++) {
+                  chunkNorms.push(-1, 0, 0);
+                  chunkAO.push(0.75);
+                  chunkEmissive.push(0);
+                }
               } else {
-                chunkVerts.push(x1, y0, riserZ0, x1, y1, riserZ0, x1, y1, szTop, x1, y0, riserZ0, x1, y1, szTop, x1, y0, szTop);
-                for (let v = 0; v < 6; v++) { chunkNorms.push(1, 0, 0); chunkAO.push(0.75); chunkEmissive.push(0); }
+                chunkVerts.push(
+                  x1,
+                  y0,
+                  riserZ0,
+                  x1,
+                  y1,
+                  riserZ0,
+                  x1,
+                  y1,
+                  szTop,
+                  x1,
+                  y0,
+                  riserZ0,
+                  x1,
+                  y1,
+                  szTop,
+                  x1,
+                  y0,
+                  szTop
+                );
+                for (let v = 0; v < 6; v++) {
+                  chunkNorms.push(1, 0, 0);
+                  chunkAO.push(0.75);
+                  chunkEmissive.push(0);
+                }
               }
               chunkTex.push(su0, sv0, su1, sv0, su1, sv1, su0, sv0, su1, sv1, su0, sv1);
             }

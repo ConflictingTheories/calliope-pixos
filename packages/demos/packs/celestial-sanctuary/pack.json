@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Animated starfield void, floating astral flagstones, stained-glass mosaic medallions, luminous crystal spires, and arcane portal rings.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Celestial",
-    "Astral",
-    "Fantasy"
-  ],
+  "tags": ["Free", "Tileset", "Celestial", "Astral", "Fantasy"],
   "contents": {
     "tilesets": [
       {

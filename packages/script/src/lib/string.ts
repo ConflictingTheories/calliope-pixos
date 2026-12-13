@@ -1,5 +1,10 @@
+/**
+ * @fileoverview Lua `string` standard library implementation for PixoScript.
+ */
 import * as pkg from 'printj';
 const { sprintf } = pkg;
+
+const FORMAT_PATTERN = /%%|%([-+ #0]*)?(\d*)?(?:\.(\d*))?(.)/g;
 import { Table } from '../Table.js';
 import { LuaError } from '../LuaError.js';
 import {
@@ -38,7 +43,7 @@ const ROSETTA_STONE: Record<string, string> = {
 };
 
 function translatePattern(pattern: string): string {
-  // TODO Add support for balanced character matching (not sure this is easily achieveable).
+  // Note: balanced character matching (%bxy) is not currently implemented.
 
   // Replace single backslash with double backslashes
   let tPattern = pattern.replace(/\\/g, '\\\\');
@@ -146,13 +151,13 @@ function find(s: LuaType, pattern: LuaType, init: LuaType, plain: LuaType): (num
   return index === -1 ? undefined : [index + 1, index + P.length];
 }
 
+/**
+ * Returns a formatted version of its variable number of arguments following the
+ * description given in its first argument (C `printf`-style format string).
+ */
 function format(formatstring: string, ...args: LuaType[]): string {
-  // Pattern with all constraints:
-  // /%%|%([-+ #0]{0,5})?(\d{0,2})?(?:\.(\d{0,2}))?([AEGXacdefgioqsux])/g
-  const PATTERN = /%%|%([-+ #0]*)?(\d*)?(?:\.(\d*))?(.)/g;
-
   let i = -1;
-  return formatstring.replace(PATTERN, (format, flags, width, precision, modifier) => {
+  return formatstring.replace(FORMAT_PATTERN, (format, flags, width, precision, modifier) => {
     if (format === '%%') return '%';
     if (!modifier.match(/[AEGXacdefgioqsux]/)) {
       throw new LuaError(`invalid option '%${format}' to 'format'`);
@@ -253,13 +258,14 @@ function gsub(s: LuaType, pattern: LuaType, repl: LuaType, n?: LuaType): string 
   let match;
   let lastMatch;
   while (count < N && S && (match = S.match(P))) {
-    const prefix =
-      // eslint-disable-next-line no-nested-ternary
-      match[0].length > 0
-        ? S.substr(0, match.index)
-        : lastMatch === undefined
-          ? ''
-          : S.substr(0, 1);
+    let prefix: string;
+    if (match[0].length > 0) {
+      prefix = S.slice(0, match.index);
+    } else if (lastMatch === undefined) {
+      prefix = '';
+    } else {
+      prefix = S.slice(0, 1);
+    }
 
     lastMatch = match[0];
     result += `${prefix}${REPL(match)}`;

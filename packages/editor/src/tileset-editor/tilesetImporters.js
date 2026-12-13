@@ -81,7 +81,10 @@ export function parseTiledJson(jsonText) {
   }
 
   const tileSize = Math.max(1, Math.trunc(Number(doc.tilewidth || doc.tileheight) || 16));
-  const sheetW = Math.max(tileSize, Math.trunc(Number(doc.imagewidth) || tileSize * (doc.columns || 1)));
+  const sheetW = Math.max(
+    tileSize,
+    Math.trunc(Number(doc.imagewidth) || tileSize * (doc.columns || 1))
+  );
   const sheetH = Math.max(
     tileSize,
     Math.trunc(
@@ -90,7 +93,10 @@ export function parseTiledJson(jsonText) {
     )
   );
   const cols = Math.max(1, Math.trunc(Number(doc.columns) || Math.floor(sheetW / tileSize)));
-  const count = Math.max(1, Math.trunc(Number(doc.tilecount) || cols * Math.floor(sheetH / tileSize)));
+  const count = Math.max(
+    1,
+    Math.trunc(Number(doc.tilecount) || cols * Math.floor(sheetH / tileSize))
+  );
 
   const textures = {};
   const tileMetadata = {};
@@ -133,9 +139,7 @@ export function parseTiledJson(jsonText) {
     if (Array.isArray(meta?.animation) && meta.animation.length > 0) {
       const key = idToKey.get(id);
       if (!key) continue;
-      const frames = meta.animation
-        .map(f => idToKey.get(f.tileid))
-        .filter(Boolean);
+      const frames = meta.animation.map(f => idToKey.get(f.tileid)).filter(Boolean);
       const avgMs =
         meta.animation.reduce((sum, f) => sum + (Number(f.duration) || 250), 0) /
         meta.animation.length;
@@ -184,7 +188,9 @@ export function parseTiledXml(xmlText) {
   const imgAttrs = imageTag ? imageTag[1] : '';
   const imageSrc = getAttr(imgAttrs, 'source');
   const imagewidth = Number(getAttr(imgAttrs, 'width')) || tileSize * Math.max(1, columns);
-  const imageheight = Number(getAttr(imgAttrs, 'height')) || tileSize * Math.max(1, Math.ceil((tilecount || 1) / Math.max(1, columns)));
+  const imageheight =
+    Number(getAttr(imgAttrs, 'height')) ||
+    tileSize * Math.max(1, Math.ceil((tilecount || 1) / Math.max(1, columns)));
 
   const tiles = [];
   const tileRegex = /<tile\b([^>]*?)(?:\/>|>([\s\S]*?)<\/tile>)/gi;
@@ -228,7 +234,9 @@ export function parseTiledXml(xmlText) {
     name,
     tilewidth: tileSize,
     tileheight: tileSize,
-    tilecount: tilecount || Math.max(1, Math.floor(imagewidth / tileSize) * Math.floor(imageheight / tileSize)),
+    tilecount:
+      tilecount ||
+      Math.max(1, Math.floor(imagewidth / tileSize) * Math.floor(imageheight / tileSize)),
     columns: columns || Math.max(1, Math.floor(imagewidth / tileSize)),
     image: imageSrc || undefined,
     imagewidth,
@@ -299,8 +307,9 @@ export function parseAtlasJson(jsonText) {
   }
 
   const isAseprite = Boolean(
-    String(doc.meta?.app || '').toLowerCase().includes('aseprite') ||
-      Array.isArray(doc.meta?.frameTags)
+    String(doc.meta?.app || '')
+      .toLowerCase()
+      .includes('aseprite') || Array.isArray(doc.meta?.frameTags)
   );
 
   return {

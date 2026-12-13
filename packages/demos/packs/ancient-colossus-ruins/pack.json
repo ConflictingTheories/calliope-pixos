@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Weathered mossy monoliths, glowing cyan rune stones, cracked flagstones, shattered & intact fluted 3D columns, ruined arches, and crystal obelisks.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Ruins",
-    "Ancient",
-    "3D Geometry"
-  ],
+  "tags": ["Free", "Tileset", "Ruins", "Ancient", "3D Geometry"],
   "contents": {
     "tilesets": [
       {

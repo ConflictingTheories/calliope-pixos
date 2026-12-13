@@ -82,7 +82,9 @@ describe('Cinematic Shaders, EffectManager, Pixel VFX, and SpritzCut Integration
       args: { y: 0.42, range: 0.18, blur: 2.2, duration: 300 },
     });
     expect(parsePxcCommand('@skybox neon')).toMatchObject({ type: 'skybox', shader: 'neon' });
-    expect(parsePxcCommand('@light add boss_aura pos=8,8,2 color=0.9,0.2,1.0 intensity=1.8')).toMatchObject({
+    expect(
+      parsePxcCommand('@light add boss_aura pos=8,8,2 color=0.9,0.2,1.0 intensity=1.8')
+    ).toMatchObject({
       type: 'light',
       subcmd: 'add',
       id: 'boss_aura',
@@ -149,7 +151,13 @@ describe('Cinematic Shaders, EffectManager, Pixel VFX, and SpritzCut Integration
     expect(await bindings.set_skybox('sunset')).toBe(true);
 
     expect(em.activeEffects).toEqual(
-      expect.arrayContaining(['bloom', 'focalShift', 'radialBlur', 'chromaticAberration', 'colorGrade'])
+      expect.arrayContaining([
+        'bloom',
+        'focalShift',
+        'radialBlur',
+        'chromaticAberration',
+        'colorGrade',
+      ])
     );
     expect(setSkyboxShader).toHaveBeenCalledWith('sunset');
     expect(bindings.disable_post_effect('radialBlur')).toBe(true);

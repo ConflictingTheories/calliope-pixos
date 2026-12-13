@@ -10,8 +10,8 @@ import { DEMO_CATALOG_URLS } from './App.jsx';
 // the website catalog as a fallback.
 describe('ECO-03 · Console demo catalog URL resolution', () => {
   it('prefers the console catalog over the website catalog', () => {
-    const websiteCatalogUrls = DEMO_CATALOG_URLS.filter(u =>
-      u.includes('catalog.json') && !u.includes('demos/')
+    const websiteCatalogUrls = DEMO_CATALOG_URLS.filter(
+      u => u.includes('catalog.json') && !u.includes('demos/')
     );
     expect(websiteCatalogUrls).toEqual([]);
   });

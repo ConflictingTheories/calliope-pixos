@@ -8,7 +8,13 @@ import {
 
 describe('characterModel (formalized cast roles, party & BYOC helpers)', () => {
   const sampleRoster = [
-    { id: 'soraia', name: 'Soraia', path: 'characters/soraia.json', level: 3, tags: ['protagonist'] },
+    {
+      id: 'soraia',
+      name: 'Soraia',
+      path: 'characters/soraia.json',
+      level: 3,
+      tags: ['protagonist'],
+    },
     {
       id: 'kael',
       name: 'Kael',
@@ -65,9 +71,14 @@ describe('characterModel (formalized cast roles, party & BYOC helpers)', () => {
   });
 
   it('generates accurate PixoScript snippets for NPC promotion and BYOC checks', () => {
-    const cfg = normalizePlayerConfig({ byoc: { enabled: true, policy: 'universe' } }, sampleRoster);
+    const cfg = normalizePlayerConfig(
+      { byoc: { enabled: true, policy: 'universe' } },
+      sampleRoster
+    );
     const snippet = buildCharacterScriptSnippet(sampleRoster[1], cfg);
-    expect(snippet).toContain('set_player_character("kael", { addToParty = true, makeLeader = true })');
+    expect(snippet).toContain(
+      'set_player_character("kael", { addToParty = true, makeLeader = true })'
+    );
     expect(snippet).toContain('swap_party_leader("kael")');
     expect(snippet).toContain('apply_byoc_avatar()');
   });

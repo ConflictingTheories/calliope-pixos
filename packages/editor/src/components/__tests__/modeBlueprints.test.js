@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  LIFECYCLE_STAGES,
-  MODE_BLUEPRINTS,
-  MODE_SNIPPETS,
-} from '../modeBlueprints.js';
+import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from '../modeBlueprints.js';
 
 describe('modeBlueprints', () => {
   it('defines setup, update, and teardown lifecycle stages', () => {

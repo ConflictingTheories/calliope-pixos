@@ -48,9 +48,10 @@ export function parseAspectRatio(value) {
  * @returns {{ width: number, height: number }} Pixel dimensions.
  */
 export function resolveViewportDimensions(manifest, defaults = DEFAULT_VIEWPORT) {
-  const base = defaults && Number(defaults.width) > 0 && Number(defaults.height) > 0
-    ? { width: Number(defaults.width), height: Number(defaults.height) }
-    : { ...DEFAULT_VIEWPORT };
+  const base =
+    defaults && Number(defaults.width) > 0 && Number(defaults.height) > 0
+      ? { width: Number(defaults.width), height: Number(defaults.height) }
+      : { ...DEFAULT_VIEWPORT };
 
   const res = manifest?.settings?.resolution;
   if (Array.isArray(res) && Number(res[0]) > 0 && Number(res[1]) > 0) {
@@ -62,7 +63,9 @@ export function resolveViewportDimensions(manifest, defaults = DEFAULT_VIEWPORT)
     return { width: Number(display.width), height: Number(display.height) };
   }
 
-  const orientation = String(manifest?.settings?.orientation || '').trim().toLowerCase();
+  const orientation = String(manifest?.settings?.orientation || '')
+    .trim()
+    .toLowerCase();
   const fallback = orientation === 'portrait' ? PORTRAIT_VIEWPORT : base;
   const ratio = parseAspectRatio(
     manifest?.settings?.aspectRatio ?? display.aspectRatio ?? manifest?.aspectRatio ?? '16:9'

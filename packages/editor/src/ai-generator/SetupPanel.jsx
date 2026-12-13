@@ -23,9 +23,12 @@ import {
   MODEL_CATALOG,
   TASK_DOMAINS,
   localModelManager,
+  DEFAULT_OLLAMA_URL,
   DEFAULT_SIDECAR_URL,
 } from './services/index.js';
 
+const DEFAULT_RAM_BUDGET_GB = 16;
+const MODEL_MODALITIES = ['text', 'image', 'audio'];
 const LOCAL_PROVIDERS = [AI_PROVIDERS.OLLAMA, AI_PROVIDERS.LLAMACPP, AI_PROVIDERS.LMSTUDIO];
 const CLOUD_PROVIDERS = [
   AI_PROVIDERS.OPENAI,
@@ -34,19 +37,19 @@ const CLOUD_PROVIDERS = [
   AI_PROVIDERS.CUSTOM,
 ];
 
-function providerOptions() {
-  const local = LOCAL_PROVIDERS.map(id => ({
+/** Precomputed provider picker options grouped by local vs. cloud. */
+const PROVIDER_OPTIONS = [
+  ...LOCAL_PROVIDERS.map(id => ({
     label: `${PROVIDER_META[id].label} — no key needed`,
     value: id,
     groupBy: 'local',
-  }));
-  const cloud = CLOUD_PROVIDERS.map(id => ({
+  })),
+  ...CLOUD_PROVIDERS.map(id => ({
     label: `${PROVIDER_META[id].label} — own key`,
     value: id,
     groupBy: 'cloud',
-  }));
-  return [...local, ...cloud];
-}
+  })),
+];
 
 export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfigChange }) {
   const [config, setConfig] = useState(() => aiService.getConfig());
@@ -63,7 +66,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
 
   const meta = PROVIDER_META[config.provider] ?? {};
   const isLocal = meta.group === 'local';
-  const ramBudgetGB = config.ramBudgetGB ?? 16;
+  const ramBudgetGB = config.ramBudgetGB ?? DEFAULT_RAM_BUDGET_GB;
 
   useEffect(() => {
     let cancelled = false;
@@ -90,7 +93,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
 
   const refreshInstalledModels = useCallback(async () => {
     const curProvider = aiService.getConfig().provider;
-    const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+    const ollamaUrl = aiService.getLocalBaseUrl() || DEFAULT_OLLAMA_URL;
     const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
     const [ol, sc] = await Promise.all([
       curProvider === AI_PROVIDERS.OLLAMA
@@ -123,7 +126,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
       setPullStatus(`Downloading ${entry.id}...`);
       try {
         if (entry.provider === 'ollama') {
-          const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+          const ollamaUrl = aiService.getLocalBaseUrl() || DEFAULT_OLLAMA_URL;
           await localModelManager.pullOllamaModel(
             entry.id,
             evt => {
@@ -152,7 +155,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
   );
 
   const handleUnloadModel = useCallback(async modelId => {
-    const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+    const ollamaUrl = aiService.getLocalBaseUrl() || DEFAULT_OLLAMA_URL;
     const sidecarUrl = aiService.getConfig().localSidecarEndpoint || DEFAULT_SIDECAR_URL;
     await localModelManager.unloadOllamaModel(modelId, ollamaUrl);
     await localModelManager.unloadSidecarModel(sidecarUrl);
@@ -162,7 +165,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
   const handleDeleteModel = useCallback(
     async modelId => {
       try {
-        const ollamaUrl = aiService.getLocalBaseUrl() || 'http://localhost:11434';
+        const ollamaUrl = aiService.getLocalBaseUrl() || DEFAULT_OLLAMA_URL;
         await localModelManager.deleteOllamaModel(modelId, ollamaUrl);
         setPullStatus(`Deleted ${modelId}`);
         await refreshInstalledModels();
@@ -196,7 +199,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
       <section className="ai-setup-section">
         <h4>Provider</h4>
         <SelectPicker
-          data={providerOptions()}
+          data={PROVIDER_OPTIONS}
           value={config.provider}
           onChange={value => update({ provider: value })}
           groupBy="groupBy"
@@ -310,7 +313,7 @@ export default function SetupPanel({ contextFlags, onContextFlagsChange, onConfi
 
         {recommended && (
           <>
-            {['text', 'image', 'audio'].map(modality => {
+            {MODEL_MODALITIES.map(modality => {
               const rec = recommended[modality];
               return (
                 <div key={modality} className="ai-model-row">

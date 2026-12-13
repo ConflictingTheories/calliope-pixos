@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Riveted iron and rusted steel decking, grated vents, copper pipe networks, animated magitek fluid conduits, brass gears, and industrial catwalks.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Magitek",
-    "Steampunk",
-    "Industrial"
-  ],
+  "tags": ["Free", "Tileset", "Magitek", "Steampunk", "Industrial"],
   "contents": {
     "tilesets": [
       {

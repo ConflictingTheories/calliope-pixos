@@ -69,7 +69,9 @@ describe('Editor Templates Validation', () => {
     expect(Array.isArray(am.hud)).toBe(false);
     expect(typeof am.hud).toBe('object');
     expect(am.hud).not.toBeNull();
-    expect(Object.keys(ap.files).some(p => p.startsWith('vfx/') && p.endsWith('.vfx.json'))).toBe(true);
+    expect(Object.keys(ap.files).some(p => p.startsWith('vfx/') && p.endsWith('.vfx.json'))).toBe(
+      true
+    );
     expect(Object.keys(ap.files).some(p => p.startsWith('hud/') && p.endsWith('.json'))).toBe(true);
 
     // tactical-grid-rpg previously shipped an empty tactics update loop.

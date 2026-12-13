@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Brushed bulkhead plating, animated cyan energy conduits, viewport starfields, hex grates, airlocks, reactor consoles, and modular 3D catwalk geometry for sci-fi RPGs.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Space Opera",
-    "Sci-Fi",
-    "3D Geometry"
-  ],
+  "tags": ["Free", "Tileset", "Space Opera", "Sci-Fi", "3D Geometry"],
   "contents": {
     "tilesets": [
       {

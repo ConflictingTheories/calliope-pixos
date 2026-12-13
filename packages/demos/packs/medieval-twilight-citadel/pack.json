@@ -6,13 +6,7 @@
   "version": "1.0.0",
   "author": "PixoSpritz Official",
   "description": "Gothic castle ashlar, checkerboard marble halls, luminous stained-glass lancets, animated brass clockwork gears, wrought-iron railings, and vaulted 3D arches.",
-  "tags": [
-    "Free",
-    "Tileset",
-    "Medieval",
-    "Castle",
-    "Clockwork"
-  ],
+  "tags": ["Free", "Tileset", "Medieval", "Castle", "Clockwork"],
   "contents": {
     "tilesets": [
       {

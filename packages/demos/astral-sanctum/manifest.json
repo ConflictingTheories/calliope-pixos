@@ -6,27 +6,11 @@
   "description": "Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.",
   "author": "PixoSpritz",
   "genre": "JRPG Showcase",
-  "tags": [
-    "Flagship",
-    "HD-2D",
-    "VFX",
-    "Shaders",
-    "Boss Showcase"
-  ],
-  "initialZones": [
-    "astral_bridge"
-  ],
-  "maps": [
-    "astral_bridge",
-    "sanctum_throne"
-  ],
-  "modes": [
-    "explore",
-    "battle"
-  ],
-  "tilesets": [
-    "astral_temple"
-  ],
+  "tags": ["Flagship", "HD-2D", "VFX", "Shaders", "Boss Showcase"],
+  "initialZones": ["astral_bridge"],
+  "maps": ["astral_bridge", "sanctum_throne"],
+  "modes": ["explore", "battle"],
+  "tilesets": ["astral_temple"],
   "sprites": [
     "lyra_valkyrie",
     "orion_chronomage",
@@ -127,10 +111,7 @@
     "textColor": "#f8fafc"
   },
   "settings": {
-    "resolution": [
-      1280,
-      720
-    ],
+    "resolution": [1280, 720],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,

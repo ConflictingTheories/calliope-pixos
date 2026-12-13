@@ -5,7 +5,5 @@
   "outfitId": "chronomage_vestment",
   "sprite": "sprites/orion_chronomage.json",
   "portraitSrc": "textures/portraits/orion_chronomage.png",
-  "skills": [
-    "astral_dimension_sever"
-  ]
+  "skills": ["astral_dimension_sever"]
 }

@@ -155,7 +155,8 @@ export default {
             case 'isometric':
               // Classic isometric / HD-2D angle (45° yaw, 42° pitch)
               targetYaw = this.options.yaw !== undefined ? this.options.yaw : Math.PI / 4;
-              targetPitch = this.options.pitch !== undefined ? this.options.pitch : (42 * Math.PI) / 180;
+              targetPitch =
+                this.options.pitch !== undefined ? this.options.pitch : (42 * Math.PI) / 180;
               break;
             case 'fps':
               // First-person: camera at target position, looking forward

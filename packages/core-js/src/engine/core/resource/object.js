@@ -22,6 +22,48 @@ import Loadable from '@Engine/core/queue/loadable.js';
 import { degToRad } from '../../utils/math/vector.js';
 import { debug } from '@Engine/utils/debug-logger.js';
 
+/**
+ * Minimum non-zero extent used when normalizing degenerate mesh bounding boxes.
+ * @type {number}
+ */
+const MIN_BOUND_EXTENT = 0.001;
+
+/**
+ * Resolves the normalized engine scale vector and logical user scale tuple
+ * from optional `scale` or legacy `useScale` instance properties.
+ * @param {number} norm - Base normalization factor derived from mesh bounds.
+ * @param {number|number[]|{x:number,y:number,z:number}|undefined} reqScale - Requested scale.
+ * @param {number[]|{x:number,y:number,z:number}|undefined} useScale - Legacy override scale.
+ * @returns {{ scale: Vector, userScale: [number, number, number] }}
+ */
+function resolveModelScale(norm, reqScale, useScale) {
+  let ux = 1;
+  let uy = 1;
+  let uz = 1;
+  if (Array.isArray(reqScale)) {
+    ux = Number(reqScale[0] ?? 1);
+    uy = Number(reqScale[1] ?? 1);
+    uz = Number(reqScale[2] ?? 1);
+  } else if (typeof reqScale === 'number') {
+    ux = reqScale;
+    uy = reqScale;
+    uz = reqScale;
+  } else if (reqScale && typeof reqScale.x === 'number' && !useScale) {
+    ux = Number(reqScale.x ?? 1);
+    uy = Number(reqScale.y ?? 1);
+    uz = Number(reqScale.z ?? 1);
+  } else if (useScale) {
+    const us = Array.isArray(useScale) ? new Vector(...useScale) : useScale;
+    ux = Number(us.x ?? 1);
+    uy = Number(us.y ?? 1);
+    uz = Number(us.z ?? 1);
+  }
+  return {
+    scale: new Vector(norm * ux, norm * uy, norm * uz),
+    userScale: [ux, uy, uz],
+  };
+}
+
 export default class ModelObject extends Loadable {
   /**
    * 3D Model Objects
@@ -239,40 +281,14 @@ export default class ModelObject extends Loadable {
           if (minZ == null || z < minZ) minZ = z;
         }
       }
-      const sx = Math.max(0.001, (maxX ?? 1) - (minX ?? 0));
-      const sy = Math.max(0.001, (maxY ?? 1) - (minY ?? 0));
-      const sz = Math.max(0.001, (maxZ ?? 1) - (minZ ?? 0));
+      const sx = Math.max(MIN_BOUND_EXTENT, (maxX ?? 1) - (minX ?? 0));
+      const sy = Math.max(MIN_BOUND_EXTENT, (maxY ?? 1) - (minY ?? 0));
+      const sz = Math.max(MIN_BOUND_EXTENT, (maxZ ?? 1) - (minZ ?? 0));
       this.size = new Vector(sx, sz, sy);
-      const norm = 1 / Math.max(sx, sz, 0.001);
-      const reqScale = instanceData.scale;
-      let ux = 1,
-        uy = 1,
-        uz = 1;
-      if (Array.isArray(reqScale)) {
-        ux = Number(reqScale[0] ?? 1);
-        uy = Number(reqScale[1] ?? 1);
-        uz = Number(reqScale[2] ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (typeof reqScale === 'number') {
-        ux = uy = uz = reqScale;
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (reqScale && typeof reqScale.x === 'number' && !instanceData.useScale) {
-        ux = Number(reqScale.x ?? 1);
-        uy = Number(reqScale.y ?? 1);
-        uz = Number(reqScale.z ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (instanceData.useScale) {
-        const us = Array.isArray(instanceData.useScale)
-          ? new Vector(...instanceData.useScale)
-          : instanceData.useScale;
-        ux = Number(us.x ?? 1);
-        uy = Number(us.y ?? 1);
-        uz = Number(us.z ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else {
-        this.scale = new Vector(norm, norm, norm);
-      }
-      this.userScale = [ux, uy, uz];
+      const norm = 1 / Math.max(sx, sz, MIN_BOUND_EXTENT);
+      const resolved = resolveModelScale(norm, instanceData.scale, instanceData.useScale);
+      this.scale = resolved.scale;
+      this.userScale = resolved.userScale;
       this.drawOffset = new Vector(0.5, 0.5, 0);
       if (this.gltfAnimations?.length > 0 && this.animationAutoplay !== false) {
         this.playAnimation(this.animation ?? this.gltfAnimations[0].name, {
@@ -281,60 +297,40 @@ export default class ModelObject extends Loadable {
         });
       }
     } else {
-      let mesh = instanceData.mesh;
+      const mesh = instanceData.mesh;
       if (!mesh || !mesh.vertices) {
         console.warn(`ModelObject.onLoadFromZip: No valid mesh data for object ${this.id}`);
         return;
       }
 
-      let maxX,
-        minX = null;
-      let maxY,
-        minY = null;
-      let maxZ,
-        minZ = null;
-      for (let i = 0; i < mesh.vertices.length; i = i + 3) {
-        let v = mesh.vertices.slice(i, i + 3);
-        if (maxX == null || v[0] > maxX) maxX = v[0];
-        if (minX == null || v[0] < minX) minX = v[0];
-        if (maxY == null || v[1] > maxY) maxY = v[1];
-        if (minY == null || v[1] < minY) minY = v[1];
-        if (maxZ == null || v[2] > maxZ) maxZ = v[2];
-        if (minZ == null || v[2] < minZ) minZ = v[2];
+      let maxX = null;
+      let minX = null;
+      let maxY = null;
+      let minY = null;
+      let maxZ = null;
+      let minZ = null;
+      for (let i = 0; i < mesh.vertices.length; i += 3) {
+        const vx = mesh.vertices[i];
+        const vy = mesh.vertices[i + 1];
+        const vz = mesh.vertices[i + 2];
+        if (maxX == null || vx > maxX) maxX = vx;
+        if (minX == null || vx < minX) minX = vx;
+        if (maxY == null || vy > maxY) maxY = vy;
+        if (minY == null || vy < minY) minY = vy;
+        if (maxZ == null || vz > maxZ) maxZ = vz;
+        if (minZ == null || vz < minZ) minZ = vz;
       }
 
-      let size = new Vector(maxX - minX, maxZ - minZ, maxY - minY);
+      const size = new Vector(
+        Math.max(MIN_BOUND_EXTENT, (maxX ?? 1) - (minX ?? 0)),
+        Math.max(MIN_BOUND_EXTENT, (maxZ ?? 1) - (minZ ?? 0)),
+        Math.max(MIN_BOUND_EXTENT, (maxY ?? 1) - (minY ?? 0))
+      );
       this.size = size;
-      const norm = 1 / Math.max(size.x, size.y, size.z, 0.001);
-      const reqScale = instanceData.scale;
-      let ux = 1,
-        uy = 1,
-        uz = 1;
-      if (Array.isArray(reqScale)) {
-        ux = Number(reqScale[0] ?? 1);
-        uy = Number(reqScale[1] ?? 1);
-        uz = Number(reqScale[2] ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (typeof reqScale === 'number') {
-        ux = uy = uz = reqScale;
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (reqScale && typeof reqScale.x === 'number' && !instanceData.useScale) {
-        ux = Number(reqScale.x ?? 1);
-        uy = Number(reqScale.y ?? 1);
-        uz = Number(reqScale.z ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else if (instanceData.useScale) {
-        const us = Array.isArray(instanceData.useScale)
-          ? new Vector(...instanceData.useScale)
-          : instanceData.useScale;
-        ux = Number(us.x ?? 1);
-        uy = Number(us.y ?? 1);
-        uz = Number(us.z ?? 1);
-        this.scale = new Vector(norm * ux, norm * uy, norm * uz);
-      } else {
-        this.scale = new Vector(norm, norm, norm);
-      }
-      this.userScale = [ux, uy, uz];
+      const norm = 1 / Math.max(size.x, size.y, size.z, MIN_BOUND_EXTENT);
+      const resolved = resolveModelScale(norm, instanceData.scale, instanceData.useScale);
+      this.scale = resolved.scale;
+      this.userScale = resolved.userScale;
       this.drawOffset = new Vector(0.5, 0.5, 0);
       this.mesh = mesh;
       this.engine.resourceManager.objHelper.initLegacyBuffers(this.mesh);

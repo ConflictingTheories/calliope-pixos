@@ -310,7 +310,14 @@ export function CellAttributesPanel({
                   appearance="ghost"
                   onClick={() =>
                     clearAttributeKeys(
-                      ['elevationType', 'upperZ', 'upperTile', 'stairsDir', 'underpassWalkable', 'invisible'],
+                      [
+                        'elevationType',
+                        'upperZ',
+                        'upperTile',
+                        'stairsDir',
+                        'underpassWalkable',
+                        'invisible',
+                      ],
                       'multi-level structure'
                     )
                   }

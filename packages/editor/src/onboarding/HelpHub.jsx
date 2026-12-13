@@ -26,12 +26,36 @@ const CORE_CONCEPTS = [
 const TUTORIAL_GUIDES = [
   { id: '01-first-world', tool: 'Map Editor', title: '1. Build Your First Playable World' },
   { id: '02-npcs-and-dialogue', tool: 'World Overview', title: '2. NPCs, Dialogue & Zone Portals' },
-  { id: '03-cutscenes-and-vfx', tool: 'Cutscene & VFX', title: '3. Directing Cutscenes & Pixel-Art VFX' },
-  { id: '04-custom-modes-and-hud', tool: 'Modes & HUD', title: '4. Custom Modes, Input & HUD Studio' },
-  { id: '05-multiplayer-and-byoc', tool: 'Network & BYOC', title: '5. Multiplayer & Portable .pxa Avatars' },
-  { id: '06-tileset-and-3d-blocks', tool: 'Tileset & 3D', title: '6. Tilesets, Multi-Cell Selection & 3D Blocks' },
-  { id: '07-characters-database-and-saves', tool: 'Characters & DB', title: '7. Characters, State DB & Save Slots' },
-  { id: '08-triggers-behaviors-and-debugging', tool: 'Behaviors & Debug', title: '8. Triggers, VFX Hooks & Live Debugging' },
+  {
+    id: '03-cutscenes-and-vfx',
+    tool: 'Cutscene & VFX',
+    title: '3. Directing Cutscenes & Pixel-Art VFX',
+  },
+  {
+    id: '04-custom-modes-and-hud',
+    tool: 'Modes & HUD',
+    title: '4. Custom Modes, Input & HUD Studio',
+  },
+  {
+    id: '05-multiplayer-and-byoc',
+    tool: 'Network & BYOC',
+    title: '5. Multiplayer & Portable .pxa Avatars',
+  },
+  {
+    id: '06-tileset-and-3d-blocks',
+    tool: 'Tileset & 3D',
+    title: '6. Tilesets, Multi-Cell Selection & 3D Blocks',
+  },
+  {
+    id: '07-characters-database-and-saves',
+    tool: 'Characters & DB',
+    title: '7. Characters, State DB & Save Slots',
+  },
+  {
+    id: '08-triggers-behaviors-and-debugging',
+    tool: 'Behaviors & Debug',
+    title: '8. Triggers, VFX Hooks & Live Debugging',
+  },
 ];
 
 const WHATS_NEW = [

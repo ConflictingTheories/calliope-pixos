@@ -1,17 +1,25 @@
 /* eslint-disable react/prop-types */
 /**
- * @pixospritz/ui — shared components
- *
- * Single design system for the entire PixoSpritz ecosystem.
- * Shared across PixoSpritz Studio, Console, and web surfaces.
+ * @fileoverview Shared UI component primitives for the PixoSpritz ecosystem
+ * (PixoSpritz Studio, Console, and web surfaces).
  */
 
 import { useEffect, useRef } from 'react';
 
+/** CSS selector matching interactive focusable elements inside modal dialogs. */
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Button
+/**
+ * Styled button primitive supporting ecosystem variants and sizes.
+ * @param {object} props
+ * @param {'primary'|'secondary'|'ghost'|'danger'} [props.variant='primary'] - Visual variant.
+ * @param {'small'|'medium'|'large'} [props.size='medium'] - Control size.
+ * @param {'button'|'submit'|'reset'} [props.type='button'] - Native button type.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Button label/content.
+ * @returns {JSX.Element}
+ */
 export function Button({
   variant = 'primary',
   size = 'medium',
@@ -28,13 +36,38 @@ export function Button({
   );
 }
 
-// Input
+/**
+ * Styled text input primitive with optional validation error state.
+ * @param {object} props
+ * @param {boolean|string} [props.error] - Marks the input as invalid when truthy.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
 export function Input({ error, className = '', ...props }) {
   const cls = `ps-input${error ? ' ps-input-error' : ''}${className ? ` ${className}` : ''}`;
   return <input className={cls} {...props} />;
 }
 
-// Modal
+/**
+ * Accessible modal dialog with focus trapping, Escape-to-close, and optional embedded tab mode.
+ * @param {object} props
+ * @param {string} props.title - Dialog heading text.
+ * @param {string} [props.eyebrow] - Optional small label displayed above the title.
+ * @param {string} [props.eyebrowClassName=''] - Custom class for the eyebrow label.
+ * @param {string} [props.closeLabel='Close'] - Accessible label for the close button.
+ * @param {() => void} [props.onClose] - Invoked when dismissing the modal.
+ * @param {import('react').ReactNode} [props.children] - Modal body content.
+ * @param {import('react').ReactNode} [props.footer] - Optional footer action bar.
+ * @param {import('react').ReactNode} [props.beforeBody] - Optional slot rendered between header and body.
+ * @param {boolean} [props.wide=false] - Renders a wider modal container when true.
+ * @param {boolean} [props.embedded=false] - Renders inline as an embedded tab without backdrop/focus trap.
+ * @param {string} [props.modalClassName=''] - Extra class name for the dialog container.
+ * @param {import('react').CSSProperties} [props.modalStyle] - Inline style for the dialog container.
+ * @param {import('react').CSSProperties} [props.bodyStyle] - Inline style for the body container.
+ * @param {string} [props.bodyClassName=''] - Extra class name for the body container.
+ * @param {import('react').CSSProperties} [props.footerStyle] - Inline style for the footer container.
+ * @returns {JSX.Element}
+ */
 export function Modal({
   title,
   eyebrow,
@@ -155,7 +188,19 @@ export function Modal({
   );
 }
 
-// Field (label + input + error + hint)
+/**
+ * Form field wrapper providing label, optional required indicator, hint, and error message.
+ * @param {object} props
+ * @param {string} [props.label] - Visible field label.
+ * @param {string} [props.htmlFor] - Associated control element ID.
+ * @param {string} [props.hint] - Helper text rendered above the control.
+ * @param {string} [props.error] - Validation error message rendered below the control.
+ * @param {boolean} [props.required] - Displays a required asterisk when true.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').CSSProperties} [props.style] - Optional inline styles.
+ * @param {import('react').ReactNode} [props.children] - Form control element(s).
+ * @returns {JSX.Element}
+ */
 export function Field({ label, htmlFor, hint, error, required, className = '', style, children }) {
   return (
     <div className={`ps-field${className ? ` ${className}` : ''}`} style={style}>
@@ -172,7 +217,16 @@ export function Field({ label, htmlFor, hint, error, required, className = '', s
   );
 }
 
-// Empty state
+/**
+ * Empty state placeholder with optional icon, title, descriptive message, and primary action.
+ * @param {object} props
+ * @param {import('react').ReactNode} [props.icon] - Leading graphic or icon.
+ * @param {string} [props.title] - Headline text.
+ * @param {string} [props.message] - Supporting description.
+ * @param {import('react').ReactNode} [props.action] - Optional CTA button/control.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
 export function EmptyState({ icon, title, message, action, className = '' }) {
   return (
     <div className={`ps-empty${className ? ` ${className}` : ''}`}>
@@ -184,7 +238,14 @@ export function EmptyState({ icon, title, message, action, className = '' }) {
   );
 }
 
-// Badge
+/**
+ * Compact status/category pill badge.
+ * @param {object} props
+ * @param {'default'|'primary'|'success'|'warning'|'danger'} [props.variant='default'] - Visual variant.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Badge text/content.
+ * @returns {JSX.Element}
+ */
 export function Badge({ variant = 'default', className = '', children }) {
   return (
     <span className={`ps-badge ps-badge-${variant}${className ? ` ${className}` : ''}`}>
@@ -193,24 +254,42 @@ export function Badge({ variant = 'default', className = '', children }) {
   );
 }
 
-// Spinner
+/**
+ * Indeterminate loading spinner.
+ * @param {object} props
+ * @param {'small'|'medium'|'large'} [props.size='medium'] - Spinner size.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
 export function Spinner({ size = 'medium', className = '' }) {
   return <div className={`ps-spinner ps-spinner-${size}${className ? ` ${className}` : ''}`} />;
 }
 
-// Progress bar
-export function ProgressBar({ progress, className = '' }) {
+/**
+ * Determinate linear progress bar clamped to `[0, 1]`.
+ * @param {object} props
+ * @param {number} [props.progress=0] - Normalized progress in `[0, 1]`.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
+export function ProgressBar({ progress = 0, className = '' }) {
+  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
   return (
     <div className={`ps-progress-bar${className ? ` ${className}` : ''}`}>
-      <div
-        className="ps-progress-fill"
-        style={{ width: `${Math.round((progress || 0) * 100)}%` }}
-      />
+      <div className="ps-progress-fill" style={{ width: `${Math.round(clamped * 100)}%` }} />
     </div>
   );
 }
 
-// Panel (ED-05 shared surface container)
+/**
+ * Shared titled surface panel container.
+ * @param {object} props
+ * @param {string} [props.title] - Optional panel header title.
+ * @param {import('react').ReactNode} [props.headerActions] - Optional right-aligned header actions.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Panel body content.
+ * @returns {JSX.Element}
+ */
 export function Panel({ title, headerActions, className = '', children, ...props }) {
   return (
     <section className={`ps-panel${className ? ` ${className}` : ''}`} {...props}>
@@ -225,7 +304,16 @@ export function Panel({ title, headerActions, className = '', children, ...props
   );
 }
 
-// Tabs (ED-05 accessible shared tab strip)
+/**
+ * Accessible horizontal tab strip.
+ * @param {object} props
+ * @param {Array<{ key: string, label: string, icon?: import('react').ReactNode, disabled?: boolean }>} [props.items=[]] - Tab descriptors.
+ * @param {string} [props.activeKey] - Currently selected tab key.
+ * @param {(key: string) => void} [props.onChange] - Selection change handler.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {string} [props.ariaLabel='Tabs'] - Accessible label for the tablist.
+ * @returns {JSX.Element}
+ */
 export function Tabs({ items = [], activeKey, onChange, className = '', ariaLabel = 'Tabs' }) {
   return (
     <div
@@ -254,7 +342,14 @@ export function Tabs({ items = [], activeKey, onChange, className = '', ariaLabe
   );
 }
 
-// Tooltip (ED-05 lightweight shared tooltip wrapper)
+/**
+ * Lightweight native-title tooltip wrapper.
+ * @param {object} props
+ * @param {string} [props.text] - Tooltip text.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Wrapped trigger element.
+ * @returns {JSX.Element}
+ */
 export function Tooltip({ text, className = '', children }) {
   return (
     <span className={`ps-tooltip${className ? ` ${className}` : ''}`} title={text}>
@@ -263,7 +358,16 @@ export function Tooltip({ text, className = '', children }) {
   );
 }
 
-// IconButton (ED-05 icon-only accessible button)
+/**
+ * Accessible icon-only button with `aria-label` and `title`.
+ * @param {object} props
+ * @param {string} props.label - Accessible button name and hover title.
+ * @param {'small'|'medium'|'large'} [props.size='medium'] - Button size.
+ * @param {boolean} [props.active=false] - Highlights active toggle state when true.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @param {import('react').ReactNode} [props.children] - Icon element.
+ * @returns {JSX.Element}
+ */
 export function IconButton({
   label,
   size = 'medium',
@@ -285,7 +389,13 @@ export function IconButton({
   );
 }
 
-// Divider (ED-05 horizontal or vertical separator)
+/**
+ * Horizontal or vertical separator line.
+ * @param {object} props
+ * @param {boolean} [props.vertical=false] - Renders a vertical divider when true.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
 export function Divider({ vertical = false, className = '' }) {
   return (
     <div
@@ -296,7 +406,15 @@ export function Divider({ vertical = false, className = '' }) {
   );
 }
 
-// Toast (ED-05 notification banner)
+/**
+ * Inline status toast notification banner.
+ * @param {object} props
+ * @param {'info'|'success'|'warning'|'error'} [props.variant='info'] - Severity variant.
+ * @param {string} [props.message] - Message text; component renders `null` if empty.
+ * @param {() => void} [props.onDismiss] - Optional dismiss handler.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element|null}
+ */
 export function Toast({ variant = 'info', message, onDismiss, className = '' }) {
   if (!message) return null;
   return (
@@ -314,7 +432,15 @@ export function Toast({ variant = 'info', message, onDismiss, className = '' }) 
   );
 }
 
-// ToolInspectorLayout (ED-05 canonical 2-column stage + inspector layout)
+/**
+ * Canonical 2-column tool layout with optional top toolbar, main stage, and right inspector.
+ * @param {object} props
+ * @param {import('react').ReactNode} [props.toolbar] - Top toolbar slot.
+ * @param {import('react').ReactNode} [props.stage] - Primary stage/canvas content.
+ * @param {import('react').ReactNode} [props.inspector] - Optional right sidebar inspector.
+ * @param {string} [props.className=''] - Additional CSS class names.
+ * @returns {JSX.Element}
+ */
 export function ToolInspectorLayout({ toolbar, stage, inspector, className = '' }) {
   return (
     <div className={`ps-tool-layout${className ? ` ${className}` : ''}`}>

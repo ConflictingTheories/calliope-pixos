@@ -107,7 +107,13 @@ export function resolveTransition(effect = 'fade', options = {}) {
 
   const known = SHADER_TRANSITION_SET.has(lower);
   let shaderEffect = lower;
-  if (!known || lower === 'fade_in' || lower === 'fade_out' || lower === 'fadein' || lower === 'fadeout') {
+  if (
+    !known ||
+    lower === 'fade_in' ||
+    lower === 'fade_out' ||
+    lower === 'fadein' ||
+    lower === 'fadeout'
+  ) {
     shaderEffect = 'fade';
   }
 

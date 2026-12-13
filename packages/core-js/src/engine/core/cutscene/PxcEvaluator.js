@@ -115,7 +115,8 @@ export function reduceCameraCommand(current, subcmd, params = [], args = {}) {
  */
 export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
   const list = Array.isArray(events) ? events : [];
-  const clamped = list.length > 0 ? Math.max(0, Math.min(list.length - 1, Number(targetIndex) || 0)) : -1;
+  const clamped =
+    list.length > 0 ? Math.max(0, Math.min(list.length - 1, Number(targetIndex) || 0)) : -1;
 
   // Infer map dimensions from options or max sprite coordinates in script
   let maxCoordX = Number(options.mapWidth) || 0;
@@ -243,7 +244,12 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
       case 'transition': {
         const effect = String(ev.effect || ev.options?.effect || 'fade').toLowerCase();
         const durationMs = Number(ev.options?.duration) || 300;
-        if (effect === 'fadeoutbackdrop' || effect === 'fade' || effect === 'fade-out' || effect === 'fade_out') {
+        if (
+          effect === 'fadeoutbackdrop' ||
+          effect === 'fade' ||
+          effect === 'fade-out' ||
+          effect === 'fade_out'
+        ) {
           state.backdropUrl = null;
         } else if (effect === 'wipe') {
           state.portraitVisible = false;
@@ -311,8 +317,10 @@ export function evaluateCutsceneStateAt(events, targetIndex, options = {}) {
       case 'dialogue': {
         const actor = ev.actor || '—';
         const charInfo = state.characters[actor.toUpperCase()];
-        const rawPortrait = ev.meta?.portrait || ev.meta?.sprite || charInfo?.portrait || charInfo?.sprite || null;
-        const expr = ev.meta?.expression && ev.meta.expression !== 'neutral' ? ev.meta.expression : null;
+        const rawPortrait =
+          ev.meta?.portrait || ev.meta?.sprite || charInfo?.portrait || charInfo?.sprite || null;
+        const expr =
+          ev.meta?.expression && ev.meta.expression !== 'neutral' ? ev.meta.expression : null;
         state.speaker = actor;
         state.dialogueText = ev.text || '';
         state.expression = expr;
