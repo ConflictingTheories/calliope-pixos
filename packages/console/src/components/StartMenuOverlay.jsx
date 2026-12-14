@@ -1,0 +1,190 @@
+import { useEffect, useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
+
+const VALID_PRESETS = new Set([
+  'cobalt-filigree',
+  'illuminated-parchment',
+  'classic-crystal',
+  'storybook-walnut',
+  'obsidian-forge',
+  'royal-velvet',
+  'holo-terminal',
+  'tactical-slate',
+]);
+
+export function resolveThemePreset(manifest) {
+  const raw = manifest?.theme?.preset;
+  if (typeof raw === 'string' && VALID_PRESETS.has(raw)) return raw;
+  return 'cobalt-filigree';
+}
+
+export default function StartMenuOverlay({
+  manifest,
+  unlockedCount = 0,
+  onStart,
+  onOpenControls,
+  onOpenSaves,
+  onOpenTrophies,
+}) {
+  const startMenu = manifest?.menus?.start;
+  const items = useMemo(() => {
+    const raw = Array.isArray(startMenu?.items) && startMenu.items.length > 0
+      ? startMenu.items
+      : ['Start Game', 'Controls'];
+    return raw.map(item => (typeof item === 'string' ? item : item?.label || String(item)));
+  }, [startMenu]);
+
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [showBriefing, setShowBriefing] = useState(false);
+
+  const preset = resolveThemePreset(manifest);
+  const trophies = Array.isArray(manifest?.trophies) ? manifest.trophies : [];
+  const zones = Array.isArray(manifest?.maps) ? manifest.maps : [];
+  const title = startMenu?.title || manifest?.title || 'PixoSpritz';
+
+  const activateItem = idx => {
+    const label = items[idx] || '';
+    if (idx === 0) {
+      onStart?.();
+      return;
+    }
+    if (/control/i.test(label)) {
+      onOpenControls?.();
+      return;
+    }
+    if (/save|load|continue/i.test(label)) {
+      onOpenSaves?.();
+      return;
+    }
+    if (/troph|achieve/i.test(label)) {
+      onOpenTrophies?.();
+      return;
+    }
+    setShowBriefing(v => !v);
+  };
+
+  useEffect(() => {
+    const onKeyDown = e => {
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIndex(i => (i + 1) % items.length);
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedIndex(i => (i - 1 + items.length) % items.length);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        activateItem(selectedIndex);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (showBriefing) setShowBriefing(false);
+        else onStart?.();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  });
+
+  return (
+    <div
+      className={`start-menu-overlay start-menu-theme--${preset}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${title} Title Screen`}
+    >
+      <div className="start-menu-card">
+        <div className="start-menu-eyebrow">
+          <span>{manifest?.genre || 'PixoSpritz Cartridge'}</span>
+          {manifest?.version && <span>v{manifest.version}</span>}
+        </div>
+
+        <h1 className="start-menu-title">{title}</h1>
+
+        {manifest?.description && (
+          <p className="start-menu-synopsis">{manifest.description}</p>
+        )}
+
+        {showBriefing ? (
+          <div className="start-menu-briefing" data-testid="start-menu-briefing">
+            <div className="start-menu-briefing-header">
+              <strong>World Briefing</strong>
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={() => setShowBriefing(false)}
+              >
+                Back
+              </button>
+            </div>
+            <p>{manifest?.description || 'Explore the world and uncover its secrets.'}</p>
+            {zones.length > 0 && (
+              <div className="start-menu-meta-row">
+                <span>Zones: {zones.length}</span>
+                {Array.isArray(manifest?.modes) && manifest.modes.length > 0 && (
+                  <span>Modes: {manifest.modes.join(' · ')}</span>
+                )}
+              </div>
+            )}
+            {trophies.length > 0 && (
+              <ul className="start-menu-briefing-trophies">
+                {trophies.map(t => (
+                  <li key={t.id}>
+                    <strong>{t.title}</strong> — {t.description}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <nav className="start-menu-list" aria-label="Start Menu Options">
+            {items.map((label, idx) => {
+              const active = idx === selectedIndex;
+              return (
+                <button
+                  key={`${label}-${idx}`}
+                  type="button"
+                  className={`start-menu-item${active ? ' is-selected' : ''}`}
+                  aria-current={active ? 'true' : undefined}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onClick={() => activateItem(idx)}
+                >
+                  <span className="start-menu-cursor" aria-hidden="true">
+                    {active ? '▶' : ''}
+                  </span>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        <div className="start-menu-footer">
+          {trophies.length > 0 ? (
+            <button
+              type="button"
+              className="start-menu-trophy-pill"
+              onClick={onOpenTrophies}
+            >
+              🏆 {unlockedCount} / {trophies.length} Trophies
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="start-menu-hint">↑↓ Navigate · Enter Select</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+StartMenuOverlay.propTypes = {
+  manifest: PropTypes.object,
+  unlockedCount: PropTypes.number,
+  onStart: PropTypes.func.isRequired,
+  onOpenControls: PropTypes.func,
+  onOpenSaves: PropTypes.func,
+  onOpenTrophies: PropTypes.func,
+};

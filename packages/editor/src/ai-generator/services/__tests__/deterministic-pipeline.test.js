@@ -52,7 +52,7 @@ function createSyntheticSpritesheet(cols, rows, fw, fh, bgRgb = [255, 0, 255]) {
 }
 
 describe('Canonical Asset Layouts (pixospritz-specs/asset-layouts)', () => {
-  it('exposes canonical HD-2D contracts and resolves aliases', () => {
+  it('exposes canonical 2.5HD contracts and resolves aliases', () => {
     expect(ASSET_LAYOUTS.tacticalUnitSprite.frameWidth).toBe(64);
     expect(ASSET_LAYOUTS.tacticalUnitSprite.frameHeight).toBe(96);
     expect(ASSET_LAYOUTS.tacticalUnitSprite.footBaselineY).toBe(88);

@@ -1,11 +1,10 @@
-@mode live
-@camera target=8,5,1.2 duration=1000
-@bubble warden_vespera "Who bears ember-light into the Sanctum?" duration=2400
-Warden Vespera: Only a true Lantern Keeper may attune the Spire Core.
-@if flag:lantern_charm == true
-Soraia: Master Orin entrusted me with the Brass Lantern Charm—let our flames harmonize!
-@else
-Soraia: My lantern burns bright enough to steady the Sanctum!
-@endif
-@camera reset 320
+# Emberfall Haven — Act III: Vespera Awakening
+@transition iris_in [duration=500]
+@camera zoom 9.6 [duration=650]
+@vfx vfx/lantern_flare.vfx.json
+Vespera: The obsidian seal breaks! Can you feel the warmth rushing back through the spires, all the way down to Lantern Square?
+Keeper Aldric: The gears of the Clockwork Bridge are turning again! Emberfall Haven owes you its dawn, traveler.
+Vespera: Your lineage is now etched into the Spire's chronicle. Carry this flame into any world across the Shared Universe!
+@do setFlag vespera_awakened true
+@camera pop 350
 @end

@@ -1,3 +1,12 @@
-Hero: The Spire Guardian is down and the Skyward Citadel shines clear!
-Ranger Lyra: Incredible footwork! Every leap, strike, and relic recovery - textbook heroics!
+# Skyward Citadel — Finale: Crown of the Wind
+@char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
+@char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
+@transition iris_in [duration=500]
+@camera zoom 9.6 [duration=600]
+@vfx vfx/sun_relic_burst.vfx.json
+Lyra: You did it! The Spire Guardian shattered—the wind-vanes across the entire Skyward Citadel are spinning free again!
+Hero: What a view from the summit... you can see every floating keep from here to the horizon.
+Lyra: The Citadel's relics are safe and the sky-lanes are open. Ready for the next climb, Sky Strider?
+@do setFlag skyward_victory_seen true
+@camera pop 350
 @end

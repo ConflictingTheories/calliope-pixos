@@ -12,7 +12,7 @@ PixoSpritz has two rendering subsystems in `packages/core-js`: the WebGL2 render
 - `renderParticles()` — particle system rendering
 - `updateTransition()` — active transition advancement
 - `startTransition({ effect, direction, duration })` — shader-based transitions (`fade`, `cross`, `swirl`, `blur`, `iris_in`, `iris_out`, `diamond_wipe`, `pixel_dissolve`, `curtain`, `wipe`, etc.)
-- `camera` — HD-2D tactical camera with `pushCutaway`, `popCutaway`, `snapYaw`, `bindTarget`, `unbindTarget`, `focusOn`, `enableOrbitMode`, `disableOrbitMode`, `snapshot`, `restore`
+- `camera` — 2.5HD tactical camera with `pushCutaway`, `popCutaway`, `snapYaw`, `bindTarget`, `unbindTarget`, `focusOn`, `enableOrbitMode`, `disableOrbitMode`, `snapshot`, `restore`
 - `cameraEffects` — shake (`startShake`/`stopShake`), zoom (`resetZoom`), flash
 
 ## Pixel VFX Overlay (`PixelVfxOverlayRenderer`)

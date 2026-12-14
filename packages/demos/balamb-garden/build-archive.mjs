@@ -137,7 +137,7 @@ function buildStairGeometry(dir, steps = 4) {
 }
 
 function buildBridgeDeckGeometry() {
-  // Flat traversable stone/timber span (z=0.01) flanked by raised HD-2D side parapets (z=0..0.28)
+  // Flat traversable stone/timber span (z=0.01) flanked by raised 2.5HD side parapets (z=0..0.28)
   const verts = [];
   const surfs = [];
   addBox(verts, surfs, 0, 0, -0.02, 1, 1, 0.01, false);

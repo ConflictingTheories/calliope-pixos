@@ -1,5 +1,5 @@
 """
-Octopath Traveler / FF8 HD-2D slender pixel-art character sprites, creatures,
+Octopath Traveler / FF8 2.5HD slender pixel-art character sprites, creatures,
 interactive props, and 12 hand-painted environmental diorama props.
 
 Rendered natively at full cell resolution (64x80 for characters/mid-props,
@@ -49,7 +49,7 @@ RAMPS: Dict[str, Ramp5] = {
 
 
 class HD2DCanvas:
-  """Native fine-resolution HD-2D sprite canvas with 5-tone shading & 1px selective outline."""
+  """Native fine-resolution 2.5HD sprite canvas with 5-tone shading & 1px selective outline."""
 
   def __init__(self, w: int, h: int):
     self.w = w

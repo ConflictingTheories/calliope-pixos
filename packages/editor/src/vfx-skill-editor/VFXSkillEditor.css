@@ -100,7 +100,7 @@
 .vfx-skill-editor__canvas-wrap {
   display: flex;
   justify-content: center;
-  background: #090d1a;
+  background: var(--color-bg-base);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
   overflow: hidden;
@@ -232,7 +232,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: var(--color-warning, #fbbf24);
+  background: var(--color-warning);
   pointer-events: none;
   z-index: 3;
 }
@@ -245,8 +245,8 @@
   padding: 0 5px;
   border-radius: 3px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background: var(--color-accent-primary, #3b82f6);
-  color: #fff;
+  background: var(--color-info);
+  color: var(--color-text-primary);
   font-size: 9px;
   font-family: var(--font-mono);
   line-height: 14px;
@@ -257,7 +257,7 @@
 }
 
 .vfx-skill-editor__kf-pill.is-selected {
-  outline: 2px solid var(--color-warning, #fbbf24);
+  outline: 2px solid var(--color-warning);
   z-index: 4;
 }
 

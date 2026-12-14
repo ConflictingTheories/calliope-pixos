@@ -11,7 +11,7 @@
 
 import { useRef, useState, useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Panel, Message } from '../ui';
+import { Panel, Message } from '@pixospritz/ui/studio';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 
 const EMPTY_TEXTURES = {};

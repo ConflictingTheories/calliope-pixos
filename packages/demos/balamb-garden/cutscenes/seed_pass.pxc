@@ -1,5 +1,13 @@
-@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
-Hmph... Shiva's chill cuts deep. You have proven worthy—my flame is now yours to Junction!
-@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
-Congratulations, Squall! Ifrit has acknowledged you—welcome one step closer to SeeD!
+# Balamb Garden — Finale: Guardian Force Bound
+@char Squall sprite=sprites/squall.json portrait=textures/portraits/squall.png
+@char Quistis sprite=sprites/quistis.json portrait=textures/portraits/quistis.png
+@char Ifrit sprite=sprites/ifrit.json portrait=textures/portraits/ifrit.png
+@transition iris_in [duration=500]
+@camera zoom 10.0 [duration=600]
+@vfx vfx/hellfire.vfx.json
+Ifrit: Impressive, cadet. Your resolve endures the flame. I shall lend my strength to your Junction.
+Quistis: Fire Cavern trial complete—and well within the exam clock. Return to Balamb Garden to report your SeeD rank, or challenge the harbor masters at Triple Triad!
+Squall: ...One step closer.
+@do setFlag ff8_seed_certified true
+@camera pop 320
 @end

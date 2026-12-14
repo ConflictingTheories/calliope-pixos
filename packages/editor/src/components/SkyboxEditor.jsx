@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Modal } from '@pixospritz/ui';
-import { SelectPicker } from '../ui';
+import { SelectPicker } from '@pixospritz/ui/studio';
 import './SkyboxEditor.css';
 
 const PRESETS = [

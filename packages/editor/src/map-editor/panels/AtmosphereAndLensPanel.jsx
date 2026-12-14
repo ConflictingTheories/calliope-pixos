@@ -3,17 +3,17 @@
  *   PixoSpritz – Editor – Map Atmosphere, Lighting & Lens Panel
  * ---------------------------------------------------------------
  * Modular inspector for zone sun/hemisphere lighting, atmospheric
- * fog, look presets, bloom, HD-2D tilt-shift depth-of-field, color
+ * fog, look presets, bloom, 2.5HD tilt-shift depth-of-field, color
  * grading, and retro post-processing effects.
  */
 
 import PropTypes from 'prop-types';
-import { InputNumber } from '../../ui';
+import { InputNumber } from '@pixospritz/ui/studio';
 
 export const ATMOSPHERE_LOOK_PRESETS = [
   {
     id: 'hd2d_sunlit',
-    label: 'HD-2D Sunlit',
+    label: '2.5HD Sunlit',
     swatch: 'linear-gradient(135deg, #6ba3e8 0%, #f5deb3 55%, #5b7f4b 100%)',
     atmosphere: {
       sunColor: [1.0, 0.95, 0.84],
@@ -314,7 +314,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
   const grain = pp.filmGrain || {};
   const crt = pp.crt || {};
 
-  // Visual preview coordinates for the HD-2D tilt-shift focal band (0 = top, 1 = bottom)
+  // Visual preview coordinates for the 2.5HD tilt-shift focal band (0 = top, 1 = bottom)
   const focusY = Math.max(0, Math.min(1, focal.focusY ?? 0.5));
   const focusRange = Math.max(0.02, Math.min(0.8, focal.focusRange ?? 0.22));
   const bandTopPct = Math.max(0, (focusY - focusRange * 0.5) * 100);
@@ -500,7 +500,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
         )}
       </section>
 
-      {/* HD-2D Lens Focal Shift (Tilt-Shift DoF) */}
+      {/* 2.5HD Lens Focal Shift (Tilt-Shift DoF) */}
       <section className="map-atmo-card">
         <div className="map-atmo-card__head">
           <label className="map-editor__toggle">
@@ -515,7 +515,7 @@ export function AtmosphereAndLensPanel({ map, setMap, setDirty }) {
                 )
               }
             />
-            <span>Lens Focus (HD-2D DoF)</span>
+            <span>Lens Focus (2.5HD DoF)</span>
           </label>
         </div>
         {focal.enabled && (

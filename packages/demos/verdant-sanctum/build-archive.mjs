@@ -690,7 +690,7 @@ putJson('tilesets/garden/tiles.json', {
   BRAZIER: ['BRAZIER_BASE_3D', 'ROSEWOOD_WALL', 0, 'BRAZIER_FLAME_3D', 'BRAZIER_1', 0],
 });
 
-// Character sprites & portraits (distinct HD-2D archetypes)
+// Character sprites & portraits (distinct 2.5HD archetypes)
 const CHARACTERS = {
   aurelia: {
     archetype: 'knight',
@@ -2327,6 +2327,16 @@ putJson('manifest.json', {
     'audio/sfx/spell.ogg',
   ],
   cutscenes: ['cutscenes/sanctum_intro.pxc', 'cutscenes/bastion_victory.pxc'],
+  byoc: {
+    enabled: true,
+    policy: 'universe',
+    allowedUniverses: ['pixospritz-festival'],
+    allowCrossWorldWardrobe: true,
+    allowCrossWorldItems: true,
+    allowCrossWorldSkills: true,
+    allowCrossWorldStats: false,
+    resetToLevel1: false,
+  },
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),
   triggers: writtenFiles.filter(f => f.startsWith('triggers/')),
   theme: {

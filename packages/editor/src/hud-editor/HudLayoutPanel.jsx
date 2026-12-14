@@ -13,7 +13,7 @@ import {
   HUD_THEME_PRESETS,
   resolveHudLayout,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Button, Input } from '../ui';
+import { Button, Input } from '@pixospritz/ui/studio';
 
 export default function HudLayoutPanel({
   layout,

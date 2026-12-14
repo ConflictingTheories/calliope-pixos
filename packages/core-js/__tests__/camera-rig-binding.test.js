@@ -146,7 +146,7 @@ describe('Camera Rig, Projection Handedness & Binding', () => {
     expect(camera.yaw).toBe(before.yaw);
   });
 
-  it('auto-follows avatar by default, supports explicit bind/unbind, and survives HD-2D & cutaways', () => {
+  it('auto-follows avatar by default, supports explicit bind/unbind, and survives 2.5HD & cutaways', () => {
     const { camera, spriteMap } = createHarness({
       orin: { id: 'orin', pos: { x: 14, y: 12, z: 1 } },
     });
@@ -158,7 +158,7 @@ describe('Camera Rig, Projection Handedness & Binding', () => {
     expect(camera.cameraTarget.x).toBeCloseTo(11, 1);
     expect(camera.cameraTarget.y).toBeCloseTo(9, 1);
 
-    // Explicit bind survives HD-2D preset and yaw snap
+    // Explicit bind survives 2.5HD preset and yaw snap
     camera.bindTarget('orin', { snap: true });
     expect(camera.getBoundTarget()).toBe('orin');
     expect(camera.cameraTarget.x).toBeCloseTo(14, 3);

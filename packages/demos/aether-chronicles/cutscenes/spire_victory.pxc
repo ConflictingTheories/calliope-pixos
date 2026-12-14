@@ -1,6 +1,14 @@
+# Aether Chronicles — Finale: Sovereign of the Eco Bastion
 @char Kael sprite=sprites/kael.json portrait=textures/portraits/kael.png
 @char Lyra sprite=sprites/lyra.json portrait=textures/portraits/lyra.png
-@camera shake 0.3 250
-Lyra: The Sentinel's core is stabilized! The Eco Bastion is safe!
-Kael: Let's head back to the Sanctuary.
+@char Pip sprite=sprites/pip.json portrait=textures/portraits/pip.png
+@transition iris_in [duration=500]
+@camera zoom 9.8 [duration=650]
+@vfx vfx/geo_chain_burst.vfx.json
+Lyra: The Spire Core is stabilizing! The Sentinel has stood down—and look, the Precursor star-chart is projecting across the sky!
+Kael: Those coordinates point beyond the Bastion... toward the outer colonies of the Aether Frontier.
+Pip: We actually pulled it off, dood! Wait—does that mean our next mission is off-world?!
+Kael: Keep your pack light, Pip. The real expedition starts now.
+@do setFlag aether_spire_cleared true
+@camera pop 350
 @end

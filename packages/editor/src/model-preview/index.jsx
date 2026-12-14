@@ -715,6 +715,8 @@ function ModelPreview({
   error,
   missingRefs,
   onBakeToSprite,
+  onImportModel,
+  onOpenBaker,
 }) {
   if (error) {
     return (
@@ -741,13 +743,64 @@ function ModelPreview({
         className="editor-tool-container"
         style={{
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: '0.75rem',
           height: '100%',
-          color: '#888',
+          padding: '2rem',
+          textAlign: 'center',
+          color: 'var(--color-text-secondary)',
         }}
       >
-        No model content to preview.
+        <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--color-text-primary)' }}>
+          No 3D Model Open
+        </h3>
+        <p style={{ margin: 0, maxWidth: 400, fontSize: '0.85rem', lineHeight: 1.5 }}>
+          Select any <code>.glb</code>, <code>.gltf</code>, or <code>.obj</code> model from Assets,
+          import a 3D mesh into your cartridge, or open the 3D-to-2.5HD Sprite Baker.
+        </p>
+        {(onImportModel || onOpenBaker) && (
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+            {onImportModel && (
+              <button
+                type="button"
+                onClick={onImportModel}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-sm, 4px)',
+                  border: '1px solid var(--color-brand-secondary)',
+                  background: 'var(--color-brand-secondary-muted)',
+                  color: 'var(--color-text-primary)',
+                  font: 'inherit',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Import .glb / .gltf / .obj…
+              </button>
+            )}
+            {onOpenBaker && (
+              <button
+                type="button"
+                onClick={onOpenBaker}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-sm, 4px)',
+                  border: '1px solid var(--color-border-default)',
+                  background: 'var(--color-bg-elevated)',
+                  color: 'var(--color-text-primary)',
+                  font: 'inherit',
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Open 3D Sprite Baker
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -830,6 +883,8 @@ ModelPreview.propTypes = {
   error: PropTypes.string,
   missingRefs: PropTypes.arrayOf(PropTypes.string),
   onBakeToSprite: PropTypes.func,
+  onImportModel: PropTypes.func,
+  onOpenBaker: PropTypes.func,
 };
 
 export default ModelPreview;

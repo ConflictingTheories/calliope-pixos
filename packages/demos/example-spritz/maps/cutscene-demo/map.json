@@ -1,18 +1,32 @@
 {
-  "bounds": [0, 0, 17, 8],
+  "bounds": [
+    0,
+    0,
+    17,
+    8
+  ],
   "tileset": "common",
   "audioSrc": "calm-escape.mp3",
   "sprites": [
     {
       "id": "avatar",
       "type": "characters/male",
-      "pos": [7, 5, 0],
-      "facing": "Down"
+      "pos": [
+        7,
+        5,
+        0
+      ],
+      "facing": "Down",
+      "bindCamera": true
     },
     {
       "id": "quest-npc",
       "type": "npc/air-knight",
-      "pos": [7, 2, 0],
+      "pos": [
+        7,
+        2,
+        0
+      ],
       "facing": "Down",
       "metadata": {
         "name": "Quest Giver",

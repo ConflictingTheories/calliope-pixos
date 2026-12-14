@@ -28,7 +28,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
-import { SelectPicker } from '../ui';
+import { SelectPicker } from '@pixospritz/ui/studio';
 import './NewFileDialog.css';
 
 const TEMPLATES = [

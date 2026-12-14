@@ -16,7 +16,7 @@ import {
   resolveHudLayout,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui/studio';
 import ThemeControlsPanel from './ThemeControlsPanel.jsx';
 import HudLayoutPanel from './HudLayoutPanel.jsx';
 import HudStagePreview from './HudStagePreview.jsx';
@@ -25,6 +25,7 @@ import './hud-editor.css';
 export default function HudEditorTool({
   manifest = null,
   onSaveManifest = null,
+  onSaveUiTheme = null,
   tabId = 'hud-editor',
 }) {
   const [liveManifest, setLiveManifest] = useState(manifest);
@@ -83,8 +84,23 @@ export default function HudEditorTool({
         theme: cleanTheme,
         hud: cleanHud,
       });
+      if (typeof onSaveUiTheme === 'function') {
+        await onSaveUiTheme({
+          id: cleanTheme.preset || 'custom-theme',
+          name: HUD_THEME_PRESETS[cleanTheme.preset]?.name || cleanTheme.preset || 'Custom Theme',
+          ...cleanTheme,
+          ...(themeDraft?.borderImage ? { borderImage: themeDraft.borderImage } : {}),
+          ...(themeDraft?.nineSlice ? { nineSlice: themeDraft.nineSlice } : {}),
+          ...(themeDraft?.cursorSprite ? { cursorSprite: themeDraft.cursorSprite } : {}),
+          ...(themeDraft?.sfx ? { sfx: themeDraft.sfx } : {}),
+        });
+      }
       setDirty(false);
-      setIoNotice('Saved HUD & theme to manifest.json');
+      setIoNotice(
+        typeof onSaveUiTheme === 'function'
+          ? 'Saved HUD & theme to manifest.json and ui/theme.json'
+          : 'Saved HUD & theme to manifest.json'
+      );
     } finally {
       setSaving(false);
     }
@@ -256,5 +272,6 @@ export default function HudEditorTool({
 HudEditorTool.propTypes = {
   manifest: PropTypes.object,
   onSaveManifest: PropTypes.func,
+  onSaveUiTheme: PropTypes.func,
   tabId: PropTypes.string,
 };

@@ -1,27 +1,58 @@
-# Tutorial 7: Characters, State Database & Runtime Save Slots
+# Tutorial 07 — Characters, RPG Database & Runtime Save Slots
 
-**Time:** ~12 minutes  
-**Perspectives:** Craft · Story  
-**Goal:** Manage a playable cast in Character Builder, keep `data/statuses.json` as the single source of truth, and test live player save slots in Playtest.
+**Level:** Intermediate · **Duration:** 12 min · **Perspectives:** Craft → Story
 
-## 1. Manage Your Cast in Character Builder
+PixoSpritz separates **visual rigs** (`sprites/*.json`), **character sheets** (`characters/*.json`), **shared RPG tables** (`data/*.json`), and **runtime persistence** (`manifest.saveConfig` + `StateRegistry`) so a single hero can explore zones, fight tactical battles, and carry progress across save slots or Shared Universes.
 
-1. Open **Craft -> Character Builder**. The left **Cast Roster** lists every `characters/*.json` file in your project.
-2. Click **+ New** or **Duplicate** to create a hero without accidentally overwriting an existing file. Character IDs are read-only in the form and only change via explicit **Rename**.
-3. Status effects are read directly from `data/statuses.json` — click **Edit Statuses** to jump straight to the State Database table.
+---
 
-## 2. Author Structured Tables in the State Database
+## Step 1 — Create Your Cast in Craft → Character Builder
 
-1. Switch to **Story -> State Database** (`data/flags.json`, `data/classes.json`, `data/skills.json`, `data/items.json`, `data/statuses.json`).
-2. Use the **Characters** roster table to jump between character JSON files and class/skill references.
-3. For nested objects (like stat modifiers or drop tables), use the inline **Key / Value** structured editor instead of raw JSON text.
+1. Open **Craft → Character Builder**.
+2. Click **New Character** and enter an ID (e.g. `kael`).
+3. Assign the character's base sprite (`sprites/kael.json`), portrait (`textures/portraits/kael.png`), class (`vanguard`), and starting stats (`hp: 180`, `mp: 60`, `atk: 26`, `def: 18`, `spd: 14`).
+4. Click **Save Character** to write `characters/kael.json`.
 
-## 3. Configure & Test Player Save Slots
+## Step 2 — Author Classes, Skills, Items & Statuses in Story → RPG Database
 
-1. Click **Game Save Settings** in the State Database header (or open **Project Settings -> Display, Audio & Game Saves**) to configure `saveConfig` (`maxSlots`, `autosave`, `includeFlags`, `includeInventory`).
-2. Press `Ctrl+T` to launch **Playtest**, then click **Saves** in the top bar to open the **Playtest Save & Flag Inspector**.
-3. Toggle live `StateRegistry` flags, save into Slot 1, walk to another zone, and click **Load** to verify full state restoration.
+1. Switch to **Story → RPG Database**.
+2. Populate the shared tables that your combat modes and menus query:
+   - **`data/classes.json`** — job archetypes, stat growth curves, and equippable gear tags.
+   - **`data/skills.json`** — active abilities with `mpCost`, `power`, `element`, and linked `vfx` timeline (`vfx/eco_surge.vfx.json`).
+   - **`data/items.json`** — consumables, key items, and relics.
+   - **`data/statuses.json`** — single source of truth for buffs and debuffs (`haste`, `poison`, `shield`, `burn`).
 
-## Next Step
+```json
+{
+  "id": "eco_surge",
+  "name": "Eco Surge",
+  "mpCost": 18,
+  "power": 1.65,
+  "element": "aether",
+  "vfx": "vfx/eco_surge.vfx.json",
+  "description": "Channels Precursor energy into a sweeping radial blast."
+}
+```
 
-Continue to [Tutorial 8: Triggers, Behaviors, VFX Hooks & Live Debugging](08-triggers-behaviors-and-debugging.md).
+## Step 3 — Configure Runtime Save Slots & Flags
+
+1. Open **Project Settings → Display, Audio & Saves** (or edit `manifest.json`) and verify `saveConfig`:
+
+```json
+"saveConfig": {
+  "enabled": true,
+  "maxSlots": 3,
+  "autosave": true,
+  "includeFlags": true,
+  "includeInventory": true
+}
+```
+
+2. In **Story → RPG Database → Flags (`data/flags.json`)**, document your quest milestones (e.g. `spire_unlocked`, `boss_defeated`, `relics_found`) so triggers and cutscenes share consistent names.
+3. In PixoScript, read and write persistent flags with `pixos.get_flag(key)` and `pixos.set_flag(key, value)`.
+
+## Step 4 — Verify Save/Load Round-Trip in Playtest
+
+1. Press **Ctrl+T / Cmd+T** to playtest.
+2. Trigger a flag change (talk to an NPC or open a chest), then open the **Saves & Avatar** drawer and save to **Slot 1**.
+3. Reload the zone or restart Playtest and click **Load** on **Slot 1**—confirm your position, HP/MP, inventory, and quest flags restore cleanly.

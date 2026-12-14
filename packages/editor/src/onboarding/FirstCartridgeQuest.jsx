@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, X } from 'lucide-react';
 import {
+  QUEST_STAGES,
   QUEST_STEPS,
   TARGET_PROMISE_MINUTES,
   formatQuestDuration,
@@ -70,35 +71,50 @@ export default function FirstCartridgeQuest({ quest, onDismiss, onReset, onActio
 
       {!collapsed && (
         <>
-          <ol className="first-quest__steps">
-            {QUEST_STEPS.map(step => {
-              const isDone = Boolean(quest[step.id]);
-              const actionLabel =
-                !isDone && step.id === nextStepId && onAction ? ACTION_LABELS[step.id] : null;
+          <div className="first-quest__stages">
+            {QUEST_STAGES.map(stage => {
+              const stageSteps = QUEST_STEPS.filter(s => s.stage === stage.id);
+              const stageDone = stageSteps.every(s => Boolean(quest[s.id]));
               return (
-                <li key={step.id} className={isDone ? 'is-done' : ''}>
-                  {isDone ? (
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                  ) : (
-                    <Circle size={14} aria-hidden="true" />
-                  )}
-                  <span>
-                    <strong>{step.label}</strong>
-                    {!isDone && <small>{step.hint}</small>}
-                    {actionLabel && (
-                      <button
-                        type="button"
-                        className="first-quest__action"
-                        onClick={() => onAction(step.id)}
-                      >
-                        {actionLabel}
-                      </button>
-                    )}
-                  </span>
-                </li>
+                <div key={stage.id} className="first-quest__stage">
+                  <div className={`first-quest__stage-title${stageDone ? ' is-complete' : ''}`}>
+                    {stage.title}
+                  </div>
+                  <ol className="first-quest__steps">
+                    {stageSteps.map(step => {
+                      const isDone = Boolean(quest[step.id]);
+                      const actionLabel =
+                        !isDone && step.id === nextStepId && onAction
+                          ? ACTION_LABELS[step.id]
+                          : null;
+                      return (
+                        <li key={step.id} className={isDone ? 'is-done' : ''}>
+                          {isDone ? (
+                            <CheckCircle2 size={14} aria-hidden="true" />
+                          ) : (
+                            <Circle size={14} aria-hidden="true" />
+                          )}
+                          <span>
+                            <strong>{step.label}</strong>
+                            {!isDone && <small>{step.hint}</small>}
+                            {actionLabel && (
+                              <button
+                                type="button"
+                                className="first-quest__action"
+                                onClick={() => onAction(step.id)}
+                              >
+                                {actionLabel}
+                              </button>
+                            )}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
               );
             })}
-          </ol>
+          </div>
           <div className="first-quest__footer">
             {complete ? (
               <>

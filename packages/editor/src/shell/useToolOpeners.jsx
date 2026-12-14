@@ -1,17 +1,42 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { getTool, resolveToolForFile, SCRIPT_EDITOR_EXTENSIONS } from './toolRegistry.js';
-import { getPerspectiveForTool, getDefaultToolForPerspective } from './perspectives.js';
-import { reportSaveOk, reportSaveError } from './saveStatus.js';
-import { createPreviewUrl } from '../shared/blobUrls.js';
-import { loadTilesetWithExtends } from '../shared/extends-utils.js';
+import {
+  getPerspectiveForTool,
+  getDefaultToolForPerspective,
+  getWorkspaceById,
+  getWorkspaceForTool,
+} from './perspectives.js';
+import { reportSaveOk } from './saveStatus.js';
 import { resolveMonacoLanguage } from '../shared/monaco-languages.js';
-import { resolveAssetPath } from '../map-editor/model/mapDocument.js';
 import { SIDECARS } from './useAssetCatalog.js';
-import { debug } from '../shared/debug-logger.js';
 import { getZipEntries } from './zipHelpers.js';
+import { openModelPreviewEntry } from './openers/modelPreviewOpener.jsx';
+import {
+  openScriptEditorEntry,
+  openImagePreviewEntry,
+  openAudioPreviewEntry,
+  openSpriteBakerEntry,
+  openSpriteEditorEntry,
+  openAIGeneratorEntry,
+} from './openers/mediaOpeners.jsx';
+import { openMapEditorEntry } from './openers/mapOpener.jsx';
+import {
+  buildTilesetSiblingsForPath,
+  openTileEditorEntry,
+  openGeometryEditorEntry,
+  openTilesetEditorEntry,
+} from './openers/tilesetOpeners.jsx';
+import { openCutsceneToolEntry } from './openers/cutsceneOpener.jsx';
+import {
+  openTilesetWorkspaceTool,
+  openAvatarViewerWorkspaceTab,
+  openModelPreviewEmptyTab,
+  openOverviewTabEntry,
+} from './openers/workspaceOpeners.jsx';
 import SkyboxEditor from '../components/SkyboxEditor.jsx';
 
 const AudioPreview = getTool('audio-preview').component;
+const AvatarArchiveViewer = getTool('avatar-viewer').component;
 const ModelPreview = getTool('model-preview').component;
 const SpriteBaker = getTool('sprite-baker').component;
 const UnifiedMapEditor = getTool('map-editor').component;
@@ -105,649 +130,108 @@ export function useToolOpeners({
   const bus = toolCore.bus;
   const handleAssetSelectRef = useRef(null);
   const handleRailToolSelectRef = useRef(null);
+  const lastToolByWorkspaceRef = useRef({});
+  useEffect(() => {
+    const ws = getWorkspaceForTool(activeTool);
+    if (ws) lastToolByWorkspaceRef.current[ws.id] = activeTool;
+  }, [activeTool]);
 
   const renderScriptEditor = useCallback(
-    async (entry, lang, initialLine = null) => {
-      const script = await getData(entry, true);
-      const fullPath = getEntryFullPath(entry);
-      openTab(
-        fullPath,
-        entry.name,
-        <ScriptEditorTool
-          key={fullPath}
-          documentPath={fullPath}
-          core={toolCore}
-          text={script}
-          initialProps={{
-            lang,
-            type: 'script-only',
-            initialLine,
-            onOpenAsset: (targetPath, opts) => handleAssetSelectRef.current?.(targetPath, opts),
-            onOpenMode: modeName =>
-              handleRailToolSelectRef.current?.('mode-editor', { mode: modeName }),
-          }}
-        />
-      );
-    },
+    (entry, lang, initialLine = null) =>
+      openScriptEditorEntry({
+        entry,
+        lang,
+        initialLine,
+        getData,
+        getEntryFullPath,
+        openTab,
+        toolCore,
+        ScriptEditorTool,
+        handleAssetSelectRef,
+        handleRailToolSelectRef,
+      }),
     [getData, getEntryFullPath, toolCore, openTab]
   );
 
   const renderImagePreview = useCallback(
-    async entry => {
-      const imageBytes = await getData(entry, false);
-      const extension = entry.name.split('.').pop().toLowerCase();
-      const mime = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
-      const fullPath = getEntryFullPath(entry);
-      openTab(
-        fullPath,
-        entry.name,
-        <ImagePreviewTool
-          key={fullPath}
-          documentPath={fullPath}
-          core={toolCore}
-          imageBytes={imageBytes}
-          mime={mime}
-        />,
-        'preview'
-      );
-    },
+    entry =>
+      openImagePreviewEntry({
+        entry,
+        getData,
+        getEntryFullPath,
+        openTab,
+        toolCore,
+        ImagePreviewTool,
+      }),
     [getData, getEntryFullPath, openTab, toolCore]
   );
 
   const renderAudioPreview = useCallback(
-    async entry => {
-      const audioBytes = await getData(entry, false);
-      const extension = entry.name.split('.').pop().toLowerCase();
-      const mime = `audio/${extension}`;
-      const tabId = getEntryFullPath(entry);
-      const url = createPreviewUrl(audioBytes, mime);
-      previewUrlsRef.current.set(tabId, url);
-      openTab(tabId, entry.name, <AudioPreview key={tabId} content={url} />, 'preview');
-    },
+    entry =>
+      openAudioPreviewEntry({
+        entry,
+        getData,
+        getEntryFullPath,
+        openTab,
+        previewUrlsRef,
+        AudioPreview,
+      }),
     [getData, getEntryFullPath, openTab, previewUrlsRef]
   );
 
   const renderSpriteBaker = useCallback(
-    (initialModel = null) => {
-      openTab(
-        'sprite-baker',
-        '3D Sprite Baker',
-        <SpriteBaker
-          key={`sprite-baker-${initialModel?.name || 'default'}`}
-          initialModelUrl={initialModel?.url || null}
-          initialModelName={initialModel?.name || ''}
-          initialMtlContent={initialModel?.mtlContent || ''}
-          initialTextures={initialModel?.textures || null}
-          hasPackage={Boolean(zip)}
-          onImportBakedSprite={handleImportBakedSprite}
-          onImportBakedLayerSet={handleImportBakedLayerSet}
-        />,
-        'tool'
-      );
-    },
+    (initialModel = null) =>
+      openSpriteBakerEntry({
+        initialModel,
+        openTab,
+        zip,
+        SpriteBaker,
+        handleImportBakedSprite,
+        handleImportBakedLayerSet,
+      }),
     [openTab, zip, handleImportBakedSprite, handleImportBakedLayerSet]
   );
   const renderSpriteBakerRef = useRef(renderSpriteBaker);
   renderSpriteBakerRef.current = renderSpriteBaker;
 
   const renderModelPreview = useCallback(
-    async entry => {
-      const extension = entry.name.split('.').pop().toLowerCase();
-      const getEntryPath = ent => {
-        if (ent.fullName) return ent.fullName;
-        const parts = [];
-        let current = ent;
-        while (current && current.name) {
-          parts.unshift(current.name);
-          current = current.parent;
-        }
-        return parts.join('/');
-      };
-
-      const entryPath = getEntryPath(entry);
-      const modelDir = entryPath.substring(0, entryPath.lastIndexOf('/') + 1);
-      const allEntries = getZipEntries(zip).filter(e => !e.directory);
-
-      if (extension === 'obj') {
-        const objBytes = await getData(entry, false);
-        const objText = new TextDecoder().decode(objBytes);
-        const mtlMatch = objText.match(/mtllib\s+(.+)/i);
-        const mtlFileName = mtlMatch ? mtlMatch[1].trim() : null;
-
-        let mtlContent = '';
-        const materials = {};
-        if (mtlFileName) {
-          const mtlPath = modelDir + mtlFileName;
-          const mtlEntry = allEntries.find(e => (e.fullName || e.name) === mtlPath);
-          if (mtlEntry) {
-            const mtlBytes = await getData(mtlEntry, false);
-            mtlContent = new TextDecoder().decode(mtlBytes);
-            const lines = mtlContent.split(/\r?\n/);
-            let currentMaterial = null;
-            for (const line of lines) {
-              const parts = line.trim().split(/\s+/);
-              if (parts[0] === 'newmtl') {
-                currentMaterial = parts[1];
-                materials[currentMaterial] = {};
-              } else if (currentMaterial && parts[0] === 'map_Kd') {
-                materials[currentMaterial].map_Kd = parts.slice(1).join(' ');
-              }
-            }
-          }
-        }
-
-        const textures = {};
-        for (const matName of Object.keys(materials)) {
-          const mat = materials[matName];
-          if (mat.map_Kd) {
-            const texPath = modelDir + mat.map_Kd;
-            const texEntry = allEntries.find(e => (e.fullName || e.name) === texPath);
-            if (texEntry) {
-              const texBytes = await getData(texEntry, false);
-              const texExt = mat.map_Kd.split('.').pop().toLowerCase();
-              const texMime = `image/${texExt === 'jpg' ? 'jpeg' : texExt}`;
-              textures[mat.map_Kd] = toDataUri(texBytes, texMime);
-            }
-          }
-        }
-
-        openTab(
-          getEntryFullPath(entry),
-          entry.name,
-          <ModelPreview
-            key={getEntryFullPath(entry)}
-            fileName={entry.name}
-            content={objText}
-            mtlContent={mtlContent}
-            textures={textures}
-            textureBasePath={modelDir}
-            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
-          />,
-          'preview'
-        );
-      } else if (extension === 'gltf') {
-        const modelBytes = await getData(entry, false);
-        const modelTabId = getEntryFullPath(entry);
-        let gltfJson = null;
-        let parseError = null;
-        try {
-          gltfJson = JSON.parse(new TextDecoder().decode(modelBytes));
-        } catch (e) {
-          parseError = e && e.message ? e.message : 'unknown parse error';
-        }
-        if (!gltfJson) {
-          openTab(
-            modelTabId,
-            entry.name,
-            <ModelPreview
-              key={modelTabId}
-              fileName={entry.name}
-              error={`Could not preview ${entry.name}: the file is not valid JSON (${parseError}).`}
-            />,
-            'preview'
-          );
-          return;
-        }
-
-        const isExternalRef = uri =>
-          typeof uri === 'string' &&
-          uri.length > 0 &&
-          !uri.startsWith('data:') &&
-          !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(uri);
-        const normalizePath = p => {
-          const out = [];
-          for (const part of p.split('/')) {
-            if (part === '' || part === '.') continue;
-            if (part === '..') {
-              if (out.length > 0) out.pop();
-            } else {
-              out.push(part);
-            }
-          }
-          return out.join('/');
-        };
-        const findEntryForRef = ref => {
-          let decoded = ref;
-          try {
-            decoded = decodeURIComponent(ref);
-          } catch {
-            // keep raw ref
-          }
-          const resolved = normalizePath(modelDir + decoded);
-          return allEntries.find(e => (e.fullName || e.name) === resolved) || null;
-        };
-        const guessImageMime = ref => {
-          const ext = ref.split('?')[0].split('.').pop().toLowerCase();
-          const lookup = {
-            png: 'image/png',
-            jpg: 'image/jpeg',
-            jpeg: 'image/jpeg',
-            webp: 'image/webp',
-            gif: 'image/gif',
-            bmp: 'image/bmp',
-          };
-          return lookup[ext] || 'image/png';
-        };
-
-        const refs = [];
-        (gltfJson.buffers || []).forEach(b => {
-          if (isExternalRef(b.uri))
-            refs.push({ holder: b, uri: b.uri, mime: 'application/octet-stream' });
-        });
-        (gltfJson.images || []).forEach(img => {
-          if (isExternalRef(img.uri))
-            refs.push({
-              holder: img,
-              uri: img.uri,
-              mime: img.mimeType || guessImageMime(img.uri),
-            });
-        });
-
-        const missing = [];
-        for (const ref of refs) {
-          const refEntry = findEntryForRef(ref.uri);
-          const refBytes = refEntry ? await getData(refEntry, false) : null;
-          if (!refEntry || !refBytes) {
-            missing.push(ref.uri);
-            continue;
-          }
-          ref.holder.uri = toDataUri(refBytes, ref.mime);
-        }
-
-        const gltfDataUri = toDataUri(
-          new TextEncoder().encode(JSON.stringify(gltfJson)),
-          'model/gltf+json'
-        );
-        openTab(
-          modelTabId,
-          entry.name,
-          <ModelPreview
-            key={modelTabId}
-            fileName={entry.name}
-            content={gltfDataUri}
-            missingRefs={missing}
-            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
-          />,
-          'preview'
-        );
-      } else {
-        const modelBytes = await getData(entry, false);
-        const mimeLookup = {
-          mtl: 'text/plain',
-          gltf: 'model/gltf+json',
-          glb: 'model/gltf-binary',
-        };
-        const mime = mimeLookup[extension] || 'application/octet-stream';
-        const dataUri = toDataUri(modelBytes, mime);
-        const companionTextures = {};
-        for (const cand of allEntries) {
-          const p = cand.fullName || cand.name;
-          if (
-            (p.startsWith(modelDir) || p.startsWith('models/Textures/')) &&
-            /\.(png|jpe?g|webp)$/i.test(p)
-          ) {
-            const texBytes = await getData(cand, false);
-            const ext = p.split('.').pop().toLowerCase();
-            const texMime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-            companionTextures[p.split('/').pop()] = toDataUri(texBytes, texMime);
-          }
-        }
-        const modelTabId = getEntryFullPath(entry);
-        openTab(
-          modelTabId,
-          entry.name,
-          <ModelPreview
-            key={modelTabId}
-            fileName={entry.name}
-            content={dataUri}
-            textures={companionTextures}
-            onBakeToSprite={model => renderSpriteBakerRef.current?.(model)}
-          />,
-          'preview'
-        );
-      }
-    },
+    entry =>
+      openModelPreviewEntry({
+        entry,
+        zip,
+        getData,
+        getEntryFullPath,
+        toDataUri,
+        openTab,
+        ModelPreview,
+        onBakeToSprite: model => renderSpriteBakerRef.current?.(model),
+      }),
     [getData, getEntryFullPath, openTab, toDataUri, zip]
   );
 
   const renderMapEditor = useCallback(
-    async entry => {
-      debug('App', 'Loading map editor for:', entry.name);
-      const entryFullPath = getEntryFullPath(entry);
-      const allEntries = getZipEntries(zip).filter(e => !e.directory);
-
-      const mapContent = await getData(entry, true);
-      let mapData = null;
-      let cellsData = null;
-      let tilesetName = null;
-
-      try {
-        mapData = JSON.parse(mapContent);
-        tilesetName = mapData.tileset;
-      } catch (err) {
-        console.error('Failed to parse map.json:', err);
-      }
-
-      let heightsData = null;
-      let attributesData = null;
-      if (allEntries.length > 0) {
-        try {
-          const mapDir = entryFullPath.substring(0, entryFullPath.lastIndexOf('/') + 1);
-          const cellsFile = allEntries.find(e => (e.fullName || e.name) === `${mapDir}cells.json`);
-          if (cellsFile) {
-            const cellsContent = await getData(cellsFile, true);
-            if (cellsContent) {
-              const parsedCells = JSON.parse(cellsContent);
-              if (parsedCells.extends && Array.isArray(parsedCells.extends)) {
-                let mergedCells = parsedCells.cells || [];
-                for (const extendMapName of parsedCells.extends) {
-                  try {
-                    const extendCellsPath = `maps/${extendMapName}/cells.json`;
-                    const extendCellsFile = allEntries.find(
-                      e => (e.fullName || e.name) === extendCellsPath
-                    );
-                    if (extendCellsFile) {
-                      const extendCellsContent = await getData(extendCellsFile, true);
-                      const extendCellsData = JSON.parse(extendCellsContent);
-                      const extendCells = Array.isArray(extendCellsData)
-                        ? extendCellsData
-                        : extendCellsData.cells;
-                      if (Array.isArray(extendCells)) {
-                        mergedCells = [...extendCells, ...mergedCells];
-                      }
-                    }
-                  } catch (extErr) {
-                    console.error('[Cells] Failed to load extended map:', extendMapName, extErr);
-                  }
-                }
-                cellsData = mergedCells;
-              } else if (Array.isArray(parsedCells)) {
-                cellsData = parsedCells;
-              } else if (Array.isArray(parsedCells.cells)) {
-                cellsData = parsedCells.cells;
-              }
-            }
-          }
-
-          const heightsFile = allEntries.find(
-            e => (e.fullName || e.name) === `${mapDir}heights.json`
-          );
-          if (heightsFile) {
-            const heightsContent = await getData(heightsFile, true);
-            if (heightsContent) heightsData = JSON.parse(heightsContent);
-          }
-
-          const attributesFile = allEntries.find(
-            e => (e.fullName || e.name) === `${mapDir}attributes.json`
-          );
-          if (attributesFile) {
-            const attrContent = await getData(attributesFile, true);
-            if (attrContent) {
-              const parsedAttr = JSON.parse(attrContent);
-              if (Array.isArray(parsedAttr)) {
-                attributesData = parsedAttr;
-              } else if (parsedAttr && Array.isArray(parsedAttr.cells)) {
-                attributesData = parsedAttr.cells;
-              } else if (parsedAttr && Array.isArray(parsedAttr.geoPanels)) {
-                const idToColor = ['none', 'red', 'blue', 'green', 'yellow', 'purple', 'aqua'];
-                const h = parsedAttr.geoPanels.length;
-                const w = parsedAttr.geoPanels[0]?.length || 0;
-                const grid = Array.from({ length: h }, (_, y) =>
-                  Array.from({ length: w }, (_, x) => ({
-                    geoColor: idToColor[parsedAttr.geoPanels[y]?.[x] || 0] || 'none',
-                  }))
-                );
-                for (const sym of parsedAttr.geoSymbols || []) {
-                  if (grid[sym.y]?.[sym.x]) {
-                    grid[sym.y][sym.x].geoSymbol = sym.isNull ? 'null' : sym.effect || 'none';
-                  }
-                }
-                if (Array.isArray(parsedAttr.basePanel)) {
-                  const [bx, by] = parsedAttr.basePanel;
-                  if (grid[by]?.[bx]) grid[by][bx].basePanel = true;
-                }
-                attributesData = grid;
-              }
-            }
-          }
-        } catch (err) {
-          console.error('Failed to load cells.json/heights.json/attributes.json:', err);
-        }
-      }
-
-      const combinedContent = {
-        ...mapData,
-        cells: cellsData || mapData?.cells || [],
-        heights: heightsData || mapData?.heights || null,
-        attributes: attributesData || mapData?.attributes || null,
-      };
-
-      let tileset = null;
-      let geometry = null;
-      let tiles = null;
-      let textureAtlas = null;
-
-      if (tilesetName && allEntries.length > 0) {
-        try {
-          try {
-            const resolvedTileset = await loadTilesetWithExtends(zip, tilesetName, getData);
-            tileset = resolvedTileset;
-            geometry = resolvedTileset.geometry || {};
-            tiles = resolvedTileset.tiles || {};
-
-            if (resolvedTileset.src) {
-              const packagePaths = allEntries.map(e => e.fullName || e.name);
-              const resolved = resolveAssetPath(resolvedTileset.src, packagePaths, {
-                fromPath: `tilesets/${tilesetName}/tileset.json`,
-              });
-              const textureFile = resolved
-                ? allEntries.find(e => (e.fullName || e.name) === resolved)
-                : null;
-              if (textureFile) {
-                const textureBytes = await getData(textureFile, false);
-                if (textureBytes) {
-                  const ext = resolvedTileset.src.split('.').pop().toLowerCase();
-                  const mime = `image/${ext === 'jpg' ? 'jpeg' : ext}`;
-                  textureAtlas = toDataUri(textureBytes, mime);
-                }
-              }
-            }
-          } catch (extendsErr) {
-            console.error('Failed to load tileset with extends:', extendsErr);
-            let tilesetFile = allEntries.find(e => {
-              const fullPath = e.fullName || e.name;
-              return (
-                fullPath.includes(`tilesets/${tilesetName}`) && fullPath.endsWith('tileset.json')
-              );
-            });
-            if (!tilesetFile) {
-              tilesetFile = allEntries.find(e => {
-                const fullPath = e.fullName || e.name;
-                return fullPath.includes(tilesetName) && fullPath.endsWith('tileset.json');
-              });
-            }
-            if (tilesetFile) {
-              const tilesetContent = await getData(tilesetFile, true);
-              if (tilesetContent && typeof tilesetContent === 'string') {
-                const tilesetData = JSON.parse(tilesetContent);
-                tileset = tilesetData;
-                geometry = tilesetData.geometry || {};
-                tiles = tilesetData.tiles || {};
-              }
-            }
-          }
-        } catch (err) {
-          console.error('Failed to load tileset dependencies:', err);
-        }
-      }
-
-      const mapTabId = entryFullPath;
-      setActiveMapData(combinedContent);
-      setActiveMapPath(mapTabId);
-      openTab(
-        mapTabId,
-        entry.name,
-        <UnifiedMapEditor
-          key={mapTabId}
-          content={combinedContent}
-          documentPath={mapTabId}
-          tileset={tileset}
-          geometry={geometry}
-          tiles={tiles}
-          textureAtlas={textureAtlas}
-          zip={zip}
-          entryName={entry.name}
-          manifest={manifestData}
-          onOpenAsset={assetPath => {
-            const targetEntry = findEntryByPath(assetPath);
-            if (targetEntry && openFileRef.current) {
-              openFileRef.current(targetEntry);
-            } else {
-              toast(`Linked asset not found: ${assetPath}`);
-            }
-          }}
-          onCreateAsset={async (assetPath, options = {}) => {
-            if (!zip || !assetPath) {
-              toast.info('Open or create a package first to create linked assets.');
-              return;
-            }
-            const clean = String(assetPath).trim().replace(/^\/+/, '');
-            const existing = findEntryByPath(clean);
-            if (existing) {
-              if (options.open !== false && openFileRef.current) openFileRef.current(existing);
-              return;
-            }
-            let starter = '';
-            if (clean.endsWith('.pxs')) {
-              starter = `-- ${clean}\nfunction onInteract(ctx)\n  pixos.sprite_dialogue("npc", "Hello!")\nend\n`;
-            } else if (clean.endsWith('.pxc')) {
-              starter = `# ${clean}\nHERO: Ready!\n`;
-            } else if (clean.startsWith('sprites/') && clean.endsWith('.json')) {
-              const spriteName = clean.replace(/^sprites\//, '').replace(/\.json$/i, '');
-              starter = JSON.stringify(
-                {
-                  id: spriteName,
-                  src: `textures/sprites/${spriteName}.png`,
-                  sheetSize: [128, 128],
-                  tileSize: [32, 32],
-                  defaultAnimation: 'idle',
-                  animations: {
-                    idle: {
-                      frameTime: 220,
-                      loop: true,
-                      frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
-                    },
-                  },
-                  frames: { S: [[0, 0]], N: [[0, 32]], E: [[0, 64]], W: [[0, 96]] },
-                },
-                null,
-                2
-              );
-            } else if (clean.endsWith('.json')) {
-              starter = '{\n}\n';
-            }
-            await writeFile(clean, starter);
-            refreshPackageView();
-            toast(`Created ${clean}`);
-            const created = findEntryByPath(clean);
-            if (options.open !== false && created && openFileRef.current)
-              openFileRef.current(created);
-          }}
-          onNewNpc={ctx => {
-            modals.setNewNpcContext(ctx || null);
-            modals.setNewNpcDialogOpen(true);
-          }}
-          onNewPortal={ctx => {
-            modals.setNewPortalContext(ctx || null);
-            modals.setNewPortalDialogOpen(true);
-          }}
-          onTestScene={async (spawnOverride = null) => {
-            await flushDirtySavesRef.current?.();
-            const mapId = mapTabId.includes('maps/') ? mapTabId.split('/')[1] : null;
-            playtest.setActiveSceneMapId(mapId || manifestData?.initialZones?.[0] || 'battle');
-            playtest.setActiveSceneModeId(null);
-            playtest.setSceneTestSpawnOverride(
-              spawnOverride &&
-                typeof spawnOverride === 'object' &&
-                typeof spawnOverride.x === 'number'
-                ? spawnOverride
-                : null
-            );
-            playtest.setSceneTestScope('scene');
-            playtest.setSceneTestOpen(true);
-          }}
-          onSave={async obj => {
-            const fullPath = mapTabId;
-            const siblingPath = suffix => fullPath.replace(/(^|\/)map\.json$/i, `$1${suffix}`);
-            try {
-              const { cells, heights, attributes, ...mapOnlyData } = obj;
-              await writeFile(fullPath, JSON.stringify(mapOnlyData, null, 2));
-              if (Array.isArray(cells)) {
-                await writeFile(siblingPath('cells.json'), JSON.stringify(cells));
-              }
-              if (Array.isArray(heights) && heights.length > 0) {
-                await writeFile(siblingPath('heights.json'), JSON.stringify(heights));
-              }
-              if (Array.isArray(attributes) && attributes.length > 0) {
-                const colorToId = {
-                  none: 0,
-                  red: 1,
-                  blue: 2,
-                  green: 3,
-                  yellow: 4,
-                  purple: 5,
-                  aqua: 6,
-                  null: 0,
-                };
-                const geoPanels = attributes.map(row =>
-                  (Array.isArray(row) ? row : []).map(
-                    c => colorToId[String(c?.geoColor || 'none').toLowerCase()] ?? 0
-                  )
-                );
-                const geoSymbols = [];
-                let basePanel = null;
-                attributes.forEach((row, y) => {
-                  (Array.isArray(row) ? row : []).forEach((c, x) => {
-                    if (c?.geoSymbol && c.geoSymbol !== 'none') {
-                      geoSymbols.push({
-                        id: `geo_sym_${x}_${y}`,
-                        x,
-                        y,
-                        colorId: geoPanels[y]?.[x] || 0,
-                        effect: c.geoSymbol,
-                        isNull: c.geoSymbol === 'null',
-                      });
-                    }
-                    if (c?.basePanel) basePanel = [x, y];
-                  });
-                });
-                await writeFile(
-                  siblingPath('attributes.json'),
-                  JSON.stringify(
-                    {
-                      geoPanels,
-                      geoSymbols,
-                      ...(basePanel ? { basePanel } : {}),
-                      cells: attributes,
-                    },
-                    null,
-                    2
-                  )
-                );
-              }
-              setActiveMapData(obj);
-              refreshPackageView();
-              reportSaveOk(fullPath, `Saved map: ${entry.name}`);
-            } catch (err) {
-              console.error('[MapEditor] Save failed:', err);
-              reportSaveError(fullPath, err);
-              throw err;
-            }
-          }}
-          onRegisterUndoHandler={handler => bus.registerUndoHandler(mapTabId, handler)}
-        />
-      );
-    },
+    entry =>
+      openMapEditorEntry({
+        entry,
+        zip,
+        getData,
+        getEntryFullPath,
+        toDataUri,
+        findEntryByPath,
+        openFileRef,
+        writeFile,
+        refreshPackageView,
+        manifestData,
+        modals,
+        playtest,
+        flushDirtySavesRef,
+        setActiveMapData,
+        setActiveMapPath,
+        openTab,
+        bus,
+        toast,
+        UnifiedMapEditor,
+      }),
     [
       bus,
       findEntryByPath,
@@ -770,22 +254,7 @@ export function useToolOpeners({
   );
 
   const buildTilesetSiblings = useCallback(
-    filePath => {
-      const idx = filePath.lastIndexOf('/');
-      const prefix = idx >= 0 ? `${filePath.substring(0, idx)}/` : '';
-      const tilesetPath = `${prefix}tileset.json`;
-      const tilesPath = `${prefix}tiles.json`;
-      const geoPath = `${prefix}geometry.json`;
-      return [
-        {
-          id: 'tileset',
-          label: 'Tileset',
-          path: findEntryByPath(tilesetPath) ? tilesetPath : null,
-        },
-        { id: 'tiles', label: 'Tiles', path: findEntryByPath(tilesPath) ? tilesPath : null },
-        { id: 'geometry', label: 'Geometry 3D', path: findEntryByPath(geoPath) ? geoPath : null },
-      ];
-    },
+    filePath => buildTilesetSiblingsForPath(filePath, findEntryByPath),
     [findEntryByPath]
   );
 
@@ -798,61 +267,20 @@ export function useToolOpeners({
   );
 
   const renderTileEditor = useCallback(
-    async entry => {
-      const tileContent = await getData(entry, true);
-      const entryPath = getEntryFullPath(entry);
-      let geometryContent = null;
-      let textureList = [];
-      let tilesetData = null;
-      let atlasSrc = null;
-      try {
-        const parentPath = entryPath.substring(0, entryPath.lastIndexOf('/'));
-        const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
-        if (geometryEntry) geometryContent = await getData(geometryEntry, true);
-        const tilesetEntry = findEntryByPath(`${parentPath}/tileset.json`);
-        if (tilesetEntry) {
-          const tileset = JSON.parse(await getData(tilesetEntry, true));
-          tilesetData = tileset;
-          if (tileset.textures) textureList = Object.keys(tileset.textures);
-          if (tileset.src) {
-            const packagePaths = getZipEntries(zip)
-              .filter(e => !e.directory)
-              .map(e => getEntryFullPath(e));
-            const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
-              fromPath: `${parentPath}/tileset.json`,
-            });
-            const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
-            if (imageEntry) {
-              const ext = resolvedPath.split('.').pop().toLowerCase();
-              const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-              atlasSrc = toDataUri(await getData(imageEntry, false), mime);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[TileEditor] Could not load sibling files:', err);
-      }
-
-      const siblingLinks = buildTilesetSiblings(entryPath);
-      openTab(
-        entryPath,
-        entry.name,
-        <TileEditorTool
-          key={entryPath}
-          documentPath={entryPath}
-          core={toolCore}
-          text={tileContent}
-          initialProps={{
-            geometryContent,
-            textureList,
-            tilesetData,
-            atlasSrc,
-            siblingLinks,
-            onOpenSibling: handleOpenSiblingPath,
-          }}
-        />
-      );
-    },
+    entry =>
+      openTileEditorEntry({
+        entry,
+        zip,
+        getData,
+        getEntryFullPath,
+        findEntryByPath,
+        toDataUri,
+        openTab,
+        toolCore,
+        buildTilesetSiblings,
+        handleOpenSiblingPath,
+        TileEditorTool,
+      }),
     [
       buildTilesetSiblings,
       findEntryByPath,
@@ -867,114 +295,51 @@ export function useToolOpeners({
   );
 
   const renderGeometryEditor = useCallback(
-    async entry => {
-      const geoContent = await getData(entry, true);
-      const geoTabId = getEntryFullPath(entry);
-      const siblingLinks = buildTilesetSiblings(geoTabId);
-      openTab(
-        geoTabId,
-        entry.name,
-        <GeometryEditor3D
-          key={geoTabId}
-          documentPath={geoTabId}
-          content={geoContent}
-          siblingLinks={siblingLinks}
-          onOpenSibling={handleOpenSiblingPath}
-          onRegisterUndoHandler={handler => bus.registerUndoHandler(geoTabId, handler)}
-          onSave={async obj => {
-            try {
-              const fullPath = getEntryFullPath(entry);
-              await writeFile(fullPath, JSON.stringify(obj, null, 2));
-              reportSaveOk(fullPath, 'Geometry saved successfully!');
-            } catch (err) {
-              reportSaveError(geoTabId, err);
-            }
-          }}
-        />
-      );
-    },
-    [buildTilesetSiblings, getData, getEntryFullPath, handleOpenSiblingPath, openTab, writeFile]
+    entry =>
+      openGeometryEditorEntry({
+        entry,
+        getData,
+        getEntryFullPath,
+        buildTilesetSiblings,
+        handleOpenSiblingPath,
+        openTab,
+        bus,
+        writeFile,
+        GeometryEditor3D,
+      }),
+    [
+      buildTilesetSiblings,
+      bus,
+      getData,
+      getEntryFullPath,
+      handleOpenSiblingPath,
+      openTab,
+      writeFile,
+    ]
   );
 
   const renderTilesetEditor = useCallback(
-    async entry => {
-      const content = await getData(entry, true);
-      const path = getEntryFullPath(entry);
-      let images = assets;
-      let tiles = null;
-      let geometry = null;
-      const textureUsage = {};
-      try {
-        const parentPath = path.substring(0, path.lastIndexOf('/'));
-        const tilesEntry = findEntryByPath(`${parentPath}/tiles.json`);
-        const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
-        if (tilesEntry) tiles = JSON.parse(await getData(tilesEntry, true));
-        if (geometryEntry) geometry = JSON.parse(await getData(geometryEntry, true));
-        for (const [tileName, tileDef] of Object.entries(tiles || {})) {
-          if (!Array.isArray(tileDef)) continue;
-          for (let i = 1; i < tileDef.length; i += 3) {
-            const tex = tileDef[i];
-            if (tex && !(tex in textureUsage)) textureUsage[tex] = tileName;
-          }
-        }
-      } catch (err) {
-        console.warn('[TilesetEditor] Could not load tiles/geometry siblings:', err);
-      }
-
-      try {
-        const source = JSON.parse(content).src;
-        const sourceName = String(source || '')
-          .split('/')
-          .pop();
-        const packagePaths = getZipEntries(zip)
-          .filter(e => !e.directory)
-          .map(e => getEntryFullPath(e));
-        const resolvedPath = resolveAssetPath(source, packagePaths, { fromPath: path });
-        const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
-        if (imageEntry) {
-          const imagePath = getEntryFullPath(imageEntry);
-          const extension = imagePath.split('.').pop().toLowerCase();
-          const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
-          const uri = toDataUri(await getData(imageEntry, false), mime);
-          images = [
-            ...assets.filter(image => image.name !== sourceName),
-            { name: sourceName, path: imagePath, uri },
-          ];
-        }
-      } catch (err) {
-        console.warn('[TilesetEditor] Could not load tileset sheet preview:', err);
-      }
-
-      const siblingLinks = buildTilesetSiblings(path);
-      openTab(
-        path,
-        entry.name,
-        <TilesetEditor
-          key={path}
-          documentPath={path}
-          content={content}
-          images={images}
-          tiles={tiles}
-          geometry={geometry}
-          textureUsage={textureUsage}
-          siblingLinks={siblingLinks}
-          onOpenSibling={handleOpenSiblingPath}
-          onRegisterUndoHandler={handler => bus.registerUndoHandler(path, handler)}
-          onSave={async next => {
-            try {
-              await writeFile(path, JSON.stringify(next, null, 2));
-              refreshPackageView();
-              reportSaveOk(path, 'Tileset saved successfully.');
-            } catch (err) {
-              reportSaveError(path, err);
-            }
-          }}
-        />
-      );
-    },
+    entry =>
+      openTilesetEditorEntry({
+        entry,
+        zip,
+        assets,
+        getData,
+        getEntryFullPath,
+        findEntryByPath,
+        toDataUri,
+        buildTilesetSiblings,
+        handleOpenSiblingPath,
+        openTab,
+        bus,
+        writeFile,
+        refreshPackageView,
+        TilesetEditor,
+      }),
     [
       assets,
       buildTilesetSiblings,
+      bus,
       findEntryByPath,
       getData,
       getEntryFullPath,
@@ -988,185 +353,36 @@ export function useToolOpeners({
   );
 
   const renderSpriteEditor = useCallback(
-    async entry => {
-      const spriteContent = await getData(entry, true);
-      const fullPath = getEntryFullPath(entry);
-      const resolveSpriteImage = async src => {
-        const target = src.replace(/^\/+/, '');
-        let imageEntry = findEntryByPath(target);
-        if (!imageEntry && zip?.root?.children) {
-          const walk = (node, parentPath = '') => {
-            for (const child of node?.children || []) {
-              const path = parentPath ? `${parentPath}/${child.name}` : child.name;
-              if (!child.directory && (path === target || child.name === target.split('/').pop())) {
-                return child;
-              }
-              if (child.directory) {
-                const found = walk(child, path);
-                if (found) return found;
-              }
-            }
-            return null;
-          };
-          imageEntry = walk(zip.root);
-        }
-        if (!imageEntry) throw new Error(`Spritesheet image not found in package: ${src}`);
-        const imagePath = getEntryFullPath(imageEntry);
-        const extension = imagePath.split('.').pop().toLowerCase();
-        const mime = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
-        return toDataUri(await getData(imageEntry, false), mime);
-      };
-      openTab(
-        fullPath,
-        entry.name,
-        <SpriteEditorTool
-          key={fullPath}
-          documentPath={fullPath}
-          core={toolCore}
-          text={spriteContent}
-          initialProps={{ resolveSpriteImage }}
-        />
-      );
-    },
+    entry =>
+      openSpriteEditorEntry({
+        entry,
+        zip,
+        getData,
+        getEntryFullPath,
+        findEntryByPath,
+        toDataUri,
+        openTab,
+        toolCore,
+        SpriteEditorTool,
+      }),
     [findEntryByPath, getData, getEntryFullPath, openTab, toDataUri, toolCore, zip]
   );
 
   const renderCutsceneTool = useCallback(
-    async entry => {
-      const cutsceneContent = await getData(entry, true);
-      const fileExtension = entry.name.match(/\.\w+$/)?.[0] || '.pxc';
-
-      const assetLoader = async path => {
-        try {
-          const cleanPath = path.replace(/^data:/, '').replace(/^assets\//, '');
-          const findAsset = (node, targetName, allowBasename = true) => {
-            const normTarget = String(targetName || '').replace(/^\/+/, '');
-            const matches = [];
-            const walk = (cur, curPath = '') => {
-              if (!cur?.children) return;
-              for (const child of cur.children) {
-                const fullPath = curPath ? `${curPath}/${child.name}` : child.name;
-                if (!child.directory) {
-                  if (fullPath === normTarget) {
-                    matches.unshift(child);
-                  } else if (
-                    allowBasename &&
-                    (child.name === normTarget || fullPath.endsWith(`/${normTarget}`))
-                  ) {
-                    matches.push(child);
-                  }
-                } else {
-                  walk(child, fullPath);
-                }
-              }
-            };
-            walk(node);
-            return matches[0] || null;
-          };
-
-          let assetEntry = findAsset(zip, cleanPath);
-          if (!assetEntry) {
-            if (
-              cleanPath.startsWith('characters/') ||
-              cleanPath.startsWith('npc/') ||
-              cleanPath.startsWith('sprites/')
-            ) {
-              const trialPaths = [
-                cleanPath.startsWith('sprites/') ? `${cleanPath}.png` : `sprites/${cleanPath}.png`,
-                cleanPath.startsWith('sprites/') ? `${cleanPath}.gif` : `sprites/${cleanPath}.gif`,
-                cleanPath.startsWith('sprites/') ? cleanPath : `sprites/${cleanPath}`,
-                `${cleanPath}.png`,
-                `${cleanPath}.gif`,
-                cleanPath.startsWith('sprites/')
-                  ? `${cleanPath}.json`
-                  : `sprites/${cleanPath}.json`,
-                `${cleanPath}.json`,
-              ];
-              for (const trial of trialPaths) {
-                assetEntry = findAsset(zip, trial);
-                if (assetEntry) break;
-              }
-            }
-            if (!assetEntry && cleanPath.startsWith('textures/')) {
-              for (const trial of [
-                cleanPath,
-                `${cleanPath}.png`,
-                `${cleanPath}.gif`,
-                `${cleanPath}.jpg`,
-                `${cleanPath}.jpeg`,
-              ]) {
-                assetEntry = findAsset(zip, trial);
-                if (assetEntry) break;
-              }
-            }
-            if (!assetEntry && cleanPath.match(/\.mp3$|\.wav$|\.ogg$/)) {
-              assetEntry = findAsset(zip, `audio/${cleanPath.replace(/^audio\//, '')}`);
-            }
-            if (!assetEntry && cleanPath.match(/_portrait$/)) {
-              for (const trial of [
-                `textures/${cleanPath}.gif`,
-                `textures/${cleanPath}.png`,
-                `${cleanPath}.gif`,
-                `${cleanPath}.png`,
-              ]) {
-                assetEntry = findAsset(zip, trial);
-                if (assetEntry) break;
-              }
-            }
-            if (!assetEntry && cleanPath.match(/\.\w+$/)) {
-              assetEntry = findAsset(zip, cleanPath.split('/').pop());
-            }
-          }
-
-          if (!assetEntry) return null;
-          const data = await getData(assetEntry, false);
-          const ext = assetEntry.name.split('.').pop().toLowerCase();
-          const mimeMap = {
-            png: 'image/png',
-            jpg: 'image/jpeg',
-            jpeg: 'image/jpeg',
-            gif: 'image/gif',
-            webp: 'image/webp',
-            svg: 'image/svg+xml',
-            mp3: 'audio/mpeg',
-            wav: 'audio/wav',
-            ogg: 'audio/ogg',
-            json: 'application/json',
-          };
-          return toDataUri(data, mimeMap[ext] || 'application/octet-stream');
-        } catch (err) {
-          console.error(`Failed to load asset ${path}:`, err);
-          return null;
-        }
-      };
-
-      const cutsceneTabId = getEntryFullPath(entry);
-      openTab(
-        cutsceneTabId,
-        entry.name,
-        <CutsceneTool
-          key={cutsceneTabId}
-          documentPath={cutsceneTabId}
-          content={cutsceneContent}
-          fileExtension={fileExtension}
-          assetLoader={assetLoader}
-          liveMapData={activeMapData}
-          liveMapName={activeMapPath}
-          onSave={async data => {
-            try {
-              const fullPath = getEntryFullPath(entry);
-              const saveData =
-                typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
-              await writeFile(fullPath, saveData);
-              reportSaveOk(fullPath, 'Cutscene saved successfully!');
-            } catch (err) {
-              reportSaveError(cutsceneTabId, err);
-            }
-          }}
-          assets={assets}
-        />
-      );
-    },
+    entry =>
+      openCutsceneToolEntry({
+        entry,
+        zip,
+        assets,
+        activeMapData,
+        activeMapPath,
+        getData,
+        getEntryFullPath,
+        toDataUri,
+        openTab,
+        writeFile,
+        CutsceneTool,
+      }),
     [
       activeMapData,
       activeMapPath,
@@ -1180,49 +396,21 @@ export function useToolOpeners({
     ]
   );
 
-  const renderAIGenerator = useCallback(() => {
-    if (!AIGenerator) {
-      toast?.info?.('AI Generator is disabled in this build');
-      return;
-    }
-    const activeDoc =
-      typeof activeTabId === 'string' && activeTabId.includes('/')
-        ? {
-            path: activeTabId,
-            kind: resolveToolForFile(activeTabId)?.id || 'document',
-            content: toolCore?.store?.getDocument?.(activeTabId)?.content ?? '',
-          }
-        : null;
-    openTab(
-      'ai-generator',
-      'AI Generator',
-      <AIGenerator
-        key="ai-generator"
-        writeFile={writeFile}
-        projectRepository={toolCore.repository}
-        currentDocument={activeDoc}
-        refreshFolder={() => {
-          refreshPackageView();
-          buildAssetList(zip);
-        }}
-        onFileGenerated={() => {
-          refreshPackageView();
-          buildAssetList(zip);
-        }}
-      />,
-      'tool'
-    );
-  }, [
-    activeTabId,
-    buildAssetList,
-    openTab,
-    refreshPackageView,
-    toast,
-    toolCore.repository,
-    toolCore?.store,
-    writeFile,
-    zip,
-  ]);
+  const renderAIGenerator = useCallback(
+    () =>
+      openAIGeneratorEntry({
+        AIGenerator,
+        toast,
+        activeTabId,
+        toolCore,
+        openTab,
+        writeFile,
+        refreshPackageView,
+        buildAssetList,
+        zip,
+      }),
+    [activeTabId, buildAssetList, openTab, refreshPackageView, toast, toolCore, writeFile, zip]
+  );
 
   const resolveSidecarParent = useCallback(
     entry => {
@@ -1302,10 +490,13 @@ export function useToolOpeners({
         }
         return;
       }
-      if (
-        SCRIPT_EDITOR_EXTENSIONS.some(ext => name.endsWith(ext)) ||
-        ['.glsl', '.vert', '.frag'].some(ext => name.endsWith(ext))
-      ) {
+      if (['.pxsl', '.glsl', '.vert', '.frag'].some(ext => name.endsWith(ext))) {
+        const shaderPath = getEntryFullPath(entry);
+        modals.setSelectedShader?.(shaderPath);
+        handleRailToolSelectRef.current?.('shader-editor', { shader: shaderPath });
+        return;
+      }
+      if (SCRIPT_EDITOR_EXTENSIONS.some(ext => name.endsWith(ext))) {
         renderScriptEditor(entry, resolveMonacoLanguage(name), lineNumber);
         return;
       }
@@ -1701,86 +892,43 @@ export function useToolOpeners({
     };
   }, [bus, handleAssetLink]);
 
-  const openOverviewTab = useCallback(() => {
-    openTab(
-      'project-overview',
-      'World Overview',
-      <ProjectOverview
-        key="project-overview"
-        zip={zip}
-        onOpenMap={entryOrPath => {
-          if (typeof entryOrPath === 'string') {
-            const entry = findEntryByPath(entryOrPath);
-            if (entry) openFile(entry);
-          } else if (entryOrPath) {
-            openFile(entryOrPath);
-          }
-        }}
-        onInspectPortal={(mapPath, portalId) => {
-          const entry = findEntryByPath(mapPath);
-          if (entry) {
-            openFile(entry);
-            setTimeout(() => {
-              document.dispatchEvent(
-                new CustomEvent('px:map-mode', { detail: { mode: 'portals', portalId } })
-              );
-            }, 80);
-          }
-        }}
-        onOpenTriggerDrawer={() => modals.setTriggerDrawerOpen(true)}
-        onOpenSettings={() => modals.setProjectSettingsOpen(true)}
-        onOpenHudStudio={() => handleRailToolSelectRef.current?.('hud-editor')}
-        onTestScene={mapId => {
-          playtest.setActiveSceneMapId(mapId);
-          playtest.setActiveSceneModeId(null);
-          playtest.setSceneTestScope('scene');
-          playtest.setSceneTestOpen(true);
-        }}
-        onExport={() => void exportPipeline.openCartridgeExport()}
-        onAddAsset={() => modals.setNewFileDialogOpen(true)}
-        onCreatePortalLink={async ({ sourceMapId, targetMapId, portalId }) => {
-          const mapPath = `maps/${sourceMapId}/map.json`;
-          const entry = findEntryByPath(mapPath);
-          if (!entry) {
-            toast.error(`Source map not found: ${sourceMapId}`);
-            return;
-          }
-          const raw = await getData(entry, true);
-          const mapObj = JSON.parse(raw || '{}');
-          const nextSprites = [
-            ...(mapObj.sprites || []),
-            {
-              id: portalId,
-              type: 'furniture/portal',
-              pos: [1, 1, 0],
-              zones: [targetMapId],
-              facing: 'Down',
-            },
-          ];
-          const updated = { ...mapObj, sprites: nextSprites };
-          await writeFile(mapPath, JSON.stringify(updated, null, 2));
-          if (activeMapPath === mapPath) setActiveMapData(updated);
-          refreshPackageView();
-          toast.success(`Linked ${sourceMapId} -> ${targetMapId} via ${portalId}`);
-        }}
-      />,
-      'tool'
-    );
-  }, [
-    activeMapPath,
-    exportPipeline,
-    findEntryByPath,
-    getData,
-    modals,
-    openFile,
-    openTab,
-    playtest,
-    refreshPackageView,
-    setActiveMapData,
-    toast,
-    writeFile,
-    zip,
-  ]);
+  const openOverviewTab = useCallback(
+    () =>
+      openOverviewTabEntry({
+        zip,
+        activeMapPath,
+        activeMapData,
+        findEntryByPath,
+        getData,
+        writeFile,
+        setActiveMapData,
+        refreshPackageView,
+        openFile,
+        openTab,
+        modals,
+        playtest,
+        exportPipeline,
+        handleRailToolSelectRef,
+        toast,
+        ProjectOverview,
+      }),
+    [
+      activeMapData,
+      activeMapPath,
+      exportPipeline,
+      findEntryByPath,
+      getData,
+      modals,
+      openFile,
+      openTab,
+      playtest,
+      refreshPackageView,
+      setActiveMapData,
+      toast,
+      writeFile,
+      zip,
+    ]
+  );
 
   const handleRailToolSelect = useCallback(
     (toolId, opts = {}) => {
@@ -1801,6 +949,24 @@ export function useToolOpeners({
         renderSpriteBaker();
         return;
       }
+      if (toolId === 'avatar-viewer') {
+        void openAvatarViewerWorkspaceTab({
+          zip,
+          getData,
+          getEntryFullPath,
+          manifestData: manifestDataRef.current,
+          openTab,
+          doCloseTab,
+          writeFile,
+          refreshPackageView,
+          openFileRef,
+          findEntryByPath,
+          handleRailToolSelectRef,
+          modals,
+          AvatarArchiveViewer,
+        });
+        return;
+      }
       if (toolId === 'hud-editor') {
         openTab(
           'hud-editor',
@@ -1810,6 +976,11 @@ export function useToolOpeners({
             tabId="hud-editor"
             manifest={manifestDataRef.current}
             onSaveManifest={nextManifest => handleSaveManifestRef.current?.(nextManifest)}
+            onSaveUiTheme={async uiTheme => {
+              if (!zip) return;
+              await writeFileRef.current?.('ui/theme.json', JSON.stringify(uiTheme, null, 2));
+              refreshPackageViewRef.current?.();
+            }}
           />,
           'tool'
         );
@@ -2047,6 +1218,37 @@ export function useToolOpeners({
       }
 
       const resolvedToolId = toolId === 'geometry-editor-3d' ? 'geometry-editor' : toolId;
+      if (
+        resolvedToolId === 'tileset-editor' ||
+        resolvedToolId === 'tile-editor' ||
+        resolvedToolId === 'geometry-editor'
+      ) {
+        void openTilesetWorkspaceTool({
+          toolId: resolvedToolId,
+          activeTabId,
+          activeMapData,
+          zip,
+          findEntryByPath,
+          getEntryFullPath,
+          getData,
+          openFileRef,
+          tabsRef,
+          setActiveTabId,
+          buildTilesetSiblings,
+          handleOpenSiblingPath,
+          openTab,
+          bus,
+          toolCore,
+          writeFile,
+          refreshPackageView,
+          TileEditorTool,
+          GeometryEditor3D,
+          modals,
+          toast,
+          skipCreatePrompt: Boolean(opts?.skipCreatePrompt),
+        });
+        return;
+      }
       const matchingTabs = tabsRef.current.filter(tab => {
         if (tab.id === toolId || tab.id === resolvedToolId) return true;
         try {
@@ -2265,51 +1467,13 @@ export function useToolOpeners({
         );
         return;
       }
-      if (resolvedToolId === 'geometry-editor') {
-        const defaultGeo = JSON.stringify(
-          {
-            block: {
-              vertices: [
-                [
-                  [0, 0, 0],
-                  [1, 0, 0],
-                  [1, 1, 0],
-                ],
-              ],
-              surfaces: [
-                [
-                  [0, 0],
-                  [1, 0],
-                  [1, 1],
-                ],
-              ],
-              type: 0,
-            },
-          },
-          null,
-          2
-        );
-        openTab(
-          'geometry-editor',
-          '3D Block Geometry',
-          <GeometryEditor3D
-            key="geometry-editor"
-            documentPath="geometry-editor"
-            content={defaultGeo}
-            onRegisterUndoHandler={handler => bus.registerUndoHandler('geometry-editor', handler)}
-            onSave={async obj => {
-              if (!zip) {
-                toast.info('Open or create a package to save geometry.');
-                return;
-              }
-              const targetPath = 'tilesets/default/geometry.json';
-              await writeFile(targetPath, JSON.stringify(obj, null, 2));
-              refreshPackageView();
-              reportSaveOk(targetPath, `Saved ${targetPath}`);
-            }}
-          />,
-          'tool'
-        );
+      if (resolvedToolId === 'model-preview') {
+        openModelPreviewEmptyTab({
+          openTab,
+          modals,
+          handleRailToolSelectRef,
+          ModelPreview,
+        });
         return;
       }
       if (toolId === 'cutscene-tool') {
@@ -2341,18 +1505,20 @@ export function useToolOpeners({
       }
 
       if (zip) {
-        const creatable = [
-          'map-editor',
-          'sprite-editor',
-          'tileset-editor',
-          'tile-editor',
-          'script-editor',
-        ];
-        if (!opts?.skipCreatePrompt && creatable.includes(toolId)) {
+        const templateByTool = {
+          'map-editor': 'map',
+          'sprite-editor': 'sprite',
+          'tileset-editor': 'tileset',
+          'tile-editor': 'tileset',
+          'script-editor': 'pxs',
+        };
+        const templateId = templateByTool[toolId];
+        if (!opts?.skipCreatePrompt && templateId) {
           toast.info('No matching asset found in this package — create or import one.');
+          modals.setNewFileInitialTemplate?.(templateId);
           modals.setNewFileDialogOpen(true);
         } else {
-          toast.info('No matching asset open for this perspective yet.');
+          toast.info('No matching asset open for this workspace yet.');
         }
       } else {
         toast.info('Open or create a package first to edit project assets.');
@@ -2361,15 +1527,20 @@ export function useToolOpeners({
     [
       activeMapData,
       activeMapPath,
+      activeTabId,
       assetCatalog.byPath,
       assets,
       buildAssetList,
+      buildTilesetSiblings,
+      bus,
       doCloseTab,
       findEntryByPath,
+      getData,
       getEntryFullPath,
       handleApplySkybox,
       handleDeleteMode,
       handleDeleteShader,
+      handleOpenSiblingPath,
       handleSaveManifest,
       handleSaveManifestRef,
       handleSaveMode,
@@ -2401,6 +1572,16 @@ export function useToolOpeners({
 
   handleRailToolSelectRef.current = handleRailToolSelect;
   handleAssetSelectRef.current = handleAssetSelect;
+
+  const handleSelectWorkspace = useCallback(
+    workspaceId => {
+      const ws = getWorkspaceById(workspaceId);
+      if (!ws) return;
+      const targetTool = lastToolByWorkspaceRef.current[workspaceId] || ws.defaultTool;
+      handleRailToolSelect(targetTool, { skipCreatePrompt: true });
+    },
+    [handleRailToolSelect]
+  );
 
   const handleSelectPerspective = useCallback(
     nextPerspective => {
@@ -2468,6 +1649,7 @@ export function useToolOpeners({
     openOverviewTab,
     handleRailToolSelect,
     handleRailToolSelectRef,
+    handleSelectWorkspace,
     handleSelectPerspective,
     handleAssetSelect,
     handleAssetLink,

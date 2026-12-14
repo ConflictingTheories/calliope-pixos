@@ -1,7 +1,7 @@
 {
   "name": "PixoSpritz Console",
   "short_name": "PixoSpritz",
-  "description": "Web cartridge player for PixoSpritz HD-2D games",
+  "description": "Web cartridge player for PixoSpritz 2.5HD games",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0a0a0f",

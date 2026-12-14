@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { SelectPicker } from '../ui';
+import { SelectPicker } from '@pixospritz/ui/studio';
 import { LIFECYCLE_STAGES, MODE_BLUEPRINTS, MODE_SNIPPETS } from './modeBlueprints.js';
 import './ModeEditor.css';
 

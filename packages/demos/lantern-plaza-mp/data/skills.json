@@ -1,0 +1,17 @@
+[
+  {
+    "id": "beacon_ignition",
+    "name": "Beacon Ignition",
+    "mpCost": 10,
+    "power": 1.4,
+    "element": "fire",
+    "vfx": "vfx/beacon_ignition.vfx.json"
+  },
+  {
+    "id": "arena_taunt",
+    "name": "Warhorn Emote",
+    "mpCost": 0,
+    "power": 0,
+    "element": "neutral"
+  }
+]

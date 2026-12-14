@@ -10,17 +10,39 @@
 export const QUEST_KEY = 'pixospritz_first_cartridge_v1';
 export const TARGET_PROMISE_MINUTES = 30;
 
+export const QUEST_STAGES = [
+  { id: 1, title: 'Stage 1 · Zero-Code World & Playtest' },
+  { id: 2, title: 'Stage 2 · Low-Code NPCs & Portals' },
+  { id: 3, title: 'Stage 3 · Polish & Publish' },
+];
+
 export const QUEST_STEPS = [
-  { id: 'openedMap', label: 'Open a zone', hint: 'Pick a map from the Assets panel.' },
+  {
+    id: 'openedMap',
+    stage: 1,
+    label: 'Open a zone',
+    hint: 'Pick a map from the Assets panel.',
+  },
   {
     id: 'changed',
+    stage: 1,
     label: 'Edit a tile or script',
     hint: 'Paint a tile or change a line of dialogue.',
   },
-  { id: 'tested', label: 'Playtest your change', hint: 'Press Ctrl+T to play the zone.' },
-  { id: 'addedNpc', label: 'Add an NPC', hint: 'Create a character with a talk script.' },
-  { id: 'linkedPortal', label: 'Connect a portal', hint: 'Link two rooms with a portal.' },
-  { id: 'exported', label: 'Export your cartridge', hint: 'Ship a .pxz you can share.' },
+  { id: 'tested', stage: 1, label: 'Playtest your change', hint: 'Press Ctrl+T to play the zone.' },
+  {
+    id: 'addedNpc',
+    stage: 2,
+    label: 'Add an NPC',
+    hint: 'Create a character with a talk script or Visual Event.',
+  },
+  {
+    id: 'linkedPortal',
+    stage: 2,
+    label: 'Connect a portal',
+    hint: 'Link two rooms with a portal.',
+  },
+  { id: 'exported', stage: 3, label: 'Export your cartridge', hint: 'Ship a .pxz you can share.' },
 ];
 
 export function emptyQuest() {

@@ -17,12 +17,18 @@ const TEMPLATES_JSON = path.join(REPO_ROOT, 'packages/editor/src/data/templates.
 const data = JSON.parse(fs.readFileSync(TEMPLATES_JSON, 'utf8'));
 const templates = Array.isArray(data.templates) ? data.templates : [];
 
-// Ensure all existing templates use canonical v1.1.0 format metadata
+// Ensure all existing templates use canonical v1.2.0 format metadata & normalized tiers
 for (const tmpl of templates) {
+  if (typeof tmpl.difficulty === 'string') {
+    tmpl.difficulty = tmpl.difficulty.toLowerCase();
+  }
   const manifest = tmpl.files?.['manifest.json'];
   if (manifest && typeof manifest === 'object') {
     manifest.format = 'spritz';
-    manifest.formatVersion = '1.1.0';
+    manifest.formatVersion = '1.2.0';
+    if (!manifest.saveConfig) {
+      manifest.saveConfig = { slots: 3, autosave: true };
+    }
     if (!manifest.controls) {
       manifest.controls = {
         move: 'WASD / Arrow Keys',

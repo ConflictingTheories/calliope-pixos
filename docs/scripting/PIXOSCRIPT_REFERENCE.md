@@ -129,10 +129,10 @@ pixos.show_hud('battle')
 pixos.show_hud('hub')
 ```
 
-## HD-2D Tactical Camera, Combat HUD & Tactics API
+## 2.5HD Tactical Camera, Combat HUD & Tactics API
 
 ```lua
--- HD-2D Tactical Camera
+-- 2.5HD Tactical Camera
 pixos.camera_hd2d_preset()
 pixos.camera_snap_yaw(90)          -- ±90° isometric quadrant snap
 pixos.camera_cycle_pitch()         -- Tactical / High / Dramatic pitch

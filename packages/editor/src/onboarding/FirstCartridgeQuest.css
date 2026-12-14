@@ -71,12 +71,33 @@
   transition: width var(--transition-normal, 180ms ease);
 }
 
+.first-quest__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.first-quest__stage-title {
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.first-quest__stage-title.is-complete {
+  color: var(--color-brand-secondary);
+}
+
 .first-quest__steps {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 0;
   list-style: none;
 }
 
@@ -134,12 +155,14 @@
   font-size: 11px;
   font-weight: var(--font-medium);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .first-quest__action:hover {
   background: var(--color-brand-secondary);
-  color: var(--color-bg-base, #0b0e14);
+  color: var(--color-bg-base);
 }
 
 .first-quest__footer {

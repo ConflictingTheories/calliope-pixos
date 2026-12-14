@@ -41,6 +41,7 @@ export default defineConfig(() => {
         'pixospritz-core': path.resolve(__dirname, '../core-js/src'),
         'pixospritz-math': path.resolve(__dirname, '../math/src/index.js'),
         '@pixospritz/ui/styles.css': path.resolve(__dirname, '../ui/src/styles.css'),
+        '@pixospritz/ui/studio': path.resolve(__dirname, '../ui/src/studio/index.js'),
         '@pixospritz/ui': path.resolve(__dirname, '../ui/src/index.jsx'),
         '@Components': path.resolve(__dirname, '../core-js/src/components'),
         '@Engine': path.resolve(__dirname, '../core-js/src/engine'),
@@ -108,7 +109,7 @@ export default defineConfig(() => {
         manifest: {
           short_name: 'PixoSpritz Studio',
           name: 'PixoSpritz Studio',
-          description: 'Create HD-2D worlds, cutscenes, and portable .pxz cartridges.',
+          description: 'Create 2.5HD worlds, cutscenes, and portable .pxz cartridges.',
           start_url: './index.html',
           display: 'fullscreen',
           theme_color: '#000000',

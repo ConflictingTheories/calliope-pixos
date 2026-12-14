@@ -1,0 +1,14 @@
+[
+  {
+    "id": "aether_potion",
+    "name": "Aether Potion",
+    "kind": "consumable",
+    "effect": "Restore 90 HP"
+  },
+  {
+    "id": "precursor_core",
+    "name": "Precursor Gunblade Core",
+    "kind": "relic",
+    "effect": "+15% Crit & Eco Charge"
+  }
+]

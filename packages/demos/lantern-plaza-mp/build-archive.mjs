@@ -45,7 +45,7 @@ for (const rel of [
   }
 }
 
-// 2. Tileset (1024x512 HD-2D plaza atlas)
+// 2. Tileset (1024x512 2.5HD plaza atlas)
 putFile('textures/plaza_tiles.png', generateGardenTilesetAtlas());
 putJson('tilesets/plaza/geometry.json', {
   FLAT: {
@@ -673,6 +673,16 @@ putJson('manifest.json', {
   audio: importedAudio,
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),
   triggers: writtenFiles.filter(f => f.startsWith('triggers/')),
+  byoc: {
+    enabled: true,
+    policy: 'universe',
+    allowedUniverses: ['pixospritz-festival'],
+    allowCrossWorldWardrobe: true,
+    allowCrossWorldItems: true,
+    allowCrossWorldSkills: true,
+    allowCrossWorldStats: false,
+    resetToLevel1: false,
+  },
   network: {
     enabled: true,
     url: 'ws://localhost:8080',

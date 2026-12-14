@@ -49,6 +49,21 @@
           title: '05 · Multiplayer & BYOC',
           file: 'tutorials/05-multiplayer-and-byoc.md',
         },
+        {
+          topic: 'tut-06',
+          title: '06 · Tilesets & 3D Blocks',
+          file: 'tutorials/06-tileset-and-3d-blocks.md',
+        },
+        {
+          topic: 'tut-07',
+          title: '07 · Characters & Saves',
+          file: 'tutorials/07-characters-database-and-saves.md',
+        },
+        {
+          topic: 'tut-08',
+          title: '08 · Triggers & Debugging',
+          file: 'tutorials/08-triggers-behaviors-and-debugging.md',
+        },
       ],
     },
     {

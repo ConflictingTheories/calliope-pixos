@@ -1,0 +1,19 @@
+{
+  "id": "iron_sentinel",
+  "name": "Iron Sentinel",
+  "title": "Clockwork Colossus",
+  "classId": "guardian",
+  "sprite": "sprites/iron_sentinel.json",
+  "portrait": "textures/portraits/iron_sentinel.png",
+  "level": 7,
+  "stats": {
+    "hp": 80,
+    "mp": 20,
+    "atk": 14,
+    "def": 22,
+    "spd": 10
+  },
+  "skills": [
+    "iron_cleave"
+  ]
+}

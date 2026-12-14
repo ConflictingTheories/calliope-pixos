@@ -1,0 +1,20 @@
+[
+  {
+    "id": "warden",
+    "name": "Mana Warden",
+    "role": "Balanced Spellblade",
+    "moveRange": 4
+  },
+  {
+    "id": "sage",
+    "name": "Grove Sage",
+    "role": "Sanctum Healer",
+    "moveRange": 3
+  },
+  {
+    "id": "knight",
+    "name": "Thorn Knight",
+    "role": "Vanguard Tank",
+    "moveRange": 3
+  }
+]

@@ -446,7 +446,7 @@ export const filmGrain = {
 };
 
 /**
- * Focal Shift / HD-2D Tilt-Shift Depth of Field Effect
+ * Focal Shift / 2.5HD Tilt-Shift Depth of Field Effect
  * Blurs the foreground and background around a configurable focal band with soft bokeh boost
  */
 export const focalShift = {

@@ -128,7 +128,7 @@ export const LAYER_SLOT_BY_ID = Object.fromEntries(CANONICAL_LAYER_SLOTS.map(s =
 export const RIG_PROFILES = {
   hd2d_96x128_8dir: {
     id: 'hd2d_96x128_8dir',
-    label: 'HD-2D Standard (96x128 · 8-Dir)',
+    label: '2.5HD Standard (96x128 · 8-Dir)',
     cellSize: [96, 128],
     directions: ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'],
     actions: ['idle', 'walk', 'run', 'attack', 'skill', 'jump', 'hit', 'die'],
@@ -138,7 +138,7 @@ export const RIG_PROFILES = {
   },
   hd2d_64x96_8dir: {
     id: 'hd2d_64x96_8dir',
-    label: 'HD-2D Compact (64x96 · 8-Dir)',
+    label: '2.5HD Compact (64x96 · 8-Dir)',
     cellSize: [64, 96],
     directions: ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'],
     actions: ['idle', 'walk', 'attack', 'skill', 'hit', 'die'],

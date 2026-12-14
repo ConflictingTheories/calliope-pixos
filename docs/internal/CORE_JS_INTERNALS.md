@@ -17,7 +17,7 @@
 
 `src/engine/scripting/PixoScriptLibrary.js` composes 8 focused domain binding modules under `src/engine/scripting/bindings/`:
 
-- `cameraVfxBindings.js` — HD-2D camera, transitions, particles, pixel VFX
+- `cameraVfxBindings.js` — 2.5HD camera, transitions, particles, pixel VFX
 - `characterBindings.js` — Modular character layers, portraits, BYOC avatar state
 - `hudBindings.js` — HUD widgets, menus, tactical overlays
 - `zoneBindings.js` — Zone/map loading, portals, spatial queries

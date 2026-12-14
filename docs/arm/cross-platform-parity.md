@@ -1,5 +1,7 @@
 # Cross-Platform Parity Plan: core-js ↔ core-c
 
+> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 for browser & desktop) is the canonical v1.0 runtime. Work on `packages/core-c` and native ARM handheld parity is frozen as experimental until web/desktop v1.0 ships.
+
 ## Overview
 
 This document defines the state-management parity contract between the JavaScript

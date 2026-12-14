@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +8,11 @@ const repoRoot = resolve(websiteRoot, '..', '..');
 const outDir = resolve(websiteRoot, 'docs');
 
 // Public-facing Creator Documentation ONLY (Editor IDE, Mental Models, PixoScript, Cutscenes, VFX, Portals, Tutorials, FAQ)
+const tutorialFiles = readdirSync(resolve(repoRoot, 'docs/creator/tutorials'))
+  .filter(f => f.endsWith('.md'))
+  .sort()
+  .map(f => [`docs/creator/tutorials/${f}`, `tutorials/${f}`]);
+
 const DOCS_MAP = [
   ['docs/creator/MENTAL_MODELS.md', 'MENTAL_MODELS.md'],
   ['docs/creator/STUDIO_IDE.md', 'STUDIO_IDE.md'],
@@ -19,11 +24,7 @@ const DOCS_MAP = [
   ['docs/creator/MODDING_AND_PACKS.md', 'MODDING_AND_PACKS.md'],
   ['docs/creator/TUTORIALS.md', 'TUTORIALS.md'],
   ['docs/creator/FAQ.md', 'FAQ.md'],
-  ['docs/creator/tutorials/01-first-world.md', 'tutorials/01-first-world.md'],
-  ['docs/creator/tutorials/02-npcs-and-dialogue.md', 'tutorials/02-npcs-and-dialogue.md'],
-  ['docs/creator/tutorials/03-cutscenes-and-vfx.md', 'tutorials/03-cutscenes-and-vfx.md'],
-  ['docs/creator/tutorials/04-custom-modes-and-hud.md', 'tutorials/04-custom-modes-and-hud.md'],
-  ['docs/creator/tutorials/05-multiplayer-and-byoc.md', 'tutorials/05-multiplayer-and-byoc.md'],
+  ...tutorialFiles,
   ['docs/GETTING_STARTED.md', 'GETTING_STARTED.md'],
   ['docs/GLOSSARY.md', 'GLOSSARY.md'],
   ['docs/scripting/PIXOSCRIPT_REFERENCE.md', 'PIXOSCRIPT_REFERENCE.md'],
@@ -59,6 +60,12 @@ for (const [srcRel, destRel] of DOCS_MAP) {
     content = content.replaceAll(from, to);
   }
   writeFileSync(dest, content, 'utf8');
+}
+
+const tokensSrc = resolve(repoRoot, 'packages', 'tokens', 'tokens.css');
+const tokensDest = resolve(repoRoot, 'packages', 'website', 'css', 'tokens.css');
+if (existsSync(tokensSrc)) {
+  writeFileSync(tokensDest, readFileSync(tokensSrc, 'utf8'), 'utf8');
 }
 
 console.log(`Synced ${DOCS_MAP.length} public creator documentation files to ${outDir}`);

@@ -1,0 +1,19 @@
+{
+  "id": "vanguard",
+  "name": "Guild Vanguard",
+  "title": "Arena Champion",
+  "classId": "duelist",
+  "sprite": "sprites/hero.json",
+  "level": 5,
+  "stats": {
+    "hp": 160,
+    "mp": 50,
+    "atk": 26,
+    "def": 20,
+    "spd": 18
+  },
+  "skills": [
+    "beacon_ignition",
+    "arena_taunt"
+  ]
+}

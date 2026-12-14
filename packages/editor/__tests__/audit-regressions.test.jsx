@@ -2,8 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Toggle } from '../src/ui/inputs/Toggle.jsx';
-import { InputNumber } from '../src/ui/inputs/InputNumber.jsx';
+import { Toggle, InputNumber } from '@pixospritz/ui/studio';
 import CharacterBuilderTool from '../src/character-builder/CharacterBuilderTool.jsx';
 import { buildAssetCatalog } from '../src/shell/useAssetCatalog.js';
 import VFXSkillEditor from '../src/vfx-skill-editor/VFXSkillEditor.jsx';

@@ -190,6 +190,7 @@ function tactics_check_victory()
     if u.team == 'enemy' and u.hp > 0 then return false end
   end
   Tactics.phase = 'victory'
+  if pixos.unlock_trophy then pixos.unlock_trophy('verdant_bastion', 'Savior of Rosewood') end
   Tactics.enemyQueue = nil
   pixos.clear_highlight()
   pixos.hide_action_menu()

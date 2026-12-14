@@ -14,12 +14,12 @@
   margin: 0 0 6px 0;
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary, #f0f0f5);
+  color: var(--text-primary);
 }
 
 .template-selector-header p {
   margin: 0;
-  color: var(--text-secondary, #a0a0b0);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
@@ -28,9 +28,9 @@
 }
 
 .template-search input {
-  background: var(--bg-elevated, #151520) !important;
+  background: var(--bg-elevated) !important;
   border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12)) !important;
-  color: var(--text-primary, #f0f0f5) !important;
+  color: var(--text-primary) !important;
 }
 
 .template-search input:focus {
@@ -52,7 +52,7 @@
 }
 
 .template-card {
-  background: var(--bg-elevated, #151520);
+  background: var(--bg-elevated);
   border: 2px solid var(--border-default, rgba(255, 255, 255, 0.1));
   border-radius: 8px;
   padding: 16px;
@@ -67,7 +67,7 @@
 
 .template-card-selected {
   border-color: var(--brand-primary, var(--color-brand-secondary));
-  background: var(--color-brand-secondary-muted, rgba(78, 205, 196, 0.08))
+  background: var(--color-brand-secondary-muted, rgba(78, 205, 196, 0.08));
 }
 
 .template-card-header {
@@ -80,11 +80,11 @@
 .template-card-name {
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary, #f0f0f5);
+  color: var(--text-primary);
 }
 
 .template-card-description {
-  color: var(--text-secondary, #a0a0b0);
+  color: var(--text-secondary);
   font-size: 13px;
   margin-bottom: 12px;
   line-height: 1.5;
@@ -99,7 +99,7 @@
 }
 
 .template-meta-item {
-  color: var(--text-tertiary, #606070);
+  color: var(--text-tertiary);
 }
 
 .template-card-tags {
@@ -112,12 +112,12 @@
   grid-column: 1 / -1;
   text-align: center;
   padding: 32px;
-  color: var(--text-tertiary, #606070);
+  color: var(--text-tertiary);
 }
 
 .template-preview {
   margin-top: 16px;
-  background: var(--bg-elevated, #151520);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-default, rgba(255, 255, 255, 0.1));
   border-radius: 8px;
   padding: 16px;
@@ -125,7 +125,7 @@
 
 .template-preview h4 {
   margin: 0 0 8px 0;
-  color: var(--text-primary, #f0f0f5);
+  color: var(--text-primary);
 }
 
 .template-preview-prompt {
@@ -133,11 +133,11 @@
 }
 
 .template-preview-prompt pre {
-  background: var(--bg-base, #0a0a12);
+  background: var(--bg-base);
   padding: 14px;
   border-radius: 6px;
   font-size: 12px;
-  color: var(--text-secondary, #a0a0b0);
+  color: var(--text-secondary);
   white-space: pre-wrap;
   max-height: 200px;
   overflow-y: auto;
@@ -150,7 +150,7 @@
 
 .template-preview-assets ul {
   font-size: 12px;
-  color: var(--text-secondary, #a0a0b0);
+  color: var(--text-secondary);
   padding-left: 20px;
   margin: 8px 0;
 }
@@ -160,16 +160,16 @@
 }
 
 /* First-time user highlight */
-.template-card[data-recommended="true"] {
+.template-card[data-recommended='true'] {
   position: relative;
 }
 
-.template-card[data-recommended="true"]::before {
-  content: "Recommended for beginners";
+.template-card[data-recommended='true']::before {
+  content: 'Recommended for beginners';
   position: absolute;
   top: -10px;
   left: 12px;
-  background: var(--status-success, #22c55e);
+  background: var(--status-success);
   color: white;
   font-size: 10px;
   font-weight: 500;

@@ -1,8 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { revokePreviewUrl } from '../blobUrls.js';
 import { resolveToolForFile } from '../../shell/toolRegistry.js';
-import { RAIL_TOOLS } from '../../shell/IconRail.jsx';
-import { getPerspectiveForTool } from '../../shell/perspectives.js';
+import { ALL_WORKSPACE_TOOL_IDS, getPerspectiveForTool } from '../../shell/perspectives.js';
 import { commands } from '../../shell/commands/commands.js';
 
 /**
@@ -69,7 +68,8 @@ export function useWorkspaceTabs({
       return;
     }
     const nonFileTools = new Set([
-      ...RAIL_TOOLS.map(t => t.id),
+      ...ALL_WORKSPACE_TOOL_IDS,
+      'settings',
       'skybox-editor',
       'portal-editor',
       'behavior-editor',

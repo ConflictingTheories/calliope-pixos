@@ -57,7 +57,7 @@ export class GamePad {
       this._onResize = () => this.resize();
       this._resizeBound = false;
 
-      // Button Colours (Sleek retro-modern HD-2D palette)
+      // Button Colours (Sleek retro-modern 2.5HD palette)
       /** @type {Object.<string, string>} */
       this.colours = {
         red: `rgba(239, 68, 68, ${this.opacity})`,

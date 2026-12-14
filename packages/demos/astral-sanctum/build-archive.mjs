@@ -2,7 +2,7 @@
 /**
  * Astral Sanctum: Sovereign of the Eclipse — Flagship Cinematic & VFX Tech Demo Builder
  *
- * Builds all pixel-art textures, 2 connected HD-2D zones, 128x128 FFIV/V/VI-inspired
+ * Builds all pixel-art textures, 2 connected 2.5HD zones, 128x128 FFIV/V/VI-inspired
  * boss & summon sprites, Disgaea 2-intensity special attack cutscenes & VFX timelines,
  * synthesized WAV audio, PixoScript explore/battle modes, manifest.json, and astral-sanctum.pxz.
  */
@@ -571,7 +571,7 @@ putFile(
 );
 
 // ---------------------------------------------------------------------------
-// 6. Maps: astral_bridge & sanctum_throne (HD-2D Atmosphere, Fog, Lighting)
+// 6. Maps: astral_bridge & sanctum_throne (2.5HD Atmosphere, Fog, Lighting)
 // ---------------------------------------------------------------------------
 function buildAstralBridgeMap() {
   const W = 18;
@@ -1241,7 +1241,7 @@ putFile(
 function astral_open_showcase_menu()
   AstralState.menuOpen = true
   AstralState.walkTarget = nil
-  local dofLabel = AstralState.dofEnabled and 'Disable HD-2D Focal Shift' or 'Enable HD-2D Focal Shift'
+  local dofLabel = AstralState.dofEnabled and 'Disable 2.5HD Focal Shift' or 'Enable 2.5HD Focal Shift'
   pixos.show_action_menu({
     unit = 'Astral Visual Showcase',
     items = {
@@ -1274,10 +1274,10 @@ return function(time, params)
     AstralState.dofEnabled = not AstralState.dofEnabled
     if AstralState.dofEnabled then
       pixos.set_focal_shift(0.5, 0.2, 0.42)
-      pixos.show_banner('HD-2D Focal Shift (Tilt-Shift DOF): ON', '#38bdf8', 1300)
+      pixos.show_banner('2.5HD Focal Shift (Tilt-Shift DOF): ON', '#38bdf8', 1300)
     else
       pixos.disable_post_effect('focalShift')
-      pixos.show_banner('HD-2D Focal Shift (Tilt-Shift DOF): OFF', '#94a3b8', 1300)
+      pixos.show_banner('2.5HD Focal Shift (Tilt-Shift DOF): OFF', '#94a3b8', 1300)
     end
   end
 
@@ -1624,7 +1624,7 @@ pixos.show_banner('Sanctum Throne — Eclipse Altar (Approach Aurelion to Challe
 
 putTrigger(
   'sprite/orion_brief',
-  `pixos.show_message("Press [F] anytime to toggle HD-2D Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
+  `pixos.show_message("Press [F] anytime to toggle 2.5HD Tilt-Shift Focal Blur, or press [M] to cycle Skybox Shaders and preview our Disgaea-intensity Overdrive VFX!", {
   speaker = 'Orion, Chronomage',
   portrait = 'textures/portraits/orion_chronomage.png'
 })
@@ -1677,10 +1677,10 @@ putJson('manifest.json', {
   format: 'pixozine',
   formatVersion: '1.1.0',
   description:
-    'Flagship HD-2D & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.',
+    'Flagship 2.5HD & Cinematic VFX Tech Demo featuring 128x128 FFIV/V/VI-inspired boss & summon pixel art, Disgaea 2-intensity Overdrive cutaways, dynamic lighting, volumetric fog, bloom, tilt-shift focal shifting, skybox shaders, and dimensional rift transitions.',
   author: 'PixoSpritz',
   genre: 'JRPG Showcase',
-  tags: ['Flagship', 'HD-2D', 'VFX', 'Shaders', 'Boss Showcase'],
+  tags: ['Flagship', '2.5HD', 'VFX', 'Shaders', 'Boss Showcase'],
   initialZones: ['astral_bridge'],
   maps: ['astral_bridge', 'sanctum_throne'],
   modes: ['explore', 'battle'],
@@ -1714,7 +1714,7 @@ putJson('manifest.json', {
     keyboard: {
       'WASD / Arrows': 'Move',
       'E / Enter': 'Interact',
-      F: 'Toggle HD-2D Focal Shift',
+      F: 'Toggle 2.5HD Focal Shift',
       M: 'Visual Showcase Menu',
       B: 'Boss Battle',
       'Q / R': 'Rotate Camera',

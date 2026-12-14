@@ -45,5 +45,5 @@
 
 .resizable-panel__handle:hover,
 .resizable-panel__handle.is-dragging {
-  background: var(--color-border-strong, #4a4a52);
+  background: var(--color-border-strong);
 }

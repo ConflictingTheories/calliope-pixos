@@ -1,0 +1,150 @@
+import { reportSaveOk, reportSaveError } from '../saveStatus.js';
+
+function createCutsceneAssetLoader({ zip, getData, toDataUri }) {
+  return async path => {
+    try {
+      const cleanPath = path.replace(/^data:/, '').replace(/^assets\//, '');
+      const findAsset = (node, targetName, allowBasename = true) => {
+        const normTarget = String(targetName || '').replace(/^\/+/, '');
+        const matches = [];
+        const walk = (cur, curPath = '') => {
+          if (!cur?.children) return;
+          for (const child of cur.children) {
+            const fullPath = curPath ? `${curPath}/${child.name}` : child.name;
+            if (!child.directory) {
+              if (fullPath === normTarget) {
+                matches.unshift(child);
+              } else if (
+                allowBasename &&
+                (child.name === normTarget || fullPath.endsWith(`/${normTarget}`))
+              ) {
+                matches.push(child);
+              }
+            } else {
+              walk(child, fullPath);
+            }
+          }
+        };
+        walk(node);
+        return matches[0] || null;
+      };
+
+      let assetEntry = findAsset(zip, cleanPath);
+      if (!assetEntry) {
+        if (
+          cleanPath.startsWith('characters/') ||
+          cleanPath.startsWith('npc/') ||
+          cleanPath.startsWith('sprites/')
+        ) {
+          const trialPaths = [
+            cleanPath.startsWith('sprites/') ? `${cleanPath}.png` : `sprites/${cleanPath}.png`,
+            cleanPath.startsWith('sprites/') ? `${cleanPath}.gif` : `sprites/${cleanPath}.gif`,
+            cleanPath.startsWith('sprites/') ? cleanPath : `sprites/${cleanPath}`,
+            `${cleanPath}.png`,
+            `${cleanPath}.gif`,
+            cleanPath.startsWith('sprites/') ? `${cleanPath}.json` : `sprites/${cleanPath}.json`,
+            `${cleanPath}.json`,
+          ];
+          for (const trial of trialPaths) {
+            assetEntry = findAsset(zip, trial);
+            if (assetEntry) break;
+          }
+        }
+        if (!assetEntry && cleanPath.startsWith('textures/')) {
+          for (const trial of [
+            cleanPath,
+            `${cleanPath}.png`,
+            `${cleanPath}.gif`,
+            `${cleanPath}.jpg`,
+            `${cleanPath}.jpeg`,
+          ]) {
+            assetEntry = findAsset(zip, trial);
+            if (assetEntry) break;
+          }
+        }
+        if (!assetEntry && cleanPath.match(/\.mp3$|\.wav$|\.ogg$/)) {
+          assetEntry = findAsset(zip, `audio/${cleanPath.replace(/^audio\//, '')}`);
+        }
+        if (!assetEntry && cleanPath.match(/_portrait$/)) {
+          for (const trial of [
+            `textures/${cleanPath}.gif`,
+            `textures/${cleanPath}.png`,
+            `${cleanPath}.gif`,
+            `${cleanPath}.png`,
+          ]) {
+            assetEntry = findAsset(zip, trial);
+            if (assetEntry) break;
+          }
+        }
+        if (!assetEntry && cleanPath.match(/\.\w+$/)) {
+          assetEntry = findAsset(zip, cleanPath.split('/').pop());
+        }
+      }
+
+      if (!assetEntry) return null;
+      const data = await getData(assetEntry, false);
+      const ext = assetEntry.name.split('.').pop().toLowerCase();
+      const mimeMap = {
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        gif: 'image/gif',
+        webp: 'image/webp',
+        svg: 'image/svg+xml',
+        mp3: 'audio/mpeg',
+        wav: 'audio/wav',
+        ogg: 'audio/ogg',
+        json: 'application/json',
+      };
+      return toDataUri(data, mimeMap[ext] || 'application/octet-stream');
+    } catch (err) {
+      console.error(`Failed to load asset ${path}:`, err);
+      return null;
+    }
+  };
+}
+
+export async function openCutsceneToolEntry({
+  entry,
+  zip,
+  assets,
+  activeMapData,
+  activeMapPath,
+  getData,
+  getEntryFullPath,
+  toDataUri,
+  openTab,
+  writeFile,
+  CutsceneTool,
+}) {
+  const cutsceneContent = await getData(entry, true);
+  const fileExtension = entry.name.match(/\.\w+$/)?.[0] || '.pxc';
+  const assetLoader = createCutsceneAssetLoader({ zip, getData, toDataUri });
+
+  const cutsceneTabId = getEntryFullPath(entry);
+  openTab(
+    cutsceneTabId,
+    entry.name,
+    <CutsceneTool
+      key={cutsceneTabId}
+      documentPath={cutsceneTabId}
+      content={cutsceneContent}
+      fileExtension={fileExtension}
+      assetLoader={assetLoader}
+      liveMapData={activeMapData}
+      liveMapName={activeMapPath}
+      onSave={async data => {
+        try {
+          const fullPath = getEntryFullPath(entry);
+          const saveData =
+            typeof data === 'string' ? data : JSON.stringify({ events: data }, null, 2);
+          await writeFile(fullPath, saveData);
+          reportSaveOk(fullPath, 'Cutscene saved successfully!');
+        } catch (err) {
+          reportSaveError(cutsceneTabId, err);
+        }
+      }}
+      assets={assets}
+    />
+  );
+}

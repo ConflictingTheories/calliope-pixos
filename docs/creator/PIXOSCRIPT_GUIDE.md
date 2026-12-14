@@ -106,7 +106,7 @@ pixos.play_vfx("vfx/crimson_flame.vfx.json", { target = "boss" })
 -- Screen transition wipe
 pixos.play_transition("dimension_crack", 550)
 
--- Post-processing shaders, HD-2D focal shift, skybox & screen bursts
+-- Post-processing shaders, 2.5HD focal shift, skybox & screen bursts
 pixos.set_skybox("cosmic")
 pixos.set_bloom(0.42, 0.68, 1.8)
 pixos.set_focal_shift(0.48, 0.18, 0.45)

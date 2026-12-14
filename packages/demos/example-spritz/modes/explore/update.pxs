@@ -7,6 +7,27 @@ return function(time, params)
         return
     end
 
+  -- Declarative [M] Field Guide & Pause Menu (pixos.ui.menu)
+  if pixos.ui and pixos.ui.consume_menu then
+    local fieldChoice = pixos.ui.consume_menu('trials_field_menu')
+    if fieldChoice == 'Mission Briefing' then
+      if pixos.ui.toast then pixos.ui.toast('The Elemental Trials: Speak with the Village Elder, gather provisions, and enter the Dungeon Portal.', { kind = 'info', durationMs = 3400 }) end
+    elseif fieldChoice == 'Quick Save' then
+      if pixos.quick_save then pixos.quick_save() end
+      if pixos.ui.toast then pixos.ui.toast('Progress saved to slot 1', { kind = 'success', durationMs = 1800 }) end
+    elseif fieldChoice == 'Controls' then
+      if pixos.ui.toast then pixos.ui.toast('WASD/Arrows: Move · E/Space/Enter: Interact · M: Trials Menu', { kind = 'info', durationMs = 3400 }) end
+    end
+    if pixos.ui.menu and pixos.ui.has_open_menu and not pixos.ui.has_open_menu() and pixos.is_action_pressed('field_menu') then
+      pixos.ui.menu('trials_field_menu', {
+        title = 'ELEMENTAL TRIALS MENU',
+        items = { 'Resume', 'Mission Briefing', 'Quick Save', 'Controls' }
+      })
+      return
+    end
+  end
+
+
     if ExploreMode.state.interactionCooldown > 0 then
         ExploreMode.state.interactionCooldown = math.max(0, ExploreMode.state.interactionCooldown - 16.67)
     end

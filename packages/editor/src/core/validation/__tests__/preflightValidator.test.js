@@ -139,4 +139,29 @@ describe('M2-01: Automated Pre-Flight Package Validator', () => {
     expect(res.valid).toBe(true);
     expect(res.errors).toBe(0);
   });
+
+  it('warns on legacy mode setup/update patterns lacking pixos.register_mode or returned callback', async () => {
+    const legacyFiles = new Map([
+      [
+        'manifest.json',
+        JSON.stringify({
+          formatVersion: '1.1.0',
+          title: 'Legacy Mode Test',
+          version: '1.0.0',
+          maps: ['town'],
+          initialZones: ['town'],
+          modes: ['platformer'],
+        }),
+      ],
+      ['maps/town/map.json', JSON.stringify({ mode: 'platformer' })],
+      ['maps/town/cells.json', '[]'],
+      ['modes/platformer/setup.pxs', 'function onStart()\n  pixos.set_flag("ok", true)\nend'],
+      ['modes/platformer/update.pxs', 'function onUpdate(dt)\nend'],
+    ]);
+
+    const res = await runPreflightValidation(legacyFiles);
+    expect(res.valid).toBe(true);
+    const modeWarnings = res.issues.filter(i => i.code === 'legacy-mode-contract');
+    expect(modeWarnings.length).toBe(2);
+  });
 });

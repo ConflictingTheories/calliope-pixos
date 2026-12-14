@@ -1,10 +1,10 @@
 """
-PixoSpritz - Headless / In-Blender 3D-to-HD-2D Sprite Sheet Baker
+PixoSpritz - Headless / In-Blender 3D-to-2.5HD Sprite Sheet Baker
 =================================================================
 Upgraded from `RPG Maker Character-Pixeled.blend` & `spritesheet.blender.py`.
 
 Loads any rigged/animated 3D character or prop in Blender, configures an
-orthographic HD-2D camera + transparent film + optional pixelation/outline
+orthographic 2.5HD camera + transparent film + optional pixelation/outline
 compositor, renders N evenly-spaced frames per action across 4 or 8 directions
 at any target resolution (32x32, 64x64, 64x96, 96x128, 128x128, 256x256, ...),
 stitches all frames into a single RGBA PNG sprite sheet, and writes a ready-to-

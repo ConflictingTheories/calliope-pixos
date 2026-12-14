@@ -9,7 +9,7 @@
 import { Fragment } from 'react';
 import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
-import { Button, Input, InputNumber, SelectPicker } from '../../ui';
+import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui/studio';
 import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
 import { resolveScriptAssetPath } from '../../shared/scriptPaths.js';
 import { inBounds, rgbToHex, hexToRgb } from '../model/mapDocument.js';

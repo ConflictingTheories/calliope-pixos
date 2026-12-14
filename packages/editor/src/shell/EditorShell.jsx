@@ -43,15 +43,17 @@ import {
   Trash2,
   Undo,
   Redo,
+  Upload,
+  Zap,
 } from 'lucide-react';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui/studio';
 import { useToast } from '../shared/components/Toast.jsx';
 import IconRail from './IconRail.jsx';
 import AssetCatalog from './AssetCatalog.jsx';
 import ConsolePanel from '../script-editor/ConsolePanel.jsx';
 import ToolCoach from './ToolCoach.jsx';
 import HistoryPopover from './HistoryPopover.jsx';
-import { PERSPECTIVES } from './perspectives.js';
+import { STUDIO_WORKSPACES, getWorkspaceForTool, normalizeToolId } from './perspectives.js';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return null;
@@ -81,9 +83,8 @@ export default function EditorShell({
   onPlay,
   onPlayGame,
   onToolChange,
+  onSelectWorkspace = null,
   activeTool = 'map-editor',
-  perspective = null,
-  onSelectPerspective = null,
   toolOwnsInspector = false,
   assetsOpen = true,
   onToggleAssets,
@@ -94,6 +95,8 @@ export default function EditorShell({
   onAssetDelete,
   onAssetsDropFiles,
   onOpenPackage,
+  onOpenAssetImport = null,
+  onOpenTriggerDrawer = null,
   onOpenCommandPalette,
   onOpenGlobalSearch,
   onOpenSkyboxEditor,
@@ -162,6 +165,8 @@ export default function EditorShell({
     onOpenGlobalSearch ||
     onExport ||
     onValidate ||
+    onOpenAssetImport ||
+    onOpenTriggerDrawer ||
     onOpenWorld ||
     onOpenSkyboxEditor ||
     onOpenSettings ||
@@ -392,6 +397,13 @@ export default function EditorShell({
       (selectedAsset.links || []).map(l => thumbnails?.get(l.target)).find(Boolean) ||
       null);
   const selectedAssetIssues = selectedAsset ? issuesByPath?.get(selectedAsset.path) || [] : [];
+  const lastWorkspaceRef = useRef(STUDIO_WORKSPACES[0]);
+  const matchedWorkspace = getWorkspaceForTool(activeTool);
+  if (matchedWorkspace) {
+    lastWorkspaceRef.current = matchedWorkspace;
+  }
+  const activeWorkspace = matchedWorkspace || lastWorkspaceRef.current;
+  const canonicalActiveTool = normalizeToolId(activeTool);
 
   return (
     <div className={`editor-shell ${className}`.trim()}>
@@ -405,25 +417,27 @@ export default function EditorShell({
         </div>
 
         <div className="editor-shell__header__center">
-          {onSelectPerspective ? (
+          {onToolChange && activeWorkspace ? (
             <div
-              className="editor-shell__perspectives"
+              className="editor-shell__workspace-bar"
               role="tablist"
-              aria-label="Studio perspectives"
+              aria-label={`${activeWorkspace.label} workspace tools`}
             >
-              {PERSPECTIVES.map(item => {
-                const active = perspective === item.id;
+              <span className="editor-shell__workspace-badge">{activeWorkspace.label}</span>
+              {activeWorkspace.tools.map(mode => {
+                const active = canonicalActiveTool === mode.id;
                 return (
                   <button
-                    key={item.id}
+                    key={mode.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    className={`editor-shell__perspective-pill${active ? ' is-active' : ''}`}
-                    title={item.description}
-                    onClick={() => onSelectPerspective(item.id)}
+                    className={`editor-shell__workspace-pill${active ? ' is-active' : ''}`}
+                    title={mode.hint ? `${mode.title} — ${mode.hint}` : mode.title}
+                    aria-label={mode.title}
+                    onClick={() => onToolChange(mode.id)}
                   >
-                    {item.label}
+                    {mode.label}
                   </button>
                 );
               })}
@@ -445,20 +459,19 @@ export default function EditorShell({
           <span className="editor-shell__header__divider" aria-hidden="true" />
           {onOpenCommandPalette && (
             <Button
-              className="editor-shell__action--secondary"
+              className="editor-shell__icon-btn editor-shell__action--secondary"
               appearance="subtle"
               size="sm"
               onClick={onOpenCommandPalette}
               aria-label="Open command palette"
-              title="Open command palette (Ctrl+K)"
+              title="Command palette (Ctrl+K)"
             >
               <Command size={14} aria-hidden="true" />
-              Commands
             </Button>
           )}
           {onOpenGlobalSearch && (
             <Button
-              className="editor-shell__action--secondary"
+              className="editor-shell__icon-btn editor-shell__action--secondary"
               appearance="subtle"
               size="sm"
               onClick={onOpenGlobalSearch}
@@ -466,20 +479,18 @@ export default function EditorShell({
               title="Search across scripts, cutscenes & files (Ctrl+P)"
             >
               <Search size={14} aria-hidden="true" />
-              Search
             </Button>
           )}
           {onOpenShortcutHelp && (
             <Button
-              className="editor-shell__action--secondary"
+              className="editor-shell__icon-btn editor-shell__action--secondary"
               appearance="subtle"
               size="sm"
               onClick={onOpenShortcutHelp}
               aria-label="Show keyboard shortcuts"
-              title="Show keyboard shortcuts (Shift+?)"
+              title="Keyboard shortcuts (Shift+?)"
             >
               <Keyboard size={14} aria-hidden="true" />
-              Shortcuts
             </Button>
           )}
           {(onPlay || onPlayGame) && (
@@ -514,14 +525,14 @@ export default function EditorShell({
           )}
           {onOpenGettingStarted && (
             <Button
-              className="editor-shell__action--secondary"
+              className="editor-shell__icon-btn editor-shell__action--secondary"
               appearance="subtle"
               size="sm"
               onClick={onOpenGettingStarted}
-              title="Open the help hub"
+              aria-label="Help"
+              title="Open help & learning hub"
             >
               <BookOpen size={14} aria-hidden="true" />
-              Help
             </Button>
           )}
           {onExport && (
@@ -603,7 +614,7 @@ export default function EditorShell({
 
           {onToggleConsole && (
             <Button
-              className="editor-shell__action--secondary"
+              className="editor-shell__icon-btn editor-shell__action--secondary"
               appearance="subtle"
               size="sm"
               active={showConsole}
@@ -613,7 +624,6 @@ export default function EditorShell({
               aria-expanded={showConsole}
             >
               <Terminal size={14} aria-hidden="true" />
-              Console
             </Button>
           )}
           {hasOverflowActions && (
@@ -661,6 +671,34 @@ export default function EditorShell({
                       }}
                     >
                       Validate package
+                    </Button>
+                  )}
+                  {onOpenAssetImport && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenAssetImport();
+                      }}
+                    >
+                      <Upload size={13} aria-hidden="true" />
+                      Import Tiled / LDtk / Aseprite / glTF…
+                    </Button>
+                  )}
+                  {onOpenTriggerDrawer && (
+                    <Button
+                      appearance="subtle"
+                      size="sm"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onOpenTriggerDrawer();
+                      }}
+                    >
+                      <Zap size={13} aria-hidden="true" />
+                      Triggers & Script Links…
                     </Button>
                   )}
                   {onExport && (
@@ -819,19 +857,6 @@ export default function EditorShell({
             <span className="editor-shell__pill-long">{validationText}</span>
             <span className="editor-shell__pill-short">{validationShort}</span>
           </button>
-
-          <span
-            className="editor-shell__pill editor-shell__pill--status editor-shell__project-status"
-            data-validation-state={validationState}
-            role="status"
-            aria-live="polite"
-          >
-            {!zip
-              ? 'No package open'
-              : isDirty
-                ? `${dirtyPaths.length} unsaved`
-                : 'All changes saved'}
-          </span>
         </div>
       </header>
 
@@ -851,8 +876,8 @@ export default function EditorShell({
         <nav className="editor-shell__rail" aria-label="Editor tools">
           <IconRail
             activeTool={activeTool}
-            perspective={perspective}
             onSelectTool={onToolChange}
+            onSelectWorkspace={onSelectWorkspace}
             assetsOpen={assetsOpen}
             onToggleAssets={handleAssetsVisibility}
           />
@@ -979,7 +1004,7 @@ export default function EditorShell({
                 })}
               </nav>
             )}
-            {onSelectPerspective && (activeTabId || activeTabLabel) && (
+            {onToolChange && (activeTabId || activeTabLabel) && (
               <span className="editor-shell__viewbar__doc" title={activeTabId || activeTabLabel}>
                 {activeTabId ? activeTabId : activeTabLabel}
               </span>
@@ -1363,9 +1388,8 @@ EditorShell.propTypes = {
   onPlay: PropTypes.func,
   onPlayGame: PropTypes.func,
   onToolChange: PropTypes.func,
+  onSelectWorkspace: PropTypes.func,
   activeTool: PropTypes.string,
-  perspective: PropTypes.string,
-  onSelectPerspective: PropTypes.func,
   toolOwnsInspector: PropTypes.bool,
   assetsOpen: PropTypes.bool,
   onToggleAssets: PropTypes.func,
@@ -1376,6 +1400,8 @@ EditorShell.propTypes = {
   onAssetDelete: PropTypes.func,
   onAssetsDropFiles: PropTypes.func,
   onOpenPackage: PropTypes.func,
+  onOpenAssetImport: PropTypes.func,
+  onOpenTriggerDrawer: PropTypes.func,
   onOpenCommandPalette: PropTypes.func,
   onOpenGlobalSearch: PropTypes.func,
   onOpenSkyboxEditor: PropTypes.func,

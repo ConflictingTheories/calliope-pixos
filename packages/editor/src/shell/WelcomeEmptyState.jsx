@@ -63,7 +63,7 @@ export function WelcomeEmptyState({
           <span className="editor-start-card__kicker">Play a world</span>
           <strong>Emberfall Haven</strong>
           <span>
-            The flagship HD-2D vertical slice. Explore a finished world before you build one.
+            The flagship 2.5HD vertical slice. Explore a finished world before you build one.
           </span>
         </button>
         <button
@@ -107,7 +107,7 @@ export function WelcomeEmptyState({
             size="md"
             onClick={() => void loadDemo('aether-chronicles')}
           >
-            Aether Chronicles (HD-2D)
+            Aether Chronicles (2.5HD)
           </UIButton>
           <UIButton variant="secondary" size="md" onClick={() => void loadDemo('lantern-plaza-mp')}>
             Lantern Plaza (multiplayer)

@@ -30,8 +30,14 @@ describe('AssetCatalog', () => {
     const villageMap = screen.getByRole('button', {
       name: /map\.json, maps\/village-hub\/map\.json/,
     });
-    expect(screen.getByText('maps/village-hub/map.json')).toBeVisible();
+    expect(villageMap).toBeVisible();
+    // Raw file paths are hidden by default behind human-readable cards
+    expect(screen.queryByText('maps/village-hub/map.json')).not.toBeInTheDocument();
     expect(screen.queryByText('maps/room/map.json')).not.toBeInTheDocument();
+
+    // Toggling "Raw files" reveals raw paths
+    fireEvent.click(screen.getByRole('button', { name: /Raw files/i }));
+    expect(screen.getByText('maps/village-hub/map.json')).toBeVisible();
 
     fireEvent.click(villageMap);
     expect(onSelect).toHaveBeenCalledWith('maps/village-hub/map.json');
@@ -40,8 +46,10 @@ describe('AssetCatalog', () => {
   it('offers a Recent filter for assets opened before', () => {
     render(<AssetCatalog categories={categories} recentPaths={['maps/room/map.json']} />);
     fireEvent.click(screen.getByRole('button', { name: 'Recent (1)' }));
-    expect(screen.getByText('maps/room/map.json')).toBeVisible();
-    expect(screen.queryByText('maps/village-hub/map.json')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /map\.json, maps\/room\/map\.json/ })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /map\.json, maps\/village-hub\/map\.json/ })
+    ).not.toBeInTheDocument();
   });
 
   it('collapses category lists and reports unmatched searches', () => {
@@ -51,7 +59,7 @@ describe('AssetCatalog', () => {
     expect(mapsCategory).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(mapsCategory);
     expect(mapsCategory).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('maps/room/map.json')).toBeVisible();
+    expect(screen.getByRole('button', { name: /map\.json, maps\/room\/map\.json/ })).toBeVisible();
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search assets by name or path' }), {
       target: { value: 'not-a-real-asset' },

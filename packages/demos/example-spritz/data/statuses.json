@@ -1,0 +1,9 @@
+[
+  {
+    "id": "elemental_ward",
+    "name": "Elemental Ward",
+    "kind": "buff",
+    "defMod": 1.25,
+    "duration": 4
+  }
+]

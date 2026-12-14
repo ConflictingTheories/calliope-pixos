@@ -354,6 +354,23 @@ export const HUD_THEME_PRESETS = {
   },
 };
 
+/**
+ * Canonical aliases mapping audit-friendly theme IDs to the 8 curated built-in
+ * HUD presets so ThemeControlsPanel remains uncluttered while supporting either name.
+ */
+export const HUD_THEME_PRESET_ALIASES = {
+  'classic-16bit-blue': 'classic-crystal',
+  'parchment-fantasy': 'illuminated-parchment',
+  'scifi-terminal': 'holo-terminal',
+  'minimalist-modern': 'tactical-slate',
+};
+
+function resolvePresetKey(presetId) {
+  if (typeof presetId !== 'string') return null;
+  if (HUD_THEME_PRESETS[presetId]) return presetId;
+  return HUD_THEME_PRESET_ALIASES[presetId] || null;
+}
+
 export const HUD_THEME_OPTIONS = {
   frameStyles: [
     { value: 'clean', label: 'Clean Glass' },
@@ -436,20 +453,22 @@ const SHADOW_MAP = {
  */
 export function resolveHudTheme(theme) {
   if (typeof theme === 'string') {
-    return { ...(HUD_THEME_PRESETS[theme] || DEFAULT_HUD_THEME) };
+    const key = resolvePresetKey(theme);
+    return { ...(key ? HUD_THEME_PRESETS[key] : DEFAULT_HUD_THEME) };
   }
   if (!theme || typeof theme !== 'object') {
     return { ...DEFAULT_HUD_THEME };
   }
-  const presetBase =
-    theme.preset && HUD_THEME_PRESETS[theme.preset]
-      ? HUD_THEME_PRESETS[theme.preset]
-      : DEFAULT_HUD_THEME;
+  const key = resolvePresetKey(theme.preset);
+  const presetBase = key ? HUD_THEME_PRESETS[key] : DEFAULT_HUD_THEME;
   const merged = { ...presetBase };
   for (const [k, v] of Object.entries(theme)) {
     if (v !== undefined && v !== null && v !== '') {
       merged[k] = v;
     }
+  }
+  if (key && !HUD_THEME_PRESETS[theme.preset]) {
+    merged.preset = key;
   }
   return merged;
 }

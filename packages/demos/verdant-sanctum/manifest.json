@@ -5,10 +5,21 @@
   "formatVersion": "1.2.0",
   "description": "Flagship PixoSpritz 3D Botanical Garden & Tactical RPG showcase featuring sunlit terraced 3D maps, a secret bioluminescent grotto, 4-direction animated characters, custom UI theming, and 3D grid tactical combat.",
   "author": "PixoSpritz",
-  "initialZones": ["sunlit_terrace"],
-  "maps": ["sunlit_terrace", "whispering_grotto", "rosewood_bastion"],
-  "modes": ["explore", "tactics"],
-  "tilesets": ["garden"],
+  "initialZones": [
+    "sunlit_terrace"
+  ],
+  "maps": [
+    "sunlit_terrace",
+    "whispering_grotto",
+    "rosewood_bastion"
+  ],
+  "modes": [
+    "explore",
+    "tactics"
+  ],
+  "tilesets": [
+    "garden"
+  ],
   "sprites": [
     "aurelia",
     "bramble",
@@ -61,7 +72,10 @@
     "audio/sfx/hit.ogg",
     "audio/sfx/spell.ogg"
   ],
-  "cutscenes": ["cutscenes/sanctum_intro.pxc", "cutscenes/bastion_victory.pxc"],
+  "cutscenes": [
+    "cutscenes/sanctum_intro.pxc",
+    "cutscenes/bastion_victory.pxc"
+  ],
   "triggers": [
     "triggers/zone/terrace_load.pxs",
     "triggers/zone/grotto_load.pxs",
@@ -77,19 +91,15 @@
     "triggers/sprite/federated_emberfall.pxs"
   ],
   "theme": {
-    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
-    "panelBg": "rgba(12, 24, 20, 0.92)",
+    "preset": "illuminated-parchment",
     "panelBorder": "#4ade80",
-    "accentColor": "#f5c451",
-    "textColor": "#f4faf5",
-    "mutedTextColor": "#9fc5b2",
-    "dangerColor": "#ef4444",
-    "successColor": "#22c55e",
-    "borderRadius": 10,
-    "backdropBlur": 10
+    "accentColor": "#f5c451"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.75,
     "sfxVolume": 0.9,
@@ -105,6 +115,70 @@
     "showControlsHint": true,
     "showZoneBanner": true,
     "showPartyBar": true,
-    "showMinimap": false
-  }
+    "showMinimap": true
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "universe",
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": true,
+    "allowCrossWorldSkills": true,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": false
+  },
+  "genre": "Botanical Tactical RPG",
+  "menus": {
+    "start": {
+      "title": "VERDANT SANCTUM",
+      "items": [
+        "Enter the Sunlit Terrace",
+        "Grotto Sundial Lore",
+        "Controls"
+      ]
+    },
+    "pause": {
+      "title": "SANCTUM CHRONICLE",
+      "items": [
+        "Resume",
+        "Deploy to Rosewood Bastion",
+        "Quest Log",
+        "Controls"
+      ]
+    }
+  },
+  "characters": [
+    "characters/aurelia.json",
+    "characters/elder_rowan.json",
+    "characters/bramble.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json"
+  },
+  "vfx": [
+    "vfx/verdant_bloom.vfx.json",
+    "vfx/grotto_resonance.vfx.json"
+  ],
+  "trophies": [
+    {
+      "id": "verdant_sundial",
+      "title": "Keeper of the Sun-Dial",
+      "description": "Uncover the hidden Whispering Grotto beneath the terrace."
+    },
+    {
+      "id": "verdant_relic",
+      "title": "Sunblade Heir",
+      "description": "Claim the Sunblade Relic from the Whispering Grotto."
+    },
+    {
+      "id": "verdant_bastion",
+      "title": "Savior of Rosewood",
+      "description": "Purify Rosewood Bastion in tactical combat."
+    }
+  ]
 }

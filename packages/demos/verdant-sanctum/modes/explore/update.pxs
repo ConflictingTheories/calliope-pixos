@@ -2,6 +2,27 @@
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+
+  -- Declarative [M] Field Guide & Pause Menu (pixos.ui.menu)
+  if pixos.ui and pixos.ui.consume_menu then
+    local fieldChoice = pixos.ui.consume_menu('verdant_field_menu')
+    if fieldChoice == 'Mission Briefing' then
+      if pixos.ui.toast then pixos.ui.toast('Verdant Sanctum: Uncover the Whispering Grotto via the Sun-Dial and purify Rosewood Bastion.', { kind = 'info', durationMs = 3400 }) end
+    elseif fieldChoice == 'Quick Save' then
+      if pixos.quick_save then pixos.quick_save() end
+      if pixos.ui.toast then pixos.ui.toast('Progress saved to slot 1', { kind = 'success', durationMs = 1800 }) end
+    elseif fieldChoice == 'Controls' then
+      if pixos.ui.toast then pixos.ui.toast('WASD/Arrows: Move · E/Space: Interact · Q/R: Camera · M: Chronicle Menu', { kind = 'info', durationMs = 3400 }) end
+    end
+    if pixos.ui.menu and pixos.ui.has_open_menu and not pixos.ui.has_open_menu() and pixos.is_action_pressed('field_menu') then
+      pixos.ui.menu('verdant_field_menu', {
+        title = 'SANCTUM CHRONICLE',
+        items = { 'Resume', 'Mission Briefing', 'Quick Save', 'Controls' }
+      })
+      return
+    end
+  end
+
   if ExploreState.cooldown > 0 then
     ExploreState.cooldown = math.max(0, ExploreState.cooldown - 16.67)
   end

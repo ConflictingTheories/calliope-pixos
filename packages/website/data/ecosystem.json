@@ -58,6 +58,42 @@
       "title": "Build Real-Time Multiplayer Worlds with WebSocket Sync",
       "summary": "Configure manifest.network, sync live avatars across zones, and script cooperative server events using Lantern Plaza Online as a template.",
       "href": "docs.html?topic=multiplayer"
+    },
+    {
+      "id": "tut-byoc",
+      "level": "Beginner",
+      "duration": "15 min",
+      "category": "Characters & BYOC",
+      "title": "Multiplayer & Portable .pxa Avatars (BYOC)",
+      "summary": "Design a modular 48x64 character in Craft and export a portable .pxa avatar that travels across Shared Universes.",
+      "href": "docs.html?topic=tut-05"
+    },
+    {
+      "id": "tut-tilesets-3d",
+      "level": "Intermediate",
+      "duration": "12 min",
+      "category": "Tilesets & 3D Blocks",
+      "title": "Tilesets, Multi-Cell Selection & 3D Block Geometry",
+      "summary": "Slice a sprite atlas into named textures, configure collision and lighting, and assemble 3D block tiles.",
+      "href": "docs.html?topic=tut-06"
+    },
+    {
+      "id": "tut-characters-saves",
+      "level": "Intermediate",
+      "duration": "12 min",
+      "category": "Database & Saves",
+      "title": "Characters, State Database & Runtime Save Slots",
+      "summary": "Manage a playable cast in Character Builder, configure data/statuses.json, and test live player save slots.",
+      "href": "docs.html?topic=tut-07"
+    },
+    {
+      "id": "tut-triggers-debugging",
+      "level": "Advanced",
+      "duration": "12 min",
+      "category": "Triggers & Debugging",
+      "title": "Triggers, Behaviors, VFX Hooks & Live Debugging",
+      "summary": "Attach declarative VFX hooks to map objects and trigger volumes, hot-reload scripts, and inspect runtime state.",
+      "href": "docs.html?topic=tut-08"
     }
   ],
   "universes": [

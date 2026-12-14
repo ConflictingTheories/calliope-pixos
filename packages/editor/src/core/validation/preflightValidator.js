@@ -341,6 +341,39 @@ export async function runPreflightValidation(zipOrFiles) {
     }
   }
 
+  // 2b. Mode Script Contract Checks (canonical pixos.register_mode + return function)
+  for (const path of files) {
+    const setupMatch = path.match(/^modes\/([^/]+)\/setup\.pxs$/);
+    if (setupMatch) {
+      const modeId = setupMatch[1];
+      const text = (await reader.readText(path)) || '';
+      if (!text.includes('pixos.register_mode')) {
+        issues.push({
+          code: 'legacy-mode-contract',
+          severity: 'warning',
+          filePath: path,
+          message: `Mode "${modeId}" uses a legacy setup pattern; migrate to pixos.register_mode('${modeId}', { setup = ..., teardown = ... })`,
+        });
+      }
+    }
+    const updateMatch = path.match(/^modes\/([^/]+)\/update\.pxs$/);
+    if (updateMatch) {
+      const modeId = updateMatch[1];
+      const text = (await reader.readText(path)) || '';
+      if (
+        /\bfunction\s+(?:onUpdate|update)\s*\(/.test(text) &&
+        !/\breturn\s+function\b/.test(text)
+      ) {
+        issues.push({
+          code: 'legacy-mode-contract',
+          severity: 'warning',
+          filePath: path,
+          message: `Mode "${modeId}" update.pxs defines a named update function without returning a frame callback (return function(time, params) ... end)`,
+        });
+      }
+    }
+  }
+
   // 3. ARM Handheld Texture & Memory Budget Checks
   let totalBytes = 0;
   let oversizedTextures = 0;

@@ -1,5 +1,10 @@
 // @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 vi.stubGlobal('FontFace', class FontFace {});
 vi.stubGlobal('CanvasRenderingContext2D', class CanvasRenderingContext2D {});
@@ -9,6 +14,7 @@ const [
     DEFAULT_HUD_THEME,
     DEFAULT_HUD_LAYOUT,
     HUD_THEME_PRESETS,
+    HUD_THEME_PRESET_ALIASES,
     resolveHudTheme,
     resolveHudLayout,
     stripThemePresetMeta,
@@ -26,7 +32,7 @@ const [
 afterAll(() => vi.unstubAllGlobals());
 
 describe('HUD & Menu Theming System', () => {
-  it('resolves all 8 curated JRPG presets cleanly with required decorative keys', () => {
+  it('resolves all 8 curated JRPG presets and friendly aliases cleanly without preset card bloat', () => {
     const presetIds = Object.keys(HUD_THEME_PRESETS);
     expect(presetIds).toEqual(
       expect.arrayContaining([
@@ -42,6 +48,12 @@ describe('HUD & Menu Theming System', () => {
     );
     expect(presetIds.length).toBe(8);
 
+    const schemaPath = path.resolve(__dirname, '../../specs/formats/ui-theme.schema.json');
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    expect(schema.required).toEqual(['id', 'name']);
+    expect(schema.properties.nineSlice).toBeDefined();
+    expect(schema.properties.sfx).toBeDefined();
+
     for (const presetId of presetIds) {
       const resolved = resolveHudTheme(presetId);
       expect(resolved.preset).toBe(presetId);
@@ -52,6 +64,11 @@ describe('HUD & Menu Theming System', () => {
       expect(resolved.cursorSymbol).toBeTruthy();
       expect(resolved.panelPadding).toBeGreaterThan(0);
       expect(resolved.hpBarColor).toBeTruthy();
+    }
+
+    for (const [alias, canonical] of Object.entries(HUD_THEME_PRESET_ALIASES)) {
+      expect(resolveHudTheme(alias).preset).toBe(canonical);
+      expect(resolveHudTheme({ preset: alias, borderRadius: 6 }).preset).toBe(canonical);
     }
 
     expect(resolveHudTheme(null)).toEqual(DEFAULT_HUD_THEME);

@@ -38,6 +38,7 @@ import LocalizationManager from './i18n/LocalizationManager.js';
 import AvatarBundleManager from './character/AvatarBundleManager.js';
 import IdentityContext from './identity/context.js';
 import WorldMerger from './scene/worldMerger.js';
+import EngineContext from './EngineContext.js';
 import { createMachine } from './stateMachine.js';
 import {
   attachFlagDebugInfo,
@@ -188,6 +189,9 @@ export default class GLEngine {
     this.permissionEvaluator = this.identityContext.permissions;
     /** @type {WorldMerger|null} - lazy, built once spritz.world exists */
     this._worldMerger = null;
+
+    /** @type {EngineContext} Explicit service container for subsystems & bindings */
+    this.context = new EngineContext(this);
 
     // Debug flags
     /** @type {boolean} */
@@ -552,6 +556,7 @@ export default class GLEngine {
 
       /** @type {WebGL2RenderingContext} */
       this.gl = gl;
+      /** @deprecated Use `engine.getContext()` instead of `window.__pixosEngine` */
       if (this.debug === true && typeof window !== 'undefined') {
         window.__pixosEngine = this;
       }
@@ -963,6 +968,14 @@ export default class GLEngine {
     if (this.lifecycle.matches('running')) {
       this.lifecycle.send({ type: 'STOP' });
     }
+  }
+
+  /**
+   * Returns the explicit EngineContext service container for this engine instance.
+   * @returns {EngineContext}
+   */
+  getContext() {
+    return this.context;
   }
 
   /**

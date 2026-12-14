@@ -5,8 +5,11 @@
  * Tests for security utilities: RateLimiter, MessageValidator, ConnectionTracker
  */
 
-import { test, describe, expect, beforeEach } from 'vitest';
+import { test, describe, expect, beforeEach, vi } from 'vitest';
 import { RateLimiter, MessageValidator, ConnectionTracker } from '../src/utils/security.js';
+import ZoneHandler from '../src/v2/zoneHandler.js';
+import ClientManager from '../src/v2/clientManager.js';
+import { RedisStore } from '../src/utils/redis-store.js';
 
 describe('RateLimiter', () => {
   let limiter;
@@ -216,5 +219,93 @@ describe('ConnectionTracker', () => {
 
   test('getConnectionCount returns 0 for unknown IP', () => {
     expect(tracker.getConnectionCount('10.0.0.1')).toBe(0);
+  });
+});
+
+describe('ZoneHandler security, cleanup, and RedisStore integration', () => {
+  function mockSocket() {
+    return {
+      readyState: 1,
+      sent: [],
+      send(raw) {
+        this.sent.push(JSON.parse(raw));
+      },
+      close: vi.fn(),
+    };
+  }
+
+  test('rejects unauthorized zone-state broadcasts and validates payloads', () => {
+    const cm = new ClientManager();
+    const zh = new ZoneHandler(cm, { authority: 'host' });
+    const wsA = mockSocket();
+    const wsB = mockSocket();
+    cm.setClient('host-1', { ws: wsA });
+    cm.setClient('peer-2', { ws: wsB });
+
+    try {
+      zh.handleJoinZone('host-1', { zoneId: 'arena', avatar: { x: 1, y: 1, z: 0 } });
+      zh.handleJoinZone('peer-2', { zoneId: 'arena', avatar: { x: 2, y: 2, z: 0 } });
+
+      // Non-host cannot broadcast zone-state
+      const denied = zh.handleZoneState('peer-2', {
+        zoneId: 'arena',
+        sprites: [{ id: 's1', x: 5, y: 5, z: 0 }],
+      });
+      expect(denied.accepted).toBe(false);
+      expect(denied.reason).toBe('unauthorized-zone-state');
+
+      // Invalid entity coordinates from host are rejected
+      const badCoords = zh.handleZoneState('host-1', {
+        zoneId: 'arena',
+        sprites: [{ id: 's1', x: 'NaN', y: 5 }],
+      });
+      expect(badCoords.accepted).toBe(false);
+
+      // Valid host broadcast succeeds
+      const ok = zh.handleZoneState('host-1', {
+        zoneId: 'arena',
+        sprites: [{ id: 's1', x: 5, y: 5, z: 0 }],
+      });
+      expect(ok.accepted).toBe(true);
+      expect(
+        wsB.sent.some(m => m.type === 'zone-state' && m.payload.sprites?.[0]?.id === 's1')
+      ).toBe(true);
+    } finally {
+      cm.destroy();
+    }
+  });
+
+  test('prunes _rateState and roomSnapshots on disconnect and syncs RedisStore', async () => {
+    const cm = new ClientManager();
+    const store = new RedisStore();
+    const zh = new ZoneHandler(cm, { stateStore: store });
+    const wsA = mockSocket();
+    cm.setClient('p1', { ws: wsA });
+
+    try {
+      zh.handleJoinZone('p1', { zoneId: 'sanctum', avatar: { x: 3, y: 4, z: 0 } });
+      // Joining sends authoritative zone-state directly without broadcasting zone-state-request
+      expect(wsA.sent.some(m => m.type === 'zone-state')).toBe(true);
+      expect(wsA.sent.some(m => m.type === 'zone-state-request')).toBe(false);
+
+      zh.handleAvatarUpdate('p1', { x: 4, y: 4, z: 0 });
+      expect(zh._rateState.has('p1')).toBe(true);
+      expect(zh.roomSnapshots.has('sanctum')).toBe(true);
+
+      await new Promise(r => setTimeout(r, 10));
+      const cached = await store.loadZoneState('sanctum');
+      expect(cached?.entities?.p1?.x).toBe(4);
+
+      zh.handleDisconnect('p1');
+      expect(zh._rateState.has('p1')).toBe(false);
+      expect(zh.roomSnapshots.has('sanctum')).toBe(false);
+      expect(zh.zones.has('sanctum')).toBe(false);
+
+      await new Promise(r => setTimeout(r, 10));
+      expect(await store.loadZoneState('sanctum')).toBeNull();
+    } finally {
+      cm.destroy();
+      await store.destroy();
+    }
   });
 });

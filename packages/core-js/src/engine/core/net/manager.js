@@ -942,19 +942,20 @@ export default class NetworkManager {
   handleAvatarUpdate(payload) {
     debug('NetworkManager', `Received avatar update for ${payload.clientId}:`, payload.avatar);
     // Update remote avatar via world helper
-    const world = this.engine.spritz.world;
+    const world = this.engine?.spritz?.world;
     if (world) {
-      const updated = world.updateRemoteAvatar(payload.clientId, payload.avatar);
-      if (!updated) {
+      const updated =
+        typeof world.updateRemoteAvatar === 'function'
+          ? world.updateRemoteAvatar(payload.clientId, payload.avatar)
+          : false;
+      if (!updated && typeof world.addRemoteAvatar === 'function') {
         // If avatar didn't exist, create it
         world.addRemoteAvatar(payload.clientId, {
-          id: payload.avatar.id || `player-${payload.clientId}`,
+          id: payload.avatar?.id || `player-${payload.clientId}`,
           ...payload.avatar,
         });
-        this.players.set(payload.clientId, payload.avatar);
-      } else {
-        this.players.set(payload.clientId, payload.avatar);
       }
+      this.players.set(payload.clientId, payload.avatar);
     }
   }
 

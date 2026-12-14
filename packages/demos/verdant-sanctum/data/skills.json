@@ -1,0 +1,33 @@
+[
+  {
+    "id": "sunblade_arc",
+    "name": "Sunblade Arc",
+    "mpCost": 12,
+    "power": 1.45,
+    "element": "light",
+    "vfx": "vfx/verdant_bloom.vfx.json"
+  },
+  {
+    "id": "verdant_bloom",
+    "name": "Verdant Bloom",
+    "mpCost": 18,
+    "power": -1.6,
+    "element": "nature",
+    "vfx": "vfx/verdant_bloom.vfx.json"
+  },
+  {
+    "id": "grotto_resonance",
+    "name": "Grotto Resonance",
+    "mpCost": 24,
+    "power": 1.85,
+    "element": "spirit",
+    "vfx": "vfx/grotto_resonance.vfx.json"
+  },
+  {
+    "id": "briar_guard",
+    "name": "Briar Guard",
+    "mpCost": 10,
+    "power": 1.2,
+    "element": "earth"
+  }
+]

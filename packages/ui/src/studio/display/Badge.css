@@ -1,0 +1,54 @@
+/**
+ * Badge Styles
+ */
+.px-badge-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.px-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 9px;
+  color: white;
+}
+
+.px-badge-wrapper > .px-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* Colors */
+.px-badge-red {
+  background: var(--color-palette-red);
+}
+.px-badge-orange {
+  background: var(--color-palette-orange);
+}
+.px-badge-yellow {
+  background: var(--color-palette-yellow);
+  color: var(--color-on-yellow);
+}
+.px-badge-green {
+  background: var(--color-palette-green);
+}
+.px-badge-cyan {
+  background: var(--color-palette-cyan);
+}
+.px-badge-blue {
+  background: var(--color-palette-blue);
+}
+.px-badge-violet {
+  background: var(--color-palette-violet);
+}
+
+.px-badge-standalone {
+  position: static;
+}

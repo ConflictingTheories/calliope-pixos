@@ -6,7 +6,7 @@ Overview of all active packages in the `calliope-pixos` monorepo.
 
 ### `packages/core-js` (`pixospritz-core`)
 
-- WebGL2 engine, HD-2D tactical camera, Geo Chain system, lighting, particles, audio (`AudioSystem`), SpritzCut 2.0 player, procedural zone builder, `WebGLView`, and `SpritzPlayer` bundle mounter.
+- WebGL2 engine, 2.5HD tactical camera, Geo Chain system, lighting, particles, audio (`AudioSystem`), SpritzCut 2.0 player, procedural zone builder, `WebGLView`, and `SpritzPlayer` bundle mounter.
 - Delegates math primitives to `pixospritz-math`, language execution to `pixoscript`, and package inspection/validation to `pixospritz-specs`.
 
 ### `packages/core-c`

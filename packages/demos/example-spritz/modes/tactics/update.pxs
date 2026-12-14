@@ -1,7 +1,11 @@
--- Basic tactics mode update function (Lua)
-
+-- Tactics mode per-frame update
 return function(time, params)
-	-- placeholder for turn processing. Real games should implement the
-	-- turn queue, selection cursor, and action resolution here.
-	return
+  if pixos and pixos.is_input_locked and pixos.is_input_locked() then
+    return
+  end
+  if pixos and pixos.is_action_pressed and pixos.is_action_pressed('explore') then
+    pixos.clear_highlight()
+    pixos.hide_action_menu()
+    pixos.set_mode('explore')
+  end
 end

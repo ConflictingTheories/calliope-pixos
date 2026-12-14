@@ -9,8 +9,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 520px;
-  background: var(--color-bg-canvas, #0d1117);
-  color: var(--color-text-primary, #e6edf3);
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
   font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
 }
 
@@ -20,7 +20,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  background: var(--color-bg-surface, #161b22);
+  background: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
 }
 
@@ -38,7 +38,7 @@
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.35);
-  color: var(--color-brand-primary, #38bdf8);
+  color: var(--color-brand-primary);
 }
 
 .ps-hud-studio-dirty {
@@ -47,12 +47,12 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: rgba(250, 204, 21, 0.16);
-  color: #fde047;
+  color: var(--color-warning-text);
 }
 
 .ps-hud-studio-notice {
   font-size: 11px;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
 }
 
 .ps-hud-studio-actions {
@@ -72,7 +72,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--color-bg-surface, #161b22);
+  background: var(--color-bg-surface);
   border-right: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
 }
 
@@ -89,13 +89,13 @@
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
   cursor: pointer;
 }
 
 .ps-hud-inspector-tab.is-active {
-  color: var(--color-text-primary, #f8fafc);
-  border-bottom-color: var(--color-brand-primary, #38bdf8);
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-brand-primary);
   background: rgba(56, 189, 248, 0.08);
 }
 
@@ -133,7 +133,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
   margin-bottom: 8px;
 }
 
@@ -154,16 +154,18 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.12s, transform 0.1s;
+  transition:
+    border-color 0.12s,
+    transform 0.1s;
 }
 
 .ps-hud-preset-card:hover {
-  border-color: var(--color-brand-primary, #38bdf8);
+  border-color: var(--color-brand-primary);
   transform: translateY(-1px);
 }
 
 .ps-hud-preset-card.is-active {
-  border-color: #facc15;
+  border-color: var(--color-warning);
   box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
 }
 
@@ -187,7 +189,7 @@
 .ps-hud-preset-sub {
   font-size: 10px;
   line-height: 1.3;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
 }
 
 .ps-hud-grid-2 {
@@ -208,7 +210,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 11px;
-  color: var(--color-text-secondary, #cbd5e1);
+  color: var(--color-text-secondary);
 }
 
 .ps-hud-color-input-row {
@@ -237,7 +239,7 @@
   border-radius: 5px;
   border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.16));
   background: transparent;
-  color: var(--color-text-primary, #e2e8f0);
+  color: var(--color-text-primary);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -245,8 +247,8 @@
 
 .ps-hud-chip.is-active {
   background: rgba(56, 189, 248, 0.2);
-  border-color: #38bdf8;
-  color: #f8fafc;
+  border-color: var(--color-info-text);
+  color: var(--color-text-primary);
 }
 
 .ps-hud-layout-cards {
@@ -266,7 +268,7 @@
   font-size: 12px;
   font-weight: 700;
   margin-bottom: 6px;
-  color: var(--color-text-primary, #f1f5f9);
+  color: var(--color-text-primary);
 }
 
 .ps-hud-check-group {
@@ -281,13 +283,13 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: var(--color-text-secondary, #cbd5e1);
+  color: var(--color-text-secondary);
   cursor: pointer;
 }
 
 .ps-hud-zone-help {
   font-size: 11px;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
   margin-bottom: 8px;
 }
 
@@ -307,7 +309,7 @@
 .ps-hud-zone-id {
   font-family: monospace;
   font-size: 11px;
-  color: var(--color-text-primary, #e2e8f0);
+  color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -320,7 +322,7 @@
 
 .ps-hud-empty {
   font-size: 11px;
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
   padding: 6px 0;
 }
 
@@ -352,7 +354,7 @@
   border-radius: 6px;
   border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.12));
   background: var(--color-bg-surface, rgba(15, 23, 42, 0.6));
-  color: var(--color-text-secondary, #94a3b8);
+  color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -360,8 +362,8 @@
 
 .ps-hud-stage-tab.is-active {
   background: rgba(56, 189, 248, 0.2);
-  border-color: #38bdf8;
-  color: #f8fafc;
+  border-color: var(--color-info-text);
+  color: var(--color-text-primary);
 }
 
 .ps-hud-stage-tab.is-disabled-in-layout {
@@ -381,7 +383,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(250, 204, 21, 0.16);
-  color: #fde047;
+  color: var(--color-warning-text);
 }
 
 .ps-hud-stage {
@@ -392,7 +394,12 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--color-border-strong, rgba(148, 163, 184, 0.28));
-  background: linear-gradient(180deg, #1b2438 0%, #24324c 52%, #182032 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-bg-hover) 0%,
+    var(--color-bg-active) 52%,
+    var(--color-bg-elevated) 100%
+  );
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
@@ -418,8 +425,13 @@
   top: 14%;
   width: 56px;
   height: 44%;
-  background: linear-gradient(90deg, #334155, #64748b 42%, #1e293b);
-  border-top: 4px solid #38bdf8;
+  background: linear-gradient(
+    90deg,
+    var(--color-border-strong),
+    var(--color-text-tertiary) 42%,
+    var(--color-bg-active)
+  );
+  border-top: 4px solid var(--color-info-text);
   opacity: 0.55;
 }
 
@@ -439,7 +451,11 @@
   height: 44px;
   transform: translate(-50%, -50%);
   border-radius: 6px;
-  background: linear-gradient(180deg, #cbd5e1 0 32%, #1e293b 32% 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-text-primary) 0 32%,
+    var(--color-bg-active) 32% 100%
+  );
   box-shadow: 0 10px 14px rgba(0, 0, 0, 0.6);
 }
 

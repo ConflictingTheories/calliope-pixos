@@ -15,7 +15,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { InputNumber, Button, Message, SelectPicker, Input } from '../ui';
+import { InputNumber, Button, Message, SelectPicker, Input } from '@pixospritz/ui/studio';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';

@@ -61,7 +61,6 @@ const AI_GENERATOR_ENABLED = (() => {
  */
 export const SCRIPT_EDITOR_EXTENSIONS = [
   '.pxs',
-  '.pxsl',
   '.lua',
   '.md',
   '.markdown',
@@ -232,7 +231,7 @@ export const TOOLS = [
     id: 'shader-editor',
     title: 'Shader Editor',
     load: () => import('../components/ShaderEditor.jsx'),
-    matches: n => /\.(?:glsl|vert|frag)$/i.test(n),
+    matches: n => /\.(?:pxsl|glsl|vert|frag)$/i.test(n),
     chunk: 'tool-shader',
   }),
   defineTool({

@@ -98,6 +98,7 @@ export function AssetCatalog({
   const [expanded, setExpanded] = useState({});
   const [managedOpen, setManagedOpen] = useState({});
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'modified' | 'issues' | 'recent'
+  const [showRawPaths, setShowRawPaths] = useState(false);
   const lastSelectedId = useRef(null);
   const recentSet = new Set(recentPaths);
 
@@ -272,48 +273,61 @@ export function AssetCatalog({
               aria-label="Search assets by name or path"
             />
           </div>
-          {(modifiedTotal > 0 || issuesTotal > 0 || recentTotal > 0) && (
-            <div className="asset-catalog__filters" role="group" aria-label="Filter assets">
-              <button
-                type="button"
-                className={`asset-catalog__filter-chip${filterMode === 'all' ? ' is-active' : ''}`}
-                onClick={() => setFilterMode('all')}
-              >
-                All
-              </button>
-              {recentTotal > 0 && (
+          <div className="asset-catalog__filters" role="group" aria-label="Filter assets">
+            {(modifiedTotal > 0 || issuesTotal > 0 || recentTotal > 0) && (
+              <>
                 <button
                   type="button"
-                  className={`asset-catalog__filter-chip${filterMode === 'recent' ? ' is-active' : ''}`}
-                  onClick={() => setFilterMode(m => (m === 'recent' ? 'all' : 'recent'))}
+                  className={`asset-catalog__filter-chip${filterMode === 'all' ? ' is-active' : ''}`}
+                  onClick={() => setFilterMode('all')}
                 >
-                  Recent ({recentTotal})
+                  All
                 </button>
-              )}
-              {modifiedTotal > 0 && (
-                <button
-                  type="button"
-                  className={`asset-catalog__filter-chip${
-                    filterMode === 'modified' ? ' is-active' : ''
-                  }`}
-                  onClick={() => setFilterMode(m => (m === 'modified' ? 'all' : 'modified'))}
-                >
-                  Modified ({modifiedTotal})
-                </button>
-              )}
-              {issuesTotal > 0 && (
-                <button
-                  type="button"
-                  className={`asset-catalog__filter-chip asset-catalog__filter-chip--issue${
-                    filterMode === 'issues' ? ' is-active' : ''
-                  }`}
-                  onClick={() => setFilterMode(m => (m === 'issues' ? 'all' : 'issues'))}
-                >
-                  Issues ({issuesTotal})
-                </button>
-              )}
-            </div>
-          )}
+                {recentTotal > 0 && (
+                  <button
+                    type="button"
+                    className={`asset-catalog__filter-chip${
+                      filterMode === 'recent' ? ' is-active' : ''
+                    }`}
+                    onClick={() => setFilterMode(m => (m === 'recent' ? 'all' : 'recent'))}
+                  >
+                    Recent ({recentTotal})
+                  </button>
+                )}
+                {modifiedTotal > 0 && (
+                  <button
+                    type="button"
+                    className={`asset-catalog__filter-chip${
+                      filterMode === 'modified' ? ' is-active' : ''
+                    }`}
+                    onClick={() => setFilterMode(m => (m === 'modified' ? 'all' : 'modified'))}
+                  >
+                    Modified ({modifiedTotal})
+                  </button>
+                )}
+                {issuesTotal > 0 && (
+                  <button
+                    type="button"
+                    className={`asset-catalog__filter-chip asset-catalog__filter-chip--issue${
+                      filterMode === 'issues' ? ' is-active' : ''
+                    }`}
+                    onClick={() => setFilterMode(m => (m === 'issues' ? 'all' : 'issues'))}
+                  >
+                    Issues ({issuesTotal})
+                  </button>
+                )}
+              </>
+            )}
+            <button
+              type="button"
+              className={`asset-catalog__filter-chip${showRawPaths ? ' is-active' : ''}`}
+              onClick={() => setShowRawPaths(v => !v)}
+              title="Toggle raw file paths in the asset list"
+              aria-pressed={showRawPaths}
+            >
+              Raw files
+            </button>
+          </div>
         </div>
       )}
 
@@ -416,7 +430,9 @@ export function AssetCatalog({
                           )}
                           <span className="asset-catalog__item-label">
                             <span className="asset-catalog__item-name">{label}</span>
-                            <code className="asset-catalog__item-path">{item.path}</code>
+                            {showRawPaths && (
+                              <code className="asset-catalog__item-path">{item.path}</code>
+                            )}
                           </span>
                           {hasError && (
                             <span

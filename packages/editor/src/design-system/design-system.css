@@ -21,68 +21,61 @@
  * minimal and secondary — signal and delight, never chrome.
  */
 
+@import '../../../tokens/tokens.css';
+
 /* ============================================================
  * BRAND
  * ============================================================ */
 :root {
   /* Primary — achromatic, high contrast on dark surfaces.
      Primary buttons render near-white with dark text. */
-  --color-brand-primary: #ececf1;
-  --color-brand-primary-hover: #ffffff;
-  --color-brand-primary-active: #d2d2dc;
+  --color-brand-primary: var(--px-brand-primary);
+  --color-brand-primary-hover: var(--px-brand-primary-hover);
+  --color-brand-primary-active: var(--px-brand-primary-active);
   --color-brand-primary-muted: rgba(236, 236, 241, 0.12);
-  --color-on-brand-primary: #0a0a12;
+  --color-on-brand-primary: var(--px-text-inverse);
 
   /* Chromatic accents — secondary use only (signal, delight) */
-  --color-brand-secondary: #4ecdc4; /* teal */
-  --color-brand-secondary-hover: #5fe4db;
+  --color-brand-secondary: var(--px-brand-secondary); /* teal */
+  --color-brand-secondary-hover: var(--px-brand-secondary-hover);
   --color-brand-secondary-muted: rgba(78, 205, 196, 0.12);
-  --color-brand-accent: #ff6b9d; /* pink */
+  --color-brand-accent: var(--px-brand-accent); /* pink */
   --color-brand-accent-muted: rgba(255, 107, 157, 0.12);
-  --color-brand-warm: #fbbf24; /* amber */
+  --color-brand-warm: var(--px-brand-warm); /* amber */
   --color-brand-warm-muted: rgba(251, 191, 36, 0.12);
 
-  /* Legacy brand names (kept so existing styles keep working) */
+  /* Legacy brand names (only active usages retained) */
   --brand-primary: var(--color-brand-primary);
   --brand-primary-hover: var(--color-brand-primary-hover);
   --brand-primary-muted: var(--color-brand-primary-muted);
-  --brand-secondary: var(--color-brand-secondary);
-  --brand-accent: var(--color-brand-warm);
 
   /* ============================================================
    * BACKGROUNDS
    * ============================================================ */
-  --color-bg-base: #0a0a12;
-  --color-bg-surface: #0f0f1a;
-  --color-bg-elevated: #151520;
-  --color-bg-hover: #1a1a28;
-  --color-bg-active: #202030;
-  --color-bg-inverse: #f0f0f5;
+  --color-bg-base: var(--px-bg-base);
+  --color-bg-surface: var(--px-bg-surface);
+  --color-bg-elevated: var(--px-bg-elevated);
+  --color-bg-hover: var(--px-bg-hover);
+  --color-bg-active: var(--px-bg-active);
+  --color-bg-inverse: var(--px-bg-inverse);
 
   --bg-base: var(--color-bg-base);
   --bg-surface: var(--color-bg-surface);
   --bg-elevated: var(--color-bg-elevated);
   --bg-hover: var(--color-bg-hover);
-  --bg-active: var(--color-bg-active);
 
   /* Legacy background aliases */
   --color-bg: var(--color-bg-base);
-  --color-bg-light: var(--color-bg-surface);
-  --color-bg-lighter: var(--color-bg-elevated);
   --color-bg-secondary: var(--color-bg-surface);
   --color-bg-tertiary: var(--color-bg-elevated);
-  --bg-primary: var(--color-bg-base);
-  --bg-secondary: var(--color-bg-surface);
-  --bg-tertiary: var(--color-bg-elevated);
-  --panel-surface: var(--color-bg-surface);
 
   /* ============================================================
    * TEXT
    * ============================================================ */
-  --color-text-primary: #f0f0f5;
-  --color-text-secondary: #a0a0b0;
+  --color-text-primary: var(--px-text-primary);
+  --color-text-secondary: var(--px-text-secondary);
   --color-text-tertiary: #9498b0;
-  --color-text-inverse: #0a0a12;
+  --color-text-inverse: var(--px-text-inverse);
   --color-on-brand-primary: var(--color-text-inverse);
 
   --text-primary: var(--color-text-primary);
@@ -95,14 +88,13 @@
   /* Legacy text aliases */
   --color-text: var(--color-text-primary);
   --color-text-muted: var(--color-text-secondary);
-  --text-color: var(--color-text-primary);
 
   /* ============================================================
    * BORDERS
    * ============================================================ */
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
-  --color-border-default: rgba(255, 255, 255, 0.12);
-  --color-border-strong: rgba(255, 255, 255, 0.2);
+  --color-border-subtle: var(--px-border-subtle);
+  --color-border-default: var(--px-border-default);
+  --color-border-strong: var(--px-border-strong);
   --color-border-focus: var(--color-brand-primary);
 
   --border-subtle: var(--color-border-subtle);
@@ -114,15 +106,14 @@
   /* Legacy border aliases */
   --color-border: var(--color-border-subtle);
   --color-border-light: var(--color-border-default);
-  --panel-border: var(--color-border-subtle);
 
   /* ============================================================
    * SEMANTIC / SIGNAL COLORS
    * ============================================================ */
-  --color-success: #22c55e;
+  --color-success: var(--px-success);
   --color-success-quiet: rgba(34, 197, 94, 0.12);
   --color-success-text: #4ade80;
-  --color-warning: #f59e0b;
+  --color-warning: var(--px-warning);
   --color-warning-quiet: rgba(245, 158, 11, 0.12);
   --color-warning-text: #fcd34d;
   --color-error: #ef4444;
@@ -131,7 +122,27 @@
   --color-info: #3b82f6;
   --color-info-quiet: rgba(59, 130, 246, 0.12);
   --color-info-text: #7dd3fc;
+  --color-purple: #c084fc;
+  --color-purple-text: #d8b4fe;
   --color-bg-selected: var(--color-brand-secondary-muted);
+
+  /* Named semantic swatch tokens (for Button/Badge/Tag palette variants) */
+  --color-palette-red: #e53935;
+  --color-palette-red-hover: #ef5350;
+  --color-palette-orange: #fb8c00;
+  --color-palette-orange-hover: #ffa726;
+  --color-palette-yellow: #fdd835;
+  --color-palette-yellow-hover: #ffeb3b;
+  --color-palette-green: #43a047;
+  --color-palette-green-hover: #66bb6a;
+  --color-palette-cyan: #00acc1;
+  --color-palette-cyan-hover: #26c6da;
+  --color-palette-blue: #1e88e5;
+  --color-palette-blue-hover: #42a5f5;
+  --color-palette-violet: #8e24aa;
+  --color-palette-violet-hover: #ab47bc;
+  --color-on-yellow: #111118;
+  --color-shadow-ink: #000000;
 
   /* Legacy status names */
   --status-success: var(--color-success);
@@ -140,8 +151,6 @@
   --status-warning-bg: var(--color-warning-quiet);
   --status-error: var(--color-error);
   --status-error-bg: var(--color-error-quiet);
-  --status-info: var(--color-info);
-  --status-info-bg: var(--color-info-quiet);
 
   /* ============================================================
    * PRIMARY / SECONDARY ACTION ALIASES
@@ -254,37 +263,37 @@
   /* ============================================================
    * ICONS
    * ============================================================ */
-    --icon-size: 16px;
-    --icon-stroke: 1.5;
+  --icon-size: 16px;
+  --icon-stroke: 1.5;
 
-    /* ============================================================
+  /* ============================================================
      * Z-INDEX SCALE
      * ============================================================ */
-    --z-base: 1;
-    --z-dropdown: 100;
-    --z-sticky: 200;
-    --z-modal-backdrop: 1000;
-    --z-modal: 1100;
-    --z-toast: 1200;
-    --z-tooltip: 1300;
-    --z-drawer: 1400;
-    --z-drawer-scrim: 1399;
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal-backdrop: 1000;
+  --z-modal: 1100;
+  --z-toast: 1200;
+  --z-tooltip: 1300;
+  --z-drawer: 1400;
+  --z-drawer-scrim: 1399;
 
-    /* ============================================================
+  /* ============================================================
      * ELEVATION / DEPTH
      * ============================================================ */
-    --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
-    --elevation-2: 0 4px 8px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
-    --elevation-3: 0 8px 24px rgba(0, 0, 0, 0.4), 0 4px 8px rgba(0, 0, 0, 0.2);
-    --elevation-4: 0 16px 48px rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.3);
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.2);
+  --elevation-2: 0 4px 8px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+  --elevation-3: 0 8px 24px rgba(0, 0, 0, 0.4), 0 4px 8px rgba(0, 0, 0, 0.2);
+  --elevation-4: 0 16px 48px rgba(0, 0, 0, 0.5), 0 8px 16px rgba(0, 0, 0, 0.3);
 
-    /* ============================================================
+  /* ============================================================
      * COMPONENT SPECIFIC
      * ============================================================ */
-    --toolbar-height: 40px;
-    --panel-header-height: 36px;
-    --tab-height: 28px;
-    --tab-min-width: 120px;
+  --toolbar-height: 40px;
+  --panel-header-height: 36px;
+  --tab-height: 28px;
+  --tab-min-width: 120px;
 
   /* ============================================================
    * UI-LIBRARY MAPPINGS (replaces src/ui/theme.css literals)
@@ -360,9 +369,19 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
 
+  --color-success: #16a34a;
+  --color-success-quiet: rgba(22, 163, 74, 0.12);
   --color-success-text: #15803d;
+  --color-warning: #d97706;
+  --color-warning-quiet: rgba(217, 119, 6, 0.12);
   --color-warning-text: #b45309;
+  --color-error: #dc2626;
+  --color-error-quiet: rgba(220, 38, 38, 0.12);
   --color-error-text: #b91c1c;
+  --color-info: #0284c7;
+  --color-info-quiet: rgba(2, 132, 199, 0.12);
   --color-info-text: #0369a1;
+  --color-purple: #7e22ce;
+  --color-purple-text: #6b21a8;
   --color-bg-selected: rgba(13, 148, 136, 0.14);
 }

@@ -12,7 +12,7 @@
  *  - Skeletal skinning (JOINTS_0, WEIGHTS_0, inverseBindMatrices)
  *  - Keyframe animation playback (translation, rotation slerp, scale)
  *  - Auto-fit turntable camera matching PixoSpritz 4/8-direction angles
- *  - Transparent alpha rendering for crisp HD-2D sprite baking
+ *  - Transparent alpha rendering for crisp 2.5HD sprite baking
  */
 
 import {
@@ -515,7 +515,7 @@ function parseMtlText(mtlText) {
  * Parses a Wavefront .obj text (with optional .mtl text and pre-resolved
  * textures map `{ [uriOrBasename]: dataUriOrBytes }`) into the exact same
  * normalized asset structure as `parseGltfAsset`, so WebGL2 viewing,
- * orbit/zoom, wireframe, and HD-2D sprite baking work identically for
+ * orbit/zoom, wireframe, and 2.5HD sprite baking work identically for
  * .obj/.mtl, .glb, and .gltf.
  */
 export function parseObjAsset(objText, mtlText = '', texturesMap = {}) {
@@ -1125,7 +1125,7 @@ const FRAG_SHADER = `
     vec3 N = normalize(vNormal);
     vec3 V = normalize(uCameraPos - vWorldPos);
 
-    // 3-point HD-2D studio lighting (warm key + cool fill + gentle rim)
+    // 3-point 2.5HD studio lighting (warm key + cool fill + gentle rim)
     vec3 keyDir = normalize(vec3(0.45, 0.78, 0.55));
     vec3 fillDir = normalize(vec3(-0.65, 0.35, -0.4));
     float keyDiff = max(dot(N, keyDir), 0.0);

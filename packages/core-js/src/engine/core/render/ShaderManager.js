@@ -227,7 +227,7 @@ export default class ShaderManager {
     shaderProgram.scale = gl.getUniformLocation(shaderProgram, 'u_scale');
     shaderProgram.id = gl.getUniformLocation(shaderProgram, 'u_id');
 
-    // HD-2D / Atmosphere / Tactical uniforms
+    // 2.5HD / Atmosphere / Tactical uniforms
     shaderProgram.uAmbientColor = gl.getUniformLocation(shaderProgram, 'uAmbientColor');
     shaderProgram.uSunDirection = gl.getUniformLocation(shaderProgram, 'uSunDirection');
     shaderProgram.uSunColor = gl.getUniformLocation(shaderProgram, 'uSunColor');
@@ -337,7 +337,7 @@ export default class ShaderManager {
       // Camera position for lighting calculations
       gl.uniform3fv(this.cameraPosition, self.camera.cameraPosition.toArray());
 
-      // HD-2D Atmosphere, Fog, Silhouette, Rim, and Tile Overlay uniforms
+      // 2.5HD Atmosphere, Fog, Silhouette, Rim, and Tile Overlay uniforms
       const atm = self.atmosphere || {};
       if (this.uAmbientColor) {
         gl.uniform3fv(

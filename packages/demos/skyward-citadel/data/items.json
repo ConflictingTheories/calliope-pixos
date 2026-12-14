@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sun_jewel",
+    "name": "Sun Jewel",
+    "kind": "relic",
+    "effect": "Ancient solar prism of the Keep"
+  },
+  {
+    "id": "citadel_key",
+    "name": "Citadel Key",
+    "kind": "key",
+    "effect": "Unlocks the Sky Spire Summit Gate"
+  },
+  {
+    "id": "heart_crystal",
+    "name": "Heart Crystal",
+    "kind": "consumable",
+    "effect": "Restores full HP"
+  }
+]

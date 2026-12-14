@@ -160,6 +160,7 @@ export class Client {
     this.avatar = clientData.avatar || null;
     this.sessionId = clientData.sessionId || null;
     this.isGuest = clientData.isGuest || false;
+    this.role = clientData.role || 'player';
     this.connectedAt = Date.now();
   }
 

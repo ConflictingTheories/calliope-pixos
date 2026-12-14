@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *         PixoSpritz – Editor – 3D-to-HD-2D Sprite Baker
+ *         PixoSpritz – Editor – 3D-to-2.5HD Sprite Baker
  * ---------------------------------------------------------------
  * Brings the Blender `RPG Maker Character-Pixeled.blend` workflow
  * directly into the PixoSpritz Editor IDE with a 100% offline
@@ -34,7 +34,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { CANONICAL_LAYER_SLOTS } from 'pixospritz-specs';
-import { Button, Input, InputNumber } from '../ui';
+import { Button, Input, InputNumber } from '@pixospritz/ui/studio';
 import { useToast } from '../shared/components/Toast.jsx';
 import { createGltfWebGLViewer, parse3DModelAsset } from './gltfWebGLRenderer.js';
 import {
@@ -785,7 +785,7 @@ export default function SpriteBaker({
         <div className="sprite-baker__title">
           <Camera size={18} aria-hidden="true" />
           <div>
-            <h2>3D-to-HD-2D Sprite Baker</h2>
+            <h2>3D-to-2.5HD Sprite Baker</h2>
             <p>
               Offline WebGL2 baker: capture any 3D character (.glb / .gltf) into a pixelated,
               outlined 4/8-direction sprite sheet with auto-linked PixoScript action declarations.
@@ -1231,7 +1231,7 @@ export default function SpriteBaker({
 
           <section className="sprite-baker__card">
             <h3>
-              <Layers size={13} /> 3. HD-2D Pixelation &amp; Outline Filter
+              <Layers size={13} /> 3. 2.5HD Pixelation &amp; Outline Filter
             </h3>
             <div className="sprite-baker__checks">
               <label className="sprite-baker__check">
@@ -1268,8 +1268,8 @@ export default function SpriteBaker({
               >
                 <option value={0}>Off (Full 24-bit color)</option>
                 <option value={8}>8 levels (Retro PS1)</option>
-                <option value={12}>12 levels (Stylized HD-2D)</option>
-                <option value={16}>16 levels (Painterly HD-2D)</option>
+                <option value={12}>12 levels (Stylized 2.5HD)</option>
+                <option value={16}>16 levels (Painterly 2.5HD)</option>
                 <option value={24}>24 levels (Subtle Cel)</option>
               </select>
             </label>
@@ -1417,7 +1417,7 @@ export default function SpriteBaker({
                   <strong>Load a 3D Character (.glb / .gltf)</strong>
                   <span>
                     Drop or select any rigged 3D character (e.g. Kenney Mini Characters GLB +
-                    colormap.png) to preview and bake offline into an HD-2D sprite sheet.
+                    colormap.png) to preview and bake offline into an 2.5HD sprite sheet.
                   </span>
                   {loadError && (
                     <span style={{ color: 'var(--color-danger-text)', fontSize: 11 }}>

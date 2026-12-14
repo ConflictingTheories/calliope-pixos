@@ -1,0 +1,21 @@
+{
+  "id": "kael",
+  "name": "Kael",
+  "title": "Aether Vanguard",
+  "classId": "vanguard",
+  "sprite": "sprites/kael.json",
+  "portrait": "textures/portraits/kael.png",
+  "level": 5,
+  "stats": {
+    "hp": 180,
+    "mp": 60,
+    "atk": 28,
+    "def": 20,
+    "mag": 14,
+    "spd": 15
+  },
+  "skills": [
+    "eco_slash",
+    "eco_surge"
+  ]
+}

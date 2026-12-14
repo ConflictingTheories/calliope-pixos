@@ -26,7 +26,7 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui/studio';
 import { validateSemantics } from 'pixospritz-specs/semantic';
 import './ProjectOverview.css';
 

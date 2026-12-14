@@ -2,6 +2,27 @@
 return function(time, params)
   local world = pixos.get_world()
   if world and pixos.from(world, 'isPaused') then return end
+
+  -- Declarative [M] Field Guide & Pause Menu (pixos.ui.menu)
+  if pixos.ui and pixos.ui.consume_menu then
+    local fieldChoice = pixos.ui.consume_menu('skyward_field_menu')
+    if fieldChoice == 'Mission Briefing' then
+      if pixos.ui.toast then pixos.ui.toast('Skyward Citadel: Collect Gold Coins, defeat the Iron Sentinel, and ascend the Sky Spire.', { kind = 'info', durationMs = 3400 }) end
+    elseif fieldChoice == 'Quick Save' then
+      if pixos.quick_save then pixos.quick_save() end
+      if pixos.ui.toast then pixos.ui.toast('Progress saved to slot 1', { kind = 'success', durationMs = 1800 }) end
+    elseif fieldChoice == 'Controls' then
+      if pixos.ui.toast then pixos.ui.toast('WASD/Arrows: Move · Shift: Sprint · Space: Jump · J/F: Attack · E: Interact · M: Menu', { kind = 'info', durationMs = 3400 }) end
+    end
+    if pixos.ui.menu and pixos.ui.has_open_menu and not pixos.ui.has_open_menu() and pixos.is_action_pressed('field_menu') then
+      pixos.ui.menu('skyward_field_menu', {
+        title = 'CITADEL FIELD GUIDE',
+        items = { 'Resume', 'Mission Briefing', 'Quick Save', 'Controls' }
+      })
+      return
+    end
+  end
+
   if pixos.is_input_locked() or (world and (pixos.from(world, '_pendingMessage') or pixos.from(world, '_pendingChoice'))) then
     return
   end
@@ -109,9 +130,11 @@ return function(time, params)
           if enemy.id == 'iron_sentinel' then
             Platformer.hasKey = true
             pixos.set_flag('sentinel_defeated', true)
+            if pixos.unlock_trophy then pixos.unlock_trophy('sky_sentinel', 'Iron Breaker') end
             pixos.show_banner('IRON SENTINEL DEFEATED! CITADEL KEY OBTAINED!', '#f5c451', 2200)
           else
             pixos.set_flag('spire_cleared', true)
+            if pixos.unlock_trophy then pixos.unlock_trophy('sky_summit', 'Lord of the Sky Spire') end
             pixos.show_banner('SKYWARD CITADEL CONQUERED!', '#4ade80', 2600)
             pixos.play_pxc_cutscene('cutscenes/victory.pxc')
           end
@@ -163,6 +186,7 @@ return function(time, params)
           nearAction = function()
             item.taken = true
             pixos.set_flag('pickup_' .. item.id, true)
+            if pixos.destroy_object then pixos.destroy_object(item.id) end
             platformer_set_anim('pickup')
             pixos.play_sfx('audio/sfx/pickup.ogg')
             if item.kind == 'coin' then
@@ -174,6 +198,7 @@ return function(time, params)
               Platformer.relics = Platformer.relics + 1
               pixos.set_flag('platformer_relics', Platformer.relics)
               pixos.set_flag('has_sun_jewel', true)
+              if pixos.unlock_trophy then pixos.unlock_trophy('sky_relic', 'Sun Jewel Raider') end
               pixos.show_banner('SUN JEWEL COLLECTED!', '#38bdf8', 1600)
             elseif item.kind == 'heart' then
               Platformer.hp = Platformer.maxHp

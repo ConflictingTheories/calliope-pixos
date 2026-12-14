@@ -1,7 +1,9 @@
 /* ==========================================================================
  * PixoSpritz Website — Lantern & Cartridge Design System
- * Zero external frameworks. Shared tokens aligned with @pixospritz/ui.
+ * Zero external frameworks. Shared tokens synced from @pixospritz/tokens.
  * ========================================================================== */
+
+@import './tokens.css';
 
 @font-face {
   font-family: 'PixoPixel';
@@ -11,19 +13,19 @@
 
 :root {
   /* Core surfaces */
-  --bg-ink: #0b0d13;
+  --bg-ink: var(--px-bg-base);
   --bg-deep: #10131c;
   --bg-surface: #151925;
   --bg-elevated: #1c2233;
   --bg-hover: #232a3e;
 
   /* Brand accents */
-  --ember: #f97316;
-  --ember-bright: #fb923c;
+  --ember: var(--px-ember);
+  --ember-bright: var(--px-ember-bright);
   --ember-dim: rgba(249, 115, 22, 0.14);
-  --gold: #f5b942;
+  --gold: var(--px-gold);
   --gold-dim: rgba(245, 185, 66, 0.14);
-  --teal: #4ecdc4;
+  --teal: var(--px-brand-secondary);
   --teal-bright: #6ee7df;
   --teal-dim: rgba(78, 205, 196, 0.14);
 
@@ -36,20 +38,20 @@
   --border-subtle: rgba(232, 238, 248, 0.08);
   --border-default: rgba(232, 238, 248, 0.14);
   --border-strong: rgba(232, 238, 248, 0.24);
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.36);
-  --shadow-lift: 0 18px 42px rgba(0, 0, 0, 0.48);
+  --shadow-card: var(--px-shadow-md);
+  --shadow-lift: var(--px-shadow-lg);
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-sans: var(--px-font-sans);
+  --font-mono: var(--px-font-mono);
   --font-pixel: 'PixoPixel', var(--font-mono);
 
   /* Layout */
   --max-w: 1180px;
   --nav-h: 64px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: var(--px-radius-sm);
+  --radius-md: var(--px-radius-md);
+  --radius-lg: var(--px-radius-lg);
   --transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

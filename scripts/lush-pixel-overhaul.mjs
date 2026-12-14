@@ -100,7 +100,7 @@ function fbmField(sz, seed, baseFreq = 2, octaves = 4) {
   return acc;
 }
 
-// 4x4 Bayer dithering matrix for crisp 16-bit/32-bit HD-2D pixel transitions
+// 4x4 Bayer dithering matrix for crisp 16-bit/32-bit 2.5HD pixel transitions
 const BAYER4 = [
   0, 8, 2, 10,
   12, 4, 14, 6,
@@ -1154,4 +1154,4 @@ for (const demo of ['emberfall-haven', 'verdant-sanctum', 'skyward-citadel']) {
 console.log('✓ Overhauled emberfall-haven, verdant-sanctum & skyward-citadel lush tilesets & mossy portal arches');
 
 buildAetherChronicles();
-console.log('ALL 5 DEMOS OVERHAULED WITH LUSH HD-2D PIXEL ART!');
+console.log('ALL 5 DEMOS OVERHAULED WITH LUSH 2.5HD PIXEL ART!');

@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import PixosClient from 'pixospritz-core';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import SaveAvatarDrawer from './SaveAvatarDrawer.jsx';
+import StartMenuOverlay from './StartMenuOverlay.jsx';
+import TrophiesDrawer from './TrophiesDrawer.jsx';
 import { resolvePackageAssetUrl, buildStudioRemixUrl } from '../manifest-url.js';
 
 const DEFAULT_CONTROLS = [
@@ -102,7 +104,107 @@ export default function PlayingView({
   onEngineReady,
 }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showTrophies, setShowTrophies] = useState(false);
+  const [startMenuDismissed, setStartMenuDismissed] = useState(false);
+  const [trophyToast, setTrophyToast] = useState(null);
   const moreWrapRef = useRef(null);
+  const localEngineRef = useRef(null);
+
+  const trophies = useMemo(
+    () => (Array.isArray(activeManifest?.trophies) ? activeManifest.trophies : []),
+    [activeManifest]
+  );
+  const cartridgeKey = useMemo(
+    () =>
+      String(activeManifest?.title || gameTitle || manifestUrl || 'cartridge')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-'),
+    [activeManifest, gameTitle, manifestUrl]
+  );
+  const trophyStorageKey = `pixospritz_trophies:${cartridgeKey}`;
+
+  const [unlockedTrophies, setUnlockedTrophies] = useState([]);
+
+  useEffect(() => {
+    const autoSkip =
+      embedMode &&
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('autoplay') === '1';
+    setStartMenuDismissed(Boolean(autoSkip));
+    setShowTrophies(false);
+    try {
+      const raw = localStorage.getItem(trophyStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setUnlockedTrophies(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setUnlockedTrophies([]);
+    }
+  }, [cartridgeKey, trophyStorageKey, embedMode]);
+
+  const persistUnlocked = useCallback(
+    nextIds => {
+      try {
+        localStorage.setItem(trophyStorageKey, JSON.stringify(nextIds));
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [trophyStorageKey]
+  );
+
+  const syncTrophiesFromStore = useCallback(
+    engine => {
+      const store = engine?.store;
+      if (!store || typeof store.all !== 'function' || trophies.length === 0) return;
+      const flags = store.all() || {};
+      const matched = trophies
+        .filter(t => Boolean(flags[t.id] || flags[`trophy_${t.id}`]))
+        .map(t => t.id);
+      if (matched.length === 0) return;
+      setUnlockedTrophies(prev => {
+        const merged = Array.from(new Set([...prev, ...matched]));
+        if (merged.length !== prev.length) persistUnlocked(merged);
+        return merged;
+      });
+    },
+    [trophies, persistUnlocked]
+  );
+
+  useEffect(() => {
+    const onUnlock = event => {
+      const id = event?.detail?.id || event?.detail?.trophyId;
+      if (!id) return;
+      setUnlockedTrophies(prev => {
+        if (prev.includes(id)) return prev;
+        const next = [...prev, id];
+        persistUnlocked(next);
+        const meta = trophies.find(t => t.id === id);
+        setTrophyToast(meta?.title || event?.detail?.title || id);
+        return next;
+      });
+    };
+    window.addEventListener('pixos:trophy-unlocked', onUnlock);
+    return () => window.removeEventListener('pixos:trophy-unlocked', onUnlock);
+  }, [trophies, persistUnlocked]);
+
+  useEffect(() => {
+    if (!trophyToast) return undefined;
+    const timer = setTimeout(() => setTrophyToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [trophyToast]);
+
+  const handleEngineReadyWrapped = useCallback(
+    engine => {
+      localEngineRef.current = engine;
+      syncTrophiesFromStore(engine);
+      onEngineReady?.(engine);
+    },
+    [onEngineReady, syncTrophiesFromStore]
+  );
+
+  const hasStartMenu = Boolean(activeManifest?.menus?.start);
+  const showStartMenu = hasStartMenu && !startMenuDismissed;
+  const unlockedCount = trophies.filter(t => unlockedTrophies.includes(t.id)).length;
 
   useEffect(() => {
     if (!showMoreMenu) return undefined;
@@ -167,11 +269,29 @@ export default function PlayingView({
             >
               {muted ? 'Unmute' : 'Mute'}
             </button>
+            {trophies.length > 0 && (
+              <button
+                type="button"
+                className="launcher-button secondary compact"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  onCloseSaveDrawer();
+                  onCloseControls();
+                  syncTrophiesFromStore(localEngineRef.current);
+                  setShowTrophies(v => !v);
+                }}
+                aria-expanded={showTrophies}
+                title="View Cartridge Trophies"
+              >
+                🏆 {unlockedCount}/{trophies.length}
+              </button>
+            )}
             <button
               type="button"
               className="launcher-button secondary compact"
               onClick={() => {
                 setShowMoreMenu(false);
+                setShowTrophies(false);
                 onToggleSaveDrawer();
               }}
               aria-expanded={showSaveDrawer}
@@ -318,6 +438,15 @@ export default function PlayingView({
           </div>
         )}
 
+      {showTrophies && (
+        <TrophiesDrawer
+          trophies={trophies}
+          unlockedIds={unlockedTrophies}
+          gameTitle={gameTitle || activeManifest?.title}
+          onClose={() => setShowTrophies(false)}
+        />
+      )}
+
       {showSaveDrawer && (
         <SaveAvatarDrawer
           slots={saveSlots}
@@ -369,9 +498,37 @@ export default function PlayingView({
             zipData={gameFile}
             preValidatedArchive={preValidatedArchive}
             showTouchControls={touchPadMode}
-            onEngineReady={onEngineReady}
+            onEngineReady={handleEngineReadyWrapped}
           />
         </ErrorBoundary>
+        {showStartMenu && (
+          <StartMenuOverlay
+            manifest={activeManifest}
+            unlockedCount={unlockedCount}
+            onStart={() => setStartMenuDismissed(true)}
+            onOpenControls={() => {
+              setShowTrophies(false);
+              onCloseSaveDrawer();
+              onToggleControls();
+            }}
+            onOpenSaves={() => {
+              setShowTrophies(false);
+              onCloseControls();
+              onToggleSaveDrawer();
+            }}
+            onOpenTrophies={() => {
+              onCloseSaveDrawer();
+              onCloseControls();
+              syncTrophiesFromStore(localEngineRef.current);
+              setShowTrophies(true);
+            }}
+          />
+        )}
+        {trophyToast && (
+          <div className="trophy-toast" role="status" aria-live="polite">
+            🏆 Trophy Unlocked: <strong>{trophyToast}</strong>
+          </div>
+        )}
       </div>
     </div>
   );

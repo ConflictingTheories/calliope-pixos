@@ -1,0 +1,38 @@
+{
+  "id": "eco_surge",
+  "name": "Eco Surge",
+  "durationMs": 1400,
+  "steps": [
+    {
+      "at": 0,
+      "type": "camera_zoom",
+      "distance": 10.5,
+      "duration": 280
+    },
+    {
+      "at": 120,
+      "type": "pixel_vfx",
+      "kind": "arcane_ring",
+      "color": "#38bdf8",
+      "count": 42
+    },
+    {
+      "at": 380,
+      "type": "screen_flash",
+      "color": "#38bdf8",
+      "intensity": 0.45,
+      "duration": 220
+    },
+    {
+      "at": 420,
+      "type": "screen_shake",
+      "intensity": 0.28,
+      "duration": 260
+    },
+    {
+      "at": 900,
+      "type": "camera_pop",
+      "duration": 320
+    }
+  ]
+}

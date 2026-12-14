@@ -1,0 +1,17 @@
+[
+  {
+    "id": "strider",
+    "name": "Sky Strider",
+    "role": "Acrobatic Striker"
+  },
+  {
+    "id": "ranger",
+    "name": "Citadel Ranger",
+    "role": "Recon & Guidance"
+  },
+  {
+    "id": "guardian",
+    "name": "Clockwork Guardian",
+    "role": "Colossus Warden"
+  }
+]

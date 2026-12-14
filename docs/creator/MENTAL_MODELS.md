@@ -8,7 +8,7 @@ Before diving into individual tools in **PixoSpritz Studio**, it helps to unders
 
 A **Spritz** (`.pxz`) is a self-contained interactive package. It isn't limited to RPGs — a spritz can be:
 
-- An **HD-2D RPG** or tactical adventure
+- An **2.5HD RPG** or tactical adventure
 - A **visual novel** or branching story
 - An **interactive movie** or animated short
 - A **puzzle box**, **platformer**, or **explorable diorama**
@@ -49,6 +49,6 @@ PixoSpritz Studio organizes its tools into four focused perspectives in the top 
 - **World**: World Overview portal graph, 2.5D/3D Map Editor, Portals, Lights, and Skyboxes.
 - **Story**: SpritzCut 2.0 Cutscene Director, State & World Database, Game Modes, Menus, and HUD Studio.
 - **Craft**: Sprite Editor, Tileset Atlas, Tile Composer, 3D Block Geometry, Character Designer, and Pixel-Art VFX Editor.
-- **Code**: PixoScript Editor (`.pxs`), Mushu Flow Shaders (`.pxsl`), and Trigger References.
+- **Code**: PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), and Trigger References.
 
 Whenever you want to test an idea, press **`Ctrl+T`** to playtest the current zone immediately — your pending edits save automatically before the live preview boots.

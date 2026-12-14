@@ -1,57 +1,273 @@
 /*
  * ---------------------------------------------------------------
- *           PixoSpritz – Editor – Studio Perspectives
+ *         PixoSpritz – Editor – Perspectives & Workspaces
  * ---------------------------------------------------------------
- * Blender / Godot-inspired workspace perspectives tailored to the
- * PixoSpritz creator workflow:
- *   - World  (World Builder: zones, maps, portals, lighting)
- *   - Story  (Storyteller: cutscenes, RPG database, modes, menus)
- *   - Craft  (Craftsman: sprites, tilesets, tiles, 3D blocks, VFX, models)
- *   - Code   (Technician: PixoScript, shaders, network, AI, history)
+ * Unified 7-Workspace mental model organized across 3 semantic bands
+ * (Spatial: World, Tiles, Chars | Narrative: Story, Systems, UI | Logic: Code).
+ * Every authoring tool is 1-click reachable in the left IconRail flyouts
+ * and in the active workspace switcher at the top bar—nothing is hidden.
  */
 
 import { isAiGeneratorEnabled } from './toolRegistry.js';
+
+export const STUDIO_WORKSPACES = [
+  {
+    id: 'world',
+    label: 'World',
+    band: 'spatial',
+    perspective: 'world',
+    description: 'World & Map Studio — World Graph, 2.5D maps, portals, lighting & skybox',
+    defaultTool: 'world-overview',
+    tools: [
+      {
+        id: 'world-overview',
+        label: 'World Graph',
+        title: 'World & Zone Linkages',
+        hint: 'Zones, portals & package health',
+      },
+      {
+        id: 'map-editor',
+        label: '2.5D Map',
+        title: 'Map / Zone Editor',
+        hint: 'Paint tiles, heights, portals, lights & entities',
+      },
+      {
+        id: 'skybox-editor',
+        label: 'Skybox',
+        title: 'Skybox & Atmosphere',
+        hint: 'Horizon gradients, fog & lighting presets',
+      },
+    ],
+  },
+  {
+    id: 'tilesets',
+    label: 'Tiles',
+    band: 'spatial',
+    perspective: 'world',
+    description: 'Tileset & Block Workshop — Atlas slicing, Tile Composer & 3D block geometry',
+    defaultTool: 'tileset-editor',
+    tools: [
+      {
+        id: 'tileset-editor',
+        label: 'Atlas',
+        title: 'Tileset Atlas',
+        hint: 'Slice texture sheets & name terrain textures',
+      },
+      {
+        id: 'tile-editor',
+        label: 'Tile Composer',
+        title: 'Tile Definition Editor',
+        hint: 'Bind textures, walkability & 3D shapes',
+      },
+      {
+        id: 'geometry-editor',
+        label: '3D Blocks',
+        title: '3D Block Geometry',
+        hint: 'Edit custom Z-up tile meshes & slopes',
+      },
+    ],
+  },
+  {
+    id: 'characters',
+    label: 'Chars',
+    band: 'spatial',
+    perspective: 'craft',
+    description:
+      'Character & Sprite Studio — Sprite sheets, 48×64 Designer, .pxa Avatars, 3D Baker & Models',
+    defaultTool: 'sprite-editor',
+    tools: [
+      {
+        id: 'sprite-editor',
+        label: 'Sprites',
+        title: 'Sprite & Animation Editor',
+        hint: 'Slice sheets & map 8-dir walk animations',
+      },
+      {
+        id: 'character-builder',
+        label: 'Designer',
+        title: 'Character Builder & Status Studio',
+        hint: '48×64 modular rig layers & character stats',
+      },
+      {
+        id: 'avatar-viewer',
+        label: '.pxa Viewer',
+        title: 'Universal Avatar (.pxa) Viewer',
+        hint: 'Inspect portable avatars & simulate BYOC rules',
+      },
+      {
+        id: 'sprite-baker',
+        label: '3D Baker',
+        title: '3D-to-2.5HD Sprite Baker',
+        hint: 'Render 3D models into pixel-aligned sheets',
+      },
+      {
+        id: 'model-preview',
+        label: '3D Models',
+        title: '3D Model Previewer',
+        hint: 'Orbit & inspect .glb, .gltf & .obj models',
+      },
+    ],
+  },
+  {
+    id: 'story',
+    label: 'Story',
+    band: 'narrative',
+    perspective: 'story',
+    description: 'Story & Cutscene Director — SpritzCut 2.0, dialogue & VFX timelines',
+    defaultTool: 'cutscene-tool',
+    tools: [
+      {
+        id: 'cutscene-tool',
+        label: 'Cutscenes',
+        title: 'Cutscene & Dialogue Editor',
+        hint: 'Direct SpritzCut 2.0 scenes & branching dialogue',
+      },
+      {
+        id: 'vfx-skill-editor',
+        label: 'VFX',
+        title: 'VFX & Skill Timeline Editor',
+        hint: 'Choreograph pixel VFX bursts & camera beats',
+      },
+    ],
+  },
+  {
+    id: 'systems',
+    label: 'Systems',
+    band: 'narrative',
+    perspective: 'story',
+    description: 'Systems & Database — State & World Database, classes, items & game modes',
+    defaultTool: 'rpg-database-editor',
+    tools: [
+      {
+        id: 'rpg-database-editor',
+        label: 'Database',
+        title: 'State & World Database',
+        hint: 'Flags, items, classes, skills, factions & saves',
+      },
+      {
+        id: 'mode-editor',
+        label: 'Game Modes',
+        title: 'Game Mode Editor',
+        hint: 'Configure explore, tactics, arcade & custom modes',
+      },
+    ],
+  },
+  {
+    id: 'ui',
+    label: 'UI',
+    band: 'narrative',
+    perspective: 'craft',
+    description: 'UI & HUD Studio — Declarative HUD, 9-slice UI themes & game menus',
+    defaultTool: 'hud-editor',
+    tools: [
+      {
+        id: 'hud-editor',
+        label: 'HUD & Themes',
+        title: 'HUD & UI Theme Studio',
+        hint: 'Declarative HUD layout, 9-slice frames & UI SFX',
+      },
+      {
+        id: 'menu-editor',
+        label: 'Menus',
+        title: 'Menu Editor',
+        hint: 'Title, pause, shop & dialogue menu trees',
+      },
+    ],
+  },
+  {
+    id: 'code',
+    label: 'Code',
+    band: 'logic',
+    perspective: 'code',
+    description:
+      'Code, Shaders & Tools — PixoScript, Visual Events, Shaders, Multiplayer & History',
+    defaultTool: 'script-editor',
+    tools: [
+      {
+        id: 'script-editor',
+        label: 'Scripts',
+        title: 'PixoScript & Visual Events',
+        hint: 'Lua-style scripts & visual event sheets',
+      },
+      {
+        id: 'shader-editor',
+        label: 'Shaders',
+        title: 'Shader Editor',
+        hint: 'Live WebGL preview + Monaco .pxsl / GLSL code',
+      },
+      {
+        id: 'network-editor',
+        label: 'Multiplayer',
+        title: 'Multiplayer & Network Settings',
+        hint: 'Zone relay server & co-op room settings',
+      },
+      ...(isAiGeneratorEnabled()
+        ? [
+            {
+              id: 'ai-generator',
+              label: 'AI Studio',
+              title: 'AI Asset Generator',
+              hint: 'Optional local-first AI asset assistant',
+            },
+          ]
+        : []),
+      {
+        id: 'update-tracker',
+        label: 'History',
+        title: 'Project Update History',
+        hint: 'Track saved changes & project changelog',
+      },
+    ],
+  },
+];
 
 export const PERSPECTIVES = [
   {
     id: 'world',
     label: 'World',
-    description: 'World Builder — zones, 2.5D/3D maps, portals, lighting & triggers',
-    tools: ['world-overview', 'map-editor'],
+    description: 'World Graph, 2.5D Maps, Skybox, Tileset Atlas & 3D Blocks',
+    workspaces: ['world', 'tilesets'],
+    tools: [
+      'world-overview',
+      'map-editor',
+      'skybox-editor',
+      'tileset-editor',
+      'tile-editor',
+      'geometry-editor',
+    ],
     defaultTool: 'world-overview',
   },
   {
     id: 'story',
     label: 'Story',
-    description:
-      'Story & Systems — cutscenes, dialogue, State & World Database, game modes, HUD & menus',
-    tools: ['cutscene-tool', 'rpg-database-editor', 'mode-editor', 'menu-editor', 'hud-editor'],
+    description: 'Cutscenes, VFX Timelines, RPG Database & Game Modes',
+    workspaces: ['story', 'systems'],
+    tools: ['cutscene-tool', 'vfx-skill-editor', 'rpg-database-editor', 'mode-editor'],
     defaultTool: 'cutscene-tool',
   },
   {
     id: 'craft',
     label: 'Craft',
-    description:
-      'Craftsman — sprites, Character Designer & Avatars (.pxa), tilesets, tile composer, 3D blocks, VFX & models',
+    description: 'Sprites, 48×64 Character Designer, 3D Baker, HUD Themes & Menus',
+    workspaces: ['characters', 'ui'],
     tools: [
       'sprite-editor',
       'character-builder',
       'avatar-viewer',
       'sprite-baker',
-      'tileset-editor',
-      'tile-editor',
-      'geometry-editor',
-      'vfx-skill-editor',
       'model-preview',
+      'hud-editor',
+      'menu-editor',
     ],
     defaultTool: 'sprite-editor',
   },
   {
     id: 'code',
     label: 'Code',
-    description: 'Technician — PixoScript & advanced runtime tools',
-    tools: ['script-editor'],
-    advancedTools: [
+    description: 'PixoScript, Visual Events, Shaders, Multiplayer, AI Studio & History',
+    workspaces: ['code'],
+    tools: [
+      'script-editor',
       'shader-editor',
       'network-editor',
       ...(isAiGeneratorEnabled() ? ['ai-generator'] : []),
@@ -61,21 +277,18 @@ export const PERSPECTIVES = [
   },
 ];
 
-/** Tools tucked behind Progressive Disclosure (secondary tabs / Command Palette Ctrl+K). */
-export const ADVANCED_TOOLS = new Set([
-  'shader-editor',
-  'network-editor',
-  'ai-generator',
-  'update-tracker',
-]);
+/** Flat list of every tool ID owned by the 7 Studio Workspaces. */
+export const ALL_WORKSPACE_TOOL_IDS = STUDIO_WORKSPACES.flatMap(ws => ws.tools.map(t => t.id));
 
 /** Tools that render their own built-in inspector/sidebars and suppress Shell's auto-inspector. */
 export const TOOLS_WITH_OWN_INSPECTOR = new Set([
   'world-overview',
   'map-editor',
+  'skybox-editor',
   'hud-editor',
   'sprite-editor',
   'sprite-baker',
+  'avatar-viewer',
   'tileset-editor',
   'tile-editor',
   'geometry-editor',
@@ -97,21 +310,34 @@ export function normalizeToolId(toolId) {
   return toolId;
 }
 
+/** Look up one of the 7 Studio Workspaces by ID. */
+export function getWorkspaceById(workspaceId) {
+  if (!workspaceId) return null;
+  return STUDIO_WORKSPACES.find(ws => ws.id === workspaceId) || null;
+}
+
+/** Resolve the cohesive Studio Workspace (one of 7) that owns a given tool ID. */
+export function getWorkspaceForTool(toolId) {
+  if (!toolId) return null;
+  const canonical = normalizeToolId(toolId);
+  return STUDIO_WORKSPACES.find(ws => ws.tools.some(t => t.id === canonical)) || null;
+}
+
 /**
- * Resolve the Studio Perspective that owns a given tool ID.
+ * Resolve the Studio Perspective (world | story | craft | code) that owns a given tool ID.
  * Returns null for unknown tool IDs so callers can handle them explicitly.
  */
 export function getPerspectiveForTool(toolId) {
   if (!toolId) return null;
   const canonical = normalizeToolId(toolId);
-  const found = PERSPECTIVES.find(
-    p => p.tools.includes(canonical) || (p.advancedTools && p.advancedTools.includes(canonical))
-  );
+  const found = PERSPECTIVES.find(p => p.tools.includes(canonical));
   return found ? found.id : null;
 }
 
-/** Get the default tool ID to activate when switching to a perspective. */
+/** Get the default tool ID to activate when switching to a perspective or workspace ID. */
 export function getDefaultToolForPerspective(perspectiveId) {
-  const found = PERSPECTIVES.find(p => p.id === perspectiveId);
-  return found ? found.defaultTool : 'world-overview';
+  const fromPerspective = PERSPECTIVES.find(p => p.id === perspectiveId);
+  if (fromPerspective) return fromPerspective.defaultTool;
+  const fromWorkspace = STUDIO_WORKSPACES.find(ws => ws.id === perspectiveId);
+  return fromWorkspace ? fromWorkspace.defaultTool : 'world-overview';
 }

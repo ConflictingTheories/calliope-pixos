@@ -181,5 +181,27 @@ export function createStateSaveBindings({ engine, pixoscript, toPlainVal, toLuaV
         return false;
       }
     },
+    unlock_trophy: (trophyId, title) => {
+      const id = String(trophyId || '').trim();
+      if (!id) return false;
+      const already = Boolean(
+        engine.store?.has?.(id) ? engine.store.get(id) : engine.store?.has?.(`trophy_${id}`)
+      );
+      engine.store?.set?.(id, true);
+      engine.store?.set?.(`trophy_${id}`, true);
+      const manifestTrophies = engine.spritz?.manifest?.trophies || [];
+      const found = Array.isArray(manifestTrophies)
+        ? manifestTrophies.find(t => t && t.id === id)
+        : null;
+      const resolvedTitle = title || found?.title || id;
+      if (!already) {
+        const payload = { id, title: resolvedTitle, points: found?.points || 0 };
+        engine._callbackManager?.emit?.('trophy:unlocked', payload);
+        if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('pixos:trophy-unlocked', { detail: payload }));
+        }
+      }
+      return true;
+    },
   };
 }

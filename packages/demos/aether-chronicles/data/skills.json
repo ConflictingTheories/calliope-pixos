@@ -1,0 +1,41 @@
+[
+  {
+    "id": "eco_slash",
+    "name": "Eco Slash",
+    "mpCost": 10,
+    "power": 1.35,
+    "element": "aether",
+    "vfx": "vfx/eco_surge.vfx.json"
+  },
+  {
+    "id": "eco_surge",
+    "name": "Eco Surge",
+    "mpCost": 22,
+    "power": 1.8,
+    "element": "aether",
+    "vfx": "vfx/eco_surge.vfx.json"
+  },
+  {
+    "id": "aether_lance",
+    "name": "Aether Lance",
+    "mpCost": 16,
+    "power": 1.5,
+    "element": "starlight",
+    "vfx": "vfx/geo_chain_burst.vfx.json"
+  },
+  {
+    "id": "geo_chain_burst",
+    "name": "Geo Chain Detonation",
+    "mpCost": 28,
+    "power": 2.1,
+    "element": "geo",
+    "vfx": "vfx/geo_chain_burst.vfx.json"
+  },
+  {
+    "id": "blue_eco_mend",
+    "name": "Blue Eco Mend",
+    "mpCost": 12,
+    "power": -1.5,
+    "element": "eco"
+  }
+]

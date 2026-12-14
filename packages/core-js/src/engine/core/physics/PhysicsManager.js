@@ -113,6 +113,15 @@ export default class PhysicsManager {
   }
 
   /**
+   * Removes a static body (e.g., when a 3D object is picked up, destroyed, or its zone deactivates).
+   */
+  removeStaticBody(body) {
+    this.staticBodies = this.staticBodies.filter(b => b !== body);
+    this.spatialHash.remove(body);
+    this.currentCollisions.delete(body);
+  }
+
+  /**
    * Registers a moving platform that patrols waypoints and carries standing bodies.
    * @param {object} platform - `{ id, position|pos, waypoints: [Vector|number[]], speed, loop?, isOneWay?, getAABB() }`
    */
@@ -325,12 +334,13 @@ export default class PhysicsManager {
    * @private
    */
   _getTriggerCandidates() {
-    const candidates = [...this.bodies];
+    const candidates = this.bodies.filter(b => b && !b.removed && b.visible !== false);
     const seen = new Set(candidates);
     const zoneSprites = this.engine?.spritz?.world?.currentZone?.spriteList;
     if (Array.isArray(zoneSprites)) {
       for (const sprite of zoneSprites) {
-        if (!sprite || seen.has(sprite) || !sprite.pos) continue;
+        if (!sprite || sprite.removed || sprite.visible === false || seen.has(sprite) || !sprite.pos)
+          continue;
         seen.add(sprite);
         if (typeof sprite.getAABB === 'function') {
           candidates.push(sprite);

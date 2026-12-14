@@ -1,6 +1,9 @@
 -- Tactics mode teardown
-
 return function(params)
-	-- stub: we run teardown code here
-	return
+  if pixos and pixos.clear_highlight then
+    pixos.clear_highlight()
+  end
+  if pixos and pixos.hide_action_menu then
+    pixos.hide_action_menu()
+  end
 end

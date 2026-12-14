@@ -16,7 +16,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '../ui';
+import { Panel, ButtonToolbar, IconButton, ButtonGroup } from '@pixospritz/ui/studio';
 
 /**
  * ImagePreview - Displays an image with zoom and info features.

@@ -1,5 +1,7 @@
 # PixoSpritz Native C Engine (`packages/core-c`)
 
+> **Status: Experimental / Frozen for v1.0** — `packages/core-js` (WebGL2 via browser and Electron desktop) is the canonical v1.0 runtime. `core-c` and native ARM handheld targets are frozen as experimental until after web/desktop v1.0 launches.
+
 Native C99 / OpenGL / GLFW implementation of the PixoSpritz runtime, targeting desktop systems and embedded ARM devices.
 
 ## Build Requirements

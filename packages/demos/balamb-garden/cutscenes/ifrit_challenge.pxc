@@ -1,16 +1,26 @@
-# Background Cutscene with Camera Shake, VFX, and Branching Dialogue
-@mode backdrop
-@backdrop textures/fire_cavern_arch_tex.png [fadeIn=450]
-@camera shake 0.35 350
-@vfx embers 16 7 2
-@speaker GF Ifrit [portrait=textures/portraits/ifrit.png]
-You come seeking my flame, Garden whelps? Very well—show me the cold steel of your Gunblade!
-? Face Ifrit's Flame! -> engage_ifrit
-? Quistis, any tactical advice? -> tactic_tip
-@label tactic_tip
-@speaker Quistis Trepe [portrait=textures/portraits/quistis.png]
-Watch his Hellfire! Stock Blizzard from the Draw Point or summon Shiva for Diamond Dust!
-@label engage_ifrit
-@speaker Squall Leonhart [portrait=textures/portraits/squall.png]
-Gunblade ready. Let's end this trial!
+# Balamb Garden — Act II: Trial of the Flame
+@char Squall sprite=sprites/squall.json portrait=textures/portraits/squall.png
+@char Quistis sprite=sprites/quistis.json portrait=textures/portraits/quistis.png
+@char Ifrit sprite=sprites/ifrit.json portrait=textures/portraits/ifrit.png
+@transition bayer_fade [duration=400]
+@camera zoom 9.5 [duration=550]
+@vfx vfx/hellfire.vfx.json
+Ifrit: Mortals of the Garden... you dare enter my forge bearing the scent of Shiva's frost?
+Quistis: Stay sharp, Squall! His Hellfire sweeps the whole chamber—strike with Blizzard and time your Gunblade Trigger!
+Squall: We came for a Guardian Force. Show us what you've got.
+? Challenge Ifrit with Renzokuken stance -> stance_blade
+? Open with GF Shiva Diamond Dust stance -> stance_shiva
+
+@label stance_blade
+@do setFlag ff8_ifrit_stance blade
+@vfx vfx/renzokuken.vfx.json
+Ifrit: Hah! A Gunblade cadet with fire in his eyes! Come—prove your steel!
+@camera pop 280
+@end
+
+@label stance_shiva
+@do setFlag ff8_ifrit_stance shiva
+@vfx vfx/diamond_dust.vfx.json
+Ifrit: ...They have Shiva! Very well—let frost and magma decide your rank!
+@camera pop 280
 @end

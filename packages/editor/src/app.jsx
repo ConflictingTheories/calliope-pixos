@@ -490,6 +490,8 @@ const App = () => {
         }}
         onExport={() => void exportPipeline.openCartridgeExport()}
         onOpenPackage={() => zipFileInputRef.current?.click()}
+        onOpenAssetImport={() => modals.setAssetImportOpen(true)}
+        onOpenTriggerDrawer={() => modals.setTriggerDrawerOpen(true)}
         onOpenCommandPalette={() => modals.setPaletteOpen(true)}
         onOpenGlobalSearch={() => modals.setGlobalSearchOpen(true)}
         theme={theme}
@@ -504,9 +506,8 @@ const App = () => {
         onPlay={() => void playtest.playActiveScene()}
         onPlayGame={() => void playtest.playFullGame()}
         onToolChange={openers.handleRailToolSelect}
+        onSelectWorkspace={openers.handleSelectWorkspace}
         activeTool={workspace.activeTool}
-        perspective={workspace.perspective}
-        onSelectPerspective={openers.handleSelectPerspective}
         toolOwnsInspector={TOOLS_WITH_OWN_INSPECTOR.has(workspace.activeTool)}
         assetsOpen={workspace.assetsOpen}
         onToggleAssets={nextOpen =>

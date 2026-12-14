@@ -278,7 +278,7 @@ export default function fs() {
         vec4 texelColors = texture2D(uSampler, vTextureCoord);
         if (texelColors.a < 0.15) discard;
       }
-      // 4x4 Bayer screen-space dither for crisp HD-2D occluded silhouettes
+      // 4x4 Bayer screen-space dither for crisp 2.5HD occluded silhouettes
       vec2 p = floor(mod(gl_FragCoord.xy, 4.0));
       float bayer = 0.0;
       if (p.y < 0.5) {

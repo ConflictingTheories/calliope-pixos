@@ -92,6 +92,8 @@ export default class ModelObject extends Loadable {
     this.lightIndex = null;
     this.onLoadActions = new ActionQueue();
     this.inventory = [];
+    this.visible = true;
+    this.removed = false;
     this.blocking = true; // default - cannot passthrough
     this.override = false;
     this.isSelected = false;
@@ -778,7 +780,7 @@ export default class ModelObject extends Loadable {
    * @returns
    */
   draw = () => {
-    if (!this.loaded) return;
+    if (!this.loaded || this.visible === false || this.removed) return;
     // Increment object draw counter for debug metrics
     if (this.engine && this.engine.renderManager && this.engine.renderManager.debug) {
       this.engine.renderManager.debug.objectsDrawn++;
@@ -1029,6 +1031,23 @@ export default class ModelObject extends Loadable {
     this.speech.writeText(greeting);
     this.speech.loadImage();
     return new ActionLoader(this.engine, 'greeting', [greeting, { autoclose: true }], this);
+  };
+
+  /**
+   * Removes this 3D object from its zone, physics simulation, and GPU memory.
+   */
+  destroy = () => {
+    this.removed = true;
+    this.visible = false;
+    this.blocking = false;
+    this.engine?.physicsManager?.removeStaticBody?.(this);
+    if (this.isLit && this.lightIndex != null) {
+      this.engine?.renderManager?.lightManager?.removeLight?.(this.id);
+    }
+    if (this.zone && typeof this.zone.removeObject === 'function' && this.id) {
+      this.zone.removeObject(this.id);
+    }
+    this.dispose();
   };
 
   /**

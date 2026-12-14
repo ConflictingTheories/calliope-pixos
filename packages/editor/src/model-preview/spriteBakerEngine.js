@@ -1,6 +1,6 @@
 /*
  * ---------------------------------------------------------------
- *       PixoSpritz – Editor – 3D-to-HD-2D Sprite Baker Engine
+ *       PixoSpritz – Editor – 3D-to-2.5HD Sprite Baker Engine
  * ---------------------------------------------------------------
  * Pure browser-side (WebGL2 + Canvas 2D) baking utilities that
  * bring the Blender `RPG Maker Character-Pixeled.blend` workflow
@@ -36,8 +36,8 @@ export const BAKER_SIZE_PRESETS = [
   { label: '32×32 Retro', w: 32, h: 32 },
   { label: '48×64 Compact', w: 48, h: 64 },
   { label: '64×64 Square', w: 64, h: 64 },
-  { label: '64×96 Compact HD-2D', w: 64, h: 96 },
-  { label: '96×128 HD-2D', w: 96, h: 128 },
+  { label: '64×96 Compact 2.5HD', w: 64, h: 96 },
+  { label: '96×128 2.5HD', w: 96, h: 128 },
   { label: '128×128 Hi-Res', w: 128, h: 128 },
   { label: '128×160 Boss HD', w: 128, h: 160 },
   { label: '256×256 Ultra', w: 256, h: 256 },
@@ -141,7 +141,7 @@ export function selectCoreRpgClips(clipNames = [], maxClips = 6) {
 }
 
 /**
- * Applies HD-2D pixel-art post-processing to a single RGBA frame buffer:
+ * Applies 2.5HD pixel-art post-processing to a single RGBA frame buffer:
  *  - Crisp alpha cutout (eliminates fuzzy AA halos)
  *  - Optional cel-shade / posterize color quantization
  *  - Optional 1px dark hue-shifted silhouette outline
@@ -502,7 +502,7 @@ export function buildBlenderCommand({
 /**
  * Draws a captured source image (HTMLImageElement or HTMLCanvasElement) into a
  * cell canvas at exact cellWidth x cellHeight using nearest-neighbor sampling
- * and runs the HD-2D stylizeSpriteFrame filter.
+ * and runs the 2.5HD stylizeSpriteFrame filter.
  */
 export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterOpts = {}) {
   const cellCanvas = document.createElement('canvas');
@@ -532,7 +532,7 @@ export function processCapturedFrame(sourceImage, cellWidth, cellHeight, filterO
 /**
  * Captures N frames x selected clips x 4/8 directions directly from our
  * offline WebGL2 `createGltfWebGLViewer` instance with transparent alpha,
- * applies the HD-2D pixelation/outline filter, and stitches them into a
+ * applies the 2.5HD pixelation/outline filter, and stitches them into a
  * single RGBA PNG sprite sheet canvas.
  */
 export async function bakeFromGltfViewer(viewer, options = {}) {

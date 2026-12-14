@@ -36,12 +36,33 @@
   margin-bottom: 16px;
 }
 
+.ps-shader-editor__mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
 .ps-shader-editor__workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
   gap: 16px;
   min-height: 460px;
   flex: 1;
+}
+
+.ps-shader-editor__workspace--code,
+.ps-shader-editor__workspace--preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ps-shader-editor__monaco {
+  flex: 1;
+  min-height: 390px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-bg-base);
 }
 
 .ps-shader-editor__source,
@@ -96,12 +117,12 @@
   overflow: hidden;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
-  background-color: #090b10;
+  background-color: var(--color-bg-base);
   background-image:
-    linear-gradient(45deg, #11141b 25%, transparent 25%),
-    linear-gradient(-45deg, #11141b 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #11141b 75%),
-    linear-gradient(-45deg, transparent 75%, #11141b 75%);
+    linear-gradient(45deg, var(--color-bg-surface) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--color-bg-surface) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--color-bg-surface) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--color-bg-surface) 75%);
   background-size: 20px 20px;
   background-position:
     0 0,

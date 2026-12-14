@@ -378,6 +378,15 @@
         }
       }
     },
+    "locales": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Supported localization language codes (e.g. [\"en\", \"fr\"])."
+    },
+    "defaultLocale": {
+      "type": "string",
+      "description": "Fallback locale code matching a file in locales/<code >.json."
+    },
     "saveConfig": {
       "type": "object",
       "description": "Save system configuration",

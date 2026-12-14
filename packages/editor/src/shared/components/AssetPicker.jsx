@@ -10,7 +10,7 @@
 import { useId } from 'react';
 import PropTypes from 'prop-types';
 import { ExternalLink, Plus } from 'lucide-react';
-import { Button, Input } from '../../ui';
+import { Button, Input } from '@pixospritz/ui/studio';
 
 export function AssetPicker({
   label,

@@ -1,0 +1,10 @@
+[
+  {
+    "id": "elemental_convergence",
+    "name": "Elemental Convergence",
+    "mpCost": 24,
+    "power": 2,
+    "element": "omni",
+    "vfx": "vfx/elemental_convergence.vfx.json"
+  }
+]

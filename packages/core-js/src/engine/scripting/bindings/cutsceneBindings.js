@@ -201,7 +201,12 @@ export function createCutsceneBindings({
       try {
         const scriptText = await loadPackageText(filePath);
         if (!scriptText) {
-          console.error('[PixoScript] Failed to load cutscene:', filePath);
+          if (optsObj.onEnd) optsObj.onEnd();
+          return;
+        }
+        if (!engine?.cutsceneManager?.playPxc) {
+          debug('PxcPlayer', 'CutsceneManager unavailable; skipping .pxc cutscene:', filePath);
+          if (optsObj.onEnd) optsObj.onEnd();
           return;
         }
         await new Promise(resolve => {
@@ -235,7 +240,13 @@ export function createCutsceneBindings({
       return () =>
         new Promise(resolve => {
           try {
-            debug('PixoScript', 'Playing inline .pxc script');
+            if (!engine?.cutsceneManager?.playPxc) {
+              debug('PxcPlayer', 'CutsceneManager unavailable; skipping inline .pxc script');
+              if (options.onEnd) options.onEnd();
+              resolve();
+              return;
+            }
+            debug('PxcPlayer', 'Playing inline .pxc script');
             const callbacks = {
               onDialogueShow:
                 options.onDialogueShow ||

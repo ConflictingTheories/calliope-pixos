@@ -1,45 +1,21 @@
-# Showcase Demo Cutscene
-# Demonstrates full capabilities of the editor with backdrops, cutins, portraits, and sound effects
+# The Elemental Trials — Sanctum Herald Briefing
+@transition bayer_fade [duration=450]
+@camera zoom 10.4 [duration=550]
+@vfx vfx/elemental_convergence.vfx.json
+Elder: Four elemental seals—Fire, Water, Earth, and Air—keep the kingdom in balance. Each chamber tests a different mastery: exploration, real-time combat, and tactical grids.
+Elder: Which trial calls to your spirit first, Champion?
+? Begin with the Trial of Flame (Combat focus) -> trial_fire
+? Begin with the Trial of Stone & Tide (Tactics & Puzzles) -> trial_tactics
 
-@backdrop data:castle_hall [fadeIn=500]
-@char ALDEN sprite=textures/player.gif
-@char KNIGHT sprite=textures/air-knight.gif
+@label trial_fire
+@do setFlag trials_first fire
+@vfx vfx/elemental_convergence.vfx.json
+Elder: Bold as ancient steel! Follow the northern road from Village Hub into the Dungeon Entrance—may your blade never dull.
+@camera pop 300
+@end
 
-ALDEN: [expression=happy,position=left] Welcome to this demo!
-*ALDEN: [cutin=size=large,expression=happy]
-"""
-Let's show you the full capabilities of this editor.
-"""
-
-@do playSfx [name=audio/brass-loop.mp3]
-
-KNIGHT: [expression=neutral,position=right] I will stand by you.
-
-ALDEN: [expression=smile,position=left]
-"""
-Notice the backdrop, portraits, and cutins are fully integrated,
-and sound effects play when triggered.
-"""
-
-@do playSfx [name=audio/calm-escape.mp3]
-
-*KNIGHT: [cutin=size=large,expression=neutral]
-"""
-This cutin sprite appears large and expressive.
-"""
-
-wait 1500
-
-ALDEN: [expression=sad,position=left] Sometimes, emotions run deep...
-
-@backdrop data:castle_courtyard [fadeIn=1000]
-
-ALDEN: [expression=worried,position=left] Look at the courtyard backdrop now.
-
-@do playSfx [name=audio/ocean-waves.mp3]
-
-KNIGHT: [expression=neutral,position=right] Sounds of waves soothe the soul.
-
-waitInput
-
+@label trial_tactics
+@do setFlag trials_first tactics
+Elder: Wisdom outlasts brute force. Study the elemental weaknesses in each chamber before challenging the Boss Arena.
+@camera pop 300
 @end

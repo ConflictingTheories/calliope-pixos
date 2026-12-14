@@ -883,7 +883,52 @@ export default class PixoScriptLibrary {
         typeof spriteOrId === 'string'
           ? zone?.getSpriteById?.(spriteOrId) || world?.spriteDict?.[spriteOrId]
           : spriteOrId;
-      spr?.destroy?.();
+      if (spr) {
+        if (typeof spr.destroy === 'function') spr.destroy();
+        else if (zone?.removeSprite && spr.id) zone.removeSprite(spr.id);
+      }
+    };
+    lib.remove_sprite = spriteOrId => lib.destroy_sprite(spriteOrId);
+    lib.hide_sprite = spriteOrId => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const spr =
+        typeof spriteOrId === 'string'
+          ? zone?.getSpriteById?.(spriteOrId) || world?.spriteDict?.[spriteOrId]
+          : spriteOrId;
+      if (spr) {
+        spr.visible = false;
+        spr.blocking = false;
+        engine.physicsManager?.removeBody?.(spr);
+      }
+    };
+    lib.destroy_object = objOrId => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const obj =
+        typeof objOrId === 'string'
+          ? zone?.getObjectById?.(objOrId) || world?.objectDict?.[objOrId]
+          : objOrId;
+      if (obj) {
+        if (typeof obj.destroy === 'function') obj.destroy();
+        else if (zone?.removeObject && obj.id) zone.removeObject(obj.id);
+      } else if (typeof objOrId === 'string' && zone?.removeObject) {
+        zone.removeObject(objOrId);
+      }
+    };
+    lib.remove_object = objOrId => lib.destroy_object(objOrId);
+    lib.hide_object = objOrId => {
+      const world = engine.world || engine.spritz?.world;
+      const zone = world?.currentZone || envScope.zone || envScope.map;
+      const obj =
+        typeof objOrId === 'string'
+          ? zone?.getObjectById?.(objOrId) || world?.objectDict?.[objOrId]
+          : objOrId;
+      if (obj) {
+        obj.visible = false;
+        obj.blocking = false;
+        engine.physicsManager?.removeStaticBody?.(obj);
+      }
     };
     lib.play_sprite_anim = (spriteId, animName, opts) => {
       const world = engine.world || engine.spritz?.world;

@@ -1,17 +1,32 @@
-# Sovereign of the Eclipse — Opening Confrontation
-@mode backdrop
-@backdrop textures/astral_eclipse_backdrop.png [fadeIn=500]
+# Astral Sanctum — Act I: The Threshold of Eclipse
+@mode live
 @skybox cosmic
-@fog color=#1b1038 density=0.18
-@bloom intensity=0.55 threshold=0.65 radius=1.8
-@focal focus=0.46 range=0.16 blur=0.48
-@camera shake 0.25 320
-@vfx summon_circle 9 3 1.2
-@speaker Aurelion, Sovereign of the Eclipse [portrait=textures/portraits/aurelion_archon.png]
-Six wings of starlight... and still mortals ascend the Astral Bridge to defy the Eclipse?
-@speaker Lyra, Astral Valkyrie [portrait=textures/portraits/lyra_valkyrie.png]
-Your sky-vault fractures the world below, Aurelion! Sera, Orion—ready our Overdrive Arts!
-@speaker Sera, Eidolon Summoner [portrait=textures/portraits/sera_summoner.png]
-Bahamut Astralis answers the Astral Sanctum's call! Let's shatter the Eclipse!
-@transition dimension_crack [duration=550]
+@fog 0.014 #120c28
+@bloom 0.85
+@focal 12.0 0.35
+@atmosphere dusk
+@transition bayer_fade [duration=550]
+@camera zoom 10.2 [duration=700]
+@vfx storm_fury
+Orion: Halt, Starbearer. Beyond this crystal span lies the Sanctum Throne, where Aurelion bends twilight into an eternal eclipse.
+Sera: The stellar currents are fracturing—even the summon pedestals are humming with raw Eidolon resonance.
+Orion: You have two choices before you cross the bridge: attune with Bahamut at the western pedestal to master Overdrive summons, or march straight into the Sovereign throne room.
+? Swear the Vanguard Oath (Aggressive Overdrive) -> oath_vanguard
+? Swear the Astral Oath (Summon & Barrier focus) -> oath_astral
+
+@label oath_vanguard
+@do setFlag astral_oath vanguard
+@vfx dimension_slash
+@effect shake 400
+Orion: Then let your blade cut the sky itself. When Aurelion raises the Eclipse Barrier, unleash Dimension Sever without hesitation!
+Sera: I will hold the starlight weave open behind you. Press [M] anytime for the Sanctum Grimoire and atmosphere controls.
+@camera pop 320
+@end
+
+@label oath_astral
+@do setFlag astral_oath astral
+@vfx summon_circle
+Sera: Wise choice. Inspect the Bahamut Pedestal first to synchronize Celestial Judgment—it shatters eclipse armor in a single barrage.
+Orion: May the old constellations guide your steps across the bridge.
+@camera pop 320
 @end

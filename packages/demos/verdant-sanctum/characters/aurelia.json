@@ -1,0 +1,21 @@
+{
+  "id": "aurelia",
+  "name": "Aurelia",
+  "title": "Mana Warden",
+  "classId": "warden",
+  "sprite": "sprites/aurelia.json",
+  "portrait": "textures/portraits/aurelia.png",
+  "level": 5,
+  "stats": {
+    "hp": 165,
+    "mp": 75,
+    "atk": 24,
+    "def": 19,
+    "mag": 24,
+    "spd": 16
+  },
+  "skills": [
+    "sunblade_arc",
+    "verdant_bloom"
+  ]
+}

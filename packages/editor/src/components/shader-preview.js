@@ -255,7 +255,7 @@ function setConstantAttribute(gl, program, name, values) {
   else gl.vertexAttrib4fv(location, values);
 }
 
-/** Create a live, animated PXSL preview using Mushu Flow's WebGL2 loop. */
+/** Create a live, animated PXSL preview using the WebGL2 render loop. */
 export function createPxslPreview(canvas, source, uniformOverridesRef = null) {
   const compiled = transpilePxsl(source);
   const runtime = flow(canvas);

@@ -62,6 +62,8 @@ export default class Sprite extends Loadable {
     this.carryHeight = 0.85;
     this._arcMove = null;
     this.inventory = [];
+    this.visible = true;
+    this.removed = false;
     this.blocking = true; // default - cannot passthrough
     this.override = false;
     this.isLit = false;
@@ -284,7 +286,7 @@ export default class Sprite extends Loadable {
     // size of tiles (1x1 squares are assumed)
     let tileSize = this.zone.tileset.tileSize;
 
-    // normalize - support explicit worldSize / worldScale for hi-res HD-2D sprites
+    // normalize - support explicit worldSize / worldScale for hi-res 2.5HD sprites
     let normTile =
       Array.isArray(this.worldSize) && this.worldSize.length >= 2
         ? [Number(this.worldSize[0]) || 1, Number(this.worldSize[1]) || 1]
@@ -680,7 +682,7 @@ export default class Sprite extends Loadable {
    * @returns
    */
   draw = () => {
-    if (!this.loaded) return;
+    if (!this.loaded || this.visible === false || this.removed) return;
     // Increment sprite draw counter for debug metrics. Counting draws at
     // the start ensures that only successfully rendered sprites are tallied.
     if (this.engine && this.engine.renderManager && this.engine.renderManager.debug) {
@@ -1093,6 +1095,13 @@ export default class Sprite extends Loadable {
    * Removes this sprite from its zone and releases GPU resources.
    */
   destroy = () => {
+    this.removed = true;
+    this.visible = false;
+    this.blocking = false;
+    this.engine?.physicsManager?.removeBody?.(this);
+    if (this.isLit && this.lightIndex != null) {
+      this.engine?.renderManager?.lightManager?.removeLight?.(this.id);
+    }
     if (this.zone && typeof this.zone.removeSprite === 'function' && this.id) {
       this.zone.removeSprite(this.id);
     }

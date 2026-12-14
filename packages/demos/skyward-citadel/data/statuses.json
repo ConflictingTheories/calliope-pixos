@@ -1,0 +1,16 @@
+[
+  {
+    "id": "tailwind",
+    "name": "Tailwind",
+    "kind": "buff",
+    "spdMod": 1.25,
+    "duration": 5
+  },
+  {
+    "id": "stagger",
+    "name": "Staggered",
+    "kind": "debuff",
+    "defMod": 0.75,
+    "duration": 2
+  }
+]

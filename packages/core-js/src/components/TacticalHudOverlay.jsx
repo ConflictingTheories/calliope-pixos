@@ -63,13 +63,14 @@ export default function TacticalHudOverlay({
     [engine]
   );
   const getWorld = useCallback(() => {
-    const eng = engine || (typeof window !== 'undefined' ? window.__pixosEngine : null);
+    const eng = getEngine();
     return (
+      eng?.getContext?.()?.world ||
       eng?.spritz?.world ||
       eng?.world ||
       (typeof window !== 'undefined' ? window.__pixosWorld : null)
     );
-  }, [engine]);
+  }, [getEngine]);
   const isPreview = Boolean(previewState);
   const [touchOverride, setTouchOverride] = useState(null);
   const [activeVirtualKeys, setActiveVirtualKeys] = useState({});

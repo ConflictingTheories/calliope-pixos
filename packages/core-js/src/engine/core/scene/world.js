@@ -83,7 +83,6 @@ export default class World {
     /** @type {boolean} */
     this.isPaused = true;
     if (typeof window !== 'undefined') {
-      window.__pixosWorld = this;
       this._dialogUIActive = Boolean(window.__pixosDialogUIMounted);
       if (typeof CustomEvent !== 'undefined' && typeof window.dispatchEvent === 'function') {
         window.dispatchEvent(new CustomEvent('pixos:world-ready', { detail: { world: this } }));
@@ -213,20 +212,63 @@ export default class World {
     this.zoneList.sort((a, b) => a.bounds[1] - b.bounds[1]);
   };
 
-  _deactivateOverlappingZones = (activeZoneId, activeBounds) => {
-    if (!Array.isArray(activeBounds) || activeBounds.length < 4) return;
-    const [ax0, ay0, ax1, ay1] = activeBounds;
+  /**
+   * Deactivates all zones except `activeZoneId`, tearing down their lights,
+   * emitters, trigger volumes, and physics bodies so old zones never linger
+   * or compete with the newly active zone.
+   */
+  _deactivateOtherZones = activeZoneId => {
     for (const prev of this.zoneList) {
       if (!prev || prev.id === activeZoneId) continue;
-      const b = prev.bounds;
-      const overlaps =
-        Array.isArray(b) && b.length >= 4
-          ? Math.max(b[0], ax0) < Math.min(b[2], ax1) && Math.max(b[1], ay0) < Math.min(b[3], ay1)
-          : true;
-      if (overlaps) {
+      if (typeof prev.deactivate === 'function') {
+        prev.deactivate();
+      } else {
         prev._active = false;
-        if (prev.audio) prev.audio.pauseAudio();
+        if (prev.audio) prev.audio.pauseAudio?.();
       }
+    }
+  };
+
+  _deactivateOverlappingZones = activeZoneId => {
+    this._deactivateOtherZones(activeZoneId);
+  };
+
+  /**
+   * Rebuilds world-level sprite/object dictionaries & lists from the active zone
+   * so lookups like `world.spriteDict['avatar']` always resolve the active zone's entities.
+   */
+  _syncActiveZoneEntities = zone => {
+    if (!zone) return;
+    const sprites = (zone.spriteList || []).filter(s => s && !s.removed);
+    const objects = (zone.objectList || []).filter(o => o && !o.removed);
+    this.spriteList = [...sprites];
+    this.spriteDict = {};
+    for (const s of sprites) {
+      if (s.id) this.spriteDict[s.id] = s;
+    }
+    this.objectList = [...objects];
+    this.objectDict = {};
+    for (const o of objects) {
+      if (o.id) this.objectDict[o.id] = o;
+    }
+  };
+
+  /**
+   * Ensures the camera snaps to the newly active zone's hero sprite (`bindCamera: true`,
+   * current boundTargetId, or `'avatar'`) so zone transitions never leave the camera
+   * stranded on an old zone's coordinates.
+   */
+  _bindCameraForZone = zone => {
+    const cam = this.engine?.renderManager?.camera;
+    if (!cam || !zone) return;
+    const preferredId = this._cameraTarget || cam.boundTargetId || null;
+    const target =
+      (preferredId ? zone.getSpriteById?.(preferredId) : null) ||
+      zone.spriteList?.find?.(s => s && !s.removed && s.bindCamera) ||
+      zone.getSpriteById?.('avatar') ||
+      null;
+    if (target && !target.removed) {
+      cam.bindTarget?.(target.id || target, { snap: true });
     }
   };
 
@@ -269,6 +311,16 @@ export default class World {
       engine._activePixelEffects = engine._activePixelEffects.filter(e => e.type === 'transition');
     }
     engine?.hud?.damagePopups?.clear?.();
+    if (this._tacticalHudState) {
+      this._tacticalHudState.interactionPrompt = null;
+      if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('pixos:tactical-hud', {
+            detail: { type: 'interactionPrompt', payload: { text: '' } },
+          })
+        );
+      }
+    }
     rm?.camera?.resetForZoneTransition?.();
   };
 
@@ -280,16 +332,27 @@ export default class World {
   ) => {
     return this._withTransition(transitionParams, async () => {
       this._cleanupZoneTransients();
+      this._deactivateOtherZones(zoneId);
       if (!skipCache && this.zoneDict[zoneId]) {
         const cached = this.zoneDict[zoneId];
-        cached._active = true;
-        this._deactivateOverlappingZones(zoneId, cached.bounds);
+        const previousZoneId = this.currentZoneId;
         this.currentZoneId = zoneId;
         this._applyZoneHudTheme(zoneId);
-        if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
-          cached.applyAtmosphere(cached.atmosphere);
+        if (typeof cached.activate === 'function') {
+          cached.activate();
+        } else {
+          cached._active = true;
+          if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
+            cached.applyAtmosphere(cached.atmosphere);
+          }
+          if (cached.audio) cached.audio.playAudio?.();
         }
-        if (cached.audio) cached.audio.playAudio();
+        this._syncActiveZoneEntities(cached);
+        this._bindCameraForZone(cached);
+        this.engine?._callbackManager?.emit?.('zone:enter', {
+          zoneId,
+          previousZoneId,
+        });
         if (cached.mode) {
           try {
             await cached.loadMode(cached.mode);
@@ -310,8 +373,8 @@ export default class World {
       await z.loadZoneFromZip(zoneJson, cellJson, zip, skipCache, { deferMode: true });
       z._active = true;
 
-      // Audio + deactivate overlapping previous zones
-      this._deactivateOverlappingZones(zoneId, z.bounds);
+      // Audio + deactivate previous zones
+      this._deactivateOtherZones(zoneId);
       if (z.audio) {
         z.audio.playAudio();
       }
@@ -321,6 +384,8 @@ export default class World {
       this.zoneDict[zoneId] = z;
       if (!this.zoneList.includes(z)) this.zoneList.push(z);
       this.currentZoneId = zoneId;
+      this._syncActiveZoneEntities(z);
+      this._bindCameraForZone(z);
       this.engine?._callbackManager?.emit?.('zone:enter', {
         zoneId,
         previousZoneId,
@@ -386,15 +451,21 @@ export default class World {
   ) => {
     return this._withTransition(transitionParams, async () => {
       this._cleanupZoneTransients();
+      this._deactivateOtherZones(zoneId);
       if (!skipCache && this.zoneDict[zoneId]) {
         const cached = this.zoneDict[zoneId];
-        cached._active = true;
-        this._deactivateOverlappingZones(zoneId, cached.bounds);
         this.currentZoneId = zoneId;
-        if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
-          cached.applyAtmosphere(cached.atmosphere);
+        if (typeof cached.activate === 'function') {
+          cached.activate();
+        } else {
+          cached._active = true;
+          if (cached.atmosphere && typeof cached.applyAtmosphere === 'function') {
+            cached.applyAtmosphere(cached.atmosphere);
+          }
+          if (cached.audio) cached.audio.playAudio?.();
         }
-        if (cached.audio) cached.audio.playAudio();
+        this._syncActiveZoneEntities(cached);
+        this._bindCameraForZone(cached);
         if (cached.mode) {
           try {
             await cached.loadMode(cached.mode);
@@ -411,8 +482,8 @@ export default class World {
       else await z.load();
       z._active = true;
 
-      // Audio + deactivate overlapping previous zones
-      this._deactivateOverlappingZones(zoneId, z.bounds);
+      // Audio + deactivate previous zones
+      this._deactivateOtherZones(zoneId);
       if (z.audio) {
         z.audio.playAudio();
       }
@@ -421,6 +492,8 @@ export default class World {
       this.zoneDict[zoneId] = z;
       if (!this.zoneList.includes(z)) this.zoneList.push(z);
       this.currentZoneId = zoneId;
+      this._syncActiveZoneEntities(z);
+      this._bindCameraForZone(z);
 
       // Register portals, place avatar, attach behaviors
       try {
@@ -544,18 +617,15 @@ export default class World {
    * without waiting for a polling interval.
    */
   _emitDialogUpdate = () => {
-    if (typeof window !== 'undefined') {
-      window.__pixosWorld = this;
-      if (typeof CustomEvent !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('pixos:dialog-update', {
-            detail: {
-              message: this._pendingMessage || null,
-              choice: this._pendingChoice || null,
-            },
-          })
-        );
-      }
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('pixos:dialog-update', {
+          detail: {
+            message: this._pendingMessage || null,
+            choice: this._pendingChoice || null,
+          },
+        })
+      );
     }
   };
 
@@ -942,9 +1012,15 @@ export default class World {
     const rm = this.engine.renderManager;
     const culler = rm && rm.frustumCuller;
 
-    // Update camera based on mode (fixed/free/follow/scripted)
-    if (rm && rm.camera && typeof rm.camera.updateByMode === 'function') {
-      rm.camera.updateByMode();
+    // Update camera based on mode (fixed/free/follow/scripted) and refresh view matrix
+    // before frustum culling, zone rendering, and world-space particle rendering.
+    if (rm && rm.camera) {
+      if (typeof rm.camera.updateByMode === 'function') {
+        rm.camera.updateByMode();
+      }
+      if (!this.engine._freecamActive && !rm.camera._rigManaged && typeof rm.camera.setCamera === 'function') {
+        rm.camera.setCamera();
+      }
     }
 
     // Update frustum from current camera matrices for culling

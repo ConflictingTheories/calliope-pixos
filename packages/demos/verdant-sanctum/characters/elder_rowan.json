@@ -1,0 +1,20 @@
+{
+  "id": "elder_rowan",
+  "name": "Elder Rowan",
+  "title": "Grove Chronicler",
+  "classId": "sage",
+  "sprite": "sprites/elder_rowan.json",
+  "portrait": "textures/portraits/elder_rowan.png",
+  "level": 8,
+  "stats": {
+    "hp": 140,
+    "mp": 110,
+    "atk": 12,
+    "def": 16,
+    "mag": 34,
+    "spd": 13
+  },
+  "skills": [
+    "grotto_resonance"
+  ]
+}

@@ -9,7 +9,7 @@
 
 import { useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Panel, Button, ButtonGroup, Tag, Input, InputGroup } from '../ui';
+import { Panel, Button, ButtonGroup, Tag, Input, InputGroup } from '@pixospritz/ui/studio';
 
 import {
   GAME_TEMPLATES,

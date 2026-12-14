@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, SelectPicker, Message, Toggle, Divider } from '../ui';
+import { Button, Input, SelectPicker, Message, Toggle, Divider } from '@pixospritz/ui/studio';
 import {
   aiService,
   AI_PROVIDERS,

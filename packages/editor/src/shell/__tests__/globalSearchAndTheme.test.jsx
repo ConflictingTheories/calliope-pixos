@@ -62,33 +62,52 @@ describe('GlobalSearchModal', () => {
   });
 });
 
-describe('IconRail workflow groups', () => {
-  it('renders visible workflow group headers', () => {
-    render(<IconRail activeTool="map-editor" onSelectTool={vi.fn()} />);
+describe('IconRail 7 workspaces & sub-tool flyouts', () => {
+  it('always renders all 7 workspaces without hiding any tools regardless of active workspace', () => {
+    render(<IconRail activeTool="cutscene-tool" onSelectTool={vi.fn()} />);
 
-    expect(screen.getByText('Navigate')).toBeInTheDocument();
-    expect(screen.getByText('Build')).toBeInTheDocument();
-    expect(screen.getByText('Compose')).toBeInTheDocument();
-    expect(screen.getByText('Inspect')).toBeInTheDocument();
-    expect(screen.getByText('Assist')).toBeInTheDocument();
+    const workspaceButtons = document.querySelectorAll('.icon-rail__button');
+    expect(workspaceButtons.length).toBe(8); // All 7 workspaces + Settings (no Assets prop passed)
+
+    expect(screen.getByRole('button', { name: /World & Map Studio/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tileset & Block Workshop/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Character & Sprite Studio/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Story & Cutscene Director/ })).toHaveClass(
+      'is-active'
+    );
+    expect(screen.getByRole('button', { name: /Systems & Database/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /UI & HUD Studio/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Code, Shaders & Tools/ })).toBeInTheDocument();
   });
 
-  it('filters rail tools when a Studio Perspective is active and toggles All/Focus', () => {
-    render(<IconRail activeTool="cutscene-tool" perspective="story" onSelectTool={vi.fn()} />);
+  it('switches workspace via onSelectWorkspace when clicking an inactive workspace, and opens sub-tool flyout when clicking the active workspace or pressing ArrowRight', () => {
+    const onSelectTool = vi.fn();
+    const onSelectWorkspace = vi.fn();
+    render(
+      <IconRail
+        activeTool="map-editor"
+        onSelectTool={onSelectTool}
+        onSelectWorkspace={onSelectWorkspace}
+      />
+    );
 
-    expect(screen.getByRole('button', { name: 'Cutscene & Dialogue Editor' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: 'State & World Database (Flags, Objects, Inventory, Saves)',
-      })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Shader Editor' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tileset & Block Workshop/ }));
+    expect(onSelectWorkspace).toHaveBeenCalledWith('tilesets');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show all tools' }));
-    expect(screen.getByRole('button', { name: 'Shader Editor' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Focus perspective tools' })).toBeInTheDocument();
+    // Clicking the already-active workspace pins open its flyout with all sub-tools
+    const worldBtn = screen.getByRole('button', { name: /World & Map Studio/ });
+    fireEvent.click(worldBtn);
+    const menu = screen.getByRole('menu', { name: 'World workspace tools' });
+    expect(menu).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /3D Blocks|World Graph/i }));
+    expect(onSelectTool).toHaveBeenCalledWith('world-overview');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Focus perspective tools' }));
-    expect(screen.queryByRole('button', { name: 'Shader Editor' })).not.toBeInTheDocument();
+    // Keyboard ArrowRight opens Code flyout exposing Scripts, Shaders, Multiplayer & History
+    const codeBtn = screen.getByRole('button', { name: /Code, Shaders & Tools/ });
+    fireEvent.keyDown(codeBtn, { key: 'ArrowRight' });
+    const codeMenu = screen.getByRole('menu', { name: 'Code workspace tools' });
+    expect(codeMenu).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /History/i }));
+    expect(onSelectTool).toHaveBeenCalledWith('update-tracker');
   });
 });

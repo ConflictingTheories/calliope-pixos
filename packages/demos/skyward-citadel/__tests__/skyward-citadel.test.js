@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const demoRoot = path.resolve(__dirname, '..');
 
 describe('Skyward Citadel Action-Platformer Demo', () => {
-  it('builds a spec-valid .pxz archive with 3D OBJ/GLB models, multi-action HD-2D sprites, combat, pickups, and NPC dialogue', async () => {
+  it('builds a spec-valid .pxz archive with 3D OBJ/GLB models, multi-action 2.5HD sprites, combat, pickups, and NPC dialogue', async () => {
     const pxzPath = path.join(demoRoot, 'skyward-citadel.pxz');
     expect(fs.existsSync(pxzPath)).toBe(true);
 

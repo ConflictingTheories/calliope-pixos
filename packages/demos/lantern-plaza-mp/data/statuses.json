@@ -1,0 +1,9 @@
+[
+  {
+    "id": "beacon_blessing",
+    "name": "Beacon Blessing",
+    "kind": "buff",
+    "atkMod": 1.15,
+    "duration": 10
+  }
+]

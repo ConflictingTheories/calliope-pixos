@@ -1,0 +1,21 @@
+{
+  "id": "lyra",
+  "name": "Lyra",
+  "title": "Precursor Symbologist",
+  "classId": "symbologist",
+  "sprite": "sprites/lyra.json",
+  "portrait": "textures/portraits/lyra.png",
+  "level": 5,
+  "stats": {
+    "hp": 130,
+    "mp": 95,
+    "atk": 14,
+    "def": 14,
+    "mag": 32,
+    "spd": 16
+  },
+  "skills": [
+    "aether_lance",
+    "geo_chain_burst"
+  ]
+}

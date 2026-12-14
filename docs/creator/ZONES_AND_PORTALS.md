@@ -26,7 +26,7 @@ Every starting zone should define a `defaultSpawn` in its Map Inspector (or `map
 ## 2. Atmosphere: Lighting & Skyboxes
 
 - **Lights (`L`)**: Switch to **Entities Mode** or open the **Light Editor** to place warm lanterns, crystal glows, or ambient directional light. Adjust color, radius, and intensity while watching the 3D viewport update live.
-- **Skyboxes**: Open **Skybox Presets** from the **World** rail to assign dawn, dusk, starlight, or custom Mushu Flow (`.pxsl`) skyboxes to each zone independently.
+- **Skyboxes**: Open **Skybox Presets** from the **World** rail to assign dawn, dusk, starlight, or custom PXSL (`.pxsl`) skyboxes to each zone independently.
 
 ---
 

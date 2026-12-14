@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sky_slash",
+    "name": "Sky Slash",
+    "mpCost": 0,
+    "power": 1.25,
+    "element": "wind",
+    "vfx": "vfx/sky_slash.vfx.json"
+  },
+  {
+    "id": "sprint_lunge",
+    "name": "Sprint Lunge",
+    "mpCost": 8,
+    "power": 1.65,
+    "element": "wind",
+    "vfx": "vfx/sky_slash.vfx.json"
+  },
+  {
+    "id": "sun_flare",
+    "name": "Sun Relic Flare",
+    "mpCost": 15,
+    "power": 1.9,
+    "element": "light",
+    "vfx": "vfx/sun_relic_burst.vfx.json"
+  }
+]

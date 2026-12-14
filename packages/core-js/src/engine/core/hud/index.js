@@ -561,7 +561,8 @@ export default class Hud {
    * Draws the backdrop and cutouts for cutscenes.
    */
   drawCutsceneElements = () => {
-    const { ctx } = this;
+    const ctx = this.ctx || this.engine?.ctx;
+    if (!ctx?.canvas) return;
     const canvasWidth = ctx.canvas.width;
     const canvasHeight = ctx.canvas.height;
 
@@ -596,9 +597,11 @@ export default class Hud {
    * @param {string} text - The text to display.
    * @param {boolean} [scrolling=false] - Whether to enable scrolling.
    * @param {Object} [options={}] - Additional options for the textbox.
-   * @returns {textScrollBox} The created textbox instance.
+   * @returns {textScrollBox|null} The created textbox instance.
    */
   scrollText = (text, scrolling = false, options = {}) => {
+    const ctx = this.engine?.ctx || this.ctx;
+    if (!ctx?.canvas) return null;
     // Draw cutscene elements first (backdrop and cutouts)
     this.drawCutsceneElements();
 
@@ -610,13 +613,13 @@ export default class Hud {
         ? 'pxc:' + JSON.stringify({ ...options, text: undefined })
         : text + JSON.stringify(options);
     if (!this._cachedTextbox || this._cachedTextboxKey !== cacheKey) {
-      this._cachedTextbox = new textScrollBox(this.engine.ctx);
+      this._cachedTextbox = new textScrollBox(ctx);
       this._cachedTextbox.init(
         text,
         10,
-        (2 * this.engine.ctx.canvas.height) / 3,
-        this.engine.ctx.canvas.width - 20,
-        this.engine.ctx.canvas.height / 3 - 20,
+        (2 * ctx.canvas.height) / 3,
+        ctx.canvas.width - 20,
+        ctx.canvas.height / 3 - 20,
         options
       );
       this._cachedTextbox.setOptions(options);

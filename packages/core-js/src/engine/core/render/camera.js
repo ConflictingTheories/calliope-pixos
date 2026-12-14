@@ -113,7 +113,7 @@ export class Camera {
     this.followTarget = null;
     /** @type {boolean} True when a script explicitly called unbindTarget() */
     this._explicitlyUnbound = false;
-    /** @type {boolean} True when HD-2D preset is active */
+    /** @type {boolean} True when 2.5HD preset is active */
     this._hd2dActive = false;
     /** @type {Function|null} Script function for 'scripted' mode */
     this.scriptFn = null;
@@ -276,20 +276,35 @@ export class Camera {
     const world =
       this.renderingManager?.engine?.world || this.renderingManager?.engine?.spritz?.world;
 
-    // 1. Direct entity reference
+    // 1. Direct entity reference (ignore stale/removed sprites from inactive zones)
     if (this.followTarget && typeof this.followTarget === 'object') {
-      const p = this.followTarget.pos || this.followTarget.position;
-      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
-        return { x: p.x, y: p.y, z: (Number.isFinite(p.z) ? p.z : 0) - 1 };
+      const staleZone =
+        this.followTarget.zone && world?.currentZone && this.followTarget.zone !== world.currentZone;
+      if (this.followTarget.removed || this.followTarget.zone?._active === false || staleZone) {
+        this.followTarget = null;
+      } else {
+        const p = this.followTarget.pos || this.followTarget.position;
+        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+          return { x: p.x, y: p.y, z: (Number.isFinite(p.z) ? p.z : 0) - 1 };
+        }
       }
     }
 
-    // 2. Explicit bound target ID (camera.boundTargetId or world._cameraTarget)
+    // 2. Explicit bound target ID (prefer active zone sprite)
     const explicitId = this.boundTargetId || world?._cameraTarget || null;
     if (explicitId && world) {
       const sprite =
-        world.currentZone?.getSpriteById?.(explicitId) || world.spriteDict?.[explicitId];
-      if (sprite?.pos && Number.isFinite(sprite.pos.x) && Number.isFinite(sprite.pos.y)) {
+        world.currentZone?.getSpriteById?.(explicitId) ||
+        (world.spriteDict?.[explicitId]?.zone?._active !== false
+          ? world.spriteDict?.[explicitId]
+          : null);
+      if (
+        sprite &&
+        !sprite.removed &&
+        sprite.pos &&
+        Number.isFinite(sprite.pos.x) &&
+        Number.isFinite(sprite.pos.y)
+      ) {
         return {
           x: sprite.pos.x,
           y: sprite.pos.y,
@@ -298,16 +313,24 @@ export class Camera {
       }
     }
 
-    // 3. Sane default: if nothing was explicitly bound or unbound, auto-follow zone's 'avatar'
+    // 3. Sane default: auto-follow active zone's bindCamera sprite or 'avatar'
     if (
-      !explicitId &&
       !this._explicitlyUnbound &&
       this.mode !== 'free' &&
       this.mode !== 'scripted' &&
       world?.currentZone
     ) {
-      const avatar = world.currentZone.getSpriteById?.('avatar');
-      if (avatar?.pos && Number.isFinite(avatar.pos.x) && Number.isFinite(avatar.pos.y)) {
+      const boundSprite = world.currentZone.spriteList?.find?.(
+        s => s && !s.removed && s.bindCamera
+      );
+      const avatar = boundSprite || world.currentZone.getSpriteById?.('avatar');
+      if (
+        avatar &&
+        !avatar.removed &&
+        avatar.pos &&
+        Number.isFinite(avatar.pos.x) &&
+        Number.isFinite(avatar.pos.y)
+      ) {
         return {
           x: avatar.pos.x,
           y: avatar.pos.y,
@@ -588,7 +611,7 @@ export class Camera {
   };
 
   /**
-   * Resets the camera to clean default (or HD-2D) angles and re-centers on the bound target.
+   * Resets the camera to clean default (or 2.5HD) angles and re-centers on the bound target.
    * Clears cutaways, orbit mode, tweens, and camera shake/zoom effects.
    * @param {number|object} [optsOrDuration=280]
    */
@@ -668,11 +691,8 @@ export class Camera {
         this.handleFreeInput();
         break;
       case 'follow':
-        if (this.followTarget && (this.followTarget.pos || this.followTarget.position)) {
-          const p = this.followTarget.pos || this.followTarget.position;
-          this._setFocusPoint(p.x, p.y, (p.z ?? 0) - 1);
-          this._rebuildViewMatrix();
-        }
+        this._stepFollow();
+        this._rebuildViewMatrix();
         break;
       case 'scripted':
         if (this.scriptFn && typeof this.scriptFn === 'function') {
@@ -779,6 +799,8 @@ export class Camera {
     this._orbitMode = null;
     this._rigTween = null;
     this._cutawayStack = [];
+    this.followTarget = null;
+    this._explicitlyUnbound = false;
     this._snapNextFollow = true;
     this.renderingManager?.cameraEffects?.stopShake?.();
     this.renderingManager?.cameraEffects?.resetZoom?.();
@@ -1323,7 +1345,7 @@ export class Camera {
   };
 
   /**
-   * Applies HD-2D diorama projection defaults (34° FOV, 42° pitch, 16.5-unit distance, 1..160 Z range)
+   * Applies 2.5HD diorama projection defaults (34° FOV, 42° pitch, 16.5-unit distance, 1..160 Z range)
    * without breaking or discarding the active follow binding.
    */
   applyHD2DPreset = () => {

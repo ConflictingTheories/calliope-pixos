@@ -1,0 +1,20 @@
+[
+  {
+    "id": "vanguard",
+    "name": "Aether Vanguard",
+    "role": "Frontline Striker",
+    "moveRange": 4
+  },
+  {
+    "id": "symbologist",
+    "name": "Symbologist",
+    "role": "Arcane Artillery",
+    "moveRange": 3
+  },
+  {
+    "id": "support",
+    "name": "Eco Familiar",
+    "role": "Field Healer & Scout",
+    "moveRange": 5
+  }
+]

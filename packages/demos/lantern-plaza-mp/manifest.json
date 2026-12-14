@@ -6,11 +6,25 @@
   "formatVersion": "1.2.0",
   "description": "Real-time multiplayer PixoSpritz demo featuring live WebSocket avatar sync, cooperative lantern beacons, emotes, and cross-zone portals between Lantern Plaza Hub and Duel Courtyard.",
   "author": "PixoSpritz",
-  "initialZones": ["plaza_hub"],
-  "maps": ["plaza_hub", "duel_courtyard"],
-  "modes": ["multiplayer"],
-  "tilesets": ["plaza"],
-  "sprites": ["traveler", "guide_lyra", "lantern_post", "portal_arch"],
+  "initialZones": [
+    "plaza_hub"
+  ],
+  "maps": [
+    "plaza_hub",
+    "duel_courtyard"
+  ],
+  "modes": [
+    "multiplayer"
+  ],
+  "tilesets": [
+    "plaza"
+  ],
+  "sprites": [
+    "traveler",
+    "guide_lyra",
+    "lantern_post",
+    "portal_arch"
+  ],
   "textures": [
     "textures/plaza_tiles.png",
     "textures/sprites/traveler.png",
@@ -27,8 +41,13 @@
     "audio/sfx/select.ogg",
     "audio/sfx/bell.ogg"
   ],
-  "scripts": ["scripts/sprites/traveler.pxs", "scripts/sprites/guide_lyra.pxs"],
-  "cutscenes": ["cutscenes/plaza_welcome.pxc"],
+  "scripts": [
+    "scripts/sprites/traveler.pxs",
+    "scripts/sprites/guide_lyra.pxs"
+  ],
+  "cutscenes": [
+    "cutscenes/plaza_welcome.pxc"
+  ],
   "triggers": [
     "triggers/zone/plaza_hub_load.pxs",
     "triggers/zone/duel_courtyard_load.pxs",
@@ -47,16 +66,13 @@
     "tickRate": 20
   },
   "theme": {
-    "fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
-    "panelBg": "rgba(16, 20, 34, 0.92)",
-    "panelBorder": "#38bdf8",
-    "accentColor": "#fbbf24",
-    "textColor": "#f8fafc",
-    "mutedTextColor": "#94a3b8",
-    "borderRadius": 10
+    "preset": "obsidian-forge"
   },
   "settings": {
-    "resolution": [1280, 720],
+    "resolution": [
+      1280,
+      720
+    ],
     "fullscreen": false,
     "musicVolume": 0.7,
     "sfxVolume": 0.85,
@@ -72,7 +88,69 @@
   "hud": {
     "showControlsHint": true,
     "showZoneBanner": true,
-    "showPartyBar": false,
+    "showPartyBar": true,
     "showMinimap": true
-  }
+  },
+  "byoc": {
+    "enabled": true,
+    "policy": "universe",
+    "allowedUniverses": [
+      "pixospritz-festival"
+    ],
+    "allowCrossWorldWardrobe": true,
+    "allowCrossWorldItems": true,
+    "allowCrossWorldSkills": true,
+    "allowCrossWorldStats": false,
+    "resetToLevel1": false
+  },
+  "genre": "Multiplayer Guild Hub & Arena",
+  "menus": {
+    "start": {
+      "title": "LANTERN PLAZA ONLINE",
+      "items": [
+        "Enter Plaza Hub",
+        "Guild & Emote Guide",
+        "Controls"
+      ]
+    },
+    "pause": {
+      "title": "GUILD COMMAND",
+      "items": [
+        "Resume",
+        "Travel to Duel Courtyard",
+        "Emote Guide",
+        "Controls"
+      ]
+    }
+  },
+  "characters": [
+    "characters/vanguard.json",
+    "characters/keeper.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json"
+  },
+  "vfx": [
+    "vfx/beacon_ignition.vfx.json"
+  ],
+  "trophies": [
+    {
+      "id": "plaza_faction",
+      "title": "Guild Bannerman",
+      "description": "Choose your Guild Faction at Lantern Plaza Hub."
+    },
+    {
+      "id": "plaza_beacon",
+      "title": "Beacon Igniter",
+      "description": "Light a cooperative Lantern Beacon in the Plaza."
+    },
+    {
+      "id": "plaza_duel",
+      "title": "Courtyard Challenger",
+      "description": "Cross into the Duel Courtyard and test your mettle."
+    }
+  ]
 }

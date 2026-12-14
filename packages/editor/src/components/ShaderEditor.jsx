@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
+import Editor, { loader } from '@monaco-editor/react';
 import { Badge, Button, Field, Input, Modal } from '@pixospritz/ui';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
-import { SelectPicker } from '../ui';
+import { SelectPicker } from '@pixospritz/ui/studio';
+import { monaco } from '../monaco-setup.js';
+import {
+  getMonacoTheme,
+  registerAllEditorLanguages,
+  resolveMonacoLanguage,
+} from '../shared/monaco-languages.js';
 import { createPxslPreview } from './shader-preview.js';
 import './ShaderEditor.css';
+
+loader.config({ monaco });
+registerAllEditorLanguages(monaco);
 
 const DEFAULT_SOURCE = `@shader "new_shader"
 
@@ -234,9 +244,28 @@ export default function ShaderEditor({
   const [timing, setTiming] = useState(null);
   const [previewUniforms, setPreviewUniforms] = useState([]);
   const [uniformValues, setUniformValues] = useState({});
+  const [viewMode, setViewMode] = useState('split'); // 'split' | 'code' | 'preview'
+  const [editorThemeMode, setEditorThemeMode] = useState(() =>
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'light'
+      : 'dark'
+  );
   const uniformOverridesRef = useRef({});
   const canvasRef = useRef(null);
   const previewRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
+      return undefined;
+    const root = document.documentElement;
+    const syncTheme = () =>
+      setEditorThemeMode(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
 
   const loadShader = useCallback(
     async candidate => {
@@ -360,7 +389,7 @@ export default function ShaderEditor({
       <ConfirmDialog />
       <Modal
         title={editing ? 'Edit shader asset' : 'New shader asset'}
-        eyebrow="MUSHU FLOW · WEBGL2"
+        eyebrow="PXSL SHADERS · WEBGL2"
         eyebrowClassName="ps-shader-editor__eyebrow"
         closeLabel="Close shader editor"
         onClose={onClose}
@@ -473,146 +502,199 @@ export default function ShaderEditor({
           </Field>
         </div>
 
-        <div className="ps-shader-editor__workspace">
-          <section className="ps-shader-editor__source">
-            <div className="ps-shader-editor__section-heading">
-              <div>
-                <h3>PXSL source</h3>
-                <p>
-                  One vertex stage and one fragment stage. The preview uses Mushu Flow’s WebGL2
-                  render loop.
-                </p>
-              </div>
-              {loading && <Badge>Loading asset…</Badge>}
-            </div>
-            <textarea
-              aria-label="PXSL shader source"
-              className="ps-input ps-code ps-shader-editor__textarea"
-              value={source}
-              onChange={event => {
-                setSource(event.target.value);
-                setDirty(true);
-              }}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              disabled={loading}
-            />
-          </section>
+        <div
+          className="ps-shader-editor__mode-bar"
+          role="group"
+          aria-label="Shader editor view mode"
+        >
+          {[
+            { id: 'split', label: 'Split View' },
+            { id: 'code', label: 'Code Only' },
+            { id: 'preview', label: 'Preview Only' },
+          ].map(m => (
+            <Button
+              key={m.id}
+              variant={viewMode === m.id ? 'primary' : 'secondary'}
+              onClick={() => setViewMode(m.id)}
+            >
+              {m.label}
+            </Button>
+          ))}
+        </div>
 
-          <section className="ps-shader-editor__preview" aria-label="Shader preview">
-            <div className="ps-shader-editor__section-heading">
-              <div>
-                <h3>Live preview</h3>
-                <p>Animated preview texture, standard mesh attributes, and engine uniforms.</p>
+        <div className={`ps-shader-editor__workspace ps-shader-editor__workspace--${viewMode}`}>
+          {viewMode !== 'preview' && (
+            <section className="ps-shader-editor__source">
+              <div className="ps-shader-editor__section-heading">
+                <div>
+                  <h3>
+                    Shader source (
+                    {(selectedPath || name || 'shader').endsWith('.glsl') ? 'GLSL' : 'PXSL'})
+                  </h3>
+                  <p>
+                    Syntax-highlighted vertex &amp; fragment code rendered live in PixoSpritz’s
+                    WebGL2 loop.
+                  </p>
+                </div>
+                {loading && <Badge>Loading asset…</Badge>}
               </div>
-              <span
-                className={`ps-shader-editor__status is-${previewStatus.state}`}
-                role="status"
-                aria-live="polite"
-              >
-                <i aria-hidden="true" />
-                {previewStatus.state === 'ready'
-                  ? 'Running'
-                  : previewStatus.state === 'error'
-                    ? 'Needs repair'
-                    : 'Compiling'}
-              </span>
-            </div>
-            <div className="ps-shader-editor__canvas-wrap">
-              <canvas
-                ref={canvasRef}
-                className="ps-shader-editor__canvas"
-                aria-label="Animated shader output"
-              />
-              {previewStatus.state === 'error' && (
-                <pre className="ps-shader-editor__error">{previewStatus.message}</pre>
-              )}
-            </div>
-            <div className="ps-shader-editor__metrics">
-              <span>{previewStatus.message}</span>
-              {timing && previewStatus.state === 'ready' && (
-                <span>
-                  PXSL {timing.transpileMs.toFixed(2)} ms · GLSL compile{' '}
-                  {timing.compileMs.toFixed(2)} ms
+              <div className="ps-shader-editor__monaco">
+                <Editor
+                  height="100%"
+                  theme={getMonacoTheme(editorThemeMode)}
+                  language={resolveMonacoLanguage(
+                    '',
+                    selectedPath || `${name || 'custom-shader'}.pxsl`
+                  )}
+                  value={source}
+                  onChange={nextVal => {
+                    setSource(nextVal ?? '');
+                    setDirty(true);
+                  }}
+                  options={{
+                    minimap: { enabled: false },
+                    fontSize: 13,
+                    lineNumbers: 'on',
+                    scrollBeyondLastLine: false,
+                    wordWrap: 'on',
+                    automaticLayout: true,
+                    readOnly: loading,
+                  }}
+                  loading={
+                    <textarea
+                      aria-label="PXSL shader source"
+                      className="ps-input ps-code ps-shader-editor__textarea"
+                      value={source}
+                      onChange={event => {
+                        setSource(event.target.value);
+                        setDirty(true);
+                      }}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      disabled={loading}
+                    />
+                  }
+                />
+              </div>
+            </section>
+          )}
+
+          {viewMode !== 'code' && (
+            <section className="ps-shader-editor__preview" aria-label="Shader preview">
+              <div className="ps-shader-editor__section-heading">
+                <div>
+                  <h3>Live preview</h3>
+                  <p>Animated preview texture, standard mesh attributes, and engine uniforms.</p>
+                </div>
+                <span
+                  className={`ps-shader-editor__status is-${previewStatus.state}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <i aria-hidden="true" />
+                  {previewStatus.state === 'ready'
+                    ? 'Running'
+                    : previewStatus.state === 'error'
+                      ? 'Needs repair'
+                      : 'Compiling'}
                 </span>
-              )}
-            </div>
-            {previewUniforms.length > 0 && (
-              <div
-                className="ps-shader-editor__uniforms"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
-                  gap: 8,
-                  marginTop: 8,
-                }}
-              >
-                {previewUniforms.map(u => {
-                  const val = uniformValues[u.name] ?? u.defaultValue;
-                  if (u.type === 'float') {
-                    return (
-                      <label key={u.name} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
-                        <span>
-                          {u.name}: {Number(val).toFixed(2)}
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={4}
-                          step={0.05}
-                          value={Number(val) || 0}
-                          onChange={e => {
-                            const nextVal = parseFloat(e.target.value);
-                            setUniformValues(prev => {
-                              const next = { ...prev, [u.name]: nextVal };
-                              uniformOverridesRef.current = next;
-                              return next;
-                            });
-                          }}
-                        />
-                      </label>
-                    );
-                  }
-                  if (u.type === 'vec3' && Array.isArray(val)) {
-                    const hex = `#${val
-                      .map(c =>
-                        Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
-                          .toString(16)
-                          .padStart(2, '0')
-                      )
-                      .join('')}`;
-                    return (
-                      <label
-                        key={u.name}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
-                      >
-                        <input
-                          type="color"
-                          value={hex}
-                          onChange={e => {
-                            const h = e.target.value.replace('#', '');
-                            const rgb = [
-                              parseInt(h.slice(0, 2), 16) / 255,
-                              parseInt(h.slice(2, 4), 16) / 255,
-                              parseInt(h.slice(4, 6), 16) / 255,
-                            ];
-                            setUniformValues(prev => {
-                              const next = { ...prev, [u.name]: rgb };
-                              uniformOverridesRef.current = next;
-                              return next;
-                            });
-                          }}
-                        />
-                        <span>{u.name}</span>
-                      </label>
-                    );
-                  }
-                  return null;
-                })}
               </div>
-            )}
-          </section>
+              <div className="ps-shader-editor__canvas-wrap">
+                <canvas
+                  ref={canvasRef}
+                  className="ps-shader-editor__canvas"
+                  aria-label="Animated shader output"
+                />
+                {previewStatus.state === 'error' && (
+                  <pre className="ps-shader-editor__error">{previewStatus.message}</pre>
+                )}
+              </div>
+              <div className="ps-shader-editor__metrics">
+                <span>{previewStatus.message}</span>
+                {timing && previewStatus.state === 'ready' && (
+                  <span>
+                    PXSL {timing.transpileMs.toFixed(2)} ms · GLSL compile{' '}
+                    {timing.compileMs.toFixed(2)} ms
+                  </span>
+                )}
+              </div>
+              {previewUniforms.length > 0 && (
+                <div
+                  className="ps-shader-editor__uniforms"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
+                    gap: 8,
+                    marginTop: 8,
+                  }}
+                >
+                  {previewUniforms.map(u => {
+                    const val = uniformValues[u.name] ?? u.defaultValue;
+                    if (u.type === 'float') {
+                      return (
+                        <label key={u.name} style={{ display: 'grid', gap: 2, fontSize: 11 }}>
+                          <span>
+                            {u.name}: {Number(val).toFixed(2)}
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={4}
+                            step={0.05}
+                            value={Number(val) || 0}
+                            onChange={e => {
+                              const nextVal = parseFloat(e.target.value);
+                              setUniformValues(prev => {
+                                const next = { ...prev, [u.name]: nextVal };
+                                uniformOverridesRef.current = next;
+                                return next;
+                              });
+                            }}
+                          />
+                        </label>
+                      );
+                    }
+                    if (u.type === 'vec3' && Array.isArray(val)) {
+                      const hex = `#${val
+                        .map(c =>
+                          Math.round(Math.max(0, Math.min(1, Number(c) || 0)) * 255)
+                            .toString(16)
+                            .padStart(2, '0')
+                        )
+                        .join('')}`;
+                      return (
+                        <label
+                          key={u.name}
+                          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
+                        >
+                          <input
+                            type="color"
+                            value={hex}
+                            onChange={e => {
+                              const h = e.target.value.replace('#', '');
+                              const rgb = [
+                                parseInt(h.slice(0, 2), 16) / 255,
+                                parseInt(h.slice(2, 4), 16) / 255,
+                                parseInt(h.slice(4, 6), 16) / 255,
+                              ];
+                              setUniformValues(prev => {
+                                const next = { ...prev, [u.name]: rgb };
+                                uniformOverridesRef.current = next;
+                                return next;
+                              });
+                            }}
+                          />
+                          <span>{u.name}</span>
+                        </label>
+                      );
+                    }
+                    return null;
+                  })}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </Modal>
     </>

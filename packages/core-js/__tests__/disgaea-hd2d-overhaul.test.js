@@ -15,7 +15,7 @@ import Touch from '../src/engine/core/input/touch.js';
 import Tileset from '../src/engine/core/resource/tileset.js';
 import SpritzPlayer from '../src/spritz/player.js';
 
-describe('HD-2D Tactical Engine & Core Systems', () => {
+describe('2.5HD Tactical Engine & Core Systems', () => {
   it('GeoGridSystem resolves cascading Geo Chains across connected panels', () => {
     const mockZone = { size: [4, 4], bounds: [0, 0, 4, 4], syncGeoOverlay: () => {} };
     const geo = new GeoGridSystem(mockZone);
@@ -350,7 +350,7 @@ describe('HD-2D Tactical Engine & Core Systems', () => {
     }
   });
 
-  it('Sprite.onTilesetDefinitionLoaded honors worldSize and worldScale for hi-res HD-2D sprites', () => {
+  it('Sprite.onTilesetDefinitionLoaded honors worldSize and worldScale for hi-res 2.5HD sprites', () => {
     let createdVerts = null;
     const mockEngine = {
       gl: { STATIC_DRAW: 1 },

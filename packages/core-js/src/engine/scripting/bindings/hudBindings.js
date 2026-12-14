@@ -6,9 +6,8 @@ import DeclarativeHudManager from '@Engine/core/ui/DeclarativeHudManager.js';
  */
 export function createHudBindings({ engine, pixoscript, toPlainVal }) {
   const emitHudEvent = (type, payload) => {
-    const world = engine.world || engine.spritz?.world;
+    const world = engine.getContext?.()?.world || engine.world || engine.spritz?.world;
     if (world) {
-      if (typeof window !== 'undefined') window.__pixosWorld = world;
       world._tacticalHudState = world._tacticalHudState || {};
       world._tacticalHudState[type] = payload;
     }

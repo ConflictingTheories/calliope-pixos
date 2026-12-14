@@ -15,7 +15,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { debug } from '../shared/debug-logger.js';
-import { Button, Message, Nav } from '../ui';
+import { Button, Message, Nav } from '@pixospritz/ui/studio';
 import Editor, { loader } from '@monaco-editor/react';
 
 // Import Monaco with pre-configured web workers

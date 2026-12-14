@@ -1,0 +1,8 @@
+[
+  {
+    "id": "guild_signet",
+    "name": "Guild Signet",
+    "kind": "relic",
+    "effect": "Identifies your faction in multiplayer hubs"
+  }
+]

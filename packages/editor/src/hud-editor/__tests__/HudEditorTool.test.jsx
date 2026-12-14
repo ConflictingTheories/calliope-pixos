@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import HudEditorTool from '../HudEditorTool.jsx';
 
 const sampleManifest = {
@@ -73,5 +73,34 @@ describe('HudEditorTool', () => {
     expect(saved.hud.actionMenu.position).toBe('top-right');
     expect(saved.hud.unitCards.compact).toBe(true);
     expect(saved.hud.unitCards.enabled).toBe(false);
+  });
+
+  it('persists 9-slice frame, cursor sprite, and UI SFX hooks to ui/theme.json when onSaveUiTheme is provided', async () => {
+    const onSaveManifest = vi.fn().mockResolvedValue(undefined);
+    const onSaveUiTheme = vi.fn().mockResolvedValue(undefined);
+    render(
+      <HudEditorTool
+        manifest={sampleManifest}
+        onSaveManifest={onSaveManifest}
+        onSaveUiTheme={onSaveUiTheme}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('ui/frames/window_9slice.png'), {
+      target: { value: 'ui/frames/stone_9slice.png' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('ui/cursor.png'), {
+      target: { value: 'ui/gauntlet.png' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('audio/sfx/ui_confirm.ogg'), {
+      target: { value: 'audio/sfx/confirm_bell.ogg' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save HUD & Theme' }));
+    await waitFor(() => expect(onSaveUiTheme).toHaveBeenCalledOnce());
+    const uiTheme = onSaveUiTheme.mock.calls[0][0];
+    expect(uiTheme.borderImage).toBe('ui/frames/stone_9slice.png');
+    expect(uiTheme.cursorSprite).toBe('ui/gauntlet.png');
+    expect(uiTheme.sfx?.confirm).toBe('audio/sfx/confirm_bell.ogg');
   });
 });

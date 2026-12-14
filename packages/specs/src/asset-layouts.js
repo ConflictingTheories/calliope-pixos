@@ -33,7 +33,7 @@ export const TILESET_SEMANTIC_SLOTS = Object.freeze({
 export const ASSET_LAYOUTS = Object.freeze({
   tacticalUnitSprite: Object.freeze({
     id: 'tacticalUnitSprite',
-    label: 'Tactical Unit Sprite (HD-2D)',
+    label: 'Tactical Unit Sprite (2.5HD)',
     frameWidth: 64,
     frameHeight: 96,
     footBaselineY: 88,

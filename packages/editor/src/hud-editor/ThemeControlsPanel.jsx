@@ -15,7 +15,7 @@ import {
   HUD_THEME_PRESETS,
   stripThemePresetMeta,
 } from 'pixospritz-core/components/TacticalHudOverlay.jsx';
-import { Input } from '../ui';
+import { Input } from '@pixospritz/ui/studio';
 import './hud-editor.css';
 
 const DECORATION_SELECTS = [
@@ -253,6 +253,71 @@ export default function ThemeControlsPanel({ value, onChange }) {
               type="number"
               value={String(draft.backdropBlur ?? 8)}
               onChange={v => patch({ backdropBlur: Math.max(0, Number(v) || 0) })}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="ps-hud-section">
+        <div className="ps-hud-section-title">
+          9-Slice Frame, Cursor Sprite &amp; UI SFX (ui/theme.json)
+        </div>
+        <div className="ps-hud-grid-2">
+          <label className="ps-hud-field">
+            <span>9-Slice Border Image Path</span>
+            <Input
+              size="sm"
+              placeholder="ui/frames/window_9slice.png"
+              value={draft.borderImage || ''}
+              onChange={v => patch({ borderImage: v })}
+            />
+          </label>
+          <label className="ps-hud-field">
+            <span>9-Slice Insets (px: top / side)</span>
+            <Input
+              size="sm"
+              type="number"
+              value={String(draft.nineSlice?.top ?? 12)}
+              onChange={v => {
+                const n = Math.max(0, Number(v) || 0);
+                patch({ nineSlice: { top: n, right: n, bottom: n, left: n } });
+              }}
+            />
+          </label>
+          <label className="ps-hud-field">
+            <span>Cursor Sprite Path</span>
+            <Input
+              size="sm"
+              placeholder="ui/cursor.png"
+              value={draft.cursorSprite || ''}
+              onChange={v => patch({ cursorSprite: v })}
+            />
+          </label>
+          <label className="ps-hud-field">
+            <span>UI Move SFX</span>
+            <Input
+              size="sm"
+              placeholder="audio/sfx/ui_move.ogg"
+              value={draft.sfx?.move || ''}
+              onChange={v => patch({ sfx: { ...(draft.sfx || {}), move: v } })}
+            />
+          </label>
+          <label className="ps-hud-field">
+            <span>UI Confirm SFX</span>
+            <Input
+              size="sm"
+              placeholder="audio/sfx/ui_confirm.ogg"
+              value={draft.sfx?.confirm || ''}
+              onChange={v => patch({ sfx: { ...(draft.sfx || {}), confirm: v } })}
+            />
+          </label>
+          <label className="ps-hud-field">
+            <span>UI Cancel SFX</span>
+            <Input
+              size="sm"
+              placeholder="audio/sfx/ui_cancel.ogg"
+              value={draft.sfx?.cancel || ''}
+              onChange={v => patch({ sfx: { ...(draft.sfx || {}), cancel: v } })}
             />
           </label>
         </div>

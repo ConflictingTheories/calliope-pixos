@@ -49,6 +49,14 @@ pixos.register_mode('adventure', {
   setup = function(params)
     local savedShards = pixos.get_flag('aether_shards')
     if savedShards then Haven.shards = savedShards end
+    for _, list in pairs(Haven.shrinePickups) do
+      for _, item in ipairs(list) do
+        if pixos.get_flag('picked_' .. item.id) then
+          item.taken = true
+          if pixos.destroy_object then pixos.destroy_object(item.id) end
+        end
+      end
+    end
     pixos.camera_hd2d_preset()
     pixos.bind_camera('avatar')
     haven_refresh_hud()

@@ -1,8 +1,22 @@
-# Lantern Plaza Welcome Sequence (DM-02)
-@transition bayer_fade [direction=in] [duration=600]
-@camera zoom [distance=13] [pitch=28] [duration=800]
-@vfx fireflies [x=8] [y=8] [z=2] [count=32]
-GUIDE: Welcome to Lantern Plaza — a live shared courtyard where travelers gather across worlds!
-GUIDE: Walk up to any glowing portal arch or press Space near the central brazier to light the lanterns.
-@camera reset [duration=500]
+# Lantern Plaza Online — Guild Hall Briefing
+@transition bayer_fade [duration=450]
+@camera zoom 10.6 [duration=600]
+@vfx vfx/beacon_ignition.vfx.json
+Plaza Herald: Hail, Commander! Welcome to Lantern Plaza—crossroads of the Shared Universe and proving ground of the Duel Courtyard.
+Plaza Herald: Whether other travelers are live on the WebSocket relay or you are running solo drills, the Plaza Beacons respond to your touch and sync across every connected client.
+Plaza Herald: Declare your Guild Banner before stepping onto the cobblestones:
+? Swear to the Beacon Keepers (Co-op & Plaza Rituals) -> guild_keepers
+? Swear to the Iron Duelists (Duel Courtyard Arena) -> guild_duelists
+
+@label guild_keepers
+@do setFlag plaza_guild keepers
+@vfx vfx/beacon_ignition.vfx.json
+Plaza Herald: The Beacon Keepers honor the hearth! Approach the Plaza Lanterns to ignite cooperative flares and rally fellow travelers with [1-3] emotes.
+@camera pop 300
+@end
+
+@label guild_duelists
+@do setFlag plaza_guild duelists
+Plaza Herald: Steel sharpens steel! Take the northern archway straight into the Duel Courtyard to test your combos and claim the Arena banner!
+@camera pop 300
 @end

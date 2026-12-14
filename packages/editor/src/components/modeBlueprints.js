@@ -51,7 +51,7 @@ _G.title = {
   menuOpen = true,
 }
 
--- Frame the background showcase map with a gentle HD-2D tilt-shift lens
+-- Frame the background showcase map with a gentle 2.5HD tilt-shift lens
 if pixos.apply_post_effect then
   pixos.apply_post_effect('focalShift', { uFocusY = 0.52, uFocusRange = 0.24, uBlurAmount = 1.1 })
 end
@@ -508,9 +508,9 @@ export const MODE_SNIPPETS = [
   },
   {
     id: 'focal_dof',
-    label: '+ HD-2D Tilt-Shift DoF',
+    label: '+ 2.5HD Tilt-Shift DoF',
     target: 'setup',
-    code: `\n-- Enable HD-2D lens focal shifting (depth of field)\nif pixos.apply_post_effect then\n  pixos.apply_post_effect('focalShift', { uFocusY = 0.5, uFocusRange = 0.22, uBlurAmount = 1.5, uBokehBoost = 0.45 })\nend\n`,
+    code: `\n-- Enable 2.5HD lens focal shifting (depth of field)\nif pixos.apply_post_effect then\n  pixos.apply_post_effect('focalShift', { uFocusY = 0.5, uFocusRange = 0.22, uBlurAmount = 1.5, uBokehBoost = 0.45 })\nend\n`,
   },
   {
     id: 'random_encounter',

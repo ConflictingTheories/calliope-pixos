@@ -85,7 +85,7 @@ function makeMinimalAnimatedGlb() {
   return glb;
 }
 
-describe('3D-to-HD-2D Sprite Baker Engine', () => {
+describe('3D-to-2.5HD Sprite Baker Engine', () => {
   it('maps 4-way and 8-way turntable directions matching the Blender utility convention', () => {
     const d4 = getDirectionList(4);
     expect(d4.map(d => d.id)).toEqual(['S', 'W', 'E', 'N']);

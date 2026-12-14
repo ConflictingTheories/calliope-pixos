@@ -3,7 +3,7 @@
  * High-Craft Procedural Pixel-Art Renderer (Pure Node / Zero Native Deps)
  *
  * Generates FFIV/FFV/FFVI-inspired 128x128 boss & summon eidolon sprite sheets,
- * crisp 48x64 HD-2D party characters, 96x96 ornate portraits, 512x512 obsidian
+ * crisp 48x64 2.5HD party characters, 96x96 ornate portraits, 512x512 obsidian
  * & gold star-temple tileset atlas, animated props, and stained-glass backdrop.
  */
 import zlib from 'node:zlib';
@@ -619,7 +619,7 @@ export function generateBahamutSummonSheet() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. HD-2D Party Character Sprites (48x64 cells x 4x4 = 192x256)
+// 4. 2.5HD Party Character Sprites (48x64 cells x 4x4 = 192x256)
 // ---------------------------------------------------------------------------
 const HERO_CONFIGS = {
   lyra_valkyrie: {

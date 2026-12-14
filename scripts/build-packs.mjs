@@ -1,37 +1,69 @@
 #!/usr/bin/env node
 /**
  * Builds deterministic, schema-valid `.pxpack` archives for all official
- * store asset listings in `packages/website/data/ecosystem.json`.
+ * store asset listings in `packages/website/data/ecosystem.json` using real,
+ * verified assets from `packages/demos/`.
  *
  * Output directory: `packages/website/packs/<id>.pxpack`
  *
  * Usage: node scripts/build-packs.mjs
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { PACK_FORMAT, PACK_FORMAT_VERSION, validatePackArchive } from '../packages/specs/src/pack.js';
+import {
+  PACK_FORMAT,
+  PACK_FORMAT_VERSION,
+  validatePackArchive,
+} from '../packages/specs/src/pack.js';
 import { buildThemedPacks } from './build-themed-packs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
+const demosDir = join(repoRoot, 'packages', 'demos');
 const outDir = join(repoRoot, 'packages', 'website', 'packs');
 
-// Minimal 1x1 transparent PNG for deterministic sprite/tileset preview stubs
-const TINY_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64'
-);
+function readDemoFile(demoId, relPath) {
+  return readFileSync(join(demosDir, demoId, relPath));
+}
 
-// Minimal valid OGG header stub for deterministic audio pack asset
-const TINY_WAV = Buffer.from(
-  'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
-  'base64'
-);
+function buildHeroRigPack() {
+  const files = {
+    'sprites/hero_base.json': readDemoFile('emberfall-haven', 'sprites/hero_base.json'),
+    'textures/sprites/hero_base.png': readDemoFile(
+      'emberfall-haven',
+      'textures/sprites/hero_base.png'
+    ),
+    'textures/portraits/hero_base.png': readDemoFile(
+      'emberfall-haven',
+      'textures/portraits/hero_base.png'
+    ),
+  };
 
-const PACK_DEFINITIONS = [
-  {
+  const overlays = [];
+  const overlayRoot = join(demosDir, 'emberfall-haven', 'sprites', 'overlays');
+  for (const slot of readdirSync(overlayRoot).sort()) {
+    const slotDir = join(overlayRoot, slot);
+    for (const file of readdirSync(slotDir).sort()) {
+      if (!file.endsWith('.json')) continue;
+      const stem = file.replace(/\.json$/, '');
+      const jsonDest = `overlays/${slot}/${file}`;
+      const pngDest = `textures/sprites/overlays/${slot}/${stem}.png`;
+      files[jsonDest] = readDemoFile('emberfall-haven', `sprites/overlays/${slot}/${file}`);
+      files[pngDest] = readDemoFile(
+        'emberfall-haven',
+        `textures/sprites/overlays/${slot}/${stem}.png`
+      );
+      overlays.push({
+        id: stem.replace(/_/g, '-'),
+        name: stem.replace(/_/g, ' '),
+        files: [jsonDest, pngDest],
+      });
+    }
+  }
+
+  return {
     filename: 'hero-rig-pack.pxpack',
     pack: {
       format: PACK_FORMAT,
@@ -42,51 +74,70 @@ const PACK_DEFINITIONS = [
       author: 'PixoSpritz Official',
       license: 'CC-BY-4.0',
       description:
-        'Formalized 48x64 (2x crisp) base hero rig plus pixel-aligned hair, eye, outfit, cloak, and lantern overlay layers.',
+        'Formalized 48x64 base hero rig plus 15 pixel-aligned hair, eye, outfit, hat, cloak, wing, lantern, blade, and aura overlay sheets.',
       tags: ['Free', '16-Bit', '48x64', 'BYOC'],
       contents: {
-        overlays: [
-          {
-            id: 'hero-cloak-ember',
-            name: 'Ember Cloak Overlay',
-            files: ['overlays/hero-cloak-ember.json', 'overlays/hero-cloak-ember.png'],
-          },
-          {
-            id: 'hero-lantern-hand',
-            name: 'Lantern Hand Overlay',
-            files: ['overlays/hero-lantern-hand.json', 'overlays/hero-lantern-hand.png'],
-          },
-        ],
         characters: [
           {
             id: 'hero-base-48x64',
             name: '48x64 Base Hero Rig',
-            files: ['characters/hero-base-48x64.json'],
+            files: [
+              'sprites/hero_base.json',
+              'textures/sprites/hero_base.png',
+              'textures/portraits/hero_base.png',
+            ],
           },
         ],
+        overlays,
       },
     },
-    files: {
-      'overlays/hero-cloak-ember.json': JSON.stringify(
-        { id: 'hero-cloak-ember', slot: 'cloak', rigProfile: 'humanoid-48x64', src: 'overlays/hero-cloak-ember.png' },
-        null,
-        2
-      ),
-      'overlays/hero-cloak-ember.png': TINY_PNG,
-      'overlays/hero-lantern-hand.json': JSON.stringify(
-        { id: 'hero-lantern-hand', slot: 'offhand', rigProfile: 'humanoid-48x64', src: 'overlays/hero-lantern-hand.png' },
-        null,
-        2
-      ),
-      'overlays/hero-lantern-hand.png': TINY_PNG,
-      'characters/hero-base-48x64.json': JSON.stringify(
-        { id: 'hero-base-48x64', name: 'Base Hero', rigProfile: { id: 'humanoid-48x64', cellSize: [48, 64] } },
-        null,
-        2
-      ),
-    },
-  },
-  {
+    files,
+  };
+}
+
+function buildPixelVfxGrimoire() {
+  const vfxSources = [
+    ['emberfall-haven', 'vfx/lantern_flare.vfx.json', 'Lantern Flare'],
+    ['emberfall-haven', 'vfx/spire_resonance.vfx.json', 'Spire Resonance'],
+    ['astral-sanctum', 'vfx/astral_dimension_sever.vfx.json', 'Astral Dimension Sever'],
+    ['astral-sanctum', 'vfx/astral_storm_convergence.vfx.json', 'Astral Storm Convergence'],
+    ['astral-sanctum', 'vfx/celestial_judgment.vfx.json', 'Celestial Judgment'],
+    ['astral-sanctum', 'vfx/eclipse_apocalypse.vfx.json', 'Eclipse Apocalypse'],
+  ];
+  const cutsceneSources = [
+    ['emberfall-haven', 'cutscenes/vfx_lantern_flare.pxc', 'Lantern Flare Cutscene'],
+    ['astral-sanctum', 'cutscenes/astral_dimension_sever.pxc', 'Astral Dimension Sever Cutscene'],
+    ['astral-sanctum', 'cutscenes/celestial_judgment.pxc', 'Celestial Judgment Cutscene'],
+    ['astral-sanctum', 'cutscenes/eclipse_apocalypse.pxc', 'Eclipse Apocalypse Cutscene'],
+  ];
+
+  const files = {};
+  const vfx = vfxSources.map(([demo, rel, name]) => {
+    files[rel] = readDemoFile(demo, rel);
+    return {
+      id: rel
+        .split('/')
+        .pop()
+        .replace(/\.vfx\.json$/, '')
+        .replace(/_/g, '-'),
+      name,
+      files: [rel],
+    };
+  });
+  const cutscenes = cutsceneSources.map(([demo, rel, name]) => {
+    files[rel] = readDemoFile(demo, rel);
+    return {
+      id: rel
+        .split('/')
+        .pop()
+        .replace(/\.pxc$/, '')
+        .replace(/_/g, '-'),
+      name,
+      files: [rel],
+    };
+  });
+
+  return {
     filename: 'pixel-vfx-grimoire.pxpack',
     pack: {
       format: PACK_FORMAT,
@@ -97,49 +148,26 @@ const PACK_DEFINITIONS = [
       author: 'PixoSpritz Official',
       license: 'Commercial-Single',
       description:
-        'Native PixoSpritz dual-buffer pixel-art VFX presets (fire bursts, arcane rings, radiant slashes, iris wipes).',
+        'Native PixoSpritz dual-buffer pixel-art VFX presets and SpritzCut 2.0 cinematic sequences.',
       tags: ['Official', 'VFX', 'Transitions', 'Pixel Art'],
-      contents: {
-        vfx: [
-          {
-            id: 'vfx-ember-burst',
-            name: 'Ember Burst',
-            files: ['vfx/ember-burst.json'],
-          },
-          {
-            id: 'vfx-arcane-ring',
-            name: 'Arcane Ring',
-            files: ['vfx/arcane-ring.json'],
-          },
-        ],
-        cutscenes: [
-          {
-            id: 'transition-iris-wipe',
-            name: 'Iris Wipe Preset',
-            files: ['cutscenes/iris-wipe.pxc'],
-          },
-        ],
-      },
+      contents: { vfx, cutscenes },
     },
-    files: {
-      'vfx/ember-burst.json': JSON.stringify(
-        { id: 'vfx-ember-burst', type: 'burst', palette: ['#ff6b35', '#ffd166', '#fff3b0'], durationMs: 650 },
-        null,
-        2
-      ),
-      'vfx/arcane-ring.json': JSON.stringify(
-        { id: 'vfx-arcane-ring', type: 'ring', palette: ['#7b2cbf', '#c77dff', '#e0aaff'], durationMs: 800 },
-        null,
-        2
-      ),
-      'cutscenes/iris-wipe.pxc': JSON.stringify(
-        { id: 'transition-iris-wipe', version: '2.0', steps: [{ type: 'transition', effect: 'iris', duration: 0.6 }] },
-        null,
-        2
-      ),
-    },
-  },
-  {
+    files,
+  };
+}
+
+function buildVerdantTerraceTiles() {
+  const files = {
+    'tilesets/garden/tileset.json': readDemoFile('verdant-sanctum', 'tilesets/garden/tileset.json'),
+    'tilesets/garden/tiles.json': readDemoFile('verdant-sanctum', 'tilesets/garden/tiles.json'),
+    'tilesets/garden/geometry.json': readDemoFile(
+      'verdant-sanctum',
+      'tilesets/garden/geometry.json'
+    ),
+    'textures/garden_tiles.png': readDemoFile('verdant-sanctum', 'textures/garden_tiles.png'),
+  };
+
+  return {
     filename: 'verdant-terrace-tiles.pxpack',
     pack: {
       format: PACK_FORMAT,
@@ -150,28 +178,46 @@ const PACK_DEFINITIONS = [
       author: 'PixoSpritz Official',
       license: 'Commercial-Single',
       description:
-        'Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge props tuned for 2.5D zones.',
+        'Sunlit stonework, mossy arches, bioluminescent flora, and modular 3D-pixel bridge geometry tuned for 2.5D zones.',
       tags: ['Official', 'Tileset', '3D Props', 'Fantasy'],
       contents: {
         tilesets: [
           {
             id: 'verdant-terrace',
             name: 'Verdant Terrace Stone & Flora',
-            files: ['tilesets/verdant-terrace.json', 'tilesets/verdant-terrace.png'],
+            files: [
+              'tilesets/garden/tileset.json',
+              'tilesets/garden/tiles.json',
+              'tilesets/garden/geometry.json',
+              'textures/garden_tiles.png',
+            ],
           },
         ],
       },
     },
-    files: {
-      'tilesets/verdant-terrace.json': JSON.stringify(
-        { id: 'verdant-terrace', tileSize: 32, image: 'tilesets/verdant-terrace.png', columns: 8, rows: 8 },
-        null,
-        2
-      ),
-      'tilesets/verdant-terrace.png': TINY_PNG,
-    },
-  },
-  {
+    files,
+  };
+}
+
+function buildHearthChiptuneOst() {
+  const files = {};
+  const audio = [];
+  for (const kind of ['music', 'sfx']) {
+    const dir = join(demosDir, 'emberfall-haven', 'audio', kind);
+    for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith('.ogg')) continue;
+      const dest = `audio/${kind}/${file}`;
+      files[dest] = readDemoFile('emberfall-haven', dest);
+      const stem = file.replace(/\.ogg$/, '');
+      audio.push({
+        id: `${kind}-${stem.replace(/_/g, '-')}`,
+        name: stem.replace(/_/g, ' '),
+        files: [dest],
+      });
+    }
+  }
+
+  return {
     filename: 'hearth-chiptune-ost.pxpack',
     pack: {
       format: PACK_FORMAT,
@@ -182,29 +228,73 @@ const PACK_DEFINITIONS = [
       author: 'PixoSpritz Official',
       license: 'CC-BY-4.0',
       description:
-        'Seamless fantasy loops plus retro-crisp UI chimes, spell impacts, and dialogue voice blips.',
-      tags: ['Free', 'Audio', 'SFX'],
-      contents: {
-        audio: [
-          {
-            id: 'sfx-ui-chime',
-            name: 'Hearth UI Chime',
-            files: ['audio/ui-chime.wav'],
-          },
-          {
-            id: 'sfx-lantern-ignite',
-            name: 'Lantern Ignite SFX',
-            files: ['audio/lantern-ignite.wav'],
-          },
-        ],
+        '3 seamless OGG music loops plus 9 retro-crisp UI chimes, footsteps, impacts, and combat SFX.',
+      tags: ['Free', 'Audio', 'OGG', 'SFX'],
+      contents: { audio },
+    },
+    files,
+  };
+}
+
+function buildVnDialogueFrames() {
+  const themes = [
+    {
+      id: 'theme-emberfall-parchment',
+      name: 'Emberfall Parchment Frame',
+      demo: 'emberfall-haven',
+      panelBg: '#231b15',
+      panelBorder: '#e2a856',
+      textColor: '#fef6e4',
+    },
+    {
+      id: 'theme-verdant-sanctum',
+      name: 'Verdant Sanctum Moss Frame',
+      demo: 'verdant-sanctum',
+      panelBg: '#13211b',
+      panelBorder: '#52b788',
+      textColor: '#ecf8f1',
+    },
+    {
+      id: 'theme-aether-glass',
+      name: 'Aether Chronicles Glass Frame',
+      demo: 'aether-chronicles',
+      panelBg: '#12182d',
+      panelBorder: '#64dfdf',
+      textColor: '#edf2f4',
+    },
+    {
+      id: 'theme-skyward-cobalt',
+      name: 'Skyward Citadel Cobalt Frame',
+      demo: 'skyward-citadel',
+      panelBg: '#111a2e',
+      panelBorder: '#38bdf8',
+      textColor: '#f0f9ff',
+    },
+  ];
+
+  const files = {};
+  const ui = [];
+  for (const t of themes) {
+    const pngPath = `textures/ui/${t.id}_border.png`;
+    const jsonPath = `ui/${t.id}.json`;
+    files[pngPath] = readDemoFile(t.demo, 'textures/ui/panel_border.png');
+    files[jsonPath] = JSON.stringify(
+      {
+        id: t.id,
+        name: t.name,
+        borderImage: pngPath,
+        nineSlice: { top: 12, right: 12, bottom: 12, left: 12 },
+        panelBg: t.panelBg,
+        panelBorder: t.panelBorder,
+        textColor: t.textColor,
       },
-    },
-    files: {
-      'audio/ui-chime.wav': TINY_WAV,
-      'audio/lantern-ignite.wav': TINY_WAV,
-    },
-  },
-  {
+      null,
+      2
+    );
+    ui.push({ id: t.id, name: t.name, files: [jsonPath, pngPath] });
+  }
+
+  return {
     filename: 'vn-dialogue-frames.pxpack',
     pack: {
       format: PACK_FORMAT,
@@ -215,44 +305,28 @@ const PACK_DEFINITIONS = [
       author: 'PixoSpritz Official',
       license: 'CC0-1.0',
       description:
-        'Gold-filigree parchment, starlight glass, and retro handheld 9-slice dialogue themes for visual novels.',
+        '4 verified 48x48 9-slice pixel-art dialogue border sheets and JSON themes for RPGs and visual novels.',
       tags: ['Free', 'UI', 'Visual Novel', '9-Slice'],
-      contents: {
-        ui: [
-          {
-            id: 'theme-parchment-filigree',
-            name: 'Parchment Filigree Theme',
-            files: ['ui/parchment-filigree.json'],
-          },
-          {
-            id: 'theme-starlight-glass',
-            name: 'Starlight Glass Theme',
-            files: ['ui/starlight-glass.json'],
-          },
-        ],
-      },
+      contents: { ui },
     },
-    files: {
-      'ui/parchment-filigree.json': JSON.stringify(
-        { id: 'theme-parchment-filigree', panelBg: '#2b2118', panelBorder: '#d4a373', textColor: '#fefae0' },
-        null,
-        2
-      ),
-      'ui/starlight-glass.json': JSON.stringify(
-        { id: 'theme-starlight-glass', panelBg: 'rgba(18,24,48,0.88)', panelBorder: '#72efdd', textColor: '#edf2f4' },
-        null,
-        2
-      ),
-    },
-  },
-];
+    files,
+  };
+}
 
 const FIXED_DATE = new Date('2026-01-01T00:00:00.000Z');
 
 export async function buildPacks({ targetDir = outDir } = {}) {
   mkdirSync(targetDir, { recursive: true });
+  const definitions = [
+    buildHeroRigPack(),
+    buildPixelVfxGrimoire(),
+    buildVerdantTerraceTiles(),
+    buildHearthChiptuneOst(),
+    buildVnDialogueFrames(),
+  ];
+
   const built = [];
-  for (const def of PACK_DEFINITIONS) {
+  for (const def of definitions) {
     const zip = new JSZip();
     const packJsonStr = JSON.stringify(def.pack, null, 2) + '\n';
     zip.file('pack.json', packJsonStr, { date: FIXED_DATE });

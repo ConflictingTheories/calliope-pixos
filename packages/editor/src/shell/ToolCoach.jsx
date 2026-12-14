@@ -58,6 +58,18 @@ const TIPS = {
     title: 'Assemble a character',
     body: 'Stack rig layers (body, outfit, hair, weapon), preview the walk cycle, then export a portable .pxa avatar.',
   },
+  'avatar-viewer': {
+    title: 'Inspect a .pxa avatar',
+    body: 'Drop a Universal Avatar (.pxa) to inspect rig layers, earned items/skills, save logs, and simulate BYOC world rules.',
+  },
+  'sprite-baker': {
+    title: 'Bake 3D models to sprites',
+    body: 'Render animated 3D models from 8 camera angles straight into PixoSpritz pixel-aligned sprite sheets.',
+  },
+  'skybox-editor': {
+    title: 'Atmosphere & skybox',
+    body: 'Pick horizon gradients, fog tint, and ambient lighting presets for the active map.',
+  },
   'shader-editor': {
     title: 'Write a shader',
     body: 'Edit .pxsl source, save it to the package, and try it on a map or sprite before shipping it.',
@@ -76,7 +88,7 @@ const TIPS = {
   },
   'model-preview': {
     title: 'Inspect a 3D model',
-    body: 'Orbit, zoom and check materials. Models can be placed on maps or baked into HD-2D sprites.',
+    body: 'Orbit, zoom and check materials. Models can be placed on maps or baked into 2.5HD sprites.',
   },
   'ai-generator': {
     title: 'Local-first AI',

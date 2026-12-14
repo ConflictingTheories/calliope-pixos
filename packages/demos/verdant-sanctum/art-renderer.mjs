@@ -1,8 +1,8 @@
 /**
- * Verdant Sanctum — HD-2D Painterly Pixel-Art & Tileset Renderer
+ * Verdant Sanctum — 2.5HD Painterly Pixel-Art & Tileset Renderer
  *
  * Pure-Node (zero native deps) deterministic procedural pixel-art engine that
- * renders 64x64 painterly tiles, 48x64 multi-directional outlined HD-2D
+ * renders 64x64 painterly tiles, 48x64 multi-directional outlined 2.5HD
  * character/monster/prop sprites, and 96x96 framed dialogue portraits.
  */
 import zlib from 'node:zlib';
@@ -339,7 +339,7 @@ export class ArtCanvas {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Painterly 64x64 HD-2D Tileset Generator (1024x512 = 16x8 atlas)
+// 1. Painterly 64x64 2.5HD Tileset Generator (1024x512 = 16x8 atlas)
 // ---------------------------------------------------------------------------
 export function generateGardenTilesetAtlas() {
   const S = 64;
@@ -793,12 +793,12 @@ export function generateGardenTilesetAtlas() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Hi-Res HD-2D.5 Disgaea-Grade Character & Monster Sprites (96x128 native, 384x512 4x4)
+// 2. Hi-Res 2.5HD.5 Disgaea-Grade Character & Monster Sprites (96x128 native, 384x512 4x4)
 // ---------------------------------------------------------------------------
 
 /**
  * Draws a crisp 3-band anime cel-shaded polygon with optional colored-ink outline
- * and rim-light edge (Disgaea 2 / Disgaea 5 HD-2D style).
+ * and rim-light edge (Disgaea 2 / Disgaea 5 2.5HD style).
  */
 function fillCelPoly(sub, points, baseCol, opts = {}) {
   if (!points || points.length < 3) return;
@@ -936,7 +936,7 @@ function mirrorCanvasX(src) {
 }
 
 /**
- * Renders Disgaea-proportioned HD-2D humanoid heroes & NPCs (Aurelia, Bramble, Elder Rowan)
+ * Renders Disgaea-proportioned 2.5HD humanoid heroes & NPCs (Aurelia, Bramble, Elder Rowan)
  * natively at 96x128 with layered armor, billowing cape, weapons, and expressive anime faces.
  */
 function drawHiResHumanoid(sub, spec, dir, frame) {
@@ -2068,7 +2068,7 @@ function drawHiResBlightMoth(sub, dir, frame) {
 export function generateCharacterSheet(id, spec) {
   const W = 96;
   const H = 128;
-  const sheet = new ArtCanvas(W * 4, H * 4); // 384x512 native HD-2D 4x4 sheet
+  const sheet = new ArtCanvas(W * 4, H * 4); // 384x512 native 2.5HD 4x4 sheet
   const dirs = ['S', 'W', 'E', 'N'];
   const outlineCol = spec.outline || [18, 20, 30, 245];
 
@@ -2097,7 +2097,7 @@ export function generateCharacterSheet(id, spec) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Expressive 96x96 Framed HD-2D Character Portraits
+// 3. Expressive 96x96 Framed 2.5HD Character Portraits
 // ---------------------------------------------------------------------------
 export function generatePortrait(id, spec) {
   const p = new ArtCanvas(96, 96);
@@ -2281,7 +2281,7 @@ export function generatePortrait(id, spec) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. High-Detail HD-2D Prop Sprites (48x64, 2 animated frames)
+// 4. High-Detail 2.5HD Prop Sprites (48x64, 2 animated frames)
 // ---------------------------------------------------------------------------
 export function generatePropSheet(kind) {
   const sheet = new ArtCanvas(96, 64);

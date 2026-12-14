@@ -1,0 +1,19 @@
+{
+  "id": "lyra_npc",
+  "name": "Ranger Lyra",
+  "title": "Citadel Scout",
+  "classId": "ranger",
+  "sprite": "sprites/lyra_npc.json",
+  "portrait": "textures/portraits/lyra_npc.png",
+  "level": 6,
+  "stats": {
+    "hp": 110,
+    "mp": 50,
+    "atk": 20,
+    "def": 14,
+    "spd": 24
+  },
+  "skills": [
+    "wind_signal"
+  ]
+}

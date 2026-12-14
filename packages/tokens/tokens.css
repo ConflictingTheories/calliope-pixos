@@ -1,0 +1,55 @@
+/* ==========================================================================
+ * @pixospritz/tokens — Unified PixoSpritz Ecosystem Design Tokens
+ * Shared across Studio (editor), Console (player), Website, and @pixospritz/ui.
+ * ========================================================================== */
+
+:root {
+  /* Core Neutral Surfaces (Achromatic Obsidian Palette) */
+  --px-bg-base: #0a0a12;
+  --px-bg-surface: #0f0f1a;
+  --px-bg-elevated: #151520;
+  --px-bg-hover: #1a1a28;
+  --px-bg-active: #202030;
+  --px-bg-inverse: #f0f0f5;
+
+  /* Text Hierarchy */
+  --px-text-primary: #f0f0f5;
+  --px-text-secondary: #a0a0b0;
+  --px-text-tertiary: #8489a1;
+  --px-text-inverse: #0a0a12;
+
+  /* Brand & Accents (Studio keeps primary achromatic; Teal/Warm Gold/Ember/Pink for signals) */
+  --px-brand-primary: #ececf1;
+  --px-brand-primary-hover: #ffffff;
+  --px-brand-primary-active: #d2d2dc;
+  --px-brand-secondary: #4ecdc4;
+  --px-brand-secondary-hover: #5fe4db;
+  --px-brand-accent: #ff6b9d;
+  --px-brand-warm: #fbbf24;
+  --px-ember: #f97316;
+  --px-ember-bright: #fb923c;
+  --px-gold: #f5b942;
+
+  /* Borders */
+  --px-border-subtle: rgba(255, 255, 255, 0.06);
+  --px-border-default: rgba(255, 255, 255, 0.12);
+  --px-border-strong: rgba(255, 255, 255, 0.2);
+
+  /* Semantic Signal Colors */
+  --px-success: #22c55e;
+  --px-warning: #f59e0b;
+  --px-error: #ef4444;
+  --px-info: #3b82f6;
+
+  /* Typography */
+  --px-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --px-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --px-radius-sm: 6px;
+  --px-radius-md: 10px;
+  --px-radius-lg: 14px;
+  --px-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.24);
+  --px-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --px-shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.48);
+}

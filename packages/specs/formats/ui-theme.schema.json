@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pixospritz.dev/schemas/ui-theme.schema.json",
+  "title": "PixoSpritz UI Theme (ui/theme.json)",
+  "description": "Declarative UI & dialogue window theme configuration for .pxz cartridges (9-slice borders, fonts, color tokens, cursor sprite, and UI SFX hooks).",
+  "type": "object",
+  "required": ["id", "name"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "name": { "type": "string" },
+    "preset": { "type": "string" },
+    "borderImage": { "type": "string" },
+    "nineSlice": {
+      "type": "object",
+      "properties": {
+        "top": { "type": "number", "minimum": 0 },
+        "right": { "type": "number", "minimum": 0 },
+        "bottom": { "type": "number", "minimum": 0 },
+        "left": { "type": "number", "minimum": 0 }
+      }
+    },
+    "cursorSprite": { "type": "string" },
+    "cursorSymbol": { "type": "string" },
+    "fontFamily": { "type": "string" },
+    "titleFontFamily": { "type": "string" },
+    "fontSize": { "type": "number", "minimum": 8, "maximum": 48 },
+    "borderRadius": { "type": "number", "minimum": 0, "maximum": 32 },
+    "borderWidth": { "type": "number", "minimum": 0, "maximum": 12 },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "panelBg": { "type": "string" },
+        "panelBgSecondary": { "type": "string" },
+        "panelBorder": { "type": "string" },
+        "accentColor": { "type": "string" },
+        "textColor": { "type": "string" },
+        "mutedTextColor": { "type": "string" },
+        "selectionBg": { "type": "string" },
+        "selectionBorder": { "type": "string" },
+        "hpBarColor": { "type": "string" },
+        "mpBarColor": { "type": "string" },
+        "enemyBarColor": { "type": "string" }
+      }
+    },
+    "sfx": {
+      "type": "object",
+      "properties": {
+        "move": { "type": "string" },
+        "confirm": { "type": "string" },
+        "cancel": { "type": "string" },
+        "open": { "type": "string" }
+      }
+    }
+  }
+}

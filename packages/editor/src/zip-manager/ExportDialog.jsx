@@ -13,34 +13,35 @@ import PropTypes from 'prop-types';
 import JSZip from 'jszip';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button, Field, Input, Modal, ProgressBar } from '@pixospritz/ui';
-import { Radio, RadioGroup } from '../ui';
+import { Radio, RadioGroup } from '@pixospritz/ui/studio';
 import { useToast } from '../shared/components/Toast.jsx';
 import { DETERMINISTIC_DATE } from '../core/project/repository.js';
 import { runPreflightValidation } from '../core/validation/preflightValidator.js';
+import { buildDesktopReleaseBundle, buildItchWebBundle } from './exportBundles.js';
 import './ExportDialog.css';
 
 const FORMATS = [
   {
     value: 'pxz',
-    label: '.pxz — PixoSpritz package',
-    description: 'Native package format. Use for sharing and publishing.',
+    label: '.pxz — PixoSpritz cartridge',
+    description: 'Native single-file cartridge. Use for Console play, sharing, and remixing.',
   },
   {
     value: 'zip',
     label: '.zip — Plain archive',
-    description: 'Standard zip. Use for external tools.',
+    description: 'Standard zip archive of editable source files.',
   },
   {
     value: 'itch-web',
-    label: 'itch.io HTML5 Launcher Pack (.zip)',
+    label: 'Standalone Web / itch.io Launcher Pack (.zip)',
     description:
-      'Includes game.pxz, index.html launcher & upload guide (copy console build alongside).',
+      'Bundles game.pxz, index.html launcher & upload guide (copy Console build alongside for web hosting).',
   },
   {
     value: 'steam-desktop',
-    label: 'Desktop / Steam Config Pack (.zip)',
+    label: 'Desktop / Steam Release Bundle (.zip)',
     description:
-      'Includes assets/game.pxz, release-config.json, test steam_appid.txt (480) & build guide.',
+      'Bundles assets/game.pxz, release-config.json, test steam_appid.txt (480) & player-desktop build guide.',
   },
 ];
 
@@ -180,7 +181,6 @@ export function ExportDialog({
       if (format === 'itch-web' || format === 'steam-desktop') {
         setProgress({ percent: 85, label: `Packaging ${format} release bundle…` });
         const pxzBytes = new Uint8Array(await rawArchiveBlob.arrayBuffer());
-        const bundle = new JSZip();
         const manifestEntry = await JSZip.loadAsync(pxzBytes).then(z =>
           z.file('manifest.json')?.async('string')
         );
@@ -194,83 +194,10 @@ export function ExportDialog({
         } catch {
           /* ignore */
         }
-        const safeTitle = String(meta.title || name).replace(
-          /[<>&"]/g,
-          c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]
-        );
-        const res = Array.isArray(meta.settings?.resolution)
-          ? meta.settings.resolution
-          : [960, 640];
-
-        if (format === 'itch-web') {
-          bundle.file('game.pxz', pxzBytes, { date: DETERMINISTIC_DATE, compression: 'DEFLATE' });
-          bundle.file(
-            'index.html',
-            `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${safeTitle}</title>
-  <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #090b10; color: #e2e8f0; font-family: system-ui, sans-serif; display: grid; place-items: center; }
-    iframe { width: 100%; height: 100%; border: 0; }
-    .notice { max-width: 560px; padding: 24px; border: 1px solid #334155; border-radius: 12px; background: #0f172a; text-align: center; }
-    code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
-  </style>
-</head>
-<body>
-  <div id="mount" class="notice">
-    <h1>${safeTitle}</h1>
-    <p>Copy your built <code>packages/console/build</code> runtime files alongside <code>game.pxz</code> (or serve with <code>?manifest=game.pxz</code>) before uploading to itch.io.</p>
-    <p><a href="./game.pxz" download="${name}.pxz" style="color:#38bdf8">Download ${name}.pxz</a></p>
-  </div>
-</body>
-</html>
-`,
-            { date: DETERMINISTIC_DATE }
-          );
-          bundle.file(
-            'README-ITCH.txt',
-            `itch.io HTML5 Upload Guide (${meta.title || name} v${meta.version || '1.0.0'})\n\n1. Copy the contents of packages/console/build into this folder.\n2. Open index.html or boot console with ?manifest=game.pxz.\n3. Recommended itch.io viewport: ${res[0]}x${res[1]}.\n4. Upload via butler: butler push . <user>/<game>:html5\n`,
-            { date: DETERMINISTIC_DATE }
-          );
-        } else {
-          bundle.file('assets/game.pxz', pxzBytes, {
-            date: DETERMINISTIC_DATE,
-            compression: 'DEFLATE',
-          });
-          bundle.file('steam_appid.txt', '480\n', { date: DETERMINISTIC_DATE });
-          bundle.file(
-            'release-config.json',
-            JSON.stringify(
-              {
-                appId: `com.pixospritz.${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-                productName: meta.title || name,
-                version: meta.version || '1.0.0',
-                window: {
-                  width: res[0] || 960,
-                  height: res[1] || 640,
-                  fullscreen: Boolean(meta.settings?.fullscreen),
-                },
-                bundledGame: 'assets/game.pxz',
-                targets: {
-                  win: ['zip', 'nsis'],
-                  mac: ['zip', 'dmg'],
-                  linux: ['tar.gz', 'AppImage'],
-                },
-              },
-              null,
-              2
-            ),
-            { date: DETERMINISTIC_DATE }
-          );
-          bundle.file(
-            'BUILD-DESKTOP.md',
-            `# Steam / Desktop Packaging Guide\n\n1. Copy \`assets/game.pxz\` into \`packages/player-desktop/assets/game.pxz\`.\n2. Replace \`steam_appid.txt\` (480 is Spacewar test ID) with your Steam App ID.\n3. Build console & desktop targets:\n   \`npm run build:console && npm run dist -w pixospritz-player-desktop\`\n4. Upload the generated portable \`.zip\` / \`.tar.gz\` build to SteamPipe or itch.io.\n`,
-            { date: DETERMINISTIC_DATE }
-          );
-        }
+        const bundle =
+          format === 'itch-web'
+            ? buildItchWebBundle({ name, meta, pxzBytes })
+            : buildDesktopReleaseBundle({ name, meta, pxzBytes });
         blob = await bundle.generateAsync({ type: 'blob', compression: 'DEFLATE' });
       }
 

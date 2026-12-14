@@ -17,13 +17,13 @@
   font-size: 2rem;
   font-weight: bold;
   margin-bottom: 1rem;
-  color: #fff;
+  color: var(--color-text-primary);
   text-align: center;
 }
 
 .onboarding-content {
   font-size: 1.1rem;
-  color: #eee;
+  color: var(--color-text-primary);
   margin-bottom: 2rem;
   max-width: 400px;
   text-align: center;
@@ -52,19 +52,21 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #444;
-  border: 2px solid #888;
-  transition: background 0.2s, border 0.2s;
+  background: var(--color-border-strong);
+  border: 2px solid var(--color-text-secondary);
+  transition:
+    background 0.2s,
+    border 0.2s;
 }
 
 .onboarding-step-dot.active::before {
-  background: #fff;
-  border-color: #fff;
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
 }
 
 .onboarding-step-dot.completed::before {
-  background: #4caf50;
-  border-color: #4caf50;
+  background: var(--color-success);
+  border-color: var(--color-success);
 }
 
 .onboarding-actions {
@@ -73,8 +75,8 @@
 }
 
 .onboarding-actions button {
-  background: #222;
-  color: #fff;
+  background: var(--color-bg-active);
+  color: var(--color-text-primary);
   border: none;
   border-radius: 4px;
   padding: 0.5rem 1.5rem;
@@ -84,12 +86,12 @@
 }
 
 .onboarding-actions button:hover {
-  background: #4caf50;
-  color: #fff;
+  background: var(--color-success);
+  color: var(--color-text-primary);
 }
 
 .onboarding-modal :focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline: 2px solid var(--color-info-text);
   outline-offset: 3px;
 }
 

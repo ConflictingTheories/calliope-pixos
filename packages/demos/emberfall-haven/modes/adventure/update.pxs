@@ -137,8 +137,10 @@ return function(time, params)
         nearAction = function()
           item.taken = true
           pixos.set_flag('picked_' .. item.id, true)
+          if pixos.destroy_object then pixos.destroy_object(item.id) end
           Haven.shards = Haven.shards + 1
           pixos.set_flag('aether_shards', Haven.shards)
+          if pixos.unlock_trophy then pixos.unlock_trophy('emberfall_oath', 'Keeper of the Wick') end
           haven_set_anim('pickup')
           pixos.play_sfx('audio/sfx/pickup.ogg')
           pixos.ui.toast(pixos.t('toast.shard'), { kind = 'success', durationMs = 2000 })

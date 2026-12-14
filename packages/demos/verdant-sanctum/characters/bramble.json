@@ -1,0 +1,20 @@
+{
+  "id": "bramble",
+  "name": "Bramble",
+  "title": "Thorn Knight",
+  "classId": "knight",
+  "sprite": "sprites/bramble.json",
+  "portrait": "textures/portraits/bramble.png",
+  "level": 5,
+  "stats": {
+    "hp": 210,
+    "mp": 40,
+    "atk": 30,
+    "def": 26,
+    "mag": 10,
+    "spd": 12
+  },
+  "skills": [
+    "briar_guard"
+  ]
+}

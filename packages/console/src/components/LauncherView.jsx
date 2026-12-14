@@ -41,6 +41,8 @@ export default function LauncherView({
   onViewLibrary,
   onSignOutAccount,
   onCloseAccount,
+  showArmBadge = typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('debug') === 'arm',
 }) {
   return (
     <main className="launcher-shell launcher-shell--hub">
@@ -208,7 +210,7 @@ export default function LauncherView({
                           Owned
                         </span>
                       )}
-                      {demo.armReady && (
+                      {showArmBadge && demo.armReady && (
                         <span className="hub-arm-badge" title="Verified under 64MB ARM budget">
                           ARM
                           {demo.uncompressedMB ? ` · ${demo.uncompressedMB.toFixed(1)}MB` : ''}
@@ -397,4 +399,5 @@ LauncherView.propTypes = {
   onViewLibrary: PropTypes.func.isRequired,
   onSignOutAccount: PropTypes.func.isRequired,
   onCloseAccount: PropTypes.func.isRequired,
+  showArmBadge: PropTypes.bool,
 };

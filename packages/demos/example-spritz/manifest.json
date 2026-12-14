@@ -9,8 +9,14 @@
     "interact": "Space / Enter",
     "menu": "Esc / M"
   },
-  "initialZones": ["village-hub"],
-  "modes": ["explore", "fight", "debug", "tactics"],
+  "initialZones": [
+    "village-hub"
+  ],
+  "modes": [
+    "explore",
+    "fight",
+    "tactics"
+  ],
   "maps": [
     "village-hub",
     "dungeon-entrance",
@@ -28,7 +34,11 @@
     "particle-demo",
     "town-village"
   ],
-  "tilesets": ["common", "sewer", "village"],
+  "tilesets": [
+    "common",
+    "sewer",
+    "village"
+  ],
   "network": {
     "enabled": false,
     "authority": "client"
@@ -173,7 +183,68 @@
   "hud": {
     "showControlsHint": true,
     "showZoneBanner": true,
-    "showPartyBar": false,
-    "showMinimap": false
-  }
+    "showPartyBar": true,
+    "showMinimap": true
+  },
+  "genre": "Classic Elemental Adventure RPG",
+  "theme": {
+    "preset": "classic-crystal"
+  },
+  "settings": {
+    "resolution": [
+      1280,
+      720
+    ],
+    "fullscreen": false,
+    "musicVolume": 0.72,
+    "sfxVolume": 0.85,
+    "language": "en"
+  },
+  "menus": {
+    "start": {
+      "title": "THE ELEMENTAL TRIALS",
+      "items": [
+        "Begin the Four Trials",
+        "Trial Chambers Guide",
+        "Controls"
+      ]
+    },
+    "pause": {
+      "title": "TRIAL CHRONICLE",
+      "items": [
+        "Resume",
+        "Chamber Progress",
+        "Controls"
+      ]
+    }
+  },
+  "characters": [
+    "characters/champion.json"
+  ],
+  "data": {
+    "classes": "data/classes.json",
+    "skills": "data/skills.json",
+    "items": "data/items.json",
+    "statuses": "data/statuses.json"
+  },
+  "vfx": [
+    "vfx/elemental_convergence.vfx.json"
+  ],
+  "trophies": [
+    {
+      "id": "trials_oath",
+      "title": "Seeker of the Four Seals",
+      "description": "Accept the Elemental Trials in the Village Hub."
+    },
+    {
+      "id": "trials_chambers",
+      "title": "Master of Elements",
+      "description": "Conquer Fire, Water, Earth, and Air chambers."
+    },
+    {
+      "id": "trials_boss",
+      "title": "Champion of the Kingdom",
+      "description": "Vanquish the Boss Arena guardian."
+    }
+  ]
 }

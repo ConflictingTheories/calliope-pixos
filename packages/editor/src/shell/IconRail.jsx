@@ -4,312 +4,320 @@
  * ---------------------------------------------------------------
  * Copyright (c) 2022-2025  Kyle Derby MacInnis
  *
- * Crisp vector icon rail for switching between root editor tools.
- * Supports either focused Perspective filtering (World / Story /
- * Craft / Code) or full grouped display (Navigate, Build, Compose,
- * Inspect, Assist).
+ * Crisp vector icon rail showing all 7 cohesive Studio Workspaces
+ * at all times (World, Tiles, Chars, Story, Systems, UI, Code)
+ * with hover/click unclipped sub-tool flyout menus so every one
+ * of the 21 authoring tools is 1-click accessible from anywhere.
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Bot,
-  Camera,
-  Globe,
-  Map as MapIcon,
-  Palette,
-  Boxes,
-  Puzzle,
   Box,
-  FileCode2,
-  ListOrdered,
+  Boxes,
+  Camera,
+  ChevronRight,
   Clapperboard,
-  Drama,
-  Sparkles,
+  CloudSun,
   Database,
-  Wand2,
+  Drama,
+  FileCode2,
+  FolderTree,
+  Globe,
+  Grid2x2,
+  History,
+  LayoutTemplate,
+  ListOrdered,
+  Map as MapIcon,
   Network,
   Package,
-  History,
-  FolderTree,
-  Layers,
-  LayoutTemplate,
+  Palette,
+  Puzzle,
   Settings,
+  Sparkles,
+  UserCheck,
   UserCog,
+  Wand2,
 } from 'lucide-react';
-import { PERSPECTIVES, normalizeToolId } from './perspectives.js';
-import { isAiGeneratorEnabled } from './toolRegistry.js';
+import { STUDIO_WORKSPACES, normalizeToolId } from './perspectives.js';
 import './IconRail.css';
 
-export const RAIL_TOOLS = [
-  // Navigate
-  {
-    id: 'world-overview',
-    Icon: Globe,
-    label: 'World',
-    group: 'navigate',
-    title: 'World & Zone Linkages',
-  },
-  // Build
-  {
-    id: 'map-editor',
-    Icon: MapIcon,
-    label: 'Map',
-    group: 'build',
-    title: 'Map / Zone Editor',
-  },
-  {
-    id: 'sprite-editor',
-    Icon: Palette,
-    label: 'Sprite',
-    group: 'build',
-    title: 'Sprite & Animation Editor',
-  },
-  {
-    id: 'sprite-baker',
-    Icon: Camera,
-    label: '3D Baker',
-    group: 'build',
-    title: '3D-to-HD-2D Sprite Baker',
-  },
-  {
-    id: 'tileset-editor',
-    Icon: Boxes,
-    label: 'Tileset',
-    group: 'build',
-    title: 'Tileset Atlas',
-  },
-  {
-    id: 'tile-editor',
-    Icon: Puzzle,
-    label: 'Tile',
-    group: 'build',
-    title: 'Tile Definition Editor',
-  },
-  {
-    id: 'geometry-editor',
-    Icon: Box,
-    label: 'Blocks',
-    group: 'build',
-    title: '3D Block Geometry',
-  },
-  {
-    id: 'script-editor',
-    Icon: FileCode2,
-    label: 'Script',
-    group: 'build',
-    title: 'PixoScript Editor',
-  },
-  {
-    id: 'menu-editor',
-    Icon: ListOrdered,
-    label: 'Menu',
-    group: 'build',
-    title: 'Menu Editor',
-  },
-  // Compose & Systems
-  {
-    id: 'hud-editor',
-    Icon: LayoutTemplate,
-    label: 'HUD',
-    group: 'compose',
-    title: 'HUD & UI Theme Studio',
-  },
-  {
-    id: 'cutscene-tool',
-    Icon: Clapperboard,
-    label: 'Cutscene',
-    group: 'compose',
-    title: 'Cutscene & Dialogue Editor',
-  },
-  {
-    id: 'mode-editor',
-    Icon: Drama,
-    label: 'Mode',
-    group: 'compose',
-    title: 'Game Mode Editor',
-  },
-  {
-    id: 'vfx-skill-editor',
-    Icon: Sparkles,
-    label: 'VFX',
-    group: 'compose',
-    title: 'VFX & Skill Timeline Editor',
-  },
-  {
-    id: 'rpg-database-editor',
-    Icon: Database,
-    label: 'State DB',
-    group: 'compose',
-    title: 'State & World Database (Flags, Objects, Inventory, Saves)',
-  },
-  {
-    id: 'character-builder',
-    Icon: UserCog,
-    label: 'Character',
-    group: 'compose',
-    title: 'Character Builder & Status Studio',
-  },
-  {
-    id: 'shader-editor',
-    Icon: Wand2,
-    label: 'Shader',
-    group: 'compose',
-    title: 'Shader Editor',
-  },
-  {
-    id: 'network-editor',
-    Icon: Network,
-    label: 'Network',
-    group: 'compose',
-    title: 'Multiplayer & Network Settings',
-  },
-  // Inspect / Assist
-  {
-    id: 'model-preview',
-    Icon: Package,
-    label: 'Model',
-    group: 'inspect',
-    title: '3D Model Previewer',
-  },
-  {
-    id: 'ai-generator',
-    Icon: Bot,
-    label: 'AI',
-    group: 'assist',
-    title: 'AI Asset Generator',
-  },
-  {
-    id: 'update-tracker',
-    Icon: History,
-    label: 'History',
-    group: 'assist',
-    title: 'Project Update History',
-  },
-];
+const WORKSPACE_ICONS = {
+  world: Globe,
+  tilesets: Boxes,
+  characters: Palette,
+  story: Clapperboard,
+  systems: Database,
+  ui: LayoutTemplate,
+  code: FileCode2,
+};
 
-const GROUP_LABELS = {
-  navigate: 'Navigate',
-  build: 'Build',
-  compose: 'Compose',
-  inspect: 'Inspect',
-  assist: 'Assist',
+const TOOL_ICONS = {
+  'world-overview': Globe,
+  'map-editor': MapIcon,
+  'skybox-editor': CloudSun,
+  'tileset-editor': Grid2x2,
+  'tile-editor': Puzzle,
+  'geometry-editor': Box,
+  'sprite-editor': Palette,
+  'character-builder': UserCog,
+  'avatar-viewer': UserCheck,
+  'sprite-baker': Camera,
+  'model-preview': Package,
+  'cutscene-tool': Clapperboard,
+  'vfx-skill-editor': Sparkles,
+  'rpg-database-editor': Database,
+  'mode-editor': Drama,
+  'hud-editor': LayoutTemplate,
+  'menu-editor': ListOrdered,
+  'script-editor': FileCode2,
+  'shader-editor': Wand2,
+  'network-editor': Network,
+  'ai-generator': Bot,
+  'update-tracker': History,
+};
+
+export const RAIL_TOOLS = STUDIO_WORKSPACES.map(ws => ({
+  id: ws.defaultTool,
+  workspaceId: ws.id,
+  Icon: WORKSPACE_ICONS[ws.id] || Globe,
+  label: ws.label,
+  band: ws.band,
+  group: ws.perspective,
+  title: ws.description,
+  description: ws.description,
+  tools: ws.tools,
+  ownedTools: ws.tools.map(t => t.id),
+}));
+
+const BAND_LABELS = {
+  spatial: 'Space',
+  narrative: 'Play',
+  logic: 'Tech',
 };
 
 /**
- * Icon rail for tool switching.
+ * Compute fixed viewport coordinates beside a rail button so the flyout
+ * escapes `.editor-shell__rail`'s scroll container cleanly.
+ */
+function measureFlyoutPosition(buttonEl) {
+  if (!buttonEl || typeof buttonEl.getBoundingClientRect !== 'function') {
+    return { top: 56, left: 68 };
+  }
+  const rect = buttonEl.getBoundingClientRect();
+  const viewportH = typeof window !== 'undefined' ? window.innerHeight || 800 : 800;
+  const top = Math.max(48, Math.min(rect.top - 4, Math.max(48, viewportH - 320)));
+  const left = Math.max(60, rect.right + 6);
+  return { top, left };
+}
+
+/**
+ * Icon rail for switching between all 7 Studio Workspaces and their sub-tools.
  * @param {Object} props
  * @param {string} props.activeTool - Currently active tool ID
- * @param {Function} props.onSelectTool - Called with tool ID when clicked
+ * @param {Function} props.onSelectTool - Called with specific tool ID when a tool is selected
+ * @param {Function} [props.onSelectWorkspace] - Called with workspace ID to switch workspace (restoring last tool)
  * @param {boolean} props.assetsOpen - Whether assets panel is open
  * @param {Function} props.onToggleAssets - Toggle assets panel
- * @param {string|null} [props.perspective] - Active Studio Perspective ID ('world'|'story'|'craft'|'code')
  */
 export function IconRail({
   activeTool,
   onSelectTool,
+  onSelectWorkspace = null,
   assetsOpen,
   onToggleAssets,
-  perspective = null,
 }) {
-  const [showAllTools, setShowAllTools] = useState(false);
+  const [flyoutState, setFlyoutState] = useState(null); // { workspaceId, top, left, pinned }
+  const openTimerRef = useRef(null);
+  const closeTimerRef = useRef(null);
+  const railRef = useRef(null);
   const canonicalActive = normalizeToolId(activeTool);
-  const activePerspective = perspective
-    ? PERSPECTIVES.find(p => p.id === perspective) || null
-    : null;
-  const focusedMode = Boolean(activePerspective && !showAllTools);
 
-  const baseTools = isAiGeneratorEnabled()
-    ? RAIL_TOOLS
-    : RAIL_TOOLS.filter(t => t.id !== 'ai-generator');
-  const visibleTools = focusedMode
-    ? baseTools.filter(t => activePerspective.tools.includes(t.id))
-    : baseTools;
-  const advancedVisibleTools =
-    focusedMode && Array.isArray(activePerspective.advancedTools)
-      ? baseTools.filter(t => activePerspective.advancedTools.includes(t.id))
-      : [];
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
 
-  let lastGroup = null;
+  useEffect(() => () => clearTimers(), [clearTimers]);
 
-  const renderToolButton = ({ id, Icon, label, title }) => {
-    const isActive = canonicalActive === id;
-    return (
-      <button
-        type="button"
-        data-tool={id}
-        className={`icon-rail__button${isActive ? ' is-active' : ''}`}
-        onClick={() => onSelectTool(id)}
-        title={title || label}
-        aria-current={isActive ? 'page' : undefined}
-        aria-label={title}
-      >
-        <span className="icon-rail__icon" aria-hidden="true">
-          <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} />
-        </span>
-        <span className="icon-rail__label">{label}</span>
-      </button>
-    );
+  // Close pinned flyout on outside click or Escape
+  useEffect(() => {
+    if (!flyoutState) return undefined;
+    const onDocDown = event => {
+      if (railRef.current && !railRef.current.contains(event.target)) {
+        setFlyoutState(null);
+      }
+    };
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        setFlyoutState(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [flyoutState]);
+
+  const openFlyoutFor = useCallback(
+    (workspaceId, buttonEl, { immediate = false, pinned = false } = {}) => {
+      clearTimers();
+      const apply = () => {
+        const pos = measureFlyoutPosition(buttonEl);
+        setFlyoutState({ workspaceId, ...pos, pinned });
+      };
+      if (immediate || flyoutState) {
+        apply();
+      } else {
+        openTimerRef.current = setTimeout(apply, 60);
+      }
+    },
+    [clearTimers, flyoutState]
+  );
+
+  const scheduleClose = useCallback(() => {
+    clearTimers();
+    closeTimerRef.current = setTimeout(() => {
+      setFlyoutState(prev => (prev?.pinned ? prev : null));
+    }, 140);
+  }, [clearTimers]);
+
+  const handleWorkspaceClick = (ws, event) => {
+    const isActiveWorkspace = ws.ownedTools.includes(canonicalActive);
+    if (isActiveWorkspace) {
+      if (flyoutState?.workspaceId === ws.workspaceId && flyoutState.pinned) {
+        setFlyoutState(null);
+      } else {
+        openFlyoutFor(ws.workspaceId, event.currentTarget, { immediate: true, pinned: true });
+      }
+      return;
+    }
+    setFlyoutState(null);
+    if (onSelectWorkspace) {
+      onSelectWorkspace(ws.workspaceId);
+    } else {
+      onSelectTool?.(ws.id);
+    }
   };
 
+  const handleWorkspaceKeyDown = (ws, event) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      openFlyoutFor(ws.workspaceId, event.currentTarget, { immediate: true, pinned: true });
+    }
+  };
+
+  const handleSubToolSelect = toolId => {
+    clearTimers();
+    setFlyoutState(null);
+    onSelectTool?.(toolId);
+  };
+
+  const openWorkspace = flyoutState
+    ? RAIL_TOOLS.find(ws => ws.workspaceId === flyoutState.workspaceId) || null
+    : null;
+
+  let lastBand = null;
+
   return (
-    <div className="icon-rail">
-      {focusedMode && (
-        <div className="icon-rail__group-label icon-rail__perspective-label" aria-hidden="true">
-          {activePerspective.label}
-        </div>
-      )}
+    <div className="icon-rail" ref={railRef}>
       {onSelectTool &&
-        visibleTools.map(tool => {
-          const isNewGroup = !focusedMode && tool.group !== lastGroup;
-          const showSeparator = Boolean(!focusedMode && lastGroup && isNewGroup);
-          lastGroup = tool.group;
+        RAIL_TOOLS.map(ws => {
+          const isNewBand = ws.band !== lastBand;
+          const showSeparator = Boolean(lastBand && isNewBand);
+          lastBand = ws.band;
+          const isActive = ws.ownedTools.includes(canonicalActive);
+          const isFlyoutOpen = flyoutState?.workspaceId === ws.workspaceId;
+          const Icon = ws.Icon;
           return (
-            <React.Fragment key={tool.id}>
+            <React.Fragment key={ws.workspaceId}>
               {showSeparator && <div className="icon-rail__separator" role="separator" />}
-              {isNewGroup && GROUP_LABELS[tool.group] && (
+              {isNewBand && BAND_LABELS[ws.band] && (
                 <div className="icon-rail__group-label" aria-hidden="true">
-                  {GROUP_LABELS[tool.group]}
+                  {BAND_LABELS[ws.band]}
                 </div>
               )}
-              {renderToolButton(tool)}
+              <button
+                type="button"
+                data-tool={ws.id}
+                data-workspace={ws.workspaceId}
+                className={`icon-rail__button${isActive ? ' is-active' : ''}${isFlyoutOpen ? ' is-flyout-open' : ''}`}
+                onClick={e => handleWorkspaceClick(ws, e)}
+                onMouseEnter={e => openFlyoutFor(ws.workspaceId, e.currentTarget)}
+                onMouseLeave={scheduleClose}
+                onKeyDown={e => handleWorkspaceKeyDown(ws, e)}
+                title={ws.title}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={ws.title}
+                aria-haspopup="menu"
+                aria-expanded={isFlyoutOpen}
+              >
+                <span className="icon-rail__icon" aria-hidden="true">
+                  <Icon size={18} strokeWidth={isActive ? 2.1 : 1.75} />
+                </span>
+                <span className="icon-rail__label">{ws.label}</span>
+                {ws.tools.length > 1 && (
+                  <span className="icon-rail__pip" aria-hidden="true">
+                    <ChevronRight size={9} />
+                  </span>
+                )}
+              </button>
             </React.Fragment>
           );
         })}
-      {onSelectTool && advancedVisibleTools.length > 0 && (
-        <>
-          <div className="icon-rail__separator" role="separator" />
-          <div className="icon-rail__group-label" aria-hidden="true">
-            Advanced
+
+      {openWorkspace && onSelectTool && (
+        <div
+          className="icon-rail__flyout"
+          role="menu"
+          aria-label={`${openWorkspace.label} workspace tools`}
+          style={{ top: `${flyoutState.top}px`, left: `${flyoutState.left}px` }}
+          onMouseEnter={clearTimers}
+          onMouseLeave={scheduleClose}
+        >
+          <div className="icon-rail__flyout-header">
+            <strong>{openWorkspace.label} Workspace</strong>
+            <span>{openWorkspace.title}</span>
           </div>
-          {advancedVisibleTools.map(tool => (
-            <React.Fragment key={tool.id}>{renderToolButton(tool)}</React.Fragment>
-          ))}
-        </>
+          <div className="icon-rail__flyout-items">
+            {openWorkspace.tools.map(tool => {
+              const ToolIcon = TOOL_ICONS[tool.id] || Globe;
+              const isToolActive = canonicalActive === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={isToolActive}
+                  className={`icon-rail__flyout-item${isToolActive ? ' is-active' : ''}`}
+                  onClick={() => handleSubToolSelect(tool.id)}
+                >
+                  <span className="icon-rail__flyout-icon" aria-hidden="true">
+                    <ToolIcon size={15} strokeWidth={isToolActive ? 2.1 : 1.75} />
+                  </span>
+                  <span className="icon-rail__flyout-text">
+                    <strong>{tool.label}</strong>
+                    {tool.hint && <small>{tool.hint}</small>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
-      {activePerspective && onSelectTool && (
-        <>
-          <div className="icon-rail__separator" role="separator" />
-          <button
-            type="button"
-            className={`icon-rail__button icon-rail__all-toggle${showAllTools ? ' is-active' : ''}`}
-            onClick={() => setShowAllTools(v => !v)}
-            title={
-              showAllTools ? `Focus ${activePerspective.label} tools` : 'Show all editor tools'
-            }
-            aria-label={showAllTools ? 'Focus perspective tools' : 'Show all tools'}
-            aria-pressed={showAllTools}
-          >
-            <span className="icon-rail__icon" aria-hidden="true">
-              <Layers size={16} strokeWidth={1.75} />
-            </span>
-            <span className="icon-rail__label">{showAllTools ? 'Focus' : 'All'}</span>
-          </button>
-        </>
-      )}
+
       {onToggleAssets && (
         <>
-          {(onSelectTool || lastGroup) && <div className="icon-rail__separator" role="separator" />}
+          {(onSelectTool || lastBand) && <div className="icon-rail__separator" role="separator" />}
           <button
             type="button"
             className={`icon-rail__button${assetsOpen ? ' is-active' : ''}`}
@@ -351,9 +359,9 @@ export function IconRail({
 IconRail.propTypes = {
   activeTool: PropTypes.string,
   onSelectTool: PropTypes.func,
+  onSelectWorkspace: PropTypes.func,
   assetsOpen: PropTypes.bool,
   onToggleAssets: PropTypes.func,
-  perspective: PropTypes.string,
 };
 
 export default IconRail;

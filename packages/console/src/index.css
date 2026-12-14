@@ -15,18 +15,27 @@ body {
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
 
 /* CRT Screen Effect */
 @keyframes flicker {
-  0% { opacity: 0.97; }
-  50% { opacity: 0.99; }
-  100% { opacity: 0.97; }
+  0% {
+    opacity: 0.97;
+  }
+  50% {
+    opacity: 0.99;
+  }
+  100% {
+    opacity: 0.97;
+  }
 }
 
 @keyframes scanline {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(100%); }
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(100%);
+  }
 }

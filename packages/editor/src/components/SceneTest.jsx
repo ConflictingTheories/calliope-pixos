@@ -143,7 +143,10 @@ export default function SceneTest({
         if (e.repeat) return;
         if (!e.shiftKey) {
           if (e.defaultPrevented) return;
-          const w = typeof window !== 'undefined' ? window.__pixosWorld : null;
+          const w =
+            engineRef.current?.getContext?.()?.world ||
+            engineRef.current?.spritz?.world ||
+            (typeof window !== 'undefined' ? window.__pixosWorld : null);
           if (
             engineRef.current?.isGameplayLocked?.() ||
             w?._pendingMessage ||

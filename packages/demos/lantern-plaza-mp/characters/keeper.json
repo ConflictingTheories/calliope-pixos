@@ -1,0 +1,18 @@
+{
+  "id": "keeper",
+  "name": "Plaza Herald",
+  "title": "Lantern Marshal",
+  "classId": "marshal",
+  "sprite": "sprites/npc.json",
+  "level": 6,
+  "stats": {
+    "hp": 140,
+    "mp": 80,
+    "atk": 18,
+    "def": 18,
+    "spd": 16
+  },
+  "skills": [
+    "beacon_ignition"
+  ]
+}

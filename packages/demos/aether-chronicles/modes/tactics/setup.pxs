@@ -85,6 +85,8 @@ function tactics_perform_vfx_skill(attackerId, skillName)
   if target.hp <= 0 then
     TacticsState.substate = 'done'
     TacticsState.phase = 'victory'
+    if pixos.destroy_sprite then pixos.destroy_sprite('sentinel') end
+    if pixos.unlock_trophy then pixos.unlock_trophy('aether_spire', 'Geo Chain Tactician') end
     pixos.hide_action_menu()
     pixos.emit_particles({ tx, ty, 1.0 }, {
       count = 60, life = 1400, speed = 0.1, spread = 1.8, size = 0.16,

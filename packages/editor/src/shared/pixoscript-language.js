@@ -55,10 +55,10 @@ export const PIXOS_API = {
     category: 'Zone',
   },
 
-  // HD-2D Tactical Camera & FX
+  // 2.5HD Tactical Camera & FX
   'pixos.camera_hd2d_preset': {
     signature: 'camera_hd2d_preset()',
-    description: 'Configures the camera with the HD-2D diorama projection (FOV 26°, dist 26).',
+    description: 'Configures the camera with the 2.5HD diorama projection (FOV 26°, dist 26).',
     category: 'Camera',
   },
   'pixos.camera_snap_yaw': {
@@ -550,7 +550,32 @@ export const PIXOS_API = {
   },
   'pixos.destroy_sprite': {
     signature: 'destroy_sprite(spriteId: string)',
-    description: 'Removes a sprite from the active zone.',
+    description: 'Removes a sprite from the active zone and clears its physics and light.',
+    category: 'Sprites',
+  },
+  'pixos.remove_sprite': {
+    signature: 'remove_sprite(spriteId: string)',
+    description: 'Removes a sprite from the active zone (alias of destroy_sprite).',
+    category: 'Sprites',
+  },
+  'pixos.hide_sprite': {
+    signature: 'hide_sprite(spriteId: string)',
+    description: 'Hides a sprite and disables its blocking collision.',
+    category: 'Sprites',
+  },
+  'pixos.destroy_object': {
+    signature: 'destroy_object(objectId: string)',
+    description: 'Removes a 3D object from the active zone and clears its physics and light.',
+    category: 'Sprites',
+  },
+  'pixos.remove_object': {
+    signature: 'remove_object(objectId: string)',
+    description: 'Removes a 3D object from the active zone (alias of destroy_object).',
+    category: 'Sprites',
+  },
+  'pixos.hide_object': {
+    signature: 'hide_object(objectId: string)',
+    description: 'Hides a 3D object and disables its blocking collision.',
     category: 'Sprites',
   },
 
@@ -761,7 +786,7 @@ export const PIXOS_API = {
   'pixos.set_focal_shift': {
     signature: 'set_focal_shift(cfg: table)',
     description:
-      'Configures or tweens HD-2D tilt-shift focal blur ({ enabled, focusY, focusRange, blurAmount, bokehBoost, tiltAngle, duration }).',
+      'Configures or tweens 2.5HD tilt-shift focal blur ({ enabled, focusY, focusRange, blurAmount, bokehBoost, tiltAngle, duration }).',
     category: 'Effects',
   },
   'pixos.set_post_effect': {
@@ -987,6 +1012,12 @@ export const PIXOS_API = {
     signature: 'quick_save(slot?: number)',
     description: 'Saves the current game state to the quick-save slot.',
     category: 'Save',
+  },
+  'pixos.unlock_trophy': {
+    signature: 'unlock_trophy(trophyId: string, title?: string)',
+    description: 'Unlocks a manifest trophy, persists it to state, and emits trophy:unlocked.',
+    returns: 'boolean',
+    category: 'State',
   },
 
   // Modes & Scenes

@@ -217,7 +217,7 @@
   padding: var(--space-2);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
-  background-color: #16161e;
+  background-color: var(--color-bg-elevated);
   background-image:
     linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
     linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
@@ -283,7 +283,7 @@
   gap: var(--space-2);
 }
 
-.ps-tileset-editor__texture-toolbar> :first-child {
+.ps-tileset-editor__texture-toolbar > :first-child {
   flex: 1;
 }
 
@@ -516,7 +516,7 @@
   font-size: var(--text-sm);
 }
 
-.ps-tileset-editor__issue>span {
+.ps-tileset-editor__issue > span {
   flex: 1;
   color: var(--color-text-secondary);
 }
@@ -679,7 +679,7 @@
 .ps-uv-panel__seg-btn.is-active {
   background: var(--color-brand-secondary);
   border-color: var(--color-brand-secondary);
-  color: #0b101b;
+  color: var(--color-text-inverse);
 }
 
 .ps-uv-panel__flips {

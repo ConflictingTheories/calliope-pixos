@@ -119,7 +119,7 @@ const tool = (name, description, inputSchema, handler) => ({
 export const AI_TOOLS = [
   tool(
     'bake_3d_sprite',
-    'Deterministically bake a 3D .glb/.gltf/.obj model into a PixoSpritz HD-2D sprite config, PixoScript action declaration, and (in browser WebGL2) PNG spritesheet with ZERO LLM or image-gen tokens. Prefer this over generate_sprite whenever a 3D model exists.',
+    'Deterministically bake a 3D .glb/.gltf/.obj model into a PixoSpritz 2.5HD sprite config, PixoScript action declaration, and (in browser WebGL2) PNG spritesheet with ZERO LLM or image-gen tokens. Prefer this over generate_sprite whenever a 3D model exists.',
     {
       type: 'object',
       required: ['modelPath'],
@@ -783,7 +783,7 @@ RESPOND WITH ONLY VALID JSON, NO MARKDOWN, NO EXPLANATION.`;
 
   tool(
     'generate_3d_object',
-    'Generate a 3D .glb mesh (via local 3D model server or 0-RAM procedural GLB synthesizer) and optionally bake it directly into an HD-2D sprite sheet.',
+    'Generate a 3D .glb mesh (via local 3D model server or 0-RAM procedural GLB synthesizer) and optionally bake it directly into an 2.5HD sprite sheet.',
     {
       type: 'object',
       required: ['description'],

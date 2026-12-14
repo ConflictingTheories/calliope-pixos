@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, InputNumber, SelectPicker, Tabs } from '../ui';
+import { Button, Input, InputNumber, SelectPicker, Tabs } from '@pixospritz/ui/studio';
 import { keymap } from '../shell/commands/keymap.js';
 import './sprite-editor.css';
 
@@ -1534,15 +1534,15 @@ export default function SpriteEditor({
                 <div
                   className="sprite-editor__row"
                   style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}
-                  aria-label="HD-2D Sprite Size Presets"
+                  aria-label="2.5HD Sprite Size Presets"
                 >
                   <span style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                    HD-2D Presets:
+                    2.5HD Presets:
                   </span>
                   {[
                     [48, 64, '48×64 Compact'],
-                    [64, 96, '64×96 Compact HD-2D'],
-                    [96, 128, '96×128 HD-2D'],
+                    [64, 96, '64×96 Compact 2.5HD'],
+                    [96, 128, '96×128 2.5HD'],
                     [128, 160, '128×160 Boss HD'],
                   ].map(([pw, ph, label]) => (
                     <Button

@@ -2,7 +2,7 @@
 function astral_open_showcase_menu()
   AstralState.menuOpen = true
   AstralState.walkTarget = nil
-  local dofLabel = AstralState.dofEnabled and 'Disable HD-2D Focal Shift' or 'Enable HD-2D Focal Shift'
+  local dofLabel = AstralState.dofEnabled and 'Disable 2.5HD Focal Shift' or 'Enable 2.5HD Focal Shift'
   pixos.show_action_menu({
     unit = 'Astral Visual Showcase',
     items = {
@@ -35,10 +35,10 @@ return function(time, params)
     AstralState.dofEnabled = not AstralState.dofEnabled
     if AstralState.dofEnabled then
       pixos.set_focal_shift(0.5, 0.2, 0.42)
-      pixos.show_banner('HD-2D Focal Shift (Tilt-Shift DOF): ON', '#38bdf8', 1300)
+      pixos.show_banner('2.5HD Focal Shift (Tilt-Shift DOF): ON', '#38bdf8', 1300)
     else
       pixos.disable_post_effect('focalShift')
-      pixos.show_banner('HD-2D Focal Shift (Tilt-Shift DOF): OFF', '#94a3b8', 1300)
+      pixos.show_banner('2.5HD Focal Shift (Tilt-Shift DOF): OFF', '#94a3b8', 1300)
     end
   end
 

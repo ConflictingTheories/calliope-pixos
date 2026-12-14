@@ -60,8 +60,8 @@ const TUTORIAL_GUIDES = [
 
 const WHATS_NEW = [
   [
-    'Studio perspectives',
-    'World, Story, Craft and Code now focus the tool rail around what you are doing.',
+    '7 Studio Workspaces',
+    'World, Tiles, Chars, Story, Systems, UI & Code are always visible on the left rail with hover flyouts and quick mode switching in the top bar.',
   ],
   [
     'Global search (Ctrl+P)',

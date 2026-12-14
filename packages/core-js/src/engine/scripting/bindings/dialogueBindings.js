@@ -7,10 +7,7 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
   const show_message = (msg, meta) => {
     return new Promise(resolve => {
       try {
-        const world = engine.world || engine.spritz?.world;
-        if (typeof window !== 'undefined' && world) {
-          window.__pixosWorld = world;
-        }
+        const world = engine.getContext?.()?.world || engine.world || engine.spritz?.world;
         if (!world) {
           debug('Message', msg);
           resolve();
@@ -130,10 +127,7 @@ export function createDialogueBindings({ engine, envScope, toPlainVal }) {
     show_choice: (prompt, options) => {
       return new Promise(resolve => {
         try {
-          const world = engine.world || engine.spritz?.world;
-          if (typeof window !== 'undefined' && world) {
-            window.__pixosWorld = world;
-          }
+          const world = engine.getContext?.()?.world || engine.world || engine.spritz?.world;
           if (!world) {
             debug('Choice', prompt, options);
             resolve(0);

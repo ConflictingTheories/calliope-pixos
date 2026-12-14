@@ -1,3 +1,9 @@
--- TODO - this file will represent the game loop logic for the 'fight mode'
--- Effectively, it handle overrides, key-commands, etc.
--- and would perhaps be a turn-based style or a time-based or possibly a mini-game, etc
+-- Fight mode per-frame update
+return function(time, params)
+  if pixos and pixos.is_input_locked and pixos.is_input_locked() then
+    return
+  end
+  if pixos and pixos.is_action_pressed and pixos.is_action_pressed('cancel') then
+    pixos.set_mode('explore')
+  end
+end

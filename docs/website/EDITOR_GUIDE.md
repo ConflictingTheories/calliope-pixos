@@ -32,7 +32,7 @@ This guide walks you through using the PixoSpritz visual editor to create games.
    - **World**: World Overview & 2.5D/3D Map Editor
    - **Story**: Cutscene Director (`.pxc`), RPG Database, Game Modes & Menus
    - **Craft**: Sprites, Tilesets, Tile Composer, 3D Block Geometry, VFX/Skills & Models
-   - **Code**: PixoScript Editor (`.pxs`), Mushu Flow Shaders (`.pxsl`), Networking, Local-First AI Studio & History
+   - **Code**: PixoScript Editor (`.pxs`), PXSL Shaders (`.pxsl`), Networking, Local-First AI Studio & History
    - Toggle **All** in the icon rail whenever you want every tool visible at once.
 
 ### Transport & Preview Controls

@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import JSZip from 'jszip';
 import NetworkEditor from '../NetworkEditor.jsx';
-import MenuEditor from '../MenuEditor.jsx';
+import MenuEditor, { normalizeMenusDocument } from '../../menu-editor/MenuEditor.jsx';
 import { NewFileDialog } from '../../zip-manager/NewFileDialog.jsx';
 import { ExportDialog } from '../../zip-manager/ExportDialog.jsx';
 import { ToastProvider } from '../../shared/components/Toast.jsx';
@@ -48,30 +48,29 @@ describe('Editor Overhaul Components', () => {
     );
   });
 
-  it('MenuEditor converts and round-trips zone map.menu dictionary format', () => {
+  it('MenuEditor converts and round-trips canonical menus document format', () => {
     const onSave = vi.fn();
-    const zoneMenu = {
-      start: {
-        text: 'Start Adventure',
-        prompt: 'Press Enter',
-        trigger: 'close_menu',
-        x: 100,
-        y: 100,
+    const doc = normalizeMenusDocument({
+      menus: {
+        main: {
+          title: 'Main Menu',
+          items: [
+            { id: 'start', label: 'Start Adventure', action: 'close_menu' },
+            { id: 'options', label: 'Options', action: 'open_settings' },
+          ],
+        },
       },
-      options: { text: 'Options', x: 100, y: 150 },
-    };
+    });
 
-    render(<MenuEditor menu={zoneMenu} onSave={onSave} onClose={vi.fn()} />);
+    render(<MenuEditor content={JSON.stringify(doc)} onSave={onSave} tabId="menus/menus.json" />);
 
-    expect(screen.getByText('Menu Editor')).toBeTruthy();
-    // Make an edit so Save becomes enabled
+    expect(screen.getAllByText('Main Menu').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /\+ Add item/i }));
-    const saveBtn = screen.getByRole('button', { name: /Save menus/i });
-    fireEvent.click(saveBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Save menus/i }));
     expect(onSave).toHaveBeenCalled();
     const saved = onSave.mock.calls[0][0];
-    expect(saved.start).toBeDefined();
-    expect(saved.start.text).toBe('Start Adventure');
+    expect(saved.menus.main).toBeDefined();
+    expect(saved.menus.main.items.length).toBe(3);
   });
 
   it('NewFileDialog creates multi-file map bundles with sidecars and manifest patch', () => {

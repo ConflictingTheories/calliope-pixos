@@ -6,10 +6,18 @@
  * Stripe Webhook Fulfillment (HMAC-SHA256 verified), Community Shared Universes,
  * Announcements, and Tutorials on the same port as the WebSocket server.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createStaticHost } from './staticHost.js';
 import { createStripeCheckoutSession, verifyStripeSignature } from './stripeGateway.js';
+import { validateUploadedCartridge } from './pxzUploadValidator.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PACKS_DIR = path.resolve(__dirname, '..', '..', '..', 'website', 'packs');
+const DEFAULT_UPLOADS_DIR = path.resolve(__dirname, '..', '..', 'data', 'uploads');
 const MAX_BODY_BYTES = 1024 * 1024; // 1MB
+const DEFAULT_MAX_UPLOAD_BYTES = 16 * 1024 * 1024; // 16MB
 
 function resolveCorsOrigin(req) {
   const configured = (process.env.PIXOS_CORS_ORIGINS || '')
@@ -36,13 +44,13 @@ function sendJson(req, res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function readRawBody(req) {
+function readRawBody(req, maxBytes = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         const err = new Error('Request payload too large.');
         err.statusCode = 413;
         reject(err);
@@ -56,8 +64,8 @@ function readRawBody(req) {
   });
 }
 
-async function readJsonBody(req) {
-  const buf = await readRawBody(req);
+async function readJsonBody(req, maxBytes = MAX_BODY_BYTES) {
+  const buf = await readRawBody(req, maxBytes);
   if (buf.length === 0) return {};
   try {
     return JSON.parse(buf.toString('utf8'));
@@ -75,50 +83,91 @@ function extractAuthUser(req, authenticator, store) {
 }
 
 /**
- * Simple sliding-window rate limiter keyed by client IP + route bucket.
+ * Bounded sliding-window rate limiter keyed by client IP + route bucket.
+ * Sweeps expired keys and evicts oldest entries when capacity is reached.
  */
-function createRateLimiter({ windowMs = 60_000, max = 30 } = {}) {
+export function createRateLimiter({ windowMs = 60_000, max = 30, maxEntries = 10_000 } = {}) {
   const hits = new Map();
-  return function check(key) {
-    const now = Date.now();
+  return function check(key, now = Date.now()) {
+    if (hits.size >= maxEntries && !hits.has(key)) {
+      for (const [k, timestamps] of hits) {
+        const active = timestamps.filter(ts => now - ts < windowMs);
+        if (active.length === 0) hits.delete(k);
+        else hits.set(k, active);
+      }
+      while (hits.size >= maxEntries) {
+        const oldestKey = hits.keys().next().value;
+        if (oldestKey === undefined) break;
+        hits.delete(oldestKey);
+      }
+    }
     const list = (hits.get(key) || []).filter(ts => now - ts < windowMs);
     if (list.length >= max) {
+      hits.delete(key);
       hits.set(key, list);
       return false;
     }
     list.push(now);
+    hits.delete(key);
     hits.set(key, list);
     return true;
   };
 }
 
+function resolvePackArtifactPath(packsDir, downloadPath) {
+  if (!packsDir || !downloadPath) return null;
+  const filename = path.basename(String(downloadPath).split('?')[0]);
+  if (!filename || filename === '.' || filename === '..') return null;
+  const base = path.resolve(packsDir);
+  const full = path.resolve(base, filename);
+  if (full !== base && !full.startsWith(`${base}${path.sep}`)) return null;
+  return full;
+}
+
+function sanitizeUploadSlug(rawSlug, fallbackTitle = 'cartridge') {
+  const cleaned = String(rawSlug || fallbackTitle || 'cartridge')
+    .toLowerCase()
+    .replace(/\.pxz$/i, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  if (!cleaned || !/^[a-z0-9][a-z0-9-]*$/.test(cleaned)) return null;
+  return cleaned;
+}
+
 /**
  * Creates a Node `http.createServer` request listener for the PixoSpritz Ecosystem API
  * and (optionally) the static website, docs, demos, Online Editor, and Online Console.
- * @param {{
- *   store: import('./ecosystemStore.js').EcosystemStore,
- *   authenticator: any,
- *   serveStatic?: boolean,
- *   siteDir?: string,
- *   stripeSecretKey?: string,
- *   stripeWebhookSecret?: string,
- *   fetchImpl?: typeof fetch,
- *   rateLimitMax?: number,
- * }} deps
  */
 export function createEcosystemRouter({
   store,
   authenticator,
   serveStatic = true,
   siteDir = null,
+  packsDir = null,
+  uploadsDir = process.env.PIXOS_UPLOAD_DIR || null,
+  maxUploadBytes = DEFAULT_MAX_UPLOAD_BYTES,
+  trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true',
   stripeSecretKey = process.env.STRIPE_SECRET_KEY || '',
   stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '',
   fetchImpl = globalThis.fetch,
   rateLimitMax = 60,
+  rateLimitMaxEntries = 10_000,
 }) {
   const handleStatic = serveStatic ? createStaticHost({ siteDir }) : null;
-  const authLimiter = createRateLimiter({ windowMs: 60_000, max: rateLimitMax });
-  const checkoutLimiter = createRateLimiter({ windowMs: 60_000, max: rateLimitMax });
+  const resolvedPacksDir =
+    packsDir || (siteDir ? path.resolve(siteDir, 'packs') : DEFAULT_PACKS_DIR);
+  const resolvedUploadsDir = path.resolve(uploadsDir || DEFAULT_UPLOADS_DIR);
+  const authLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: rateLimitMax,
+    maxEntries: rateLimitMaxEntries,
+  });
+  const checkoutLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: rateLimitMax,
+    maxEntries: rateLimitMaxEntries,
+  });
 
   return async function handleHttpRequest(req, res) {
     setSecurityAndCorsHeaders(req, res);
@@ -130,10 +179,8 @@ export function createEcosystemRouter({
 
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
     const pathname = url.pathname;
-    const clientIp =
-      req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
-      req.socket?.remoteAddress ||
-      'local';
+    const forwardedIp = trustProxy ? req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() : null;
+    const clientIp = forwardedIp || req.socket?.remoteAddress || 'local';
 
     try {
       // Health check
@@ -220,6 +267,96 @@ export function createEcosystemRouter({
         return sendJson(req, res, 201, { listing });
       }
 
+      if (req.method === 'POST' && pathname === '/api/creator/upload') {
+        const user = extractAuthUser(req, authenticator, store);
+        if (!user) {
+          return sendJson(req, res, 401, { error: 'Sign in to upload a .pxz cartridge.' });
+        }
+        const maxJsonEnvelopeBytes = Math.ceil(maxUploadBytes * 1.4) + 64 * 1024;
+        const ctype = String(req.headers?.['content-type'] || '').toLowerCase();
+        let zipBuf;
+        let metaOverrides = {};
+        if (ctype.includes('application/json') || !ctype) {
+          const body = await readJsonBody(req, maxJsonEnvelopeBytes);
+          const b64 = String(body.dataBase64 || '').replace(/^data:[^;]+;base64,/, '');
+          zipBuf = Buffer.from(b64, 'base64');
+          metaOverrides = body;
+        } else {
+          zipBuf = await readRawBody(req, maxUploadBytes);
+        }
+
+        const validation = validateUploadedCartridge(zipBuf, { maxBytes: maxUploadBytes });
+        if (!validation.valid) {
+          return sendJson(req, res, validation.statusCode || 400, {
+            error: validation.error,
+            ...(validation.issues ? { issues: validation.issues } : {}),
+          });
+        }
+
+        const slug = sanitizeUploadSlug(
+          metaOverrides.slug || url.searchParams.get('slug') || metaOverrides.filename,
+          validation.manifest.title
+        );
+        if (!slug) {
+          return sendJson(req, res, 400, { error: 'Valid cartridge slug is required.' });
+        }
+
+        fs.mkdirSync(resolvedUploadsDir, { recursive: true });
+        const targetPath = path.resolve(resolvedUploadsDir, `${slug}.pxz`);
+        if (!targetPath.startsWith(`${resolvedUploadsDir}${path.sep}`)) {
+          return sendJson(req, res, 400, { error: 'Invalid upload destination path.' });
+        }
+        fs.writeFileSync(targetPath, zipBuf);
+
+        const cartridgeUrl = `/api/uploads/${slug}.pxz`;
+        const playUrl = `/console/?manifest=${encodeURIComponent(cartridgeUrl)}`;
+        const embedHtml = `<iframe src="${playUrl}&embed=1" width="960" height="640" style="border:0" allowfullscreen></iframe>`;
+        const listing = store.createListing(user.id, {
+          type: 'game',
+          title: metaOverrides.title || validation.manifest.title,
+          description: metaOverrides.description || validation.manifest.description || '',
+          category: metaOverrides.genre || validation.manifest.genre || 'RPG',
+          manifestUrl: cartridgeUrl,
+          downloadPath: cartridgeUrl,
+          priceCents: 0,
+        });
+        return sendJson(req, res, 201, {
+          ok: true,
+          slug,
+          bytes: validation.bytes,
+          cartridgeUrl,
+          playUrl,
+          embedHtml,
+          listing,
+        });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/uploads/')) {
+        const rawSlug = decodeURIComponent(pathname.slice('/api/uploads/'.length));
+        const slug = sanitizeUploadSlug(rawSlug, '');
+        if (!slug) {
+          return sendJson(req, res, 400, { error: 'Invalid cartridge upload slug.' });
+        }
+        const filePath = path.resolve(resolvedUploadsDir, `${slug}.pxz`);
+        if (
+          !filePath.startsWith(`${resolvedUploadsDir}${path.sep}`) ||
+          !fs.existsSync(filePath) ||
+          !fs.statSync(filePath).isFile()
+        ) {
+          return sendJson(req, res, 404, { error: 'Uploaded cartridge not found.' });
+        }
+        const buf = fs.readFileSync(filePath);
+        setSecurityAndCorsHeaders(req, res);
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Length': buf.length,
+          'Content-Disposition': `inline; filename="${slug}.pxz"`,
+          'Cache-Control': 'public, max-age=300',
+        });
+        res.end(buf);
+        return;
+      }
+
       // --- PUBLIC ASSET STORE & FREE GAME GALLERY ---
       if (req.method === 'GET' && pathname === '/api/store/catalog') {
         const items = store.searchCatalog({
@@ -237,7 +374,7 @@ export function createEcosystemRouter({
         });
       }
 
-      // Direct free claim or dev checkout
+      // Free-only claim endpoint; paid items must go through Stripe Checkout + webhook
       if (req.method === 'POST' && pathname === '/api/store/checkout') {
         if (!checkoutLimiter(`checkout:${clientIp}`)) {
           return sendJson(req, res, 429, { error: 'Too many checkout requests. Try shortly.' });
@@ -333,15 +470,80 @@ export function createEcosystemRouter({
             });
           }
         }
+
+        if (event.type === 'checkout.session.expired') {
+          const obj = event.data?.object || {};
+          const order = store.findOrderByStripeRef({
+            orderId: obj.client_reference_id || obj.metadata?.orderId,
+            stripeSessionId: obj.id,
+          });
+          if (order) {
+            store.expireOrder(order.id);
+            return sendJson(req, res, 200, {
+              received: true,
+              expired: true,
+              orderId: order.id,
+            });
+          }
+        }
+
+        if (event.type === 'charge.refunded') {
+          const obj = event.data?.object || {};
+          const order = store.findOrderByStripeRef({
+            orderId: obj.metadata?.orderId,
+            paymentIntentId: obj.payment_intent || null,
+            stripeSessionId: obj.checkout_session || null,
+          });
+          if (order) {
+            store.revokeOrder(order.id, 'refunded');
+            return sendJson(req, res, 200, {
+              received: true,
+              revoked: true,
+              orderId: order.id,
+            });
+          }
+        }
+
         return sendJson(req, res, 200, { received: true, ignored: true });
       }
 
       if (req.method === 'GET' && pathname.startsWith('/api/downloads/')) {
-        const token = decodeURIComponent(pathname.slice('/api/downloads/'.length));
+        const rawSuffix = pathname.slice('/api/downloads/'.length);
+        const isFileEndpoint = rawSuffix.endsWith('/file');
+        const token = decodeURIComponent(
+          isFileEndpoint ? rawSuffix.slice(0, -'/file'.length) : rawSuffix
+        );
         const resolved = store.resolveDownloadToken(token);
         if (!resolved) {
           return sendJson(req, res, 404, { error: 'Download link not found or expired.' });
         }
+
+        const wantsBinary = isFileEndpoint || url.searchParams.get('download') === '1';
+        if (wantsBinary) {
+          const artifactPath = resolvePackArtifactPath(
+            resolvedPacksDir,
+            resolved.downloadPath || resolved.item?.downloadPath
+          );
+          if (
+            !artifactPath ||
+            !fs.existsSync(artifactPath) ||
+            !fs.statSync(artifactPath).isFile()
+          ) {
+            return sendJson(req, res, 404, { error: 'Download artifact file not found.' });
+          }
+          const buf = fs.readFileSync(artifactPath);
+          const safeFilename = path.basename(artifactPath).replace(/"/g, '');
+          setSecurityAndCorsHeaders(req, res);
+          res.writeHead(200, {
+            'Content-Type': 'application/octet-stream',
+            'Content-Length': buf.length,
+            'Content-Disposition': `attachment; filename="${safeFilename}"`,
+            'Cache-Control': 'private, no-store',
+          });
+          res.end(buf);
+          return;
+        }
+
         return sendJson(req, res, 200, { download: resolved });
       }
 

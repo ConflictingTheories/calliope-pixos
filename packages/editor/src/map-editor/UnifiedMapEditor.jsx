@@ -17,7 +17,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui/studio';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
 import { useToast } from '../shared/components/Toast.jsx';
 import { useMachine } from '../shared/hooks/useMachine.js';

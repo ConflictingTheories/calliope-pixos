@@ -9,240 +9,36 @@ export default class ZoneHandler {
     this.roomSnapshots = new Map();
     /** @type {Map<string, { lastUpdateMs: number, count: number, windowStartMs: number }>} */
     this._rateState = new Map();
+    /** @type {Map<string, string>} */
+    this.zoneHosts = new Map();
+    this.authority = opts.authority || 'server';
     this.maxUpdatesPerSec = opts.maxUpdatesPerSec ?? 30;
     this.maxStepDistance = opts.maxStepDistance ?? 12;
+    this.maxStatePayloadBytes = opts.maxStatePayloadBytes ?? 64 * 1024;
+    /** @type {import('../utils/redis-store.js').RedisStore | null} */
+    this.stateStore = opts.stateStore || null;
 
     /** @type {import('./clientManager.js').default} */
     this.clientManager = clientManager;
   }
 
-  /**
-   *
-   * @param {string} id
-   * @returns
-   */
   getZone(id) {
     if (!this.zones.has(id)) return;
     return this.zones.get(id);
   }
 
-  /**
-   *
-   * @param {string} id
-   * @param {any} zoneData
-   * @returns
-   */
   setZone(id, zoneData) {
     return this.zones.set(id, zoneData);
   }
 
-  /**
-   *
-   * @param {string} clientId
-   * @param {object} payload
-   * @returns
-   */
-  handleLoadZone(clientId, payload) {
-    /** @type{import("./clientManager.js").Client} */
-    const client = this.clientManager.getClient(clientId);
-    if (!client) return;
-
-    const { zoneId } = payload;
-
-    // Add to new zone
-    if (!this.zones.has(zoneId)) {
-      this.setZone(zoneId, new Set());
-    }
-
-    const zone = this.zones.get(zoneId);
-    zone.add(clientId);
-
-    client.sendMessage('zone-loaded', { zoneId });
-    console.info(`Client ${clientId} loaded zone ${zoneId}`);
-  }
-
-  /**
-   *
-   * @param {string} clientId
-   * @param {any} payload
-   * @returns
-   */
-  handleJoinZone(clientId, payload) {
-    /** @type{import("./clientManager.js").Client} */
-    const client = this.clientManager.getClient(clientId);
-    if (!client) return;
-
-    const { zoneId, avatar } = payload;
-    client.setAvatar(avatar);
-
-    // Remove from previous zone if any
-    if (client.getZoneId() && client.getZoneId() !== zoneId) {
-      const oldZone = this.getZone(client.getZoneId());
-      if (oldZone) {
-        oldZone.delete(clientId);
-        this.broadcastToZone(client.getZoneId(), { type: 'player-left', payload: { clientId } });
-      }
-    }
-
-    // Add to new zone
-    if (!this.zones.has(zoneId)) {
-      this.setZone(zoneId, new Set());
-    }
+  _buildZoneSprites(zoneId) {
     const zone = this.getZone(zoneId);
-    zone.add(clientId);
-    client.setZoneId(zoneId);
-
-    const playersInZone = Array.from(zone)
-      .filter(id => id !== clientId)
-      .map(id => {
-        const c = this.clientManager.getClient(id);
-        return c ? { clientId: id, avatar: c.getAvatar() } : null;
-      })
-      .filter(Boolean);
-
-    client.sendMessage('zone-joined', { zoneId, players: playersInZone });
-
-    // Inform others a player joined and broadcast current players list
-    this.broadcastToZone(
-      zoneId,
-      { type: 'player-joined', payload: { client: { clientId, avatar } } },
-      clientId
-    );
-
-    const updatedPlayers = Array.from(zone)
-      .map(id => {
-        const c = this.clientManager.getClient(id);
-        return c ? { clientId: id, avatar: c.getAvatar() } : null;
-      })
-      .filter(Boolean);
-
-    this.broadcastToZone(zoneId, { type: 'players-update', payload: { players: updatedPlayers } });
-
-    console.info(`Client ${clientId} joined zone ${zoneId}`);
-
-    // After joining, request zone state to sync all sprites
-    setTimeout(() => {
-      this.broadcastToZone(zoneId, { type: 'zone-state-request', payload: { zoneId } });
-    }, 100); // Small delay to ensure join is processed
-  }
-
-  /**
-   * Handle client disconnect with session preservation
-   * @param {string} clientId
-   */
-  handleDisconnect(clientId) {
-    /** @type{import("./clientManager.js").Client} */
-    const client = this.clientManager.getClient(clientId);
-    if (client && client.getZoneId()) {
-      const zoneId = client.getZoneId();
-      const zone = this.getZone(zoneId);
-      if (zone) {
-        zone.delete(clientId);
-        // Notify others but don't immediately remove - session may reconnect
-        this.broadcastToZone(zoneId, {
-          type: 'player-disconnected',
-          payload: { clientId, mayReconnect: true },
-        });
-
-        // Broadcast updated player list after disconnect
-        const updatedPlayers = Array.from(zone)
-          .map(id => {
-            const c = this.clientManager.getClient(id);
-            return c ? { clientId: id, avatar: c.getAvatar() } : null;
-          })
-          .filter(Boolean);
-        this.broadcastToZone(zoneId, {
-          type: 'players-update',
-          payload: { players: updatedPlayers },
-        });
-        if (zone.size === 0) {
-          this.zones.delete(zoneId);
-        }
-      }
-    }
-
-    // Use ClientManager's disconnect handling (preserves session for reconnection)
-    this.clientManager.handleDisconnect(clientId);
-    console.info(`[ZoneHandler] Client ${clientId} disconnected`);
-  }
-
-  /**
-   * Handle client reconnection to a zone
-   * @param {string} clientId
-   */
-  handleReconnect(clientId) {
-    const client = this.clientManager.getClient(clientId);
-    if (client && client.getZoneId()) {
-      const zoneId = client.getZoneId();
-      const zone = this.getZone(zoneId);
-
-      if (zone) {
-        zone.add(clientId);
-        this.broadcastToZone(
-          zoneId,
-          {
-            type: 'player-reconnected',
-            payload: { clientId, avatar: client.getAvatar() },
-          },
-          clientId
-        );
-
-        console.info(`[ZoneHandler] Client ${clientId} reconnected to zone ${zoneId}`);
-      }
-    }
-  }
-
-  /**
-   *
-   * @param {*} zoneId
-   * @param {*} message
-   * @param {*} excludeClientId
-   */
-  broadcastToZone(zoneId, message, excludeClientId = null) {
-    const zone = this.getZone(zoneId);
-    if (zone) {
-      for (const clientId of zone) {
-        if (clientId !== excludeClientId) {
-          const client = this.clientManager.getClient(clientId);
-          if (client && client.isReady()) {
-            try {
-              client.sendMessage(message.type, message.payload);
-              console.info(
-                `Broadcast to ${clientId} in zone ${zoneId}: ${message.type || 'message'}`
-              );
-            } catch (e) {
-              console.warn(`Failed to send to ${clientId}:`, e);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  handleZoneState(clientId, payload) {
-    const client = this.clientManager.getClient(clientId);
-    if (!client || !client.getZoneId()) return;
-
-    // Broadcast zone state to all clients in the zone
-    this.broadcastToZone(client.getZoneId(), { type: 'zone-state', payload: payload });
-  }
-
-  handleZoneStateRequest(clientId, payload) {
-    /** @type{import("./clientManager.js").Client} */
-    const client = this.clientManager.getClient(clientId);
-    if (!client || !client.getZoneId()) return;
-
-    const { zoneId } = payload;
-    const zone = this.getZone(zoneId);
-    if (!zone) return;
-
-    // Collect all sprites in the zone from all clients
+    if (!zone) return [];
     const sprites = [];
     for (const cid of zone) {
       const c = this.clientManager.getClient(cid);
       if (c && c.getAvatar()) {
         const avatar = c.getAvatar();
-        // Normalize avatar representation: some clients send pos under 'pos' or top-level x/y
         const x =
           (avatar.pos && avatar.pos.x) != null ? avatar.pos.x : avatar.x != null ? avatar.x : 0;
         const y =
@@ -261,17 +57,328 @@ export default class ZoneHandler {
         });
       }
     }
+    return sprites;
+  }
 
-    // Send zone state to the requesting client
-    if (client && client.isReady()) {
-      const snapshot = this.getRoomSnapshot(zoneId);
-      client.sendMessage('zone-state', { zoneId, version: snapshot.version, sprites });
+  _sendAuthoritativeZoneState(client, zoneId) {
+    if (!client || !client.isReady()) return;
+    const snapshot = this.getRoomSnapshot(zoneId);
+    const sprites = this._buildZoneSprites(zoneId);
+    client.sendMessage('zone-state', { zoneId, version: snapshot.version, sprites });
+  }
+
+  _persistZoneSnapshot(zoneId) {
+    if (!this.stateStore || typeof this.stateStore.saveZoneState !== 'function') return;
+    const snap = this.roomSnapshots.get(zoneId);
+    if (!snap) return;
+    const entities = Object.fromEntries(snap.entities);
+    this.stateStore
+      .saveZoneState(zoneId, {
+        version: snap.version,
+        bounds: snap.bounds || null,
+        hostId: this.zoneHosts.get(zoneId) || null,
+        entities,
+        players: entities,
+      })
+      .catch(() => {});
+  }
+
+  handleLoadZone(clientId, payload) {
+    const client = this.clientManager.getClient(clientId);
+    if (!client) return;
+
+    const { zoneId } = payload;
+
+    if (!this.zones.has(zoneId)) {
+      this.setZone(zoneId, new Set());
     }
+
+    const zone = this.zones.get(zoneId);
+    zone.add(clientId);
+
+    client.sendMessage('zone-loaded', { zoneId });
+    console.info(`Client ${clientId} loaded zone ${zoneId}`);
+  }
+
+  handleJoinZone(clientId, payload) {
+    const client = this.clientManager.getClient(clientId);
+    if (!client) return;
+
+    const { zoneId, avatar } = payload;
+    client.setAvatar(avatar);
+
+    // Remove from previous zone if any
+    const prevZoneId = client.getZoneId();
+    if (prevZoneId && prevZoneId !== zoneId) {
+      const oldZone = this.getZone(prevZoneId);
+      if (oldZone) {
+        oldZone.delete(clientId);
+        const oldSnap = this.roomSnapshots.get(prevZoneId);
+        oldSnap?.entities?.delete(clientId);
+        this.stateStore?.removePlayerFromZone?.(prevZoneId, clientId).catch(() => {});
+        this.broadcastToZone(prevZoneId, { type: 'player-left', payload: { clientId } });
+        if (oldZone.size === 0) {
+          this.zones.delete(prevZoneId);
+          this.roomSnapshots.delete(prevZoneId);
+          this.zoneHosts.delete(prevZoneId);
+          this.stateStore?.deleteZoneState?.(prevZoneId).catch(() => {});
+        } else if (this.zoneHosts.get(prevZoneId) === clientId) {
+          this.zoneHosts.set(prevZoneId, oldZone.values().next().value);
+        }
+      }
+    }
+
+    // Add to new zone
+    if (!this.zones.has(zoneId)) {
+      this.setZone(zoneId, new Set());
+    }
+    const zone = this.getZone(zoneId);
+    zone.add(clientId);
+    client.setZoneId(zoneId);
+
+    if (!this.zoneHosts.has(zoneId)) {
+      this.zoneHosts.set(zoneId, clientId);
+    }
+
+    if (avatar && typeof avatar === 'object') {
+      const snap = this.getRoomSnapshot(zoneId);
+      const x = Number(avatar.pos?.x ?? avatar.x ?? 0);
+      const y = Number(avatar.pos?.y ?? avatar.y ?? 0);
+      const z = Number(avatar.pos?.z ?? avatar.z ?? 0);
+      if ([x, y, z].every(Number.isFinite)) {
+        const entry = {
+          x,
+          y,
+          z,
+          facing: avatar.facing ?? 'S',
+          anim: avatar.anim ?? 'idle',
+          state: avatar.state ?? 'active',
+        };
+        snap.entities.set(clientId, entry);
+        if (this.stateStore?.connected) {
+          this.stateStore.savePlayerPosition?.(zoneId, clientId, entry).catch(() => {});
+        }
+      }
+    }
+
+    const playersInZone = Array.from(zone)
+      .filter(id => id !== clientId)
+      .map(id => {
+        const c = this.clientManager.getClient(id);
+        return c ? { clientId: id, avatar: c.getAvatar() } : null;
+      })
+      .filter(Boolean);
+
+    client.sendMessage('zone-joined', {
+      zoneId,
+      players: playersInZone,
+      hostId: this.zoneHosts.get(zoneId) || null,
+    });
+
+    this.broadcastToZone(
+      zoneId,
+      { type: 'player-joined', payload: { client: { clientId, avatar } } },
+      clientId
+    );
+
+    const updatedPlayers = Array.from(zone)
+      .map(id => {
+        const c = this.clientManager.getClient(id);
+        return c ? { clientId: id, avatar: c.getAvatar() } : null;
+      })
+      .filter(Boolean);
+
+    this.broadcastToZone(zoneId, { type: 'players-update', payload: { players: updatedPlayers } });
+
+    // Send the server's authoritative snapshot directly to the joining client
+    this._sendAuthoritativeZoneState(client, zoneId);
+    this._persistZoneSnapshot(zoneId);
+
+    console.info(`Client ${clientId} joined zone ${zoneId}`);
   }
 
   /**
-   * Returns (or initializes) the authoritative room state snapshot for `zoneId`.
+   * Handle client disconnect with session preservation and map cleanup
+   * @param {string} clientId
    */
+  handleDisconnect(clientId) {
+    this._rateState.delete(clientId);
+
+    const client = this.clientManager.getClient(clientId);
+    if (client && client.getZoneId()) {
+      const zoneId = client.getZoneId();
+      const zone = this.getZone(zoneId);
+      if (zone) {
+        zone.delete(clientId);
+        const snap = this.roomSnapshots.get(zoneId);
+        snap?.entities?.delete(clientId);
+
+        this.broadcastToZone(zoneId, {
+          type: 'player-disconnected',
+          payload: { clientId, mayReconnect: true },
+        });
+
+        const updatedPlayers = Array.from(zone)
+          .map(id => {
+            const c = this.clientManager.getClient(id);
+            return c ? { clientId: id, avatar: c.getAvatar() } : null;
+          })
+          .filter(Boolean);
+        this.broadcastToZone(zoneId, {
+          type: 'players-update',
+          payload: { players: updatedPlayers },
+        });
+
+        if (zone.size === 0) {
+          this.zones.delete(zoneId);
+          this.roomSnapshots.delete(zoneId);
+          this.zoneHosts.delete(zoneId);
+          this.stateStore?.deleteZoneState?.(zoneId).catch(() => {});
+        } else {
+          if (this.zoneHosts.get(zoneId) === clientId) {
+            this.zoneHosts.set(zoneId, zone.values().next().value);
+          }
+          if (this.stateStore?.connected) {
+            this.stateStore.removePlayerFromZone?.(zoneId, clientId).catch(() => {});
+          }
+          this._persistZoneSnapshot(zoneId);
+        }
+      }
+    }
+
+    this.clientManager.handleDisconnect(clientId);
+    console.info(`[ZoneHandler] Client ${clientId} disconnected`);
+  }
+
+  /**
+   * Handle client reconnection to a zone
+   * @param {string} clientId
+   */
+  handleReconnect(clientId) {
+    const client = this.clientManager.getClient(clientId);
+    if (client && client.getZoneId()) {
+      const zoneId = client.getZoneId();
+      let zone = this.getZone(zoneId);
+      if (!zone) {
+        zone = new Set();
+        this.setZone(zoneId, zone);
+      }
+      zone.add(clientId);
+      if (!this.zoneHosts.has(zoneId)) {
+        this.zoneHosts.set(zoneId, clientId);
+      }
+
+      this.broadcastToZone(
+        zoneId,
+        {
+          type: 'player-reconnected',
+          payload: { clientId, avatar: client.getAvatar() },
+        },
+        clientId
+      );
+
+      this._sendAuthoritativeZoneState(client, zoneId);
+      console.info(`[ZoneHandler] Client ${clientId} reconnected to zone ${zoneId}`);
+    }
+  }
+
+  broadcastToZone(zoneId, message, excludeClientId = null) {
+    const zone = this.getZone(zoneId);
+    if (zone) {
+      for (const clientId of zone) {
+        if (clientId !== excludeClientId) {
+          const client = this.clientManager.getClient(clientId);
+          if (client && client.isReady()) {
+            try {
+              client.sendMessage(message.type, message.payload);
+            } catch (e) {
+              console.warn(`Failed to send to ${clientId}:`, e);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  _validateZoneStatePayload(payload, zoneId) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return { valid: false, reason: 'invalid-payload' };
+    }
+    if (payload.zoneId && payload.zoneId !== zoneId) {
+      return { valid: false, reason: 'zone-mismatch' };
+    }
+    try {
+      if (JSON.stringify(payload).length > this.maxStatePayloadBytes) {
+        return { valid: false, reason: 'payload-too-large' };
+      }
+    } catch {
+      return { valid: false, reason: 'unserializable-payload' };
+    }
+    for (const listKey of ['sprites', 'entities']) {
+      if (payload[listKey] !== undefined) {
+        if (!Array.isArray(payload[listKey])) {
+          return { valid: false, reason: `invalid-${listKey}` };
+        }
+        for (const item of payload[listKey]) {
+          if (!item || typeof item !== 'object') {
+            return { valid: false, reason: 'invalid-entity' };
+          }
+          const x = item.x ?? item.pos?.x;
+          const y = item.y ?? item.pos?.y;
+          const z = item.z ?? item.pos?.z ?? 0;
+          if (![Number(x), Number(y), Number(z)].every(Number.isFinite)) {
+            return { valid: false, reason: 'invalid-entity-coords' };
+          }
+        }
+      }
+    }
+    return { valid: true };
+  }
+
+  handleZoneState(clientId, payload) {
+    const client = this.clientManager.getClient(clientId);
+    if (!client || !client.getZoneId()) {
+      return { accepted: false, reason: 'not-in-zone' };
+    }
+    const zoneId = client.getZoneId();
+
+    const isAuthorized =
+      (this.authority === 'host' && this.zoneHosts.get(zoneId) === clientId) ||
+      client.role === 'admin';
+    if (!isAuthorized) {
+      return { accepted: false, reason: 'unauthorized-zone-state' };
+    }
+
+    const check = this._validateZoneStatePayload(payload, zoneId);
+    if (!check.valid) {
+      return { accepted: false, reason: check.reason };
+    }
+
+    const snap = this.getRoomSnapshot(zoneId);
+    snap.version += 1;
+    const normalizedPayload = {
+      ...payload,
+      zoneId,
+      version: snap.version,
+    };
+
+    this.broadcastToZone(zoneId, { type: 'zone-state', payload: normalizedPayload }, clientId);
+    this._persistZoneSnapshot(zoneId);
+    return { accepted: true, version: snap.version };
+  }
+
+  handleZoneStateRequest(clientId, payload) {
+    const client = this.clientManager.getClient(clientId);
+    if (!client || !client.getZoneId()) return;
+
+    const zoneId = payload?.zoneId || client.getZoneId();
+    if (zoneId !== client.getZoneId()) return;
+    const zone = this.getZone(zoneId);
+    if (!zone) return;
+
+    this._sendAuthoritativeZoneState(client, zoneId);
+  }
+
   getRoomSnapshot(zoneId) {
     if (!this.roomSnapshots.has(zoneId)) {
       this.roomSnapshots.set(zoneId, { version: 0, entities: new Map(), bounds: null });
@@ -279,17 +386,11 @@ export default class ZoneHandler {
     return this.roomSnapshots.get(zoneId);
   }
 
-  /**
-   * Configures world coordinate bounds `[minX, minY, maxX, maxY]` for a zone room.
-   */
   setZoneBounds(zoneId, bounds) {
     const snap = this.getRoomSnapshot(zoneId);
     snap.bounds = Array.isArray(bounds) && bounds.length >= 4 ? bounds : null;
   }
 
-  /**
-   * Computes a compact delta object containing only changed avatar fields.
-   */
   computeAvatarDelta(prev, next) {
     if (!prev) return { ...next };
     const delta = {};
@@ -301,10 +402,6 @@ export default class ZoneHandler {
     return delta;
   }
 
-  /**
-   * Authoritative avatar-update handler with rate limiting, coordinate/speed bounds validation,
-   * room snapshot versioning, and delta-compressed broadcast to peers in the same zone.
-   */
   handleAvatarUpdate(clientId, payload = {}, nowMs = Date.now()) {
     const client = this.clientManager.getClient(clientId);
     if (!client || !client.getZoneId()) {
@@ -361,6 +458,11 @@ export default class ZoneHandler {
     snap.entities.set(clientId, next);
     snap.version += 1;
     client.setAvatar({ ...(client.getAvatar() || {}), ...next });
+
+    if (this.stateStore?.connected) {
+      this.stateStore.savePlayerPosition?.(zoneId, clientId, next).catch(() => {});
+    }
+    this._persistZoneSnapshot(zoneId);
 
     this.broadcastToZone(
       zoneId,

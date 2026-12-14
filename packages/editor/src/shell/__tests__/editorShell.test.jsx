@@ -146,7 +146,7 @@ describe('EditorShell interactions', () => {
     const list = document.querySelector('.asset-catalog');
 
     fireEvent.drop(list, { dataTransfer: { files: [file] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Map / Zone Editor' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Map / Zone Editor' }));
 
     expect(callbacks.onAssetsDropFiles).toHaveBeenCalledWith([file]);
     expect(callbacks.onToolChange).toHaveBeenCalledWith('map-editor');
@@ -207,17 +207,20 @@ describe('EditorShell interactions', () => {
     }
   });
 
-  it('renders Studio Perspectives pills and routes perspective selection', () => {
-    const onSelectPerspective = vi.fn();
-    renderShell({ perspective: 'world', onSelectPerspective });
+  it('renders the active Workspace Mode Switcher in the header with zero hidden tools', () => {
+    const callbacks = renderShell({ activeTool: 'tileset-editor' });
 
-    const tablist = screen.getByRole('tablist', { name: 'Studio perspectives' });
+    const tablist = screen.getByRole('tablist', { name: 'Tiles workspace tools' });
     expect(tablist).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'World' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Tileset Atlas' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByRole('tab', { name: 'Tile Definition Editor' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '3D Block Geometry' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
-    expect(onSelectPerspective).toHaveBeenCalledWith('story');
+    fireEvent.click(screen.getByRole('tab', { name: '3D Block Geometry' }));
+    expect(callbacks.onToolChange).toHaveBeenCalledWith('geometry-editor');
   });
 
   it('suppresses automatic inspector open when toolOwnsInspector is true while keeping manual toggle', () => {
@@ -231,19 +234,31 @@ describe('EditorShell interactions', () => {
     expect(screen.getByRole('button', { name: 'Collapse inspector' })).toBeInTheDocument();
   });
 
-  it('automatically restores a saved workspace layout on mount and shows advanced tools in Code perspective', () => {
+  it('automatically restores a saved workspace layout on mount and shows all Code workspace tools plus overflow utilities', () => {
     localStorage.setItem(
       'pixospritz_workspace_layout',
       JSON.stringify({ assetsOpen: false, inspectorOpen: false, consoleOpen: true })
     );
+    const onOpenAssetImport = vi.fn();
+    const onOpenTriggerDrawer = vi.fn();
     try {
-      const callbacks = renderShell({ perspective: 'code', onSelectPerspective: vi.fn() });
+      const callbacks = renderShell({
+        activeTool: 'script-editor',
+        onOpenAssetImport,
+        onOpenTriggerDrawer,
+      });
       expect(callbacks.onToggleAssets).toHaveBeenCalledWith(false);
       expect(callbacks.onToggleConsole).toHaveBeenCalledWith(true);
-      expect(screen.getByRole('button', { name: 'Shader Editor' })).toBeInTheDocument();
+      expect(screen.getByRole('tablist', { name: 'Code workspace tools' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Shader Editor' })).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Multiplayer & Network Settings' })
+        screen.getByRole('tab', { name: 'Multiplayer & Network Settings' })
       ).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Project Update History' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'More editor actions' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Import Tiled/i }));
+      expect(onOpenAssetImport).toHaveBeenCalledOnce();
     } finally {
       localStorage.clear();
     }

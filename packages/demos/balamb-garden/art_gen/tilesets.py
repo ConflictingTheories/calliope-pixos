@@ -1,5 +1,5 @@
 """
-Native 64x64 painterly HD-2D pixel-art tileset generator inspired directly by
+Native 64x64 painterly 2.5HD pixel-art tileset generator inspired directly by
 Octopath Traveler, Dragon Warrior VII, and Final Fantasy VIII.
 
 Every tile is rendered natively at full 64x64 1px detail (no 2x block doubling)

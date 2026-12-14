@@ -188,7 +188,7 @@ for (const [srcRel, destRel] of AUDIO_MAP) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. 3D HD-2D Tileset (1024x512 — Strictly within ARM 1024x1024 Budget)
+// 3. 3D 2.5HD Tileset (1024x512 — Strictly within ARM 1024x1024 Budget)
 // ---------------------------------------------------------------------------
 function r3(v) {
   return Math.round(v * 1000) / 1000;
@@ -384,7 +384,7 @@ putJson('tilesets/emberfall/tiles.json', {
 });
 
 // ---------------------------------------------------------------------------
-// 4. Multi-Action HD-2D Character Sprites Linked to Real Kenney .glb Rigs
+// 4. Multi-Action 2.5HD Character Sprites Linked to Real Kenney .glb Rigs
 // ---------------------------------------------------------------------------
 const OVERLAY_SPECS = [
   {
@@ -2369,7 +2369,7 @@ putJson('manifest.json', {
   kind: 'game',
   formatVersion: '1.1.0',
   description:
-    'Flagship PixoSpritz HD-2D spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.',
+    'Flagship PixoSpritz 2.5HD spritz built with official Kenney CC0 3D kits (Fantasy Town, Castle, Mini Dungeon, Mini Characters), studio OGG audio stems & foley, modular Character Designer overlays, universal State DB, VFX timelines, SpritzCut @mode live cutscenes, BYOC avatar support, and federated pxz:// portals.',
   author: 'PixoSpritz',
   initialZones: ['lantern_square'],
   maps: ['lantern_square', 'clockwork_bridge', 'obsidian_sanctum'],
@@ -2460,6 +2460,8 @@ putJson('manifest.json', {
     sfxVolume: 0.9,
     language: 'en',
   },
+  locales: ['en', 'fr'],
+  defaultLocale: 'en',
   saveConfig: {
     slots: 3,
     autosave: true,

@@ -7,7 +7,12 @@
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createEmailTransport } from './emailTransport.js';
+
+const require = createRequire(import.meta.url);
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
@@ -22,8 +27,6 @@ function verifyPassword(password, stored) {
   if (derived.length !== expected.length) return false;
   return crypto.timingSafeEqual(derived, expected);
 }
-
-import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SHARED_ECOSYSTEM_JSON = path.resolve(
@@ -62,6 +65,13 @@ const DEFAULT_CATALOG = SHARED_SEED.catalog;
 export class EcosystemStore {
   constructor(options = {}) {
     this.filePath = options.filePath || null;
+    this.storage =
+      options.storage ||
+      (this.filePath && /\.(sqlite|sqlite3|db)$/i.test(this.filePath) ? 'sqlite' : 'json');
+    this.seedDemo = options.seedDemo ?? process.env.PIXOS_SEED_DEMO === '1';
+    this.emailTransport = options.emailTransport || createEmailTransport();
+    this._db = null;
+
     this.users = new Map();
     this.catalog = new Map();
     this.orders = new Map();
@@ -71,7 +81,148 @@ export class EcosystemStore {
     this.tutorials = [...DEFAULT_TUTORIALS];
 
     this._seedDefaults();
-    this._loadFromDisk();
+    if (this.storage === 'sqlite' && this.filePath) {
+      this._initSqlite();
+    } else {
+      this._loadFromDisk();
+    }
+  }
+
+  _initSqlite() {
+    const { DatabaseSync } = require('node:sqlite');
+    if (this.filePath !== ':memory:') {
+      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    }
+    this._db = new DatabaseSync(this.filePath);
+    this._db.exec(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT UNIQUE NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS catalog (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS download_tokens (
+        token TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS universes (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL
+      );
+    `);
+
+    const loadRows = table => this._db.prepare(`SELECT data FROM ${table}`).all();
+    const dbUsers = loadRows('users');
+    const dbCatalog = loadRows('catalog');
+    const dbOrders = loadRows('orders');
+    const dbTokens = loadRows('download_tokens');
+    const dbUniverses = loadRows('universes');
+
+    for (const row of dbUsers) {
+      const u = JSON.parse(row.data);
+      this.users.set(u.id, u);
+    }
+    for (const row of dbCatalog) {
+      const c = JSON.parse(row.data);
+      this.catalog.set(c.id, c);
+    }
+    for (const row of dbOrders) {
+      const o = JSON.parse(row.data);
+      this.orders.set(o.id, o);
+    }
+    for (const row of dbTokens) {
+      const t = JSON.parse(row.data);
+      this.downloadTokens.set(t.token, t);
+    }
+    for (const row of dbUniverses) {
+      const u = JSON.parse(row.data);
+      this.universes.set(u.id, u);
+    }
+
+    // Ensure seeded defaults are persisted on first boot
+    this._runSqliteTransaction(() => {
+      const insCat = this._db.prepare('INSERT OR IGNORE INTO catalog (id, data) VALUES (?, ?)');
+      for (const item of this.catalog.values()) {
+        insCat.run(item.id, JSON.stringify(item));
+      }
+      const insUni = this._db.prepare('INSERT OR IGNORE INTO universes (id, data) VALUES (?, ?)');
+      for (const uni of this.universes.values()) {
+        insUni.run(uni.id, JSON.stringify(uni));
+      }
+      const insUser = this._db.prepare(
+        'INSERT OR IGNORE INTO users (id, email, data) VALUES (?, ?, ?)'
+      );
+      for (const user of this.users.values()) {
+        insUser.run(user.id, user.email, JSON.stringify(user));
+      }
+    });
+  }
+
+  _runSqliteTransaction(fn) {
+    if (!this._db) return fn();
+    this._db.exec('BEGIN');
+    try {
+      const res = fn();
+      this._db.exec('COMMIT');
+      return res;
+    } catch (err) {
+      try {
+        this._db.exec('ROLLBACK');
+      } catch {
+        // ignore rollback error
+      }
+      throw err;
+    }
+  }
+
+  _upsertSqliteUser(user) {
+    if (!this._db || !user) return;
+    this._db
+      .prepare('INSERT OR REPLACE INTO users (id, email, data) VALUES (?, ?, ?)')
+      .run(user.id, user.email, JSON.stringify(user));
+  }
+
+  _upsertSqliteCatalog(item) {
+    if (!this._db || !item) return;
+    this._db
+      .prepare('INSERT OR REPLACE INTO catalog (id, data) VALUES (?, ?)')
+      .run(item.id, JSON.stringify(item));
+  }
+
+  _upsertSqliteOrder(order) {
+    if (!this._db || !order) return;
+    this._db
+      .prepare('INSERT OR REPLACE INTO orders (id, data) VALUES (?, ?)')
+      .run(order.id, JSON.stringify(order));
+  }
+
+  _upsertSqliteToken(tokenRecord) {
+    if (!this._db || !tokenRecord) return;
+    this._db
+      .prepare('INSERT OR REPLACE INTO download_tokens (token, order_id, data) VALUES (?, ?, ?)')
+      .run(tokenRecord.token, tokenRecord.orderId, JSON.stringify(tokenRecord));
+  }
+
+  _upsertSqliteUniverse(universe) {
+    if (!this._db || !universe) return;
+    this._db
+      .prepare('INSERT OR REPLACE INTO universes (id, data) VALUES (?, ?)')
+      .run(universe.id, JSON.stringify(universe));
+  }
+
+  close() {
+    if (this._db) {
+      this._db.close();
+      this._db = null;
+    }
   }
 
   _seedDefaults() {
@@ -81,8 +232,8 @@ export class EcosystemStore {
     for (const uni of DEFAULT_UNIVERSES) {
       this.universes.set(uni.id, { ...uni });
     }
-    // Seed a demo creator account for immediate exploration
-    if (!this.users.has('creator-demo')) {
+    // Demo creator account is only seeded when explicitly opted in via PIXOS_SEED_DEMO=1
+    if (this.seedDemo && !this.users.has('creator-demo')) {
       this.users.set('creator-demo', {
         id: 'creator-demo',
         email: 'creator@pixospritz.dev',
@@ -126,6 +277,16 @@ export class EcosystemStore {
 
   _persist() {
     if (!this.filePath) return;
+    if (this.storage === 'sqlite' && this._db) {
+      this._runSqliteTransaction(() => {
+        for (const user of this.users.values()) this._upsertSqliteUser(user);
+        for (const item of this.catalog.values()) this._upsertSqliteCatalog(item);
+        for (const order of this.orders.values()) this._upsertSqliteOrder(order);
+        for (const tok of this.downloadTokens.values()) this._upsertSqliteToken(tok);
+        for (const uni of this.universes.values()) this._upsertSqliteUniverse(uni);
+      });
+      return;
+    }
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
       fs.writeFileSync(
@@ -152,6 +313,26 @@ export class EcosystemStore {
     const safe = { ...user };
     delete safe.passwordHash;
     return safe;
+  }
+
+  _dispatchReceiptEmail(receipt) {
+    if (!this.emailTransport || typeof this.emailTransport.send !== 'function') {
+      return;
+    }
+    Promise.resolve(
+      this.emailTransport.send({
+        to: receipt.to,
+        subject: receipt.subject,
+        text: receipt.previewText,
+      })
+    )
+      .then(result => {
+        if (result && typeof result === 'object') {
+          receipt.deliveryStatus = result.deliveryStatus || receipt.deliveryStatus;
+          if (result.sentAt) receipt.sentAt = result.sentAt;
+        }
+      })
+      .catch(() => {});
   }
 
   registerUser({ email, password, username, displayName, studioName = '' }) {
@@ -188,7 +369,11 @@ export class EcosystemStore {
       createdAt: new Date().toISOString(),
     };
     this.users.set(id, record);
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUser(record));
+    } else {
+      this._persist();
+    }
     return this._sanitizeUser(record);
   }
 
@@ -223,7 +408,11 @@ export class EcosystemStore {
     if (typeof patch.bio === 'string') {
       user.bio = patch.bio.trim().slice(0, 280);
     }
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUser(user));
+    } else {
+      this._persist();
+    }
     return this._sanitizeUser(user);
   }
 
@@ -261,8 +450,6 @@ export class EcosystemStore {
     const requestedPrice = Math.max(0, Math.round(Number(input.priceCents ?? 0) || 0));
     const isAdmin = user.role === 'admin';
 
-    // Launch policy: creators can freely publish games to the Game Gallery.
-    // No creator selling at launch — only platform admin may list official .pxpack assets.
     if (type === 'game' && requestedPrice > 0) {
       const err = new Error(
         'All Game Gallery submissions are free at launch. Creator monetization arrives in a post-launch update.'
@@ -313,13 +500,21 @@ export class EcosystemStore {
     };
     this.catalog.set(id, listing);
 
+    let updatedUni = null;
     if (listing.universeId && this.universes.has(listing.universeId)) {
-      const uni = this.universes.get(listing.universeId);
-      if (type === 'game') uni.spritzCount = (uni.spritzCount || 0) + 1;
-      else uni.assetPackCount = (uni.assetPackCount || 0) + 1;
+      updatedUni = this.universes.get(listing.universeId);
+      if (type === 'game') updatedUni.spritzCount = (updatedUni.spritzCount || 0) + 1;
+      else updatedUni.assetPackCount = (updatedUni.assetPackCount || 0) + 1;
     }
 
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._upsertSqliteCatalog(listing);
+        if (updatedUni) this._upsertSqliteUniverse(updatedUni);
+      });
+    } else {
+      this._persist();
+    }
     return listing;
   }
 
@@ -334,6 +529,13 @@ export class EcosystemStore {
       return item;
     });
 
+    const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
+    if (totalCents > 0) {
+      const err = new Error('Paid items must be purchased via Stripe Checkout.');
+      err.statusCode = 403;
+      throw err;
+    }
+
     const isAccount = mode === 'account' && userId && this.users.has(userId);
     const cleanGuestEmail = String(guestEmail || '')
       .trim()
@@ -346,10 +548,10 @@ export class EcosystemStore {
 
     const user = isAccount ? this.users.get(userId) : null;
     const recipientEmail = isAccount ? user.email : cleanGuestEmail;
-    const totalCents = items.reduce((sum, item) => sum + (item.priceCents || 0), 0);
     const orderId = `ord-${crypto.randomUUID().slice(0, 10)}`;
     const now = new Date().toISOString();
 
+    const mintedTokens = [];
     const downloadLinks = items.map(item => {
       const token = `dl_${crypto.randomBytes(12).toString('hex')}`;
       const tokenRecord = {
@@ -362,9 +564,11 @@ export class EcosystemStore {
         ownerUserId: isAccount ? user.id : null,
         recipientEmail,
         downloadsUsed: 0,
+        revoked: false,
         createdAt: now,
       };
       this.downloadTokens.set(token, tokenRecord);
+      mintedTokens.push(tokenRecord);
       return {
         itemId: item.id,
         title: item.title,
@@ -384,15 +588,18 @@ export class EcosystemStore {
       receiptId: `rcpt-${orderId.slice(4)}`,
       to: recipientEmail,
       subject: `Your PixoSpritz Receipt & Download Links (${orderId})`,
-      sentAt: now,
+      sentAt: null,
+      deliveryStatus: 'dev-logged',
       deliveryMode: isAccount ? 'account-and-email' : 'guest-email',
       totalCents,
       downloadLinks,
       previewText: `Thank you for supporting PixoSpritz creators! Order ${orderId} includes ${items.map(i => i.title).join(', ')}.`,
     };
+    this._dispatchReceiptEmail(receipt);
 
     const order = {
       id: orderId,
+      status: 'paid',
       mode: isAccount ? 'account' : 'guest',
       userId: isAccount ? user.id : null,
       email: recipientEmail,
@@ -410,7 +617,15 @@ export class EcosystemStore {
     };
 
     this.orders.set(orderId, order);
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._upsertSqliteOrder(order);
+        for (const tok of mintedTokens) this._upsertSqliteToken(tok);
+        if (user) this._upsertSqliteUser(user);
+      });
+    } else {
+      this._persist();
+    }
     return order;
   }
 
@@ -462,7 +677,11 @@ export class EcosystemStore {
       createdAt: now,
     };
     this.orders.set(orderId, order);
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
+    } else {
+      this._persist();
+    }
     return { order, items };
   }
 
@@ -478,6 +697,7 @@ export class EcosystemStore {
     }
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const mintedTokens = [];
     const downloadLinks = order.items.map(line => {
       const catalogItem = this.catalog.get(line.id);
       const token = `dl_${crypto.randomBytes(16).toString('hex')}`;
@@ -491,10 +711,12 @@ export class EcosystemStore {
         ownerUserId: order.userId || null,
         recipientEmail: order.email,
         downloadsUsed: 0,
+        revoked: false,
         expiresAt,
         createdAt: now,
       };
       this.downloadTokens.set(token, tokenRecord);
+      mintedTokens.push(tokenRecord);
       return {
         itemId: line.id,
         title: line.title,
@@ -504,11 +726,12 @@ export class EcosystemStore {
         url: `/api/downloads/${token}`,
       };
     });
+    let updatedUser = null;
     if (order.userId && this.users.has(order.userId)) {
-      const user = this.users.get(order.userId);
-      const owned = new Set(user.purchasedItemIds || []);
+      updatedUser = this.users.get(order.userId);
+      const owned = new Set(updatedUser.purchasedItemIds || []);
       for (const line of order.items) owned.add(line.id);
-      user.purchasedItemIds = [...owned];
+      updatedUser.purchasedItemIds = [...owned];
     }
     order.status = 'paid';
     order.paidAt = now;
@@ -519,26 +742,124 @@ export class EcosystemStore {
       receiptId: `rcpt-${order.id.slice(4)}`,
       to: order.email,
       subject: `Your PixoSpritz Receipt & Download Links (${order.id})`,
-      sentAt: now,
+      sentAt: null,
+      deliveryStatus: 'dev-logged',
       deliveryMode: order.userId ? 'account-and-email' : 'guest-email',
       totalCents: order.totalCents,
       downloadLinks,
       previewText: `Thank you for supporting PixoSpritz! Order ${order.id} includes ${order.items.map(i => i.title).join(', ')}.`,
     };
-    this._persist();
+    this._dispatchReceiptEmail(order.receipt);
+
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._upsertSqliteOrder(order);
+        for (const tok of mintedTokens) this._upsertSqliteToken(tok);
+        if (updatedUser) this._upsertSqliteUser(updatedUser);
+      });
+    } else {
+      this._persist();
+    }
     return order;
+  }
+
+  /**
+   * Revokes a refunded or disputed order: marks order status, invalidates all
+   * download tokens tied to the order, and removes entitlements unless granted
+   * by another active paid order.
+   */
+  revokeOrder(orderId, reason = 'refunded') {
+    const order = this.orders.get(orderId);
+    if (!order) return null;
+    const now = new Date().toISOString();
+    order.status = reason;
+    order.revokedAt = now;
+
+    const updatedTokens = [];
+    for (const tok of this.downloadTokens.values()) {
+      if (tok.orderId === order.id) {
+        tok.revoked = true;
+        tok.revokedAt = now;
+        updatedTokens.push(tok);
+      }
+    }
+
+    let updatedUser = null;
+    if (order.userId && this.users.has(order.userId)) {
+      updatedUser = this.users.get(order.userId);
+      const stillOwnedByOtherOrders = new Set();
+      for (const other of this.orders.values()) {
+        if (other.id !== order.id && other.userId === order.userId && other.status === 'paid') {
+          for (const line of other.items || []) stillOwnedByOtherOrders.add(line.id);
+        }
+      }
+      const revokedIds = new Set((order.items || []).map(l => l.id));
+      updatedUser.purchasedItemIds = (updatedUser.purchasedItemIds || []).filter(
+        id => !revokedIds.has(id) || stillOwnedByOtherOrders.has(id)
+      );
+    }
+
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._upsertSqliteOrder(order);
+        for (const tok of updatedTokens) this._upsertSqliteToken(tok);
+        if (updatedUser) this._upsertSqliteUser(updatedUser);
+      });
+    } else {
+      this._persist();
+    }
+    return order;
+  }
+
+  /**
+   * Marks an unpaid pending Stripe Checkout session as expired.
+   */
+  expireOrder(orderId) {
+    const order = this.orders.get(orderId);
+    if (!order || order.status === 'paid') return order || null;
+    order.status = 'expired';
+    order.expiredAt = new Date().toISOString();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteOrder(order));
+    } else {
+      this._persist();
+    }
+    return order;
+  }
+
+  /**
+   * Finds an order by Stripe payment intent ID or session ID.
+   */
+  findOrderByStripeRef({ orderId = null, paymentIntentId = null, stripeSessionId = null } = {}) {
+    if (orderId && this.orders.has(orderId)) return this.orders.get(orderId);
+    for (const order of this.orders.values()) {
+      if (paymentIntentId && order.stripePaymentIntentId === paymentIntentId) return order;
+      if (stripeSessionId && order.stripeSessionId === stripeSessionId) return order;
+    }
+    return null;
   }
 
   resolveDownloadToken(token) {
     const record = this.downloadTokens.get(token);
-    if (!record) return null;
+    if (!record || record.revoked) return null;
     if (record.expiresAt && Date.parse(record.expiresAt) < Date.now()) {
+      return null;
+    }
+    const order = this.orders.get(record.orderId);
+    if (order && (order.status === 'refunded' || order.status === 'expired')) {
       return null;
     }
     record.downloadsUsed += 1;
     const item = this.catalog.get(record.itemId);
     if (item) item.downloads = (item.downloads || 0) + 1;
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => {
+        this._upsertSqliteToken(record);
+        if (item) this._upsertSqliteCatalog(item);
+      });
+    } else {
+      this._persist();
+    }
     return {
       ...record,
       item: item
@@ -547,6 +868,7 @@ export class EcosystemStore {
             title: item.title,
             format: item.format,
             manifestUrl: item.manifestUrl || null,
+            downloadPath: item.downloadPath || null,
           }
         : null,
     };
@@ -562,7 +884,7 @@ export class EcosystemStore {
       .filter(Boolean)
       .map(item => {
         const existingToken = [...this.downloadTokens.values()].find(
-          t => t.ownerUserId === userId && t.itemId === item.id
+          t => !t.revoked && t.ownerUserId === userId && t.itemId === item.id
         );
         return {
           ...item,
@@ -573,6 +895,7 @@ export class EcosystemStore {
       });
 
     const totalRevenueCents = [...this.orders.values()].reduce((sum, order) => {
+      if (order.status === 'refunded' || order.status === 'expired') return sum;
       for (const line of order.items) {
         const item = this.catalog.get(line.id);
         if (item && item.creatorId === userId) sum += line.priceCents || 0;
@@ -618,7 +941,11 @@ export class EcosystemStore {
       createdAt: new Date().toISOString(),
     };
     this.universes.set(id, universe);
-    this._persist();
+    if (this._db) {
+      this._runSqliteTransaction(() => this._upsertSqliteUniverse(universe));
+    } else {
+      this._persist();
+    }
     return universe;
   }
 

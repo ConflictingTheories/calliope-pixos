@@ -1,3 +1,26 @@
-Ranger Lyra: Hey! The Iron Sentinel locked the Sky Spire gate and scattered the citadel's gold across the ledges!
-Hero: Leave it to me - I'll sprint the rooftops, gather the relics, and clear the plaza!
+# Skyward Citadel — Act I: The Rooftop Heist
+@char Hero sprite=sprites/hero.json portrait=textures/portraits/hero.png
+@char Lyra sprite=sprites/lyra_npc.json portrait=textures/portraits/lyra_npc.png
+@transition bayer_fade [duration=450]
+@camera zoom 10.4 [duration=550]
+@vfx vfx/sun_relic_burst.vfx.json
+Lyra: Keep your footing, Caelum! The Iron Sentinel sealed the Sky Spire summit gate and scattered the Sunlit Keep's relics across the upper battlements.
+Hero: Classic citadel lockdown. How high is the climb to the summit gate?
+Lyra: Two tiers of sheer stone—you will need a running jump [Shift + Space] to clear the ramparts, and a Sprint Lunge [Shift + J] to crack the Sentinel's bronze plating.
+? Take the Rooftop Relic Route (Hunt the Sun Jewel first) -> route_relic
+? Challenge the Iron Sentinel head-on for the Citadel Key -> route_duel
+
+@label route_relic
+@do setFlag sky_route relic
+Lyra: Smart thief's instinct. Scale the western parapet for the Sun Jewel and check the Skyward Chest—then sweep east for the Heart Crystal if you take a hit!
+Hero: Watch the horizon, Lyra. I will be back before the sundial shifts.
+@camera pop 300
+@end
+
+@label route_duel
+@do setFlag sky_route duel
+@vfx vfx/sky_slash.vfx.json
+Hero: No detours. I break the Iron Sentinel, take the Citadel Key, and climb straight for the Spire Guardian.
+Lyra: Watch its patrol arc near the central plaza—strike while sprinting for bonus critical damage!
+@camera pop 300
 @end

@@ -322,7 +322,7 @@ putJson('tilesets/skyward/tiles.json', {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Multi-Action HD-2D Character Sprites (96x128 native) + Linked PixoScript Declarations
+// 3. Multi-Action 2.5HD Character Sprites (96x128 native) + Linked PixoScript Declarations
 // ---------------------------------------------------------------------------
 const SPRITE_SPECS = {
   hero: {
@@ -1159,7 +1159,7 @@ putJson('manifest.json', {
   format: 'pixozine',
   formatVersion: '1.1.0',
   description:
-    'Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action HD-2D sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.',
+    'Action-Platformer showcase built with real 3D .obj/.mtl/.glb assets, multi-action 2.5HD sprites (walk, run, jump, attack, pickup, talk), real-time enemy combat, and multi-tier 3D maps.',
   author: 'PixoSpritz',
   initialZones: ['sunlit_keep'],
   maps: ['sunlit_keep', 'sky_spire'],
@@ -1182,6 +1182,16 @@ putJson('manifest.json', {
   ],
   audio: importedAudio,
   cutscenes: ['cutscenes/lyra_talk.pxc', 'cutscenes/victory.pxc'],
+  byoc: {
+    enabled: true,
+    policy: 'universe',
+    allowedUniverses: ['pixospritz-festival'],
+    allowCrossWorldWardrobe: true,
+    allowCrossWorldItems: true,
+    allowCrossWorldSkills: true,
+    allowCrossWorldStats: false,
+    resetToLevel1: false,
+  },
   scripts: writtenFiles.filter(f => f.startsWith('scripts/')),
   triggers: writtenFiles.filter(f => f.startsWith('triggers/')),
   spriteAnimations: {

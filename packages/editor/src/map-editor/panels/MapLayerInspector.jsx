@@ -9,7 +9,7 @@
 
 import PropTypes from 'prop-types';
 import { ExternalLink } from 'lucide-react';
-import { Button, Input, InputNumber, SelectPicker } from '../../ui';
+import { Button, Input, InputNumber, SelectPicker } from '@pixospritz/ui/studio';
 import { AssetPicker } from '../../shared/components/AssetPicker.jsx';
 import VfxPicker from '../../shared/components/VfxPicker.jsx';
 import { resolveScriptAssetPath } from '../../shared/scriptPaths.js';

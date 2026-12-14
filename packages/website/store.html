@@ -1,152 +1,214 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="PixoSpritz Asset Library — Download free verified .pxpack bundles (48×64 hero overlays, pixel VFX, tilesets, UI themes, and audio) or import them straight into PixoSpritz Studio."
+    />
+    <title>Asset Library — PixoSpritz</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description"
-    content="PixoSpritz Asset Library — Download free verified .pxpack bundles (48×64 hero overlays, pixel VFX, tilesets, UI themes, and audio) or import them straight into PixoSpritz Studio.">
-  <title>Asset Library — PixoSpritz</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-</head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b0d13"
+              stroke-width="2.2"
+              stroke-linecap="square"
+            >
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <rect x="7" y="6" width="10" height="6" />
+              <path d="M8 16h3M15 16h1" />
+            </svg>
+          </span>
+          <span>PixoSpritz</span>
+          <span class="brand__tag">.pxz</span>
+        </a>
 
-<body>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="index.html" class="brand">
-        <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
-            <rect x="4" y="3" width="16" height="18" rx="2" />
-            <rect x="7" y="6" width="10" height="6" />
-            <path d="M8 16h3M15 16h1" />
-          </svg>
-        </span>
-        <span>PixoSpritz</span>
-        <span class="brand__tag">.pxz</span>
-      </a>
-
-      <nav aria-label="Primary">
-        <ul class="nav-links" id="navMenu">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="games.html">Game Gallery</a></li>
-          <li><a href="store.html" class="is-active">Asset Library</a></li>
-          <li><a href="docs.html">Docs</a></li>
-          <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
-        </ul>
-      </nav>
-
-      <div class="nav-actions">
-        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
-        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
-      </div>
-
-      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <main>
-    <section class="page-hero">
-      <div class="container page-hero__top">
-        <div>
-          <div class="eyebrow eyebrow--teal">Verified .pxpack Bundles · 2.5HD &amp; BYOC</div>
-          <h1>Asset Library</h1>
-          <p>
-            Drop-in 2.5HD tilesets, 48×64 <strong>Bring Your Own Character</strong> hero overlays, native pixel-art
-            VFX grimoires, 9-slice dialogue frames, and OGG audio loops — tuned for Shared Universes and free to import
-            straight into PixoSpritz Studio.
-          </p>
-        </div>
-        <span class="badge badge--gold" id="assetResultCount">Loading packs…</span>
-      </div>
-    </section>
-
-    <section id="asset-store" class="section" style="padding-top:32px;min-height:60vh;">
-      <div class="container">
-        <div class="notice-bar" role="note">
-          <span><strong>Free starter packs at launch</strong> — every <code>.pxpack</code> below downloads directly with
-            no account required, or opens straight in Studio via <strong>Import in Studio</strong>.</span>
-          <a href="docs.html?topic=modding-packs" class="text-link">Pack Format Guide →</a>
-        </div>
-
-        <div class="toolbar">
-          <input type="search" id="assetSearchInput" class="input input--grow"
-            placeholder="Search tilesets, 48×64 overlays, pixel VFX, audio, UI…" aria-label="Search asset packs">
-          <select id="assetCategoryFilter" class="select" aria-label="Filter by category">
-            <option value="all">All Categories</option>
-            <option value="Characters & Avatars">Characters &amp; Avatars</option>
-            <option value="VFX & Shaders">VFX &amp; Shaders</option>
-            <option value="Tilesets & Props">Tilesets &amp; Props</option>
-            <option value="Audio & SFX">Audio &amp; SFX</option>
-            <option value="UI & Themes">UI &amp; Themes</option>
-          </select>
-          <select id="assetUniverseFilter" class="select" aria-label="Filter by Shared Universe">
-            <option value="all">All Shared Universes</option>
-          </select>
-        </div>
-
-        <div id="assetStoreGrid" class="card-grid"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="site-footer__grid">
-        <div>
-          <a href="index.html" class="brand" style="margin-bottom:12px;">
-            <span class="brand__mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
-                <rect x="4" y="3" width="16" height="18" rx="2" />
-                <rect x="7" y="6" width="10" height="6" />
-                <path d="M8 16h3M15 16h1" />
-              </svg>
-            </span>
-            <span>PixoSpritz</span>
-          </a>
-          <p>Verified <code>.pxpack</code> starter kits tuned for PixoSpritz Studio and Shared Universes.</p>
-        </div>
-        <div>
-          <h4>Ecosystem</h4>
-          <ul>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="navMenu">
             <li><a href="index.html">Home</a></li>
-            <li><a href="games.html">Game Gallery &amp; Universes</a></li>
-            <li><a href="editor/index.html?mode=demo" target="_blank" rel="noopener">PixoSpritz Studio</a></li>
-            <li><a href="console/index.html" target="_blank" rel="noopener">PixoSpritz Console</a></li>
+            <li><a href="games.html">Game Gallery</a></li>
+            <li><a href="store.html" class="is-active">Asset Library</a></li>
+            <li><a href="docs.html">Docs</a></li>
+            <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
           </ul>
+        </nav>
+
+        <div class="nav-actions">
+          <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+            >Console</a
+          >
+          <a
+            href="editor/index.html?mode=demo"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary btn-sm"
+            >Open Studio</a
+          >
         </div>
-        <div>
-          <h4>Documentation</h4>
-          <ul>
-            <li><a href="docs.html?topic=modding-packs">Modding &amp; Asset Packs</a></li>
-            <li><a href="docs.html?topic=editor-guide">Studio IDE Guide</a></li>
-            <li><a href="docs.html?topic=cutscenes-vfx">Cutscenes &amp; VFX</a></li>
-          </ul>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-hero">
+        <div class="container page-hero__top">
+          <div>
+            <div class="eyebrow eyebrow--teal">Verified .pxpack Bundles · 2.5HD &amp; BYOC</div>
+            <h1>Asset Library</h1>
+            <p>
+              Drop-in 2.5HD tilesets, 48×64 <strong>Bring Your Own Character</strong> hero overlays,
+              native pixel-art VFX grimoires, 9-slice dialogue frames, and OGG audio loops — tuned
+              for Shared Universes and free to import straight into PixoSpritz Studio.
+            </p>
+          </div>
+          <span class="badge badge--gold" id="assetResultCount">Loading packs…</span>
         </div>
-        <div>
-          <h4>Community</h4>
-          <ul>
-            <li><a href="https://github.com/ConflictingTheories/calliope-pixos" target="_blank"
-                rel="noopener noreferrer">GitHub Repository</a></li>
-            <li><a href="https://github.com/ConflictingTheories/calliope-pixos/discussions" target="_blank"
-                rel="noopener noreferrer">Creator Discussions</a></li>
-          </ul>
+      </section>
+
+      <section id="asset-store" class="section" style="padding-top: 32px; min-height: 60vh">
+        <div class="container">
+          <div class="notice-bar" role="note">
+            <span
+              ><strong>Free starter packs at launch</strong> — every <code>.pxpack</code> below
+              downloads directly with no account required, or opens straight in Studio via
+              <strong>Import in Studio</strong>.</span
+            >
+            <a href="docs.html?topic=modding-packs" class="text-link">Pack Format Guide →</a>
+          </div>
+
+          <div class="toolbar">
+            <input
+              type="search"
+              id="assetSearchInput"
+              class="input input--grow"
+              placeholder="Search tilesets, 48×64 overlays, pixel VFX, audio, UI…"
+              aria-label="Search asset packs"
+            />
+            <select id="assetCategoryFilter" class="select" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="Characters & Avatars">Characters &amp; Avatars</option>
+              <option value="VFX & Shaders">VFX &amp; Shaders</option>
+              <option value="Tilesets & Props">Tilesets &amp; Props</option>
+              <option value="Audio & SFX">Audio &amp; SFX</option>
+              <option value="UI & Themes">UI &amp; Themes</option>
+            </select>
+            <select id="assetUniverseFilter" class="select" aria-label="Filter by Shared Universe">
+              <option value="all">All Shared Universes</option>
+            </select>
+          </div>
+
+          <div id="assetStoreGrid" class="card-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="site-footer__grid">
+          <div>
+            <a href="index.html" class="brand" style="margin-bottom: 12px">
+              <span class="brand__mark" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#0b0d13"
+                  stroke-width="2.2"
+                  stroke-linecap="square"
+                >
+                  <rect x="4" y="3" width="16" height="18" rx="2" />
+                  <rect x="7" y="6" width="10" height="6" />
+                  <path d="M8 16h3M15 16h1" />
+                </svg>
+              </span>
+              <span>PixoSpritz</span>
+            </a>
+            <p>
+              Verified <code>.pxpack</code> starter kits tuned for PixoSpritz Studio and Shared
+              Universes.
+            </p>
+          </div>
+          <div>
+            <h4>Ecosystem</h4>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="games.html">Game Gallery &amp; Universes</a></li>
+              <li>
+                <a href="editor/index.html?mode=demo" target="_blank" rel="noopener"
+                  >PixoSpritz Studio</a
+                >
+              </li>
+              <li>
+                <a href="console/index.html" target="_blank" rel="noopener">PixoSpritz Console</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4>Documentation</h4>
+            <ul>
+              <li><a href="docs.html?topic=modding-packs">Modding &amp; Asset Packs</a></li>
+              <li><a href="docs.html?topic=editor-guide">Studio IDE Guide</a></li>
+              <li><a href="docs.html?topic=cutscenes-vfx">Cutscenes &amp; VFX</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Community</h4>
+            <ul>
+              <li>
+                <a
+                  href="https://github.com/ConflictingTheories/calliope-pixos"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >GitHub Repository</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/ConflictingTheories/calliope-pixos/discussions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Creator Discussions</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="site-footer__bottom">
+          <span>© 2026 PixoSpritz. Starter packs are free to use in your worlds.</span>
+          <span>Format: <code>.pxpack</code></span>
         </div>
       </div>
-      <div class="site-footer__bottom">
-        <span>© 2026 PixoSpritz. Starter packs are free to use in your worlds.</span>
-        <span>Format: <code>.pxpack</code></span>
-      </div>
-    </div>
-  </footer>
+    </footer>
 
-  <script src="config.js"></script>
-  <script src="js/site.js"></script>
-  <script src="js/ecosystem.js"></script>
-</body>
-
+    <script src="config.js"></script>
+    <script src="js/site.js"></script>
+    <script src="js/ecosystem.js"></script>
+  </body>
 </html>

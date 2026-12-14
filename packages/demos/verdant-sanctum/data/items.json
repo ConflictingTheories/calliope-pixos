@@ -1,0 +1,14 @@
+[
+  {
+    "id": "sunblade_relic",
+    "name": "Sunblade Relic",
+    "kind": "relic",
+    "effect": "Purifies Blight on hit"
+  },
+  {
+    "id": "dewdrop_elixir",
+    "name": "Dewdrop Elixir",
+    "kind": "consumable",
+    "effect": "Restores 100 HP & 30 MP"
+  }
+]

@@ -36,6 +36,7 @@ return function(time, params)
     pixos.play_sfx('audio/sfx/sfx_holy_beam.wav')
     pixos.play_pixel_vfx('spirit_storm', { targetId = 'aurelion_boss' })
     pixos.play_pixel_vfx('meteor_rain', { targetId = 'aurelion_boss' })
+    if pixos.unlock_trophy then pixos.unlock_trophy('astral_summon', 'Celestial Caller') end
     pixos.pulse_radial_blur(0.38, 320)
     pixos.screen_shake(0.45, 280)
     AstralBattle.bossHp = math.max(0, AstralBattle.bossHp - 520000)
@@ -54,9 +55,11 @@ return function(time, params)
   if AstralBattle.bossHp <= 0 then
     pixos.hide_action_menu()
     pixos.hide_interaction_prompt()
+    if pixos.destroy_sprite then pixos.destroy_sprite('aurelion_boss') end
     pixos.play_sfx('audio/sfx/sfx_victory.wav')
     pixos.flash_screen(1, 1, 1, 500)
     pixos.set_flag('aurelion_defeated', true)
+    if pixos.unlock_trophy then pixos.unlock_trophy('astral_eclipse', 'Eclipse Breaker') end
     pixos.show_banner('ECLIPSE SHATTERED! AURELION DEFEATED!', '#facc15', 2400)
     pixos.reset_hud()
     pixos.set_mode('explore')

@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
 import Editor, { loader } from '@monaco-editor/react';
-import { Badge, Button } from '../ui';
+import { Badge, Button } from '@pixospritz/ui/studio';
 
 // Import Monaco with pre-configured web workers
 import { monaco } from '../monaco-setup.js';
@@ -27,6 +27,8 @@ import {
 // (UX Phase 2) Live pixoscript diagnostics (finding A5.1) — errors
 // surface in the editor, not only at play time.
 import { lintPixoScript, toMonacoMarkers } from './pixoscript-lint.js';
+import VisualEventBuilder from './VisualEventBuilder.jsx';
+import { VISUAL_EVENT_MARKER } from './visualEventCompiler.js';
 
 // Configure Monaco to use local bundle instead of CDN
 loader.config({ monaco });
@@ -86,6 +88,11 @@ function ScriptEditor({
   // (UX Phase 2) Live diagnostics: { errors, warnings } for the pill.
   const [diagCounts, setDiagCounts] = useState({ errors: 0, warnings: 0 });
   const [runStatus, setRunStatus] = useState(null);
+  const [viewMode, setViewMode] = useState(() =>
+    String(initialContent || '').includes(VISUAL_EVENT_MARKER.trim()) ? 'split' : 'code'
+  ); // 'code' | 'visual' | 'split'
+  const isPixoScript =
+    lang === 'pixoscript' || lang === 'lua' || /\.pxs$/i.test(documentPath || '');
   const [editorThemeMode, setEditorThemeMode] = useState(() =>
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-theme') === 'light'
@@ -161,6 +168,12 @@ function ScriptEditor({
       setHasChanges(false);
     }
   }, [initialContent]);
+
+  useEffect(() => {
+    setViewMode(
+      String(initialContent || '').includes(VISUAL_EVENT_MARKER.trim()) ? 'split' : 'code'
+    );
+  }, [documentPath, initialContent]);
 
   // Update lang when props or documentPath change
   useEffect(() => {
@@ -339,7 +352,7 @@ function ScriptEditor({
           border: '1px solid var(--color-border-default)',
         }}
       >
-        {modeScriptMatch && (
+        {(isPixoScript || modeScriptMatch) && (
           <div
             style={{
               display: 'flex',
@@ -350,78 +363,124 @@ function ScriptEditor({
               background: 'var(--color-bg-elevated)',
               borderBottom: '1px solid var(--color-border-subtle)',
               fontSize: 12,
+              flexWrap: 'wrap',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span>
-                🎮 Mode: <strong>{modeScriptMatch[1]}</strong>
-              </span>
-              {onOpenAsset &&
-                ['setup.pxs', 'update.pxs', 'mode.json'].map(sibling => (
-                  <Button
-                    key={sibling}
-                    size="xs"
-                    appearance={modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'subtle'}
-                    onClick={() =>
-                      onOpenAsset(`modes/${modeScriptMatch[1]}/${sibling}`, { openRaw: true })
-                    }
-                  >
-                    {sibling}
-                  </Button>
-                ))}
+              {isPixoScript && (
+                <div
+                  role="group"
+                  aria-label="Script editor mode"
+                  style={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}
+                >
+                  {[
+                    { id: 'code', label: 'Code' },
+                    { id: 'visual', label: 'Visual' },
+                    { id: 'split', label: 'Split' },
+                  ].map(m => (
+                    <Button
+                      key={m.id}
+                      appearance={viewMode === m.id ? 'primary' : 'subtle'}
+                      size="xs"
+                      onClick={() => setViewMode(m.id)}
+                    >
+                      {m.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {modeScriptMatch && (
+                <>
+                  <span>
+                    Mode: <strong>{modeScriptMatch[1]}</strong>
+                  </span>
+                  {onOpenAsset &&
+                    ['setup.pxs', 'update.pxs', 'mode.json'].map(sibling => (
+                      <Button
+                        key={sibling}
+                        size="xs"
+                        appearance={
+                          modeScriptMatch[2].toLowerCase() === sibling ? 'primary' : 'subtle'
+                        }
+                        onClick={() =>
+                          onOpenAsset(`modes/${modeScriptMatch[1]}/${sibling}`, { openRaw: true })
+                        }
+                      >
+                        {sibling}
+                      </Button>
+                    ))}
+                </>
+              )}
             </div>
-            {onOpenMode && (
+            {modeScriptMatch && onOpenMode && (
               <Button size="xs" appearance="primary" onClick={() => onOpenMode(modeScriptMatch[1])}>
                 Open in Mode Studio
               </Button>
             )}
           </div>
         )}
-        <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
-          {/* Display-only placeholder: Monaco has no placeholder prop, so the
-              hint is an overlay shown only when the document is empty. It is
-              never part of editor state, so it can never be saved. */}
-          {content === '' && (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
+          {isPixoScript && (viewMode === 'visual' || viewMode === 'split') && (
             <div
               style={{
-                position: 'absolute',
-                top: '8px',
-                left: '62px',
-                color: 'var(--color-text-tertiary)',
-                fontSize: '13px',
-                fontFamily: 'var(--font-mono)',
-                pointerEvents: 'none',
-                userSelect: 'none',
-                zIndex: 1,
+                flex: viewMode === 'split' ? '0 0 50%' : '1 1 100%',
+                minWidth: 0,
+                minHeight: 0,
+                borderRight:
+                  viewMode === 'split' ? '1px solid var(--color-border-default)' : 'none',
               }}
             >
-              {EMPTY_PLACEHOLDERS[lang] || '-- Start writing PixoScript… (Ctrl+S to save)'}
+              <VisualEventBuilder content={content} onChangeCode={handleEditorChange} />
             </div>
           )}
-          <Editor
-            theme={getMonacoTheme(editorThemeMode)}
-            height="100%"
-            value={content}
-            language={lang}
-            onChange={handleEditorChange}
-            onMount={handleEditorMount}
-            loading={
-              <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
-                Loading editor…
-              </div>
-            }
-            options={{
-              minimap: { enabled: false },
-              fontSize: 14,
-              lineNumbers: 'on',
-              scrollBeyondLastLine: false,
-              wordWrap: 'on',
-              automaticLayout: true,
-              quickSuggestions: true,
-              suggestOnTriggerCharacters: true,
-              parameterHints: { enabled: true },
-            }}
-          />
+          {(!isPixoScript || viewMode !== 'visual') && (
+            <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative' }}>
+              {/* Display-only placeholder: Monaco has no placeholder prop, so the
+                  hint is an overlay shown only when the document is empty. It is
+                  never part of editor state, so it can never be saved. */}
+              {content === '' && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    left: '62px',
+                    color: 'var(--color-text-tertiary)',
+                    fontSize: '13px',
+                    fontFamily: 'var(--font-mono)',
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                    zIndex: 1,
+                  }}
+                >
+                  {EMPTY_PLACEHOLDERS[lang] || '-- Start writing PixoScript… (Ctrl+S to save)'}
+                </div>
+              )}
+              <Editor
+                theme={getMonacoTheme(editorThemeMode)}
+                height="100%"
+                value={content}
+                language={lang}
+                onChange={handleEditorChange}
+                onMount={handleEditorMount}
+                loading={
+                  <div style={{ padding: '2rem', color: 'var(--color-text-secondary)' }}>
+                    Loading editor…
+                  </div>
+                }
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                  lineNumbers: 'on',
+                  scrollBeyondLastLine: false,
+                  wordWrap: 'on',
+                  automaticLayout: true,
+                  quickSuggestions: true,
+                  suggestOnTriggerCharacters: true,
+                  parameterHints: { enabled: true },
+                }}
+              />
+            </div>
+          )}
         </div>
         <div
           style={{

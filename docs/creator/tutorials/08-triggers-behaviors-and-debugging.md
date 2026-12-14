@@ -1,26 +1,53 @@
-# Tutorial 8: Triggers, Behaviors, VFX Hooks & Live Debugging
+# Tutorial 08 — Triggers, Behaviors, VFX Hooks & Live Debugging
 
-**Time:** ~12 minutes  
-**Perspectives:** World · Code  
-**Goal:** Attach declarative VFX hooks to map objects and trigger volumes, hot-reload PixoScript edits, and inspect live runtime state in Playtest.
+**Level:** Advanced · **Duration:** 15 min · **Perspectives:** World → Code
 
-## 1. Attach Declarative VFX Hooks to Objects & Zones
+Once your maps, cast, and cutscenes are in place, **triggers**, **behaviors**, **declarative VFX hooks**, and **PixoScript debugging** turn static dioramas into responsive 10–15 minute playable experiences.
 
-1. Open a map in **World -> Map Editor** and select an interactive object or NPC.
-2. In the **Behavior Editor**, open **VFX Hooks** and pick a preset or custom `.vfx.json` for `onInteract`, `onEnter`, `onExit`, or `ambient`.
-3. In the **Map Layer Inspector**, add a map-level **Particle Emitter** using the unified **VFX Picker** and click **Cell** to snap its coordinates to the currently selected map tile.
+---
 
-## 2. Inspect Live Objects with Alt+Click & DevTools
+## Step 1 — Wire Zone, Sprite & Portal Triggers
 
-1. Press `Ctrl+T` to enter **Playtest**.
-2. Hold `Alt` and click any NPC, prop, or portal in the live canvas to jump directly to its source asset in Studio.
-3. Open **DevTools** and **Logs** in the Playtest toolbar to inspect frame rate, active zone entities, and PixoScript console output.
+PixoSpritz runs PixoScript (`.pxs`) hooks automatically at three scopes:
+- **Zone load (`triggers/zone/<zone>_load.pxs`)** — sets atmosphere (`bloom`, `vignette`, `focalShift`), starts zone BGM, initializes quest objectives, and plays one-time intro cutscenes guarded by a flag.
+- **Sprite interaction (`triggers/sprite/<npc>_talk.pxs`)** — runs when the player presses **E / Space** near an NPC, chest, or shrine, or clicks them in pointer-enabled modes.
+- **Portal transitions (`maps/<id>/map.json` `portals[]`)** — warps cleanly to another zone's `targetPos` (always offset by at least 1 tile from the return portal to prevent bounce-back loops).
 
-## 3. Hot-Reload Scripts Without Restarting WebGL
+```lua
+-- triggers/sprite/shrine_activate.pxs
+if pixos.get_flag("shrine_lit") then
+  pixos.show_message("The Aether Shrine hums with restored light.")
+  return
+end
 
-1. Edit a `.pxs` trigger script in **Code** and save (`Ctrl+S`).
-2. Click **Hot-Reload** in the Playtest bar to re-register scripts and `data/*.json` tables in place while preserving your current camera and player position.
+pixos.set_flag("shrine_lit", true)
+pixos.play_sfx("audio/sfx/chime.ogg")
+pixos.play_vfx("vfx/eco_surge.vfx.json")
+pixos.ui.toast("Shrine Activated — Spire Gate Unlocked!", { kind = "success" })
+pixos.play_pxc_cutscene("cutscenes/shrine_awakening.pxc")
+```
 
-## Next Step
+## Step 2 — Attach Declarative VFX & Menus
 
-Review all walkthroughs in the [Tutorials Index](../TUTORIALS.md) or export your `.pxz` cartridge from **File -> Export**.
+1. Author a custom timeline in **Craft → VFX / Skill Editor** (e.g. `vfx/eco_surge.vfx.json`).
+2. Invoke it from any trigger with `pixos.play_vfx("vfx/eco_surge.vfx.json")` or inside a `.pxc` cutscene with `@vfx vfx/eco_surge.vfx.json`.
+3. Build a Start Menu or Pause Menu with `pixos.ui.menu`:
+
+```lua
+pixos.ui.menu("start_menu", {
+  title = "AETHER CHRONICLES",
+  items = {
+    { id = "new_game", label = "New Expedition" },
+    { id = "guide", label = "Geo Chain Field Guide" },
+    { id = "controls", label = "Controls" }
+  }
+})
+```
+
+Consume menu choices inside your mode's `update.pxs` via `local picked = pixos.ui.consume_menu("start_menu")`.
+
+## Step 3 — Preflight Validation & Live Debugging
+
+1. Open **Playtest (`Ctrl+T`)** and check the **Preflight Validator** badge before exporting: it catches missing textures, broken portal targets, syntax errors in `.pxs`, and missing mode contracts (`pixos.register_mode` + `return function`).
+2. Use `pixos.log(...)` in PixoScript to stream structured diagnostics to the Studio Console panel.
+3. Run `npm run contracts && npm test` from the monorepo root to verify schema compliance, script parsing, and archive parity across every `.pxz` package.

@@ -18,7 +18,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input, Tabs } from '../ui';
+import { Button, Input, Tabs } from '@pixospritz/ui/studio';
 import { keymap } from '../shell/commands/keymap.js';
 import './menu-editor.css';
 

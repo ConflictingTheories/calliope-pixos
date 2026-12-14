@@ -1,0 +1,392 @@
+import { debug } from '../../../utils/debug-logger.js';
+import { resolveTransition } from '../../render/TransitionManager.js';
+
+export function evaluateCondition(player, expr = '') {
+  const vars = player._vars || player.variables || {};
+  const world =
+    player.engine?.getContext?.()?.world || player.engine?.spritz?.world || player.engine?.world;
+  const charMgr = world?.characters || null;
+  const unitDb = player.engine?.unitDatabase || null;
+
+  const getSheet = charId =>
+    charMgr?.getCharacter?.(charId) ||
+    unitDb?.getSheet?.(charId) ||
+    unitDb?.getUnit?.(charId)?.sheet ||
+    null;
+
+  const checkHasItem = (charId, itemId) => {
+    const sheet = charId ? getSheet(charId) : null;
+    if (sheet && typeof sheet.hasItem === 'function') return sheet.hasItem(itemId);
+    if (charMgr) {
+      for (const s of charMgr.characters.values()) {
+        if (s.hasItem?.(itemId)) return true;
+      }
+    }
+    const inv = player.engine?.store?.get?.('inventory');
+    if (Array.isArray(inv)) return inv.includes(itemId);
+    return false;
+  };
+
+  const readVar = rawKey => {
+    const k = String(rawKey || '').trim();
+    const fnMatch = k.match(/^(has_item|has_status|stat)\(([^,)]+)(?:,\s*([^)]+))?\)$/);
+    if (fnMatch) {
+      const [, fnName, arg1, arg2] = fnMatch;
+      const a1 = arg1.trim().replace(/^["']|["']$/g, '');
+      const a2 = arg2 ? arg2.trim().replace(/^["']|["']$/g, '') : null;
+      if (fnName === 'has_item') {
+        return a2 ? checkHasItem(a1, a2) : checkHasItem(null, a1);
+      }
+      if (fnName === 'has_status') {
+        const sheet = getSheet(a1);
+        return Boolean(sheet?.hasStatus?.(a2));
+      }
+      if (fnName === 'stat') {
+        const sheet = getSheet(a1);
+        const derived = sheet?.getDerivedStats?.();
+        return derived?.[a2] ?? derived?.[a2?.toLowerCase()] ?? derived?.[a2?.toUpperCase()];
+      }
+    }
+
+    if (k.startsWith('item:')) {
+      return checkHasItem(null, k.slice(5));
+    }
+    if (k.startsWith('inventory.')) {
+      return checkHasItem(null, k.slice(10));
+    }
+
+    const parts = k.split('.');
+    if (parts.length >= 2) {
+      const sheet = getSheet(parts[0]);
+      if (sheet) {
+        if (parts[1] === 'level') return sheet.level;
+        if (parts[1] === 'stats' && parts[2]) {
+          const derived = sheet.getDerivedStats?.();
+          return (
+            derived?.[parts[2]] ??
+            derived?.[parts[2].toLowerCase()] ??
+            derived?.[parts[2].toUpperCase()]
+          );
+        }
+        if (parts[1] === 'resources' && parts[2]) {
+          return sheet.resources?.[parts[2]] ?? sheet.resources?.[parts[2].toLowerCase()];
+        }
+      }
+    }
+
+    if (k in vars) return vars[k];
+    if (player.engine?.store?.has?.(k)) return player.engine.store.get(k);
+    if (player.engine?.store?.get) {
+      const v = player.engine.store.get(k);
+      if (v !== undefined) return v;
+    }
+    return undefined;
+  };
+
+  const m = String(expr)
+    .trim()
+    .match(/^(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+)$/);
+  if (!m) {
+    const val = readVar(String(expr).trim());
+    return Boolean(val && val !== 'false' && val !== '0');
+  }
+  const [, key, op, rawRhs] = m;
+  const lhs = readVar(key);
+  const rhsClean = rawRhs.trim().replace(/^["']|["']$/g, '');
+  const lhsNum = Number(lhs);
+  const rhsNum = Number(rhsClean);
+  const bothNumeric =
+    lhs !== undefined && lhs !== '' && !Number.isNaN(lhsNum) && !Number.isNaN(rhsNum);
+  const a = bothNumeric ? lhsNum : String(lhs ?? '');
+  const b = bothNumeric ? rhsNum : rhsClean;
+  switch (op) {
+    case '==':
+      return a === b;
+    case '!=':
+      return a !== b;
+    case '>':
+      return a > b;
+    case '<':
+      return a < b;
+    case '>=':
+      return a >= b;
+    case '<=':
+      return a <= b;
+    default:
+      return false;
+  }
+}
+
+export async function handleZoneCommand(player, zoneId, options = {}) {
+  if (!zoneId) return;
+  const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
+  if (!world) return;
+  player._cutsceneChangedZone = true;
+  const effect = options.effect || 'fade';
+  const duration = Number(options.duration ?? 450);
+  const rm = player.engine?.renderManager;
+  if (rm?.startTransition && effect !== 'none') {
+    await rm.startTransition({ effect, direction: 'out', duration: Math.round(duration / 2) });
+  }
+  const zip = world.spritz?.zip || player.engine?.spritz?.zip;
+  if (zip && typeof world.loadZoneFromZip === 'function') {
+    await world.loadZoneFromZip(zoneId, zip, false, null);
+  } else if (typeof world.loadZone === 'function') {
+    await world.loadZone(zoneId);
+  }
+  if (rm?.startTransition && effect !== 'none') {
+    await rm.startTransition({ effect, direction: 'in', duration: Math.round(duration / 2) });
+  }
+}
+
+export async function handleSpriteCommand(player, targetId, subcmd, params = [], args = {}) {
+  const world = player.engine?.getContext?.()?.world || player.engine?.spritz?.world;
+  const zone = world?.currentZone;
+  const spr = zone?.getSpriteById?.(targetId) || world?.spriteDict?.[targetId];
+  if (!spr) return;
+  const cmd = String(subcmd || '').toLowerCase();
+  if ((cmd === 'animate' || cmd === 'anim') && (params[0] || args.name)) {
+    spr.playAnimation?.(args.name || params[0]);
+  } else if (cmd === 'face' && params[0]) {
+    spr.setFacing?.(params[0]);
+  } else if (cmd === 'hide') {
+    spr.visible = false;
+  } else if (cmd === 'show') {
+    spr.visible = true;
+  } else if (cmd === 'teleport' && params.length >= 2) {
+    const tx = Number(params[0]);
+    const ty = Number(params[1]);
+    const tz =
+      params[2] !== undefined
+        ? Number(params[2])
+        : (zone?.getHeight?.(tx, ty, spr.pos?.z) ?? spr.pos?.z ?? 0);
+    if (spr.pos) {
+      spr.pos.x = tx;
+      spr.pos.y = ty;
+      spr.pos.z = tz;
+    }
+  } else if ((cmd === 'walk' || cmd === 'move') && params.length >= 2) {
+    const tx = Number(params[0]);
+    const ty = Number(params[1]);
+    const durationMs = Number(args.duration ?? (cmd === 'walk' ? 550 : 350));
+    const startX = spr.pos?.x ?? tx;
+    const startY = spr.pos?.y ?? ty;
+    const dx = tx - startX;
+    const dy = ty - startY;
+    if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+      spr.setFacing?.(dx > 0 ? 'E' : 'W');
+    } else if (dy !== 0) {
+      spr.setFacing?.(dy > 0 ? 'S' : 'N');
+    }
+    if (cmd === 'walk' || typeof spr.arcMoveTo !== 'function') {
+      spr.playAnimation?.('walk');
+      const steps = Math.max(1, Math.round(durationMs / 32));
+      for (let s = 1; s <= steps; s++) {
+        if (player.skipRequested || !player.playbackMachine.matches('playing')) break;
+        const t = s / steps;
+        const nx = startX + dx * t;
+        const ny = startY + dy * t;
+        if (spr.pos) {
+          spr.pos.x = nx;
+          spr.pos.y = ny;
+          const hz = zone?.getHeight?.(nx, ny, spr.pos.z);
+          if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+        }
+        await player.wait(Math.round(durationMs / steps));
+      }
+      if (spr.pos) {
+        spr.pos.x = tx;
+        spr.pos.y = ty;
+        const hz = zone?.getHeight?.(tx, ty, spr.pos.z);
+        if (typeof hz === 'number' && !Number.isNaN(hz)) spr.pos.z = hz;
+      }
+      spr.playAnimation?.('idle');
+    } else {
+      spr.arcMoveTo({ x: tx, y: ty }, { durationMs });
+      await player.wait(durationMs);
+    }
+  }
+}
+
+export async function handleParallel(player, events) {
+  if (!Array.isArray(events) || events.length === 0) return;
+  const promises = events.map(evt => player.handleEvent(evt));
+  await Promise.allSettled(promises);
+}
+
+export function handleHitstop(player, duration) {
+  const ms = Number(duration) || 150;
+  if (ms > 0 && player.engine?.hitStop) {
+    player.engine.hitStop(ms);
+    debug('PxcPlayer', `Hit-stop: ${ms}ms`);
+  }
+}
+
+export async function handleStageMode(player, unitId, options = {}) {
+  const cam = player.engine?.renderManager?.camera;
+  const ce = player.engine?.renderManager?.cameraEffects;
+  const zone = player.engine?.spritz?.world?.currentZone;
+  const duration = Number(options.duration ?? 500);
+
+  if (unitId && zone) {
+    const spr = zone.getSpriteById?.(unitId);
+    if (spr) {
+      player._cutsceneChangedCamera = true;
+      cam?.pushCutaway?.({
+        target: [spr.pos?.x ?? 0, spr.pos?.y ?? 0, spr.pos?.z ?? 0],
+        distance: Number(options.distance ?? 8),
+        yaw: Number(options.yaw ?? 0),
+        pitch: Number(options.pitch ?? 45),
+        durationMs: duration,
+      });
+      if (options.flash) {
+        ce?.flash?.({ color: options.flashColor || [1, 1, 1, 1], duration: 0.15 });
+      }
+      if (options.hitstop) {
+        player.engine?.hitStop(options.hitstop);
+      }
+    }
+  }
+
+  await player.wait(duration);
+}
+
+export function handleLive3d(player, enabled) {
+  const cam = player.engine?.renderManager?.camera;
+  if (!cam) return;
+
+  if (enabled) {
+    player._live3dActivated = true;
+    player._cutsceneChangedCamera = true;
+    cam.enableOrbitMode?.({
+      autoRotate: true,
+      speed: 0.3,
+      minPitch: 20,
+      maxPitch: 70,
+      distance: 15,
+    });
+    debug('PxcPlayer', 'Live 3D Stage Mode: ENABLED');
+  } else {
+    player._live3dActivated = false;
+    cam.disableOrbitMode?.();
+    debug('PxcPlayer', 'Live 3D Stage Mode: DISABLED');
+  }
+}
+
+export async function doAction(player, actor, verb, args = {}) {
+  debug('PxcPlayer', 'Action:', actor, verb, args);
+
+  switch (verb) {
+    case 'moveTo':
+      await player.wait(args.duration || 300);
+      break;
+    case 'fadeIn':
+      await player.wait(args.duration || 500);
+      break;
+    case 'fadeOut':
+      await player.wait(args.duration || 500);
+      break;
+    case 'shake':
+      await player.wait(args.duration || 200);
+      break;
+    default:
+      console.warn('[PxcPlayer] Unknown action verb:', verb);
+  }
+}
+
+export async function doHook(player, action, args) {
+  debug('PxcPlayer', 'Hook:', action, args);
+
+  switch (action) {
+    case 'playBgm':
+      player.playBgm(args.name);
+      break;
+
+    case 'playSfx':
+      player.playSfx(args.name);
+      break;
+
+    case 'playVoice':
+      await player.playVoiceBlocking(args.name);
+      break;
+
+    case 'stopBgm':
+      player.stopBgm();
+      break;
+
+    case 'stopAll':
+      player.stopAll();
+      break;
+
+    case 'setFlag':
+      if (player.engine?.store && args.name) {
+        player.engine.store.set(args.name, args.value ?? true);
+      }
+      break;
+
+    case 'runScript':
+      if (args.name) {
+        try {
+          if (typeof player.engine?.spritz?.interpreter?.runScript === 'function') {
+            await player.engine.spritz.interpreter.runScript(args.name);
+          } else {
+            const zip = player.engine?.spritz?.zip || player.engine?.spritz?.world?.zip;
+            const entry =
+              zip?.file?.(args.name) ||
+              zip?.file?.(`scripts/${args.name}.pxs`) ||
+              zip?.file?.(`triggers/${args.name}.pxs`);
+            if (entry && typeof entry.async === 'function') {
+              const { default: PixoScriptInterpreter } =
+                await import('@Engine/scripting/PixoScriptInterpreter.js');
+              const interpreter = new PixoScriptInterpreter(player.engine);
+              const zone = player.engine?.spritz?.world?.currentZone || null;
+              interpreter.setScope({ _this: zone, zone, map: zone });
+              interpreter.initLibrary();
+              await interpreter.run(await entry.async('string'));
+            }
+          }
+        } catch (err) {
+          console.warn('[PxcPlayer] Script execution failed:', args.name, err);
+        }
+      }
+      break;
+
+    default:
+      console.warn('[PxcPlayer] Unknown hook action:', action);
+  }
+}
+
+export async function doTransition(player, effect, options = {}) {
+  debug('PxcPlayer', 'Transition:', effect, options);
+  const resolved = resolveTransition(effect, options);
+  if (resolved.kind === 'none') return;
+
+  if (resolved.unknown) {
+    console.warn(`[PxcPlayer] Unknown transition effect "${effect}"; falling back to "fade".`);
+  }
+
+  if (typeof player.callbacks.onTransition === 'function') {
+    await player.callbacks.onTransition(resolved, options);
+    return;
+  }
+
+  if (resolved.kind === 'pixel' && typeof player.engine?.playPixelTransition === 'function') {
+    await player.engine.playPixelTransition(resolved.type, {
+      ...options,
+      direction: resolved.direction,
+      duration: resolved.durationMs,
+    });
+    return;
+  }
+
+  if (player.engine?.renderManager?.startTransition) {
+    await player.engine.renderManager.startTransition({
+      ...options,
+      effect: resolved.effect || 'fade',
+      direction: resolved.direction,
+      duration: resolved.durationMs,
+    });
+  } else {
+    await player.wait(resolved.durationMs);
+  }
+}

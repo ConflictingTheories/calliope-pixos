@@ -760,7 +760,7 @@ export const SPRITESHEET_LAYOUTS = {
     },
   },
 
-  // 2-row isometric tactical unit with automatic horizontal UV mirroring (HD-2D)
+  // 2-row isometric tactical unit with automatic horizontal UV mirroring (2.5HD)
   character2_iso: {
     directions: [...TACTICAL_LAYOUT.views],
     mirrorDiagonals: TACTICAL_LAYOUT.mirrorDiagonals,

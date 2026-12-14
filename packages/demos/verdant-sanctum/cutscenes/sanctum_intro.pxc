@@ -1,6 +1,27 @@
-@backdrop textures/garden_tiles.png
+# Verdant Sanctum — Act I: Song of the Sunlit Terrace
+@transition bayer_fade [duration=550]
+@camera zoom 10.5 [duration=700]
+@vfx vfx/verdant_bloom.vfx.json
 @speaker Aurelia [portrait=textures/portraits/aurelia.png]
-Golden light returns to the Verdant Sanctum terraces... yet blight still lingers atop Rosewood Bastion.
+The morning wind carries pollen across the terraced stone, yet the roots beneath Rosewood Bastion are trembling with blight.
 @speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
-Seek the secret Whispering Grotto by aligning the northern Sun-Dial, or rally Bramble at the eastern bridge when you are ready!
+You hear it too, Aurelia. Just as in the old Chronicle of the Mana Seed, the grove remembers every oath spoken beneath its canopy.
+@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
+Before you cross the eastern bridge with Bramble, the northern Sun-Dial holds the key to the bioluminescent Whispering Grotto—and the Sunblade Relic sleeps within.
+? Seek the Secret Whispering Grotto first -> path_grotto
+? Rally Bramble at the Eastern Bridge for Rosewood Bastion -> path_bastion
+
+@label path_grotto
+@do setFlag verdant_intent grotto
+@vfx vfx/grotto_resonance.vfx.json
+@speaker Aurelia [portrait=textures/portraits/aurelia.png]
+Then we align the Sun-Dial first. If the Wisp Keeper still guards the Sunblade, its light will cleanse the Bastion in half the turns.
+@camera pop 320
+@end
+
+@label path_bastion
+@do setFlag verdant_intent bastion
+@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
+Brave heart. Meet Bramble by the eastern arch—or press [B] to deploy straight to Rosewood Bastion when your strategy is set.
+@camera pop 320
 @end

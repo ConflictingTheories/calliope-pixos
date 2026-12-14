@@ -6,7 +6,7 @@ import { validateManifest, validateMap, validateSprite } from '../../../specs/sr
 
 const demoRoot = path.resolve(__dirname, '..');
 
-describe('Aether Chronicles HD-2D Demo', () => {
+describe('Aether Chronicles 2.5HD Demo', () => {
   it('validates manifest, maps, sprites, and packaged .pxz archive with zero errors', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(demoRoot, 'manifest.json'), 'utf8'));
     const mRes = validateManifest(manifest);

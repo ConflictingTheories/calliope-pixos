@@ -17,7 +17,7 @@
 
 import React from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '../../ui';
+import { Button } from '@pixospritz/ui/studio';
 import './ErrorBoundary.css';
 
 export class ErrorBoundary extends React.Component {

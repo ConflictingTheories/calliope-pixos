@@ -1,0 +1,20 @@
+{
+  "id": "pip",
+  "name": "Pip",
+  "title": "Eco Familiar",
+  "classId": "support",
+  "sprite": "sprites/pip.json",
+  "portrait": "textures/portraits/pip.png",
+  "level": 4,
+  "stats": {
+    "hp": 110,
+    "mp": 80,
+    "atk": 12,
+    "def": 12,
+    "mag": 22,
+    "spd": 20
+  },
+  "skills": [
+    "blue_eco_mend"
+  ]
+}

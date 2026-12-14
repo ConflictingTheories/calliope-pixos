@@ -1,5 +1,11 @@
+# Verdant Sanctum — Finale: Dawn of the Mana Grove
+@transition iris_in [duration=500]
+@camera zoom 9.8 [duration=650]
+@vfx vfx/verdant_bloom.vfx.json
 @speaker Aurelia [portrait=textures/portraits/aurelia.png]
-The suncrest shines unbroken once more! Bramble, let us tend the sanctum roots while the petals fall.
-@speaker Bramble [portrait=textures/portraits/bramble.png]
-Aye, Knight Commander! Victory is ours!
+The blight recedes from the stone arches! Look, Elder—golden petals are drifting all the way from the Whispering Grotto to the Bastion crest!
+@speaker Elder Rowan [portrait=textures/portraits/elder_rowan.png]
+The Verdant Sanctum breathes freely once more. And the federated gate to Emberfall Haven now shimmers clear for any traveler who walks our terraces.
+@do setFlag verdant_sanctum_purified true
+@camera pop 350
 @end

@@ -1,0 +1,20 @@
+{
+  "id": "hero",
+  "name": "Caelum",
+  "title": "Sky Strider",
+  "classId": "strider",
+  "sprite": "sprites/hero.json",
+  "portrait": "textures/portraits/hero.png",
+  "level": 5,
+  "stats": {
+    "hp": 100,
+    "mp": 40,
+    "atk": 24,
+    "def": 16,
+    "spd": 22
+  },
+  "skills": [
+    "sky_slash",
+    "sprint_lunge"
+  ]
+}

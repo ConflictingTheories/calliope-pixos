@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { getTool, resolveToolForFile } from '../toolRegistry.js';
-import { getPerspectiveForTool, PERSPECTIVES } from '../perspectives.js';
+import {
+  ALL_WORKSPACE_TOOL_IDS,
+  PERSPECTIVES,
+  STUDIO_WORKSPACES,
+  getWorkspaceById,
+  getWorkspaceForTool,
+  getPerspectiveForTool,
+  getDefaultToolForPerspective,
+} from '../perspectives.js';
 
 describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
   it('routes modes/<id>/mode.json and modes.json to mode-editor', () => {
@@ -23,22 +31,65 @@ describe('toolRegistry canonical routing (ED-01 & ED-03)', () => {
     expect(resolveToolForFile('ui/main-hud.json')?.id).toBe('hud-editor');
   });
 
-  it('registers world-overview directly without alias drift and places character tools in Craft', () => {
+  it('consolidates Studio into 7 always-visible workspaces with zero hidden tools', () => {
+    expect(PERSPECTIVES.map(p => p.id)).toEqual(['world', 'story', 'craft', 'code']);
+    expect(STUDIO_WORKSPACES).toHaveLength(7);
+    expect(STUDIO_WORKSPACES.map(w => w.id)).toEqual([
+      'world',
+      'tilesets',
+      'characters',
+      'story',
+      'systems',
+      'ui',
+      'code',
+    ]);
+
+    for (const ws of STUDIO_WORKSPACES) {
+      expect(ws.hideViewbarModes).toBeUndefined();
+      expect(ws.advancedTools).toBeUndefined();
+      expect(ws.tools.length).toBeGreaterThanOrEqual(2);
+      for (const tool of ws.tools) {
+        expect(getWorkspaceForTool(tool.id)?.id).toBe(ws.id);
+      }
+    }
+
     expect(getTool('world-overview')?.title).toBe('World Overview');
     expect(getTool('rpg-database-editor')?.title).toBe('State & World Database');
+    expect(ALL_WORKSPACE_TOOL_IDS).toContain('avatar-viewer');
+    expect(ALL_WORKSPACE_TOOL_IDS).toContain('shader-editor');
+    expect(ALL_WORKSPACE_TOOL_IDS).toContain('update-tracker');
+
+    expect(getWorkspaceById('tilesets')?.defaultTool).toBe('tileset-editor');
+    expect(getWorkspaceForTool('tileset-editor')?.id).toBe('tilesets');
+    expect(getWorkspaceForTool('tile-editor')?.id).toBe('tilesets');
+    expect(getWorkspaceForTool('geometry-editor')?.id).toBe('tilesets');
+    expect(getWorkspaceForTool('character-builder')?.id).toBe('characters');
+    expect(getWorkspaceForTool('avatar-viewer')?.id).toBe('characters');
+    expect(getWorkspaceForTool('model-preview')?.id).toBe('characters');
+    expect(getWorkspaceForTool('cutscene-tool')?.id).toBe('story');
+    expect(getWorkspaceForTool('rpg-database-editor')?.id).toBe('systems');
+    expect(getWorkspaceForTool('hud-editor')?.id).toBe('ui');
+    expect(getWorkspaceForTool('menu-editor')?.id).toBe('ui');
+    expect(getWorkspaceForTool('shader-editor')?.id).toBe('code');
+    expect(getWorkspaceForTool('update-tracker')?.id).toBe('code');
+
+    expect(getPerspectiveForTool('tileset-editor')).toBe('world');
+    expect(getPerspectiveForTool('geometry-editor')).toBe('world');
     expect(getPerspectiveForTool('character-builder')).toBe('craft');
-    expect(getPerspectiveForTool('avatar-viewer')).toBe('craft');
-    const craft = PERSPECTIVES.find(p => p.id === 'craft');
-    expect(craft.tools).toContain('character-builder');
-    expect(craft.tools).toContain('avatar-viewer');
+    expect(getPerspectiveForTool('hud-editor')).toBe('craft');
+    expect(getPerspectiveForTool('rpg-database-editor')).toBe('story');
+    expect(getPerspectiveForTool('shader-editor')).toBe('code');
+    expect(getDefaultToolForPerspective('craft')).toBe('sprite-editor');
+    expect(getDefaultToolForPerspective('tilesets')).toBe('tileset-editor');
     expect(getPerspectiveForTool('nonexistent-tool')).toBeNull();
   });
 
-  it('routes markdown, script, and shader text files to script-editor', () => {
+  it('routes markdown and script text files to script-editor and .pxsl shaders to shader-editor', () => {
     expect(resolveToolForFile('README.md')?.id).toBe('script-editor');
     expect(resolveToolForFile('docs/lore.markdown')?.id).toBe('script-editor');
     expect(resolveToolForFile('scripts/intro.pxs')?.id).toBe('script-editor');
-    expect(resolveToolForFile('shaders/bloom.pxsl')?.id).toBe('script-editor');
+    expect(resolveToolForFile('shaders/bloom.pxsl')?.id).toBe('shader-editor');
+    expect(resolveToolForFile('shaders/water.glsl')?.id).toBe('shader-editor');
     expect(resolveToolForFile('notes.txt')?.id).toBe('script-editor');
   });
 });

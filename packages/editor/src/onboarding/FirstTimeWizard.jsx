@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { Button } from '../ui';
+import { Button } from '@pixospritz/ui/studio';
 import { createMachine } from '../shared/state-machine.js';
 import { useMachine } from '../shared/hooks/useMachine.js';
 import './FirstTimeWizard.css';
@@ -51,15 +51,8 @@ export default function FirstTimeWizard({
   const { context: wizardCtx, send: sendWizard } = useMachine(wizardMachine);
   const step = wizardCtx.step;
   const setStep = idx => sendWizard('GOTO', idx);
-  const [checklist, setChecklist] = useState({
-    openedWorld: false,
-    paintedMap: false,
-    testedScene: false,
-  });
   const returnFocusRef = useRef(null);
   const dialogRef = useRef(null);
-
-  const toggleCheck = key => setChecklist(prev => ({ ...prev, [key]: !prev[key] }));
 
   const steps = [
     {
@@ -67,32 +60,33 @@ export default function FirstTimeWizard({
       content: (
         <>
           <p>
-            Build isometric 2.5D worlds, sprites, cutscenes, and PixoScript logic inside a single{' '}
-            <code>.pxz</code> package.
+            Build 2.5HD worlds, sprites, cutscenes, and PixoScript logic inside a single{' '}
+            <code>.pxz</code> cartridge. Start from <b>Starter Courtyard</b> or explore{' '}
+            <b>Emberfall Haven</b>.
           </p>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-            {onTryDemo && (
-              <Button
-                appearance="primary"
-                size="sm"
-                onClick={() => {
-                  onClose();
-                  onTryDemo();
-                }}
-              >
-                Try Verdant Sanctum
-              </Button>
-            )}
             {onCreateBlank && (
               <Button
-                appearance="default"
+                appearance="primary"
                 size="sm"
                 onClick={() => {
                   onClose();
                   onCreateBlank();
                 }}
               >
-                New Blank Project
+                New Starter Courtyard
+              </Button>
+            )}
+            {onTryDemo && (
+              <Button
+                appearance="default"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onTryDemo();
+                }}
+              >
+                Explore Emberfall Haven
               </Button>
             )}
             {onOpenPackage && (
@@ -104,7 +98,7 @@ export default function FirstTimeWizard({
                   onOpenPackage();
                 }}
               >
-                Open .pxz Package
+                Open .pxz Cartridge
               </Button>
             )}
           </div>
@@ -134,39 +128,20 @@ export default function FirstTimeWizard({
       ),
     },
     {
-      title: 'Wire Scripts, Cutscenes & Menus',
+      title: 'Live Guided Quest',
       content: (
         <>
           <p>
-            Use the left tool rail and Asset Picker to jump between maps, sprites, SpritzCut
-            cutscenes (<code>.pxc</code>), and PixoScript (<code>.pxs</code>).
+            Once your project opens, the floating <b>First Cartridge Quest</b> tracker guides you
+            automatically—steps complete themselves as you work with zero manual checkboxes:
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-              <input
-                type="checkbox"
-                checked={checklist.openedWorld}
-                onChange={() => toggleCheck('openedWorld')}
-              />
-              Open World Overview or a map
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-              <input
-                type="checkbox"
-                checked={checklist.paintedMap}
-                onChange={() => toggleCheck('paintedMap')}
-              />
-              Paint tiles or place an entity with a script hook
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-              <input
-                type="checkbox"
-                checked={checklist.testedScene}
-                onChange={() => toggleCheck('testedScene')}
-              />
-              Press Play (Ctrl+T) to test your scene live
-            </label>
-          </div>
+          <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '12px', lineHeight: 1.6 }}>
+            <li>Open World Overview or any map in the World perspective</li>
+            <li>Paint terrain tiles or place an NPC / portal with a script hook</li>
+            <li>
+              Press Play (<b>Ctrl+T</b>) to test your scene live in the runtime
+            </li>
+          </ul>
         </>
       ),
     },

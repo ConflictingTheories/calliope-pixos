@@ -1,171 +1,288 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="PixoSpritz Creator Portal — Manage your developer profile, stage .pxz releases for the Game Gallery, and launch PixoSpritz Studio or Console."
+    />
+    <title>Creator Portal — PixoSpritz</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description"
-    content="PixoSpritz Creator Portal — Manage your developer profile, stage .pxz releases for the Game Gallery, and launch PixoSpritz Studio or Console.">
-  <title>Creator Portal — PixoSpritz</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-</head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b0d13"
+              stroke-width="2.2"
+              stroke-linecap="square"
+            >
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <rect x="7" y="6" width="10" height="6" />
+              <path d="M8 16h3M15 16h1" />
+            </svg>
+          </span>
+          <span>PixoSpritz</span>
+          <span class="brand__tag">.pxz</span>
+        </a>
 
-<body>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="index.html" class="brand">
-        <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
-            <rect x="4" y="3" width="16" height="18" rx="2" />
-            <rect x="7" y="6" width="10" height="6" />
-            <path d="M8 16h3M15 16h1" />
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="navMenu">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="games.html">Game Gallery</a></li>
+            <li><a href="store.html">Asset Library</a></li>
+            <li><a href="docs.html">Docs</a></li>
+            <li><a href="creator.html" id="navAccountLink" class="is-active">Creator Portal</a></li>
+          </ul>
+        </nav>
+
+        <div class="nav-actions">
+          <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+            >Console</a
+          >
+          <a
+            href="editor/index.html?mode=demo"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary btn-sm"
+            >Open Studio</a
+          >
+        </div>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
-        </span>
-        <span>PixoSpritz</span>
-        <span class="brand__tag">.pxz</span>
-      </a>
-
-      <nav aria-label="Primary">
-        <ul class="nav-links" id="navMenu">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="games.html">Game Gallery</a></li>
-          <li><a href="store.html">Asset Library</a></li>
-          <li><a href="docs.html">Docs</a></li>
-          <li><a href="creator.html" id="navAccountLink" class="is-active">Creator Portal</a></li>
-        </ul>
-      </nav>
-
-      <div class="nav-actions">
-        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
-        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
+        </button>
       </div>
+    </header>
 
-      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <main>
-    <section class="page-hero">
-      <div class="container page-hero__top">
-        <div>
-          <div class="eyebrow eyebrow--gold">Workshop &amp; Publishing</div>
-          <h1>Creator Portal</h1>
-          <p>
-            Sign in when connected to a <code>pixospritz-server</code> instance, or explore the local preview
-            dashboard to test creator profiles and Game Gallery submissions. No account is required to build in
-            PixoSpritz Studio.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section id="creator" class="section" style="padding-top:32px;min-height:60vh;">
-      <div class="container">
-        <div class="notice-bar" role="note">
-          <span><strong>Offline-first guarantee:</strong> PixoSpritz Studio and Console work without signing in.
-            In static hosting mode, the dashboard below stores preview state locally in your browser.</span>
-        </div>
-
-        <div id="creatorAuthView" class="auth-grid">
-          <div class="panel">
-            <h2>Sign In</h2>
-            <form id="creatorLoginForm" class="form-stack" style="margin-bottom:16px;">
-              <input type="text" id="loginEmail" class="input" placeholder="Email or username" required>
-              <input type="password" id="loginPassword" class="input" placeholder="Password" required>
-              <button type="submit" class="btn btn-primary">Sign In</button>
-              <p id="creatorLoginStatus" class="form-status"></p>
-            </form>
-            <hr style="border:0;border-top:1px solid var(--border-subtle);margin:16px 0;">
-            <p class="section-lead" style="font-size:0.86rem;margin-bottom:12px;">
-              Running without a live server? Preview the creator workspace locally in this browser.
+    <main>
+      <section class="page-hero">
+        <div class="container page-hero__top">
+          <div>
+            <div class="eyebrow eyebrow--gold">Workshop &amp; Publishing</div>
+            <h1>Creator Portal</h1>
+            <p>
+              Sign in when connected to a <code>pixospritz-server</code> instance, or explore the
+              local preview dashboard to test creator profiles and Game Gallery submissions. No
+              account is required to build in PixoSpritz Studio.
             </p>
-            <button type="button" id="demoCreatorLoginBtn" class="btn btn-secondary btn-sm">
-              Open Local Preview Dashboard
-            </button>
-          </div>
-
-          <div class="panel">
-            <h2>Create Developer Account</h2>
-            <form id="creatorRegisterForm" class="form-stack">
-              <input type="text" id="regDisplayName" class="input" placeholder="Display Name (e.g. Aria Forge)" required>
-              <input type="text" id="regStudioName" class="input" placeholder="Studio or Collective (optional)">
-              <input type="email" id="regEmail" class="input" placeholder="Email Address" required>
-              <input type="password" id="regPassword" class="input" placeholder="Password (min 6 chars)" required>
-              <button type="submit" class="btn btn-teal">Register &amp; Open Dashboard</button>
-              <p id="creatorAuthStatus" class="form-status"></p>
-            </form>
           </div>
         </div>
+      </section>
 
-        <div id="creatorDashboardView" style="display:none;">
-          <div class="dash-bar">
-            <div id="creatorGreeting"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <a href="editor/index.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
-              <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open Console</a>
-              <button type="button" id="creatorLogoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
-            </div>
+      <section id="creator" class="section" style="padding-top: 32px; min-height: 60vh">
+        <div class="container">
+          <div class="notice-bar" role="note">
+            <span
+              ><strong>Offline-first guarantee:</strong> PixoSpritz Studio and Console work without
+              signing in. In static hosting mode, the dashboard below stores preview state locally
+              in your browser.</span
+            >
           </div>
 
-          <div class="dash-grid">
+          <div id="creatorAuthView" class="auth-grid">
             <div class="panel">
-              <h3>Stage a Free World for the Gallery</h3>
-              <p class="section-lead" style="font-size:0.86rem;margin-bottom:14px;">
-                All Game Gallery <code>.pxz</code> submissions are free for players at launch.
+              <h2>Sign In</h2>
+              <form id="creatorLoginForm" class="form-stack" style="margin-bottom: 16px">
+                <input
+                  type="text"
+                  id="loginEmail"
+                  class="input"
+                  placeholder="Email or username"
+                  required
+                />
+                <input
+                  type="password"
+                  id="loginPassword"
+                  class="input"
+                  placeholder="Password"
+                  required
+                />
+                <button type="submit" class="btn btn-primary">Sign In</button>
+                <p id="creatorLoginStatus" class="form-status"></p>
+              </form>
+              <hr style="border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0" />
+              <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 12px">
+                Running without a live server? Preview the creator workspace locally in this
+                browser.
               </p>
-              <form id="creatorPublishForm" class="form-stack">
-                <input type="text" id="publishTitle" class="input" placeholder="World / Spritz Title" required>
-                <input type="text" id="publishCategory" class="input"
-                  placeholder="Category (e.g. Fantasy RPG Spritz, Multiplayer)" required>
-                <select id="publishUniverse" class="select"></select>
-                <input type="text" id="publishTags" class="input" placeholder="Tags (comma-separated)">
-                <textarea id="publishDesc" class="textarea" rows="3" placeholder="Short description…"></textarea>
-                <button type="submit" class="btn btn-primary">Publish Free .pxz Listing</button>
-              </form>
+              <button type="button" id="demoCreatorLoginBtn" class="btn btn-secondary btn-sm">
+                Open Local Preview Dashboard
+              </button>
             </div>
 
             <div class="panel">
-              <h3>Developer Profile</h3>
-              <form id="creatorProfileForm" class="form-stack" style="margin-bottom:18px;">
-                <input type="text" id="profileDisplayName" class="input" placeholder="Display Name" required>
-                <input type="text" id="profileStudioName" class="input" placeholder="Studio Name">
-                <textarea id="profileBio" class="textarea" rows="2" placeholder="Creator bio…"></textarea>
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <button type="submit" class="btn btn-secondary btn-sm">Save Profile</button>
-                  <span id="profileSaveStatus" class="form-status form-status--ok"></span>
-                </div>
+              <h2>Create Developer Account</h2>
+              <form id="creatorRegisterForm" class="form-stack">
+                <input
+                  type="text"
+                  id="regDisplayName"
+                  class="input"
+                  placeholder="Display Name (e.g. Aria Forge)"
+                  required
+                />
+                <input
+                  type="text"
+                  id="regStudioName"
+                  class="input"
+                  placeholder="Studio or Collective (optional)"
+                />
+                <input
+                  type="email"
+                  id="regEmail"
+                  class="input"
+                  placeholder="Email Address"
+                  required
+                />
+                <input
+                  type="password"
+                  id="regPassword"
+                  class="input"
+                  placeholder="Password (min 6 chars)"
+                  required
+                />
+                <button type="submit" class="btn btn-teal">Register &amp; Open Dashboard</button>
+                <p id="creatorAuthStatus" class="form-status"></p>
               </form>
-              <h3>My Published Listings</h3>
-              <div id="creatorListingsList" class="list-stack"></div>
             </div>
           </div>
 
-          <div class="panel" style="margin-top:20px;">
-            <h3>Saved Library</h3>
-            <div id="creatorPurchasesList" class="list-stack"></div>
+          <div id="creatorDashboardView" style="display: none">
+            <div class="dash-bar">
+              <div id="creatorGreeting"></div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                <a
+                  href="editor/index.html"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-primary btn-sm"
+                  >Open Studio</a
+                >
+                <a
+                  href="console/index.html"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-secondary btn-sm"
+                  >Open Console</a
+                >
+                <button type="button" id="creatorLogoutBtn" class="btn btn-ghost btn-sm">
+                  Sign Out
+                </button>
+              </div>
+            </div>
+
+            <div class="dash-grid">
+              <div class="panel">
+                <h3>Stage a Free World for the Gallery</h3>
+                <p class="section-lead" style="font-size: 0.86rem; margin-bottom: 14px">
+                  All Game Gallery <code>.pxz</code> submissions are free for players at launch.
+                </p>
+                <form id="creatorPublishForm" class="form-stack">
+                  <input
+                    type="text"
+                    id="publishTitle"
+                    class="input"
+                    placeholder="World / Spritz Title"
+                    required
+                  />
+                  <input
+                    type="text"
+                    id="publishCategory"
+                    class="input"
+                    placeholder="Category (e.g. Fantasy RPG Spritz, Multiplayer)"
+                    required
+                  />
+                  <select id="publishUniverse" class="select"></select>
+                  <input
+                    type="text"
+                    id="publishTags"
+                    class="input"
+                    placeholder="Tags (comma-separated)"
+                  />
+                  <textarea
+                    id="publishDesc"
+                    class="textarea"
+                    rows="3"
+                    placeholder="Short description…"
+                  ></textarea>
+                  <button type="submit" class="btn btn-primary">Publish Free .pxz Listing</button>
+                </form>
+              </div>
+
+              <div class="panel">
+                <h3>Developer Profile</h3>
+                <form id="creatorProfileForm" class="form-stack" style="margin-bottom: 18px">
+                  <input
+                    type="text"
+                    id="profileDisplayName"
+                    class="input"
+                    placeholder="Display Name"
+                    required
+                  />
+                  <input
+                    type="text"
+                    id="profileStudioName"
+                    class="input"
+                    placeholder="Studio Name"
+                  />
+                  <textarea
+                    id="profileBio"
+                    class="textarea"
+                    rows="2"
+                    placeholder="Creator bio…"
+                  ></textarea>
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <button type="submit" class="btn btn-secondary btn-sm">Save Profile</button>
+                    <span id="profileSaveStatus" class="form-status form-status--ok"></span>
+                  </div>
+                </form>
+                <h3>My Published Listings</h3>
+                <div id="creatorListingsList" class="list-stack"></div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-top: 20px">
+              <h3>Saved Library</h3>
+              <div id="creatorPurchasesList" class="list-stack"></div>
+            </div>
           </div>
         </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="site-footer__bottom" style="padding-top: 0; border-top: 0">
+          <span>© 2026 PixoSpritz Creator Portal</span>
+          <a href="index.html">← Back to PixoSpritz Home</a>
+        </div>
       </div>
-    </section>
-  </main>
+    </footer>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="site-footer__bottom" style="padding-top:0;border-top:0;">
-        <span>© 2026 PixoSpritz Creator Portal</span>
-        <a href="index.html">← Back to PixoSpritz Home</a>
-      </div>
-    </div>
-  </footer>
-
-  <script src="config.js"></script>
-  <script src="js/site.js"></script>
-  <script src="js/ecosystem.js"></script>
-</body>
-
+    <script src="config.js"></script>
+    <script src="js/site.js"></script>
+    <script src="js/ecosystem.js"></script>
+  </body>
 </html>

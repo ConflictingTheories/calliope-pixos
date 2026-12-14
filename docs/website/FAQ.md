@@ -17,7 +17,7 @@ Games packaged as `.pxz` (Spritz v1.1.0) bundles run in modern WebGL2 browsers v
 
 ## Do I need to be a programmer?
 
-No. You can organize zones, paint 2.5D/3D maps, place portals and interactive behaviors, author cutscenes in **SpritzCut 2.0**, and edit RPG databases visually inside **PixoSpritz Studio**. **PixoScript** (`.pxs`, sandboxed Lua) and **Mushu Flow** shaders (`.pxsl`) are available whenever you want custom mechanics.
+No. You can organize zones, paint 2.5D/3D maps, place portals and interactive behaviors, author cutscenes in **SpritzCut 2.0**, and edit RPG databases visually inside **PixoSpritz Studio**. **PixoScript** (`.pxs`, sandboxed Lua) and **PXSL** shaders (`.pxsl`) are available whenever you want custom mechanics.
 
 ## Can creators share assets and mods?
 

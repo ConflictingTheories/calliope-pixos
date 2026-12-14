@@ -1,0 +1,19 @@
+{
+  "id": "champion",
+  "name": "Elemental Champion",
+  "title": "Bearer of the Four Seals",
+  "classId": "paladin",
+  "sprite": "sprites/hero/hero.json",
+  "level": 5,
+  "stats": {
+    "hp": 200,
+    "mp": 80,
+    "atk": 26,
+    "def": 22,
+    "mag": 22,
+    "spd": 15
+  },
+  "skills": [
+    "elemental_convergence"
+  ]
+}

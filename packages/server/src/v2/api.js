@@ -54,15 +54,15 @@ export default class API {
       }
     }, 30000);
     this.clientManager = new ClientManager();
-    this.zoneHandler = new ZoneHandler(this.clientManager);
-    this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
-    this.sharedStore = new SharedDataStore({
-      filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
-    });
     this.stateStore = new RedisStore({ url: process.env.REDIS_URL || undefined });
     if (process.env.REDIS_URL) {
       this.stateStore.connect().catch(() => {});
     }
+    this.zoneHandler = new ZoneHandler(this.clientManager, { stateStore: this.stateStore });
+    this.sessionHandler = new SessionHandler(this.clientManager, this.zoneHandler);
+    this.sharedStore = new SharedDataStore({
+      filePath: process.env.PIXOS_SHARED_STORE_PATH || null,
+    });
     this.actionQueue = [];
 
     // Security: Rate limiting (60 messages per second per client)

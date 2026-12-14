@@ -20,7 +20,9 @@ textarea {
   border-radius: var(--radius-md);
   padding: 6px 10px;
   color: var(--color-text-primary);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 input:focus,
@@ -202,11 +204,11 @@ textarea::placeholder {
 
 .ps-input:focus {
   outline: none;
-  border-color: var(--color-accent-primary, #7dd3fc);
+  border-color: var(--color-info);
 }
 
 .ps-input.ps-input-error {
-  border-color: #f87171;
+  border-color: var(--color-error-text);
 }
 
 .ps-field-error {
@@ -239,7 +241,9 @@ textarea::placeholder {
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   cursor: pointer;
-  transition: background var(--motion-fast), border-color var(--motion-fast);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast);
 }
 
 .ps-btn:hover:not(:disabled) {
@@ -640,7 +644,7 @@ textarea::placeholder {
   margin: 0 auto;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
-  background: #08080d;
+  background: var(--color-bg-base);
   overflow: hidden;
 }
 

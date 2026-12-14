@@ -1,0 +1,38 @@
+{
+  "id": "beacon_ignition",
+  "name": "Beacon Ignition",
+  "durationMs": 1400,
+  "steps": [
+    {
+      "at": 0,
+      "type": "camera_zoom",
+      "distance": 10.5,
+      "duration": 280
+    },
+    {
+      "at": 120,
+      "type": "pixel_vfx",
+      "kind": "fire_burst",
+      "color": "#f59e0b",
+      "count": 40
+    },
+    {
+      "at": 380,
+      "type": "screen_flash",
+      "color": "#f59e0b",
+      "intensity": 0.45,
+      "duration": 220
+    },
+    {
+      "at": 420,
+      "type": "screen_shake",
+      "intensity": 0.28,
+      "duration": 260
+    },
+    {
+      "at": 900,
+      "type": "camera_pop",
+      "duration": 320
+    }
+  ]
+}

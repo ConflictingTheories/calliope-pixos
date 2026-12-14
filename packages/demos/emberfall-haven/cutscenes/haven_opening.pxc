@@ -1,8 +1,26 @@
+# Emberfall Haven — Act I: Dusk Over Lantern Square
 @mode live
-@camera target=9.5,9.5,0.5 duration=900
-@bubble master_orin "Soraia! The Lantern Spire just flickered!" duration=2200
-Master Orin: The clockwork beacon atop the Obsidian Sanctum has dimmed, Soraia.
-Soraia: Don’t worry, Master Orin—I’ll cross the Skyward Viaduct and rekindle the flame!
-@bubble avatar "Time to light the Spire!" duration=1800
-@camera reset 320
+@transition bayer_fade [duration=550]
+@camera zoom 10.4 [duration=700]
+@bubble avatar "Dusk has lingered three nights over Emberfall..." 2200
+@vfx fire_burst
+Keeper Aldric: Dusk has lingered three nights over Emberfall Haven. The Lantern Spire's ember is dimming, and the Clockwork Bridge gears are freezing solid.
+Vespera: Only a traveler carrying a living lineage—or a portable .pxa avatar—can relight the hearthstones between here and the Obsidian Sanctum.
+Keeper Aldric: Tell me, wanderer: how will you answer the Spire's call tonight?
+? Pledge to rekindle the Obsidian Sanctum -> pledge_flame
+? Ask about the Clockwork Bridge & Federated Portals -> ask_bridge
+
+@label pledge_flame
+@do setFlag emberfall_pledge flame
+@vfx sparkle
+@bubble avatar "I will rekindle the Sanctum Flame!" 2000
+Keeper Aldric: Spoken like a true Dragoon of the Hearth. Take this Lantern Spark—speak with the townsfolk, cross the Clockwork Bridge, and awaken the Sanctum Flame!
+@camera pop 300
+@end
+
+@label ask_bridge
+@do setFlag emberfall_pledge scholar
+@bubble avatar "Tell me about the federated gates." 2000
+Vespera: The Clockwork Bridge links Lantern Square to the Obsidian Sanctum—and beyond it, federated pxz:// gates connect Emberfall to the Verdant Isles. Keep your lantern raised!
+@camera pop 300
 @end

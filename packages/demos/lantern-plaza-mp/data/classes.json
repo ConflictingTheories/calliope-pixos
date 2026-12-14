@@ -1,0 +1,12 @@
+[
+  {
+    "id": "duelist",
+    "name": "Arena Duelist",
+    "role": "Skirmisher"
+  },
+  {
+    "id": "marshal",
+    "name": "Lantern Marshal",
+    "role": "Co-op Support"
+  }
+]

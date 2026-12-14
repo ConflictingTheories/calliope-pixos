@@ -1,0 +1,16 @@
+[
+  {
+    "id": "mana_regen",
+    "name": "Mana Dew",
+    "kind": "buff",
+    "mpRegen": 10,
+    "duration": 4
+  },
+  {
+    "id": "blight",
+    "name": "Rosewood Blight",
+    "kind": "debuff",
+    "hpDrain": 8,
+    "duration": 3
+  }
+]

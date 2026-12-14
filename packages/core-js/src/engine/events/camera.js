@@ -153,7 +153,7 @@ export default {
               targetPitch = (5 * Math.PI) / 180;
               break;
             case 'isometric':
-              // Classic isometric / HD-2D angle (45° yaw, 42° pitch)
+              // Classic isometric / 2.5HD angle (45° yaw, 42° pitch)
               targetYaw = this.options.yaw !== undefined ? this.options.yaw : Math.PI / 4;
               targetPitch =
                 this.options.pitch !== undefined ? this.options.pitch : (42 * Math.PI) / 180;

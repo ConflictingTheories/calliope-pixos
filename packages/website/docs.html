@@ -1,83 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="PixoSpritz Creator Documentation — Mental Models, Studio IDE guides, PixoScript reference, SpritzCut 2.0 cutscenes, pixel VFX, tutorials, and the .pxz cartridge spec."
+    />
+    <title>Documentation — PixoSpritz</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+  </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description"
-    content="PixoSpritz Creator Documentation — Mental models, Studio IDE guides, PixoScript reference, SpritzCut 2.0 cutscenes, pixel VFX, tutorials, and the .pxz cartridge spec.">
-  <title>Documentation — PixoSpritz</title>
-  <link rel="stylesheet" href="css/styles.css">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-</head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a href="index.html" class="brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0b0d13"
+              stroke-width="2.2"
+              stroke-linecap="square"
+            >
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <rect x="7" y="6" width="10" height="6" />
+              <path d="M8 16h3M15 16h1" />
+            </svg>
+          </span>
+          <span>PixoSpritz</span>
+          <span class="brand__tag">docs</span>
+        </a>
 
-<body>
-  <header class="site-header">
-    <div class="container site-header__inner">
-      <a href="index.html" class="brand">
-        <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#0b0d13" stroke-width="2.2" stroke-linecap="square">
-            <rect x="4" y="3" width="16" height="18" rx="2" />
-            <rect x="7" y="6" width="10" height="6" />
-            <path d="M8 16h3M15 16h1" />
-          </svg>
-        </span>
-        <span>PixoSpritz</span>
-        <span class="brand__tag">docs</span>
-      </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="navMenu">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="games.html">Game Gallery</a></li>
+            <li><a href="store.html">Asset Library</a></li>
+            <li><a href="docs.html" class="is-active">Docs</a></li>
+            <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
+          </ul>
+        </nav>
 
-      <nav aria-label="Primary">
-        <ul class="nav-links" id="navMenu">
-          <li><a href="index.html">Home</a></li>
-          <li><a href="games.html">Game Gallery</a></li>
-          <li><a href="store.html">Asset Library</a></li>
-          <li><a href="docs.html" class="is-active">Docs</a></li>
-          <li><a href="creator.html" id="navAccountLink">Creator Portal</a></li>
-        </ul>
-      </nav>
-
-      <div class="nav-actions">
-        <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Console</a>
-        <a href="editor/index.html?mode=demo" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open Studio</a>
-      </div>
-
-      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="docs-layout">
-      <aside class="docs-sidebar" id="docsSidebar" aria-label="Documentation topics"></aside>
-
-      <article class="docs-article">
-        <div id="doc-content" class="docs-prose">
-          <h1>Loading documentation…</h1>
+        <div class="nav-actions">
+          <a href="console/index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm"
+            >Console</a
+          >
+          <a
+            href="editor/index.html?mode=demo"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-primary btn-sm"
+            >Open Studio</a
+          >
         </div>
-        <nav class="docs-pager" id="docsPager" aria-label="Documentation pagination"></nav>
-      </article>
 
-      <aside class="docs-toc" id="docsToc" aria-label="On this page"></aside>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="site-footer__bottom" style="padding-top:0;border-top:0;">
-        <span>© 2026 PixoSpritz Creator Docs · Synced directly from the repository</span>
-        <a href="index.html">← Back to PixoSpritz Home</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggle"
+          aria-label="Toggle navigation"
+          aria-expanded="false"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
       </div>
-    </div>
-  </footer>
+    </header>
 
-  <script src="config.js"></script>
-  <script src="js/site.js"></script>
-  <script src="js/markdown.js"></script>
-  <script src="js/docs.js"></script>
-  <script src="js/ecosystem.js"></script>
-</body>
+    <main class="container">
+      <div class="docs-layout">
+        <aside class="docs-sidebar" id="docsSidebar" aria-label="Documentation topics"></aside>
 
+        <article class="docs-article">
+          <div id="doc-content" class="docs-prose">
+            <h1>Loading documentation…</h1>
+          </div>
+          <nav class="docs-pager" id="docsPager" aria-label="Documentation pagination"></nav>
+        </article>
+
+        <aside class="docs-toc" id="docsToc" aria-label="On this page"></aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="site-footer__bottom" style="padding-top: 0; border-top: 0">
+          <span>© 2026 PixoSpritz Creator Docs · Synced directly from the repository</span>
+          <a href="index.html">← Back to PixoSpritz Home</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="config.js"></script>
+    <script src="js/site.js"></script>
+    <script src="js/markdown.js"></script>
+    <script src="js/docs.js"></script>
+    <script src="js/ecosystem.js"></script>
+  </body>
 </html>

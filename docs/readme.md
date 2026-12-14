@@ -26,7 +26,7 @@ Welcome to the authoritative documentation for the **PixoSpritz** game engine, e
 
 ## Scripting (PixoScript / Lua)
 
-- [PixoScript Engine API Reference](scripting/PIXOSCRIPT_REFERENCE.md) — `pixos.*` runtime API, mode lifecycles (`setup.pxs`, `update.pxs`, `teardown.pxs`), HD-2D tactical camera, Geo Chains, and sandbox rules.
+- [PixoScript Engine API Reference](scripting/PIXOSCRIPT_REFERENCE.md) — `pixos.*` runtime API, mode lifecycles (`setup.pxs`, `update.pxs`, `teardown.pxs`), 2.5HD tactical camera, Geo Chains, and sandbox rules.
 - [PixoScript Standard Library](scripting/stdlib.md) — Lua base, math, string, table, coroutine, debug, and sandboxed modules.
 
 ## Internal Engineering & Architecture

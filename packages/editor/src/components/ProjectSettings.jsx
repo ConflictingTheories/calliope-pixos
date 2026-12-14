@@ -489,7 +489,7 @@ export default function ProjectSettings({
                 checked={Boolean(pp.bloom?.enabled)}
                 onChange={e => handlePostFxChange('bloom', 'enabled', e.target.checked)}
               />
-              HD-2D Bloom
+              2.5HD Bloom
             </label>
             {pp.bloom?.enabled && (
               <div

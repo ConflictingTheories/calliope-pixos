@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Input } from '../../ui';
+import { Button, Input } from '@pixospritz/ui/studio';
 import { PROCEDURAL_PRESETS } from '../model/proceduralZone.js';
 
 export function ProceduralZonePanel({ width, height, onGenerate, confirm }) {
