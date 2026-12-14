@@ -4,6 +4,7 @@ import { Button, Input, InputNumber } from '@pixospritz/ui/studio';
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
+import { buildTileTriangles, paintTileTriangles } from '../tileset-editor/tileGeometry.js';
 import './GeometryEditor3D.css';
 
 const DEFAULT_TRIANGLE = [
@@ -494,12 +495,26 @@ function formatTriSummary(tri) {
     .join(' ');
 }
 
-function GeometryPreview({ shape, highlightedTriangle = null }) {
+function GeometryPreview({
+  shape,
+  highlightedTriangle = null,
+  tilesetData = null,
+  atlasImage = null,
+}) {
   const canvasRef = useRef(null);
   const [angleY, setAngleY] = useState(0.72);
   const [angleX, setAngleX] = useState(0.55);
   const [zoom, setZoom] = useState(1);
+  const textureNames = useMemo(() => Object.keys(tilesetData?.textures || {}), [tilesetData]);
+  const [previewTexture, setPreviewTexture] = useState(() => textureNames[0] || '');
+  const [showTextured, setShowTextured] = useState(true);
   const dragRef = useRef(null);
+
+  useEffect(() => {
+    if (textureNames.length > 0 && !textureNames.includes(previewTexture)) {
+      setPreviewTexture(textureNames[0]);
+    }
+  }, [textureNames, previewTexture]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -559,31 +574,66 @@ function GeometryPreview({ shape, highlightedTriangle = null }) {
     ctx.closePath();
     ctx.stroke();
 
-    const tris = (shape?.vertices || [])
-      .map((tri, index) => {
-        if (!Array.isArray(tri) || tri.length < 3) return null;
-        const projected = tri.slice(0, 3).map(project);
-        const depth = (projected[0][2] + projected[1][2] + projected[2][2]) / 3;
-        return { projected, depth, index };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.depth - b.depth);
+    const canRenderTextured =
+      showTextured && atlasImage && tilesetData && previewTexture && shape?.vertices?.length > 0;
 
-    for (const { projected, index } of tris) {
-      const isHighlighted = highlightedTriangle === index;
-      ctx.beginPath();
-      projected.forEach(([sx, sy], vi) => {
-        if (vi === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
+    if (canRenderTextured) {
+      const tempGeo = { __preview: shape };
+      const texturedTris = buildTileTriangles(['__preview', previewTexture, 0], tempGeo, tilesetData, {
+        imageSize: [atlasImage.naturalWidth, atlasImage.naturalHeight],
       });
-      ctx.closePath();
-      ctx.fillStyle = isHighlighted
-        ? 'rgba(78, 205, 196, 0.55)'
-        : `hsla(${(index * 47 + 190) % 360}, 65%, 56%, 0.34)`;
-      ctx.strokeStyle = isHighlighted ? '#fde047' : '#60a5fa';
-      ctx.lineWidth = isHighlighted ? 2.5 : 1.4;
-      ctx.fill();
-      ctx.stroke();
+      paintTileTriangles(ctx, texturedTris, {
+        image: atlasImage,
+        project: p => {
+          const [sx, sy, d] = project(p);
+          return [(sx - cx) / scale, -(sy - cy) / scale, d];
+        },
+        cx,
+        cy,
+        scale,
+      });
+      if (highlightedTriangle !== null && shape?.vertices?.[highlightedTriangle]) {
+        const tri = shape.vertices[highlightedTriangle];
+        if (Array.isArray(tri) && tri.length >= 3) {
+          const pts = tri.slice(0, 3).map(project);
+          ctx.beginPath();
+          pts.forEach(([sx, sy], vi) => {
+            if (vi === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+      }
+    } else {
+      const tris = (shape?.vertices || [])
+        .map((tri, index) => {
+          if (!Array.isArray(tri) || tri.length < 3) return null;
+          const projected = tri.slice(0, 3).map(project);
+          const depth = (projected[0][2] + projected[1][2] + projected[2][2]) / 3;
+          return { projected, depth, index };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.depth - b.depth);
+
+      for (const { projected, index } of tris) {
+        const isHighlighted = highlightedTriangle === index;
+        ctx.beginPath();
+        projected.forEach(([sx, sy], vi) => {
+          if (vi === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fillStyle = isHighlighted
+          ? 'rgba(78, 205, 196, 0.55)'
+          : `hsla(${(index * 47 + 190) % 360}, 65%, 56%, 0.34)`;
+        ctx.strokeStyle = isHighlighted ? '#fde047' : '#60a5fa';
+        ctx.lineWidth = isHighlighted ? 2.5 : 1.4;
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
     const [ox, oy] = project([0, 0, 0]);
@@ -607,8 +657,14 @@ function GeometryPreview({ shape, highlightedTriangle = null }) {
 
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.font = '10px system-ui, sans-serif';
-    ctx.fillText('Drag to orbit · Scroll to zoom · Z-up', 10, height - 10);
-  }, [shape, angleX, angleY, zoom, highlightedTriangle]);
+    ctx.fillText(
+      canRenderTextured
+        ? `Textured (${previewTexture}) · Drag to orbit · Z-up`
+        : 'Drag to orbit · Scroll to zoom · Z-up',
+      10,
+      height - 10
+    );
+  }, [shape, angleX, angleY, zoom, highlightedTriangle, atlasImage, tilesetData, previewTexture, showTextured]);
 
   return (
     <div className="geo-editor__preview-card">
@@ -668,6 +724,33 @@ function GeometryPreview({ shape, highlightedTriangle = null }) {
         >
           Reset view
         </Button>
+        {atlasImage && textureNames.length > 0 && (
+          <>
+            <select
+              aria-label="Preview atlas texture"
+              className="ps-input"
+              style={{ width: 110, padding: '2px 4px', fontSize: 11, marginLeft: 'auto' }}
+              value={previewTexture}
+              onChange={e => {
+                setPreviewTexture(e.target.value);
+                setShowTextured(true);
+              }}
+            >
+              {textureNames.map(t => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="xs"
+              appearance={showTextured ? 'primary' : 'ghost'}
+              onClick={() => setShowTextured(v => !v)}
+            >
+              {showTextured ? 'Textured' : 'Wireframe'}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -741,11 +824,29 @@ function UvMapPreview({ surfaces = [], highlightedTriangle = null }) {
 export default function GeometryEditor3D({
   content,
   documentPath = null,
+  tilesetData = null,
+  atlasSrc = null,
   onSave,
   siblingLinks = null,
   onOpenSibling = null,
   onRegisterUndoHandler = null,
 }) {
+  const [atlasImage, setAtlasImage] = useState(null);
+  useEffect(() => {
+    if (!atlasSrc) {
+      setAtlasImage(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setAtlasImage(img);
+    };
+    img.src = atlasSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasSrc]);
   const [geometry, setGeometry] = useState({});
   const [historyState, setHistoryState] = useState({ entries: [], index: -1 });
   const history = historyState.entries;
@@ -1132,7 +1233,12 @@ export default function GeometryEditor3D({
         {shape ? (
           <div className="geo-editor__workspace">
             <div className="geo-editor__stage-col">
-              <GeometryPreview shape={shape} highlightedTriangle={selectedTriangle} />
+              <GeometryPreview
+                shape={shape}
+                highlightedTriangle={selectedTriangle}
+                tilesetData={tilesetData}
+                atlasImage={atlasImage}
+              />
 
               <div className="geo-editor__meta-card">
                 <div className="geo-editor__transform-bar">
@@ -1370,6 +1476,8 @@ export default function GeometryEditor3D({
 GeometryPreview.propTypes = {
   shape: PropTypes.object,
   highlightedTriangle: PropTypes.number,
+  tilesetData: PropTypes.object,
+  atlasImage: PropTypes.object,
 };
 
 UvMapPreview.propTypes = {
@@ -1380,6 +1488,8 @@ UvMapPreview.propTypes = {
 GeometryEditor3D.propTypes = {
   content: PropTypes.string,
   documentPath: PropTypes.string,
+  tilesetData: PropTypes.object,
+  atlasSrc: PropTypes.string,
   onSave: PropTypes.func,
   siblingLinks: PropTypes.array,
   onOpenSibling: PropTypes.func,

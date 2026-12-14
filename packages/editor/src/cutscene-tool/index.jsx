@@ -24,6 +24,7 @@ import { getMonacoTheme, registerAllEditorLanguages } from '../shared/monaco-lan
 import CutscenePlayer from './CutscenePlayer';
 import FlowView from './FlowView.jsx';
 import { keymap } from '../shell/commands/keymap.js';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import {
   parsePxcToVisualEvents as parseDSLToEvents,
   serializeVisualEventsToPxc as serializeEvents,
@@ -211,8 +212,8 @@ function StoryboardEditor({
           gap: '8px',
           padding: '6px 8px',
           marginBottom: '4px',
-          background: isSelected ? 'var(--color-accent-primary-quiet)' : 'var(--color-bg-surface)',
-          border: `1px solid ${isSelected ? 'var(--color-accent-primary)' : isDropTarget ? 'var(--color-warning)' : 'var(--color-border-subtle)'}`,
+          background: isSelected ? 'var(--color-brand-secondary-muted)' : 'var(--color-bg-surface)',
+          border: `1px solid ${isSelected ? 'var(--color-brand-secondary)' : isDropTarget ? 'var(--color-warning)' : 'var(--color-border-subtle)'}`,
           borderRadius: '6px',
           cursor: 'pointer',
           opacity: isDragging ? 0.5 : 1,
@@ -407,9 +408,9 @@ function StoryboardEditor({
               style={{
                 background:
                   ev.type === type
-                    ? 'var(--color-accent-primary-quiet)'
+                    ? 'var(--color-brand-secondary-muted)'
                     : 'var(--color-bg-surface)',
-                border: `1px solid ${ev.type === type ? 'var(--color-accent-primary)' : 'var(--color-border-subtle)'}`,
+                border: `1px solid ${ev.type === type ? 'var(--color-brand-secondary)' : 'var(--color-border-subtle)'}`,
                 borderRadius: '4px',
                 padding: '4px 8px',
                 cursor: 'pointer',
@@ -516,11 +517,11 @@ function StoryboardEditor({
                       padding: '4px 6px',
                       background:
                         ev.meta?.expression === expr
-                          ? 'var(--color-accent-primary-quiet)'
+                          ? 'var(--color-brand-secondary-muted)'
                           : 'var(--color-bg-surface)',
                       border:
                         ev.meta?.expression === expr
-                          ? '1px solid var(--color-accent-primary)'
+                          ? '1px solid var(--color-brand-secondary)'
                           : '1px solid var(--color-border-subtle)',
                       borderRadius: '4px',
                       cursor: 'pointer',
@@ -815,7 +816,7 @@ function StoryboardEditor({
               background: 'transparent',
               border: '1px dashed var(--color-border-strong)',
               borderRadius: '4px',
-              color: 'var(--color-accent-primary)',
+              color: 'var(--color-brand-secondary)',
               cursor: 'pointer',
               fontSize: '16px',
               transition: 'all 0.15s',
@@ -885,10 +886,13 @@ function CutsceneTool({
   documentPath = null,
   onSave,
   assets = [],
+  packageFiles = [],
   fileExtension = '.pxc',
   assetLoader,
   liveMapData = null,
   liveMapName = null,
+  onOpenAsset = null,
+  onRegisterUndoHandler = null,
 }) {
   // Maintain events state; parse input content in an effect
   const [events, setEvents] = useState([
@@ -1043,7 +1047,7 @@ function CutsceneTool({
   }, []);
 
   // Undo last action
-  function undo() {
+  const undo = useCallback(() => {
     if (historyIndex > 0) {
       const nextIdx = historyIndex - 1;
       const prevState = history[nextIdx];
@@ -1053,10 +1057,10 @@ function CutsceneTool({
       setHistoryIndex(nextIdx);
       setDirty(true);
     }
-  }
+  }, [history, historyIndex]);
 
   // Redo next action
-  function redo() {
+  const redo = useCallback(() => {
     if (historyIndex < history.length - 1) {
       const nextIdx = historyIndex + 1;
       const nextState = history[nextIdx];
@@ -1066,7 +1070,7 @@ function CutsceneTool({
       setHistoryIndex(nextIdx);
       setDirty(true);
     }
-  }
+  }, [history, historyIndex]);
 
   // Undo/redo/save refs for global keymap
   const undoRef = useRef(null);
@@ -1075,28 +1079,61 @@ function CutsceneTool({
   undoRef.current = undo;
   redoRef.current = redo;
 
+  const undoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, historyIndex) }, (_, i) => ({
+        id: `cut_u_${historyIndex - i}`,
+        label: `Cutscene edit #${historyIndex - i}`,
+      })),
+    [historyIndex]
+  );
+  const redoEntries = useMemo(
+    () =>
+      Array.from({ length: Math.max(0, history.length - 1 - historyIndex) }, (_, i) => ({
+        id: `cut_r_${historyIndex + 1 + i}`,
+        label: `Cutscene edit #${historyIndex + 1 + i}`,
+      })),
+    [history.length, historyIndex]
+  );
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'Cutscene Editor',
+    canUndo: historyIndex > 0,
+    canRedo: historyIndex < history.length - 1,
+    undoLabel: historyIndex > 0 ? 'Cutscene edit' : null,
+    redoLabel: historyIndex < history.length - 1 ? 'Cutscene edit' : null,
+    undoEntries,
+    redoEntries,
+    undo,
+    redo,
+  });
+
   useEffect(() => {
     const isActive = () => Boolean(containerRef.current?.offsetParent);
     const offs = [
-      keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), {
-        when: isActive,
-        priority: 10,
-      }),
-      keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
-        when: isActive,
-        priority: 10,
-      }),
-      keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
-        when: isActive,
-        priority: 10,
-      }),
       keymap.register('cutscene.save', 'ctrl+s', () => saveRef.current?.(), {
         when: isActive,
         priority: 10,
       }),
     ];
+    if (typeof onRegisterUndoHandler !== 'function') {
+      offs.push(
+        keymap.register('cutscene.undo', 'ctrl+z', () => undoRef.current?.(), {
+          when: isActive,
+          priority: 10,
+        }),
+        keymap.register('cutscene.redo', 'ctrl+shift+z', () => redoRef.current?.(), {
+          when: isActive,
+          priority: 10,
+        }),
+        keymap.register('cutscene.redo-alt', 'ctrl+y', () => redoRef.current?.(), {
+          when: isActive,
+          priority: 10,
+        })
+      );
+    }
     return () => offs.forEach(off => off());
-  }, []);
+  }, [onRegisterUndoHandler]);
 
   // Reparse whenever documentPath or content changes so switching files or external updates stay in sync
   useEffect(() => {
@@ -1143,8 +1180,47 @@ function CutsceneTool({
     }
   }, [documentPath, content]);
 
-  // Build portrait options from available assets
-  const portraitOptions = assets.map(a => ({ label: a.name, value: a.name }));
+  // Build portrait options from portrait/sprite image assets preserving archive paths
+  const portraitOptions = useMemo(() => {
+    const seen = new Set();
+    const opts = [];
+    const isPortraitImage = p =>
+      /\.(png|gif|jpg|jpeg|webp)$/i.test(p) &&
+      (/(portrait|sprite|character|face)/i.test(p) || !/(tileset|atlas|backdrop|bg_|sky)/i.test(p));
+    for (const a of assets || []) {
+      const val = a?.path || a?.name || '';
+      if (!val || !isPortraitImage(val) || seen.has(val)) continue;
+      seen.add(val);
+      opts.push({ label: a.path ? `${a.name} (${a.path})` : a.name, value: val });
+    }
+    for (const p of packageFiles || []) {
+      if (!p || !isPortraitImage(p) || seen.has(p)) continue;
+      seen.add(p);
+      opts.push({ label: p, value: p });
+    }
+    return opts.sort((a, b) => a.label.localeCompare(b.label));
+  }, [assets, packageFiles]);
+
+  const vfxFiles = useMemo(
+    () => (packageFiles || []).filter(p => /\.vfx\.json$/i.test(p)).sort(),
+    [packageFiles]
+  );
+  const scriptFiles = useMemo(
+    () => (packageFiles || []).filter(p => /\.pxs$/i.test(p)).sort(),
+    [packageFiles]
+  );
+  const audioFiles = useMemo(
+    () => (packageFiles || []).filter(p => /\.(ogg|wav|mp3)$/i.test(p)).sort(),
+    [packageFiles]
+  );
+  const mapIds = useMemo(
+    () =>
+      (packageFiles || [])
+        .filter(p => /^maps\/[^/]+\/map\.json$/i.test(p))
+        .map(p => p.replace(/^maps\//i, '').replace(/\/map\.json$/i, ''))
+        .sort(),
+    [packageFiles]
+  );
 
   // Quick insert templates for common commands
   const insertTemplate = template => {
@@ -1506,7 +1582,7 @@ function CutsceneTool({
             if (!isDraggingSplit) {
               e.currentTarget.style.background = 'transparent';
               e.currentTarget.querySelector('.split-handle').style.background =
-                'rgba(255,255,255,0.15)';
+                'var(--color-border-strong)';
             }
           }}
         >
@@ -1515,7 +1591,9 @@ function CutsceneTool({
             style={{
               width: '3px',
               height: '50px',
-              background: isDraggingSplit ? 'rgba(125, 211, 252, 0.8)' : 'rgba(255,255,255,0.15)',
+              background: isDraggingSplit
+                ? 'var(--color-brand-secondary)'
+                : 'var(--color-border-strong)',
               borderRadius: '2px',
               transition: 'background 0.15s',
             }}
@@ -1676,6 +1754,166 @@ function CutsceneTool({
                 </button>
               ))}
             </div>
+            {(vfxFiles.length > 0 ||
+              scriptFiles.length > 0 ||
+              audioFiles.length > 0 ||
+              mapIds.length > 0) && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, 1fr)',
+                  gap: '6px',
+                  marginTop: '8px',
+                  paddingTop: '8px',
+                  borderTop: '1px solid var(--color-border-subtle)',
+                }}
+              >
+                {vfxFiles.length > 0 && (
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <select
+                      aria-label="Insert VFX asset"
+                      value=""
+                      onChange={e => {
+                        const p = e.target.value;
+                        if (!p) return;
+                        const slug = p.replace(/^vfx\//i, '').replace(/\.vfx\.json$/i, '');
+                        insertTemplate(`@vfx ${slug} [x=5] [y=5] [z=1] [count=48]`);
+                      }}
+                      className="ps-input"
+                      style={{ flex: 1, fontSize: '11px', padding: '3px 6px' }}
+                    >
+                      <option value="">✨ Insert VFX ({vfxFiles.length})…</option>
+                      {vfxFiles.map(p => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                    {onOpenAsset && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAsset(vfxFiles[0])}
+                        title={`Open ${vfxFiles[0]}`}
+                        style={{
+                          background: 'var(--color-bg-surface)',
+                          border: '1px solid var(--color-border-default)',
+                          color: 'var(--color-text-secondary)',
+                          borderRadius: '4px',
+                          padding: '3px 6px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ↗
+                      </button>
+                    )}
+                  </div>
+                )}
+                {scriptFiles.length > 0 && (
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <select
+                      aria-label="Insert Script asset"
+                      value=""
+                      onChange={e => {
+                        const p = e.target.value;
+                        if (!p) return;
+                        insertTemplate(`@do runScript [path=${p}]`);
+                      }}
+                      className="ps-input"
+                      style={{ flex: 1, fontSize: '11px', padding: '3px 6px' }}
+                    >
+                      <option value="">📜 Insert Script ({scriptFiles.length})…</option>
+                      {scriptFiles.map(p => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                    {onOpenAsset && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAsset(scriptFiles[0])}
+                        title={`Open ${scriptFiles[0]}`}
+                        style={{
+                          background: 'var(--color-bg-surface)',
+                          border: '1px solid var(--color-border-default)',
+                          color: 'var(--color-text-secondary)',
+                          borderRadius: '4px',
+                          padding: '3px 6px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ↗
+                      </button>
+                    )}
+                  </div>
+                )}
+                {audioFiles.length > 0 && (
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <select
+                      aria-label="Insert Audio asset"
+                      value=""
+                      onChange={e => {
+                        const p = e.target.value;
+                        if (!p) return;
+                        const fn = /sfx/i.test(p) ? 'playSfx' : 'playBgm';
+                        insertTemplate(`@do ${fn} [name=${p}]`);
+                      }}
+                      className="ps-input"
+                      style={{ flex: 1, fontSize: '11px', padding: '3px 6px' }}
+                    >
+                      <option value="">🎵 Insert Audio ({audioFiles.length})…</option>
+                      {audioFiles.map(p => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {mapIds.length > 0 && (
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <select
+                      aria-label="Insert Map zone transition"
+                      value=""
+                      onChange={e => {
+                        const id = e.target.value;
+                        if (!id) return;
+                        insertTemplate(`@zone ${id} [effect=fade,duration=500]`);
+                      }}
+                      className="ps-input"
+                      style={{ flex: 1, fontSize: '11px', padding: '3px 6px' }}
+                    >
+                      <option value="">🗺️ Insert Map Zone ({mapIds.length})…</option>
+                      {mapIds.map(id => (
+                        <option key={id} value={id}>
+                          {id}
+                        </option>
+                      ))}
+                    </select>
+                    {onOpenAsset && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAsset(`maps/${mapIds[0]}/map.json`)}
+                        title={`Open maps/${mapIds[0]}/map.json`}
+                        style={{
+                          background: 'var(--color-bg-surface)',
+                          border: '1px solid var(--color-border-default)',
+                          color: 'var(--color-text-secondary)',
+                          borderRadius: '4px',
+                          padding: '3px 6px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ↗
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </details>
 
           {/* Editor content area */}
@@ -1697,11 +1935,13 @@ function CutsceneTool({
                   value={textContent}
                   language="spritzcut"
                   onChange={value => {
-                    setTextContent(value || '');
+                    const nextText = value || '';
+                    setTextContent(nextText);
                     setDirty(true);
                     try {
-                      const parsed = parseDSLToEvents(value || '');
+                      const parsed = parseDSLToEvents(nextText);
                       setEvents(parsed);
+                      pushHistorySnapshot(parsed, { debounced: true });
                     } catch (err) {
                       console.warn('Parse error:', err);
                     }
@@ -1809,10 +2049,13 @@ CutsceneTool.propTypes = {
   documentPath: PropTypes.string,
   onSave: PropTypes.func,
   assets: PropTypes.arrayOf(PropTypes.object),
+  packageFiles: PropTypes.arrayOf(PropTypes.string),
   fileExtension: PropTypes.string,
   assetLoader: PropTypes.func,
   liveMapData: PropTypes.object,
   liveMapName: PropTypes.string,
+  onOpenAsset: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
 };
 
 export default CutsceneTool;

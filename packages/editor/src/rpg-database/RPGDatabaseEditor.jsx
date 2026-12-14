@@ -94,6 +94,8 @@ const TABLE_SCHEMAS = {
       usable: false,
       stats: {},
       overlayLayer: { slot: '', src: '', tint: '#ffffff' },
+      vfxScript: '',
+      cutawayScript: '',
       description: '',
     }),
   },
@@ -1072,7 +1074,10 @@ export default function RPGDatabaseEditor({
                                     ? 'rpgdb-list-mapId'
                                     : field === 'cutawayScript' ||
                                         field === 'vfxScript' ||
-                                        field === 'script'
+                                        field === 'script' ||
+                                        field === 'linkedCutscene' ||
+                                        field === 'linkedScript' ||
+                                        field === 'entryCutscene'
                                       ? 'rpgdb-list-script'
                                       : field === 'sprite' || field === 'spriteId'
                                         ? 'rpgdb-list-sprite'

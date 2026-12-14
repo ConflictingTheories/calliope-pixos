@@ -193,6 +193,95 @@ export default function PlayingView({
     return () => clearTimeout(timer);
   }, [trophyToast]);
 
+  const handleMenuAction = useCallback(
+    item => {
+      if (!item) return;
+      const action = typeof item === 'string' ? item : item.action || '';
+      const label = typeof item === 'string' ? item : item.label || item.title || '';
+      const engine = localEngineRef.current;
+      const world = engine?.spritz?.world || engine?.world || null;
+
+      if (
+        action === 'resume' ||
+        action === 'start' ||
+        action === 'new_game' ||
+        /^resume$/i.test(label)
+      ) {
+        setStartMenuDismissed(true);
+        engine?.menuManager?.hide?.();
+        return;
+      }
+      if (action === 'open_controls' || action === 'controls' || /control/i.test(label)) {
+        setShowTrophies(false);
+        onCloseSaveDrawer();
+        onToggleControls();
+        return;
+      }
+      if (
+        action === 'save_game' ||
+        action === 'load_game' ||
+        action === 'open_saves' ||
+        /save|load/i.test(label)
+      ) {
+        setShowTrophies(false);
+        onCloseControls();
+        onToggleSaveDrawer();
+        return;
+      }
+      if (action === 'open_trophies' || action === 'trophies' || /troph|achieve/i.test(label)) {
+        onCloseSaveDrawer();
+        onCloseControls();
+        syncTrophiesFromStore(engine);
+        setShowTrophies(true);
+        return;
+      }
+      if (action === 'load_map' || action.startsWith('load_map:') || item?.map) {
+        const mapId =
+          item?.map ||
+          (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item?.target);
+        if (mapId && world?.loadZone) {
+          setStartMenuDismissed(true);
+          Promise.resolve(world.loadZone(mapId, true)).catch(() => {});
+        }
+        return;
+      }
+      if (action.startsWith('script:') || item?.script) {
+        const scriptPath = item?.script || action.slice('script:'.length);
+        if (scriptPath && engine?.scriptEngine?.runScript) {
+          setStartMenuDismissed(true);
+          Promise.resolve(engine.scriptEngine.runScript(scriptPath)).catch(() => {});
+        }
+        return;
+      }
+      if (action.startsWith('cutscene:') || item?.cutscene) {
+        const cutscenePath = item?.cutscene || action.slice('cutscene:'.length);
+        const player = engine?.cutscenePlayer || world?.cutscenePlayer;
+        if (cutscenePath && player?.play) {
+          setStartMenuDismissed(true);
+          Promise.resolve(player.play(cutscenePath)).catch(() => {});
+        }
+        return;
+      }
+      if (action === 'open_menu' || action.startsWith('open_menu:')) {
+        const target = item?.target || action.slice('open_menu:'.length);
+        if (target && engine?.menuManager?.show) {
+          engine.menuManager.show(target);
+        }
+      }
+    },
+    [onCloseControls, onCloseSaveDrawer, onToggleControls, onToggleSaveDrawer, syncTrophiesFromStore]
+  );
+
+  useEffect(() => {
+    const onMenuAction = event => {
+      if (event?.detail) {
+        handleMenuAction(event.detail.item || event.detail);
+      }
+    };
+    window.addEventListener('pixos:menu-action', onMenuAction);
+    return () => window.removeEventListener('pixos:menu-action', onMenuAction);
+  }, [handleMenuAction]);
+
   const handleEngineReadyWrapped = useCallback(
     engine => {
       localEngineRef.current = engine;
@@ -202,6 +291,8 @@ export default function PlayingView({
     [onEngineReady, syncTrophiesFromStore]
   );
 
+  const pauseMenu = activeManifest?.menus?.pause;
+  const pauseMenuItems = Array.isArray(pauseMenu?.items) ? pauseMenu.items : [];
   const hasStartMenu = Boolean(activeManifest?.menus?.start);
   const showStartMenu = hasStartMenu && !startMenuDismissed;
   const unlockedCount = trophies.filter(t => unlockedTrophies.includes(t.id)).length;
@@ -318,6 +409,33 @@ export default function PlayingView({
               </button>
               {showMoreMenu && (
                 <div className="console-more-menu" role="menu">
+                  {pauseMenuItems.length > 0 && (
+                    <>
+                      <div className="console-more-section" role="presentation">
+                        {pauseMenu?.title || 'Game Menu'}
+                      </div>
+                      {pauseMenuItems.map((item, idx) => {
+                        const label =
+                          typeof item === 'string'
+                            ? item
+                            : item?.label || item?.title || item?.id || `Option ${idx + 1}`;
+                        return (
+                          <button
+                            key={`pause-${label}-${idx}`}
+                            type="button"
+                            role="menuitem"
+                            className="console-more-item"
+                            onClick={() => {
+                              setShowMoreMenu(false);
+                              handleMenuAction(item);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </>
+                  )}
                   <button
                     type="button"
                     role="menuitem"
@@ -506,6 +624,7 @@ export default function PlayingView({
             manifest={activeManifest}
             unlockedCount={unlockedCount}
             onStart={() => setStartMenuDismissed(true)}
+            onRunAction={handleMenuAction}
             onOpenControls={() => {
               setShowTrophies(false);
               onCloseSaveDrawer();

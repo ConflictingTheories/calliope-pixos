@@ -471,7 +471,7 @@ export default function ProjectSettings({
                 type="number"
                 min={1}
                 max={99}
-                value={saveConfig.slots ?? 3}
+                value={saveConfig.slots ?? saveConfig.maxSlots ?? 3}
                 onChange={e =>
                   handleNestedChange(
                     'saveConfig',

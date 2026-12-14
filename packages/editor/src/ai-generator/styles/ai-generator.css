@@ -21,7 +21,7 @@
   align-items: center;
   padding: 12px 16px;
   background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid var(--color-border-subtle);
   flex-shrink: 0;
   gap: 12px;
 }
@@ -61,7 +61,7 @@
 /* Tab Navigation */
 .ai-generator-tabs {
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid var(--color-border-subtle);
   padding: 0 16px;
   background: var(--bg-surface);
 }
@@ -147,7 +147,7 @@
 
 .ai-prompt-section textarea {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
   padding: 12px 14px;
   font-size: 13px;
@@ -192,7 +192,7 @@
 /* Analysis Preview */
 .ai-analysis {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
   padding: 12px 14px;
   flex-shrink: 0;
@@ -241,7 +241,7 @@
   font-size: 11px;
   color: var(--text-tertiary);
   padding-top: 8px;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .ai-analysis-config span {
@@ -253,7 +253,7 @@
 /* Progress Section */
 .ai-progress {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
   padding: 14px;
   flex-shrink: 0;
@@ -386,7 +386,7 @@
 /* Asset Card */
 .asset-card {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
@@ -397,7 +397,7 @@
 }
 
 .asset-card:hover {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.2));
+  border-color: var(--color-border-strong);
   transform: translateY(-2px);
 }
 
@@ -407,7 +407,7 @@
   gap: 8px;
   padding: 10px 12px;
   background: var(--bg-base);
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .asset-card-type {
@@ -433,8 +433,8 @@
 /* Image preview with checkerboard background */
 .asset-card-image {
   background: repeating-conic-gradient(
-      rgba(255, 255, 255, 0.03) 0% 25%,
-      rgba(255, 255, 255, 0.05) 0% 50%
+      var(--color-bg-surface) 0% 25%,
+      var(--color-bg-elevated) 0% 50%
     )
     50% / 12px 12px;
   padding: 16px;
@@ -499,7 +499,7 @@
   align-items: center;
   padding: 8px 12px;
   background: var(--bg-base);
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .asset-card-path {
@@ -544,20 +544,20 @@
 }
 
 .ai-generator .rs-btn-ghost {
-  border-color: var(--border-default, rgba(255, 255, 255, 0.15));
+  border-color: var(--color-border-default);
   color: var(--text-secondary);
 }
 
 .ai-generator .rs-btn-ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.25));
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-strong);
   color: var(--text-primary);
 }
 
 /* Picker overrides */
 .ai-generator .rs-picker {
   background: var(--bg-elevated) !important;
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12)) !important;
+  border: 1px solid var(--color-border-default) !important;
   border-radius: 6px !important;
 }
 
@@ -610,14 +610,14 @@
 .ai-generator-content::-webkit-scrollbar-thumb,
 .ai-results-grid::-webkit-scrollbar-thumb,
 .asset-card-text::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-border-default);
   border-radius: 3px;
 }
 
 .ai-generator-content::-webkit-scrollbar-thumb:hover,
 .ai-results-grid::-webkit-scrollbar-thumb:hover,
 .asset-card-text::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--color-border-strong);
 }
 
 /* Responsive */
@@ -665,7 +665,7 @@
 /* Game Concept Summary */
 .ai-game-concept {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--color-border-default);
   border-radius: 8px;
   padding: 16px 18px;
   margin-bottom: 16px;
@@ -691,7 +691,7 @@
   flex-wrap: wrap;
   margin-bottom: 14px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .ai-game-detail {
@@ -829,7 +829,7 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--color-border-subtle);
   background: var(--bg-elevated);
 }
 
@@ -851,7 +851,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-bg-hover);
   color: var(--text-secondary);
   margin-left: 4px;
 }

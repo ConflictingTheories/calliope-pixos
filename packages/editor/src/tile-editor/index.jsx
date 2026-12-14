@@ -19,6 +19,7 @@ import { InputNumber, Button, Message, SelectPicker, Input } from '@pixospritz/u
 import TilesetSiblingSwitcher from '../shared/components/TilesetSiblingSwitcher.jsx';
 import { keymap } from '../shell/commands/keymap.js';
 import { useConfirm } from '../shared/hooks/useConfirm.jsx';
+import { useToolUndoRegistration } from '../shared/hooks/useToolUndoRegistration.js';
 import { CommandHistory } from '../core/commands/history.js';
 import { TILE_BINDING_PRIORITY, isTileEditorFocused } from './undo-precedence.js';
 import {
@@ -274,9 +275,9 @@ function TilePreview({
           padding: '2px 6px',
           fontSize: '10px',
           borderRadius: '4px',
-          border: '1px solid rgba(255,255,255,0.18)',
-          background: 'rgba(13, 17, 23, 0.75)',
-          color: '#e6edf3',
+          border: '1px solid var(--color-border-strong)',
+          background: 'var(--color-bg-elevated)',
+          color: 'var(--color-text-primary)',
           cursor: 'pointer',
         }}
       >
@@ -443,6 +444,7 @@ function TileEditor({
   atlasSrc = null,
   siblingLinks = null,
   onOpenSibling = null,
+  onRegisterUndoHandler = null,
   tabId = null,
   documentPath = null,
 }) {
@@ -509,6 +511,18 @@ function TileEditor({
   }, []);
   const canUndo = historyRef.current.canUndo;
   const canRedo = historyRef.current.canRedo;
+  const undoLabel = historyRef.current.undoLabel || null;
+  const redoLabel = historyRef.current.redoLabel || null;
+
+  useToolUndoRegistration(onRegisterUndoHandler, {
+    scopeLabel: 'Tile Editor',
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    undo,
+    redo,
+  });
 
   // Selection snapshot helpers. Selection lives outside `tiles`, so every
   // history entry captures and restores it explicitly.
@@ -1117,7 +1131,7 @@ function TileEditor({
         height: '100%',
         display: 'flex',
         overflow: 'hidden',
-        background: 'var(--color-bg-primary)',
+        background: 'var(--color-bg-base)',
       }}
     >
       <ConfirmDialog />
@@ -1642,17 +1656,36 @@ function TileEditor({
                       >
                         {/* Geometry selector */}
                         <div>
-                          <label
+                          <div
                             style={{
-                              display: 'block',
-                              color: 'var(--color-text-secondary)',
-                              fontSize: '11px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
                               marginBottom: '4px',
-                              fontWeight: 500,
                             }}
                           >
-                            Geometry
-                          </label>
+                            <label
+                              style={{
+                                color: 'var(--color-text-secondary)',
+                                fontSize: '11px',
+                                fontWeight: 500,
+                              }}
+                            >
+                              Geometry
+                            </label>
+                            {onOpenSibling && siblingLinks?.find(l => l.id === 'geometry')?.path && (
+                              <Button
+                                size="xs"
+                                appearance="ghost"
+                                onClick={() =>
+                                  onOpenSibling(siblingLinks.find(l => l.id === 'geometry').path)
+                                }
+                                title={`Edit ${comp.geometry || 'geometry'} in Geometry 3D`}
+                              >
+                                ↗ Geometry
+                              </Button>
+                            )}
+                          </div>
                           {geometryNames.length > 0 ? (
                             <SelectPicker
                               data={geometryOptions}
@@ -1676,17 +1709,36 @@ function TileEditor({
 
                         {/* Texture input */}
                         <div>
-                          <label
+                          <div
                             style={{
-                              display: 'block',
-                              color: 'var(--color-text-secondary)',
-                              fontSize: '11px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
                               marginBottom: '4px',
-                              fontWeight: 500,
                             }}
                           >
-                            Texture
-                          </label>
+                            <label
+                              style={{
+                                color: 'var(--color-text-secondary)',
+                                fontSize: '11px',
+                                fontWeight: 500,
+                              }}
+                            >
+                              Texture
+                            </label>
+                            {onOpenSibling && siblingLinks?.find(l => l.id === 'tileset')?.path && (
+                              <Button
+                                size="xs"
+                                appearance="ghost"
+                                onClick={() =>
+                                  onOpenSibling(siblingLinks.find(l => l.id === 'tileset').path)
+                                }
+                                title={`Edit ${comp.texture || 'texture'} in Tileset Atlas`}
+                              >
+                                ↗ Atlas
+                              </Button>
+                            )}
+                          </div>
                           {textureList.length > 0 ? (
                             <SelectPicker
                               data={textureOptions}
@@ -1890,8 +1942,9 @@ TileEditor.propTypes = {
   textureList: PropTypes.arrayOf(PropTypes.string),
   tilesetData: tilesetDataPropType,
   atlasSrc: PropTypes.string,
-  siblingLinks: PropTypes.object,
+  siblingLinks: PropTypes.array,
   onOpenSibling: PropTypes.func,
+  onRegisterUndoHandler: PropTypes.func,
   tabId: PropTypes.string,
   documentPath: PropTypes.string,
 };

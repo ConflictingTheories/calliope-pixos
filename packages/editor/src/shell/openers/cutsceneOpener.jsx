@@ -108,6 +108,7 @@ export async function openCutsceneToolEntry({
   entry,
   zip,
   assets,
+  packageFiles = [],
   activeMapData,
   activeMapPath,
   getData,
@@ -115,6 +116,8 @@ export async function openCutsceneToolEntry({
   toDataUri,
   openTab,
   writeFile,
+  onOpenAsset,
+  bus,
   CutsceneTool,
 }) {
   const cutsceneContent = await getData(entry, true);
@@ -133,6 +136,9 @@ export async function openCutsceneToolEntry({
       assetLoader={assetLoader}
       liveMapData={activeMapData}
       liveMapName={activeMapPath}
+      packageFiles={packageFiles}
+      onOpenAsset={onOpenAsset}
+      onRegisterUndoHandler={handler => bus?.registerUndoHandler?.(cutsceneTabId, handler)}
       onSave={async data => {
         try {
           const fullPath = getEntryFullPath(entry);

@@ -1185,7 +1185,7 @@ export default function TilesetEditor({
                     bottom: 8,
                     left: 8,
                     alignSelf: 'flex-end',
-                    background: 'rgba(13,17,23,0.92)',
+                    background: 'var(--color-bg-elevated)',
                     border: '1px solid var(--color-border-default)',
                     borderRadius: 8,
                     padding: 8,
@@ -1359,22 +1359,20 @@ export default function TilesetEditor({
               <div className="ps-tileset-editor__3d-meta">
                 {activeTileDef ? (
                   <>
-                    {tilesUsingTexture.length > 1 ? (
-                      <select
-                        className="ps-tileset-editor__select"
-                        value={previewTileName || ''}
-                        aria-label="Tile to preview"
-                        onChange={event => setTileSelection(event.target.value)}
-                      >
-                        {tilesUsingTexture.map(name => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <strong>{activeTileName}</strong>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%' }}>
+                      {tilesUsingTexture.length > 1 ? (
+                        <select className="ps-tileset-editor__select" style={{ flex: 1, minWidth: 0 }} value={previewTileName || ''} aria-label="Tile to preview" onChange={event => setTileSelection(event.target.value)}>
+                          {tilesUsingTexture.map(name => (
+                            <option key={name} value={name}>{name}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <strong style={{ flex: 1, minWidth: 0 }}>{activeTileName}</strong>
+                      )}
+                      {onOpenSibling && siblingLinks?.find(l => l.id === 'tiles')?.path && (
+                        <Button size="small" variant="ghost" onClick={() => onOpenSibling(siblingLinks.find(l => l.id === 'tiles').path)} title={`Edit ${activeTileName} in Tiles editor`}>↗ Tile</Button>
+                      )}
+                    </div>
                     <span className="ps-tileset-editor__hint">
                       {tileLayersLabel(activeTileDef)}
                     </span>
@@ -2227,7 +2225,7 @@ export default function TilesetEditor({
                 type="button"
                 role="menuitem"
                 className="ps-btn ps-btn-ghost ps-btn-small"
-                style={{ justifyContent: 'flex-start', color: '#f87171' }}
+                style={{ justifyContent: 'flex-start', color: 'var(--color-error-text)' }}
                 onClick={() => {
                   removeTexture(contextMenu.textureName);
                   setContextMenu(null);
@@ -2427,7 +2425,7 @@ TilesetEditor.propTypes = {
   tiles: PropTypes.object,
   geometry: PropTypes.object,
   textureUsage: PropTypes.object,
-  siblingLinks: PropTypes.object,
+  siblingLinks: PropTypes.array,
   onOpenSibling: PropTypes.func,
   onRegisterUndoHandler: PropTypes.func,
 };

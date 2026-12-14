@@ -298,8 +298,11 @@ export function useToolOpeners({
     entry =>
       openGeometryEditorEntry({
         entry,
+        zip,
         getData,
         getEntryFullPath,
+        findEntryByPath,
+        toDataUri,
         buildTilesetSiblings,
         handleOpenSiblingPath,
         openTab,
@@ -310,11 +313,14 @@ export function useToolOpeners({
     [
       buildTilesetSiblings,
       bus,
+      findEntryByPath,
       getData,
       getEntryFullPath,
       handleOpenSiblingPath,
       openTab,
+      toDataUri,
       writeFile,
+      zip,
     ]
   );
 
@@ -374,6 +380,7 @@ export function useToolOpeners({
         entry,
         zip,
         assets,
+        packageFiles: Array.from(assetCatalog.byPath.keys()),
         activeMapData,
         activeMapPath,
         getData,
@@ -381,12 +388,16 @@ export function useToolOpeners({
         toDataUri,
         openTab,
         writeFile,
+        onOpenAsset: targetPath => handleAssetSelectRef.current?.(targetPath),
+        bus,
         CutsceneTool,
       }),
     [
       activeMapData,
       activeMapPath,
+      assetCatalog.byPath,
       assets,
+      bus,
       getData,
       getEntryFullPath,
       openTab,
@@ -531,6 +542,7 @@ export function useToolOpeners({
               initialPxcContent={companionPxcText}
               initialMetadata={parsedVfx}
               packageFiles={Array.from(assetCatalog.byPath.keys())}
+              usedBy={catalogWithSync?.byPath?.get(fullPath)?.referencedBy || []}
               onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onSelectVfxFile={targetPath => handleAssetSelectRef.current?.(targetPath)}
               onRegisterUndoHandler={handler => bus.registerUndoHandler(fullPath, handler)}
@@ -672,6 +684,7 @@ export function useToolOpeners({
                   scaffold = JSON.stringify(
                     {
                       id: rowData?.id || 'skill',
+                      name: rowData?.name || rowData?.id || 'Skill',
                       tracks: [
                         {
                           id: 't1',
@@ -1486,6 +1499,9 @@ export function useToolOpeners({
             content={'# New SpritzCut Scene\nHERO: Ready for battle!\n'}
             fileExtension=".pxc"
             assets={assets}
+            packageFiles={Array.from(assetCatalog.byPath.keys())}
+            onOpenAsset={targetPath => handleAssetSelectRef.current?.(targetPath)}
+            onRegisterUndoHandler={handler => bus.registerUndoHandler('cutscene-tool', handler)}
             onSave={async data => {
               if (!zip) {
                 toast.info('Open or create a package to save cutscenes.');

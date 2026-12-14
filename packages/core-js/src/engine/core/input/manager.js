@@ -487,9 +487,14 @@ export default class InputManager {
         // Map action names to avatar methods
         switch (action) {
           case 'menu': {
-            const menuId = actions.menu?.menuId || 'main';
-            if (this.engine?.menuManager?.openMenu && this.engine.menuManager.menus?.[menuId]) {
-              this.engine.menuManager.openMenu(menuId);
+            const mm = this.engine?.menuManager;
+            const defaultMenuId = mm?.menus?.has?.('pause') ? 'pause' : 'main';
+            const menuId = actions.menu?.menuId || defaultMenuId;
+            const hasMenu =
+              mm?.menus instanceof Map ? mm.menus.has(menuId) : Boolean(mm?.menus?.[menuId]);
+            if (mm && hasMenu) {
+              if (typeof mm.show === 'function') mm.show(menuId);
+              else mm.openMenu?.(menuId);
               return null;
             }
             if (this.engine?.hud?.inventoryUI?.toggle && actions.menu?.openInventory) {

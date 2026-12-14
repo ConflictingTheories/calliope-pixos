@@ -141,7 +141,7 @@ const CutscenePlayer = forwardRef(
     const shakeIntervalRef = useRef(null);
     const nextIdRef = useRef(1);
     const previewFlagsRef = useRef(new Map());
-    const previewAudioRef = useRef({ bgm: null });
+    const previewAudioRef = useRef({ bgm: null, bgmAudio: null, sfxAudios: new Set() });
 
     const mapWidth = liveMapData?.cells?.[0]?.length || 20;
     const mapHeight = liveMapData?.cells?.length || 16;
@@ -195,6 +195,27 @@ const CutscenePlayer = forwardRef(
         clearTimeout(timerId);
       }
       pendingTimersRef.current.clear();
+      if (previewAudioRef.current.bgmAudio) {
+        try {
+          previewAudioRef.current.bgmAudio.pause();
+          previewAudioRef.current.bgmAudio.src = '';
+        } catch {
+          /* ignore */
+        }
+        previewAudioRef.current.bgmAudio = null;
+        previewAudioRef.current.bgm = null;
+      }
+      if (previewAudioRef.current.sfxAudios?.size) {
+        for (const el of previewAudioRef.current.sfxAudios) {
+          try {
+            el.pause();
+            el.src = '';
+          } catch {
+            /* ignore */
+          }
+        }
+        previewAudioRef.current.sfxAudios.clear();
+      }
     };
 
     // Invalidate resource cache whenever documentPath, assetLoader, the asset
@@ -646,14 +667,55 @@ const CutscenePlayer = forwardRef(
         has: key => previewFlagsRef.current.has(key),
       };
 
+      const stopBgmAudio = () => {
+        if (previewAudioRef.current.bgmAudio) {
+          try {
+            previewAudioRef.current.bgmAudio.pause();
+            previewAudioRef.current.bgmAudio.src = '';
+          } catch {
+            /* ignore */
+          }
+          previewAudioRef.current.bgmAudio = null;
+        }
+        previewAudioRef.current.bgm = null;
+      };
+
+      const playAudioAsset = async (target, { loop = false } = {}) => {
+        if (!target || typeof Audio === 'undefined') return null;
+        let url = await resolveEditorAsset(target, false);
+        if ((!url || url.startsWith('data:image/svg+xml')) && !target.startsWith('audio/')) {
+          url = await resolveEditorAsset(`audio/${target}`, false);
+        }
+        if (!url || url.startsWith('data:image/svg+xml')) return null;
+        try {
+          const audio = new Audio(url);
+          audio.loop = loop;
+          audio.volume = loop ? 0.5 : 0.7;
+          if (loop) {
+            stopBgmAudio();
+            previewAudioRef.current.bgm = target;
+            previewAudioRef.current.bgmAudio = audio;
+          } else {
+            previewAudioRef.current.sfxAudios.add(audio);
+            audio.addEventListener(
+              'ended',
+              () => {
+                previewAudioRef.current.sfxAudios.delete(audio);
+              },
+              { once: true }
+            );
+          }
+          audio.play().catch(() => {});
+          return audio;
+        } catch {
+          return null;
+        }
+      };
+
       const audioSystem = {
-        playMusic: async target => {
-          previewAudioRef.current.bgm = target || null;
-        },
-        stopMusic: () => {
-          previewAudioRef.current.bgm = null;
-        },
-        play: async () => null,
+        playMusic: async target => playAudioAsset(target, { loop: true }),
+        stopMusic: () => stopBgmAudio(),
+        play: async target => playAudioAsset(target, { loop: false }),
       };
 
       return {
@@ -1266,7 +1328,7 @@ const CutscenePlayer = forwardRef(
           position: 'relative',
           width: '100%',
           height: '100%',
-          background: 'var(--color-bg-primary)',
+          background: 'var(--color-bg-base)',
           borderRadius: 12,
           overflow: 'hidden',
           boxShadow: '0 16px 50px rgba(0,0,0,0.6)',
@@ -1496,7 +1558,7 @@ const CutscenePlayer = forwardRef(
             height: 160,
             borderRadius: 8,
             overflow: 'hidden',
-            background: 'var(--color-bg-primary)',
+            background: 'var(--color-bg-base)',
             boxShadow: '0 8px 24px rgba(0,0,0,.6)',
             transition: 'transform 0.25s, opacity 0.25s, z-index 0.1s',
             opacity: portraitVisible ? 1 : 0,

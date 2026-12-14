@@ -68,8 +68,8 @@
 }
 
 .ps-btn-ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text, #f0f0f5);
+  background: var(--color-bg-hover, rgba(255, 255, 255, 0.06));
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
 }
 
 .ps-btn-danger {
@@ -97,8 +97,8 @@
 }
 
 .ps-btn-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text, #f0f0f5);
+  background: var(--color-bg-hover, rgba(255, 255, 255, 0.08));
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
 }
 
 .ps-input {
@@ -265,33 +265,33 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text, #f0f0f5);
+  background: var(--color-bg-elevated, rgba(255, 255, 255, 0.08));
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
 }
 
 .ps-badge-success {
-  background: rgba(34, 197, 94, 0.16);
-  color: #4ade80;
+  background: var(--color-success-quiet, rgba(34, 197, 94, 0.16));
+  color: var(--color-success-text, #4ade80);
 }
 
 .ps-badge-warning {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
+  background: var(--color-warning-quiet, rgba(245, 158, 11, 0.16));
+  color: var(--color-warning-text, #fbbf24);
 }
 
 .ps-badge-error {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
+  background: var(--color-error-quiet, rgba(239, 68, 68, 0.16));
+  color: var(--color-error-text, #f87171);
 }
 
 .ps-badge-info {
-  background: rgba(78, 205, 196, 0.16);
-  color: #4ecdc4;
+  background: var(--color-info-quiet, rgba(78, 205, 196, 0.16));
+  color: var(--color-info-text, var(--color-brand-secondary, #4ecdc4));
 }
 
 .ps-spinner {
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.14);
+  border: 2px solid var(--color-border-default, rgba(255, 255, 255, 0.14));
   border-top-color: var(--color-secondary, #4ecdc4);
   animation: ps-spin 0.75s linear infinite;
 }
@@ -321,7 +321,7 @@
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-border-subtle, rgba(255, 255, 255, 0.1));
   overflow: hidden;
 }
 
@@ -413,8 +413,8 @@
 
 .ps-icon-btn:hover,
 .ps-icon-btn-active {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--color-text, #f0f0f5);
+  background: var(--color-bg-hover, rgba(255, 255, 255, 0.08));
+  color: var(--color-text-primary, var(--color-text, #f0f0f5));
 }
 
 .ps-divider {

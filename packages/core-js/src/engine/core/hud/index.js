@@ -113,12 +113,12 @@ export default class Hud {
     if (!active || !ctx) return;
     const theme = this.engine?.spritz?.manifest?.theme || this.engine?.manifest?.theme || {};
     const panelBg = theme.panelBg || 'rgba(12, 16, 28, 0.92)';
-    const panelBorder = theme.panelBorder || theme.accent || '#4ecdc4';
-    const accent = theme.accent || '#4ecdc4';
-    const textColor = theme.text || '#ffffff';
-    const textMuted = theme.textMuted || '#c0c4d4';
+    const panelBorder = theme.panelBorder || theme.accentColor || theme.accent || '#4ecdc4';
+    const accent = theme.accentColor || theme.accent || '#4ecdc4';
+    const textColor = theme.textColor || theme.text || '#ffffff';
+    const textMuted = theme.mutedTextColor || theme.textMuted || '#c0c4d4';
     const fontFamily = theme.fontFamily || 'Inter, system-ui, sans-serif';
-    const titleFont = theme.titleFont || fontFamily;
+    const titleFont = theme.titleFontFamily || theme.titleFont || fontFamily;
     const cursorSymbol = theme.cursorSymbol || '▸';
     const selectionBg = theme.selectionBg || 'rgba(78, 205, 196, 0.2)';
 

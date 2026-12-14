@@ -390,6 +390,7 @@ const TIMELINE_LANES = [
   { cmd: '@damage', label: 'Damage', color: '#eab308' },
   { cmd: '@audio', label: 'Audio', color: '#22c55e' },
   { cmd: '@effect', label: 'Effect', color: '#c084fc' },
+  { cmd: '@script', label: 'Script', color: '#ec4899' },
 ];
 
 function TypedArgsEditor({
@@ -397,6 +398,7 @@ function TypedArgsEditor({
   onChangeArgs,
   spriteIds = EMPTY_FILES,
   audioFiles = EMPTY_FILES,
+  scriptFiles = EMPTY_FILES,
   onOpenAsset = null,
 }) {
   const parsed = parseBracketArgs(step.args);
@@ -867,6 +869,51 @@ function TypedArgsEditor({
     );
   }
 
+  if (step.command === '@script') {
+    const scriptPath = parsed.positional[0] || '';
+    const hookName = parsed.hook ?? parsed.positional[1] ?? '';
+    const hasScriptAsset = scriptFiles.includes(scriptPath);
+    return (
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flex: 1, alignItems: 'center' }}>
+        <input
+          type="text"
+          list="vfx-script-files"
+          aria-label="Script file"
+          placeholder="scripts/skill.pxs"
+          value={scriptPath}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([e.target.value], hookName ? { hook: hookName } : {})
+            )
+          }
+          style={{ ...inputStyle, flex: 1, minWidth: 130 }}
+        />
+        <input
+          type="text"
+          aria-label="Script hook"
+          placeholder="hook (optional)"
+          value={hookName}
+          onChange={e =>
+            onChangeArgs(
+              formatBracketArgs([scriptPath], e.target.value ? { hook: e.target.value } : {})
+            )
+          }
+          style={{ ...inputStyle, width: 92 }}
+        />
+        {onOpenAsset && hasScriptAsset && (
+          <Button
+            size="small"
+            variant="ghost"
+            onClick={() => onOpenAsset(scriptPath)}
+            title={`Open ${scriptPath}`}
+          >
+            <ExternalLink size={11} /> Script
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <input
       type="text"
@@ -889,6 +936,7 @@ TypedArgsEditor.propTypes = {
   onChangeArgs: PropTypes.func.isRequired,
   spriteIds: PropTypes.arrayOf(PropTypes.string),
   audioFiles: PropTypes.arrayOf(PropTypes.string),
+  scriptFiles: PropTypes.arrayOf(PropTypes.string),
   onOpenAsset: PropTypes.func,
 };
 
@@ -899,6 +947,7 @@ export default function VFXSkillEditor({
   initialPxcContent = '',
   initialMetadata = null,
   packageFiles = EMPTY_FILES,
+  usedBy = EMPTY_FILES,
   onSave,
   onExportPxc,
   onOpenAsset = null,
@@ -1092,6 +1141,18 @@ export default function VFXSkillEditor({
     () => (packageFiles || []).filter(p => /\.(ogg|wav|mp3)$/i.test(p)).sort(),
     [packageFiles]
   );
+  const scriptFiles = useMemo(
+    () => (packageFiles || []).filter(p => p.endsWith('.pxs')).sort(),
+    [packageFiles]
+  );
+  const characterIds = useMemo(
+    () =>
+      (packageFiles || [])
+        .filter(p => /^characters\/[^/]+\.json$/i.test(p))
+        .map(p => p.replace(/^characters\//, '').replace(/\.json$/i, ''))
+        .sort(),
+    [packageFiles]
+  );
   const companionPxc = useMemo(() => {
     const slug =
       String(skillName || '')
@@ -1105,6 +1166,7 @@ export default function VFXSkillEditor({
     return candidates.find(c => (packageFiles || []).includes(c)) || null;
   }, [documentPath, skillName, packageFiles]);
   const hasSkillsDb = (packageFiles || []).includes('data/skills.json');
+  const hasItemsDb = (packageFiles || []).includes('data/items.json');
 
   const pxcSource = useMemo(() => compileTracksToPxc(skillName, tracks), [skillName, tracks]);
   const maxTimeMs = useMemo(
@@ -1170,12 +1232,14 @@ export default function VFXSkillEditor({
                         ? `sfx ${audioFiles[0] || 'audio/sfx/impact.ogg'}`
                         : command === '@effect'
                           ? 'flash 180'
-                          : 'hero anim [name=skill]',
+                          : command === '@script'
+                            ? `${scriptFiles[0] || 'scripts/skill.pxs'}`
+                            : 'hero anim [name=skill]',
         },
       ];
       commitState(skillName, nextTracks);
     },
-    [playheadMs, tracks, skillName, commitState]
+    [playheadMs, tracks, skillName, commitState, audioFiles, scriptFiles]
   );
 
   // Insert a library effect (built-in definition or raw effect id) as an @vfx keyframe.
@@ -1352,6 +1416,7 @@ export default function VFXSkillEditor({
             '@damage',
             '@audio',
             '@effect',
+            '@script',
           ].map(cmd => (
             <Button key={cmd} size="small" variant="secondary" onClick={() => addKeyframe(cmd)}>
               + {cmd}
@@ -1395,6 +1460,16 @@ export default function VFXSkillEditor({
               <ExternalLink size={11} /> Skills DB
             </Button>
           )}
+          {onOpenAsset && hasItemsDb && (
+            <Button
+              size="small"
+              variant="ghost"
+              onClick={() => onOpenAsset('data/items.json')}
+              title="Open Items Database"
+            >
+              <ExternalLink size={11} /> Items DB
+            </Button>
+          )}
           <Button
             size="small"
             variant={rawMode ? 'primary' : 'secondary'}
@@ -1415,6 +1490,38 @@ export default function VFXSkillEditor({
       </div>
 
       <div className="vfx-skill-editor__body">
+        {usedBy && usedBy.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 10px',
+              fontSize: 11,
+              background: 'var(--color-bg-elevated)',
+              borderBottom: '1px solid var(--color-border-subtle, #2d3748)',
+            }}
+          >
+            <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>Used by:</span>
+            {usedBy.map(ref => {
+              const refPath = typeof ref === 'string' ? ref : ref.path;
+              const refLabel = typeof ref === 'string' ? ref : ref.label || ref.path;
+              return (
+                <Button
+                  key={refPath}
+                  size="small"
+                  variant="ghost"
+                  disabled={!onOpenAsset}
+                  onClick={() => onOpenAsset?.(refPath)}
+                  title={`Open ${refPath}`}
+                >
+                  <ExternalLink size={11} /> {refLabel}
+                </Button>
+              );
+            })}
+          </div>
+        )}
         {showLibrary && (
           <div className="vfx-skill-editor__library" aria-label="Effect library">
             <div className="vfx-skill-editor__library-head">
@@ -1488,18 +1595,33 @@ export default function VFXSkillEditor({
               <select
                 aria-label="Preview caster sprite"
                 className="ps-input"
-                style={{ width: 96, padding: '2px 4px', fontSize: 11 }}
+                style={{ width: 120, padding: '2px 4px', fontSize: 11 }}
                 value={previewCaster}
                 onChange={e => setPreviewCaster(e.target.value)}
               >
                 <option value="hero">hero</option>
-                {spriteIds
-                  .filter(id => id !== 'hero')
-                  .map(id => (
-                    <option key={id} value={id}>
-                      {id}
-                    </option>
-                  ))}
+                {characterIds.length > 0 && (
+                  <optgroup label="Characters">
+                    {characterIds
+                      .filter(id => id !== 'hero')
+                      .map(id => (
+                        <option key={`char-${id}`} value={id}>
+                          {id}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                {spriteIds.filter(id => id !== 'hero' && !characterIds.includes(id)).length > 0 && (
+                  <optgroup label="Sprites">
+                    {spriteIds
+                      .filter(id => id !== 'hero' && !characterIds.includes(id))
+                      .map(id => (
+                        <option key={`spr-${id}`} value={id}>
+                          {id}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
               </select>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -1704,6 +1826,7 @@ export default function VFXSkillEditor({
                       step={step}
                       spriteIds={spriteIds}
                       audioFiles={audioFiles}
+                      scriptFiles={scriptFiles}
                       onOpenAsset={onOpenAsset}
                       onChangeArgs={nextArgs =>
                         commitState(
@@ -1762,6 +1885,13 @@ export default function VFXSkillEditor({
               ))}
             </datalist>
           )}
+          {scriptFiles.length > 0 && (
+            <datalist id="vfx-script-files">
+              {scriptFiles.map(sf => (
+                <option key={sf} value={sf} />
+              ))}
+            </datalist>
+          )}
 
           {showDsl && <pre className="vfx-skill-editor__pxc">{pxcSource}</pre>}
         </div>
@@ -1777,6 +1907,7 @@ VFXSkillEditor.propTypes = {
   initialPxcContent: PropTypes.string,
   initialMetadata: PropTypes.object,
   packageFiles: PropTypes.arrayOf(PropTypes.string),
+  usedBy: PropTypes.array,
   onSave: PropTypes.func,
   onExportPxc: PropTypes.func,
   onOpenAsset: PropTypes.func,

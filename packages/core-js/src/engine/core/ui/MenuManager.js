@@ -5,6 +5,36 @@
  * Defined as data (JSON), rendered by the player's UI layer.
  */
 
+function normalizeMenuItem(item, index) {
+  if (typeof item === 'string') {
+    const label = item;
+    const lower = label.toLowerCase();
+    let action = 'custom';
+    if (lower === 'resume' || lower === 'close' || lower === 'back') action = 'resume';
+    else if (lower.includes('control')) action = 'open_controls';
+    else if (lower.includes('setting')) action = 'open_settings';
+    else if (lower.includes('save')) action = 'save_game';
+    else if (lower.includes('load') || lower.includes('continue')) action = 'load_game';
+    else if (lower.includes('troph') || lower.includes('achieve')) action = 'open_trophies';
+    else if (lower.includes('start') || lower.includes('new')) action = 'new_game';
+    return {
+      id: `item_${index}`,
+      label,
+      action,
+      enabled: true,
+    };
+  }
+  if (!item || typeof item !== 'object') {
+    return { id: `item_${index}`, label: `Option ${index + 1}`, action: 'custom', enabled: true };
+  }
+  return {
+    ...item,
+    id: item.id || `item_${index}`,
+    label: item.label || item.title || item.id || `Option ${index + 1}`,
+    enabled: item.enabled !== false,
+  };
+}
+
 export class MenuManager {
   constructor(engine) {
     this.engine = engine;
@@ -22,8 +52,27 @@ export class MenuManager {
    * @param {object} menu - { id, title, items: [{ id, label, action }] }
    */
   register(menu) {
-    if (!menu.id) throw new Error('Menu must have an id');
-    this.menus.set(menu.id, menu);
+    if (!menu?.id) throw new Error('Menu must have an id');
+    const items = Array.isArray(menu.items)
+      ? menu.items.map((item, idx) => normalizeMenuItem(item, idx))
+      : [];
+    this.menus.set(menu.id, { ...menu, items });
+  }
+
+  /**
+   * Register all menus declared in `manifest.menus` (e.g. `start`, `pause`, custom IDs).
+   * @param {Record<string, object>|null|undefined} menus
+   */
+  registerManifestMenus(menus) {
+    if (!menus || typeof menus !== 'object') return;
+    for (const [id, def] of Object.entries(menus)) {
+      if (!def || typeof def !== 'object') continue;
+      this.register({
+        id,
+        title: def.title || id.toUpperCase(),
+        items: Array.isArray(def.items) ? def.items : [],
+      });
+    }
   }
 
   /**
@@ -46,6 +95,14 @@ export class MenuManager {
       blocksGameplay: true,
       blocksPicker: true,
     });
+  }
+
+  /**
+   * Alias for `show(id)` for backwards compatibility with callers expecting `openMenu`.
+   * @param {string} id - Menu ID
+   */
+  openMenu(id) {
+    this.show(id);
   }
 
   /**
@@ -73,15 +130,102 @@ export class MenuManager {
   }
 
   /**
-   * Activate the selected item.
+   * Handle a keyboard key while a menu is active.
+   * @param {string} key
+   * @returns {boolean} True if handled
+   */
+  handleKeyDown(key) {
+    if (!this.activeMenu) return false;
+    if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+      this.moveSelection(-1);
+      return true;
+    }
+    if (key === 'ArrowDown' || key === 's' || key === 'S') {
+      this.moveSelection(1);
+      return true;
+    }
+    if (key === 'Enter' || key === ' ') {
+      this.select();
+      return true;
+    }
+    if (key === 'Escape') {
+      this.hide();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Activate the selected item and dispatch built-in or host menu actions.
    */
   select() {
     if (!this.activeMenu || !Array.isArray(this.activeMenu.items)) return null;
     const item = this.activeMenu.items[this.selection];
-    if (!item) return null;
+    if (!item || item.enabled === false) return null;
 
-    // Return the action for the game to handle
-    return item.action;
+    if (typeof item.onSelect === 'function') {
+      item.onSelect(item, this);
+    }
+
+    const action = typeof item.action === 'string' ? item.action : '';
+    const menuId = this.activeMenu.id;
+    const world = this._getWorld();
+
+    if (action === 'resume' || action === 'close' || action === 'back') {
+      this.hide();
+    } else if (action === 'open_menu' && item.target) {
+      this.show(item.target);
+    } else if (action.startsWith('open_menu:')) {
+      this.show(action.slice('open_menu:'.length));
+    } else if (action === 'load_map' || action.startsWith('load_map:') || item.map) {
+      const mapId = item.map || (action.startsWith('load_map:') ? action.slice('load_map:'.length) : item.target);
+      if (mapId && world?.loadZone) {
+        Promise.resolve(world.loadZone(mapId, true)).catch(err =>
+          console.warn('Menu load_map failed:', err)
+        );
+      }
+      this.hide();
+    } else if (action.startsWith('script:') || item.script) {
+      const scriptPath = item.script || action.slice('script:'.length);
+      if (scriptPath && this.engine?.scriptEngine?.runScript) {
+        Promise.resolve(this.engine.scriptEngine.runScript(scriptPath)).catch(err =>
+          console.warn('Menu script failed:', err)
+        );
+      }
+      this.hide();
+    } else if (action.startsWith('cutscene:') || item.cutscene) {
+      const cutscenePath = item.cutscene || action.slice('cutscene:'.length);
+      if (cutscenePath) {
+        const player = this.engine?.cutscenePlayer || world?.cutscenePlayer;
+        if (player?.play) {
+          Promise.resolve(player.play(cutscenePath)).catch(err =>
+            console.warn('Menu cutscene failed:', err)
+          );
+        }
+      }
+      this.hide();
+    } else if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(
+        new CustomEvent('pixos:menu-action', {
+          detail: {
+            menuId,
+            item,
+            action: action || null,
+          },
+        })
+      );
+      if (
+        action === 'open_controls' ||
+        action === 'open_settings' ||
+        action === 'save_game' ||
+        action === 'load_game' ||
+        action === 'open_trophies'
+      ) {
+        this.hide();
+      }
+    }
+
+    return item.action ?? item;
   }
 
   /**

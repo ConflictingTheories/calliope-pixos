@@ -100,6 +100,15 @@ export async function openTilesetWorkspaceTool({
     }
 
     if (toolId === 'geometry-editor') {
+      let tilesetData = null;
+      try {
+        const tsEntry = findEntryByPath(`${dir}tileset.json`);
+        if (tsEntry && getData) {
+          tilesetData = JSON.parse((await getData(tsEntry, true)) || '{}');
+        }
+      } catch {
+        /* fallback to no tileset */
+      }
       const siblingLinks = buildTilesetSiblings(targetPath);
       const defaultGeo = JSON.stringify(
         {
@@ -131,6 +140,7 @@ export async function openTilesetWorkspaceTool({
           key={targetPath}
           documentPath={targetPath}
           content={defaultGeo}
+          tilesetData={tilesetData}
           siblingLinks={siblingLinks}
           onOpenSibling={handleOpenSiblingPath}
           onRegisterUndoHandler={handler => bus.registerUndoHandler(targetPath, handler)}
@@ -170,6 +180,7 @@ export async function openTilesetWorkspaceTool({
             tilesetData,
             siblingLinks,
             onOpenSibling: handleOpenSiblingPath,
+            onRegisterUndoHandler: handler => bus.registerUndoHandler(targetPath, handler),
           }}
         />
       );

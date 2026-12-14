@@ -244,9 +244,10 @@
   min-width: 14px;
   padding: 0 5px;
   border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--color-border-strong);
   background: var(--color-info);
-  color: var(--color-text-primary);
+  color: var(--color-on-yellow);
+  font-weight: 700;
   font-size: 9px;
   font-family: var(--font-mono);
   line-height: 14px;
@@ -313,7 +314,7 @@
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--color-border-default);
 }
 
 .vfx-skill-editor__library-meta {

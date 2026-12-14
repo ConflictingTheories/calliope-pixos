@@ -585,7 +585,8 @@ function App() {
 
   const loading = phase === PHASE.FETCHING || phase === PHASE.VALIDATING || phase === PHASE.IDLE;
   const isIndeterminate = progress === null;
-  const maxSaveSlots = Number(activeManifest?.saveConfig?.slots) || 3;
+  const maxSaveSlots =
+    Number(activeManifest?.saveConfig?.slots ?? activeManifest?.saveConfig?.maxSlots) || 3;
   const isChromeless = standaloneMode || embedMode;
 
   return (

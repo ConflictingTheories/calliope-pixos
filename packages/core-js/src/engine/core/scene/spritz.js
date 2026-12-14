@@ -117,6 +117,7 @@ export default class Spritz {
     }
 
     this.manifest = manifest;
+    this.engine?.menuManager?.registerManifestMenus?.(manifest.menus);
 
     const initialZones =
       Array.isArray(manifest.initialZones) && manifest.initialZones.length > 0

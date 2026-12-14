@@ -372,7 +372,7 @@
 .map-editor__skybox-swatch {
   height: 36px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--color-border-default);
 }
 
 /* Inline editor block */
@@ -686,7 +686,7 @@
   height: 16px;
   border-radius: 3px;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--color-border-default);
 }
 
 .map-atmo-color-row {

@@ -29,6 +29,18 @@
   --color-error-text: #ffb3b3;
 }
 
+[data-theme='light'] {
+  --color-bg-surface: var(--px-bg-surface);
+  --color-text-tertiary: #475569;
+  --color-text-inverse: #ffffff;
+  --color-brand-secondary-hover: #0f766e;
+  --color-brand-secondary-bright: #0d9488;
+  --color-brand-warm: #b45309;
+  --color-success-text: #15803d;
+  --color-warning-text: #b45309;
+  --color-error-text: #b91c1c;
+}
+
 .App {
   display: flex;
   flex-direction: column;
@@ -1192,7 +1204,7 @@
   color: var(--color-brand-secondary);
 }
 
-/* Cartridge Start Menu Title Screen (PS1/PS2-era Theme Presets) */
+/* Cartridge Start Menu Title Screen (Unified with hudThemes.js) */
 .start-menu-overlay {
   position: absolute;
   inset: 0;
@@ -1202,61 +1214,53 @@
   padding: 24px;
   background: radial-gradient(circle at 50% 30%, rgba(16, 22, 46, 0.88), rgba(6, 8, 16, 0.96));
   backdrop-filter: blur(4px);
-  --sm-border: rgba(78, 205, 196, 0.55);
-  --sm-accent: #4ecdc4;
-  --sm-surface: rgba(14, 18, 34, 0.92);
+  --sm-border: var(--pixos-panel-border, rgba(78, 205, 196, 0.55));
+  --sm-accent: var(--pixos-accent, #4ecdc4);
+  --sm-surface: var(--pixos-panel-surface, rgba(14, 18, 34, 0.92));
+  --sm-text: var(--pixos-text, #f8fafc);
+  --sm-text-muted: var(--pixos-text-muted, #94a3b8);
+  --sm-selection-bg: var(--pixos-selection-bg, rgba(78, 205, 196, 0.2));
   --sm-glow: rgba(78, 205, 196, 0.2);
+  font-family: var(--pixos-font, inherit);
 }
 .start-menu-theme--cobalt-filigree {
-  --sm-border: rgba(96, 165, 250, 0.65);
-  --sm-accent: #93c5fd;
-  --sm-surface: linear-gradient(160deg, rgba(16, 30, 68, 0.94), rgba(9, 15, 36, 0.96));
   --sm-glow: rgba(59, 130, 246, 0.26);
 }
 .start-menu-theme--royal-velvet {
-  --sm-border: rgba(192, 132, 252, 0.65);
-  --sm-accent: #e9d5ff;
-  --sm-surface: linear-gradient(160deg, rgba(40, 14, 62, 0.94), rgba(16, 8, 30, 0.96));
   --sm-glow: rgba(168, 85, 247, 0.28);
 }
 .start-menu-theme--storybook-walnut {
-  --sm-border: rgba(245, 185, 92, 0.65);
-  --sm-accent: #fde68a;
-  --sm-surface: linear-gradient(160deg, rgba(46, 28, 16, 0.94), rgba(22, 14, 10, 0.96));
   --sm-glow: rgba(245, 158, 11, 0.24);
 }
 .start-menu-theme--illuminated-parchment {
-  --sm-border: rgba(74, 222, 128, 0.6);
-  --sm-accent: #f5c451;
-  --sm-surface: linear-gradient(160deg, rgba(20, 38, 28, 0.94), rgba(11, 22, 17, 0.96));
-  --sm-glow: rgba(74, 222, 128, 0.22);
+  --sm-border: var(--pixos-panel-border, #8b6939);
+  --sm-accent: var(--pixos-accent, #9e2a2b);
+  --sm-surface: var(--pixos-panel-surface, linear-gradient(168deg, rgba(243, 233, 208, 0.96), rgba(222, 206, 171, 0.96)));
+  --sm-text: var(--pixos-text, #2b1e12);
+  --sm-text-muted: var(--pixos-text-muted, #6b533b);
+  --sm-selection-bg: var(--pixos-selection-bg, rgba(158, 42, 43, 0.14));
+  --sm-glow: rgba(158, 42, 43, 0.16);
 }
 .start-menu-theme--holo-terminal {
-  --sm-border: rgba(34, 211, 238, 0.7);
-  --sm-accent: #67e8f9;
-  --sm-surface: linear-gradient(160deg, rgba(8, 30, 44, 0.94), rgba(5, 14, 24, 0.96));
   --sm-glow: rgba(6, 182, 212, 0.28);
 }
 .start-menu-theme--obsidian-forge {
-  --sm-border: rgba(251, 146, 60, 0.65);
-  --sm-accent: #fdba74;
-  --sm-surface: linear-gradient(160deg, rgba(34, 20, 18, 0.95), rgba(14, 10, 12, 0.97));
   --sm-glow: rgba(249, 115, 22, 0.25);
 }
 .start-menu-theme--classic-crystal {
-  --sm-border: rgba(125, 211, 252, 0.7);
-  --sm-accent: #bae6fd;
-  --sm-surface: linear-gradient(160deg, rgba(16, 36, 84, 0.94), rgba(8, 16, 46, 0.96));
   --sm-glow: rgba(56, 189, 248, 0.26);
+}
+.start-menu-theme--tactical-slate {
+  --sm-glow: rgba(56, 189, 248, 0.22);
 }
 .start-menu-card {
   width: min(100%, 520px);
   padding: 26px 28px;
-  border-radius: 12px;
-  border: 2px solid var(--sm-border);
+  border-radius: var(--pixos-radius, 12px);
+  border: var(--pixos-border-width, 2px) solid var(--sm-border);
   background: var(--sm-surface);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px var(--sm-glow);
-  color: var(--color-text-primary);
+  box-shadow: var(--pixos-shadow, 0 20px 60px rgba(0, 0, 0, 0.75)), 0 0 32px var(--sm-glow);
+  color: var(--sm-text);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1273,17 +1277,18 @@
 }
 .start-menu-title {
   margin: 0;
+  font-family: var(--pixos-title-font, inherit);
   font-size: clamp(22px, 3.6vw, 32px);
   letter-spacing: 1.5px;
   line-height: 1.15;
-  color: #ffffff;
+  color: var(--sm-text);
   text-shadow: 0 2px 16px var(--sm-glow);
 }
 .start-menu-synopsis {
   margin: 0;
   font-size: 12px;
   line-height: 1.55;
-  color: var(--color-text-secondary);
+  color: var(--sm-text-muted);
 }
 .start-menu-list {
   display: flex;
@@ -1298,9 +1303,9 @@
   width: 100%;
   padding: 10px 14px;
   border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--color-text-primary);
+  border: 1px solid color-mix(in srgb, var(--sm-border) 35%, transparent);
+  background: color-mix(in srgb, var(--sm-text) 5%, transparent);
+  color: var(--sm-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1311,8 +1316,8 @@
 .start-menu-item.is-selected,
 .start-menu-item:hover {
   border-color: var(--sm-border);
-  background: var(--sm-glow);
-  color: #ffffff;
+  background: var(--sm-selection-bg);
+  color: var(--sm-text);
   transform: translateX(3px);
 }
 .start-menu-cursor {

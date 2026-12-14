@@ -18,7 +18,7 @@ function listCssFiles(dir) {
 }
 
 describe('Editor CSS token hygiene and light theme completeness', () => {
-  it('forbids hardcoded hex color literals in editor component CSS outside design-system.css', () => {
+  it('forbids hardcoded hex color literals and white rgba literals in editor component CSS outside design-system.css', () => {
     const violations = [];
     for (const file of listCssFiles(EDITOR_SRC)) {
       if (file === DESIGN_SYSTEM_CSS) continue;
@@ -37,6 +37,11 @@ describe('Editor CSS token hygiene and light theme completeness', () => {
         if (hexMatches) {
           violations.push(
             `${path.relative(EDITOR_SRC, file)}:${idx + 1} (${hexMatches.join(', ')})`
+          );
+        }
+        if (/rgba\(\s*255\s*,\s*255\s*,\s*255\b/i.test(stripped)) {
+          violations.push(
+            `${path.relative(EDITOR_SRC, file)}:${idx + 1} (rgba(255, 255, 255, ...))`
           );
         }
       });

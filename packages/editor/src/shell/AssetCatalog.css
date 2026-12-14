@@ -429,7 +429,7 @@
 .asset-catalog__link--usedby {
   color: var(--color-text-secondary);
   border-color: var(--color-border-subtle);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--color-bg-elevated);
 }
 
 .asset-catalog__link--usedby:hover {
@@ -596,6 +596,6 @@
   width: 6px;
 }
 .asset-catalog__list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-border-default);
   border-radius: 3px;
 }

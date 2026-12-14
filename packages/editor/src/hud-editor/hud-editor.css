@@ -21,7 +21,7 @@
   gap: 12px;
   padding: 10px 14px;
   background: var(--color-bg-surface);
-  border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .ps-hud-studio-title {
@@ -73,13 +73,13 @@
   flex-direction: column;
   min-height: 0;
   background: var(--color-bg-surface);
-  border-right: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
+  border-right: 1px solid var(--color-border-subtle);
 }
 
 .ps-hud-inspector-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .ps-hud-inspector-tab {
@@ -122,8 +122,8 @@
 }
 
 .ps-hud-section {
-  background: var(--color-bg-elevated, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
   padding: 10px;
 }
@@ -149,8 +149,8 @@
   gap: 4px;
   padding: 8px;
   border-radius: 7px;
-  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.12));
-  background: var(--color-bg-canvas, rgba(12, 17, 28, 0.72));
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -178,7 +178,7 @@
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--color-border-strong);
 }
 
 .ps-hud-preset-name {
@@ -237,7 +237,7 @@
 .ps-hud-chip {
   padding: 4px 8px;
   border-radius: 5px;
-  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.16));
+  border: 1px solid var(--color-border-subtle);
   background: transparent;
   color: var(--color-text-primary);
   font-size: 11px;
@@ -260,8 +260,8 @@
 .ps-hud-layout-card {
   padding: 9px;
   border-radius: 6px;
-  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.08));
-  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-base);
 }
 
 .ps-hud-layout-card-title {
@@ -352,8 +352,8 @@
 .ps-hud-stage-tab {
   padding: 5px 10px;
   border-radius: 6px;
-  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.12));
-  background: var(--color-bg-surface, rgba(15, 23, 42, 0.6));
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
   color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: 700;
@@ -475,6 +475,6 @@
 
   .ps-hud-studio-sidebar {
     border-right: none;
-    border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.1));
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 }

@@ -70,8 +70,8 @@
 }
 
 .console-filter {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-border-default);
   border-radius: 4px;
   padding: 4px 8px;
   color: var(--color-text-primary);
@@ -81,7 +81,7 @@
 }
 
 .console-filter:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-bg-hover);
 }
 
 .console-filter:focus {
@@ -107,7 +107,7 @@
 }
 
 .console-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-bg-hover);
 }
 
 .console-btn-stop {
@@ -133,16 +133,16 @@
 }
 
 .console-messages::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
+  background: transparent;
 }
 
 .console-messages::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-border-default);
   border-radius: 4px;
 }
 
 .console-messages::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--color-border-strong);
 }
 
 .console-empty {
@@ -178,7 +178,7 @@
 }
 
 .console-message:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-bg-hover);
 }
 
 .console-icon {
@@ -212,13 +212,13 @@
   color: var(--color-text-tertiary);
   font-size: 11px;
   padding: 0 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--color-bg-elevated);
   border-radius: 3px;
   cursor: pointer;
 }
 
 .console-line:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--color-bg-hover);
   color: var(--color-brand-secondary);
 }
 
@@ -298,8 +298,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--color-bg-elevated);
+  border-top: 1px solid var(--color-border-default);
   flex-shrink: 0;
 }
 
@@ -331,7 +331,7 @@
 
 .console-input:focus {
   border-color: var(--color-brand-secondary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--color-bg-hover);
 }
 
 .console-input:disabled {

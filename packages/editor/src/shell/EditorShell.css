@@ -876,7 +876,7 @@ button.editor-shell__pill:hover {
 }
 
 .editor-shell__inspector__collapse:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
 

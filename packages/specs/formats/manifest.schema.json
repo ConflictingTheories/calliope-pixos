@@ -391,10 +391,21 @@
       "type": "object",
       "description": "Save system configuration",
       "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
         "slots": {
           "type": "integer",
           "minimum": 1,
           "maximum": 99,
+          "default": 3
+        },
+        "maxSlots": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99,
+          "description": "Alias for slots",
           "default": 3
         },
         "autosave": {
@@ -407,6 +418,14 @@
           "default": 300
         },
         "quicksave": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeFlags": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeInventory": {
           "type": "boolean",
           "default": true
         }

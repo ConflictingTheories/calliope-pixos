@@ -19,6 +19,32 @@ export function buildTilesetSiblingsForPath(filePath, findEntryByPath) {
   ];
 }
 
+async function loadTilesetAtlasForDir({ parentPath, zip, getData, getEntryFullPath, findEntryByPath, toDataUri }) {
+  let tilesetData = null;
+  let textureList = [];
+  let atlasSrc = null;
+  const tilesetEntry = findEntryByPath(`${parentPath ? `${parentPath}/` : ''}tileset.json`);
+  if (!tilesetEntry) return { tilesetData, textureList, atlasSrc };
+  const tileset = JSON.parse(await getData(tilesetEntry, true));
+  tilesetData = tileset;
+  if (tileset.textures) textureList = Object.keys(tileset.textures);
+  if (tileset.src && zip) {
+    const packagePaths = getZipEntries(zip)
+      .filter(e => !e.directory)
+      .map(e => getEntryFullPath(e));
+    const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
+      fromPath: `${parentPath ? `${parentPath}/` : ''}tileset.json`,
+    });
+    const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
+    if (imageEntry) {
+      const ext = resolvedPath.split('.').pop().toLowerCase();
+      const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+      atlasSrc = toDataUri(await getData(imageEntry, false), mime);
+    }
+  }
+  return { tilesetData, textureList, atlasSrc };
+}
+
 export async function openTileEditorEntry({
   entry,
   zip,
@@ -39,29 +65,21 @@ export async function openTileEditorEntry({
   let tilesetData = null;
   let atlasSrc = null;
   try {
-    const parentPath = entryPath.substring(0, entryPath.lastIndexOf('/'));
-    const geometryEntry = findEntryByPath(`${parentPath}/geometry.json`);
+    const idx = entryPath.lastIndexOf('/');
+    const parentPath = idx >= 0 ? entryPath.substring(0, idx) : '';
+    const geometryEntry = findEntryByPath(`${parentPath ? `${parentPath}/` : ''}geometry.json`);
     if (geometryEntry) geometryContent = await getData(geometryEntry, true);
-    const tilesetEntry = findEntryByPath(`${parentPath}/tileset.json`);
-    if (tilesetEntry) {
-      const tileset = JSON.parse(await getData(tilesetEntry, true));
-      tilesetData = tileset;
-      if (tileset.textures) textureList = Object.keys(tileset.textures);
-      if (tileset.src) {
-        const packagePaths = getZipEntries(zip)
-          .filter(e => !e.directory)
-          .map(e => getEntryFullPath(e));
-        const resolvedPath = resolveAssetPath(tileset.src, packagePaths, {
-          fromPath: `${parentPath}/tileset.json`,
-        });
-        const imageEntry = resolvedPath ? findEntryByPath(resolvedPath) : null;
-        if (imageEntry) {
-          const ext = resolvedPath.split('.').pop().toLowerCase();
-          const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-          atlasSrc = toDataUri(await getData(imageEntry, false), mime);
-        }
-      }
-    }
+    const atlasInfo = await loadTilesetAtlasForDir({
+      parentPath,
+      zip,
+      getData,
+      getEntryFullPath,
+      findEntryByPath,
+      toDataUri,
+    });
+    tilesetData = atlasInfo.tilesetData;
+    textureList = atlasInfo.textureList;
+    atlasSrc = atlasInfo.atlasSrc;
   } catch (err) {
     console.warn('[TileEditor] Could not load sibling files:', err);
   }
@@ -82,6 +100,7 @@ export async function openTileEditorEntry({
         atlasSrc,
         siblingLinks,
         onOpenSibling: handleOpenSiblingPath,
+        onRegisterUndoHandler: handler => toolCore?.bus?.registerUndoHandler?.(entryPath, handler),
       }}
     />
   );
@@ -89,8 +108,11 @@ export async function openTileEditorEntry({
 
 export async function openGeometryEditorEntry({
   entry,
+  zip,
   getData,
   getEntryFullPath,
+  findEntryByPath,
+  toDataUri,
   buildTilesetSiblings,
   handleOpenSiblingPath,
   openTab,
@@ -100,6 +122,26 @@ export async function openGeometryEditorEntry({
 }) {
   const geoContent = await getData(entry, true);
   const geoTabId = getEntryFullPath(entry);
+  let tilesetData = null;
+  let atlasSrc = null;
+  try {
+    const idx = geoTabId.lastIndexOf('/');
+    const parentPath = idx >= 0 ? geoTabId.substring(0, idx) : '';
+    if (findEntryByPath && toDataUri) {
+      const atlasInfo = await loadTilesetAtlasForDir({
+        parentPath,
+        zip,
+        getData,
+        getEntryFullPath,
+        findEntryByPath,
+        toDataUri,
+      });
+      tilesetData = atlasInfo.tilesetData;
+      atlasSrc = atlasInfo.atlasSrc;
+    }
+  } catch (err) {
+    console.warn('[GeometryEditor3D] Could not load tileset atlas:', err);
+  }
   const siblingLinks = buildTilesetSiblings(geoTabId);
   openTab(
     geoTabId,
@@ -108,6 +150,8 @@ export async function openGeometryEditorEntry({
       key={geoTabId}
       documentPath={geoTabId}
       content={geoContent}
+      tilesetData={tilesetData}
+      atlasSrc={atlasSrc}
       siblingLinks={siblingLinks}
       onOpenSibling={handleOpenSiblingPath}
       onRegisterUndoHandler={handler => bus.registerUndoHandler(geoTabId, handler)}
@@ -188,6 +232,9 @@ export async function openTilesetEditorEntry({
   }
 
   const siblingLinks = buildTilesetSiblings(path);
+  const idx = path.lastIndexOf('/');
+  const parentPrefix = idx >= 0 ? `${path.substring(0, idx)}/` : '';
+  const tilesSiblingPath = `${parentPrefix}tiles.json`;
   openTab(
     path,
     entry.name,
@@ -202,6 +249,30 @@ export async function openTilesetEditorEntry({
       siblingLinks={siblingLinks}
       onOpenSibling={handleOpenSiblingPath}
       onRegisterUndoHandler={handler => bus.registerUndoHandler(path, handler)}
+      onRenameTexture={async (from, clean) => {
+        if (!tiles || !from || !clean) return;
+        let changed = false;
+        const nextTiles = {};
+        for (const [tileName, tileDef] of Object.entries(tiles)) {
+          if (!Array.isArray(tileDef)) {
+            nextTiles[tileName] = tileDef;
+            continue;
+          }
+          const updatedDef = [...tileDef];
+          for (let i = 1; i < updatedDef.length; i += 3) {
+            if (updatedDef[i] === from) {
+              updatedDef[i] = clean;
+              changed = true;
+            }
+          }
+          nextTiles[tileName] = updatedDef;
+        }
+        if (changed && findEntryByPath(tilesSiblingPath)) {
+          tiles = nextTiles;
+          await writeFile(tilesSiblingPath, JSON.stringify(nextTiles, null, 2));
+          refreshPackageView();
+        }
+      }}
       onSave={async next => {
         try {
           await writeFile(path, JSON.stringify(next, null, 2));

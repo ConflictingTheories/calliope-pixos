@@ -553,6 +553,8 @@ export function stripThemePresetMeta(theme) {
 export const DEFAULT_HUD_LAYOUT = {
   scale: 1,
   safeAreaPadding: 14,
+  showZoneBanner: true,
+  showMinimap: true,
   dialogue: {
     enabled: true,
     position: 'bottom',
@@ -631,9 +633,17 @@ function clampNum(val, min, max, fallback) {
  */
 export function resolveHudLayout(hud) {
   const src = hud && typeof hud === 'object' ? hud : {};
+  const controlsVisibleOverride =
+    src.showControlsHint !== undefined
+      ? { enabled: src.showControlsHint !== false, visible: src.showControlsHint !== false }
+      : {};
+  const unitCardsOverride =
+    src.showPartyBar !== undefined ? { enabled: src.showPartyBar !== false } : {};
   return {
     scale: clampNum(src.scale, 0.7, 1.5, DEFAULT_HUD_LAYOUT.scale),
     safeAreaPadding: clampNum(src.safeAreaPadding, 0, 64, DEFAULT_HUD_LAYOUT.safeAreaPadding),
+    showZoneBanner: src.showZoneBanner !== false,
+    showMinimap: src.showMinimap !== false,
     dialogue: {
       ...DEFAULT_HUD_LAYOUT.dialogue,
       ...(src.dialogue || {}),
@@ -645,6 +655,7 @@ export function resolveHudLayout(hud) {
     },
     unitCards: {
       ...DEFAULT_HUD_LAYOUT.unitCards,
+      ...unitCardsOverride,
       ...(src.unitCards || {}),
     },
     turnOrder: {
@@ -661,6 +672,7 @@ export function resolveHudLayout(hud) {
     },
     controlsHint: {
       ...DEFAULT_HUD_LAYOUT.controlsHint,
+      ...controlsVisibleOverride,
       ...(src.controlsHint || {}),
     },
     resultsCard: {

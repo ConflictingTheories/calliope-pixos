@@ -1,21 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-
-const VALID_PRESETS = new Set([
-  'cobalt-filigree',
-  'illuminated-parchment',
-  'classic-crystal',
-  'storybook-walnut',
-  'obsidian-forge',
-  'royal-velvet',
-  'holo-terminal',
-  'tactical-slate',
-]);
+import { HUD_THEME_PRESETS, resolveHudTheme, themeToCssVars } from 'pixospritz-core/components/hudThemes.js';
 
 export function resolveThemePreset(manifest) {
-  const raw = manifest?.theme?.preset;
-  if (typeof raw === 'string' && VALID_PRESETS.has(raw)) return raw;
-  return 'cobalt-filigree';
+  const preset = resolveHudTheme(manifest?.theme).preset;
+  return HUD_THEME_PRESETS[preset] ? preset : 'cobalt-filigree';
 }
 
 export default function StartMenuOverlay({
@@ -25,25 +14,59 @@ export default function StartMenuOverlay({
   onOpenControls,
   onOpenSaves,
   onOpenTrophies,
+  onRunAction,
 }) {
   const startMenu = manifest?.menus?.start;
   const items = useMemo(() => {
-    const raw = Array.isArray(startMenu?.items) && startMenu.items.length > 0
-      ? startMenu.items
-      : ['Start Game', 'Controls'];
-    return raw.map(item => (typeof item === 'string' ? item : item?.label || String(item)));
+    const raw =
+      Array.isArray(startMenu?.items) && startMenu.items.length > 0
+        ? startMenu.items
+        : ['Start Game', 'Controls'];
+    return raw.map(item =>
+      typeof item === 'string'
+        ? { label: item }
+        : { ...item, label: item?.label || item?.title || String(item?.id || 'Option') }
+    );
   }, [startMenu]);
 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showBriefing, setShowBriefing] = useState(false);
 
   const preset = resolveThemePreset(manifest);
+  const themeVars = useMemo(() => themeToCssVars(manifest?.theme), [manifest?.theme]);
   const trophies = Array.isArray(manifest?.trophies) ? manifest.trophies : [];
   const zones = Array.isArray(manifest?.maps) ? manifest.maps : [];
   const title = startMenu?.title || manifest?.title || 'PixoSpritz';
 
   const activateItem = idx => {
-    const label = items[idx] || '';
+    const item = items[idx] || {};
+    const label = item.label || '';
+    if (item.action || item.script || item.cutscene || item.map || item.target) {
+      if (item.action === 'new_game' || item.action === 'start') {
+        onStart?.();
+        return;
+      }
+      if (item.action === 'open_controls' || item.action === 'controls') {
+        onOpenControls?.();
+        return;
+      }
+      if (item.action === 'open_saves' || item.action === 'load_game' || item.action === 'save_game') {
+        onOpenSaves?.();
+        return;
+      }
+      if (item.action === 'open_trophies' || item.action === 'trophies') {
+        onOpenTrophies?.();
+        return;
+      }
+      if (item.action === 'briefing') {
+        setShowBriefing(v => !v);
+        return;
+      }
+      if (onRunAction) {
+        onRunAction(item);
+        return;
+      }
+    }
     if (idx === 0) {
       onStart?.();
       return;
@@ -91,6 +114,7 @@ export default function StartMenuOverlay({
   return (
     <div
       className={`start-menu-overlay start-menu-theme--${preset}`}
+      style={themeVars}
       role="dialog"
       aria-modal="true"
       aria-label={`${title} Title Screen`}
@@ -140,11 +164,11 @@ export default function StartMenuOverlay({
           </div>
         ) : (
           <nav className="start-menu-list" aria-label="Start Menu Options">
-            {items.map((label, idx) => {
+            {items.map((item, idx) => {
               const active = idx === selectedIndex;
               return (
                 <button
-                  key={`${label}-${idx}`}
+                  key={`${item.label}-${idx}`}
                   type="button"
                   className={`start-menu-item${active ? ' is-selected' : ''}`}
                   aria-current={active ? 'true' : undefined}
@@ -154,7 +178,7 @@ export default function StartMenuOverlay({
                   <span className="start-menu-cursor" aria-hidden="true">
                     {active ? '▶' : ''}
                   </span>
-                  <span>{label}</span>
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -187,4 +211,5 @@ StartMenuOverlay.propTypes = {
   onOpenControls: PropTypes.func,
   onOpenSaves: PropTypes.func,
   onOpenTrophies: PropTypes.func,
+  onRunAction: PropTypes.func,
 };

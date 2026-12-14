@@ -277,6 +277,7 @@ export default class SpritzPlayer extends DynamicSpritz {
     );
     this.engine.trophyManager?.loadFromManifest?.(manifest);
     this.engine.saveManager?.loadMetadata?.();
+    this.engine.menuManager?.registerManifestMenus?.(manifest.menus);
   };
 
   /**
